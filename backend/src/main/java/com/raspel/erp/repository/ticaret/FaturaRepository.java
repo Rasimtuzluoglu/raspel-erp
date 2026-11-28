@@ -364,15 +364,20 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
             "FROM Fatura f WHERE f.sirketId = :sirketId AND f.cariHesap IS NOT NULL GROUP BY f.cariHesap.id")
     List<Map<String, Object>> cariFaturaOzeti(@Param("sirketId") Long sirketId);
 
-    // Anomali: ayni cari + ayni tutarda birden fazla fatura (SQL tarafinda gruplama).
+    // Anomali: ayni cari + ayni tutar + ayni gun kesilmis faturalar.
+    // Taslak/teklif/iptal faturalar haric tutulur; farkli gunlerdeki ayni
+    // tutarli satislar "mukerrer" sayilmaz.
     @Query("SELECT new map(f.cariHesap.id as cariId, f.cariHesap.ad as cariAd, f.genelToplam as tutar, " +
-            "COUNT(f) as adet, MIN(f.id) as ilkId) " +
+            "f.tarih as tarih, COUNT(f) as adet, MIN(f.id) as ilkId, MIN(f.faturaNumarasi) as faturaNumarasi) " +
             "FROM Fatura f WHERE f.sirketId = :sirketId AND f.cariHesap IS NOT NULL AND f.genelToplam IS NOT NULL " +
-            "GROUP BY f.cariHesap.id, f.cariHesap.ad, f.genelToplam HAVING COUNT(f) > 1")
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "GROUP BY f.cariHesap.id, f.cariHesap.ad, f.genelToplam, f.tarih HAVING COUNT(f) > 1")
     List<Map<String, Object>> mukerrerFaturaGruplari(@Param("sirketId") Long sirketId);
 
-    // Anomali: esik ustu tutarli faturalar (yalnizca eslesenler yuklenir).
-    @Query("SELECT f FROM Fatura f WHERE f.sirketId = :sirketId AND f.genelToplam > :esik ORDER BY f.genelToplam DESC")
+    // Anomali: esik ustu tutarli kesilmis faturalar (izleme seviyesi).
+    @Query("SELECT f FROM Fatura f WHERE f.sirketId = :sirketId AND f.genelToplam > :esik " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "ORDER BY f.genelToplam DESC")
     List<Fatura> yuksekTutarliFaturalar(@Param("sirketId") Long sirketId, @Param("esik") BigDecimal esik);
 
     // Konsolide ciro: kesilmis satis faturalarinin toplam tutari.

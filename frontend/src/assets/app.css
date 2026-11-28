@@ -1042,6 +1042,20 @@ img {
   font-weight: 700 !important;
   font-size: 16px !important;
 }
+.p-dialog .p-dialog-close-button {
+  border-color: transparent !important;
+  color: var(--text-secondary) !important;
+  min-width: calc(44px / var(--uyg-olcek));
+  min-height: calc(44px / var(--uyg-olcek));
+}
+.p-dialog .p-dialog-close-button:hover {
+  background: var(--bg-muted) !important;
+  color: var(--text-primary) !important;
+}
+.p-dialog .p-dialog-close-button:focus,
+.p-dialog .p-dialog-close-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent-border) !important;
+}
 .p-dialog .p-dialog-content {
   background: var(--bg-card) !important;
   padding: 16px 20px !important;
@@ -1079,10 +1093,17 @@ img {
 }
 .p-drawer .p-drawer-close-button {
   color: var(--text-secondary) !important;
+  min-width: calc(44px / var(--uyg-olcek));
+  min-height: calc(44px / var(--uyg-olcek));
 }
 .p-drawer .p-drawer-close-button:hover {
   background: var(--bg-muted) !important;
   color: var(--text-primary) !important;
+}
+.p-drawer .p-drawer-close-button:focus,
+.p-drawer .p-drawer-close-button:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent-border) !important;
+  border-color: transparent !important;
 }
 
 .p-card {

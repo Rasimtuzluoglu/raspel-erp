@@ -18,7 +18,7 @@ import com.raspel.erp.entity.ticaret.Fatura;
 @RestController
 @RequestMapping("/api/anomaliler")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class AnomaliController {
 
     private final AnomaliTespitEngine anomaliTespitEngine;
@@ -44,7 +44,8 @@ public class AnomaliController {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         String durum = body != null && body.get("durum") != null ? String.valueOf(body.get("durum")) : null;
-        anomaliDurumService.isaretle(sirketId, anahtar, durum, kullaniciId);
+        String sebep = body != null && body.get("sebep") != null ? String.valueOf(body.get("sebep")) : null;
+        anomaliDurumService.isaretle(sirketId, anahtar, durum, sebep, kullaniciId);
         return ResponseEntity.noContent().build();
     }
 

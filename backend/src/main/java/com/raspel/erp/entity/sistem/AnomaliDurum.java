@@ -33,6 +33,10 @@ public class AnomaliDurum {
     @Column(name = "kullanici_id")
     private Long kullaniciId;
 
+    /** Yok sayma/inceleme gerekcesi (ozellikle YOK_SAYILDI icin zorunlu). */
+    @Column(length = 500)
+    private String sebep;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 

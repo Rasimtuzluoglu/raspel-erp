@@ -14,8 +14,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Anomali bulgularının kalıcı inceleme durumunu yönetir.
- * Anahtar deterministik olduğu için yeniden tarama aynı kaydı günceller.
+ * Anomali bulgularinin kalici inceleme durumunu yonetir.
+ * Anahtar deterministik oldugu icin yeniden tarama ayni kaydi gunceller.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,38 +26,55 @@ public class AnomaliDurumService {
     private final AnomaliDurumRepository anomaliDurumRepository;
 
     @Transactional(readOnly = true)
-    public Map<String, String> durumlariGetir(Long sirketId) {
+    public Map<String, AnomaliDurum> durumlariGetir(Long sirketId) {
         if (sirketId == null) return Map.of();
         return anomaliDurumRepository.findBySirketId(sirketId).stream()
-                .collect(Collectors.toMap(AnomaliDurum::getAnahtar, AnomaliDurum::getDurum, (a, b) -> a));
+                .collect(Collectors.toMap(AnomaliDurum::getAnahtar, d -> d, (a, b) -> a));
     }
 
-    /** Tarama sonucuna kalıcı durumları işler. */
+    /** Tarama sonucuna kalici durum ve gerekceyi isler. */
     @Transactional(readOnly = true)
     public void uygula(Long sirketId, List<AnomaliDTO> anomaliler) {
         if (sirketId == null || anomaliler == null || anomaliler.isEmpty()) return;
-        Map<String, String> durumlar = durumlariGetir(sirketId);
+        Map<String, AnomaliDurum> durumlar = durumlariGetir(sirketId);
         for (AnomaliDTO a : anomaliler) {
-            a.setDurum(durumlar.get(a.getId()));
+            AnomaliDurum d = durumlar.get(a.getId());
+            if (d != null) {
+                a.setDurum(d.getDurum());
+                a.setDurumSebebi(d.getSebep());
+            }
         }
     }
 
-    /** Durum işaretler; ACIK gönderilirse kayıt silinir (bulgu yeniden açılır). */
+    /** Geriye uyumlu kisayol (gerekcesiz). */
     @Transactional
     public void isaretle(Long sirketId, String anahtar, String durum, Long kullaniciId) {
+        isaretle(sirketId, anahtar, durum, null, kullaniciId);
+    }
+
+    /**
+     * Durum isaretler; YOK_SAYILDI icin gerekce zorunludur. ACIK gonderilirse
+     * kayit silinir (bulgu yeniden acilir).
+     */
+    @Transactional
+    public void isaretle(Long sirketId, String anahtar, String durum, String sebep, Long kullaniciId) {
         if (sirketId == null) {
-            throw new BusinessException("Şirket bağlamı bulunamadı");
+            throw new BusinessException("Sirket baglami bulunamadi");
         }
         if (anahtar == null || anahtar.isBlank()) {
-            throw new BusinessException("Anomali anahtarı zorunludur");
+            throw new BusinessException("Anomali anahtari zorunludur");
         }
         String d = durum == null ? "" : durum.trim().toUpperCase(java.util.Locale.ROOT);
         if (!GECERLI_DURUMLAR.contains(d)) {
-            throw new BusinessException("Geçersiz durum: " + durum);
+            throw new BusinessException("Gecersiz durum: " + durum);
         }
         if ("ACIK".equals(d)) {
             anomaliDurumRepository.deleteBySirketIdAndAnahtar(sirketId, anahtar);
             return;
+        }
+        String gerekce = sebep == null ? null : sebep.trim();
+        if ("YOK_SAYILDI".equals(d) && (gerekce == null || gerekce.isBlank())) {
+            throw new BusinessException("Yok saymak icin gerekce zorunludur");
         }
         AnomaliDurum kayit = anomaliDurumRepository.findBySirketIdAndAnahtar(sirketId, anahtar)
                 .orElseGet(() -> AnomaliDurum.builder()
@@ -65,6 +82,7 @@ public class AnomaliDurumService {
                         .anahtar(anahtar)
                         .build());
         kayit.setDurum(d);
+        kayit.setSebep(gerekce == null || gerekce.isBlank() ? null : gerekce);
         kayit.setKullaniciId(kullaniciId);
         anomaliDurumRepository.save(kayit);
     }

@@ -3,8 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * Anomaliler revizyonu — Faz 4 kaynak-tabanlı doğrulama
- * (mobil kart + skeleton + a11y + reduced-motion).
+ * Anomaliler — Faz 4: mobil, erişilebilirlik ve hareket.
  */
 
 const SRC = join(process.cwd(), 'src')
@@ -12,20 +11,29 @@ const oku = (p) => readFileSync(join(SRC, p), 'utf8')
 const view = oku('views/Anomaliler.vue')
 
 describe('Anomaliler — Faz 4', () => {
-  it('mobil IP kartları + masa/mobil geçişi', () => {
-    expect(view).toMatch(/class="ip-mobil"/)
-    expect(view).toMatch(/ip-mobil-kart/)
-    expect(view).toMatch(/ip-masa/)
+  it('mobilde tablo satır listesine dönüşür', () => {
     expect(view).toMatch(/@media \(max-width: 768px\)/)
+    expect(view).toContain('.anomali-tablo thead')
+    expect(view).toContain('display: none')
+    expect(view).toContain('.anomali-mobil-kaynak')
+    expect(view).toContain('anomali-satir')
   })
 
-  it('skeleton + a11y', () => {
-    expect(view).toMatch(/<SkeletonLoader/)
-    expect((view.match(/role="status"/g) || []).length).toBeGreaterThanOrEqual(2)
-    expect(view).toMatch(/:aria-label="t\('common\.loading'\)"/)
+  it('dokunma hedefleri en az 44px', () => {
+    expect(view).toContain('--anomali-dokunma: calc(44px')
+    expect(view).toContain('min-height: var(--anomali-dokunma)')
+    expect(view).toContain('.anomali-ac')
   })
 
-  it('reduced-motion desteği', () => {
-    expect(view).toMatch(/@media \(prefers-reduced-motion: reduce\)/)
+  it('hata ve boş durumları erişilebilir biçimde ayrılır', () => {
+    expect(view).toContain('role="alert"')
+    expect(view).toContain('aria-live="polite"')
+    expect(view).toContain('data-test="anomali-hata"')
+    expect(view).toContain('data-test="anomali-bos"')
+    expect(view).toContain('data-test="anomali-filtre-bos"')
+  })
+
+  it('reduced-motion desteği vardır', () => {
+    expect(view).toContain('@media (prefers-reduced-motion: reduce)')
   })
 })

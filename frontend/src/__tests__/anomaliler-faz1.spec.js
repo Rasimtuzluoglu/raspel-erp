@@ -3,71 +3,62 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * Anomaliler revizyonu — Faz 1 kaynak-tabanlı doğrulama
- * (KPI + sekme hatırlama + seviye/tür çevirisi + EmptyState).
+ * Anomaliler — Faz 1: gelen kutusu iskeleti.
+ * Eski KPI kartı, iki sekme ve kart duvarı beklentileri kaldırıldı.
  */
 
 const SRC = join(process.cwd(), 'src')
-const ROOT = join(process.cwd(), '..')
 const oku = (p) => readFileSync(join(SRC, p), 'utf8')
-
+const tr = JSON.parse(oku('locales/tr.json'))
+const en = JSON.parse(oku('locales/en.json'))
 const view = oku('views/Anomaliler.vue')
-const tr = oku('locales/tr.json')
-const en = oku('locales/en.json')
-
-const engine = readFileSync(
-  join(ROOT, 'backend/src/main/java/com/raspel/erp/service/sistem/AnomaliTespitEngine.java'),
-  'utf8'
-)
 
 describe('Anomaliler — Faz 1', () => {
-  it('KPI kartları', () => {
-    expect(view).toMatch(/<KpiKart/)
-    expect(view).toMatch(/anomaliler\.kpiToplam/)
-    expect(view).toMatch(/anomaliler\.kpiKritik/)
-    expect(view).toMatch(/const kritikYuksekSayisi = computed/)
-    expect(view).toMatch(/const ortaSayisi = computed/)
-    expect(view).toMatch(/const dusukSayisi = computed/)
+  it('finansal başlık ve kural tabanlı alt başlık kullanılır', () => {
+    expect(tr.anomaliler.title).toBe('Finansal Anomaliler')
+    expect(tr.anomaliler.subtitle).toContain('Kural tabanlı')
+    expect(en.anomaliler.title).toBe('Financial Anomalies')
+    expect(view).toContain("t('anomaliler.title')")
+    expect(view).toContain("t('anomaliler.subtitle')")
   })
 
-  it('sekme bağlama + hatırlama', () => {
-    expect(view).toMatch(/v-model:active-index="aktifIndex"/)
-    expect(view).toMatch(/raspel_anomaliler_tab/)
-    expect(view).toMatch(/localStorage\.setItem\(AKTIF_SEKME_ANAHTAR/)
+  it('eski KPI/tab/kart duvarı ve AI-güvenlik iddiası kaldırıldı', () => {
+    expect(view).not.toMatch(/<KpiKart/)
+    expect(view).not.toMatch(/<TabView/)
+    expect(view).not.toMatch(/Kritik \/ Yüksek/)
+    expect(view).not.toMatch(/Yapay zeka|Güvenlik|şüpheli giriş/i)
+    expect(view).not.toContain('kpi-satiri')
+    expect(view).not.toContain('anomali-grid')
   })
 
-  it('seviye/tür çevirisi + EmptyState', () => {
-    expect(view).toMatch(/const seviyeLabel = /)
-    expect(view).toMatch(/const turLabel = /)
-    expect(view).toMatch(/seviyeLabel\(item\.seviye\)/)
-    expect(view).toMatch(/turLabel\(item\.tur\)/)
-    expect(view).toMatch(/<EmptyState/)
+  it('dört kompakt özet çipi ve tek liste vardır', () => {
+    expect(view).toContain('anomali-ozet-cip')
+    expect(view).toContain("deger: 'ACIK'")
+    expect(view).toContain("deger: 'YUKSEK'")
+    expect(view).toContain("deger: 'INCELENDI'")
+    expect(view).toContain("deger: 'YOK_SAYILDI'")
+    expect(view).toContain('anomali-tablo')
+    expect(view).toContain('data-test="anomali-satir"')
+    expect(view).toContain('data-test="anomali-durum"')
   })
 
-  it('toast tekilleştirme + tür adı düzeltmesi', () => {
-    expect(view).not.toMatch(/useToast\(/)
-    expect(engine).toMatch(/YUKSEK_TUTAR/)
-    expect(engine).not.toMatch(/ANORMAL_MASRAF/)
+  it('özet ve liste aynı saf filtre yardımcılarını kullanır', () => {
+    expect(view).toContain('gorunurFiltre')
+    expect(view).toContain('ozetHesapla')
+    expect(view).toContain('anomaliGelenKutusu')
   })
 
-  it('i18n anahtarları tr ve en için tam', () => {
+  it('yeni i18n anahtarları tr/en için tamdır', () => {
     const anahtarlar = [
-      'kpiToplam',
-      'kpiKritik',
-      'kpiOrta',
-      'kpiDusuk',
-      'kpiIp',
-      'seviyeKritik',
-      'seviyeYuksek',
-      'seviyeOrta',
-      'seviyeDusuk',
-      'turMukerrerFatura',
-      'turMukerrerOdeme',
-      'turYuksekTutar'
+      'ozetAcik', 'ozetYuksek', 'ozetIncelendi', 'ozetGizlenen',
+      'filtreDurum', 'filtreSeviye', 'filtreTur', 'durumAcik',
+      'durumIncelendi', 'durumYokSayildi', 'listeBaslik', 'kayitSayisi',
+      'sutunBulgu', 'sutunKaynak', 'sutunTarih', 'sutunDurum',
+      'hataBaslik', 'yetkiBaslik', 'ipListesi'
     ]
     for (const anahtar of anahtarlar) {
-      expect(tr).toMatch(new RegExp(`"${anahtar}"`))
-      expect(en).toMatch(new RegExp(`"${anahtar}"`))
+      expect(tr.anomaliler[anahtar]).toBeTruthy()
+      expect(en.anomaliler[anahtar]).toBeTruthy()
     }
   })
 })

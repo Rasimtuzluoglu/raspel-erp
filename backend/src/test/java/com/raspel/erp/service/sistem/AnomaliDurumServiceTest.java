@@ -17,6 +17,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -67,5 +68,23 @@ class AnomaliDurumServiceTest {
     @Test
     void durumlariGetir_bosSirketIdBosMapDoner() {
         assertEquals(Map.of(), anomaliDurumService.durumlariGetir(null));
+    }
+
+    @Test
+    void isaretle_yokSayildiGerekceZorunlu() {
+        assertThrows(BusinessException.class,
+                () -> anomaliDurumService.isaretle(1L, "a1", "YOK_SAYILDI", "  ", 5L));
+        verify(anomaliDurumRepository, never()).save(any());
+    }
+
+    @Test
+    void isaretle_yokSayildiGerekceyiKaydeder() {
+        when(anomaliDurumRepository.findBySirketIdAndAnahtar(1L, "a1")).thenReturn(Optional.empty());
+        when(anomaliDurumRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        anomaliDurumService.isaretle(1L, "a1", "YOK_SAYILDI", "Mükerrer değil", 5L);
+
+        verify(anomaliDurumRepository).save(argThat(d ->
+                "YOK_SAYILDI".equals(d.getDurum()) && "Mükerrer değil".equals(d.getSebep())));
     }
 }

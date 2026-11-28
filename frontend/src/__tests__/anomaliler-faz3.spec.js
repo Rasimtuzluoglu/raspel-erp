@@ -3,94 +3,57 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * Anomaliler revizyonu — Faz 3 kaynak-tabanlı doğrulama
- * (kalıcı incelendi/yok say + ilgili kayda git + IP tam yönetim/ADMIN).
+ * Anomaliler — Faz 3: detay çekmecesi, durum aksiyonları ve IP kararı.
  */
 
 const SRC = join(process.cwd(), 'src')
-const ROOT = join(process.cwd(), '..')
 const oku = (p) => readFileSync(join(SRC, p), 'utf8')
-
 const view = oku('views/Anomaliler.vue')
+const cekmece = oku('components/anomali/AnomalieDetayCekmecesi.vue')
+const ipDialog = oku('components/anomali/IpWhitelistDialog.vue')
 const sistemApi = oku('api/modules/sistem.js')
-const tr = oku('locales/tr.json')
-const en = oku('locales/en.json')
-
-const controller = readFileSync(
-  join(ROOT, 'backend/src/main/java/com/raspel/erp/controller/sistem/AnomaliController.java'),
-  'utf8'
-)
-const service = readFileSync(
-  join(ROOT, 'backend/src/main/java/com/raspel/erp/service/sistem/AnomaliDurumService.java'),
-  'utf8'
-)
-const ipService = readFileSync(
-  join(ROOT, 'backend/src/main/java/com/raspel/erp/service/sistem/IpWhitelistService.java'),
-  'utf8'
-)
-const engine = readFileSync(
-  join(ROOT, 'backend/src/main/java/com/raspel/erp/service/sistem/AnomaliTespitEngine.java'),
-  'utf8'
-)
-const migration = readFileSync(
-  join(ROOT, 'backend/src/main/resources/db/migration/V166__anomali_durum.sql'),
-  'utf8'
-)
 
 describe('Anomaliler — Faz 3', () => {
-  it('kalıcı incelendi/yok say', () => {
-    expect(view).toMatch(/const durumGuncelle = async/)
-    expect(view).toMatch(/const anomaliAksiyonlari = /)
-    expect(view).toMatch(/anomaliler\.incelendi/)
-    expect(view).toMatch(/anomaliler\.yokSay/)
-    expect(view).toMatch(/anomaliler\.geriAl/)
-    expect(view).toMatch(/yokSayilanlariGoster/)
-    expect(sistemApi).toMatch(/durumGuncelle\(anahtar, durum\)[\s\S]*?\/anomaliler\/\$\{anahtar\}\/durum/)
-    expect(migration).toMatch(/CREATE TABLE IF NOT EXISTS sistem\.anomali_durum/)
-    expect(service).toMatch(/isaretle\(Long sirketId, String anahtar, String durum/)
-    expect(engine).toMatch(/UUID\.nameUUIDFromBytes/)
-    expect(controller).toMatch(/@PutMapping\("\/\{anahtar\}\/durum"\)/)
+  it('detay çekmecesi kaynak, sebep ve aksiyonları gösterir', () => {
+    expect(view).toContain('AnomalieDetayCekmecesi')
+    expect(cekmece).toContain('<Drawer')
+    expect(cekmece).toContain('data-test="anomali-detay"')
+    expect(cekmece).toContain('data-test="anomali-kaynak"')
+    expect(cekmece).toContain('data-test="anomali-kaynak-yok"')
+    expect(cekmece).toContain('data-test="anomali-incelendi"')
+    expect(cekmece).toContain('data-test="anomali-yoksay"')
+    expect(cekmece).toContain('data-test="anomali-geri-al"')
+    expect(cekmece).toContain('durumSebebi')
   })
 
-  it('ilgili kayda git', () => {
-    expect(view).toMatch(/const ilgiliKaydaGit = /)
-    expect(view).toMatch(/query: \{ no: item\.ilgiliKayitNo \}/)
+  it('yok say için sebep dialogu zorunludur', () => {
+    expect(view).toContain('yokSayDialogAcik')
+    expect(view).toContain('data-test="anomali-sebep"')
+    expect(view).toContain('data-test="anomali-sebep-onay"')
+    expect(view).toContain(':disabled="!yokSaySebep.trim()"')
+    expect(view).toContain("t('anomaliler.sebepZorunlu')")
   })
 
-  it('IP tam yönetim + ADMIN', () => {
-    expect(view).toMatch(/const ipDialogAc = /)
-    expect(view).toMatch(/const ipAksiyonlari = /)
-    expect(view).toMatch(/IPV4_CIDR/)
-    expect(view).toMatch(/ipAktifMi/)
-    expect(view).toMatch(/v-if="isAdmin"/)
-    expect(sistemApi).toMatch(/updateIpWhitelist\(id, data\)/)
-    expect(controller).toMatch(/@PutMapping\("\/ip-whitelist\/\{id\}"\)/)
-    expect(controller).toMatch(/hasRole\('ADMIN'\)/)
-    expect(ipService).toMatch(/IPV4_CIDR/)
-    expect(ipService).toMatch(/existsBySirketIdAndIpAdresi/)
+  it('durum güncelleme API imzası sebebi taşır', () => {
+    expect(sistemApi).toMatch(/durumGuncelle\(anahtar, durum, sebep = null\)/)
+    expect(sistemApi).toContain('{ durum, sebep }')
+    expect(view).toContain('anomaliAPI.durumGuncelle(item.id, durum, sebep)')
   })
 
-  it('i18n anahtarları tr ve en için tam', () => {
-    const anahtarlar = [
-      'incelendi',
-      'yokSayildi',
-      'yokSay',
-      'geriAl',
-      'yokSayilanlariGoster',
-      'ilgiliKaydaGit',
-      'durumGuncellendi',
-      'ipDuzenle',
-      'ipAktif',
-      'ipPasif',
-      'ipAktifYap',
-      'ipPasifYap',
-      'ipSilOnay',
-      'ipGecersiz',
-      'ipGuncellendi'
-    ]
-    for (const anahtar of anahtarlar) {
-      expect(tr).toMatch(new RegExp(`"${anahtar}"`))
-      expect(en).toMatch(new RegExp(`"${anahtar}"`))
-    }
+  it('kaynağa gitme fatura numarasıyla yapılır', () => {
+    expect(view).toContain('const kaynakGit = (item)')
+    expect(view).toContain("query: { no: item.ilgiliKayitNo }")
+  })
+
+  it('IP listesi ana sekmelerden çıkarılıp küçük admin bağlantısına taşındı', () => {
+    expect(view).not.toContain('<TabView')
+    expect(view).not.toContain('ipPolitika')
+    expect(view).toContain('IpWhitelistDialog')
+    expect(view).toContain('v-if="isAdmin"')
+    expect(view).toContain('data-test="anomali-ip-listesi"')
+    expect(ipDialog).toContain('anomaliAPI.getIpWhitelist()')
+    expect(ipDialog).toContain('anomaliAPI.addIpWhitelist(payload)')
+    expect(ipDialog).toContain('anomaliAPI.deleteIpWhitelist(kayit.id)')
+    expect(ipDialog).not.toContain('giriş denemeleri')
   })
 })

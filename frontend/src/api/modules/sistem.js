@@ -475,8 +475,8 @@ export const anomaliAPI = {
   updateIpWhitelist(id, data) {
     return apiClient.put(`/anomaliler/ip-whitelist/${id}`, data)
   },
-  durumGuncelle(anahtar, durum) {
-    return apiClient.put(`/anomaliler/${anahtar}/durum`, { durum })
+  durumGuncelle(anahtar, durum, sebep = null) {
+    return apiClient.put(`/anomaliler/${anahtar}/durum`, { durum, sebep })
   },
   deleteIpWhitelist(id) {
     return apiClient.delete(`/anomaliler/ip-whitelist/${id}`)

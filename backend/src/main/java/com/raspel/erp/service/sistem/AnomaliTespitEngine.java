@@ -2,9 +2,8 @@ package com.raspel.erp.service.sistem;
 
 import com.raspel.erp.dto.sistem.AnomaliDTO;
 import com.raspel.erp.entity.ticaret.Fatura;
-import com.raspel.erp.repository.ticaret.FaturaRepository;
 import com.raspel.erp.repository.finans.HareketRepository;
-import com.raspel.erp.repository.envanter.StokHareketRepository;
+import com.raspel.erp.repository.ticaret.FaturaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,35 +15,41 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import com.raspel.erp.entity.finans.Banka;
-import com.raspel.erp.entity.finans.Kasa;
 
+/**
+ * Kural tabanli finansal anomali tarayicisi.
+ *
+ * <p>Kurallar yalnizca yuksek guvenilirlikli sinyaller uretir: ayni gun/ayni
+ * fatura ile eslesen kayitlar. Yuksek tutar kurali "anomali" degil, dusuk
+ * oncelikli izleme sinyalidir.
+ */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 @Slf4j
 public class AnomaliTespitEngine {
 
+    /** Yuksek tutar izleme esigi. Tenant bazli konfigurasyon ileride eklenebilir. */
+    private static final BigDecimal YUKSEK_TUTAR_ESIK = BigDecimal.valueOf(500_000);
+
     private final FaturaRepository faturaRepository;
     private final HareketRepository hareketRepository;
-    private final StokHareketRepository stokHareketRepository;
 
     public List<AnomaliDTO> anomalileriTara(Long sirketId) {
         List<AnomaliDTO> anomaliler = new ArrayList<>();
 
         mukerrerFaturaKontrol(sirketId, anomaliler);
         mukerrerHareketKontrol(sirketId, anomaliler);
-        anormalYuksekTutarKontrol(sirketId, anomaliler);
+        yuksekTutarKontrol(sirketId, anomaliler);
 
-        log.info("Akıllı Anomali Taraması Tamamlandı - Toplam {} şüpheli durum tespit edildi. SirketId: {}", anomaliler.size(), sirketId);
+        log.info("Finansal anomali taramasi tamamlandi - {} sinyal. SirketId: {}",
+                anomaliler.size(), sirketId);
         return anomaliler;
     }
 
-    // IP beyaz listesi artik IpWhitelistService ile veritabaninda (tenant bazli) tutulur.
-
     /**
-     * Aynı bulgunun her taramada aynı anahtarı üretmesini sağlar; kalıcı
-     * "incelendi / yok say" durumu bu anahtara bağlanır.
+     * Ayni bulgunun her taramada ayni anahtari uretmesini saglar; kalici
+     * "incelendi / yok say" durumu bu anahtara baglanir.
      */
     private static String anahtar(String tur, Long kayitId) {
         return UUID.nameUUIDFromBytes((tur + ":" + kayitId)
@@ -54,18 +59,25 @@ public class AnomaliTespitEngine {
     private void mukerrerFaturaKontrol(Long sirketId, List<AnomaliDTO> list) {
         for (Map<String, Object> g : faturaRepository.mukerrerFaturaGruplari(sirketId)) {
             Long ilkId = ((Number) g.get("ilkId")).longValue();
-            String ilkNo = faturaRepository.findById(ilkId)
-                    .map(Fatura::getFaturaNumarasi).orElse(null);
+            String ilkNo = g.get("faturaNumarasi") != null
+                    ? String.valueOf(g.get("faturaNumarasi"))
+                    : faturaNo(ilkId);
+            String tarih = g.get("tarih") != null ? String.valueOf(g.get("tarih")) : null;
+            long adet = ((Number) g.get("adet")).longValue();
             list.add(AnomaliDTO.builder()
                     .id(anahtar("MUKERRER_FATURA", ilkId))
                     .tur("MUKERRER_FATURA")
                     .seviye("YUKSEK")
-                    .baslik("Mükerrer Fatura Şüphesi")
-                    .aciklama(String.format("%s cari hesabı için aynı tutarda (%s TL) %d adet fatura kesilmiş.",
-                            g.get("cariAd"), g.get("tutar"), ((Number) g.get("adet")).longValue()))
+                    .baslik("Mükerrer fatura şüphesi")
+                    .aciklama(String.format(
+                            "%s cari hesabı için aynı gün%s ve aynı tutarda (%s TL) %d adet kesilmiş fatura var.",
+                            g.get("cariAd"),
+                            tarih != null ? " (" + tarih + ")" : "",
+                            g.get("tutar"),
+                            adet))
                     .ilgiliKayitId(ilkId)
                     .ilgiliKayitNo(ilkNo)
-                    .oneri("Faturaların ayrıntılarını ve fatura numaralarını kontrol ederek mükerrer kaydı iptal ediniz.")
+                    .oneri("Fatura numaralarını ve kalemlerini karşılaştırın; gerçek mükerrer kaydı iptal edin.")
                     .tespitTarihi(LocalDateTime.now())
                     .build());
         }
@@ -74,34 +86,53 @@ public class AnomaliTespitEngine {
     private void mukerrerHareketKontrol(Long sirketId, List<AnomaliDTO> list) {
         for (Map<String, Object> g : hareketRepository.mukerrerHareketGruplari(sirketId)) {
             Long ilkId = ((Number) g.get("ilkId")).longValue();
+            Long faturaId = g.get("faturaId") != null
+                    ? ((Number) g.get("faturaId")).longValue()
+                    : null;
+            String tarih = g.get("tarih") != null ? String.valueOf(g.get("tarih")) : null;
+            long adet = ((Number) g.get("adet")).longValue();
             list.add(AnomaliDTO.builder()
                     .id(anahtar("MUKERRER_ODEME", ilkId))
                     .tur("MUKERRER_ODEME")
                     .seviye("YUKSEK")
-                    .baslik("Mükerrer Ödeme/Tahsilat Şüphesi")
-                    .aciklama(String.format("Cari #%s için %s türünde aynı tutarda (%s TL) %d adet hareket kaydı var.",
-                            g.get("cariAd"), g.get("tur"), g.get("tutar"), ((Number) g.get("adet")).longValue()))
+                    .baslik("Mükerrer ödeme/tahsilat şüphesi")
+                    .aciklama(String.format(
+                            "%s cari hesabı için %s türünde, aynı gün%s ve aynı fatura/tutarda (%s TL) %d hareket var.",
+                            g.get("cariAd"),
+                            g.get("tur"),
+                            tarih != null ? " (" + tarih + ")" : "",
+                            g.get("tutar"),
+                            adet))
                     .ilgiliKayitId(ilkId)
-                    .oneri("Kasa/Banka hesap ekstrelerini karşılaştırarak mükerrer finans hareketini siliniz.")
+                    .ilgiliKayitNo(faturaNo(faturaId))
+                    .oneri("Fatura ve kasa/banka hareketini karşılaştırın; gerçek mükerrer tahsilatı düzeltin.")
                     .tespitTarihi(LocalDateTime.now())
                     .build());
         }
     }
 
-    private void anormalYuksekTutarKontrol(Long sirketId, List<AnomaliDTO> list) {
-        BigDecimal esik = BigDecimal.valueOf(50000);
-        for (Fatura f : faturaRepository.yuksekTutarliFaturalar(sirketId, esik)) {
+    private void yuksekTutarKontrol(Long sirketId, List<AnomaliDTO> list) {
+        for (Fatura f : faturaRepository.yuksekTutarliFaturalar(sirketId, YUKSEK_TUTAR_ESIK)) {
             list.add(AnomaliDTO.builder()
                     .id(anahtar("YUKSEK_TUTAR", f.getId()))
                     .tur("YUKSEK_TUTAR")
-                    .seviye("ORTA")
-                    .baslik("Yüksek Tutarlı İşlem Uyarısı")
-                    .aciklama(String.format("%s numaralı fatura %s TL tutarı ile yüksek tutarlı işlem eşiğini (%s TL) aşmaktadır.", f.getFaturaNumarasi(), f.getGenelToplam(), esik))
+                    .seviye("DUSUK")
+                    .baslik("Yüksek tutarlı işlem (izleme)")
+                    .aciklama(String.format(
+                            "%s numaralı fatura %s TL ile izleme eşiğini (%s TL) aşıyor.",
+                            f.getFaturaNumarasi(), f.getGenelToplam(), YUKSEK_TUTAR_ESIK))
                     .ilgiliKayitId(f.getId())
                     .ilgiliKayitNo(f.getFaturaNumarasi())
-                    .oneri("Yüksek tutarlı fatura için yönetici onay durumunu kontrol edin.")
+                    .oneri("Faturanın onay ve ödeme durumunu kontrol edin; gerekirse iş akışına ekleyin.")
                     .tespitTarihi(LocalDateTime.now())
                     .build());
         }
+    }
+
+    private String faturaNo(Long faturaId) {
+        if (faturaId == null) return null;
+        return faturaRepository.findById(faturaId)
+                .map(Fatura::getFaturaNumarasi)
+                .orElse(null);
     }
 }

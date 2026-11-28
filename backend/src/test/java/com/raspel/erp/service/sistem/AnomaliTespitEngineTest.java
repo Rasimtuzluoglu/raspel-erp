@@ -45,7 +45,9 @@ class AnomaliTespitEngineTest {
         Fatura f2 = Fatura.builder().id(2L).cariHesap(cari).genelToplam(BigDecimal.valueOf(5000)).build();
 
         when(faturaRepository.mukerrerFaturaGruplari(100L)).thenReturn(List.of(
-                java.util.Map.of("cariId", 10L, "cariAd", "Test Cari", "tutar", BigDecimal.valueOf(5000), "adet", 2L, "ilkId", 1L)));
+                java.util.Map.of("cariId", 10L, "cariAd", "Test Cari", "tutar", BigDecimal.valueOf(5000),
+                        "adet", 2L, "ilkId", 1L, "tarih", java.time.LocalDate.now(),
+                        "faturaNumarasi", "F-1")));
         when(hareketRepository.mukerrerHareketGruplari(100L)).thenReturn(List.of());
         when(faturaRepository.yuksekTutarliFaturalar(eq(100L), any())).thenReturn(List.of());
 
@@ -68,7 +70,29 @@ class AnomaliTespitEngineTest {
         List<AnomaliDTO> list = anomaliTespitEngine.anomalileriTara(100L);
 
         assertNotNull(list);
-        assertTrue(list.stream().anyMatch(a -> a.getTur().equals("YUKSEK_TUTAR")));
+        AnomaliDTO yuksek = list.stream()
+                .filter(a -> a.getTur().equals("YUKSEK_TUTAR"))
+                .findFirst().orElseThrow();
+        assertEquals("DUSUK", yuksek.getSeviye(), "Yuksek tutar anomali degil, izleme sinyali olmali");
+    }
+
+    @Test
+    void testAnomalileriTara_MukerrerOdemedeFaturaNumarasiTasinir() {
+        when(faturaRepository.mukerrerFaturaGruplari(100L)).thenReturn(List.of());
+        when(hareketRepository.mukerrerHareketGruplari(100L)).thenReturn(List.of(
+                java.util.Map.of("cariId", 10L, "cariAd", "Test Cari", "tutar", BigDecimal.valueOf(120000),
+                        "tur", "TAHSILAT", "adet", 2L, "ilkId", 36L,
+                        "tarih", java.time.LocalDate.now(), "faturaId", 11L)));
+        when(faturaRepository.yuksekTutarliFaturalar(eq(100L), any())).thenReturn(List.of());
+        when(faturaRepository.findById(11L)).thenReturn(java.util.Optional.of(
+                Fatura.builder().id(11L).faturaNumarasi("FTR-11").build()));
+
+        List<AnomaliDTO> list = anomaliTespitEngine.anomalileriTara(100L);
+
+        AnomaliDTO odeme = list.stream()
+                .filter(a -> a.getTur().equals("MUKERRER_ODEME"))
+                .findFirst().orElseThrow();
+        assertEquals("FTR-11", odeme.getIlgiliKayitNo());
     }
 
 }

@@ -98,6 +98,6 @@ class AnomaliControllerTest {
                         .content("{\"durum\":\"INCELENDI\"}"))
                 .andExpect(status().isNoContent());
 
-        org.mockito.Mockito.verify(anomaliDurumService).isaretle(1L, "a1", "INCELENDI", 2L);
+        org.mockito.Mockito.verify(anomaliDurumService).isaretle(1L, "a1", "INCELENDI", null, 2L);
     }
 }

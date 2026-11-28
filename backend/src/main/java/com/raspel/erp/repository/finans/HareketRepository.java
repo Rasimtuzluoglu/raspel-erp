@@ -104,11 +104,12 @@ public interface HareketRepository extends JpaRepository<Hareket, Long> {
             "FROM Hareket h WHERE h.sirketId = :sirketId AND h.cariHesap IS NOT NULL GROUP BY h.cariHesap.id")
     List<Map<String, Object>> cariIslemOzeti(@Param("sirketId") Long sirketId);
 
-    // Anomali: ayni cari + ayni tutar + ayni turde birden fazla hareket (SQL gruplama).
+    // Anomali: ayni cari + ayni tutar + ayni tur + ayni gun + ayni fatura.
+    // Farkli faturalara bagli ayni tutarli tahsilatlar mukerrer sayilmaz.
     @Query("SELECT new map(h.cariHesap.id as cariId, h.cariHesap.ad as cariAd, h.tutar as tutar, " +
-            "h.tur as tur, COUNT(h) as adet, MIN(h.id) as ilkId) " +
+            "h.tur as tur, h.hareketTarihi as tarih, h.faturaId as faturaId, COUNT(h) as adet, MIN(h.id) as ilkId) " +
             "FROM Hareket h WHERE h.sirketId = :sirketId AND h.cariHesap IS NOT NULL AND h.tutar IS NOT NULL " +
-            "GROUP BY h.cariHesap.id, h.cariHesap.ad, h.tutar, h.tur HAVING COUNT(h) > 1")
+            "GROUP BY h.cariHesap.id, h.cariHesap.ad, h.tutar, h.tur, h.hareketTarihi, h.faturaId HAVING COUNT(h) > 1")
     List<Map<String, Object>> mukerrerHareketGruplari(@Param("sirketId") Long sirketId);
 
     /**

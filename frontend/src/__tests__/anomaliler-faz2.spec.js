@@ -3,66 +3,57 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * Anomaliler revizyonu — Faz 2 kaynak-tabanlı doğrulama
- * (seviye çipleri + tür filtresi + arama + Excel).
+ * Anomaliler — Faz 2: filtre çubuğu, hata/boş durumları ve Excel.
  */
 
 const SRC = join(process.cwd(), 'src')
-const ROOT = join(process.cwd(), '..')
 const oku = (p) => readFileSync(join(SRC, p), 'utf8')
-
 const view = oku('views/Anomaliler.vue')
+const util = oku('utils/anomaliGelenKutusu.js')
 const dosyaApi = oku('api/modules/dosya.js')
-const tr = oku('locales/tr.json')
-const en = oku('locales/en.json')
-
-const excelController = readFileSync(
-  join(ROOT, 'backend/src/main/java/com/raspel/erp/controller/sistem/ExcelExportController.java'),
-  'utf8'
-)
 
 describe('Anomaliler — Faz 2', () => {
-  it('seviye çipleri + tür filtresi + arama', () => {
-    expect(view).toMatch(/const seviyeCipleri = computed/)
-    expect(view).toMatch(/const filtreliAnomaliler = computed/)
-    expect(view).toMatch(/class="anomali-cipler"/)
-    expect(view).toMatch(/v-model="filtreTur"/)
-    expect(view).toMatch(/v-model="filtreQ"/)
-    expect(view).toMatch(/v-for="item in filtreliAnomaliler"/)
+  it('durum, seviye, tür ve arama filtreleri vardır', () => {
+    expect(view).toContain('filtreDurum')
+    expect(view).toContain('filtreSeviye')
+    expect(view).toContain('filtreTur')
+    expect(view).toContain('filtreQ')
+    expect(view).toContain('data-test="anomali-arama"')
+    expect(view).toContain('data-test="anomali-filtre-durum"')
+    expect(view).toContain('data-test="anomali-filtre-seviye"')
+    expect(view).toContain('data-test="anomali-filtre-tur"')
+    expect(util).toContain("durum === 'ACIK'")
+    expect(util).toContain("durum === 'INCELENDI'")
+    expect(util).toContain("durum === 'YOK_SAYILDI'")
   })
 
-  it('son tarama zamanı + filtre boş durumu', () => {
-    expect(view).toMatch(/const sonTarama = ref/)
-    expect(view).toMatch(/anomaliler\.sonTarama/)
-    expect(view).toMatch(/anomaliler\.filtreBos/)
-    expect(view).toMatch(/const filtreTemizle = /)
+  it('hata paneli rol=alert ve tekrar dene içerir; başarı boşuna düşmez', () => {
+    expect(view).toContain('data-test="anomali-hata"')
+    expect(view).toContain('v-if="ilkHata"')
+    expect(view).toContain('const ilkHata = computed')
+    expect(view).toMatch(/role="alert"/)
+    expect(view).toContain("t('common.tekrarDene')")
+    expect(view).toMatch(/v-else-if="anomaliler\.length === 0"/)
+    expect(view).toContain('data-test="anomali-bos"')
   })
 
-  it('Excel export (anomaliler + IP)', () => {
-    expect(dosyaApi).toMatch(/anomaliler\(params\)\s*\{[\s\S]*?\/exports\/anomaliler/)
-    expect(dosyaApi).toMatch(/ipWhitelist\(\)\s*\{[\s\S]*?\/exports\/ip-whitelist/)
-    expect(view).toMatch(/excelAPI\.anomaliler\(/)
-    expect(view).toMatch(/excelAPI\.ipWhitelist\(\)/)
-    expect(excelController).toMatch(/@GetMapping\("\/anomaliler"\)/)
-    expect(excelController).toMatch(/@GetMapping\("\/ip-whitelist"\)/)
-    expect(excelController).toMatch(/hasRole\('ADMIN'\)/)
+  it('403 için ayrı yetki mesajı vardır', () => {
+    expect(view).toContain("hataTipi.value = err?.response?.status === 403 ? 'yetki' : 'genel'")
+    expect(view).toContain("t('anomaliler.yetkiBaslik')")
+    expect(view).toContain("t('anomaliler.yetkiAciklama')")
   })
 
-  it('i18n anahtarları tr ve en için tam', () => {
-    const anahtarlar = [
-      'cipTumu',
-      'aramaPlaceholder',
-      'turFiltre',
-      'sonTarama',
-      'excel',
-      'excelIndirildi',
-      'excelHata',
-      'filtreBos',
-      'temizle'
-    ]
-    for (const anahtar of anahtarlar) {
-      expect(tr).toMatch(new RegExp(`"${anahtar}"`))
-      expect(en).toMatch(new RegExp(`"${anahtar}"`))
-    }
+  it('yüklenirken iskelet satırlar gösterilir', () => {
+    expect(view).toContain('data-test="anomali-yukleniyor"')
+    expect(view).toContain('<SkeletonLoader')
+    expect(view).toMatch(/v-if="yukleniyor && anomaliler\.length === 0"/)
+  })
+
+  it('Excel export parametreleri korunur', () => {
+    expect(dosyaApi).toContain('/exports/anomaliler')
+    expect(view).toContain('excelAPI.anomaliler(excelParams())')
+    expect(view).toContain("params.seviye")
+    expect(view).toContain("params.tur")
+    expect(view).toContain("params.q")
   })
 })

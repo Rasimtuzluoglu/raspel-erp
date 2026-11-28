@@ -22,5 +22,7 @@ public class AnomaliDTO {
     private String oneri;
     /** Kalıcı inceleme durumu: null (açık) | INCELENDI | YOK_SAYILDI. */
     private String durum;
+    /** Durum degisikligi gerekcesi (ozellikle yok saymada). */
+    private String durumSebebi;
     private LocalDateTime tespitTarihi;
 }
