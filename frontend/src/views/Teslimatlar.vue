@@ -17,340 +17,202 @@
           :aria-label="$t('common.refresh')"
           class="p-button-text p-button-sm"
           :loading="yukleniyor"
-          @click="suruculeriYukle"
+          @click="boardYukle"
         />
       </template>
     </PageHeader>
 
-    <!-- KPI ozeti -->
-    <div class="kpi-grid">
-      <KpiKart
-        :baslik="t('teslimatlar.kpiToplam')"
-        :deger="ozet.toplam"
-        ikon="pi pi-truck"
-        :para-birimi="false"
-        renk="#3b82f6"
+    <div
+      v-if="hata"
+      class="board-hata"
+      role="alert"
+      data-test="teslimat-board-hata"
+    >
+      <i
+        class="pi pi-exclamation-triangle"
+        aria-hidden="true"
       />
-      <KpiKart
-        :baslik="t('teslimatlar.kpiBekleyen')"
-        :deger="ozet.bekleyen"
-        ikon="pi pi-clock"
-        :para-birimi="false"
-        renk="#f59e0b"
-      />
-      <KpiKart
-        :baslik="t('teslimatlar.kpiYolda')"
-        :deger="ozet.yolda"
-        ikon="pi pi-send"
-        :para-birimi="false"
-        renk="#0ea5e9"
-      />
-      <KpiKart
-        :baslik="t('teslimatlar.kpiTeslim')"
-        :deger="ozet.teslimEdildi"
-        ikon="pi pi-check-circle"
-        :para-birimi="false"
-        renk="#10b981"
-      />
-      <KpiKart
-        :baslik="t('teslimatlar.kpiGeciken')"
-        :deger="ozet.geciken"
-        ikon="pi pi-exclamation-triangle"
-        :para-birimi="false"
-        renk="#ef4444"
+      <span>{{ hata }}</span>
+      <button
+        type="button"
+        class="board-hata-buton"
+        @click="boardYukle"
+      >
+        {{ t('common.tekrarDene') }}
+      </button>
+    </div>
+
+    <!-- Özet çipleri: büyük KPI kartları yerine tek satır. -->
+    <div
+      class="board-ozet"
+      data-test="teslimat-board-ozet"
+    >
+      <div
+        v-for="cip in ozetCipleri"
+        :key="cip.anahtar"
+        class="board-ozet-cip"
+        :class="`board-ozet-cip--${cip.anahtar}`"
+      >
+        <span>{{ cip.etiket }}</span>
+        <strong>{{ cip.deger }}</strong>
+      </div>
+    </div>
+
+    <div class="board-kontrol">
+      <div
+        class="board-sekme-grup"
+        role="group"
+        :aria-label="t('teslimatlar.boardGunFiltresi')"
+      >
+        <button
+          v-for="secenek in gunler"
+          :key="secenek.deger"
+          type="button"
+          class="board-sekme"
+          :class="{ aktif: gun === secenek.deger }"
+          :aria-pressed="gun === secenek.deger"
+          :data-test="`teslimat-gun-${secenek.deger}`"
+          @click="gun = secenek.deger"
+        >
+          {{ secenek.etiket }}
+        </button>
+      </div>
+
+      <div
+        class="board-sekme-grup"
+        role="group"
+        :aria-label="t('teslimatlar.boardSoforFiltresi')"
+      >
+        <button
+          type="button"
+          class="board-sekme"
+          :class="{ aktif: soforId === null }"
+          :aria-pressed="soforId === null"
+          data-test="teslimat-sofor-tumu"
+          @click="soforId = null"
+        >
+          {{ t('teslimatlar.tumu') }}
+        </button>
+        <button
+          v-for="sofor in soforler"
+          :key="sofor.id"
+          type="button"
+          class="board-sekme"
+          :class="{ aktif: soforId === sofor.id }"
+          :aria-pressed="soforId === sofor.id"
+          :data-test="`teslimat-sofor-${sofor.id}`"
+          @click="soforId = sofor.id"
+        >
+          {{ sofor.ad }}
+        </button>
+        <button
+          v-if="atanmamisVar"
+          type="button"
+          class="board-sekme"
+          :class="{ aktif: soforId === 'YOK' }"
+          :aria-pressed="soforId === 'YOK'"
+          data-test="teslimat-sofor-yok"
+          @click="soforId = 'YOK'"
+        >
+          {{ t('teslimatlar.boardSoforYok') }}
+        </button>
+      </div>
+
+      <label class="board-arama">
+        <i
+          class="pi pi-search"
+          aria-hidden="true"
+        />
+        <input
+          v-model="arama"
+          type="search"
+          :placeholder="t('teslimatlar.boardArama')"
+          :aria-label="t('teslimatlar.boardArama')"
+          data-test="teslimat-arama"
+        >
+      </label>
+    </div>
+
+    <!-- Mobil: kolonlar yerine segment sekmeleri. -->
+    <div
+      class="board-segmentler"
+      role="tablist"
+      :aria-label="t('teslimatlar.boardKolonlari')"
+    >
+      <button
+        v-for="kolon in kolonlar"
+        :key="kolon.anahtar"
+        type="button"
+        role="tab"
+        class="board-segment"
+        :class="{ aktif: mobilKolon === kolon.anahtar }"
+        :aria-selected="mobilKolon === kolon.anahtar"
+        :data-test="`teslimat-segment-${kolon.anahtar}`"
+        @click="mobilKolon = kolon.anahtar"
+      >
+        <span>{{ kolon.baslik }}</span>
+        <span class="board-segment-adet">{{ kolon.liste.length }}</span>
+      </button>
+    </div>
+
+    <div
+      v-if="yukleniyor && !board.length"
+      class="board-iskelet"
+      aria-hidden="true"
+    >
+      <span
+        v-for="n in 3"
+        :key="`board-iskelet-${n}`"
+        class="board-iskelet-kolon"
       />
     </div>
 
     <div
-      v-if="!soforMu"
-      class="nasil-kart"
+      v-else
+      class="board"
+      data-test="teslimat-board"
     >
-      <button
-        type="button"
-        class="nasil-baslik"
-        @click="rehberAcik = !rehberAcik"
+      <section
+        v-for="kolon in kolonlar"
+        :key="kolon.anahtar"
+        class="board-kolon"
+        :class="[`board-kolon--${kolon.anahtar.toLowerCase()}`, { 'board-kolon--mobil-aktif': mobilKolon === kolon.anahtar }]"
+        :data-test="`teslimat-kolon-${kolon.anahtar}`"
       >
-        <i class="pi pi-question-circle" />
-        <span>{{ t('teslimatlar.nasilCalisir') }}</span>
-        <i :class="rehberAcik ? 'pi pi-chevron-up' : 'pi pi-chevron-down'" />
-      </button>
-      <div
-        v-if="rehberAcik"
-        class="nasil-icerik"
-      >
-        <div class="nasil-adim">
-          <strong>{{ t('teslimatlar.nasil1Baslik') }}</strong>
-          <span>{{ t('teslimatlar.nasil1Metin') }}</span>
-        </div>
-        <div class="nasil-adim">
-          <strong>{{ t('teslimatlar.nasil2Baslik') }}</strong>
-          <span>{{ t('teslimatlar.nasil2Metin') }}</span>
-        </div>
-        <div class="nasil-adim">
-          <strong>{{ t('teslimatlar.nasil3Baslik') }}</strong>
-          <span>{{ t('teslimatlar.nasil3Metin') }}</span>
-        </div>
-        <div class="nasil-adim">
-          <strong>{{ t('teslimatlar.nasil4Baslik') }}</strong>
-          <span>{{ t('teslimatlar.nasil4Metin') }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="teslimat-duzen">
-      <!-- Şoför Listesi -->
-      <div
-        v-if="!soforMu"
-        class="surucu-listesi"
-      >
-        <span
-          v-if="suruculer.length"
-          class="surucu-arama"
-        >
-          <i class="pi pi-search" />
-          <InputText
-            v-model="surucuArama"
-            :placeholder="t('teslimatlar.soforAra')"
-            class="arama-input"
-          />
-        </span>
-        <div
-          v-if="yukleniyor"
-          class="bos"
-        >
-          {{ t('common.loading') }}
-        </div>
-        <EmptyState
-          v-else-if="!suruculer.length"
-          icon="pi pi-user"
-          :message="t('teslimatlar.soforYok')"
-        />
-        <EmptyState
-          v-else-if="!filtreliSuruculer.length"
-          icon="pi pi-search"
-          :message="t('teslimatlar.soforBulunamadi')"
-        />
-        <button
-          v-for="s in filtreliSuruculer"
-          :key="s.id"
-          class="surucu-kart"
-          :class="{ aktif: seciliSurucu?.id === s.id }"
-          @click="surucuSec(s)"
-        >
-          <i class="pi pi-user" />
-          <span class="surucu-ad">{{ s.ad }}</span>
-          <span
-            class="bekleyen-rozet"
-            :class="{ var: s.bekleyenTeslimatSayisi > 0 }"
-          >{{ s.bekleyenTeslimatSayisi }}</span>
-        </button>
-      </div>
-
-      <!-- Teslimat Noktaları -->
-      <div class="teslimat-icerik">
-        <EmptyState
-          v-if="!seciliSurucu"
-          icon="pi pi-user"
-          :message="t('teslimatlar.soforSec')"
-        />
-
-        <template v-else>
-          <div class="teslimat-icerik-baslik">
-            <h2>
-              <i class="pi pi-user" /> {{ seciliSurucu.ad }}
-            </h2>
-            <Tag
-              :value="t('teslimatlar.bekleyen', { n: seciliSurucu.bekleyenTeslimatSayisi })"
-              :severity="seciliSurucu.bekleyenTeslimatSayisi > 0 ? 'warn' : 'success'"
-            />
-          </div>
-
-          <div class="filtre-sekmeleri">
-            <button
-              class="filtre-sekme"
-              :class="{ aktif: filtre === 'TUMU' }"
-              @click="filtre = 'TUMU'"
-            >
-              {{ t('teslimatlar.tumu') }}
-            </button>
-            <button
-              class="filtre-sekme"
-              :class="{ aktif: filtre === 'BUGUN' }"
-              @click="filtre = 'BUGUN'"
-            >
-              {{ t('teslimatlar.bugun') }}
-            </button>
-            <button
-              class="filtre-sekme"
-              :class="{ aktif: filtre === 'GECIKEN' }"
-              @click="filtre = 'GECIKEN'"
-            >
-              {{ t('teslimatlar.geciken') }}
-            </button>
-            <button
-              class="filtre-sekme"
-              :class="{ aktif: filtre === 'TESLIM' }"
-              @click="filtre = 'TESLIM'"
-            >
-              {{ t('teslimatlar.kpiTeslim') }}
-            </button>
-            <Dropdown
-              v-model="sirala"
-              :options="siralamaSecenekleri"
-              option-label="ad"
-              option-value="deger"
-              class="siralama-select"
-            />
-          </div>
-
-          <div
-            v-if="teslimatYukleniyor"
-            class="bos"
-          >
-            {{ t('common.loading') }}
-          </div>
+        <header class="board-kolon-baslik">
+          <h2>{{ kolon.baslik }}</h2>
+          <span class="board-kolon-adet">{{ kolon.liste.length }}</span>
+        </header>
+        <div class="board-kolon-govde">
           <EmptyState
-            v-else-if="!teslimatlar.length"
-            icon="pi pi-truck"
-            :message="t('teslimatlar.teslimatYok')"
+            v-if="!kolon.liste.length"
+            icon="pi pi-inbox"
+            :message="t('teslimatlar.boardKolonBos')"
           />
-          <EmptyState
-            v-else-if="!filtreliTeslimatlar.length"
-            icon="pi pi-filter-slash"
-            :message="t('teslimatlar.filtreBos')"
-          />
-
-          <div
-            v-for="teslim in filtreliTeslimatlar"
+          <TeslimatBoardKarti
+            v-for="teslim in kolon.liste"
             :key="teslim.id"
-            class="teslimat-kart"
-            :class="{ 'sofor-gorunum': soforMu }"
-          >
-            <div class="teslimat-ust">
-              <span class="fatura-no">
-                <i class="pi pi-file" /> {{ teslim.faturaNumarasi ? '#' + teslim.faturaNumarasi : t('teslimatlar.faturaNo', { id: teslim.faturaId }) }}
-              </span>
-              <span
-                v-if="teslim.musteriAdi"
-                class="musteri"
-              >{{ teslim.musteriAdi }}</span>
-              <Tag
-                :value="durumAdi(teslim.durum)"
-                :severity="durumSeverity(teslim.durum)"
-              />
-              <Tag
-                v-if="teslim.gecikti"
-                :value="t('teslimatlar.gecikti')"
-                severity="danger"
-              />
-            </div>
-            <div class="adres">
-              <i class="pi pi-map-marker" />
-              <span>{{ teslim.teslimatAdresi || '—' }}</span>
-            </div>
-            <div
-              v-if="teslim.beklenenTeslimTarihi"
-              class="beklenen"
-            >
-              <i class="pi pi-calendar" /> {{ t('teslimatlar.beklenenTeslim') }}: {{ formatTarih(teslim.beklenenTeslimTarihi) }}
-            </div>
-            <div
-              v-if="teslim.notlar"
-              class="not"
-            >
-              <i class="pi pi-comment" /> {{ teslim.notlar }}
-            </div>
-            <div
-              v-if="teslim.siparisId"
-              class="beklenen"
-            >
-              <i class="pi pi-receipt" /> {{ t('teslimatlar.siparisEtiketi') }} #{{ teslim.siparisId }}
-            </div>
-            <div
-              v-if="!soforMu && gecmisAcik[teslim.id]"
-              class="gecmis-liste"
-            >
-              <div
-                v-if="!(gecmisler[teslim.id] || []).length"
-                class="gecmis-bos"
-              >
-                {{ t('teslimatlar.gecmisYok') }}
-              </div>
-              <div
-                v-for="(g, i) in gecmisler[teslim.id]"
-                :key="i"
-                class="gecmis-satir"
-              >
-                <span class="g-nokta" />
-                <span class="g-durum">{{ durumAdi(g.yeniDurum) }}</span>
-                <span class="g-tarih">{{ formatTarih(g.olusturmaTarihi) }}</span>
-              </div>
-            </div>
-            <div class="teslimat-aksiyonlar">
-              <img
-                v-if="teslim.teslimatFoto"
-                :src="teslim.teslimatFoto"
-                class="teslimat-foto"
-                :alt="t('teslimatlar.teslimatFotografi')"
-              >
-              <Button
-                v-if="teslim.durum !== 'TESLIM_EDILDI'"
-                :label="t('teslimatlar.teslimEtImzala')"
-                icon="pi pi-pencil"
-                class="p-button-success p-button-sm"
-                @click="teslimModalAc(teslim)"
-              />
-              <div
-                v-if="teslim.durum === 'TESLIM_EDILDI'"
-                class="teslim-bilgi"
-              >
-                <span
-                  v-if="teslim.teslimImzaUrl"
-                  class="teslim-imza-kutu"
-                >
-                  <img
-                    :src="teslim.teslimImzaUrl"
-                    class="teslim-imza"
-                    :alt="t('teslimatlar.imza')"
-                  >
-                </span>
-                <span class="teslim-alan">
-                  <i class="pi pi-user" /> {{ teslim.teslimAlanAd || '—' }}
-                </span>
-                <button
-                  type="button"
-                  class="durum-btn fis"
-                  @click="fisAc(teslim)"
-                >
-                  <i class="pi pi-file-pdf" /> {{ t('teslimatlar.teslimatFisi') }}
-                </button>
-                <button
-                  type="button"
-                  class="durum-btn paylas"
-                  @click="teslimPaylas(teslim)"
-                >
-                  <i class="pi pi-whatsapp" /> {{ t('teslimatlar.paylas') }}
-                </button>
-              </div>
-              <Dropdown
-                v-if="!soforMu"
-                :model-value="teslim.durum"
-                :options="durumSecenekleri"
-                option-label="label"
-                option-value="value"
-                class="durum-dropdown"
-                @update:model-value="(d) => durumSecildi(teslim, d)"
-              />
-              <SatirEylemleri
-                :gorunur="{ duzenle: false, sil: false }"
-                :baslik="teslim.faturaNumarasi ? '#' + teslim.faturaNumarasi : ''"
-                :items="teslimMenuItems(teslim)"
-              />
-            </div>
-          </div>
-        </template>
-      </div>
+            :teslimat="teslim"
+            @sec="detayAc"
+          />
+        </div>
+      </section>
     </div>
+
+    <TeslimatDetayCekmecesi
+      v-model:visible="detayAcik"
+      :teslimat="detayTeslimat"
+      :gecmis="gecmis"
+      :gecmis-yukleniyor="gecmisYukleniyor"
+      :islemde="durumIslemde"
+      @yolda="(teslim) => durumGuncelle(teslim, 'YOLDA')"
+      @imzala="teslimModalAc"
+      @iptal="iptalAc"
+      @foto="fotoSecAc"
+      @fis="fisAc"
+      @paylas="teslimPaylas"
+      @durum-sec="detayDurumSec"
+    />
 
     <input
       ref="fotoInput"
@@ -432,7 +294,6 @@
       </template>
     </Dialog>
 
-    <!-- Başarısız teslimat: sebep zorunlu; iade akışına yönlendirme sunulur. -->
     <Dialog
       v-model:visible="iptalDialog"
       :modal="true"
@@ -482,233 +343,223 @@ import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { teslimatAPI, excelAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
-import { useAuthStore } from '../stores/authStore.js'
 import { useI18n } from 'vue-i18n'
-import { formatTarih } from '../utils/format.js'
+import { formatTarih, getLocalDateString } from '../utils/format.js'
 import ImzaPad from '../components/ImzaPad.vue'
-import KpiKart from '../components/KpiKart.vue'
-import EmptyState from '../components/EmptyState.vue'
+import TeslimatBoardKarti from '../components/teslimat/TeslimatBoardKarti.vue'
+import TeslimatDetayCekmecesi from '../components/teslimat/TeslimatDetayCekmecesi.vue'
 
 const toastBildirim = useToastBildirim()
 const router = useRouter()
 const route = useRoute()
-const authStore = useAuthStore()
 const { t } = useI18n()
 
-const suruculer = ref([])
-const teslimatlar = ref([])
-const seciliSurucu = ref(null)
-const surucuArama = ref('')
+const board = ref([])
 const yukleniyor = ref(false)
-const teslimatYukleniyor = ref(false)
+const hata = ref(null)
 
-// KPI ozeti.
-const ozet = ref({ toplam: 0, bekleyen: 0, yolda: 0, teslimEdildi: 0, iptal: 0, geciken: 0 })
-const ozetYukle = async () => {
-  try {
-    const r = await teslimatAPI.ozet()
-    ozet.value = { ...ozet.value, ...(r.data || {}) }
-  } catch {
-    /* ozet alinamazsa KPI sifirda kalir */
-  }
-}
+// Filtreler
+const gun = ref('TUMU')
+const soforId = ref(null)
+const arama = ref('')
+const mobilKolon = ref('BEKLEMEDE')
 
-const filtreliSuruculer = computed(() => {
-  const q = surucuArama.value.trim().toLowerCase()
-  if (!q) return suruculer.value
-  return suruculer.value.filter((s) => (s.ad || '').toLowerCase().includes(q))
-})
-const filtre = ref(authStore?.kullanici?.role === 'DRIVER' ? 'BUGUN' : 'TUMU')
-const sirala = ref('yok')
-const excelYukleniyor = ref(false)
-const rehberAcik = ref(false)
-const gecmisAcik = ref({})
-const gecmisler = ref({})
+// Çekmece
+const detayAcik = ref(false)
+const detayTeslimat = ref(null)
+const gecmis = ref([])
+const gecmisYukleniyor = ref(false)
+const durumIslemde = ref(false)
 
-// Dijital imza / teslim
+// İmza / iptal / foto
 const imzaModal = ref(false)
 const imzaHedef = ref(null)
 const imzaForm = ref({ teslimAlanAd: '', teslimNotu: '', teslimKonum: '' })
 const teslimEdiliyor = ref(false)
 const imzaPadRef = ref(null)
 const imzaFoto = ref(null)
-
-const soforMu = computed(() => authStore?.kullanici?.role === 'DRIVER')
-
-const gecmisYukle = async (teslim) => {
-  try {
-    const r = await teslimatAPI.gecmis(teslim.id)
-    gecmisler.value = { ...gecmisler.value, [teslim.id]: r.data || [] }
-  } catch {
-    gecmisler.value = { ...gecmisler.value, [teslim.id]: [] }
-  }
-}
-
-const gecmisToggle = async (teslim) => {
-  const acik = !gecmisAcik.value[teslim.id]
-  gecmisAcik.value = { ...gecmisAcik.value, [teslim.id]: acik }
-  if (acik && !gecmisler.value[teslim.id]) await gecmisYukle(teslim)
-}
-
-// Kart ⋮ menüsü aksiyonları: foto, yol tarifi, geçmiş, yolda, iptal.
+const iptalDialog = ref(false)
+const iptalTeslimat = ref(null)
+const iptalSebebi = ref('')
 const fotoInput = ref(null)
 const fotoHedef = ref(null)
-const fotoSecAc = (teslim) => {
-  fotoHedef.value = teslim
-  fotoInput.value?.click()
-}
-const fotoSecildi = (event) => {
-  if (fotoHedef.value) fotoYukle(fotoHedef.value, event)
-}
+const excelYukleniyor = ref(false)
 
-// İmza zorunluluğu: TESLIM_EDILDI yalnızca imza modalıyla yapılır.
-const durumSecildi = (teslim, d) => {
-  if (d === 'TESLIM_EDILDI') {
-    teslimModalAc(teslim)
-    return
-  }
-  durumGuncelle(teslim, d)
-}
+const bugunStr = getLocalDateString()
+const yarinStr = getLocalDateString(new Date(Date.now() + 86400000))
 
-const iptalAc = (teslim) => {
-  iptalSebebi.value = ''
-  iptalTeslimat.value = teslim
-  iptalDialog.value = true
-}
-
-const teslimMenuItems = (teslim) => {
-  const items = [
-    { etiket: t('teslimatlar.foto'), ikon: 'pi pi-camera', islem: () => fotoSecAc(teslim) },
-    { etiket: t('teslimatlar.yolTarifiAl'), ikon: 'pi pi-directions', islem: () => window.open(yolTarifiUrl(teslim), '_blank') }
-  ]
-  if (!soforMu.value) {
-    items.push({ etiket: t('teslimatlar.gecmis'), ikon: 'pi pi-history', islem: () => gecmisToggle(teslim) })
-  }
-  if (teslim.durum !== 'YOLDA' && teslim.durum !== 'TESLIM_EDILDI') {
-    items.push({ ayrac: true })
-    items.push({ etiket: t('teslimatlar.durumYolda'), ikon: 'pi pi-truck', islem: () => durumGuncelle(teslim, 'YOLDA') })
-  }
-  if (!soforMu.value && teslim.durum !== 'TESLIM_EDILDI') {
-    items.push({ etiket: t('teslimatlar.iptalEt'), ikon: 'pi pi-ban', islem: () => iptalAc(teslim) })
-  }
-  return items
-}
-
-const bugunStr = () => {
-  const bugun = new Date()
-  const ay = String(bugun.getMonth() + 1).padStart(2, '0')
-  const gun = String(bugun.getDate()).padStart(2, '0')
-  return `${bugun.getFullYear()}-${ay}-${gun}`
-}
-
-const filtreliTeslimatlar = computed(() => {
-  let liste = teslimatlar.value
-  if (filtre.value === 'BUGUN') {
-    liste = liste.filter((t) => t.beklenenTeslimTarihi === bugunStr())
-  } else if (filtre.value === 'GECIKEN') {
-    liste = liste.filter((t) => t.gecikti)
-  } else if (filtre.value === 'TESLIM') {
-    liste = liste.filter((t) => t.durum === 'TESLIM_EDILDI')
-  }
-  if (sirala.value === 'beklenen') {
-    liste = [...liste].sort((a, b) => String(a.beklenenTeslimTarihi || '9999').localeCompare(String(b.beklenenTeslimTarihi || '9999')))
-  } else if (sirala.value === 'fatura') {
-    liste = [...liste].sort((a, b) => String(a.faturaNumarasi || '').localeCompare(String(b.faturaNumarasi || ''), 'tr'))
-  }
-  return liste
-})
-
-const siralamaSecenekleri = computed(() => [
-  { ad: t('teslimatlar.siralaYok'), deger: 'yok' },
-  { ad: t('teslimatlar.siralaBeklenen'), deger: 'beklenen' },
-  { ad: t('teslimatlar.siralaFatura'), deger: 'fatura' }
+const gunler = computed(() => [
+  { deger: 'TUMU', etiket: t('teslimatlar.tumu') },
+  { deger: 'BUGUN', etiket: t('teslimatlar.bugun') },
+  { deger: 'YARIN', etiket: t('teslimatlar.boardYarin') },
+  { deger: 'TARIHSIZ', etiket: t('teslimatlar.boardTarihsiz') }
 ])
 
-const durumSecenekleri = computed(() => [
-  { label: t('teslimatlar.durumBeklemede'), value: 'BEKLEMEDE' },
-  { label: t('teslimatlar.durumYolda'), value: 'YOLDA' },
-  { label: t('teslimatlar.durumTeslimEdildi'), value: 'TESLIM_EDILDI' },
-  { label: t('teslimatlar.durumIptal'), value: 'IPTAL' }
-])
-
-const durumAdi = (d) => durumSecenekleri.value.find((x) => x.value === d)?.label || d || '—'
-
-const durumSeverity = (d) => {
-  const map = { BEKLEMEDE: 'warn', YOLDA: 'info', TESLIM_EDILDI: 'success', IPTAL: 'danger' }
-  return map[d] || 'secondary'
-}
-
-const yolTarifiUrl = (teslim) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(teslim.teslimatAdresi || '')}`
-
-const suruculeriYukle = async () => {
+const boardYukle = async () => {
   yukleniyor.value = true
+  hata.value = null
   try {
-    const r = await teslimatAPI.byDriver()
-    suruculer.value = r.data || []
-    if (seciliSurucu.value) {
-      const guncel = suruculer.value.find((s) => s.id === seciliSurucu.value.id)
-      if (guncel) {
-        seciliSurucu.value = guncel
-        await teslimatlarYukle(guncel.id)
-      } else {
-        seciliSurucu.value = null
-        teslimatlar.value = []
-      }
-    } else if (suruculer.value.length === 1) {
-      await surucuSec(suruculer.value[0])
-    }
+    const cevap = await teslimatAPI.board()
+    board.value = Array.isArray(cevap.data) ? cevap.data : []
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('teslimatlar.hataSoforYukleme'))
-    suruculer.value = []
+    hata.value = err?.response?.data?.message || t('teslimatlar.hataTeslimatYukleme')
+    board.value = []
   } finally {
     yukleniyor.value = false
   }
 }
 
-const teslimatlarYukle = async (driverId) => {
-  teslimatYukleniyor.value = true
+const soforler = computed(() => {
+  const harita = new Map()
+  for (const teslim of board.value) {
+    if (teslim?.driverId == null) continue
+    if (!harita.has(teslim.driverId)) {
+      harita.set(teslim.driverId, {
+        id: teslim.driverId,
+        ad: teslim.driverAd || `#${teslim.driverId}`
+      })
+    }
+  }
+  return [...harita.values()].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'))
+})
+
+const atanmamisVar = computed(() => board.value.some((teslim) => teslim?.driverId == null))
+
+const gunUygun = (teslim) => {
+  if (gun.value === 'BUGUN') return teslim?.beklenenTeslimTarihi === bugunStr
+  if (gun.value === 'YARIN') return teslim?.beklenenTeslimTarihi === yarinStr
+  if (gun.value === 'TARIHSIZ') return !teslim?.beklenenTeslimTarihi
+  return true
+}
+
+const soforUygun = (teslim) => {
+  if (soforId.value === null) return true
+  if (soforId.value === 'YOK') return teslim?.driverId == null
+  return teslim?.driverId === soforId.value
+}
+
+const aramaUygun = (teslim) => {
+  const sorgu = arama.value.trim().toLowerCase()
+  if (!sorgu) return true
+  return [teslim?.musteriAdi, teslim?.faturaNumarasi, teslim?.teslimatAdresi, teslim?.driverAd]
+    .some((deger) => String(deger || '').toLowerCase().includes(sorgu))
+}
+
+const gorunen = computed(() => {
+  const liste = board.value.filter((teslim) => gunUygun(teslim) && soforUygun(teslim) && aramaUygun(teslim))
+  return [...liste].sort((a, b) => {
+    const tarihA = a?.beklenenTeslimTarihi || '9999-12-31'
+    const tarihB = b?.beklenenTeslimTarihi || '9999-12-31'
+    return tarihA.localeCompare(tarihB) || (a?.id || 0) - (b?.id || 0)
+  })
+})
+
+const ozetCipleri = computed(() => [
+  {
+    anahtar: 'bekleyen',
+    etiket: t('teslimatlar.boardBekleyen'),
+    deger: gorunen.value.filter((teslim) => teslim.durum === 'BEKLEMEDE').length
+  },
+  {
+    anahtar: 'yolda',
+    etiket: t('teslimatlar.kpiYolda'),
+    deger: gorunen.value.filter((teslim) => teslim.durum === 'YOLDA').length
+  },
+  {
+    anahtar: 'teslim',
+    etiket: t('teslimatlar.kpiTeslim'),
+    deger: gorunen.value.filter((teslim) => teslim.durum === 'TESLIM_EDILDI').length
+  },
+  {
+    anahtar: 'geciken',
+    etiket: t('teslimatlar.kpiGeciken'),
+    deger: gorunen.value.filter((teslim) => teslim.gecikti).length
+  }
+])
+
+const kolonlar = computed(() => [
+  {
+    anahtar: 'BEKLEMEDE',
+    baslik: t('teslimatlar.boardBekleyen'),
+    liste: gorunen.value.filter((teslim) => teslim.durum === 'BEKLEMEDE')
+  },
+  {
+    anahtar: 'YOLDA',
+    baslik: t('teslimatlar.kpiYolda'),
+    liste: gorunen.value.filter((teslim) => teslim.durum === 'YOLDA')
+  },
+  {
+    anahtar: 'TAMAMLANAN',
+    baslik: t('teslimatlar.boardTamamlanan'),
+    liste: gorunen.value.filter((teslim) => teslim.durum === 'TESLIM_EDILDI' || teslim.durum === 'IPTAL')
+  }
+])
+
+const gecmisYukle = async (id) => {
+  gecmis.value = []
+  gecmisYukleniyor.value = true
   try {
-    const r = await teslimatAPI.teslimatlar(driverId)
-    teslimatlar.value = r.data || []
-  } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('teslimatlar.hataTeslimatYukleme'))
-    teslimatlar.value = []
+    const cevap = await teslimatAPI.gecmis(id)
+    gecmis.value = Array.isArray(cevap.data) ? cevap.data : []
+  } catch {
+    gecmis.value = []
   } finally {
-    teslimatYukleniyor.value = false
+    gecmisYukleniyor.value = false
   }
 }
 
-const surucuSec = async (s) => {
-  seciliSurucu.value = s
-  await teslimatlarYukle(s.id)
+const detayAc = async (teslim) => {
+  detayTeslimat.value = teslim
+  detayAcik.value = true
+  await gecmisYukle(teslim.id)
+}
+
+const detayDurumSec = (yeniDurum) => {
+  const teslim = detayTeslimat.value
+  if (!teslim || yeniDurum === teslim.durum) return
+  if (yeniDurum === 'TESLIM_EDILDI') {
+    teslimModalAc(teslim)
+    return
+  }
+  if (yeniDurum === 'IPTAL') {
+    iptalAc(teslim)
+    return
+  }
+  durumGuncelle(teslim, yeniDurum)
+}
+
+const detayiTazele = async (id) => {
+  await boardYukle()
+  if (!detayAcik.value) return
+  const guncel = board.value.find((teslim) => teslim.id === id) || null
+  detayTeslimat.value = guncel
+  if (guncel) await gecmisYukle(guncel.id)
 }
 
 const durumGuncelle = async (teslim, yeniDurum, sebep = null) => {
   // İptal (başarısız teslimat) sebebi zorunlu: iade/dönüş kararı bu bilgiye dayanır.
   if (yeniDurum === 'IPTAL' && !sebep) {
-    iptalSebebi.value = ''
-    iptalTeslimat.value = teslim
-    iptalDialog.value = true
+    iptalAc(teslim)
     return
   }
+  durumIslemde.value = true
   try {
     await teslimatAPI.durumGuncelle(teslim.id, yeniDurum, sebep)
-    teslim.durum = yeniDurum
     toastBildirim.basarili(t('teslimatlar.durumGuncellendi'))
-    if (seciliSurucu.value) {
-      await suruculeriYukle()
-    }
-    ozetYukle()
+    await detayiTazele(teslim.id)
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('teslimatlar.hataDurumGuncelleme'))
+  } finally {
+    durumIslemde.value = false
   }
 }
 
-// Başarısız teslimat: sebep alınır; ardından iade oluşturmak için İadeler'e yönlendirilebilir.
-const iptalDialog = ref(false)
-const iptalTeslimat = ref(null)
-const iptalSebebi = ref('')
+const iptalAc = (teslim) => {
+  iptalTeslimat.value = teslim
+  iptalSebebi.value = ''
+  iptalDialog.value = true
+}
+
 const iptalKaydet = async () => {
   if (!iptalSebebi.value.trim()) {
     toastBildirim.uyari(t('teslimatlar.iptalSebebiZorunlu'))
@@ -718,6 +569,7 @@ const iptalKaydet = async () => {
   iptalDialog.value = false
   await durumGuncelle(teslim, 'IPTAL', iptalSebebi.value.trim())
 }
+
 const iadeOlustur = () => {
   const teslim = iptalTeslimat.value
   iptalDialog.value = false
@@ -725,12 +577,18 @@ const iadeOlustur = () => {
   router.push({ name: 'Iadeler', query })
 }
 
-const fotoYukle = async (teslim, event) => {
+const fotoSecAc = (teslim) => {
+  fotoHedef.value = teslim
+  fotoInput.value?.click()
+}
+
+const fotoSecildi = async (event) => {
   const dosya = event.target.files?.[0]
-  if (!dosya) return
+  if (!dosya || !fotoHedef.value) return
+  const teslim = fotoHedef.value
   try {
-    const res = await teslimatAPI.fotoYukle(teslim.id, dosya)
-    teslim.teslimatFoto = res.data?.teslimatFoto || teslim.teslimatFoto
+    const cevap = await teslimatAPI.fotoYukle(teslim.id, dosya)
+    teslim.teslimatFoto = cevap.data?.teslimatFoto || teslim.teslimatFoto
     toastBildirim.basarili(t('teslimatlar.fotografYuklendi'))
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('teslimatlar.fotografYuklenemedi'))
@@ -773,29 +631,26 @@ const teslimatiTamamla = async () => {
     return
   }
   teslimEdiliyor.value = true
+  const id = imzaHedef.value.id
   try {
     const blob = await imzaPadRef.value.toBlob()
     if (!blob) {
       toastBildirim.uyari(t('teslimatlar.imzaZorunlu'))
       return
     }
-    const dosya = new File([blob], `imza-${imzaHedef.value.id}.png`, { type: 'image/png' })
-    const res = await teslimatAPI.teslimEt(imzaHedef.value.id, imzaForm.value, dosya)
+    const dosya = new File([blob], `imza-${id}.png`, { type: 'image/png' })
+    await teslimatAPI.teslimEt(id, imzaForm.value, dosya)
     // Teslim fotoğrafı varsa ayrıca yükle (opsiyonel).
     if (imzaFoto.value) {
       try {
-        await teslimatAPI.fotoYukle(imzaHedef.value.id, imzaFoto.value)
+        await teslimatAPI.fotoYukle(id, imzaFoto.value)
       } catch {
         /* fotoğraf yüklenemedi; teslim yine de tamam */
       }
     }
-    const guncel = res.data
-    const idx = teslimatlar.value.findIndex((x) => x.id === guncel.id)
-    if (idx >= 0) teslimatlar.value[idx] = guncel
     toastBildirim.basarili(t('teslimatlar.teslimEdildi'))
     imzaModal.value = false
-    await suruculeriYukle()
-    ozetYukle()
+    await detayiTazele(id)
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('teslimatlar.teslimEdilemedi'))
   } finally {
@@ -821,7 +676,7 @@ const teslimPaylas = (teslim) => {
     `${t('teslimatlar.musteri')}: ${teslim.musteriAdi || '-'}`,
     `${t('teslimatlar.teslimAlanEtiket')}: ${teslim.teslimAlanAd || '-'}`,
     teslim.teslimTarihi ? `${t('teslimatlar.teslimTarihiEtiket')}: ${formatTarih(teslim.teslimTarihi)}` : null,
-    `${t('teslimatlar.teslimEdenEtiket')}: ${teslim.teslimEdenAd || seciliSurucu.value?.ad || '-'}`
+    `${t('teslimatlar.teslimEdenEtiket')}: ${teslim.teslimEdenAd || '-'}`
   ].filter(Boolean)
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(satirlar.join('\n'))}`, '_blank')
 }
@@ -830,7 +685,7 @@ const excelIndir = async () => {
   excelYukleniyor.value = true
   try {
     const params = {}
-    if (seciliSurucu.value?.id) params.driverId = seciliSurucu.value.id
+    if (typeof soforId.value === 'number') params.driverId = soforId.value
     const res = await excelAPI.teslimatlar(params)
     const url = window.URL.createObjectURL(
       new Blob([res.data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
@@ -853,9 +708,8 @@ const excelIndir = async () => {
 onMounted(() => {
   // 360° görünümlerden çapraz gezinme: şoför aramasını uygula.
   const sofor = route?.query?.sofor
-  if (typeof sofor === 'string' && sofor.trim()) surucuArama.value = sofor.trim()
-  suruculeriYukle()
-  ozetYukle()
+  if (typeof sofor === 'string' && sofor.trim()) arama.value = sofor.trim()
+  boardYukle()
 })
 </script>
 
@@ -863,354 +717,210 @@ onMounted(() => {
 .teslimat-sayfasi {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
-  gap: 12px;
+.board-hata {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: 12px;
 }
-.surucu-arama {
-  position: relative;
+.board-hata-buton {
+  margin-left: auto;
+  padding: 3px 9px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.board-ozet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.board-ozet-cip {
   display: inline-flex;
   align-items: center;
-  margin-bottom: 4px;
-}
-.surucu-arama > i {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-.arama-input {
-  width: 100%;
-  padding-left: 32px;
-}
-.teslimat-duzen {
-  display: flex;
-  gap: 16px;
-  min-height: 0;
-  align-items: flex-start;
-}
-.surucu-listesi {
-  width: 260px;
-  min-width: 220px;
-  background: var(--bg-card);
+  gap: 8px;
+  padding: 6px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.surucu-kart {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: none;
-  background: transparent;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
   color: var(--text-secondary);
-  cursor: pointer;
-  font-size: 13px;
-  text-align: left;
-  width: 100%;
-}
-.surucu-kart:hover {
-  background: var(--bg-primary);
-}
-.surucu-kart.aktif {
-  background: var(--accent-soft);
-  color: var(--accent, var(--accent));
+  font-size: 11.5px;
   font-weight: 600;
 }
-.surucu-ad {
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.board-ozet-cip strong {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.board-ozet-cip--bekleyen {
+  border-color: var(--warning-border);
+}
+.board-ozet-cip--yolda {
+  border-color: var(--info-border);
+}
+.board-ozet-cip--teslim {
+  border-color: var(--success-border);
+}
+.board-ozet-cip--geciken {
+  border-color: var(--danger-border);
+}
+.board-ozet-cip--geciken strong {
+  color: var(--danger-text);
+}
+.board-kontrol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.board-sekme-grup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+.board-sekme {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
   white-space: nowrap;
 }
-.bekleyen-rozet {
-  min-width: 22px;
-  height: 22px;
-  border-radius: 11px;
-  display: inline-flex;
+.board-sekme:hover,
+.board-sekme:focus-visible {
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+.board-sekme.aktif {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.board-arama {
+  display: flex;
+  flex: 1 1 240px;
   align-items: center;
-  justify-content: center;
+  gap: 6px;
+  min-width: 180px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+.board-arama i {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.board-arama input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+.board-segmentler {
+  display: none;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.board-kolon {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.board-kolon-baslik {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+.board-kolon-baslik h2 {
+  margin: 0;
+  color: var(--text-secondary);
   font-size: 11px;
   font-weight: 700;
-  background: rgba(148, 163, 184, 0.2);
-  color: var(--text-muted);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
-.bekleyen-rozet.var {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
-}
-.teslimat-icerik {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.teslimat-icerik-baslik {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.teslimat-icerik-baslik h2 {
-  margin: 0;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.filtre-sekmeleri {
-  display: flex;
-  gap: 6px;
-}
-.filtre-sekme {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-primary);
+.board-kolon-adet {
+  min-width: 20px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.filtre-sekme:hover {
-  border-color: var(--accent, var(--accent));
-  color: var(--accent, var(--accent));
-}
-.filtre-sekme.aktif {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.siralama-select {
-  margin-left: auto;
-  min-width: 160px;
-}
-
-/* Mobil: iki kolon yigilir (sofor listesi ustte). */
-@media (max-width: 768px) {
-  .teslimat-duzen {
-    flex-direction: column;
-  }
-  .surucu-listesi {
-    width: 100%;
-    min-width: 0;
-  }
-}
-.teslimat-kart {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.teslimat-ust {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.fatura-no {
+  font-size: 10.5px;
   font-weight: 700;
-  font-size: 13px;
-  color: var(--accent, var(--accent));
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.musteri {
-  font-size: 13px;
-  color: var(--text-secondary);
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.adres {
-  display: flex;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-primary);
-}
-.adres i {
-  color: #ef4444;
-  margin-top: 2px;
-}
-.not {
-  font-size: 12px;
-  color: var(--text-muted);
-  display: flex;
-  gap: 6px;
-}
-.teslimat-aksiyonlar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-.durum-dropdown {
-  min-width: 150px;
-}
-.beklenen {
-  font-size: 12px;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.teslimat-foto {
-  width: 48px;
-  height: 48px;
-  object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-}
-.bos {
   text-align: center;
-  color: var(--text-muted);
-  padding: 24px 12px;
-  font-size: 13px;
 }
-.nasil-kart {
-  background: var(--bg-card);
+.board-kolon-govde {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 140px;
+  padding: 8px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  overflow: hidden;
+  background: var(--bg-primary);
 }
-.nasil-baslik {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  text-align: left;
+.board-kolon--beklemede .board-kolon-govde {
+  border-top: 2px solid var(--warning-border);
 }
-.nasil-baslik i:last-child {
-  margin-left: auto;
+.board-kolon--yolda .board-kolon-govde {
+  border-top: 2px solid var(--info-border);
 }
-.nasil-icerik {
-  padding: 0 16px 14px;
+.board-kolon--tamamlanan .board-kolon-govde {
+  border-top: 2px solid var(--success-border);
+}
+.board-iskelet {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
-.nasil-adim {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 12px;
-  color: var(--text-secondary);
+.board-iskelet-kolon {
+  height: 220px;
+  border-radius: 12px;
+  background: var(--bg-muted);
+  animation: board-parla 1.4s ease-in-out infinite;
 }
-.nasil-adim strong {
-  color: var(--text-primary);
-  font-size: 12.5px;
+@keyframes board-parla {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
 }
-.gecmis-liste {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px 0 0;
-}
-.gecmis-satir {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.g-nokta {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent, var(--accent));
-  flex-shrink: 0;
-}
-.g-durum {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.g-tarih {
-  margin-left: auto;
-  color: var(--text-muted);
-}
-.gecmis-bos {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-/* Sofor gorunumu: buyuk dokunma hedefleri (sahada tek elle kullanim) */
-.teslimat-kart.sofor-gorunum .durum-btn {
-  min-height: 46px;
-  font-size: 14.5px;
-  padding: 10px 16px;
-}
-.durum-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-}
-.durum-btn.fis {
-  background: #ef4444;
-}
-.durum-btn.paylas {
-  background: #25d366;
-}
-.durum-btn:hover {
-  filter: brightness(1.08);
-}
-.teslim-bilgi {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.teslim-imza-kutu {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 2px 6px;
-}
-.teslim-imza {
-  height: 34px;
-  max-width: 120px;
-  object-fit: contain;
-}
-.teslim-alan {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+@media (prefers-reduced-motion: reduce) {
+  .board-iskelet-kolon {
+    animation: none;
+  }
 }
 .imza-modal-icerik {
   display: flex;
@@ -1219,16 +929,16 @@ onMounted(() => {
 }
 .imza-alan-grup label {
   display: block;
+  margin-bottom: 4px;
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
 }
 .imza-foto-satir {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
 }
 .foto-sec-etiket,
 .konum-btn {
@@ -1236,8 +946,8 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 8px;
   border: 1px solid var(--border);
+  border-radius: 8px;
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 12px;
@@ -1246,35 +956,80 @@ onMounted(() => {
 }
 .foto-sec-etiket:hover,
 .konum-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 .konum-bilgi {
-  font-size: 11px;
   color: var(--text-muted);
+  font-size: 11px;
 }
-@media (max-width: 900px) {
-  .teslimat-duzen {
+.iptal-bilgi {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+@media (max-width: 768px) {
+  .board-kontrol {
     flex-direction: column;
+    align-items: stretch;
   }
-  .surucu-listesi {
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
+  .board-sekme-grup {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
   }
-  .surucu-kart {
-    width: auto;
-    flex: 1;
-    min-width: 140px;
-  }
-  .hizli-durum {
+  .board-arama {
+    flex: 1 1 auto;
     width: 100%;
   }
-  .durum-btn {
+  .board-segmentler {
+    display: flex;
+    gap: 5px;
+  }
+  .board-segment {
+    display: inline-flex;
     flex: 1;
+    align-items: center;
     justify-content: center;
-    padding: 12px;
-    font-size: 14px;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .board-segment.aktif {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
+  .board-segment-adet {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-muted);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    text-align: center;
+  }
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board-kolon {
+    display: none;
+  }
+  .board-kolon--mobil-aktif {
+    display: flex;
+  }
+  .board-iskelet {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

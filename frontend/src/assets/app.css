@@ -1056,6 +1056,35 @@ img {
   flex-shrink: 0;
 }
 
+/* Drawer (sağ çekmece) — Dialog ile aynı yüzey dili. PrimeVue teması açık
+   olduğu için uygulama token'larıyla açıkça boyanır (koyu/açık tema uyumlu). */
+.p-drawer {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+}
+.p-drawer .p-drawer-header {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+  padding: 16px 18px !important;
+}
+.p-drawer .p-drawer-content {
+  background: var(--bg-card) !important;
+}
+.p-drawer .p-drawer-footer {
+  background: var(--bg-card) !important;
+  border-color: var(--border) !important;
+  padding: 12px 16px !important;
+}
+.p-drawer .p-drawer-close-button {
+  color: var(--text-secondary) !important;
+}
+.p-drawer .p-drawer-close-button:hover {
+  background: var(--bg-muted) !important;
+  color: var(--text-primary) !important;
+}
+
 .p-card {
   background: var(--bg-card) !important;
   border: 1px solid var(--border) !important;

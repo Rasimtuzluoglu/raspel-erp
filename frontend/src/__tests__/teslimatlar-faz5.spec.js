@@ -3,62 +3,87 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
- * Teslimatlar revizyonu — kaynak-tabanlı doğrulama
- * (PageHeader + KPI + EmptyState + şoför arama + ⋮ menü + imza zorunluluğu +
- *  fiş blob + Excel + filtre/sıralama + mobil).
+ * Teslimatlar — Sevk Kontrol Kulesi (board) kaynak-tabanlı doğrulama.
+ * Eski KPI/şoför rayı/⋮ menü beklentileri kaldırıldı; board ucu, 3 kolon,
+ * gün/şoför/arama filtreleri, detay çekmecesi, DRIVER yönlendirmesi ve
+ * korunan Excel/fiş/imza akışı doğrulanır.
  */
 
 const SRC = join(process.cwd(), 'src')
 const oku = (p) => readFileSync(join(SRC, p), 'utf8')
 
 const teslimat = oku('views/Teslimatlar.vue')
+const kart = oku('components/teslimat/TeslimatBoardKarti.vue')
+const cekmece = oku('components/teslimat/TeslimatDetayCekmecesi.vue')
 const ticaretApi = oku('api/modules/ticaret.js')
 const dosyaApi = oku('api/modules/dosya.js')
+const router = oku('router/index.js')
 
-describe('Teslimatlar revizyonu', () => {
-  it('PageHeader + KPI özeti (/deliveries/ozet)', () => {
-    expect(teslimat).toMatch(/<PageHeader/)
-    expect(teslimat).toMatch(/<KpiKart/)
-    expect(ticaretApi).toMatch(/ozet\(\)\s*\{[\s\S]*?\/deliveries\/ozet/)
-    expect(teslimat).toMatch(/teslimatAPI\.ozet\(/)
+describe('Teslimatlar board revizyonu', () => {
+  it('board ucu ve API metodu ekli', () => {
+    expect(ticaretApi).toContain('board(params = {})')
+    expect(ticaretApi).toContain("'/deliveries/board'")
+    expect(teslimat).toContain('teslimatAPI.board(')
   })
 
-  it('EmptyState + şoför arama', () => {
-    expect(teslimat).toMatch(/<EmptyState/)
-    expect(teslimat).toMatch(/teslimatlar\.soforBulunamadi/)
-    expect(teslimat).toMatch(/const surucuArama = ref/)
-    expect(teslimat).toMatch(/const filtreliSuruculer = computed/)
+  it('uc durum kolonu: Bekleyen / Yolda / Tamamlanan-Sorunlu', () => {
+    expect(teslimat).toContain("anahtar: 'BEKLEMEDE'")
+    expect(teslimat).toContain("anahtar: 'YOLDA'")
+    expect(teslimat).toContain("anahtar: 'TAMAMLANAN'")
+    expect(teslimat).toContain('boardTamamlanan')
+    expect(teslimat).toContain("teslim.durum === 'TESLIM_EDILDI' || teslim.durum === 'IPTAL'")
   })
 
-  it('kart ⋮ menüsü (SatirEylemleri + teslimMenuItems)', () => {
-    expect(teslimat).toMatch(/<SatirEylemleri/)
-    expect(teslimat).toMatch(/const teslimMenuItems/)
-    expect(teslimat).toMatch(/duzenle: false, sil: false/)
+  it('gun sekmeleri, sofor cipleri ve istemci aramasi', () => {
+    expect(teslimat).toContain("deger: 'TUMU'")
+    expect(teslimat).toContain("deger: 'BUGUN'")
+    expect(teslimat).toContain("deger: 'YARIN'")
+    expect(teslimat).toContain("deger: 'TARIHSIZ'")
+    expect(teslimat).toContain('boardTarihsiz')
+    expect(teslimat).toContain('boardYarin')
+    expect(teslimat).toContain('boardArama')
+    expect(teslimat).toContain('const soforler = computed')
+    expect(teslimat).toContain('data-test="teslimat-sofor-tumu"')
   })
 
-  it('imza zorunluluğu: TESLIM_EDILDI imza modalını açar', () => {
-    expect(teslimat).toMatch(/const durumSecildi/)
-    expect(teslimat).toMatch(/if \(d === 'TESLIM_EDILDI'\)/)
-    expect(teslimat).toMatch(/@update:model-value="\(d\) => durumSecildi\(teslim, d\)"/)
+  it('kompakt kart ve detay cekmecesi bilesenleri kullanilir', () => {
+    expect(teslimat).toContain('TeslimatBoardKarti')
+    expect(teslimat).toContain('TeslimatDetayCekmecesi')
+    expect(kart).toContain('teslimat-board-kart')
+    expect(kart).toContain('teslimat-board-gecikti')
+    expect(kart).toContain('teslimat-board-sorunlu')
+    expect(cekmece).toContain('<Drawer')
+    expect(cekmece).toContain('data-test="teslimat-detay"')
+    expect(teslimat).toContain('teslimatAPI.gecmis')
   })
 
-  it('fiş blob ile açılır (401 düzeltmesi)', () => {
-    expect(teslimat).toMatch(/teslimatAPI\.fis\(teslim\.id\)/)
-    expect(teslimat).not.toMatch(/window\.open\(`\/api\/deliveries/)
+  it('DRIVER /teslimatlar yerine Saha Portali\'ne yonlendirilir', () => {
+    expect(router).toContain("authStore.isDriver && to.path === '/teslimatlar'")
+    expect(router).toContain("next('/saha-portali')")
+    expect(router).not.toContain("next('/teslimatlar')")
   })
 
-  it('Excel export (uç + bildirim)', () => {
-    expect(dosyaApi).toMatch(/teslimatlar\(params\)\s*\{[\s\S]*?\/exports\/teslimatlar/)
-    expect(teslimat).toMatch(/excelYukleniyor/)
-    expect(teslimat).toMatch(/excelAPI\.teslimatlar\(/)
-    expect(teslimat).toMatch(/teslimatlar\.excelIndirildi/)
-    expect(teslimat).toMatch(/teslimatlar\.excelHata/)
+  it('eski KPI karti, sofor rayi, rehber ve satir menusu kaldirildi', () => {
+    expect(teslimat).not.toContain('<KpiKart')
+    expect(teslimat).not.toContain('surucu-listesi')
+    expect(teslimat).not.toContain('<SatirEylemleri')
+    expect(teslimat).not.toContain('nasil-kart')
+    expect(teslimat).not.toContain('durum-dropdown')
   })
 
-  it('filtre çipleri + sıralama + mobil yığma', () => {
-    expect(teslimat).toMatch(/filtre === 'TESLIM'/)
-    expect(teslimat).toMatch(/const siralamaSecenekleri = computed/)
-    expect(teslimat).toMatch(/@media \(max-width: 768px\)/)
-    expect(teslimat).toMatch(/\.teslimat-duzen \{[\s\S]*?flex-direction: column/)
+  it('Excel, fis, imza ve fotograf akisi korunur', () => {
+    expect(dosyaApi).toContain('/exports/teslimatlar')
+    expect(teslimat).toContain('excelAPI.teslimatlar(')
+    expect(teslimat).toContain('teslimatAPI.fis(')
+    expect(teslimat).toContain('teslimatAPI.teslimEt(')
+    expect(teslimat).toContain('teslimatAPI.fotoYukle(')
+    expect(teslimat).toContain('ImzaPad')
+    expect(teslimat).toContain('teslimatAPI.durumGuncelle(')
+  })
+
+  it('mobilde kolonlar segment sekmelerine donusur', () => {
+    expect(teslimat).toContain('board-segmentler')
+    expect(teslimat).toContain('board-kolon--mobil-aktif')
+    expect(teslimat).toContain('@media (max-width: 768px)')
   })
 })

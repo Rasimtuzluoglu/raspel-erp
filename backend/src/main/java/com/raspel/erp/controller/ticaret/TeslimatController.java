@@ -68,6 +68,17 @@ public class TeslimatController {
         return ResponseEntity.ok(teslimatService.ozet(sirketId));
     }
 
+    @GetMapping("/api/deliveries/board")
+    @Operation(summary = "Sevk kontrol kulesi", description = "Sirketin tum teslimatlarini opsiyonel sofor/arama filtresiyle getirir")
+    public ResponseEntity<List<TeslimatDTO>> board(
+            @RequestParam(required = false) Long driverId,
+            @RequestParam(required = false) String q,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        return ResponseEntity.ok(teslimatService.board(sirketId, driverId, q, kullaniciId));
+    }
+
     @GetMapping("/api/deliveries")
     @Operation(summary = "Şoförün teslimatları", description = "Bir şoförün tüm teslimat noktalarını getirir")
     public ResponseEntity<List<TeslimatDTO>> teslimatlar(

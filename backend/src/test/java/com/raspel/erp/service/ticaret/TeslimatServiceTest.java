@@ -496,4 +496,39 @@ class TeslimatServiceTest {
 
         assertNull(dto.getMusteriTelefon());
     }
+
+    @Test
+    void board_driverYalnizKendiTeslimatlariniDoner() {
+        Teslimat kendi = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("BEKLEMEDE").build();
+        Teslimat digeri = Teslimat.builder().id(2L).sirketId(1L).driverId(6L).durum("BEKLEMEDE").build();
+        when(teslimatRepository.findBySirketId(1L)).thenReturn(List.of(kendi, digeri));
+        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(
+                Kullanici.builder().id(5L).role("DRIVER").build()));
+        when(kullaniciRepository.findAllById(any())).thenReturn(List.of(
+                Kullanici.builder().id(5L).displayName("Ali").role("DRIVER").build()));
+
+        List<TeslimatDTO> sonuc = teslimatService.board(1L, null, null, 5L);
+
+        assertEquals(1, sonuc.size());
+        assertEquals(1L, sonuc.get(0).getId());
+        assertEquals("Ali", sonuc.get(0).getDriverAd());
+    }
+
+    @Test
+    void board_aramaFiltresiUygular() {
+        Teslimat acme = Teslimat.builder().id(1L).sirketId(1L).driverId(5L)
+                .musteriAdi("Acme Ltd.").faturaNumarasi("F-1").durum("BEKLEMEDE").build();
+        Teslimat beta = Teslimat.builder().id(2L).sirketId(1L).driverId(5L)
+                .musteriAdi("Beta A.Ş.").faturaNumarasi("F-2").durum("BEKLEMEDE").build();
+        when(teslimatRepository.findBySirketId(1L)).thenReturn(List.of(acme, beta));
+        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(
+                Kullanici.builder().id(99L).role("USER").build()));
+        when(kullaniciRepository.findAllById(any())).thenReturn(List.of(
+                Kullanici.builder().id(5L).displayName("Ali").role("DRIVER").build()));
+
+        List<TeslimatDTO> sonuc = teslimatService.board(1L, null, "acme", 99L);
+
+        assertEquals(1, sonuc.size());
+        assertEquals("Acme Ltd.", sonuc.get(0).getMusteriAdi());
+    }
 }

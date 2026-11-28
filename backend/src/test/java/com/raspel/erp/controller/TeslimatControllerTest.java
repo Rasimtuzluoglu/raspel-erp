@@ -88,4 +88,19 @@ class TeslimatControllerTest {
                 .andExpect(jsonPath("$.toplam").value(20))
                 .andExpect(jsonPath("$.geciken").value(3));
     }
+
+    @Test
+    void shouldGetBoard() throws Exception {
+        when(teslimatService.board(1L, 7L, "acme", 2L))
+                .thenReturn(List.of(TeslimatDTO.builder().id(11L).musteriAdi("Acme").build()));
+
+        mockMvc.perform(get("/api/deliveries/board")
+                        .param("driverId", "7")
+                        .param("q", "acme")
+                        .requestAttr("sirketId", 1L)
+                        .requestAttr("kullaniciId", 2L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(11))
+                .andExpect(jsonPath("$[0].musteriAdi").value("Acme"));
+    }
 }

@@ -120,6 +120,45 @@ public class TeslimatService {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Sevk kontrol kulesi: tum teslimatlar (opsiyonel sofor/arama filtresi).
+     * DRIVER yalnizca kendi kayitlarini gorur; ofis tum filoyu gorur.
+     */
+    @Transactional(readOnly = true)
+    public List<TeslimatDTO> board(Long sirketId, Long driverId, String q, Long kullaniciId) {
+        if (sirketId == null) return List.of();
+        Long hedefDriverId = driverMi(kullaniciId) ? kullaniciId : driverId;
+        String arama = q == null ? "" : q.trim().toLowerCase();
+        List<Teslimat> liste = teslimatRepository.findBySirketId(sirketId).stream()
+                .filter(t -> hedefDriverId == null || hedefDriverId.equals(t.getDriverId()))
+                .filter(t -> arama.isEmpty()
+                        || icerir(t.getMusteriAdi(), arama)
+                        || icerir(t.getFaturaNumarasi(), arama)
+                        || icerir(t.getTeslimatAdresi(), arama))
+                .sorted(java.util.Comparator
+                        .comparing(Teslimat::getBeklenenTeslimTarihi,
+                                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder()))
+                        .thenComparing(Teslimat::getOlusturmaTarihi,
+                                java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+        java.util.Set<Long> driverIdleri = liste.stream()
+                .map(Teslimat::getDriverId)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+        java.util.Map<Long, String> driverAdlari = kullaniciRepository.findAllById(driverIdleri).stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        Kullanici::getId,
+                        k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername(),
+                        (a, b) -> a));
+        return liste.stream()
+                .map(t -> toDTO(t, driverAdlari.get(t.getDriverId())))
+                .collect(Collectors.toList());
+    }
+
+    private boolean icerir(String deger, String arama) {
+        return deger != null && deger.toLowerCase().contains(arama);
+    }
+
     /** Sofor atanabilir faturalar: teslimati olmayan satis faturalari (hafif DTO). */
     @Transactional(readOnly = true)
     public List<com.raspel.erp.dto.ticaret.AtanabilirFaturaDTO> atanabilirFaturalar(Long sirketId, String q, int limit) {

@@ -499,6 +499,9 @@ export const teslimatAPI = {
   byDriver() {
     return apiClient.get('/deliveries/by-driver')
   },
+  board(params = {}) {
+    return apiClient.get('/deliveries/board', { params })
+  },
   ozet() {
     return apiClient.get('/deliveries/ozet')
   },

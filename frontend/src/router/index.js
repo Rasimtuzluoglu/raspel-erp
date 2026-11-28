@@ -541,6 +541,11 @@ router.beforeEach((to, from, next) => {
   } else if (to.meta.roller && !to.meta.roller.includes(authStore?.kullanici?.role)) {
     // Rolla sınırlı sayfalar (ör. bordro: ADMIN veya MUHASEBE).
     next('/yetki-reddi')
+  } else if (authStore.isDriver && to.path === '/teslimatlar') {
+    // Teslimatlar ofis sevk board'udur; saha kullanıcısı kendi portalına gider.
+    // Yetki kontrolünden ÖNCE çalışır: şoför rolünde SIPARIS_READ olmasa bile
+    // akış portalda devam eder.
+    next('/saha-portali')
   } else if (to.meta.permission && !authStore.hasPermission(to.meta.permission)) {
     // Modül yetkisi yoksa erişim reddedilir. Saha/şoför rolleri kendi
     // akışlarına (beyaz listeye göre) devam eder.
@@ -567,7 +572,6 @@ router.beforeEach((to, from, next) => {
   } else if (authStore.isDriver && to.path !== '/yetki-reddi') {
     const driverIzinli = [
       '/',
-      '/teslimatlar',
       '/saha-portali',
       '/sohbet',
       '/notlar',
@@ -580,7 +584,7 @@ router.beforeEach((to, from, next) => {
         && !to.path.startsWith('/qr-onay')) {
       next('/yetki-reddi')
     } else if (to.path === '/') {
-      next('/teslimatlar')
+      next('/saha-portali')
     } else {
       next()
     }
