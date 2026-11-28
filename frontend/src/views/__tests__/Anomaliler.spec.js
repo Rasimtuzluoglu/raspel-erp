@@ -5,12 +5,19 @@ import i18n from '../../i18n.js'
 import { useAuthStore } from '../../stores/authStore.js'
 import {
   gorunurFiltre,
-  ozetHesapla
+  kismiSeciliMi,
+  ozetHesapla,
+  secimIdleri,
+  tumuSeciliMi
 } from '../../utils/anomaliGelenKutusu.js'
 
 const apiMocks = vi.hoisted(() => ({
   tara: vi.fn(),
   durumGuncelle: vi.fn(),
+  sorumlular: vi.fn(),
+  ata: vi.fn(),
+  topluAta: vi.fn(),
+  topluDurum: vi.fn(),
   excel: vi.fn()
 }))
 
@@ -21,7 +28,11 @@ vi.mock('vue-router', () => ({
 vi.mock('../../api/index.js', () => ({
   anomaliAPI: {
     tara: apiMocks.tara,
-    durumGuncelle: apiMocks.durumGuncelle
+    durumGuncelle: apiMocks.durumGuncelle,
+    sorumlular: apiMocks.sorumlular,
+    ata: apiMocks.ata,
+    topluAta: apiMocks.topluAta,
+    topluDurum: apiMocks.topluDurum
   },
   excelAPI: {
     anomaliler: apiMocks.excel
@@ -47,6 +58,8 @@ const anomaliler = () => [
     seviye: 'YUKSEK',
     tur: 'MUKERRER_FATURA',
     durum: null,
+    sorumluId: 5,
+    sorumluAd: 'Ayşe Yönetici',
     ilgiliKayitNo: 'FTR-1',
     tespitTarihi: '2026-11-28T10:00:00'
   },
@@ -58,6 +71,8 @@ const anomaliler = () => [
     seviye: 'ORTA',
     tur: 'YUKSEK_TUTAR',
     durum: null,
+    sorumluId: null,
+    sorumluAd: null,
     ilgiliKayitNo: 'FTR-2',
     tespitTarihi: '2026-11-28T10:00:00'
   },
@@ -70,6 +85,8 @@ const anomaliler = () => [
     tur: 'MUKERRER_ODEME',
     durum: 'INCELENDI',
     durumSebebi: 'İncelendi',
+    sorumluId: 5,
+    sorumluAd: 'Ayşe Yönetici',
     ilgiliKayitNo: 'FTR-3',
     tespitTarihi: '2026-11-28T10:00:00'
   },
@@ -82,6 +99,8 @@ const anomaliler = () => [
     tur: 'YUKSEK_TUTAR',
     durum: 'YOK_SAYILDI',
     durumSebebi: 'Mükerrer değil',
+    sorumluId: null,
+    sorumluAd: null,
     ilgiliKayitNo: 'FTR-4',
     tespitTarihi: '2026-11-28T10:00:00'
   }
@@ -126,10 +145,14 @@ const TextareaStub = {
 const SlotStub = { template: '<div><slot /></div>' }
 
 const DetayStub = {
-  props: ['visible', 'anomalie', 'islemde'],
-  emits: ['update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al'],
+  props: ['visible', 'anomalie', 'islemde', 'sorumlular', 'atamaIslemde'],
+  emits: ['update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al', 'sorumlu-sec'],
   template: `<div v-if="visible" data-test="detay-stub">
     <span>{{ anomalie && anomalie.baslik }}</span>
+    <select data-test="detay-sorumlu-sec" :value="anomalie && anomalie.sorumluId != null ? anomalie.sorumluId : ''" @change="$emit('sorumlu-sec', { anomalie, sorumluId: $event.target.value ? Number($event.target.value) : null })">
+      <option value="">atanmamis</option>
+      <option v-for="s in sorumlular" :key="s.id" :value="s.id">{{ s.ad }}</option>
+    </select>
     <button type="button" data-test="detay-incelendi" @click="$emit('incelendi', anomalie)">incelendi</button>
     <button type="button" data-test="detay-yoksay" @click="$emit('yoksay', anomalie)">yoksay</button>
     <button type="button" data-test="detay-geri-al" @click="$emit('geri-al', anomalie)">geri al</button>
@@ -174,6 +197,15 @@ describe('Anomaliler gelen kutusu', () => {
     vi.clearAllMocks()
     apiMocks.tara.mockResolvedValue({ data: anomaliler() })
     apiMocks.durumGuncelle.mockResolvedValue({})
+    apiMocks.sorumlular.mockResolvedValue({
+      data: [
+        { id: 5, ad: 'Ayşe Yönetici', rol: 'ADMIN' },
+        { id: 6, ad: 'Mehmet Muhasebe', rol: 'MUHASEBE' }
+      ]
+    })
+    apiMocks.ata.mockResolvedValue({})
+    apiMocks.topluAta.mockResolvedValue({})
+    apiMocks.topluDurum.mockResolvedValue({})
   })
 
   it('API hatasında başarı "temiz" boş durumu göstermez', async () => {
@@ -260,6 +292,90 @@ describe('Anomaliler gelen kutusu', () => {
     expect(ozet).toEqual({ acik: 2, yuksek: 2, incelendi: 1, gizlenen: 1 })
     expect(gorunurFiltre(liste, { durum: 'YOK_SAYILDI' }).map((a) => a.id)).toEqual(['a4'])
     expect(gorunurFiltre(liste, { q: 'FTR-2' }).map((a) => a.id)).toEqual(['a2'])
+  })
+
+  it('satır seçimi toplu İncelendi çağrısını doğru gövdeyle yapar', async () => {
+    const wrapper = await kur()
+    const kutular = wrapper.findAll('[data-test="anomali-sec"]')
+
+    await kutular[0].setValue(true)
+    await kutular[1].setValue(true)
+
+    expect(wrapper.get('[data-test="anomali-toplu-bar"]').text())
+      .toContain(t('anomaliler.seciliSayisi', { n: 2 }))
+
+    await wrapper.get('[data-test="anomali-toplu-incelendi"]').trigger('click')
+    await flushPromises()
+
+    expect(apiMocks.topluDurum).toHaveBeenCalledWith(['a1', 'a2'], 'INCELENDI', null)
+    expect(apiMocks.tara).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="anomali-toplu-bar"]').exists()).toBe(false)
+  })
+
+  it('toplu yok say sebep zorunludur ve sebeple gönderilir', async () => {
+    const wrapper = await kur()
+    await wrapper.findAll('[data-test="anomali-sec"]')[0].setValue(true)
+    await wrapper.get('[data-test="anomali-toplu-yoksay"]').trigger('click')
+
+    const onay = wrapper.get('[data-test="anomali-sebep-onay"]')
+    expect(onay.attributes('disabled')).toBeDefined()
+
+    await wrapper.get('[data-test="anomali-sebep"]').setValue('Toplu inceleme sonucu')
+    await onay.trigger('click')
+    await flushPromises()
+
+    expect(apiMocks.topluDurum).toHaveBeenCalledWith(
+      ['a1'],
+      'YOK_SAYILDI',
+      'Toplu inceleme sonucu'
+    )
+  })
+
+  it('toplu ata seçilen kullanıcıyı gönderir', async () => {
+    const wrapper = await kur()
+    const kutular = wrapper.findAll('[data-test="anomali-sec"]')
+    await kutular[0].setValue(true)
+    await kutular[1].setValue(true)
+
+    await wrapper.get('[data-test="anomali-toplu-ata"]').trigger('click')
+    await wrapper.get('[data-test="anomali-ata-sec"]').setValue('5')
+    await wrapper.get('[data-test="anomali-toplu-ata-onay"]').trigger('click')
+    await flushPromises()
+
+    expect(apiMocks.topluAta).toHaveBeenCalledWith(['a1', 'a2'], 5)
+  })
+
+  it('çekmeceden tekil sorumlu ataması yapar ve satırı günceller', async () => {
+    const wrapper = await kur()
+    await wrapper.get('[data-test="anomali-satir"]').trigger('click')
+
+    await wrapper.get('[data-test="detay-sorumlu-sec"]').setValue('6')
+    await flushPromises()
+
+    expect(apiMocks.ata).toHaveBeenCalledWith('a1', 6)
+    expect(wrapper.get('[data-test="anomali-sorumlu"]').text()).toContain('Mehmet Muhasebe')
+  })
+
+  it('sorumlu kolonu atanmamış ve atanmış kullanıcıyı gösterir', async () => {
+    const wrapper = await kur()
+    const sorumlular = wrapper.findAll('[data-test="anomali-sorumlu"]')
+
+    expect(sorumlular[0].text()).toContain('Ayşe Yönetici')
+    expect(sorumlular[1].text()).toContain(t('anomaliler.atanmamis'))
+  })
+
+  it('sorumlu filtresi ve seçim yardımcıları tutarlıdır', () => {
+    const liste = anomaliler()
+    const gorunen = gorunurFiltre(liste, { durum: 'TUMU' })
+
+    expect(gorunurFiltre(liste, {
+      sorumlu: 'ATANMAMIS',
+      gizlenenleriGoster: true
+    }).map((a) => a.id)).toEqual(['a2', 'a4'])
+    expect(gorunurFiltre(liste, { sorumlu: 5 }).map((a) => a.id)).toEqual(['a1', 'a3'])
+    expect(secimIdleri(new Set(['a1', 'a3', 'yok']), liste)).toEqual(['a1', 'a3'])
+    expect(tumuSeciliMi(new Set(['a1', 'a2', 'a3']), gorunen)).toBe(true)
+    expect(kismiSeciliMi(new Set(['a1']), gorunen)).toBe(true)
   })
 
   it('IP listesi yalnız admin için görünür', async () => {

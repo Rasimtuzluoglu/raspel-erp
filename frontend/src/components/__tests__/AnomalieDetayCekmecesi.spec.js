@@ -26,10 +26,17 @@ const anomalie = (ek = {}) => ({
   tur: 'MUKERRER_FATURA',
   durum: null,
   durumSebebi: null,
+  sorumluId: 5,
+  sorumluAd: 'Ayşe Yönetici',
   ilgiliKayitNo: 'FTR-2026-000001',
   tespitTarihi: '2026-11-28T10:00:00',
   ...ek
 })
+
+const sorumlular = [
+  { id: 5, ad: 'Ayşe Yönetici', rol: 'ADMIN' },
+  { id: 6, ad: 'Mehmet Muhasebe', rol: 'MUHASEBE' }
+]
 
 const kur = (props = {}) => mount(AnomalieDetayCekmecesi, {
   global: {
@@ -39,7 +46,9 @@ const kur = (props = {}) => mount(AnomalieDetayCekmecesi, {
   props: {
     visible: true,
     anomalie: anomalie(),
+    sorumlular,
     islemde: false,
+    atamaIslemde: false,
     ...props
   }
 })
@@ -101,6 +110,23 @@ describe('AnomalieDetayCekmecesi', () => {
     expect(wrapper.get('[data-test="anomali-durum-sebebi"]').text()).toBe('Mükerrer değil')
     expect(wrapper.get('[data-test="anomali-detay-durum"]').text()).toBe(t('anomaliler.durumYokSayildi'))
     expect(wrapper.find('[data-test="anomali-geri-al"]').exists()).toBe(true)
+  })
+
+  it('sorumlu seçimini gösterir ve değişimi yayar', async () => {
+    const wrapper = kur()
+    const secim = wrapper.get('[data-test="anomali-sorumlu-sec"]')
+
+    expect(secim.element.value).toBe('5')
+    expect(secim.text()).toContain('Ayşe Yönetici')
+
+    await secim.setValue('6')
+    expect(wrapper.emitted('sorumlu-sec')[0][0]).toMatchObject({
+      anomalie: expect.objectContaining({ id: 'a1' }),
+      sorumluId: 6
+    })
+
+    await secim.setValue('')
+    expect(wrapper.emitted('sorumlu-sec')[1][0].sorumluId).toBeNull()
   })
 
   it('kapatma isteğini update:visible olarak yayar', async () => {

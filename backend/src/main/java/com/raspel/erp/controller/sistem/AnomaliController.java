@@ -24,6 +24,7 @@ public class AnomaliController {
     private final AnomaliTespitEngine anomaliTespitEngine;
     private final IpWhitelistService ipWhitelistService;
     private final com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
+    private final com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
 
     @GetMapping
     @Operation(summary = "Anomalileri tara ve listele", description = "Sistemdeki mükerrer kayıt ve finansal anomalileri tarar")
@@ -31,6 +32,7 @@ public class AnomaliController {
         Long sirketId = (Long) request.getAttribute("sirketId");
         List<AnomaliDTO> list = anomaliTespitEngine.anomalileriTara(sirketId);
         anomaliDurumService.uygula(sirketId, list);
+        anomaliAtamaService.uygula(sirketId, list);
         return ResponseEntity.ok(list);
     }
 
@@ -47,6 +49,69 @@ public class AnomaliController {
         String sebep = body != null && body.get("sebep") != null ? String.valueOf(body.get("sebep")) : null;
         anomaliDurumService.isaretle(sirketId, anahtar, durum, sebep, kullaniciId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/sorumlular")
+    @Operation(summary = "Anomali sorumlulari", description = "Atama icin aktif kullanicilari listeler")
+    public ResponseEntity<List<java.util.Map<String, Object>>> sorumlular(HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(anomaliAtamaService.sorumlular(sirketId));
+    }
+
+    @PutMapping("/{anahtar}/ata")
+    @Operation(summary = "Anomali sorumlusu ata", description = "Bulguya sorumlu kullanici atar; null atama kaldirir")
+    public ResponseEntity<Void> ata(
+            @PathVariable String anahtar,
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        anomaliAtamaService.ata(sirketId, anahtar,
+                sayi(body != null ? body.get("sorumluId") : null), kullaniciId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/toplu-ata")
+    @Operation(summary = "Toplu anomali atama", description = "Secilen bulgulara sorumlu kullanici atar")
+    public ResponseEntity<Void> topluAta(
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        anomaliAtamaService.topluAta(sirketId, anahtarlar(body != null ? body.get("anahtarlar") : null),
+                sayi(body != null ? body.get("sorumluId") : null), kullaniciId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/toplu-durum")
+    @Operation(summary = "Toplu anomali durumu", description = "Secilen bulgularin durumunu topluca gunceller")
+    public ResponseEntity<Void> topluDurum(
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        String durum = body != null && body.get("durum") != null ? String.valueOf(body.get("durum")) : null;
+        String sebep = body != null && body.get("sebep") != null ? String.valueOf(body.get("sebep")) : null;
+        anomaliDurumService.topluIsaretle(sirketId,
+                anahtarlar(body != null ? body.get("anahtarlar") : null), durum, sebep, kullaniciId);
+        return ResponseEntity.noContent().build();
+    }
+
+    private Long sayi(Object deger) {
+        if (deger == null) return null;
+        if (deger instanceof Number n) return n.longValue();
+        String s = String.valueOf(deger).trim();
+        if (s.isEmpty()) return null;
+        try {
+            return Long.valueOf(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private List<String> anahtarlar(Object deger) {
+        if (!(deger instanceof java.util.Collection<?> liste)) return List.of();
+        return liste.stream().map(String::valueOf).filter(s -> !s.isBlank()).toList();
     }
 
     @GetMapping("/ip-whitelist")

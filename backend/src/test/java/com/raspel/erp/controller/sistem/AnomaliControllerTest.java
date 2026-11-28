@@ -36,6 +36,7 @@ class AnomaliControllerTest {
     @MockBean private AnomaliTespitEngine anomaliTespitEngine;
     @MockBean private IpWhitelistService ipWhitelistService;
     @MockBean private com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
+    @MockBean private com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
 
     @Test
     void shouldGetAnomaliler() throws Exception {
@@ -99,5 +100,28 @@ class AnomaliControllerTest {
                 .andExpect(status().isNoContent());
 
         org.mockito.Mockito.verify(anomaliDurumService).isaretle(1L, "a1", "INCELENDI", null, 2L);
+    }
+
+    @Test
+    void shouldListSorumlular() throws Exception {
+        when(anomaliAtamaService.sorumlular(1L))
+                .thenReturn(List.of(Map.of("id", 5L, "ad", "Ali")));
+
+        mockMvc.perform(get("/api/anomaliler/sorumlular").requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].ad").value("Ali"));
+    }
+
+    @Test
+    void shouldBulkUpdateDurum() throws Exception {
+        mockMvc.perform(put("/api/anomaliler/toplu-durum")
+                        .requestAttr("sirketId", 1L)
+                        .requestAttr("kullaniciId", 2L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"anahtarlar\":[\"a1\"],\"durum\":\"INCELENDI\"}"))
+                .andExpect(status().isNoContent());
+
+        org.mockito.Mockito.verify(anomaliDurumService)
+                .topluIsaretle(eq(1L), eq(List.of("a1")), eq("INCELENDI"), eq(null), eq(2L));
     }
 }

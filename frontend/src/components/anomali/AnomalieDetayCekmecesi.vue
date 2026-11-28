@@ -66,6 +66,43 @@
 
       <section class="anomali-detay-bolum">
         <h3 class="anomali-detay-bolum-baslik">
+          {{ t('anomaliler.sorumlu') }}
+        </h3>
+        <select
+          class="anomali-sorumlu-sec"
+          :value="anomalie.sorumluId ?? ''"
+          :disabled="atamaIslemde"
+          :aria-label="t('anomaliler.sorumluSec')"
+          data-test="anomali-sorumlu-sec"
+          @change="sorumluSec"
+        >
+          <option value="">
+            {{ t('anomaliler.atanmamis') }}
+          </option>
+          <option
+            v-if="anomalie.sorumluId && !sorumlular.some((s) => String(s.id) === String(anomalie.sorumluId))"
+            :value="anomalie.sorumluId"
+          >
+            {{ anomalie.sorumluAd || t('anomaliler.sorumlu') }}
+          </option>
+          <option
+            v-for="s in sorumlular"
+            :key="s.id"
+            :value="s.id"
+          >
+            {{ s.ad }}
+          </option>
+        </select>
+        <p
+          v-if="!sorumlular.length"
+          class="anomali-detay-metin anomali-detay-metin--muted"
+        >
+          {{ t('anomaliler.sorumluYok') }}
+        </p>
+      </section>
+
+      <section class="anomali-detay-bolum">
+        <h3 class="anomali-detay-bolum-baslik">
           {{ t('anomaliler.aciklama') }}
         </h3>
         <p class="anomali-detay-metin">
@@ -184,10 +221,14 @@ import { useMobilEkran } from '../../composables/useMobilEkran.js'
 const props = defineProps({
   visible: { type: Boolean, default: false },
   anomalie: { type: Object, default: null },
-  islemde: { type: Boolean, default: false }
+  sorumlular: { type: Array, default: () => [] },
+  islemde: { type: Boolean, default: false },
+  atamaIslemde: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al'])
+const emit = defineEmits([
+  'update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al', 'sorumlu-sec'
+])
 const { t } = useI18n()
 
 // Mobilde tam genişlik: `vw` zoom'dan etkilenmediği için 1/zoom ile telafi edilir.
@@ -231,6 +272,15 @@ const turEtiketi = computed(() => {
 })
 
 const tarihMetni = computed(() => formatTarihSaat(props.anomalie?.tespitTarihi))
+
+const sorumluSec = (event) => {
+  const ham = event?.target?.value
+  const sorumluId = ham === '' || ham == null ? null : Number(ham)
+  emit('sorumlu-sec', {
+    anomalie: props.anomalie,
+    sorumluId: Number.isNaN(sorumluId) ? null : sorumluId
+  })
+}
 </script>
 
 <style scoped>
@@ -365,6 +415,24 @@ const tarihMetni = computed(() => formatTarihSaat(props.anomalie?.tespitTarihi))
   border-radius: var(--radius-md);
   background: var(--bg-muted);
   color: var(--text-primary);
+}
+.anomali-sorumlu-sec {
+  width: 100%;
+  min-height: calc(44px / var(--uyg-olcek));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-lg);
+}
+.anomali-sorumlu-sec:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: -2px;
+}
+.anomali-sorumlu-sec:disabled {
+  opacity: 0.65;
 }
 .anomali-oneri {
   display: flex;

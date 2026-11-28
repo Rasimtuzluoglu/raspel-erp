@@ -40,6 +40,18 @@ describe('Anomaliler — Faz 3', () => {
     expect(view).toContain('anomaliAPI.durumGuncelle(item.id, durum, sebep)')
   })
 
+  it('sorumlu API’leri ve çekmece seçimi vardır', () => {
+    expect(sistemApi).toMatch(/sorumlular\(\)\s*\{[\s\S]*?\/anomaliler\/sorumlular/)
+    expect(sistemApi).toMatch(/ata\(anahtar, sorumluId\)/)
+    expect(sistemApi).toMatch(/topluAta\(anahtarlar, sorumluId\)/)
+    expect(sistemApi).toMatch(/topluDurum\(anahtarlar, durum, sebep = null\)/)
+    expect(view).toContain('sorumlulariYukle')
+    expect(view).toContain('data-test="anomali-filtre-sorumlu"')
+    expect(view).toContain('data-test="anomali-sorumlu"')
+    expect(cekmece).toContain('data-test="anomali-sorumlu-sec"')
+    expect(cekmece).toContain("emit('sorumlu-sec'")
+  })
+
   it('kaynağa gitme fatura numarasıyla yapılır', () => {
     expect(view).toContain('const kaynakGit = (item)')
     expect(view).toContain("query: { no: item.ilgiliKayitNo }")

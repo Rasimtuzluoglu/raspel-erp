@@ -13,18 +13,21 @@ const util = oku('utils/anomaliGelenKutusu.js')
 const dosyaApi = oku('api/modules/dosya.js')
 
 describe('Anomaliler — Faz 2', () => {
-  it('durum, seviye, tür ve arama filtreleri vardır', () => {
+  it('durum, seviye, tür, sorumlu ve arama filtreleri vardır', () => {
     expect(view).toContain('filtreDurum')
     expect(view).toContain('filtreSeviye')
     expect(view).toContain('filtreTur')
+    expect(view).toContain('filtreSorumlu')
     expect(view).toContain('filtreQ')
     expect(view).toContain('data-test="anomali-arama"')
     expect(view).toContain('data-test="anomali-filtre-durum"')
     expect(view).toContain('data-test="anomali-filtre-seviye"')
     expect(view).toContain('data-test="anomali-filtre-tur"')
+    expect(view).toContain('data-test="anomali-filtre-sorumlu"')
     expect(util).toContain("durum === 'ACIK'")
     expect(util).toContain("durum === 'INCELENDI'")
     expect(util).toContain("durum === 'YOK_SAYILDI'")
+    expect(util).toContain("sorumlu === 'ATANMAMIS'")
   })
 
   it('hata paneli rol=alert ve tekrar dene içerir; başarı boşuna düşmez', () => {
@@ -47,6 +50,21 @@ describe('Anomaliler — Faz 2', () => {
     expect(view).toContain('data-test="anomali-yukleniyor"')
     expect(view).toContain('<SkeletonLoader')
     expect(view).toMatch(/v-if="yukleniyor && anomaliler\.length === 0"/)
+  })
+
+  it('seçim ve toplu aksiyon çubuğu vardır', () => {
+    expect(view).toContain('data-test="anomali-sec"')
+    expect(view).toContain('data-test="anomali-tumunu-sec"')
+    expect(view).toContain('data-test="anomali-toplu-bar"')
+    expect(view).toContain('data-test="anomali-toplu-incelendi"')
+    expect(view).toContain('data-test="anomali-toplu-yoksay"')
+    expect(view).toContain('data-test="anomali-toplu-ata"')
+    expect(view).toContain('data-test="anomali-toplu-geri-al"')
+    expect(view).toContain('aria-live="polite"')
+    expect(view).toContain('role="region"')
+    expect(util).toContain('export function secimIdleri')
+    expect(util).toContain('export function tumuSeciliMi')
+    expect(util).toContain('export function kismiSeciliMi')
   })
 
   it('Excel export parametreleri korunur', () => {

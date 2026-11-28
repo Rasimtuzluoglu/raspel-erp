@@ -20,18 +20,22 @@ const aramaHavuzu = (a) => [
   a?.oneri,
   a?.ilgiliKayitNo,
   a?.tur,
+  a?.sorumluAd,
   a?.durumSebebi
 ].map(metin).join(' ').toLocaleLowerCase('tr-TR')
 
-const temelEslesme = (a, { seviye = 'TUMU', tur = 'TUMU', q = '' } = {}) => {
+const temelEslesme = (a, { seviye = 'TUMU', tur = 'TUMU', sorumlu = 'TUMU', q = '' } = {}) => {
   if (seviye !== 'TUMU' && a?.seviye !== seviye) return false
   if (tur !== 'TUMU' && a?.tur !== tur) return false
+  if (sorumlu === 'ATANMAMIS' && a?.sorumluId != null) return false
+  if (sorumlu !== 'TUMU' && sorumlu !== 'ATANMAMIS'
+    && String(a?.sorumluId ?? '') !== String(sorumlu)) return false
   const aranan = metin(q).trim().toLocaleLowerCase('tr-TR')
   if (aranan && !aramaHavuzu(a).includes(aranan)) return false
   return true
 }
 
-/** Seviye/tür/arama filtreleri; durum ve gizleme uygulanmaz. */
+/** Seviye/tür/sorumlu/arama filtreleri; durum ve gizleme uygulanmaz. */
 export function temelFiltre(liste, filtreler = {}) {
   return (Array.isArray(liste) ? liste : []).filter((a) => temelEslesme(a, filtreler))
 }
@@ -44,10 +48,11 @@ export function gorunurFiltre(liste, {
   durum = 'TUMU',
   seviye = 'TUMU',
   tur = 'TUMU',
+  sorumlu = 'TUMU',
   q = '',
   gizlenenleriGoster = false
 } = {}) {
-  return temelFiltre(liste, { seviye, tur, q }).filter((a) => {
+  return temelFiltre(liste, { seviye, tur, sorumlu, q }).filter((a) => {
     if (durum === 'ACIK') return !a?.durum
     if (durum === 'INCELENDI') return a?.durum === 'INCELENDI'
     if (durum === 'YOK_SAYILDI') return a?.durum === 'YOK_SAYILDI'
@@ -57,15 +62,16 @@ export function gorunurFiltre(liste, {
 
 /**
  * Özet sayaçları. Açık/Yüksek/İncelendi görünen kümeden; Gizlenen ise
- * seviye/tür/arama filtrelerine uyan tüm yok sayılmış kayıtlardan hesaplanır.
+ * seviye/tür/sorumlu/arama filtrelerine uyan tüm yok sayılmış kayıtlardan hesaplanır.
  */
 export function ozetHesapla(liste, {
   seviye = 'TUMU',
   tur = 'TUMU',
+  sorumlu = 'TUMU',
   q = '',
   gizlenenleriGoster = false
 } = {}) {
-  const temel = temelFiltre(liste, { seviye, tur, q })
+  const temel = temelFiltre(liste, { seviye, tur, sorumlu, q })
   const gorunen = temel.filter((a) => gizlenenleriGoster || a?.durum !== 'YOK_SAYILDI')
   return {
     acik: gorunen.filter((a) => !a?.durum).length,
@@ -73,4 +79,27 @@ export function ozetHesapla(liste, {
     incelendi: gorunen.filter((a) => a?.durum === 'INCELENDI').length,
     gizlenen: temel.filter((a) => a?.durum === 'YOK_SAYILDI').length
   }
+}
+
+const secimKumesi = (secili) => (secili instanceof Set ? secili : new Set(secili || []))
+
+/** Görünen satırlardan seçili olanların id'leri. */
+export function secimIdleri(secili, liste) {
+  const set = secimKumesi(secili)
+  return (Array.isArray(liste) ? liste : [])
+    .filter((a) => a?.id != null && set.has(a.id))
+    .map((a) => a.id)
+}
+
+/** Görünen tüm satırlar seçili mi? */
+export function tumuSeciliMi(secili, liste) {
+  const satirlar = Array.isArray(liste) ? liste : []
+  return satirlar.length > 0 && secimIdleri(secili, satirlar).length === satirlar.length
+}
+
+/** Görünen satırların bir kısmı seçili mi? */
+export function kismiSeciliMi(secili, liste) {
+  const satirlar = Array.isArray(liste) ? liste : []
+  const adet = secimIdleri(secili, satirlar).length
+  return adet > 0 && adet < satirlar.length
 }

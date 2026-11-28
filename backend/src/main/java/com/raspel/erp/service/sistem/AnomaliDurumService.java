@@ -86,4 +86,13 @@ public class AnomaliDurumService {
         kayit.setKullaniciId(kullaniciId);
         anomaliDurumRepository.save(kayit);
     }
+
+    @Transactional
+    public void topluIsaretle(Long sirketId, List<String> anahtarlar, String durum,
+                              String sebep, Long kullaniciId) {
+        if (anahtarlar == null || anahtarlar.isEmpty()) return;
+        for (String anahtar : anahtarlar) {
+            isaretle(sirketId, anahtar, durum, sebep, kullaniciId);
+        }
+    }
 }

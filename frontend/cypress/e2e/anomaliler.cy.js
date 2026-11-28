@@ -38,6 +38,8 @@ const anomaliler = () => [
     ilgiliKayitNo: 'FTR-2026-000011',
     durum: null,
     durumSebebi: null,
+    sorumluId: 5,
+    sorumluAd: 'Ayşe Yönetici',
     tespitTarihi: '2026-11-28T10:15:00'
   },
   {
@@ -51,6 +53,8 @@ const anomaliler = () => [
     ilgiliKayitNo: 'FTR-2026-000012',
     durum: null,
     durumSebebi: null,
+    sorumluId: null,
+    sorumluAd: null,
     tespitTarihi: '2026-11-28T10:15:00'
   },
   {
@@ -64,6 +68,8 @@ const anomaliler = () => [
     ilgiliKayitNo: 'FTR-2026-000012',
     durum: 'INCELENDI',
     durumSebebi: null,
+    sorumluId: 5,
+    sorumluAd: 'Ayşe Yönetici',
     tespitTarihi: '2026-11-27T16:40:00'
   },
   {
@@ -77,8 +83,15 @@ const anomaliler = () => [
     ilgiliKayitNo: 'FTR-2026-000013',
     durum: 'YOK_SAYILDI',
     durumSebebi: 'Mükerrer değil',
+    sorumluId: null,
+    sorumluAd: null,
     tespitTarihi: '2026-11-26T09:05:00'
   }
+]
+
+const kullanicilar = () => [
+  { id: 5, ad: 'Ayşe Yönetici', rol: 'ADMIN' },
+  { id: 6, ad: 'Mehmet Muhasebe', rol: 'MUHASEBE' }
 ]
 
 const apiHazirla = (rol = 'ADMIN', anomaliYaniti = anomaliler()) => {
@@ -87,6 +100,10 @@ const apiHazirla = (rol = 'ADMIN', anomaliYaniti = anomaliler()) => {
     statusCode: 200,
     body: oturum(rol).kullanici
   }).as('ben')
+  cy.intercept('GET', '**/api/anomaliler/sorumlular', {
+    statusCode: 200,
+    body: kullanicilar()
+  }).as('sorumlular')
   cy.intercept('GET', '**/api/anomaliler', {
     statusCode: 200,
     body: anomaliYaniti
@@ -96,6 +113,7 @@ const apiHazirla = (rol = 'ADMIN', anomaliYaniti = anomaliler()) => {
 const ziyaret = (rol = 'ADMIN') => {
   cy.visit('/anomaliler', girisKur(rol))
   cy.wait('@anomaliler')
+  cy.wait('@sorumlular')
 }
 
 describe('Anomaliler - gelen kutusu', () => {
@@ -197,6 +215,99 @@ describe('Anomaliler - gelen kutusu', () => {
     })
 
     cy.get('[data-test="anomali-satir"]').should('have.length', 2)
+  })
+
+  it('satır seçimi ve toplu İncelendi PUT gövdesini doğru üretir', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/toplu-durum', { statusCode: 204 }).as('topluDurum')
+    ziyaret()
+
+    cy.get('[data-test="anomali-sec"]').eq(0).click()
+    cy.get('[data-test="anomali-sec"]').eq(1).click()
+
+    cy.get('[data-test="anomali-toplu-bar"]').should('be.visible').and('contain', '2 seçili')
+    cy.get('[data-test="anomali-toplu-incelendi"]').click()
+    cy.wait('@topluDurum').its('request.body').should('deep.include', {
+      anahtarlar: ['a1', 'a2'],
+      durum: 'INCELENDI'
+    })
+
+    cy.get('[data-test="anomali-toplu-bar"]').should('not.exist')
+  })
+
+  it('tümünü seç görünen satırları seçer ve seçim temizlenir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-tumunu-sec"]').click()
+    cy.get('[data-test="anomali-toplu-bar"]').should('contain', '3 seçili')
+    cy.get('[data-test="anomali-sec"]').should('have.length', 3)
+
+    cy.get('[data-test="anomali-toplu-temizle"]').click()
+    cy.get('[data-test="anomali-toplu-bar"]').should('not.exist')
+  })
+
+  it('toplu yok say sebep zorunludur ve gövdeyi doğru gönderir', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/toplu-durum', { statusCode: 204 }).as('topluDurum')
+    ziyaret()
+
+    cy.get('[data-test="anomali-sec"]').eq(0).click()
+    cy.get('[data-test="anomali-toplu-yoksay"]').click()
+
+    cy.get('[data-test="anomali-sebep"]').should('be.visible')
+    cy.get('[data-test="anomali-sebep-onay"]').should('be.disabled')
+
+    cy.get('[data-test="anomali-sebep"]')
+      .invoke('val', 'Toplu inceleme sonucu')
+      .trigger('input')
+    cy.get('[data-test="anomali-sebep-onay"]').should('not.be.disabled').click()
+    cy.wait('@topluDurum').its('request.body').should('deep.include', {
+      anahtarlar: ['a1'],
+      durum: 'YOK_SAYILDI',
+      sebep: 'Toplu inceleme sonucu'
+    })
+  })
+
+  it('toplu ata seçilen kullanıcıyı gönderir', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/toplu-ata', { statusCode: 204 }).as('topluAta')
+    ziyaret()
+
+    cy.get('[data-test="anomali-sec"]').eq(0).click()
+    cy.get('[data-test="anomali-sec"]').eq(1).click()
+    cy.get('[data-test="anomali-toplu-ata"]').click()
+
+    cy.get('[data-test="anomali-ata-sec"]').select('5')
+    cy.get('[data-test="anomali-toplu-ata-onay"]').click()
+    cy.wait('@topluAta').its('request.body').should('deep.include', {
+      anahtarlar: ['a1', 'a2'],
+      sorumluId: 5
+    })
+  })
+
+  it('çekmeceden tekil sorumlu ataması PUT eder ve satırı günceller', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/*/ata', { statusCode: 204 }).as('ata')
+    ziyaret()
+
+    cy.get('[data-test="anomali-satir"]').first().click()
+    cy.get('[data-test="anomali-sorumlu-sec"]').select('6')
+    cy.wait('@ata').its('request.body').should('deep.include', { sorumluId: 6 })
+
+    cy.get('[data-test="anomali-satir"]').first()
+      .find('[data-test="anomali-sorumlu"]').should('contain', 'Mehmet Muhasebe')
+  })
+
+  it('sorumlu filtresi atanmamış kayıtları getirir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-filtre-sorumlu"]').click()
+    cy.get('.p-select-option').contains('Atanmamış').click()
+
+    cy.get('[data-test="anomali-satir"]').should('have.length', 1)
+    cy.get('[data-test="anomali-satir"]').should('contain', 'Yüksek tutarlı işlem')
   })
 
   it('390pxte ilk satır 600px üstünde ve yatay taşma yok', () => {

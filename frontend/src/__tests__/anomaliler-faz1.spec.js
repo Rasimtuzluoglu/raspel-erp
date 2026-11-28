@@ -53,7 +53,10 @@ describe('Anomaliler — Faz 1', () => {
       'ozetAcik', 'ozetYuksek', 'ozetIncelendi', 'ozetGizlenen',
       'filtreDurum', 'filtreSeviye', 'filtreTur', 'durumAcik',
       'durumIncelendi', 'durumYokSayildi', 'listeBaslik', 'kayitSayisi',
-      'sutunBulgu', 'sutunKaynak', 'sutunTarih', 'sutunDurum',
+      'sutunBulgu', 'sutunKaynak', 'sutunSorumlu', 'sutunTarih', 'sutunDurum',
+      'tumunuSec', 'seciliSayisi', 'secimiTemizle', 'topluAksiyonlar',
+      'filtreSorumlu', 'sorumlu', 'atanmamis', 'ata', 'ataBaslik',
+      'topluYokSayBaslik', 'topluAtandi', 'sorumlularYuklenemedi',
       'hataBaslik', 'yetkiBaslik', 'ipListesi'
     ]
     for (const anahtar of anahtarlar) {

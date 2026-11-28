@@ -24,5 +24,8 @@ public class AnomaliDTO {
     private String durum;
     /** Durum degisikligi gerekcesi (ozellikle yok saymada). */
     private String durumSebebi;
+    /** Bulgunun atandigi kullanici. */
+    private Long sorumluId;
+    private String sorumluAd;
     private LocalDateTime tespitTarihi;
 }
