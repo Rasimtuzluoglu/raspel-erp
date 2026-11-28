@@ -10,6 +10,7 @@
           :label="t('anomaliler.yenidenTara')"
           icon="pi pi-refresh"
           size="small"
+          class="anomali-yeniden-tara"
           :loading="yukleniyor"
           data-test="anomali-yeniden-tara"
           @click="anomalileriYukle"
@@ -720,6 +721,16 @@ onMounted(anomalileriYukle)
 }
 .anomaliler-page :deep(.page-header-actions .p-button) {
   min-height: var(--anomali-dokunma);
+}
+/* Beyaz metin acik teal uzerinde 2.48:1 kaliyordu; koyu marka tonu AA saglar. */
+.anomaliler-page :deep(.anomali-yeniden-tara) {
+  background: #115e59 !important;
+  border-color: #115e59 !important;
+  color: var(--white) !important;
+}
+.anomaliler-page :deep(.anomali-yeniden-tara:hover) {
+  background: #0b4f4a !important;
+  border-color: #0b4f4a !important;
 }
 .anomali-ozet {
   display: grid;
