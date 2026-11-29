@@ -31,32 +31,35 @@ describe('Anomaliler — Faz 1', () => {
     expect(view).not.toContain('anomali-grid')
   })
 
-  it('dört kompakt özet çipi ve tek liste vardır', () => {
+  it('beş kompakt özet çipi ve tek liste vardır', () => {
     expect(view).toContain('anomali-ozet-cip')
     expect(view).toContain("deger: 'ACIK'")
     expect(view).toContain("deger: 'YUKSEK'")
     expect(view).toContain("deger: 'INCELENDI'")
     expect(view).toContain("deger: 'YOK_SAYILDI'")
+    expect(view).toContain("deger: 'ERTELENEN'")
     expect(view).toContain('anomali-tablo')
     expect(view).toContain('data-test="anomali-satir"')
     expect(view).toContain('data-test="anomali-durum"')
   })
 
-  it('özet ve liste aynı saf filtre yardımcılarını kullanır', () => {
-    expect(view).toContain('gorunurFiltre')
-    expect(view).toContain('ozetHesapla')
+  it('özet ve liste sunucu taraflı filtre yardımcılarını kullanır', () => {
+    expect(view).toContain('apiSayfaParametreleri')
+    expect(view).toContain('anomaliAPI.sayfa')
+    expect(view).toContain('vakaGrupla')
     expect(view).toContain('anomaliGelenKutusu')
   })
 
   it('yeni i18n anahtarları tr/en için tamdır', () => {
     const anahtarlar = [
       'ozetAcik', 'ozetYuksek', 'ozetIncelendi', 'ozetGizlenen', 'ozetErtelenen',
-      'filtreDurum', 'filtreSeviye', 'filtreTur', 'durumAcik',
+      'filtreDurum', 'filtreSeviye', 'filtreTur', 'durumAktif', 'durumAcik',
       'durumIncelendi', 'durumYokSayildi', 'durumErtelendi', 'listeBaslik', 'kayitSayisi',
+      'sayfalama', 'sayfaBilgi', 'sayfaBoyut', 'oncekiSayfa', 'sonrakiSayfa',
       'ertele', 'erteleBaslik', 'topluErteleBaslik', 'ertelemeyiKaldir',
-      'gorunumTekil', 'gorunumVaka', 'vakaSayisi', 'vakaUyeleri',
+      'gorunumTekil', 'gorunumVaka', 'vakaSayisi', 'vakaSayisiSayfa', 'vakaUyeleri',
       'sutunBulgu', 'sutunKaynak', 'sutunSorumlu', 'sutunTarih', 'sutunDurum',
-      'tumunuSec', 'seciliSayisi', 'secimiTemizle', 'topluAksiyonlar',
+      'tumunuSec', 'tumunuSecIpucu', 'seciliSayisi', 'buSayfa', 'secimiTemizle', 'topluAksiyonlar',
       'filtreSorumlu', 'sorumlu', 'atanmamis', 'ata', 'ataBaslik',
       'topluYokSayBaslik', 'topluAtandi', 'sorumlularYuklenemedi',
       'hataBaslik', 'yetkiBaslik', 'ipListesi'

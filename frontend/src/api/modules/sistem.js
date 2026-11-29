@@ -466,6 +466,12 @@ export const anomaliAPI = {
   tara() {
     return apiClient.get('/anomaliler')
   },
+  sayfa(params = {}) {
+    return apiClient.get('/anomaliler/sayfa', { params })
+  },
+  ozet() {
+    return apiClient.get('/anomaliler/ozet')
+  },
   getIpWhitelist() {
     return apiClient.get('/anomaliler/ip-whitelist')
   },

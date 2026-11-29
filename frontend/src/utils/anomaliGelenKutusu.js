@@ -164,6 +164,88 @@ export function vakaGrupla(liste, simdi = Date.now()) {
 
 const secimKumesi = (secili) => (secili instanceof Set ? secili : new Set(secili || []))
 
+const GECERLI_DURUMLAR = new Set(['AKTIF', 'ACIK', 'INCELENDI', 'YOK_SAYILDI', 'ERTELENEN', 'ERTELENDI', 'TUMU'])
+const GECERLI_SEVIYELER = new Set(['TUMU', 'YUKSEK', 'ORTA', 'DUSUK'])
+
+const apiDurum = (durum) => (durum === 'ERTELENEN' ? 'ERTELENDI' : durum)
+
+/** `/sayfa` ve Excel için filtre parametreleri. */
+export function apiSayfaParametreleri({
+  durum = 'AKTIF',
+  seviye = 'TUMU',
+  tur = 'TUMU',
+  q = '',
+  sorumlu = 'TUMU',
+  page = 0,
+  size = 20
+} = {}) {
+  const params = {
+    durum: apiDurum(GECERLI_DURUMLAR.has(durum) ? durum : 'AKTIF'),
+    page: Math.max(0, Number(page) || 0),
+    size: Math.max(1, Math.min(Number(size) || 20, 100))
+  }
+  if (GECERLI_SEVIYELER.has(seviye) && seviye !== 'TUMU') params.seviye = seviye
+  if (tur && tur !== 'TUMU') params.tur = tur
+  const aranan = metin(q).trim()
+  if (aranan) params.q = aranan
+  if (sorumlu === 'ATANMAMIS') params.sorumluId = -1
+  else if (sorumlu != null && sorumlu !== 'TUMU' && sorumlu !== ''
+    && Number.isFinite(Number(sorumlu))) params.sorumluId = Number(sorumlu)
+  return params
+}
+
+/** URL query'ye yazılacak filtreler (varsayılanlar dışarıda). */
+export function urlFiltreParametreleri({
+  durum = 'AKTIF',
+  seviye = 'TUMU',
+  tur = 'TUMU',
+  q = '',
+  sorumlu = 'TUMU',
+  sayfa = 0
+} = {}) {
+  const query = {}
+  if (durum !== 'AKTIF') query.durum = apiDurum(durum)
+  if (seviye !== 'TUMU') query.seviye = seviye
+  if (tur !== 'TUMU') query.tur = tur
+  const aranan = metin(q).trim()
+  if (aranan) query.q = aranan
+  if (sorumlu === 'ATANMAMIS') query.sorumlu = '-1'
+  else if (sorumlu != null && sorumlu !== 'TUMU' && sorumlu !== ''
+    && Number.isFinite(Number(sorumlu))) query.sorumlu = String(sorumlu)
+  if (Number(sayfa) > 0) query.sayfa = String(Number(sayfa))
+  return query
+}
+
+/** URL query'sinden güvenli filtre durumu. */
+export function urlFiltreleriniOku(query = {}) {
+  const hamDurum = metin(query.durum).toUpperCase()
+  let durum = 'AKTIF'
+  if (hamDurum === 'ERTELENDI') durum = 'ERTELENEN'
+  else if (GECERLI_DURUMLAR.has(hamDurum)) durum = hamDurum
+
+  const hamSorumlu = metin(query.sorumlu).trim()
+  let sorumlu = 'TUMU'
+  if (hamSorumlu === '-1' || hamSorumlu.toLocaleLowerCase('tr-TR') === 'atanmamis') {
+    sorumlu = 'ATANMAMIS'
+  } else if (hamSorumlu && Number.isFinite(Number(hamSorumlu))) {
+    sorumlu = Number(hamSorumlu)
+  }
+
+  let seviye = metin(query.seviye).toUpperCase()
+  if (!GECERLI_SEVIYELER.has(seviye)) seviye = 'TUMU'
+  const tur = query.tur && query.tur !== 'TUMU' ? String(query.tur) : 'TUMU'
+  const sayfa = Math.max(0, parseInt(query.sayfa, 10) || 0)
+
+  return {
+    durum,
+    seviye,
+    tur,
+    q: query.q ? String(query.q) : '',
+    sorumlu,
+    sayfa
+  }
+}
+
 /** Görünen satırlardan seçili olanların id'leri. */
 export function secimIdleri(secili, liste) {
   const set = secimKumesi(secili)

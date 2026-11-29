@@ -13,7 +13,7 @@
           class="anomali-yeniden-tara"
           :loading="yukleniyor"
           data-test="anomali-yeniden-tara"
-          @click="anomalileriYukle"
+          @click="verileriYenile"
         />
         <Button
           :label="t('anomaliler.excel')"
@@ -36,8 +36,15 @@
       </template>
     </PageHeader>
 
+    <p
+      id="anomali-ozet-ipucu"
+      class="sr-only"
+    >
+      {{ t('anomaliler.ozetGenelIpucu') }}
+    </p>
+
     <section
-      v-if="anomaliler.length > 0"
+      v-if="ozetVerisi.toplam > 0"
       class="anomali-ozet"
       :aria-label="t('anomaliler.ozetBaslik')"
     >
@@ -48,6 +55,8 @@
         class="anomali-ozet-cip"
         :class="[`anomali-ozet-cip--${c.sinif}`, { 'anomali-ozet-cip--aktif': cipAktif(c.deger) }]"
         :aria-pressed="cipAktif(c.deger) ? 'true' : 'false'"
+        aria-describedby="anomali-ozet-ipucu"
+        :title="t('anomaliler.ozetGenelIpucu')"
         :data-test="`anomali-cip-${c.deger}`"
         @click="cipTikla(c.deger)"
       >
@@ -61,7 +70,7 @@
     </section>
 
     <div
-      v-if="anomaliler.length > 0"
+      v-if="!ilkHata"
       class="anomali-filtreler"
     >
       <IconField class="anomali-arama">
@@ -97,7 +106,7 @@
           data-test="anomali-filtre-seviye"
         />
       </label>
-      <label class="anomali-filtre-grup">
+      <label class="anomali-filtre-grup anomali-filtre-grup--tur">
         <span class="anomali-filtre-etiket">{{ t('anomaliler.filtreTur') }}</span>
         <Dropdown
           v-model="filtreTur"
@@ -109,7 +118,7 @@
           data-test="anomali-filtre-tur"
         />
       </label>
-      <label class="anomali-filtre-grup">
+      <label class="anomali-filtre-grup anomali-filtre-grup--sorumlu">
         <span class="anomali-filtre-etiket">{{ t('anomaliler.filtreSorumlu') }}</span>
         <Dropdown
           v-model="filtreSorumlu"
@@ -163,7 +172,7 @@
         icon="pi pi-refresh"
         outlined
         size="small"
-        @click="anomalileriYukle"
+        @click="verileriYenile"
       />
     </div>
 
@@ -183,7 +192,7 @@
           :label="t('common.tekrarDene')"
           text
           size="small"
-          @click="anomalileriYukle"
+          @click="verileriYenile"
         />
       </div>
 
@@ -197,7 +206,7 @@
         <span
           class="anomali-toplu-sayi"
           aria-live="polite"
-        >{{ t('anomaliler.seciliSayisi', { n: secimSayisi }) }}</span>
+        >{{ t('anomaliler.seciliSayisi', { n: secimSayisi }) }}<span class="anomali-toplu-kapsam"> · {{ t('anomaliler.buSayfa') }}</span></span>
         <Button
           :label="t('anomaliler.secimiTemizle')"
           icon="pi pi-times"
@@ -271,22 +280,22 @@
       </div>
 
       <EmptyState
-        v-else-if="anomaliler.length === 0"
-        icon="pi pi-check-circle"
-        illustrasyon="liste"
-        :message="t('anomaliler.bosBaslik')"
-        :sub-message="bosAltMetin"
-        data-test="anomali-bos"
-      />
-
-      <EmptyState
-        v-else-if="gorunurAnomaliler.length === 0"
+        v-else-if="anomaliler.length === 0 && filtreAktif"
         icon="pi pi-filter-slash"
         :message="t('anomaliler.filtreBos')"
         :action-label="t('anomaliler.temizle')"
         action-icon="pi pi-filter-slash"
         data-test="anomali-filtre-bos"
         @action="filtreTemizle"
+      />
+
+      <EmptyState
+        v-else-if="anomaliler.length === 0"
+        icon="pi pi-check-circle"
+        illustrasyon="liste"
+        :message="t('anomaliler.bosBaslik')"
+        :sub-message="bosAltMetin"
+        data-test="anomali-bos"
       />
 
       <section
@@ -338,7 +347,7 @@
                 data-test="anomali-tumunu-sec"
                 @update:model-value="tumunuSec"
               />
-              <span>{{ t('anomaliler.tumunuSec') }}</span>
+              <span :title="t('anomaliler.tumunuSecIpucu')">{{ t('anomaliler.tumunuSec') }}</span>
             </label>
           </div>
           <p class="anomali-liste-meta">
@@ -355,12 +364,15 @@
             <span
               v-if="gorunum === 'vaka'"
               class="anomali-vaka-sayisi"
-            >{{ t('anomaliler.vakaSayisi', { n: vakaSayisi }) }}</span>
+              role="status"
+              aria-live="polite"
+            >{{ t('anomaliler.vakaSayisiSayfa', { vaka: vakaSayisi, kayit: anomaliler.length }) }}</span>
             <span
+              v-else
               class="anomali-kayit-sayisi"
               role="status"
               aria-live="polite"
-            >{{ t('anomaliler.kayitSayisi', { n: gorunurAnomaliler.length }) }}</span>
+            >{{ t('anomaliler.kayitSayisi', { n: toplamKayit }) }}</span>
           </p>
         </header>
 
@@ -414,7 +426,7 @@
             </thead>
             <tbody>
               <tr
-                v-for="a in gorunurAnomaliler"
+                v-for="a in anomaliler"
                 :key="a.id"
                 class="anomali-satir"
                 :class="{
@@ -627,12 +639,67 @@
             </div>
           </div>
         </div>
+
+        <footer
+          class="anomali-sayfalama"
+          :aria-label="t('anomaliler.sayfalama')"
+        >
+          <p
+            class="anomali-sayfa-bilgi"
+            data-test="anomali-sayfa-bilgi"
+            role="status"
+            aria-live="polite"
+          >
+            {{ t('anomaliler.sayfaBilgi', {
+              sayfa: aktifSayfa + 1,
+              toplam: Math.max(toplamSayfa, 1),
+              kayit: toplamKayit
+            }) }}
+          </p>
+          <div class="anomali-sayfa-kontroller">
+            <label class="anomali-sayfa-boyut">
+              <span>{{ t('anomaliler.sayfaBoyut') }}</span>
+              <select
+                v-model.number="sayfaBoyut"
+                :aria-label="t('anomaliler.sayfaBoyut')"
+                :disabled="yukleniyor"
+                data-test="anomali-sayfa-boyut"
+              >
+                <option :value="20">
+                  20
+                </option>
+                <option :value="50">
+                  50
+                </option>
+              </select>
+            </label>
+            <Button
+              :label="t('anomaliler.oncekiSayfa')"
+              icon="pi pi-angle-left"
+              outlined
+              size="small"
+              :disabled="yukleniyor || aktifSayfa <= 0"
+              data-test="anomali-sayfa-onceki"
+              @click="sayfaDegistir(aktifSayfa - 1)"
+            />
+            <Button
+              :label="t('anomaliler.sonrakiSayfa')"
+              icon="pi pi-angle-right"
+              icon-pos="right"
+              outlined
+              size="small"
+              :disabled="yukleniyor || aktifSayfa >= toplamSayfa - 1"
+              data-test="anomali-sayfa-sonraki"
+              @click="sayfaDegistir(aktifSayfa + 1)"
+            />
+          </div>
+        </footer>
       </section>
     </template>
 
     <AnomalieDetayCekmecesi
       v-model:visible="detayAcik"
-      :anomalie="seciliAnomalie"
+      :anomalie="seciliKayit"
       :sorumlular="sorumlular"
       :islemde="durumIslemde"
       :atama-islemde="atamaIslemde"
@@ -869,9 +936,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { anomaliAPI, excelAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -882,34 +949,63 @@ import AnomalieDetayCekmecesi from '../components/anomali/AnomalieDetayCekmecesi
 import IpWhitelistDialog from '../components/anomali/IpWhitelistDialog.vue'
 import { formatPara, formatTarih, formatTarihSaat } from '../utils/format.js'
 import {
-  gorunurFiltre,
+  apiSayfaParametreleri,
   kismiSeciliMi,
-  ozetHesapla,
   secimIdleri,
   snoozeAktifMi,
   tumuSeciliMi,
+  urlFiltreParametreleri,
+  urlFiltreleriniOku,
   vakaGrupla
 } from '../utils/anomaliGelenKutusu.js'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const toast = useToastBildirim()
 
 const isAdmin = computed(() => authStore?.kullanici?.role === 'ADMIN')
 
+const bosOzet = () => ({
+  toplam: 0,
+  acik: 0,
+  yuksek: 0,
+  incelendi: 0,
+  gizlenen: 0,
+  ertelenen: 0,
+  atanmamis: 0
+})
+
+const baslangic = urlFiltreleriniOku(route?.query || {})
+
 const anomaliler = ref([])
+const toplamKayit = ref(0)
+const toplamSayfa = ref(0)
+const aktifSayfa = ref(baslangic.sayfa)
+const sayfaBoyut = ref(20)
+const ozetVerisi = ref(bosOzet())
 const yukleniyor = ref(true)
 const hata = ref('')
 const hataTipi = ref('genel')
 const sonTarama = ref(null)
 
-const filtreDurum = ref('TUMU')
-const filtreSeviye = ref('TUMU')
-const filtreTur = ref('TUMU')
-const filtreSorumlu = ref('TUMU')
-const filtreQ = ref('')
-const gizlenenleriGoster = ref(false)
+const filtreDurum = ref(baslangic.durum)
+const filtreSeviye = ref(baslangic.seviye)
+const filtreTur = ref(baslangic.tur)
+const filtreSorumlu = ref(baslangic.sorumlu)
+const filtreQ = ref(baslangic.q)
+
+/**
+ * "Yok sayılanları göster" onay kutusu, durum filtresinin kısa yoludur:
+ * TUMU hem yok sayılan hem ertelenen kayıtları getirir.
+ */
+const gizlenenleriGoster = computed({
+  get: () => filtreDurum.value === 'TUMU',
+  set: (deger) => {
+    filtreDurum.value = deger ? 'TUMU' : 'AKTIF'
+  }
+})
 
 const sorumlular = ref([])
 const sorumlularYukleniyor = ref(false)
@@ -927,7 +1023,7 @@ const excelYukleniyor = ref(false)
 const ipDialogAcik = ref(false)
 
 const detayAcik = ref(false)
-const seciliId = ref(null)
+const seciliKayit = ref(null)
 const durumIslemde = ref(false)
 const yokSayDialogAcik = ref(false)
 const yokSayHedefi = ref(null)
@@ -991,11 +1087,12 @@ const basHarfler = (ad) => {
 }
 
 const durumSecenekleri = computed(() => [
-  { deger: 'TUMU', ad: t('anomaliler.cipTumu') },
+  { deger: 'AKTIF', ad: t('anomaliler.durumAktif') },
   { deger: 'ACIK', ad: t('anomaliler.durumAcik') },
   { deger: 'INCELENDI', ad: t('anomaliler.durumIncelendi') },
   { deger: 'ERTELENEN', ad: t('anomaliler.ozetErtelenen') },
-  { deger: 'YOK_SAYILDI', ad: t('anomaliler.durumYokSayildi') }
+  { deger: 'YOK_SAYILDI', ad: t('anomaliler.durumYokSayildi') },
+  { deger: 'TUMU', ad: t('anomaliler.cipTumu') }
 ])
 
 const seviyeSecenekleri = computed(() => [
@@ -1018,55 +1115,35 @@ const sorumluSecenekleri = computed(() => [
   ...sorumlular.value.map((s) => ({ deger: s.id, ad: s.ad }))
 ])
 
-const ozet = computed(() => ozetHesapla(anomaliler.value, {
-  seviye: filtreSeviye.value,
-  tur: filtreTur.value,
-  sorumlu: filtreSorumlu.value,
-  q: filtreQ.value,
-  gizlenenleriGoster: gizlenenleriGoster.value,
-  simdi: simdi.value
-}))
+/** Özet sayaçları globaldir; liste filtrelerinden etkilenmez. */
+const ozetCipleri = computed(() => {
+  const o = ozetVerisi.value
+  return [
+    { deger: 'ACIK', ad: t('anomaliler.ozetAcik'), ikon: 'pi pi-inbox', sayi: o.acik, sinif: 'acik' },
+    { deger: 'YUKSEK', ad: t('anomaliler.ozetYuksek'), ikon: 'pi pi-exclamation-triangle', sayi: o.yuksek, sinif: 'yuksek' },
+    { deger: 'INCELENDI', ad: t('anomaliler.ozetIncelendi'), ikon: 'pi pi-eye', sayi: o.incelendi, sinif: 'incelendi' },
+    { deger: 'YOK_SAYILDI', ad: t('anomaliler.ozetGizlenen'), ikon: 'pi pi-eye-slash', sayi: o.gizlenen, sinif: 'gizlendi' },
+    { deger: 'ERTELENEN', ad: t('anomaliler.ozetErtelenen'), ikon: 'pi pi-clock', sayi: o.ertelenen, sinif: 'ertelendi' }
+  ]
+})
 
-const ozetCipleri = computed(() => [
-  { deger: 'ACIK', ad: t('anomaliler.ozetAcik'), ikon: 'pi pi-inbox', sayi: ozet.value.acik, sinif: 'acik' },
-  { deger: 'YUKSEK', ad: t('anomaliler.ozetYuksek'), ikon: 'pi pi-exclamation-triangle', sayi: ozet.value.yuksek, sinif: 'yuksek' },
-  { deger: 'INCELENDI', ad: t('anomaliler.ozetIncelendi'), ikon: 'pi pi-eye', sayi: ozet.value.incelendi, sinif: 'incelendi' },
-  { deger: 'YOK_SAYILDI', ad: t('anomaliler.ozetGizlenen'), ikon: 'pi pi-eye-slash', sayi: ozet.value.gizlenen, sinif: 'gizlendi' },
-  { deger: 'ERTELENEN', ad: t('anomaliler.ozetErtelenen'), ikon: 'pi pi-clock', sayi: ozet.value.ertelenen, sinif: 'ertelendi' }
-])
-
-const gorunurAnomaliler = computed(() => gorunurFiltre(anomaliler.value, {
-  durum: filtreDurum.value,
-  seviye: filtreSeviye.value,
-  tur: filtreTur.value,
-  sorumlu: filtreSorumlu.value,
-  q: filtreQ.value,
-  gizlenenleriGoster: gizlenenleriGoster.value,
-  simdi: simdi.value
-}))
-
-const vakaGruplari = computed(() => vakaGrupla(gorunurAnomaliler.value, simdi.value))
+const vakaGruplari = computed(() => vakaGrupla(anomaliler.value, simdi.value))
 const vakaSayisi = computed(() => vakaGruplari.value.length)
 
-const seciliIdler = computed(() => secimIdleri(seciliIdSet.value, gorunurAnomaliler.value))
+const seciliIdler = computed(() => secimIdleri(seciliIdSet.value, anomaliler.value))
 const secimSayisi = computed(() => seciliIdler.value.length)
-const tumuSecili = computed(() => tumuSeciliMi(seciliIdSet.value, gorunurAnomaliler.value))
-const kismiSecili = computed(() => kismiSeciliMi(seciliIdSet.value, gorunurAnomaliler.value))
+const tumuSecili = computed(() => tumuSeciliMi(seciliIdSet.value, anomaliler.value))
+const kismiSecili = computed(() => kismiSeciliMi(seciliIdSet.value, anomaliler.value))
 const yokSayIslemde = computed(() => (
   yokSayModu.value === 'toplu' ? topluIslemde.value : durumIslemde.value
 ))
 
-const seciliAnomalie = computed(() => (
-  anomaliler.value.find((a) => a.id === seciliId.value) || null
-))
-
 const filtreAktif = computed(() => (
-  filtreDurum.value !== 'TUMU'
+  filtreDurum.value !== 'AKTIF'
   || filtreSeviye.value !== 'TUMU'
   || filtreTur.value !== 'TUMU'
   || filtreSorumlu.value !== 'TUMU'
   || !!filtreQ.value.trim()
-  || gizlenenleriGoster.value
 ))
 
 const ilkHata = computed(() => !!hata.value && anomaliler.value.length === 0)
@@ -1079,7 +1156,7 @@ const secimDegistir = (id, secili) => {
 }
 
 const tumunuSec = (secili) => {
-  for (const a of gorunurAnomaliler.value) {
+  for (const a of anomaliler.value) {
     if (secili) seciliIdSet.value.add(a.id)
     else seciliIdSet.value.delete(a.id)
   }
@@ -1113,7 +1190,7 @@ const vakaTutarMetni = (vaka) => (vaka.tutarVar ? formatPara(vaka.toplamTutar) :
 const vakaBasligi = (vaka) => vaka.cariAd || turEtiketi(vaka.tur)
 const vakaAltMetni = (vaka) => `${turEtiketi(vaka.tur)} · ${t('anomaliler.kayitSayisi', { n: vaka.adet })}`
 
-watch(gorunurAnomaliler, (liste) => {
+watch(anomaliler, (liste) => {
   const gorunen = new Set(liste.map((a) => a.id))
   for (const id of [...seciliIdSet.value]) {
     if (!gorunen.has(id)) seciliIdSet.value.delete(id)
@@ -1147,48 +1224,145 @@ const cipTikla = (deger) => {
     filtreSeviye.value = filtreSeviye.value === 'YUKSEK' ? 'TUMU' : 'YUKSEK'
     return
   }
-  if (deger === 'ACIK' || deger === 'INCELENDI' || deger === 'ERTELENEN') {
-    filtreDurum.value = filtreDurum.value === deger ? 'TUMU' : deger
-    return
-  }
-  if (deger === 'YOK_SAYILDI') {
-    if (filtreDurum.value === 'YOK_SAYILDI') {
-      filtreDurum.value = 'TUMU'
-      gizlenenleriGoster.value = false
-    } else {
-      filtreDurum.value = 'YOK_SAYILDI'
-      gizlenenleriGoster.value = true
-    }
+  if (deger === 'ACIK' || deger === 'INCELENDI' || deger === 'ERTELENEN' || deger === 'YOK_SAYILDI') {
+    filtreDurum.value = filtreDurum.value === deger ? 'AKTIF' : deger
   }
 }
 
 const filtreTemizle = () => {
-  filtreDurum.value = 'TUMU'
+  filtreDurum.value = 'AKTIF'
   filtreSeviye.value = 'TUMU'
   filtreTur.value = 'TUMU'
   filtreSorumlu.value = 'TUMU'
   filtreQ.value = ''
-  gizlenenleriGoster.value = false
+  aktifSayfa.value = 0
 }
 
-const anomalileriYukle = async () => {
+let istekSayaci = 0
+let sonImza = ''
+let aramaZamanlayici = null
+
+const istekParametreleri = () => apiSayfaParametreleri({
+  durum: filtreDurum.value,
+  seviye: filtreSeviye.value,
+  tur: filtreTur.value,
+  q: filtreQ.value,
+  sorumlu: filtreSorumlu.value,
+  page: aktifSayfa.value,
+  size: sayfaBoyut.value
+})
+
+const urlGuncelle = () => {
+  const query = urlFiltreParametreleri({
+    durum: filtreDurum.value,
+    seviye: filtreSeviye.value,
+    tur: filtreTur.value,
+    q: filtreQ.value,
+    sorumlu: filtreSorumlu.value,
+    sayfa: aktifSayfa.value
+  })
+  router.replace({ query }).catch(() => {})
+}
+
+const ozetYukle = async () => {
+  try {
+    const res = await anomaliAPI.ozet()
+    if (res?.data && typeof res.data === 'object') {
+      ozetVerisi.value = { ...bosOzet(), ...res.data }
+    }
+  } catch {
+    /* Özet ikincil veridir; liste yüklemesini engellemez. */
+  }
+}
+
+const anomalileriYukle = async ({ zorla = false } = {}) => {
+  const params = istekParametreleri()
+  const imza = JSON.stringify(params)
+  if (!zorla && imza === sonImza) return
+  sonImza = imza
+  const istek = ++istekSayaci
   yukleniyor.value = true
   hata.value = ''
   hataTipi.value = 'genel'
   try {
-    const res = await anomaliAPI.tara()
-    anomaliler.value = Array.isArray(res.data) ? res.data : []
+    const res = await anomaliAPI.sayfa(params)
+    if (istek !== istekSayaci) return
+    const veri = res?.data && typeof res.data === 'object' ? res.data : {}
+    const icerik = Array.isArray(veri.content) ? veri.content : []
+    const toplam = Number(veri.totalElements) || 0
+    const sayfa = Number(veri.page) || 0
+    const boyut = Number(veri.size) || params.size
+
+    // Filtre sonrası geçersiz sayfada kalındıysa son geçerli sayfaya dön.
+    if (icerik.length === 0 && toplam > 0 && sayfa > 0) {
+      aktifSayfa.value = Math.max(0, Math.ceil(toplam / boyut) - 1)
+      urlGuncelle()
+      await anomalileriYukle({ zorla: true })
+      return
+    }
+
+    anomaliler.value = icerik
+    toplamKayit.value = toplam
+    toplamSayfa.value = Number(veri.totalPages) || 0
+    aktifSayfa.value = sayfa
+    if (veri.ozet && typeof veri.ozet === 'object') {
+      ozetVerisi.value = { ...bosOzet(), ...veri.ozet }
+    } else {
+      await ozetYukle()
+    }
     sonTarama.value = new Date()
     simdi.value = Date.now()
+    if (seciliKayit.value) {
+      const guncel = icerik.find((a) => a.id === seciliKayit.value.id)
+      if (guncel) seciliKayit.value = guncel
+    }
   } catch (err) {
+    if (istek !== istekSayaci) return
     hataTipi.value = err?.response?.status === 403 ? 'yetki' : 'genel'
     hata.value = hataTipi.value === 'yetki'
       ? t('anomaliler.yetkiAciklama')
       : (err?.response?.data?.message || t('anomaliler.hataAciklama'))
   } finally {
-    yukleniyor.value = false
+    if (istek === istekSayaci) yukleniyor.value = false
   }
 }
+
+const verileriYenile = () => anomalileriYukle({ zorla: true })
+
+const sayfaDegistir = (yeni) => {
+  const sonSayfa = Math.max(toplamSayfa.value - 1, 0)
+  const hedef = Math.max(0, Math.min(Number(yeni) || 0, sonSayfa))
+  if (hedef === aktifSayfa.value) return
+  aktifSayfa.value = hedef
+  secimiTemizle()
+  urlGuncelle()
+  anomalileriYukle()
+}
+
+const filtreDegisti = () => {
+  aktifSayfa.value = 0
+  secimiTemizle()
+  urlGuncelle()
+  anomalileriYukle()
+}
+
+watch([filtreDurum, filtreSeviye, filtreTur, filtreSorumlu], filtreDegisti)
+
+watch(filtreQ, () => {
+  if (aramaZamanlayici) clearTimeout(aramaZamanlayici)
+  aramaZamanlayici = setTimeout(filtreDegisti, 280)
+})
+
+watch(sayfaBoyut, () => {
+  aktifSayfa.value = 0
+  secimiTemizle()
+  urlGuncelle()
+  anomalileriYukle()
+})
+
+onBeforeUnmount(() => {
+  if (aramaZamanlayici) clearTimeout(aramaZamanlayici)
+})
 
 const sorumlulariYukle = async () => {
   sorumlularYukleniyor.value = true
@@ -1210,10 +1384,9 @@ const atamaGuncelle = async (item, sorumluId) => {
   try {
     await anomaliAPI.ata(item.id, sorumluId)
     const sorumlu = sorumlular.value.find((s) => String(s.id) === String(sorumluId))
-    const index = anomaliler.value.findIndex((a) => a.id === item.id)
-    if (index >= 0) {
-      anomaliler.value[index] = {
-        ...anomaliler.value[index],
+    if (seciliKayit.value?.id === item.id) {
+      seciliKayit.value = {
+        ...seciliKayit.value,
         sorumluId: sorumluId ?? null,
         sorumluAd: sorumluId == null ? null : (sorumlu?.ad || item.sorumluAd || null)
       }
@@ -1221,6 +1394,7 @@ const atamaGuncelle = async (item, sorumluId) => {
     toast.basarili(sorumluId == null
       ? t('anomaliler.atamaKaldirildi')
       : t('anomaliler.atamaGuncellendi'))
+    await anomalileriYukle({ zorla: true })
     return true
   } catch (err) {
     toast.hata(err?.response?.data?.message || t('anomaliler.atamaHata'))
@@ -1241,7 +1415,7 @@ const topluDurumUygula = async (durum, sebep = null) => {
   try {
     await anomaliAPI.topluDurum(idler, durum, sebep)
     secimiTemizle()
-    await anomalileriYukle()
+    await anomalileriYukle({ zorla: true })
     toast.basarili(t('anomaliler.topluGuncellendi', { n: idler.length }))
     return true
   } catch (err) {
@@ -1284,7 +1458,7 @@ const topluAtaOnayla = async () => {
     await anomaliAPI.topluAta(idler, ataSorumluId.value)
     ataDialogAcik.value = false
     secimiTemizle()
-    await anomalileriYukle()
+    await anomalileriYukle({ zorla: true })
     toast.basarili(ataSorumluId.value == null
       ? t('anomaliler.topluAtamaKaldirildi', { n: idler.length })
       : t('anomaliler.topluAtandi', { n: idler.length }))
@@ -1319,6 +1493,7 @@ const erteleUygula = async (gun) => {
     erteleDialogAcik.value = false
     return
   }
+  const tekilHedef = erteleModu.value === 'tekil' ? erteleHedefi.value : null
   erteleIslemde.value = true
   try {
     if (erteleModu.value === 'toplu') {
@@ -1328,16 +1503,20 @@ const erteleUygula = async (gun) => {
       await anomaliAPI.ertele(idler[0], gun)
     }
     erteleDialogAcik.value = false
-    const hedef = erteleHedefi.value
     erteleHedefi.value = null
     erteleTopluIdler.value = []
-    await anomalileriYukle()
+    if (tekilHedef?.id && seciliKayit.value?.id === tekilHedef.id) {
+      seciliKayit.value = {
+        ...seciliKayit.value,
+        snoozeUntil: gun > 0 ? new Date(Date.now() + gun * 86400000).toISOString() : null
+      }
+    }
+    await anomalileriYukle({ zorla: true })
     if (gun > 0) {
       toast.basarili(t('anomaliler.erteleUygulandi', { n: idler.length, gun }))
     } else {
       toast.basarili(t('anomaliler.ertelemeKaldirildi', { n: idler.length }))
     }
-    if (hedef?.id) seciliId.value = hedef.id
   } catch (err) {
     toast.hata(err?.response?.data?.message || t('anomaliler.erteleHata'))
   } finally {
@@ -1346,7 +1525,7 @@ const erteleUygula = async (gun) => {
 }
 
 const detayAc = (item) => {
-  seciliId.value = item.id
+  seciliKayit.value = item
   detayAcik.value = true
 }
 
@@ -1361,15 +1540,13 @@ const durumGuncelle = async (item, durum, sebep = null) => {
   durumIslemde.value = true
   try {
     await anomaliAPI.durumGuncelle(item.id, durum, sebep)
-    const index = anomaliler.value.findIndex((a) => a.id === item.id)
-    if (index >= 0) {
-      anomaliler.value[index] = {
-        ...anomaliler.value[index],
-        durum: durum === 'ACIK' ? null : durum,
-        durumSebebi: durum === 'ACIK' ? null : (sebep || null)
-      }
+    const yeniDurum = durum === 'ACIK' ? null : durum
+    const yeniSebep = durum === 'ACIK' ? null : (sebep || null)
+    if (seciliKayit.value?.id === item.id) {
+      seciliKayit.value = { ...seciliKayit.value, durum: yeniDurum, durumSebebi: yeniSebep }
     }
     toast.basarili(t('anomaliler.durumGuncellendi'))
+    await anomalileriYukle({ zorla: true })
     return true
   } catch (err) {
     toast.hata(err?.response?.data?.message || t('anomaliler.durumHata'))
@@ -1414,10 +1591,15 @@ const yokSayOnayla = async () => {
 }
 
 const excelParams = () => {
-  const params = {}
-  if (filtreSeviye.value !== 'TUMU') params.seviye = filtreSeviye.value
-  if (filtreTur.value !== 'TUMU') params.tur = filtreTur.value
-  if (filtreQ.value.trim()) params.q = filtreQ.value.trim()
+  const params = apiSayfaParametreleri({
+    durum: filtreDurum.value,
+    seviye: filtreSeviye.value,
+    tur: filtreTur.value,
+    q: filtreQ.value,
+    sorumlu: filtreSorumlu.value
+  })
+  delete params.page
+  delete params.size
   return params
 }
 
@@ -1556,6 +1738,12 @@ onMounted(() => {
   width: 140px;
   min-width: 0;
 }
+.anomali-filtre-grup--tur {
+  width: 190px;
+}
+.anomali-filtre-grup--sorumlu {
+  width: 160px;
+}
 .anomali-filtre-etiket {
   font-size: var(--font-xs);
   font-weight: var(--weight-semibold);
@@ -1568,6 +1756,13 @@ onMounted(() => {
 .anomali-filtreler :deep(.p-select) {
   width: 100%;
   min-height: var(--anomali-dokunma);
+}
+.anomali-filtreler :deep(.p-select-label) {
+  padding: 7px 2px 7px 10px;
+  font-size: var(--font-lg);
+}
+.anomali-filtreler :deep(.p-select-dropdown) {
+  width: 1.75rem;
 }
 .anomali-gizle {
   display: inline-flex;
@@ -1670,6 +1865,55 @@ onMounted(() => {
 .anomali-kayit-sayisi {
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
+}
+.anomali-sayfalama {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-muted);
+}
+.anomali-sayfa-bilgi {
+  margin: 0;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+.anomali-sayfa-kontroller {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.anomali-sayfa-boyut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+.anomali-sayfa-boyut select {
+  min-height: var(--anomali-dokunma);
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--font-sm);
+}
+.anomali-sayfa-boyut select:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+.anomali-sayfa-kontroller :deep(.p-button) {
+  min-height: var(--anomali-dokunma);
+}
+.anomali-toplu-kapsam {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 .anomali-tablo-sarmal {
   overflow-x: auto;
@@ -2268,6 +2512,12 @@ onMounted(() => {
     width: auto;
     min-width: 0;
   }
+  .anomali-filtre-grup--tur {
+    width: auto;
+  }
+  .anomali-filtre-grup--sorumlu {
+    width: auto;
+  }
   .anomali-filtre-secim {
     width: 100%;
   }
@@ -2289,6 +2539,16 @@ onMounted(() => {
   }
   .anomali-liste-sol {
     gap: 8px;
+  }
+  .anomali-sayfalama {
+    padding: 9px 12px;
+  }
+  .anomali-sayfa-bilgi {
+    flex: 1 1 100%;
+  }
+  .anomali-sayfa-kontroller {
+    width: 100%;
+    justify-content: space-between;
   }
   .anomali-tumunu {
     font-size: var(--font-sm);

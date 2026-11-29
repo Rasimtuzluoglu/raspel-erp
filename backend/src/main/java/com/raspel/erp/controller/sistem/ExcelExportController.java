@@ -76,6 +76,7 @@ public class ExcelExportController {
     private final com.raspel.erp.service.envanter.StokSayimService stokSayimService;
     private final com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     private final com.raspel.erp.service.sistem.AnomaliTespitEngine anomaliTespitEngine;
+    private final com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
     private final com.raspel.erp.service.sistem.IpWhitelistService ipWhitelistService;
     private final com.raspel.erp.service.sube.SubeService subeService;
     private final com.raspel.erp.service.finans.TahsilatService tahsilatService;
@@ -886,7 +887,9 @@ public class ExcelExportController {
             HttpServletRequest request,
             @RequestParam(required = false) String seviye,
             @RequestParam(required = false) String tur,
-            @RequestParam(required = false) String q) {
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String durum,
+            @RequestParam(required = false) Long sorumluId) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         String qq = (q == null || q.isBlank()) ? null : q.trim().toLowerCase(java.util.Locale.ROOT);
         java.util.Set<String> seviyeler = null;
@@ -897,7 +900,8 @@ public class ExcelExportController {
             }
         }
         final java.util.Set<String> seviyeFiltre = seviyeler;
-        List<Map<String, Object>> rows = anomaliTespitEngine.anomalileriTara(sirketId).stream()
+        List<Map<String, Object>> rows = anomaliGelenKutusuService
+                .filtrele(sirketId, durum, seviye, tur, q, sorumluId).stream()
                 .filter(a -> seviyeFiltre == null || seviyeFiltre.contains(a.getSeviye()))
                 .filter(a -> tur == null || tur.isBlank() || tur.equals(a.getTur()))
                 .filter(a -> qq == null
@@ -913,10 +917,15 @@ public class ExcelExportController {
                     m.put("İlgili Kayıt", a.getIlgiliKayitId());
                     m.put("Öneri", a.getOneri());
                     m.put("Tespit Tarihi", a.getTespitTarihi());
+                    m.put("Durum", a.getDurum());
+                    m.put("Sorumlu", a.getSorumluAd());
+                    m.put("Erteleme", a.getSnoozeUntil());
+                    m.put("Cari", a.getCariAd());
+                    m.put("Tutar", a.getTutar());
                     return m;
                 }).toList();
         return excel("Anomaliler", new String[]{"Tür", "Seviye", "Başlık", "Açıklama",
-                "İlgili Kayıt", "Öneri", "Tespit Tarihi"}, rows);
+                "İlgili Kayıt", "Öneri", "Tespit Tarihi", "Durum", "Sorumlu", "Erteleme", "Cari", "Tutar"}, rows);
     }
 
     @GetMapping("/ip-whitelist")

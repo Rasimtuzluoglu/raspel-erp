@@ -81,11 +81,16 @@ describe('Anomaliler — Faz 2', () => {
     expect(util).toContain('export function vakaGrupla')
   })
 
-  it('Excel export parametreleri korunur', () => {
+  it('Excel export aktif filtreleri API parametrelerine çevirir', () => {
     expect(dosyaApi).toContain('/exports/anomaliler')
     expect(view).toContain('excelAPI.anomaliler(excelParams())')
-    expect(view).toContain("params.seviye")
-    expect(view).toContain("params.tur")
-    expect(view).toContain("params.q")
+    expect(view).toContain('const excelParams = () =>')
+    expect(view).toContain('apiSayfaParametreleri({')
+    expect(view).toContain('delete params.page')
+    expect(view).toContain('delete params.size')
+    expect(util).toContain('params.seviye')
+    expect(util).toContain('params.tur')
+    expect(util).toContain('params.q')
+    expect(util).toContain('params.sorumluId')
   })
 })

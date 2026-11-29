@@ -25,15 +25,36 @@ public class AnomaliController {
     private final IpWhitelistService ipWhitelistService;
     private final com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
     private final com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
+    private final com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
 
     @GetMapping
     @Operation(summary = "Anomalileri tara ve listele", description = "Sistemdeki mükerrer kayıt ve finansal anomalileri tarar")
     public ResponseEntity<List<AnomaliDTO>> anomalileriGetir(HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        List<AnomaliDTO> list = anomaliTespitEngine.anomalileriTara(sirketId);
-        anomaliDurumService.uygula(sirketId, list);
-        anomaliAtamaService.uygula(sirketId, list);
-        return ResponseEntity.ok(list);
+        return ResponseEntity.ok(anomaliGelenKutusuService.tumAnomaliler(sirketId));
+    }
+
+    @GetMapping("/sayfa")
+    @Operation(summary = "Anomali gelen kutusu sayfasi", description = "Filtreli, sayfali anomali listesi + global ozet")
+    public ResponseEntity<com.raspel.erp.dto.sistem.AnomaliSayfaDTO> sayfa(
+            @RequestParam(required = false) String durum,
+            @RequestParam(required = false) String seviye,
+            @RequestParam(required = false) String tur,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) Long sorumluId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(anomaliGelenKutusuService.sayfa(
+                sirketId, durum, seviye, tur, q, sorumluId, page, size));
+    }
+
+    @GetMapping("/ozet")
+    @Operation(summary = "Anomali ozeti", description = "Global anomali durum/seviye sayaclari")
+    public ResponseEntity<com.raspel.erp.dto.sistem.AnomaliOzetDTO> ozet(HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(anomaliGelenKutusuService.ozet(sirketId));
     }
 
     @PutMapping("/{anahtar}/durum")

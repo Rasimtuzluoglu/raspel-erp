@@ -225,8 +225,9 @@ const route = useRoute()
 // yazdırma butonlarinin uzerine biniyor. Bu route'ta alt menüyü gostermeyiz.
 const altMenuGoster = computed(() => authStore.isLoggedIn && !route.path.startsWith('/hizli-satis'))
 // ErrorBoundary'yi rota basina yeniden olusturur; hata durumu boylece sifirlanir.
+// Query degisimi (filtre/sayfa) ayni ekranda kaldigi icin remount tetiklemez.
 // route izole test ortaminda tanimsiz olabildigi icin guvenli erisim.
-const errorBoundaryKey = computed(() => route?.fullPath || 'app')
+const errorBoundaryKey = computed(() => route?.path || 'app')
 const toastBildirim = useToastBildirim()
 const { t } = useI18n()
 const { aktif: sunumAktif, maske: sunumMaske, degistir: sunumDegistir, maskeAyarla: sunumMaskeAyarla } = useSunumModu()

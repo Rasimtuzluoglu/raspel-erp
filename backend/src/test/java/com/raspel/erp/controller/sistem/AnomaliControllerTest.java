@@ -37,15 +37,47 @@ class AnomaliControllerTest {
     @MockBean private IpWhitelistService ipWhitelistService;
     @MockBean private com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
     @MockBean private com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
+    @MockBean private com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
 
     @Test
     void shouldGetAnomaliler() throws Exception {
         var list = List.of(AnomaliDTO.builder().id("1").tur("MUKERRER_FATURA").baslik("Mükerrer").build());
-        when(anomaliTespitEngine.anomalileriTara(1L)).thenReturn(list);
+        when(anomaliGelenKutusuService.tumAnomaliler(1L)).thenReturn(list);
 
         mockMvc.perform(get("/api/anomaliler").requestAttr("sirketId", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].tur").value("MUKERRER_FATURA"));
+    }
+
+    @Test
+    void shouldGetAnomaliSayfasi() throws Exception {
+        var sayfa = com.raspel.erp.dto.sistem.AnomaliSayfaDTO.builder()
+                .content(List.of(AnomaliDTO.builder().id("1").build()))
+                .totalElements(1)
+                .page(0)
+                .size(20)
+                .totalPages(1)
+                .ozet(com.raspel.erp.dto.sistem.AnomaliOzetDTO.builder().toplam(1).acik(1).build())
+                .build();
+        when(anomaliGelenKutusuService.sayfa(1L, "AKTIF", null, null, null, null, 0, 20))
+                .thenReturn(sayfa);
+
+        mockMvc.perform(get("/api/anomaliler/sayfa")
+                        .param("durum", "AKTIF")
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.ozet.acik").value(1));
+    }
+
+    @Test
+    void shouldGetAnomaliOzet() throws Exception {
+        when(anomaliGelenKutusuService.ozet(1L))
+                .thenReturn(com.raspel.erp.dto.sistem.AnomaliOzetDTO.builder().toplam(3).acik(2).build());
+
+        mockMvc.perform(get("/api/anomaliler/ozet").requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.toplam").value(3));
     }
 
     @Test

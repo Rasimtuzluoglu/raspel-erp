@@ -95,6 +95,8 @@ class ExcelExportControllerTest {
     @MockBean
     private com.raspel.erp.service.sistem.AnomaliTespitEngine anomaliTespitEngine;
     @MockBean
+    private com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
+    @MockBean
     private com.raspel.erp.service.sistem.IpWhitelistService ipWhitelistService;
     @MockBean
     private com.raspel.erp.service.sube.SubeService subeService;

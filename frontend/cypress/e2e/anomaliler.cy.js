@@ -129,7 +129,102 @@ const kullanicilar = () => [
   { id: 6, ad: 'Mehmet Muhasebe', rol: 'MUHASEBE' }
 ]
 
-const apiHazirla = (rol = 'ADMIN', anomaliYaniti = anomaliler()) => {
+const cokluAnomaliler = (adet = 45) => Array.from({ length: adet }, (_, i) => ({
+  id: `p${i + 1}`,
+  tur: 'MUKERRER_FATURA',
+  seviye: i % 2 === 0 ? 'YUKSEK' : 'ORTA',
+  baslik: `Toplu bulgu ${i + 1}`,
+  aciklama: 'Sayfalama testi',
+  oneri: 'İnceleyin',
+  ilgiliKayitId: 1000 + i,
+  ilgiliKayitNo: `FTR-P-${String(i + 1).padStart(4, '0')}`,
+  durum: null,
+  durumSebebi: null,
+  sorumluId: null,
+  sorumluAd: null,
+  cariId: 1,
+  cariAd: 'Acme Ltd.',
+  tutar: 100 + i,
+  snoozeUntil: null,
+  tespitTarihi: new Date(Date.UTC(2026, 10, 28, 10, 0, 0) - i * 60000).toISOString()
+}))
+
+const seviyeSira = { YUKSEK: 0, ORTA: 1, DUSUK: 2 }
+
+const etkinDurum = (a) => {
+  if (a.snoozeUntil && Date.parse(a.snoozeUntil) > Date.now()) return 'ERTELENDI'
+  return a.durum || 'ACIK'
+}
+
+const sunucuOzet = (liste) => ({
+  toplam: liste.length,
+  acik: liste.filter((a) => etkinDurum(a) === 'ACIK').length,
+  yuksek: liste.filter((a) => a.seviye === 'YUKSEK'
+    && !['YOK_SAYILDI', 'ERTELENDI'].includes(etkinDurum(a))).length,
+  incelendi: liste.filter((a) => etkinDurum(a) === 'INCELENDI').length,
+  gizlenen: liste.filter((a) => etkinDurum(a) === 'YOK_SAYILDI').length,
+  ertelenen: liste.filter((a) => etkinDurum(a) === 'ERTELENDI').length,
+  atanmamis: liste.filter((a) => a.sorumluId == null
+    && !['YOK_SAYILDI', 'ERTELENDI'].includes(etkinDurum(a))).length
+})
+
+const tekDeger = (deger) => (Array.isArray(deger) ? deger[0] : deger)
+
+const sayfaYaniti = (liste, query = {}) => {
+  const durum = String(tekDeger(query.durum) || 'AKTIF')
+  const seviyeHam = tekDeger(query.seviye)
+  const seviyeler = seviyeHam ? String(seviyeHam).split(',') : []
+  const q = tekDeger(query.q) ? String(tekDeger(query.q)).toLocaleLowerCase('tr-TR') : ''
+  const sorumluHam = tekDeger(query.sorumluId)
+  const sorumluId = sorumluHam == null || sorumluHam === '' ? null : Number(sorumluHam)
+  const page = Math.max(0, Number(tekDeger(query.page)) || 0)
+  const size = Math.max(1, Math.min(Number(tekDeger(query.size)) || 20, 100))
+
+  const filtreli = liste
+    .filter((a) => {
+      const d = etkinDurum(a)
+      if (durum === 'AKTIF') {
+        if (d !== 'ACIK' && d !== 'INCELENDI') return false
+      } else if (durum !== 'TUMU' && d !== durum) return false
+      if (seviyeler.length && !seviyeler.includes(a.seviye)) return false
+      const tur = tekDeger(query.tur)
+      if (tur && tur !== 'TUMU' && a.tur !== tur) return false
+      if (sorumluId === -1 && a.sorumluId != null) return false
+      if (sorumluId !== null && sorumluId !== -1
+        && String(a.sorumluId ?? '') !== String(sorumluId)) return false
+      if (q) {
+        const havuz = [a.baslik, a.aciklama, a.oneri, a.ilgiliKayitNo, a.cariAd]
+          .map((x) => (x == null ? '' : String(x)))
+          .join(' ')
+          .toLocaleLowerCase('tr-TR')
+        if (!havuz.includes(q)) return false
+      }
+      return true
+    })
+    .sort((a, b) => {
+      const fark = (seviyeSira[a.seviye] ?? 3) - (seviyeSira[b.seviye] ?? 3)
+      if (fark !== 0) return fark
+      return String(b.tespitTarihi || '').localeCompare(String(a.tespitTarihi || ''))
+    })
+
+  const bas = Math.min(page * size, filtreli.length)
+  return {
+    content: filtreli.slice(bas, bas + size),
+    totalElements: filtreli.length,
+    page,
+    size,
+    totalPages: Math.ceil(filtreli.length / size),
+    ozet: sunucuOzet(liste)
+  }
+}
+
+const kayitAnahtari = (req) => decodeURIComponent(req.url.split('/anomaliler/')[1].split('/')[0])
+
+const apiHazirla = (rol = 'ADMIN', anomaliListesi = anomaliler()) => {
+  const liste = anomaliListesi.map((a) => ({ ...a }))
+  const bul = (id) => liste.find((a) => a.id === id)
+  const sorumluAd = (id) => kullanicilar().find((k) => k.id === Number(id))?.ad || null
+
   cy.intercept('GET', '**/api/**', { statusCode: 200, body: [] })
   cy.intercept('GET', '**/api/kullanicilar/ben', {
     statusCode: 200,
@@ -139,17 +234,86 @@ const apiHazirla = (rol = 'ADMIN', anomaliYaniti = anomaliler()) => {
     statusCode: 200,
     body: kullanicilar()
   }).as('sorumlular')
-  cy.intercept('GET', '**/api/anomaliler', {
+  cy.intercept('GET', '**/api/anomaliler/sayfa*', (req) => {
+    const url = new URL(req.url)
+    const sorgu = Object.fromEntries(url.searchParams.entries())
+    req.reply({ statusCode: 200, body: sayfaYaniti(liste, sorgu) })
+  }).as('sayfa')
+  cy.intercept('GET', '**/api/anomaliler/ozet', {
     statusCode: 200,
-    body: anomaliYaniti
-  }).as('anomaliler')
+    body: sunucuOzet(liste)
+  }).as('ozet')
+
+  cy.intercept('PUT', '**/api/anomaliler/toplu-durum', (req) => {
+    for (const id of req.body.anahtarlar || []) {
+      const kayit = bul(id)
+      if (kayit) {
+        kayit.durum = req.body.durum === 'ACIK' ? null : req.body.durum
+        kayit.durumSebebi = req.body.durum === 'ACIK' ? null : (req.body.sebep || null)
+      }
+    }
+    req.reply({ statusCode: 204 })
+  }).as('topluDurum')
+
+  cy.intercept('PUT', '**/api/anomaliler/toplu-ata', (req) => {
+    for (const id of req.body.anahtarlar || []) {
+      const kayit = bul(id)
+      if (kayit) {
+        kayit.sorumluId = req.body.sorumluId ?? null
+        kayit.sorumluAd = sorumluAd(req.body.sorumluId)
+      }
+    }
+    req.reply({ statusCode: 204 })
+  }).as('topluAta')
+
+  cy.intercept('PUT', '**/api/anomaliler/toplu-ertele', (req) => {
+    for (const id of req.body.anahtarlar || []) {
+      const kayit = bul(id)
+      if (kayit) {
+        kayit.snoozeUntil = req.body.gun > 0
+          ? new Date(Date.now() + req.body.gun * 86400000).toISOString()
+          : null
+      }
+    }
+    req.reply({ statusCode: 204 })
+  }).as('topluErtele')
+
+  cy.intercept('PUT', '**/api/anomaliler/*/durum', (req) => {
+    const kayit = bul(kayitAnahtari(req))
+    if (kayit) {
+      kayit.durum = req.body.durum === 'ACIK' ? null : req.body.durum
+      kayit.durumSebebi = req.body.durum === 'ACIK' ? null : (req.body.sebep || null)
+    }
+    req.reply({ statusCode: 204 })
+  }).as('durum')
+
+  cy.intercept('PUT', '**/api/anomaliler/*/ata', (req) => {
+    const kayit = bul(kayitAnahtari(req))
+    if (kayit) {
+      kayit.sorumluId = req.body.sorumluId ?? null
+      kayit.sorumluAd = sorumluAd(req.body.sorumluId)
+    }
+    req.reply({ statusCode: 204 })
+  }).as('ata')
+
+  cy.intercept('PUT', '**/api/anomaliler/*/ertele', (req) => {
+    const kayit = bul(kayitAnahtari(req))
+    if (kayit) {
+      kayit.snoozeUntil = req.body.gun > 0
+        ? new Date(Date.now() + req.body.gun * 86400000).toISOString()
+        : null
+    }
+    req.reply({ statusCode: 204 })
+  }).as('ertele')
 }
 
-const ziyaret = (rol = 'ADMIN') => {
-  cy.visit('/anomaliler', girisKur(rol))
-  cy.wait('@anomaliler')
+const ziyaret = (rol = 'ADMIN', yol = '/anomaliler') => {
+  cy.visit(yol, girisKur(rol))
+  cy.wait('@sayfa')
   cy.wait('@sorumlular')
 }
+
+const sorguParametreleri = (request) => new URL(request.url).searchParams
 
 describe('Anomaliler - gelen kutusu', () => {
   it('özet sayaçları, filtreler ve satır durumları tutarlıdır', () => {
@@ -180,7 +344,7 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('500 hatasında hata paneli gösterir, başarı boş durumu göstermez', () => {
     apiHazirla()
-    cy.intercept('GET', '**/api/anomaliler', {
+    cy.intercept('GET', '**/api/anomaliler/sayfa*', {
       statusCode: 500,
       body: { message: 'Sunucu hatası' }
     }).as('anomalilerHata')
@@ -204,7 +368,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('satır çekmecesi incelendi aksiyonunu PUT eder', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/*/durum', { statusCode: 204 }).as('durum')
     ziyaret()
 
     cy.get('[data-test="anomali-satir"]').first().click()
@@ -231,7 +394,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('yok say sebep zorunludur ve sebeple PUT eder', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/*/durum', { statusCode: 204 }).as('durum')
     ziyaret()
 
     cy.get('[data-test="anomali-satir"]').first().click()
@@ -255,7 +417,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('satır seçimi ve toplu İncelendi PUT gövdesini doğru üretir', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/toplu-durum', { statusCode: 204 }).as('topluDurum')
     ziyaret()
 
     cy.get('[data-test="anomali-sec"]').eq(0).click()
@@ -264,7 +425,7 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-toplu-bar"]').should('be.visible').and('contain', '2 seçili')
     cy.get('[data-test="anomali-toplu-incelendi"]').click()
     cy.wait('@topluDurum').its('request.body').should('deep.include', {
-      anahtarlar: ['a1', 'a2'],
+      anahtarlar: ['a1', 'a3'],
       durum: 'INCELENDI'
     })
 
@@ -285,7 +446,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('toplu yok say sebep zorunludur ve gövdeyi doğru gönderir', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/toplu-durum', { statusCode: 204 }).as('topluDurum')
     ziyaret()
 
     cy.get('[data-test="anomali-sec"]').eq(0).click()
@@ -307,7 +467,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('toplu ata seçilen kullanıcıyı gönderir', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/toplu-ata', { statusCode: 204 }).as('topluAta')
     ziyaret()
 
     cy.get('[data-test="anomali-sec"]').eq(0).click()
@@ -317,14 +476,13 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-ata-sec"]').select('5')
     cy.get('[data-test="anomali-toplu-ata-onay"]').click()
     cy.wait('@topluAta').its('request.body').should('deep.include', {
-      anahtarlar: ['a1', 'a2'],
+      anahtarlar: ['a1', 'a3'],
       sorumluId: 5
     })
   })
 
   it('çekmeceden tekil sorumlu ataması PUT eder ve satırı günceller', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/*/ata', { statusCode: 204 }).as('ata')
     ziyaret()
 
     cy.get('[data-test="anomali-satir"]').first().click()
@@ -363,7 +521,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('tekil ertele PUT gövdesini doğru gönderir', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/*/ertele', { statusCode: 204 }).as('ertele')
     ziyaret()
 
     cy.get('[data-test="anomali-satir"]').first().click()
@@ -374,7 +531,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('toplu ertele seçili kayıtları doğru günle gönderir', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/toplu-ertele', { statusCode: 204 }).as('topluErtele')
     ziyaret()
 
     cy.get('[data-test="anomali-sec"]').eq(0).click()
@@ -382,7 +538,7 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-toplu-ertele"]').click()
     cy.get('[data-test="anomali-ertele-7"]').click()
     cy.wait('@topluErtele').its('request.body').should('deep.include', {
-      anahtarlar: ['a1', 'a2'],
+      anahtarlar: ['a1', 'a3'],
       gun: 7
     })
   })
@@ -413,7 +569,6 @@ describe('Anomaliler - gelen kutusu', () => {
 
   it('ertelemeyi kaldır gun=0 gönderir', () => {
     apiHazirla()
-    cy.intercept('PUT', '**/api/anomaliler/*/ertele', { statusCode: 204 }).as('ertele')
     ziyaret()
 
     cy.get('[data-test="anomali-cip-ERTELENEN"]').click()
@@ -421,6 +576,111 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-ertele"]').click()
     cy.get('[data-test="anomali-ertelemeyi-kaldir"]').click()
     cy.wait('@ertele').its('request.body').should('deep.include', { gun: 0 })
+  })
+
+  it('filtreler /sayfa sorgusuna eşlenir ve URL query’sine yazılır', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-cip-YOK_SAYILDI"]').click()
+    cy.wait('@sayfa').then(({ request }) => {
+      const params = sorguParametreleri(request)
+      expect(params.get('durum')).to.eq('YOK_SAYILDI')
+      expect(params.get('page')).to.eq('0')
+    })
+
+    cy.get('[data-test="anomali-filtre-seviye"]').click()
+    cy.get('.p-select-option').contains('Yüksek').click()
+    cy.wait('@sayfa').then(({ request }) => {
+      expect(sorguParametreleri(request).get('seviye')).to.eq('YUKSEK')
+    })
+
+    cy.get('[data-test="anomali-filtre-sorumlu"]').click()
+    cy.get('.p-select-option').contains('Atanmamış').click()
+    cy.wait('@sayfa').then(({ request }) => {
+      expect(sorguParametreleri(request).get('sorumluId')).to.eq('-1')
+    })
+
+    cy.url().should('include', 'durum=YOK_SAYILDI')
+    cy.url().should('include', 'seviye=YUKSEK')
+    cy.url().should('include', 'sorumlu=-1')
+  })
+
+  it('sayfalama page parametresini ve URL query’sini günceller', () => {
+    apiHazirla('ADMIN', cokluAnomaliler(45))
+    ziyaret()
+
+    cy.get('[data-test="anomali-satir"]').should('have.length', 20)
+    cy.get('[data-test="anomali-sayfa-bilgi"]').should('contain', 'Sayfa 1 / 3').and('contain', '45 kayıt')
+    cy.get('[data-test="anomali-sayfa-onceki"]').should('be.disabled')
+
+    cy.get('[data-test="anomali-sayfa-sonraki"]').click()
+    cy.wait('@sayfa').then(({ request }) => {
+      expect(sorguParametreleri(request).get('page')).to.eq('1')
+    })
+    cy.url().should('include', 'sayfa=1')
+    cy.get('[data-test="anomali-sayfa-bilgi"]').should('contain', 'Sayfa 2 / 3')
+    cy.get('[data-test="anomali-satir"]').should('have.length', 20)
+
+    cy.get('[data-test="anomali-sayfa-onceki"]').click()
+    cy.wait('@sayfa').then(({ request }) => {
+      expect(sorguParametreleri(request).get('page')).to.eq('0')
+    })
+    cy.url().should('not.include', 'sayfa=')
+    cy.get('[data-test="anomali-sayfa-bilgi"]').should('contain', 'Sayfa 1 / 3')
+  })
+
+  it('URL query’sindeki filtreleri açılışta uygular', () => {
+    apiHazirla()
+    ziyaret('ADMIN', '/anomaliler?durum=ERTELENDI&seviye=YUKSEK&tur=MUKERRER_FATURA&q=ertelenen&sorumlu=-1&sayfa=0')
+
+    cy.get('[data-test="anomali-satir"]').should('have.length', 1)
+    cy.get('[data-test="anomali-ertelendi-rozet"]').should('be.visible').and('contain', 'Ertelendi')
+    cy.get('[data-test="anomali-filtre-durum"]').should('contain', 'Ertelenen')
+  })
+
+  it('Excel aktif filtreleri ve sorumluyu gönderir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-cip-YOK_SAYILDI"]').click()
+    cy.wait('@sayfa')
+    cy.get('[data-test="anomali-filtre-seviye"]').click()
+    cy.get('.p-select-option').contains('Yüksek').click()
+    cy.wait('@sayfa')
+    cy.get('[data-test="anomali-filtre-sorumlu"]').click()
+    cy.get('.p-select-option').contains('Atanmamış').click()
+    cy.wait('@sayfa')
+    cy.get('[data-test="anomali-arama"]').type('FTR')
+    cy.wait('@sayfa')
+
+    cy.window().then((win) => {
+      cy.stub(win.URL, 'createObjectURL').returns('blob:anomali')
+      cy.stub(win.URL, 'revokeObjectURL')
+      cy.stub(win.HTMLAnchorElement.prototype, 'click')
+    })
+    cy.intercept('GET', '**/api/exports/anomaliler*', { statusCode: 200, body: 'x' }).as('excel')
+    cy.get('[data-test="anomali-excel"]').click()
+    cy.wait('@excel').then(({ request }) => {
+      const params = sorguParametreleri(request)
+      expect(params.get('durum')).to.eq('YOK_SAYILDI')
+      expect(params.get('seviye')).to.eq('YUKSEK')
+      expect(params.get('sorumluId')).to.eq('-1')
+      expect(params.get('q')).to.eq('FTR')
+      expect(params.has('page')).to.eq(false)
+      expect(params.has('size')).to.eq(false)
+    })
+  })
+
+  it('özet global kalır, liste toplamı totalElements ile gösterilir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-cip-YOK_SAYILDI"]').click()
+    cy.get('[data-test="anomali-satir"]').should('have.length', 1)
+    cy.get('[data-test="anomali-cip-ACIK"] .anomali-ozet-deger').should('have.text', '2')
+    cy.get('[data-test="anomali-cip-ERTELENEN"] .anomali-ozet-deger').should('have.text', '1')
+    cy.get('[data-test="anomali-sayfa-bilgi"]').should('contain', 'Sayfa 1 / 1').and('contain', '1 kayıt')
   })
 
   it('390pxte ilk satır 600px üstünde ve yatay taşma yok', () => {
