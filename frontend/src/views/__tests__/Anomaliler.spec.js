@@ -8,7 +8,9 @@ import {
   kismiSeciliMi,
   ozetHesapla,
   secimIdleri,
-  tumuSeciliMi
+  snoozeAktifMi,
+  tumuSeciliMi,
+  vakaGrupla
 } from '../../utils/anomaliGelenKutusu.js'
 
 const apiMocks = vi.hoisted(() => ({
@@ -18,6 +20,8 @@ const apiMocks = vi.hoisted(() => ({
   ata: vi.fn(),
   topluAta: vi.fn(),
   topluDurum: vi.fn(),
+  ertele: vi.fn(),
+  topluErtele: vi.fn(),
   excel: vi.fn()
 }))
 
@@ -32,7 +36,9 @@ vi.mock('../../api/index.js', () => ({
     sorumlular: apiMocks.sorumlular,
     ata: apiMocks.ata,
     topluAta: apiMocks.topluAta,
-    topluDurum: apiMocks.topluDurum
+    topluDurum: apiMocks.topluDurum,
+    ertele: apiMocks.ertele,
+    topluErtele: apiMocks.topluErtele
   },
   excelAPI: {
     anomaliler: apiMocks.excel
@@ -60,6 +66,9 @@ const anomaliler = () => [
     durum: null,
     sorumluId: 5,
     sorumluAd: 'Ayşe Yönetici',
+    cariId: 1,
+    cariAd: 'Acme Ltd.',
+    tutar: 100,
     ilgiliKayitNo: 'FTR-1',
     tespitTarihi: '2026-11-28T10:00:00'
   },
@@ -73,6 +82,9 @@ const anomaliler = () => [
     durum: null,
     sorumluId: null,
     sorumluAd: null,
+    cariId: 1,
+    cariAd: 'Acme Ltd.',
+    tutar: 200,
     ilgiliKayitNo: 'FTR-2',
     tespitTarihi: '2026-11-28T10:00:00'
   },
@@ -87,7 +99,27 @@ const anomaliler = () => [
     durumSebebi: 'İncelendi',
     sorumluId: 5,
     sorumluAd: 'Ayşe Yönetici',
+    cariId: 2,
+    cariAd: 'Beta Market',
+    tutar: 120000,
     ilgiliKayitNo: 'FTR-3',
+    tespitTarihi: '2026-11-28T10:00:00'
+  },
+  {
+    id: 'a5',
+    baslik: 'Ertelenen bulgu',
+    aciklama: 'Daha sonra bakılacak',
+    oneri: 'Erteleme süresini bekleyin',
+    seviye: 'ORTA',
+    tur: 'YUKSEK_TUTAR',
+    durum: null,
+    sorumluId: null,
+    sorumluAd: null,
+    snoozeUntil: '2099-01-01T00:00:00',
+    cariId: 3,
+    cariAd: 'Gamma Ltd.',
+    tutar: 50,
+    ilgiliKayitNo: 'FTR-5',
     tespitTarihi: '2026-11-28T10:00:00'
   },
   {
@@ -101,6 +133,9 @@ const anomaliler = () => [
     durumSebebi: 'Mükerrer değil',
     sorumluId: null,
     sorumluAd: null,
+    cariId: 2,
+    cariAd: 'Beta Market',
+    tutar: 600,
     ilgiliKayitNo: 'FTR-4',
     tespitTarihi: '2026-11-28T10:00:00'
   }
@@ -146,7 +181,7 @@ const SlotStub = { template: '<div><slot /></div>' }
 
 const DetayStub = {
   props: ['visible', 'anomalie', 'islemde', 'sorumlular', 'atamaIslemde'],
-  emits: ['update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al', 'sorumlu-sec'],
+  emits: ['update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al', 'sorumlu-sec', 'ertele'],
   template: `<div v-if="visible" data-test="detay-stub">
     <span>{{ anomalie && anomalie.baslik }}</span>
     <select data-test="detay-sorumlu-sec" :value="anomalie && anomalie.sorumluId != null ? anomalie.sorumluId : ''" @change="$emit('sorumlu-sec', { anomalie, sorumluId: $event.target.value ? Number($event.target.value) : null })">
@@ -156,6 +191,7 @@ const DetayStub = {
     <button type="button" data-test="detay-incelendi" @click="$emit('incelendi', anomalie)">incelendi</button>
     <button type="button" data-test="detay-yoksay" @click="$emit('yoksay', anomalie)">yoksay</button>
     <button type="button" data-test="detay-geri-al" @click="$emit('geri-al', anomalie)">geri al</button>
+    <button type="button" data-test="detay-ertele" @click="$emit('ertele', anomalie)">ertele</button>
   </div>`
 }
 
@@ -206,6 +242,8 @@ describe('Anomaliler gelen kutusu', () => {
     apiMocks.ata.mockResolvedValue({})
     apiMocks.topluAta.mockResolvedValue({})
     apiMocks.topluDurum.mockResolvedValue({})
+    apiMocks.ertele.mockResolvedValue({})
+    apiMocks.topluErtele.mockResolvedValue({})
   })
 
   it('API hatasında başarı "temiz" boş durumu göstermez', async () => {
@@ -289,9 +327,101 @@ describe('Anomaliler gelen kutusu', () => {
     const ozet = ozetHesapla(liste, { gizlenenleriGoster: false })
 
     expect(gorunen.map((a) => a.id)).toEqual(['a1', 'a2', 'a3'])
-    expect(ozet).toEqual({ acik: 2, yuksek: 2, incelendi: 1, gizlenen: 1 })
+    expect(ozet).toEqual({ acik: 2, yuksek: 2, incelendi: 1, gizlenen: 1, ertelenen: 1 })
     expect(gorunurFiltre(liste, { durum: 'YOK_SAYILDI' }).map((a) => a.id)).toEqual(['a4'])
     expect(gorunurFiltre(liste, { q: 'FTR-2' }).map((a) => a.id)).toEqual(['a2'])
+  })
+
+  it('ertelenen kayıt varsayılan listede gizlenir, Ertelenen filtresinde görünür', async () => {
+    const wrapper = await kur()
+
+    expect(wrapper.findAll('[data-test="anomali-satir"]')).toHaveLength(3)
+    expect(wrapper.get('[data-test="anomali-cip-ERTELENEN"] .anomali-ozet-deger').text()).toBe('1')
+
+    await wrapper.get('[data-test="anomali-cip-ERTELENEN"]').trigger('click')
+
+    expect(wrapper.findAll('[data-test="anomali-satir"]')).toHaveLength(1)
+    expect(wrapper.find('[data-test="anomali-ertelendi-rozet"]').exists()).toBe(true)
+  })
+
+  it('tekil ertele API çağrısını doğru günle yapar', async () => {
+    const wrapper = await kur()
+    await wrapper.get('[data-test="anomali-satir"]').trigger('click')
+    await wrapper.get('[data-test="detay-ertele"]').trigger('click')
+    await wrapper.get('[data-test="anomali-ertele-3"]').trigger('click')
+    await flushPromises()
+
+    expect(apiMocks.ertele).toHaveBeenCalledWith('a1', 3)
+  })
+
+  it('toplu ertele seçili kayıtları doğru günle gönderir', async () => {
+    const wrapper = await kur()
+    const kutular = wrapper.findAll('[data-test="anomali-sec"]')
+    await kutular[0].setValue(true)
+    await kutular[1].setValue(true)
+
+    await wrapper.get('[data-test="anomali-toplu-ertele"]').trigger('click')
+    await wrapper.get('[data-test="anomali-ertele-7"]').trigger('click')
+    await flushPromises()
+
+    expect(apiMocks.topluErtele).toHaveBeenCalledWith(['a1', 'a2'], 7)
+  })
+
+  it('vaka görünümü üyeleri açar ve üye detayına gider', async () => {
+    const wrapper = await kur()
+
+    await wrapper.get('[data-test="anomali-gorunum-vaka"]').trigger('click')
+
+    expect(wrapper.find('[data-test="anomali-toplu-bar"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-test="anomali-vaka-satir"]').length).toBeGreaterThan(0)
+
+    const vaka = wrapper.findAll('[data-test="anomali-vaka-satir"]')[0]
+    await vaka.trigger('click')
+    expect(wrapper.find('[data-test="anomali-vaka-uyeler"]').exists()).toBe(true)
+
+    await wrapper.get('[data-test="anomali-vaka-uye"]').trigger('click')
+    expect(wrapper.find('[data-test="detay-stub"]').exists()).toBe(true)
+  })
+
+  it('snooze aktifliği ve vaka gruplama saf yardımcıları doğru çalışır', () => {
+    const simdi = Date.parse('2026-11-29T12:00:00')
+    expect(snoozeAktifMi({ snoozeUntil: '2026-11-30T12:00:00' }, simdi)).toBe(true)
+    expect(snoozeAktifMi({ snoozeUntil: '2026-11-28T12:00:00' }, simdi)).toBe(false)
+    expect(snoozeAktifMi({ snoozeUntil: null }, simdi)).toBe(false)
+
+    const ertelenen = {
+      id: 's1',
+      tur: 'MUKERRER_FATURA',
+      cariId: 1,
+      tutar: 50,
+      seviye: 'ORTA',
+      durum: null,
+      snoozeUntil: '2099-01-01T00:00:00'
+    }
+    expect(gorunurFiltre([ertelenen], { simdi })).toHaveLength(0)
+    expect(gorunurFiltre([ertelenen], { durum: 'ERTELENEN', simdi })).toHaveLength(1)
+    expect(vakaGrupla([ertelenen], simdi)[0].durumOzeti.ertelenen).toBe(1)
+
+    const liste = [
+      { id: 'g1', tur: 'MUKERRER_FATURA', cariId: 1, cariAd: 'Acme', tutar: 100, seviye: 'ORTA', durum: null, sorumluId: 5, sorumluAd: 'Ayşe' },
+      { id: 'g2', tur: 'MUKERRER_FATURA', cariId: 1, cariAd: 'Acme', tutar: 200, seviye: 'YUKSEK', durum: 'INCELENDI', sorumluId: 6, sorumluAd: 'Mehmet' },
+      { id: 'g3', tur: 'MUKERRER_FATURA', cariId: 2, cariAd: 'Beta', tutar: 300, seviye: 'DUSUK', durum: null },
+      { id: 'g4', tur: 'MUKERRER_FATURA', cariId: null, tutar: null, seviye: 'ORTA', durum: null },
+      { id: 'g5', tur: 'MUKERRER_FATURA', cariId: null, tutar: null, seviye: 'ORTA', durum: null }
+    ]
+    const gruplar = vakaGrupla(liste, simdi)
+
+    expect(gruplar).toHaveLength(3)
+    expect(gruplar[0].uyeler.map((u) => u.id)).toEqual(['g1', 'g2'])
+    expect(gruplar[0].adet).toBe(2)
+    expect(gruplar[0].toplamTutar).toBe(300)
+    expect(gruplar[0].tutarVar).toBe(true)
+    expect(gruplar[0].enYuksekSeviye).toBe('YUKSEK')
+    expect(gruplar[0].durumOzeti).toMatchObject({ acik: 1, incelendi: 1 })
+    expect(gruplar[0].sorumlular).toHaveLength(2)
+    expect(gruplar[1].uyeler.map((u) => u.id)).toEqual(['g3'])
+    expect(gruplar[2].uyeler.map((u) => u.id)).toEqual(['g4', 'g5'])
+    expect(gruplar[2].tutarVar).toBe(false)
   })
 
   it('satır seçimi toplu İncelendi çağrısını doğru gövdeyle yapar', async () => {

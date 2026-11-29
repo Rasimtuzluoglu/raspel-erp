@@ -94,6 +94,24 @@ describe('AnomalieDetayCekmecesi', () => {
     expect(wrapper.emitted('yoksay')).toHaveLength(1)
   })
 
+  it('ertele aksiyonunu yayar', async () => {
+    const wrapper = kur()
+
+    await wrapper.get('[data-test="anomali-ertele"]').trigger('click')
+
+    expect(wrapper.emitted('ertele')[0][0].id).toBe('a1')
+  })
+
+  it('gelecekteki snoozeUntil için Ertelendi rozeti ve tarihi gösterir', () => {
+    const wrapper = kur({
+      anomalie: anomalie({ snoozeUntil: '2099-01-01T12:00:00' })
+    })
+
+    expect(wrapper.get('[data-test="anomali-detay-ertelendi"]').text())
+      .toBe(t('anomaliler.durumErtelendi'))
+    expect(wrapper.text()).toContain(t('anomaliler.erteleme'))
+  })
+
   it('incelendi durumunda geri al gösterir, incelendi gizlenir', () => {
     const wrapper = kur({ anomalie: anomalie({ durum: 'INCELENDI' }) })
 

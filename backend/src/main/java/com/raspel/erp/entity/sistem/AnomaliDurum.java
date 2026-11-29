@@ -37,6 +37,10 @@ public class AnomaliDurum {
     @Column(length = 500)
     private String sebep;
 
+    /** Erteleme tarihi; bu tarihe kadar bulgu varsayilan kuyrukta gizlenir. */
+    @Column(name = "snooze_until")
+    private LocalDateTime snoozeUntil;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 

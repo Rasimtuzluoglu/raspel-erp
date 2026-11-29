@@ -5,7 +5,26 @@ import Giris from '../views/Giris.vue'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 
-NProgress.configure({ showSpinner: false, minimum: 0.12, trickleSpeed: 200 })
+NProgress.configure({
+  showSpinner: false,
+  minimum: 0.12,
+  trickleSpeed: 200,
+  // Rol degistirildiginde NProgress'in varsayilan `[role="bar"]` secicisi
+  // kirilmasin; bar sinifla bulunur.
+  barSelector: '.bar'
+})
+
+// NProgress `.bar` elementi `role="bar"` (gecersiz ARIA) ile olusturulur.
+// Lighthouse erisilebilirlik denetimini dusurmemesi icin baslatildiktan sonra
+// gecerli `progressbar` rolune cevrilir.
+const nprogressRolDuzelt = () => {
+  const bar = document.querySelector('#nprogress .bar')
+  if (!bar) return
+  bar.setAttribute('role', 'progressbar')
+  bar.setAttribute('aria-label', i18n.global.t('common.loading'))
+  bar.setAttribute('aria-valuemin', '0')
+  bar.setAttribute('aria-valuemax', '100')
+}
 
 const routes = [
   {
@@ -531,6 +550,8 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
   NProgress.start()
+  nprogressRolDuzelt()
+  requestAnimationFrame(nprogressRolDuzelt)
   const authStore = useAuthStore()
   if (to.meta.requiresAuth !== false && !authStore.isLoggedIn) {
     next({ name: 'Giris', query: { redirect: to.fullPath } })

@@ -40,21 +40,29 @@ const anomaliler = () => [
     durumSebebi: null,
     sorumluId: 5,
     sorumluAd: 'Ayşe Yönetici',
+    cariId: 1,
+    cariAd: 'Acme Ltd.',
+    tutar: 100,
+    snoozeUntil: null,
     tespitTarihi: '2026-11-28T10:15:00'
   },
   {
     id: 'a2',
-    tur: 'YUKSEK_TUTAR',
+    tur: 'MUKERRER_FATURA',
     seviye: 'ORTA',
-    baslik: 'Yüksek tutarlı işlem',
-    aciklama: 'İzleme eşiğini aşan fatura.',
-    oneri: 'Ödeme ve onay durumunu kontrol edin.',
+    baslik: 'Mükerrer fatura şüphesi (2)',
+    aciklama: 'Aynı gün ikinci fatura.',
+    oneri: 'Fatura numaralarını karşılaştırın.',
     ilgiliKayitId: 12,
     ilgiliKayitNo: 'FTR-2026-000012',
     durum: null,
     durumSebebi: null,
     sorumluId: null,
     sorumluAd: null,
+    cariId: 1,
+    cariAd: 'Acme Ltd.',
+    tutar: 200,
+    snoozeUntil: null,
     tespitTarihi: '2026-11-28T10:15:00'
   },
   {
@@ -70,6 +78,10 @@ const anomaliler = () => [
     durumSebebi: null,
     sorumluId: 5,
     sorumluAd: 'Ayşe Yönetici',
+    cariId: 2,
+    cariAd: 'Beta Market',
+    tutar: 120000,
+    snoozeUntil: null,
     tespitTarihi: '2026-11-27T16:40:00'
   },
   {
@@ -85,7 +97,30 @@ const anomaliler = () => [
     durumSebebi: 'Mükerrer değil',
     sorumluId: null,
     sorumluAd: null,
+    cariId: 2,
+    cariAd: 'Beta Market',
+    tutar: 600,
+    snoozeUntil: null,
     tespitTarihi: '2026-11-26T09:05:00'
+  },
+  {
+    id: 'a5',
+    tur: 'MUKERRER_FATURA',
+    seviye: 'YUKSEK',
+    baslik: 'Ertelenen mükerrer fatura',
+    aciklama: 'Daha sonra incelenecek.',
+    oneri: 'Erteleme süresini bekleyin.',
+    ilgiliKayitId: 15,
+    ilgiliKayitNo: 'FTR-2026-000015',
+    durum: null,
+    durumSebebi: null,
+    sorumluId: null,
+    sorumluAd: null,
+    cariId: 1,
+    cariAd: 'Acme Ltd.',
+    tutar: 300,
+    snoozeUntil: '2099-01-01T00:00:00',
+    tespitTarihi: '2026-11-25T08:00:00'
   }
 ]
 
@@ -126,6 +161,7 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-cip-YUKSEK"] .anomali-ozet-deger').should('have.text', '2')
     cy.get('[data-test="anomali-cip-INCELENDI"] .anomali-ozet-deger').should('have.text', '1')
     cy.get('[data-test="anomali-cip-YOK_SAYILDI"] .anomali-ozet-deger').should('have.text', '1')
+    cy.get('[data-test="anomali-cip-ERTELENEN"] .anomali-ozet-deger').should('have.text', '1')
     cy.get('[data-test="anomali-ip-listesi"]').should('be.visible')
 
     cy.get('[data-test="anomali-satir"]').first().find('[data-test="anomali-durum"]').should('have.text', 'Açık')
@@ -307,7 +343,84 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('.p-select-option').contains('Atanmamış').click()
 
     cy.get('[data-test="anomali-satir"]').should('have.length', 1)
-    cy.get('[data-test="anomali-satir"]').should('contain', 'Yüksek tutarlı işlem')
+    cy.get('[data-test="anomali-satir"]').should('contain', 'Mükerrer fatura şüphesi (2)')
+  })
+
+  it('ertelenen filtresi yalnız ertelenen kaydı rozetle gösterir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-cip-ERTELENEN"]').should('contain', '1')
+    cy.get('[data-test="anomali-cip-ERTELENEN"]').click()
+
+    cy.get('[data-test="anomali-satir"]').should('have.length', 1)
+    cy.get('[data-test="anomali-satir"]').should('contain', 'Ertelenen mükerrer fatura')
+    cy.get('[data-test="anomali-ertelendi-rozet"]').should('be.visible').and('contain', 'Ertelendi')
+
+    cy.get('[data-test="anomali-cip-ERTELENEN"]').click()
+    cy.get('[data-test="anomali-satir"]').should('have.length', 3)
+  })
+
+  it('tekil ertele PUT gövdesini doğru gönderir', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/*/ertele', { statusCode: 204 }).as('ertele')
+    ziyaret()
+
+    cy.get('[data-test="anomali-satir"]').first().click()
+    cy.get('[data-test="anomali-ertele"]').click()
+    cy.get('[data-test="anomali-ertele-3"]').click()
+    cy.wait('@ertele').its('request.body').should('deep.include', { gun: 3 })
+  })
+
+  it('toplu ertele seçili kayıtları doğru günle gönderir', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/toplu-ertele', { statusCode: 204 }).as('topluErtele')
+    ziyaret()
+
+    cy.get('[data-test="anomali-sec"]').eq(0).click()
+    cy.get('[data-test="anomali-sec"]').eq(1).click()
+    cy.get('[data-test="anomali-toplu-ertele"]').click()
+    cy.get('[data-test="anomali-ertele-7"]').click()
+    cy.wait('@topluErtele').its('request.body').should('deep.include', {
+      anahtarlar: ['a1', 'a2'],
+      gun: 7
+    })
+  })
+
+  it('vaka görünümü grupları, üyeleri ve üye detayını gösterir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-sec"]').first().click()
+    cy.get('[data-test="anomali-gorunum-vaka"]').click()
+
+    cy.get('[data-test="anomali-toplu-bar"]').should('not.exist')
+    cy.get('[data-test="anomali-tumunu-sec"]').should('not.exist')
+    cy.get('.anomali-liste-meta').should('contain', '2 vaka')
+    cy.get('[data-test="anomali-vaka-satir"]').should('have.length', 2)
+
+    cy.get('[data-test="anomali-vaka-satir"]').first()
+      .should('contain', 'Acme Ltd.')
+      .and('contain', '2 kayıt')
+      .and('contain', '300,00')
+      .click()
+
+    cy.get('[data-test="anomali-vaka-uyeler"]').should('be.visible')
+    cy.get('[data-test="anomali-vaka-uye"]').should('have.length', 2)
+    cy.get('[data-test="anomali-vaka-uye"]').first().click()
+    cy.get('[data-test="anomali-detay-baslik"]').should('contain', 'Mükerrer fatura şüphesi')
+  })
+
+  it('ertelemeyi kaldır gun=0 gönderir', () => {
+    apiHazirla()
+    cy.intercept('PUT', '**/api/anomaliler/*/ertele', { statusCode: 204 }).as('ertele')
+    ziyaret()
+
+    cy.get('[data-test="anomali-cip-ERTELENEN"]').click()
+    cy.get('[data-test="anomali-satir"]').click()
+    cy.get('[data-test="anomali-ertele"]').click()
+    cy.get('[data-test="anomali-ertelemeyi-kaldir"]').click()
+    cy.wait('@ertele').its('request.body').should('deep.include', { gun: 0 })
   })
 
   it('390pxte ilk satır 600px üstünde ve yatay taşma yok', () => {

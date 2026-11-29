@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -19,11 +20,17 @@ public class AnomaliDTO {
     private Long ilgiliKayitId;
     /** İlgili belge numarası (varsa; ör. fatura no) — çapraz gezinme için. */
     private String ilgiliKayitNo;
+    /** Vaka gruplama ve etki siralama icin kaynak cari/tutar. */
+    private Long cariId;
+    private String cariAd;
+    private BigDecimal tutar;
     private String oneri;
     /** Kalıcı inceleme durumu: null (açık) | INCELENDI | YOK_SAYILDI. */
     private String durum;
     /** Durum degisikligi gerekcesi (ozellikle yok saymada). */
     private String durumSebebi;
+    /** Erteleme tarihi; null ise ertelenmemis. */
+    private LocalDateTime snoozeUntil;
     /** Bulgunun atandigi kullanici. */
     private Long sorumluId;
     private String sorumluAd;

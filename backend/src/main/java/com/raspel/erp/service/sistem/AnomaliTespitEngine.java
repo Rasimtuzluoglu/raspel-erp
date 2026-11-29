@@ -77,6 +77,9 @@ public class AnomaliTespitEngine {
                             adet))
                     .ilgiliKayitId(ilkId)
                     .ilgiliKayitNo(ilkNo)
+                    .cariId(g.get("cariId") != null ? ((Number) g.get("cariId")).longValue() : null)
+                    .cariAd(g.get("cariAd") != null ? String.valueOf(g.get("cariAd")) : null)
+                    .tutar(bigDecimal(g.get("tutar")))
                     .oneri("Fatura numaralarını ve kalemlerini karşılaştırın; gerçek mükerrer kaydı iptal edin.")
                     .tespitTarihi(LocalDateTime.now())
                     .build());
@@ -105,6 +108,9 @@ public class AnomaliTespitEngine {
                             adet))
                     .ilgiliKayitId(ilkId)
                     .ilgiliKayitNo(faturaNo(faturaId))
+                    .cariId(g.get("cariId") != null ? ((Number) g.get("cariId")).longValue() : null)
+                    .cariAd(g.get("cariAd") != null ? String.valueOf(g.get("cariAd")) : null)
+                    .tutar(bigDecimal(g.get("tutar")))
                     .oneri("Fatura ve kasa/banka hareketini karşılaştırın; gerçek mükerrer tahsilatı düzeltin.")
                     .tespitTarihi(LocalDateTime.now())
                     .build());
@@ -123,9 +129,22 @@ public class AnomaliTespitEngine {
                             f.getFaturaNumarasi(), f.getGenelToplam(), YUKSEK_TUTAR_ESIK))
                     .ilgiliKayitId(f.getId())
                     .ilgiliKayitNo(f.getFaturaNumarasi())
+                    .cariId(f.getCariHesap() != null ? f.getCariHesap().getId() : null)
+                    .cariAd(f.getCariHesap() != null ? f.getCariHesap().getAd() : null)
+                    .tutar(f.getGenelToplam())
                     .oneri("Faturanın onay ve ödeme durumunu kontrol edin; gerekirse iş akışına ekleyin.")
                     .tespitTarihi(LocalDateTime.now())
                     .build());
+        }
+    }
+
+    private BigDecimal bigDecimal(Object deger) {
+        if (deger == null) return null;
+        if (deger instanceof BigDecimal b) return b;
+        try {
+            return new BigDecimal(String.valueOf(deger));
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 

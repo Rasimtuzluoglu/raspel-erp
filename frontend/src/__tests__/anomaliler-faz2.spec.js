@@ -28,6 +28,10 @@ describe('Anomaliler — Faz 2', () => {
     expect(util).toContain("durum === 'INCELENDI'")
     expect(util).toContain("durum === 'YOK_SAYILDI'")
     expect(util).toContain("sorumlu === 'ATANMAMIS'")
+    expect(util).toContain("durum === 'ERTELENEN'")
+    expect(view).toContain('data-test="anomali-ertele-dialog"')
+    expect(view).toContain('data-test="anomali-toplu-ertele"')
+    expect(view).toContain('data-test="anomali-ertelemeyi-kaldir"')
   })
 
   it('hata paneli rol=alert ve tekrar dene içerir; başarı boşuna düşmez', () => {
@@ -65,6 +69,16 @@ describe('Anomaliler — Faz 2', () => {
     expect(util).toContain('export function secimIdleri')
     expect(util).toContain('export function tumuSeciliMi')
     expect(util).toContain('export function kismiSeciliMi')
+  })
+
+  it('vaka görünümü segmenti ve vaka satırları vardır', () => {
+    expect(view).toContain('data-test="anomali-gorunum-tekil"')
+    expect(view).toContain('data-test="anomali-gorunum-vaka"')
+    expect(view).toContain('data-test="anomali-vaka-satir"')
+    expect(view).toContain('data-test="anomali-vaka-uyeler"')
+    expect(view).toContain('vakaAc')
+    expect(util).toContain('export function snoozeAktifMi')
+    expect(util).toContain('export function vakaGrupla')
   })
 
   it('Excel export parametreleri korunur', () => {

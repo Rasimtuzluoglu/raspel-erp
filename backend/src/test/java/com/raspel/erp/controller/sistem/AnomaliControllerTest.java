@@ -124,4 +124,16 @@ class AnomaliControllerTest {
         org.mockito.Mockito.verify(anomaliDurumService)
                 .topluIsaretle(eq(1L), eq(List.of("a1")), eq("INCELENDI"), eq(null), eq(2L));
     }
+
+    @Test
+    void shouldSnoozeAnomali() throws Exception {
+        mockMvc.perform(put("/api/anomaliler/a1/ertele")
+                        .requestAttr("sirketId", 1L)
+                        .requestAttr("kullaniciId", 2L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"gun\":3}"))
+                .andExpect(status().isNoContent());
+
+        org.mockito.Mockito.verify(anomaliDurumService).ertele(1L, "a1", 3, 2L);
+    }
 }

@@ -40,8 +40,9 @@ public class AnomaliDurumService {
         for (AnomaliDTO a : anomaliler) {
             AnomaliDurum d = durumlar.get(a.getId());
             if (d != null) {
-                a.setDurum(d.getDurum());
+                a.setDurum("ACIK".equals(d.getDurum()) ? null : d.getDurum());
                 a.setDurumSebebi(d.getSebep());
+                a.setSnoozeUntil(d.getSnoozeUntil());
             }
         }
     }
@@ -93,6 +94,37 @@ public class AnomaliDurumService {
         if (anahtarlar == null || anahtarlar.isEmpty()) return;
         for (String anahtar : anahtarlar) {
             isaretle(sirketId, anahtar, durum, sebep, kullaniciId);
+        }
+    }
+
+    @Transactional
+    public void ertele(Long sirketId, String anahtar, Integer gun, Long kullaniciId) {
+        if (sirketId == null) throw new BusinessException("Sirket baglami bulunamadi");
+        if (anahtar == null || anahtar.isBlank()) throw new BusinessException("Anomali anahtari zorunludur");
+        if (gun == null || gun <= 0) {
+            anomaliDurumRepository.findBySirketIdAndAnahtar(sirketId, anahtar).ifPresent(kayit -> {
+                kayit.setSnoozeUntil(null);
+                anomaliDurumRepository.save(kayit);
+            });
+            return;
+        }
+        if (gun > 30) throw new BusinessException("Erteleme en fazla 30 gun olabilir");
+        AnomaliDurum kayit = anomaliDurumRepository.findBySirketIdAndAnahtar(sirketId, anahtar)
+                .orElseGet(() -> AnomaliDurum.builder()
+                        .sirketId(sirketId)
+                        .anahtar(anahtar)
+                        .durum("ACIK")
+                        .build());
+        kayit.setSnoozeUntil(java.time.LocalDateTime.now().plusDays(gun));
+        kayit.setKullaniciId(kullaniciId);
+        anomaliDurumRepository.save(kayit);
+    }
+
+    @Transactional
+    public void topluErtele(Long sirketId, List<String> anahtarlar, Integer gun, Long kullaniciId) {
+        if (anahtarlar == null || anahtarlar.isEmpty()) return;
+        for (String anahtar : anahtarlar) {
+            ertele(sirketId, anahtar, gun, kullaniciId);
         }
     }
 }

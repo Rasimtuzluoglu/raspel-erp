@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -86,5 +87,31 @@ class AnomaliDurumServiceTest {
 
         verify(anomaliDurumRepository).save(argThat(d ->
                 "YOK_SAYILDI".equals(d.getDurum()) && "Mükerrer değil".equals(d.getSebep())));
+    }
+
+    @Test
+    void ertele_snoozeTarihiniKaydeder() {
+        when(anomaliDurumRepository.findBySirketIdAndAnahtar(1L, "a1")).thenReturn(Optional.empty());
+        when(anomaliDurumRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        anomaliDurumService.ertele(1L, "a1", 3, 5L);
+
+        verify(anomaliDurumRepository).save(argThat(d ->
+                "ACIK".equals(d.getDurum()) && d.getSnoozeUntil() != null
+                        && d.getSnoozeUntil().isAfter(java.time.LocalDateTime.now())));
+    }
+
+    @Test
+    void ertele_sifirGunSnoozeTemizler() {
+        AnomaliDurum d = AnomaliDurum.builder()
+                .sirketId(1L).anahtar("a1").durum("INCELENDI")
+                .snoozeUntil(java.time.LocalDateTime.now().plusDays(2)).build();
+        when(anomaliDurumRepository.findBySirketIdAndAnahtar(1L, "a1")).thenReturn(Optional.of(d));
+        when(anomaliDurumRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        anomaliDurumService.ertele(1L, "a1", 0, 5L);
+
+        assertNull(d.getSnoozeUntil());
+        verify(anomaliDurumRepository).save(d);
     }
 }

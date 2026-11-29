@@ -35,6 +35,13 @@
           >
             {{ durumEtiketi }}
           </span>
+          <span
+            v-if="ertelendi"
+            class="anomali-durum anomali-durum--ertelendi"
+            data-test="anomali-detay-ertelendi"
+          >
+            {{ t('anomaliler.durumErtelendi') }}
+          </span>
         </div>
       </div>
     </template>
@@ -60,6 +67,13 @@
           <div class="anomali-meta-satir">
             <dt>{{ t('anomaliler.seviye') }}</dt>
             <dd>{{ seviyeEtiketi }}</dd>
+          </div>
+          <div
+            v-if="ertelendi"
+            class="anomali-meta-satir"
+          >
+            <dt>{{ t('anomaliler.erteleme') }}</dt>
+            <dd>{{ ertelemeTarihi }}</dd>
           </div>
         </dl>
       </section>
@@ -201,6 +215,15 @@
           @click="emit('geri-al', anomalie)"
         />
         <Button
+          :label="t('anomaliler.ertele')"
+          icon="pi pi-clock"
+          outlined
+          size="small"
+          :disabled="islemde"
+          data-test="anomali-ertele"
+          @click="emit('ertele', anomalie)"
+        />
+        <Button
           :label="t('common.close')"
           text
           size="small"
@@ -216,6 +239,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTarihSaat } from '../../utils/format.js'
+import { snoozeAktifMi } from '../../utils/anomaliGelenKutusu.js'
 import { useMobilEkran } from '../../composables/useMobilEkran.js'
 
 const props = defineProps({
@@ -227,7 +251,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits([
-  'update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al', 'sorumlu-sec'
+  'update:visible', 'kaynak-git', 'incelendi', 'yoksay', 'geri-al', 'sorumlu-sec', 'ertele'
 ])
 const { t } = useI18n()
 
@@ -272,6 +296,8 @@ const turEtiketi = computed(() => {
 })
 
 const tarihMetni = computed(() => formatTarihSaat(props.anomalie?.tespitTarihi))
+const ertelendi = computed(() => snoozeAktifMi(props.anomalie))
+const ertelemeTarihi = computed(() => formatTarihSaat(props.anomalie?.snoozeUntil))
 
 const sorumluSec = (event) => {
   const ham = event?.target?.value
@@ -359,6 +385,11 @@ const sorumluSec = (event) => {
 .anomali-durum--gizlendi {
   color: var(--text-secondary);
   background: var(--bg-muted);
+}
+.anomali-durum--ertelendi {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
 }
 .anomali-detay-govde {
   display: flex;

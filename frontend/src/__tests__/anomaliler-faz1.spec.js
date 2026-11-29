@@ -50,9 +50,11 @@ describe('Anomaliler — Faz 1', () => {
 
   it('yeni i18n anahtarları tr/en için tamdır', () => {
     const anahtarlar = [
-      'ozetAcik', 'ozetYuksek', 'ozetIncelendi', 'ozetGizlenen',
+      'ozetAcik', 'ozetYuksek', 'ozetIncelendi', 'ozetGizlenen', 'ozetErtelenen',
       'filtreDurum', 'filtreSeviye', 'filtreTur', 'durumAcik',
-      'durumIncelendi', 'durumYokSayildi', 'listeBaslik', 'kayitSayisi',
+      'durumIncelendi', 'durumYokSayildi', 'durumErtelendi', 'listeBaslik', 'kayitSayisi',
+      'ertele', 'erteleBaslik', 'topluErteleBaslik', 'ertelemeyiKaldir',
+      'gorunumTekil', 'gorunumVaka', 'vakaSayisi', 'vakaUyeleri',
       'sutunBulgu', 'sutunKaynak', 'sutunSorumlu', 'sutunTarih', 'sutunDurum',
       'tumunuSec', 'seciliSayisi', 'secimiTemizle', 'topluAksiyonlar',
       'filtreSorumlu', 'sorumlu', 'atanmamis', 'ata', 'ataBaslik',

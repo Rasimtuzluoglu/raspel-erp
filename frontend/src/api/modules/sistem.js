@@ -490,6 +490,12 @@ export const anomaliAPI = {
   topluDurum(anahtarlar, durum, sebep = null) {
     return apiClient.put('/anomaliler/toplu-durum', { anahtarlar, durum, sebep })
   },
+  ertele(anahtar, gun) {
+    return apiClient.put(`/anomaliler/${anahtar}/ertele`, { gun })
+  },
+  topluErtele(anahtarlar, gun) {
+    return apiClient.put('/anomaliler/toplu-ertele', { anahtarlar, gun })
+  },
   deleteIpWhitelist(id) {
     return apiClient.delete(`/anomaliler/ip-whitelist/${id}`)
   }

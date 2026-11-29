@@ -51,6 +51,37 @@ public class AnomaliController {
         return ResponseEntity.noContent().build();
     }
 
+    @PutMapping("/{anahtar}/ertele")
+    @Operation(summary = "Anomaliyi ertele", description = "Bulguya gun bazli snooze uygular; 0/negatif ertelemeyi kaldirir")
+    public ResponseEntity<Void> ertele(
+            @PathVariable String anahtar,
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        Integer gun = tamsayi(body != null ? body.get("gun") : null);
+        anomaliDurumService.ertele(sirketId, anahtar, gun, kullaniciId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/toplu-ertele")
+    @Operation(summary = "Toplu anomali erteleme", description = "Secilen bulgulara gun bazli snooze uygular")
+    public ResponseEntity<Void> topluErtele(
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        anomaliDurumService.topluErtele(sirketId,
+                anahtarlar(body != null ? body.get("anahtarlar") : null),
+                tamsayi(body != null ? body.get("gun") : null), kullaniciId);
+        return ResponseEntity.noContent().build();
+    }
+
+    private Integer tamsayi(Object deger) {
+        Long sayi = sayi(deger);
+        return sayi == null ? null : sayi.intValue();
+    }
+
     @GetMapping("/sorumlular")
     @Operation(summary = "Anomali sorumlulari", description = "Atama icin aktif kullanicilari listeler")
     public ResponseEntity<List<java.util.Map<String, Object>>> sorumlular(HttpServletRequest request) {

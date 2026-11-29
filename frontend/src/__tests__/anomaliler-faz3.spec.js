@@ -52,6 +52,18 @@ describe('Anomaliler — Faz 3', () => {
     expect(cekmece).toContain("emit('sorumlu-sec'")
   })
 
+  it('ertele API’leri, çekmece aksiyonu ve toplu ertele vardır', () => {
+    expect(sistemApi).toMatch(/ertele\(anahtar, gun\)/)
+    expect(sistemApi).toMatch(/topluErtele\(anahtarlar, gun\)/)
+    expect(view).toContain('data-test="anomali-ertele-dialog"')
+    expect(view).toContain('anomali-ertele-${gun}')
+    expect(view).toContain('data-test="anomali-ertelemeyi-kaldir"')
+    expect(view).toContain('data-test="anomali-toplu-ertele"')
+    expect(cekmece).toContain('data-test="anomali-ertele"')
+    expect(cekmece).toContain("emit('ertele'")
+    expect(cekmece).toContain('snoozeUntil')
+  })
+
   it('kaynağa gitme fatura numarasıyla yapılır', () => {
     expect(view).toContain('const kaynakGit = (item)')
     expect(view).toContain("query: { no: item.ilgiliKayitNo }")
