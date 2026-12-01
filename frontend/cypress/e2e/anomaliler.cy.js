@@ -360,7 +360,7 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-cip-INCELENDI"] .anomali-ozet-deger').should('have.text', '1')
     cy.get('[data-test="anomali-cip-YOK_SAYILDI"] .anomali-ozet-deger').should('have.text', '1')
     cy.get('[data-test="anomali-cip-ERTELENEN"] .anomali-ozet-deger').should('have.text', '1')
-    cy.get('[data-test="anomali-ip-listesi"]').should('be.visible')
+    cy.get('[data-test="anomali-kural-ayarlari"]').should('be.visible')
 
     cy.get('[data-test="anomali-satir"]').first().find('[data-test="anomali-durum"]').should('have.text', 'Açık')
 
@@ -798,11 +798,42 @@ describe('Anomaliler - gelen kutusu', () => {
     })
   })
 
-  it('MUHASEBE rolü sayfayı görür, IP listesi bağlantısını görmez', () => {
+  it('MUHASEBE rolü sayfayı görür, kural ayarları bağlantısını görmez', () => {
     apiHazirla('MUHASEBE')
     ziyaret('MUHASEBE')
 
     cy.get('[data-test="anomali-satir"]').should('have.length', 3)
-    cy.get('[data-test="anomali-ip-listesi"]').should('not.exist')
+    cy.get('[data-test="anomali-kural-ayarlari"]').should('not.exist')
+  })
+
+  it('sayfa boyutu URL query ile taşınır ve isteğe yansır', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-sayfa-boyut"]').select('50')
+    cy.wait('@sayfa').then(({ request }) => {
+      expect(sorguParametreleri(request).get('size')).to.eq('50')
+    })
+    cy.location('search').should('contain', 'size=50')
+  })
+
+  it('URL’deki sayfa boyutu açılış isteğinde kullanılır', () => {
+    apiHazirla()
+    ziyaret('ADMIN', '/anomaliler?size=50')
+
+    cy.get('[data-test="anomali-sayfa-boyut"]').should('have.value', '50')
+    cy.get('@sayfa.all').then((calls) => {
+      const son = calls[calls.length - 1]
+      expect(sorguParametreleri(son.request).get('size')).to.eq('50')
+    })
+  })
+
+  it('IP listesi Hesap Ayarlari > Guvenlik kartinda yalniz admin icin gorunur', () => {
+    apiHazirla()
+    cy.visit('/hesap-ayarlari', girisKur('ADMIN'))
+    cy.get('.ayarlar-nav-oge').eq(1).click()
+
+    cy.get('[data-test="ip-whitelist-ayarlari"]').should('be.visible')
+    cy.get('[data-test="ip-yeni"]').should('be.visible')
   })
 })

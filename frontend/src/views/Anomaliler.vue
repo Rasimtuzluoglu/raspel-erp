@@ -39,18 +39,6 @@
           data-test="anomali-kural-ayarlari"
           @click="kuralDialogAcik = true"
         />
-        <Button
-          v-if="isAdmin"
-          :label="t('anomaliler.ipListesi')"
-          icon="pi pi-lock"
-          text
-          size="small"
-          class="anomali-ikon-buton"
-          :aria-label="t('anomaliler.ipListesi')"
-          :title="t('anomaliler.ipListesi')"
-          data-test="anomali-ip-listesi"
-          @click="ipDialogAcik = true"
-        />
       </template>
     </PageHeader>
 
@@ -946,11 +934,6 @@
       </template>
     </Dialog>
 
-    <IpWhitelistDialog
-      v-if="isAdmin"
-      v-model:visible="ipDialogAcik"
-    />
-
     <AnomalieKuralAyarlariDialog
       v-if="isAdmin"
       v-model:visible="kuralDialogAcik"
@@ -971,7 +954,6 @@ import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AnomalieDetayCekmecesi from '../components/anomali/AnomalieDetayCekmecesi.vue'
 import AnomalieKuralAyarlariDialog from '../components/anomali/AnomalieKuralAyarlariDialog.vue'
-import IpWhitelistDialog from '../components/anomali/IpWhitelistDialog.vue'
 import { formatPara, formatTarih, formatTarihSaat } from '../utils/format.js'
 import {
   apiSayfaParametreleri,
@@ -1008,7 +990,7 @@ const anomaliler = ref([])
 const toplamKayit = ref(0)
 const toplamSayfa = ref(0)
 const aktifSayfa = ref(baslangic.sayfa)
-const sayfaBoyut = ref(20)
+const sayfaBoyut = ref(baslangic.size)
 const ozetVerisi = ref(bosOzet())
 const yukleniyor = ref(true)
 const hata = ref('')
@@ -1045,7 +1027,6 @@ const acikVakalar = ref(new Set())
 const simdi = ref(Date.now())
 
 const excelYukleniyor = ref(false)
-const ipDialogAcik = ref(false)
 const kuralDialogAcik = ref(false)
 
 const detayAcik = ref(false)
@@ -1285,7 +1266,8 @@ const urlGuncelle = () => {
     tur: filtreTur.value,
     q: filtreQ.value,
     sorumlu: filtreSorumlu.value,
-    sayfa: aktifSayfa.value
+    sayfa: aktifSayfa.value,
+    size: sayfaBoyut.value
   })
   router.replace({ query }).catch(() => {})
 }

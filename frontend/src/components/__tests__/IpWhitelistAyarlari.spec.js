@@ -1,0 +1,129 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import ToastService from 'primevue/toastservice'
+import ConfirmationService from 'primevue/confirmationservice'
+import i18n from '../../i18n.js'
+import IpWhitelistAyarlari from '../anomali/IpWhitelistAyarlari.vue'
+
+const apiMocks = vi.hoisted(() => ({
+  getIpWhitelist: vi.fn(),
+  addIpWhitelist: vi.fn(),
+  updateIpWhitelist: vi.fn(),
+  deleteIpWhitelist: vi.fn(),
+  ipWhitelist: vi.fn()
+}))
+
+vi.mock('../../api/index.js', () => ({
+  anomaliAPI: {
+    getIpWhitelist: apiMocks.getIpWhitelist,
+    addIpWhitelist: apiMocks.addIpWhitelist,
+    updateIpWhitelist: apiMocks.updateIpWhitelist,
+    deleteIpWhitelist: apiMocks.deleteIpWhitelist
+  },
+  excelAPI: { ipWhitelist: apiMocks.ipWhitelist }
+}))
+
+const CardStub = {
+  template: '<section><header><slot name="title" /></header><div><slot name="content" /></div></section>'
+}
+const TagStub = {
+  props: ['value'],
+  template: '<span class="etiket">{{ value }}</span>'
+}
+const ButtonStub = {
+  props: ['label', 'loading', 'icon', 'severity'],
+  emits: ['click'],
+  template: '<button type="button" @click="$emit(\'click\')"><slot />{{ label }}</button>'
+}
+const InputTextStub = {
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />'
+}
+const CheckboxStub = {
+  props: ['modelValue', 'binary'],
+  emits: ['update:modelValue'],
+  template: '<input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />'
+}
+
+const globalAyarlar = {
+  plugins: [i18n, ToastService, ConfirmationService],
+  stubs: {
+    Card: CardStub,
+    Tag: TagStub,
+    Button: ButtonStub,
+    InputText: InputTextStub,
+    Checkbox: CheckboxStub,
+    SkeletonLoader: true
+  }
+}
+
+const liste = () => [
+  { id: 1, ipAdresi: '10.0.0.0/24', aciklama: 'Merkez ofis', durum: 'AKTIF' },
+  { id: 2, ipAdresi: '192.168.1.10', aciklama: 'Depo', durum: 'PASIF' }
+]
+
+const kur = async () => {
+  const wrapper = mount(IpWhitelistAyarlari, { global: globalAyarlar })
+  await flushPromises()
+  return wrapper
+}
+
+describe('IpWhitelistAyarlari', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    apiMocks.getIpWhitelist.mockResolvedValue({ data: liste() })
+    apiMocks.addIpWhitelist.mockResolvedValue({ data: liste() })
+    apiMocks.updateIpWhitelist.mockResolvedValue({ data: liste() })
+    apiMocks.deleteIpWhitelist.mockResolvedValue({ data: [] })
+  })
+
+  it('açılışta IP listesini yükler ve satırları gösterir', async () => {
+    const wrapper = await kur()
+
+    expect(apiMocks.getIpWhitelist).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-test="ip-whitelist-ayarlari"]').exists()).toBe(true)
+    const satirlar = wrapper.findAll('.ip-tablo tbody tr')
+    expect(satirlar).toHaveLength(2)
+    expect(satirlar[0].text()).toContain('10.0.0.0/24')
+    expect(satirlar[1].text()).toContain('Depo')
+    expect(wrapper.get('.ip-durum--pasif').text()).toBe(i18n.global.t('anomaliler.ipPasif'))
+  })
+
+  it('geçersiz IP kaydedilmez ve API çağrılmaz', async () => {
+    const wrapper = await kur()
+
+    await wrapper.get('[data-test="ip-yeni"]').trigger('click')
+    await wrapper.get('#ip-adresi').setValue('999.1.1.1')
+    await wrapper.get('[data-test="ip-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(apiMocks.addIpWhitelist).not.toHaveBeenCalled()
+  })
+
+  it('geçerli IP eklendiğinde API çağrılır ve liste tazelenir', async () => {
+    const wrapper = await kur()
+
+    await wrapper.get('[data-test="ip-yeni"]').trigger('click')
+    await wrapper.get('#ip-adresi').setValue('172.16.0.0/16')
+    await wrapper.get('#ip-aciklama').setValue('Şube')
+    await wrapper.get('[data-test="ip-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(apiMocks.addIpWhitelist).toHaveBeenCalledWith({
+      ipAdresi: '172.16.0.0/16',
+      aciklama: 'Şube',
+      durum: 'AKTIF'
+    })
+  })
+
+  it('yükleme hatasında uyarı ve tekrar dene gösterir', async () => {
+    apiMocks.getIpWhitelist.mockRejectedValueOnce({
+      response: { data: { message: 'Liste okunamadı' } }
+    })
+    const wrapper = await kur()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('Liste okunamadı')
+    expect(wrapper.text()).toContain(i18n.global.t('common.tekrarDene'))
+  })
+})

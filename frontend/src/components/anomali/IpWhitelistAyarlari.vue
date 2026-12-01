@@ -1,18 +1,24 @@
 <template>
-  <Dialog
-    :visible="visible"
-    :header="t('anomaliler.ipListesi')"
-    :modal="true"
-    :style="{ width: '680px' }"
-    :breakpoints="{ '620px': '94vw' }"
-    data-test="ip-liste-dialog"
-    @update:visible="emit('update:visible', $event)"
+  <div
+    class="ip-ayarlari"
+    data-test="ip-whitelist-ayarlari"
   >
-    <div class="ip-dialog">
-      <div class="ip-dialog-ust">
-        <p class="ip-dialog-aciklama">
+    <Card class="ayar-kart ip-kart">
+      <template #title>
+        <div class="baslik-satir">
+          <span><i class="pi pi-lock" />{{ t('anomaliler.ipListesi') }}</span>
+          <Tag
+            v-if="ipListesi.length"
+            :value="String(ipListesi.length)"
+            severity="secondary"
+          />
+        </div>
+      </template>
+      <template #content>
+        <p class="ai-aciklama">
           {{ t('anomaliler.ipListesiAciklama') }}
         </p>
+
         <div class="ip-dialog-arac">
           <Button
             :label="t('anomaliler.excel')"
@@ -26,183 +32,180 @@
             :label="t('anomaliler.yeniIpEkle')"
             icon="pi pi-plus"
             size="small"
+            data-test="ip-yeni"
             @click="formAc()"
           />
         </div>
-      </div>
 
-      <div
-        v-if="hata"
-        class="ip-hata"
-        role="alert"
-      >
-        <i
-          class="pi pi-exclamation-triangle"
-          aria-hidden="true"
-        />
-        <span>{{ hata }}</span>
-        <Button
-          :label="t('common.tekrarDene')"
-          text
-          size="small"
-          @click="yukle"
-        />
-      </div>
-
-      <form
-        v-if="formAcik"
-        class="ip-form"
-        data-test="ip-form"
-        @submit.prevent="kaydet"
-      >
-        <div class="ip-form-alan">
-          <label for="ip-adresi">{{ t('anomaliler.ipAdresi') }}</label>
-          <InputText
-            id="ip-adresi"
-            v-model="form.ipAdresi"
-            :placeholder="t('anomaliler.ipAdresiPlaceholder')"
-            autocomplete="off"
-            required
-          />
-        </div>
-        <div class="ip-form-alan">
-          <label for="ip-aciklama">{{ t('anomaliler.aciklamaOfis') }}</label>
-          <InputText
-            id="ip-aciklama"
-            v-model="form.aciklama"
-            :placeholder="t('anomaliler.ipAciklamaPlaceholder')"
-            autocomplete="off"
-          />
-        </div>
-        <label class="ip-form-aktif">
-          <Checkbox
-            v-model="formAktif"
-            binary
-          />
-          <span>{{ formAktif ? t('anomaliler.ipAktif') : t('anomaliler.ipPasif') }}</span>
-        </label>
-        <div class="ip-form-aksiyon">
-          <Button
-            :label="t('common.cancel')"
-            text
-            size="small"
-            type="button"
-            @click="formKapat"
-          />
-          <Button
-            :label="t('common.save')"
-            icon="pi pi-check"
-            size="small"
-            type="submit"
-            :loading="kaydediliyor"
-            data-test="ip-kaydet"
-          />
-        </div>
-      </form>
-
-      <div class="ip-tablo-sarmal">
-        <table class="ip-tablo">
-          <thead>
-            <tr>
-              <th scope="col">
-                {{ t('anomaliler.izinVerilenIp') }}
-              </th>
-              <th scope="col">
-                {{ t('anomaliler.aciklamaLokasyon') }}
-              </th>
-              <th scope="col">
-                {{ t('common.status') }}
-              </th>
-              <th
-                scope="col"
-                class="ip-tablo-islem"
-              >
-                {{ t('anomaliler.islem') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody v-if="!yukleniyor && ipListesi.length">
-            <tr
-              v-for="k in ipListesi"
-              :key="k.id"
-            >
-              <td><code>{{ k.ipAdresi }}</code></td>
-              <td>{{ k.aciklama || '—' }}</td>
-              <td>
-                <span
-                  class="ip-durum"
-                  :class="{ 'ip-durum--pasif': k.durum === 'PASIF' }"
-                >
-                  {{ k.durum === 'PASIF' ? t('anomaliler.ipPasif') : t('anomaliler.ipAktif') }}
-                </span>
-              </td>
-              <td class="ip-tablo-islem">
-                <Button
-                  icon="pi pi-pencil"
-                  text
-                  rounded
-                  size="small"
-                  :aria-label="t('common.edit')"
-                  @click="formAc(k)"
-                />
-                <Button
-                  :icon="k.durum === 'PASIF' ? 'pi pi-play' : 'pi pi-pause'"
-                  text
-                  rounded
-                  size="small"
-                  :aria-label="k.durum === 'PASIF' ? t('anomaliler.ipAktifYap') : t('anomaliler.ipPasifYap')"
-                  @click="durumDegistir(k)"
-                />
-                <Button
-                  icon="pi pi-trash"
-                  text
-                  rounded
-                  size="small"
-                  severity="danger"
-                  :aria-label="t('anomaliler.ipSil')"
-                  @click="sil(k)"
-                />
-              </td>
-            </tr>
-          </tbody>
-        </table>
         <div
-          v-if="yukleniyor"
-          class="ip-yukleniyor"
-          role="status"
-          :aria-label="t('common.loading')"
-        >
-          <SkeletonLoader
-            :count="3"
-            height="38px"
-          />
-        </div>
-        <p
-          v-else-if="!ipListesi.length && !hata"
-          class="ip-bos"
+          v-if="hata"
+          class="ip-hata"
+          role="alert"
         >
           <i
-            class="pi pi-lock"
+            class="pi pi-exclamation-triangle"
             aria-hidden="true"
           />
-          {{ t('anomaliler.ipYok') }}
-        </p>
-      </div>
-    </div>
-  </Dialog>
+          <span>{{ hata }}</span>
+          <Button
+            :label="t('common.tekrarDene')"
+            text
+            size="small"
+            @click="yukle"
+          />
+        </div>
+
+        <form
+          v-if="formAcik"
+          class="ip-form"
+          data-test="ip-form"
+          @submit.prevent="kaydet"
+        >
+          <div class="ip-form-alan">
+            <label for="ip-adresi">{{ t('anomaliler.ipAdresi') }}</label>
+            <InputText
+              id="ip-adresi"
+              v-model="form.ipAdresi"
+              :placeholder="t('anomaliler.ipAdresiPlaceholder')"
+              autocomplete="off"
+              required
+            />
+          </div>
+          <div class="ip-form-alan">
+            <label for="ip-aciklama">{{ t('anomaliler.aciklamaOfis') }}</label>
+            <InputText
+              id="ip-aciklama"
+              v-model="form.aciklama"
+              :placeholder="t('anomaliler.ipAciklamaPlaceholder')"
+              autocomplete="off"
+            />
+          </div>
+          <label class="ip-form-aktif">
+            <Checkbox
+              v-model="formAktif"
+              binary
+            />
+            <span>{{ formAktif ? t('anomaliler.ipAktif') : t('anomaliler.ipPasif') }}</span>
+          </label>
+          <div class="ip-form-aksiyon">
+            <Button
+              :label="t('common.cancel')"
+              text
+              size="small"
+              type="button"
+              @click="formKapat"
+            />
+            <Button
+              :label="t('common.save')"
+              icon="pi pi-check"
+              size="small"
+              type="submit"
+              :loading="kaydediliyor"
+              data-test="ip-kaydet"
+            />
+          </div>
+        </form>
+
+        <div class="ip-tablo-sarmal">
+          <table class="ip-tablo">
+            <thead>
+              <tr>
+                <th scope="col">
+                  {{ t('anomaliler.izinVerilenIp') }}
+                </th>
+                <th scope="col">
+                  {{ t('anomaliler.aciklamaLokasyon') }}
+                </th>
+                <th scope="col">
+                  {{ t('common.status') }}
+                </th>
+                <th
+                  scope="col"
+                  class="ip-tablo-islem"
+                >
+                  {{ t('anomaliler.islem') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody v-if="!yukleniyor && ipListesi.length">
+              <tr
+                v-for="k in ipListesi"
+                :key="k.id"
+              >
+                <td><code>{{ k.ipAdresi }}</code></td>
+                <td>{{ k.aciklama || '—' }}</td>
+                <td>
+                  <span
+                    class="ip-durum"
+                    :class="{ 'ip-durum--pasif': k.durum === 'PASIF' }"
+                  >
+                    {{ k.durum === 'PASIF' ? t('anomaliler.ipPasif') : t('anomaliler.ipAktif') }}
+                  </span>
+                </td>
+                <td class="ip-tablo-islem">
+                  <Button
+                    icon="pi pi-pencil"
+                    text
+                    rounded
+                    size="small"
+                    :aria-label="t('common.edit')"
+                    @click="formAc(k)"
+                  />
+                  <Button
+                    :icon="k.durum === 'PASIF' ? 'pi pi-play' : 'pi pi-pause'"
+                    text
+                    rounded
+                    size="small"
+                    :aria-label="k.durum === 'PASIF' ? t('anomaliler.ipAktifYap') : t('anomaliler.ipPasifYap')"
+                    @click="durumDegistir(k)"
+                  />
+                  <Button
+                    icon="pi pi-trash"
+                    text
+                    rounded
+                    size="small"
+                    severity="danger"
+                    :aria-label="t('anomaliler.ipSil')"
+                    @click="sil(k)"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div
+            v-if="yukleniyor"
+            class="ip-yukleniyor"
+            role="status"
+            :aria-label="t('common.loading')"
+          >
+            <SkeletonLoader
+              :count="3"
+              height="38px"
+            />
+          </div>
+          <p
+            v-else-if="!ipListesi.length && !hata"
+            class="ip-bos"
+          >
+            <i
+              class="pi pi-lock"
+              aria-hidden="true"
+            />
+            {{ t('anomaliler.ipYok') }}
+          </p>
+        </div>
+      </template>
+    </Card>
+  </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { anomaliAPI, excelAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 
-const props = defineProps({
-  visible: { type: Boolean, default: false }
-})
-const emit = defineEmits(['update:visible'])
 const { t } = useI18n()
 const toast = useToastBildirim()
 const confirm = useConfirm()
@@ -340,43 +343,29 @@ const excelIndir = async () => {
   }
 }
 
-watch(() => props.visible, (v) => {
-  if (v) {
-    formKapat()
-    yukle()
-  }
-}, { immediate: true })
+onMounted(yukle)
 </script>
 
 <style scoped>
-.ip-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.ip-ayarlari {
+  min-width: 0;
 }
-.ip-dialog-ust {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.ip-dialog-aciklama {
-  margin: 0;
-  max-width: 380px;
-  font-size: var(--font-lg);
-  line-height: 1.5;
-  color: var(--text-secondary);
+/* Koyu temada PrimeVue birincil buton etiketi beyaz kaliyor; kart icinde
+   teal zemin uzerinde okunabilir koyu metin kullanilir. */
+.ip-kart :deep(.p-button:not(.p-button-outlined):not(.p-button-text) .p-button-label) {
+  color: #04211d;
 }
 .ip-dialog-arac {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 .ip-hata {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-bottom: 12px;
   padding: 10px 12px;
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-md);
@@ -392,6 +381,7 @@ watch(() => props.visible, (v) => {
   grid-template-columns: 1fr 1.4fr auto;
   gap: 10px;
   align-items: end;
+  margin-bottom: 12px;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

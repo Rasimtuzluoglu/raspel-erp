@@ -194,6 +194,15 @@ export function apiSayfaParametreleri({
   return params
 }
 
+/** Varsayılan sayfa boyutu; URL'de yalnızca farklı değerler taşınır. */
+export const ANOMALI_SAYFA_BOYUTU = 20
+
+const gecerliSayfaBoyutu = (deger) => {
+  const sayi = Number(deger)
+  if (!Number.isFinite(sayi)) return ANOMALI_SAYFA_BOYUTU
+  return Math.max(1, Math.min(Math.trunc(sayi), 100))
+}
+
 /** URL query'ye yazılacak filtreler (varsayılanlar dışarıda). */
 export function urlFiltreParametreleri({
   durum = 'AKTIF',
@@ -201,7 +210,8 @@ export function urlFiltreParametreleri({
   tur = 'TUMU',
   q = '',
   sorumlu = 'TUMU',
-  sayfa = 0
+  sayfa = 0,
+  size = ANOMALI_SAYFA_BOYUTU
 } = {}) {
   const query = {}
   if (durum !== 'AKTIF') query.durum = apiDurum(durum)
@@ -213,6 +223,8 @@ export function urlFiltreParametreleri({
   else if (sorumlu != null && sorumlu !== 'TUMU' && sorumlu !== ''
     && Number.isFinite(Number(sorumlu))) query.sorumlu = String(sorumlu)
   if (Number(sayfa) > 0) query.sayfa = String(Number(sayfa))
+  const boyut = gecerliSayfaBoyutu(size)
+  if (boyut !== ANOMALI_SAYFA_BOYUTU) query.size = String(boyut)
   return query
 }
 
@@ -235,6 +247,7 @@ export function urlFiltreleriniOku(query = {}) {
   if (!GECERLI_SEVIYELER.has(seviye)) seviye = 'TUMU'
   const tur = query.tur && query.tur !== 'TUMU' ? String(query.tur) : 'TUMU'
   const sayfa = Math.max(0, parseInt(query.sayfa, 10) || 0)
+  const size = gecerliSayfaBoyutu(query.size)
 
   return {
     durum,
@@ -242,7 +255,8 @@ export function urlFiltreleriniOku(query = {}) {
     tur,
     q: query.q ? String(query.q) : '',
     sorumlu,
-    sayfa
+    sayfa,
+    size
   }
 }
 

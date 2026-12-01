@@ -305,8 +305,7 @@ const globalAyarlar = {
     IconField: SlotStub,
     InputIcon: true,
     Dialog: DialogStub,
-    AnomalieDetayCekmecesi: DetayStub,
-    IpWhitelistDialog: true
+    AnomalieDetayCekmecesi: DetayStub
   }
 }
 
@@ -709,7 +708,8 @@ describe('Anomaliler gelen kutusu', () => {
       tur: 'TUMU',
       q: '',
       sorumlu: 'ATANMAMIS',
-      sayfa: 3
+      sayfa: 3,
+      size: 20
     })
     expect(urlFiltreleriniOku({ durum: 'BOZUK', seviye: 'X', sayfa: '-2' })).toEqual({
       durum: 'AKTIF',
@@ -717,7 +717,8 @@ describe('Anomaliler gelen kutusu', () => {
       tur: 'TUMU',
       q: '',
       sorumlu: 'TUMU',
-      sayfa: 0
+      sayfa: 0,
+      size: 20
     })
   })
 
@@ -812,8 +813,13 @@ describe('Anomaliler gelen kutusu', () => {
     expect(muhasebe.find('[data-test="anomali-kural-ayarlari"]').exists()).toBe(false)
   })
 
-  it('IP listesi yalnız admin için görünür', async () => {
+  it('IP listesi Anomaliler sayfasında yok, kural ayarları yalnız admin için görünür', async () => {
     const wrapper = await kur()
-    expect(wrapper.find('[data-test="anomali-ip-listesi"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="anomali-kural-ayarlari"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="anomali-ip-listesi"]').exists()).toBe(false)
+
+    useAuthStore().kullanici = { role: 'MUHASEBE' }
+    await flushPromises()
+    expect(wrapper.find('[data-test="anomali-kural-ayarlari"]').exists()).toBe(false)
   })
 })

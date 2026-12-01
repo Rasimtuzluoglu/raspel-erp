@@ -13,7 +13,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,6 +23,9 @@ import java.util.stream.Collectors;
  * Anomali tespit sonuçlarını otomatik olarak bildirir (e-posta ve/veya Slack).
  * Günlük tarama yapar; veriye dayalı gerçek anomalilerde yöneticiyi uyarır.
  * Simülasyon amaçlı "güvenlik" anomalileri bildirime dahil edilmez.
+ *
+ * <p>Bildirim yalnızca <strong>açık</strong> kayıtları kapsar: kullanıcı bir
+ * anomaliyi inceledi, yok saydı veya ertelediyse günlük digest'e tekrar girmez.
  */
 @Service
 @RequiredArgsConstructor
@@ -31,7 +36,15 @@ public class AnomaliBildirimService {
             "MUKERRER_FATURA", "MUKERRER_ODEME", "YUKSEK_TUTAR"
     );
 
-    private final AnomaliTespitEngine anomaliTespitEngine;
+    /** Seviye sırası: kritik olan digest'in başında görünür. */
+    private static final Map<String, Integer> SEVIYE_SIRASI = Map.of(
+            "KRITIK", 4, "YUKSEK", 3, "ORTA", 2, "DUSUK", 1
+    );
+
+    /** Tek e-postada gösterilecek en fazla anomali satırı. */
+    private static final int DIGEST_MAKS_KAYIT = 20;
+
+    private final AnomaliGelenKutusuService anomaliGelenKutusuService;
     private final SirketRepository sirketRepository;
     private final EmailService emailService;
     private final RestTemplate restTemplate;
@@ -48,9 +61,12 @@ public class AnomaliBildirimService {
         List<Sirket> sirketler = sirketRepository.findByAktifTrue();
         for (Sirket s : sirketler) {
             try {
-                List<AnomaliDTO> anomaliler = anomaliTespitEngine.anomalileriTara(s.getId());
+                List<AnomaliDTO> anomaliler = anomaliGelenKutusuService.tumAnomaliler(s.getId());
                 List<AnomaliDTO> bildirilecek = anomaliler.stream()
                         .filter(a -> BILDIRILECEK_TURLER.contains(a.getTur()))
+                        .filter(a -> "ACIK".equals(anomaliGelenKutusuService.etkinDurum(a)))
+                        .sorted(Comparator.comparingInt(
+                                (AnomaliDTO a) -> SEVIYE_SIRASI.getOrDefault(a.getSeviye(), 0)).reversed())
                         .collect(Collectors.toList());
                 if (!bildirilecek.isEmpty()) {
                     anomaliBildir(s, bildirilecek);
@@ -64,12 +80,20 @@ public class AnomaliBildirimService {
     public void anomaliBildir(Sirket sirket, List<AnomaliDTO> anomaliler) {
         if (anomaliler == null || anomaliler.isEmpty()) return;
 
-        String ozet = anomaliler.stream()
-                .map(a -> String.format("- [%s] %s: %s", a.getSeviye(), a.getBaslik(), a.getAciklama()))
-                .collect(Collectors.joining("\n"));
-
+        String ozet = digestOlustur(anomaliler);
         emailGonder(sirket, anomaliler.size(), ozet);
         slackGonder(sirket, anomaliler.size(), ozet);
+    }
+
+    private String digestOlustur(List<AnomaliDTO> anomaliler) {
+        String satirlar = anomaliler.stream()
+                .limit(DIGEST_MAKS_KAYIT)
+                .map(a -> String.format("- [%s] %s: %s", a.getSeviye(), a.getBaslik(), a.getAciklama()))
+                .collect(Collectors.joining("\n"));
+        int kalan = anomaliler.size() - DIGEST_MAKS_KAYIT;
+        return kalan > 0
+                ? satirlar + String.format("%n... +%d anomali daha", kalan)
+                : satirlar;
     }
 
     private void emailGonder(Sirket sirket, int adet, String ozet) {

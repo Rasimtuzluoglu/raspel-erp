@@ -40,6 +40,7 @@
       <TabView
         v-model:active-index="aktifBolum"
         class="ayar-icerik"
+        :pt="{ root: { role: 'presentation' } }"
       >
         <TabPanel>
           <template #header>
@@ -302,6 +303,7 @@
                   </DataTable>
                 </template>
               </Card>
+              <IpWhitelistAyarlari v-if="authStore.isAdmin" />
             </div>
           </div>
         </TabPanel>
@@ -785,6 +787,7 @@ import FisYazdirmaAyarlari from '../components/FisYazdirmaAyarlari.vue'
 import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
 import PasswordChangeModal from '../components/PasswordChangeModal.vue'
 import PasskeyYonetimi from '../components/PasskeyYonetimi.vue'
+import IpWhitelistAyarlari from '../components/anomali/IpWhitelistAyarlari.vue'
 import TabView from 'primevue/tabview'
 import TabPanel from 'primevue/tabpanel'
 import { formatTarihKisa as formatTarih, formatTarihSaat } from '../utils/format.js'
@@ -1347,18 +1350,23 @@ const kopyala = async (text) => {
 }
 .ayarlar-nav-oge:hover {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ayarlar-nav-oge:hover i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ayarlar-nav-oge.aktif {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .ayarlar-nav-oge.aktif i {
-  color: var(--accent);
+  color: var(--accent-text);
+}
+/* Koyu temada birincil buton etiketi beyaz kaliyor (teal uzerinde 2.48:1).
+   Ayarlar yuzeyinde teal zemin uzerinde koyu metin kullanilir. */
+.hesap-ayarlari :deep(.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-contrast) .p-button-label) {
+  color: #04211d;
 }
 @media (max-width: 900px) {
   .ayarlar-duzen {
