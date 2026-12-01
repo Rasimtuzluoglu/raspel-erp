@@ -67,6 +67,41 @@ class AnomaliGelenKutusuServiceTest {
     }
 
     @Test
+    void vaka_sayfaDisiUyeleriVeDurumSayilariniDoner() {
+        when(tespitEngine.anomalileriTara(1L)).thenReturn(ornekler());
+
+        var vaka = gelenKutusuService.vaka(1L, "mukerrer_fatura", 1L);
+
+        assertEquals(1, vaka.getAdet());
+        assertEquals("MUKERRER_FATURA", vaka.getTur());
+        assertEquals("Acme", vaka.getCariAd());
+        assertEquals(1, vaka.getAcik());
+        assertEquals(0, vaka.getErtelenen());
+        assertEquals(java.math.BigDecimal.valueOf(100), vaka.getToplamTutar());
+        assertEquals("a1", vaka.getUyeler().get(0).getId());
+    }
+
+    @Test
+    void vaka_cariIdYoksaCariBaglantisiOlmayanUyeleriGetirir() {
+        when(tespitEngine.anomalileriTara(1L)).thenReturn(List.of(
+                AnomaliDTO.builder().id("b1").tur("MUKERRER_ODEME").seviye("ORTA").cariId(null).build(),
+                AnomaliDTO.builder().id("b2").tur("MUKERRER_ODEME").seviye("ORTA").cariId(9L).build()
+        ));
+
+        var vaka = gelenKutusuService.vaka(1L, "MUKERRER_ODEME", null);
+
+        assertEquals(1, vaka.getAdet());
+        assertEquals("b1", vaka.getUyeler().get(0).getId());
+    }
+
+    @Test
+    void vaka_bosTurdeHataVerir() {
+        org.junit.jupiter.api.Assertions.assertThrows(
+                com.raspel.erp.exception.BusinessException.class,
+                () -> gelenKutusuService.vaka(1L, "  ", null));
+    }
+
+    @Test
     void sayfa_sayfalamaVeToplamDoner() {
         when(tespitEngine.anomalileriTara(1L)).thenReturn(ornekler());
 

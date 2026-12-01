@@ -1848,6 +1848,7 @@
     "vakaSayisi": "{n} vaka",
     "vakaSayisiSayfa": "Bu sayfada {vaka} vaka · {kayit} kayıt",
     "vakaUyeleri": "{n} vaka kaydı",
+    "vakaTumUyeler": "Sayfada {sayfa} · vakada toplam {toplam} kayıt",
     "durumErtelendi": "Ertelendi",
     "ertele": "Ertele",
     "erteleBaslik": "Bulgu ertelensin mi?",

@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /api/
+Disallow: /ws/
+Disallow: /giris
+Disallow: /sifre-sifirla
+Disallow: /kurtarma
+Disallow: /saha-portali
+Allow: /

@@ -561,7 +561,7 @@
               :aria-expanded="vakaAcikMi(v.anahtar) ? 'true' : 'false'"
               :aria-controls="`vaka-${v.anahtar}`"
               data-test="anomali-vaka-satir"
-              @click="vakaAc(v.anahtar)"
+              @click="vakaAc(v)"
             >
               <i
                 class="pi anomali-vaka-ok"
@@ -615,11 +615,25 @@
               :id="`vaka-${v.anahtar}`"
               class="anomali-vaka-uyeler"
               role="group"
-              :aria-label="t('anomaliler.vakaUyeleri', { n: v.adet })"
+              :aria-label="t('anomaliler.vakaUyeleri', { n: vakaToplamAdet(v) })"
               data-test="anomali-vaka-uyeler"
             >
+              <p
+                v-if="vakaSayfaDisiAdet(v) > 0"
+                class="anomali-vaka-tam-bilgi"
+                data-test="anomali-vaka-tam-bilgi"
+              >
+                {{ t('anomaliler.vakaTumUyeler', { sayfa: v.adet, toplam: vakaToplamAdet(v) }) }}
+              </p>
+              <p
+                v-if="vakaYukleniyorMu(v.anahtar)"
+                class="anomali-vaka-yukleniyor"
+                role="status"
+              >
+                {{ t('common.loading') }}
+              </p>
               <button
-                v-for="u in v.uyeler"
+                v-for="u in vakaUyeleri(v)"
                 :key="u.id"
                 type="button"
                 class="anomali-vaka-uye"
@@ -1024,6 +1038,8 @@ const atamaIslemde = ref(false)
 
 const gorunum = ref('tekil')
 const acikVakalar = ref(new Set())
+const vakaTam = ref(new Map())
+const vakaYukleniyor = ref(new Set())
 const simdi = ref(Date.now())
 
 const excelYukleniyor = ref(false)
@@ -1181,9 +1197,44 @@ const gorunumSec = (yeni) => {
 
 const vakaAcikMi = (anahtar) => acikVakalar.value.has(anahtar)
 
-const vakaAc = (anahtar) => {
-  if (acikVakalar.value.has(anahtar)) acikVakalar.value.delete(anahtar)
-  else acikVakalar.value.add(anahtar)
+const vakaYukleniyorMu = (anahtar) => vakaYukleniyor.value.has(anahtar)
+const vakaUyeleri = (vaka) => vakaTam.value.get(vaka.anahtar)?.uyeler || vaka.uyeler
+const vakaToplamAdet = (vaka) => vakaTam.value.get(vaka.anahtar)?.adet ?? vaka.adet
+const vakaSayfaDisiAdet = (vaka) => Math.max(0, vakaToplamAdet(vaka) - vaka.adet)
+
+/**
+ * Vaka açıldığında sayfa dışındaki üyeleri tam uçtan yükler. İstek başarısız
+ * olursa sayfadaki üyeler gösterilmeye devam eder.
+ */
+const vakaYukle = async (vaka) => {
+  const anahtar = vaka.anahtar
+  if (vakaTam.value.has(anahtar) || vakaYukleniyor.value.has(anahtar)) return
+  vakaYukleniyor.value.add(anahtar)
+  try {
+    const res = await anomaliAPI.vaka(vaka.tur, vaka.cariId)
+    if (res?.data && typeof res.data === 'object') {
+      vakaTam.value.set(anahtar, res.data)
+    }
+  } catch {
+    /* Tam vaka ikincil veridir; sayfa üyeleri yeterlidir. */
+  } finally {
+    vakaYukleniyor.value.delete(anahtar)
+  }
+}
+
+const vakaAc = (vaka) => {
+  const anahtar = vaka.anahtar
+  if (acikVakalar.value.has(anahtar)) {
+    acikVakalar.value.delete(anahtar)
+  } else {
+    acikVakalar.value.add(anahtar)
+    vakaYukle(vaka)
+  }
+}
+
+const vakaTamTemizle = () => {
+  vakaTam.value.clear()
+  vakaYukleniyor.value.clear()
 }
 
 const vakaDurumlari = (vaka) => [
@@ -1335,7 +1386,10 @@ const anomalileriYukle = async ({ zorla = false } = {}) => {
   }
 }
 
-const verileriYenile = () => anomalileriYukle({ zorla: true })
+const verileriYenile = () => {
+  vakaTamTemizle()
+  return anomalileriYukle({ zorla: true })
+}
 
 const kuralAyarlariKaydedildi = () => {
   kuralDialogAcik.value = false
@@ -2244,6 +2298,16 @@ onMounted(() => {
 .anomali-vaka-uyeler {
   padding: 2px 14px 10px 38px;
   background: var(--bg-muted);
+}
+.anomali-vaka-tam-bilgi,
+.anomali-vaka-yukleniyor {
+  margin: 0;
+  padding: 8px 0 4px;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+.anomali-vaka-tam-bilgi {
+  font-weight: var(--weight-semibold);
 }
 .anomali-vaka-uye {
   display: grid;

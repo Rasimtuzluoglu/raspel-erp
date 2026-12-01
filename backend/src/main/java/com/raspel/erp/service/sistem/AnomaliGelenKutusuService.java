@@ -3,13 +3,18 @@ package com.raspel.erp.service.sistem;
 import com.raspel.erp.dto.sistem.AnomaliDTO;
 import com.raspel.erp.dto.sistem.AnomaliOzetDTO;
 import com.raspel.erp.dto.sistem.AnomaliSayfaDTO;
+import com.raspel.erp.dto.sistem.AnomaliVakaDTO;
+import com.raspel.erp.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -119,6 +124,48 @@ public class AnomaliGelenKutusuService {
                 .totalPages((int) Math.ceil(toplam / (double) s))
                 .ozet(ozetHesapla(tum))
                 .build();
+    }
+
+    @Transactional(readOnly = true)
+    public AnomaliVakaDTO vaka(Long sirketId, String tur, Long cariId) {
+        String normalize = tur == null ? "" : tur.trim().toUpperCase(Locale.ROOT);
+        if (normalize.isEmpty()) {
+            throw new BusinessException("Anomali türü zorunludur.");
+        }
+        List<AnomaliDTO> uyeler = tumAnomaliler(sirketId).stream()
+                .filter(a -> normalize.equals(String.valueOf(a.getTur()).toUpperCase(Locale.ROOT)))
+                .filter(a -> Objects.equals(a.getCariId(), cariId))
+                .sorted(Comparator.comparing(
+                        AnomaliDTO::getTespitTarihi,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        BigDecimal toplamTutar = uyeler.stream()
+                .map(AnomaliDTO::getTutar)
+                .filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        String cariAd = uyeler.stream()
+                .map(AnomaliDTO::getCariAd)
+                .filter(ad -> ad != null && !ad.isBlank())
+                .findFirst()
+                .orElse(null);
+
+        return AnomaliVakaDTO.builder()
+                .tur(normalize)
+                .cariId(cariId)
+                .cariAd(cariAd)
+                .adet(uyeler.size())
+                .toplamTutar(toplamTutar)
+                .acik(sayi(uyeler, "ACIK"))
+                .incelendi(sayi(uyeler, "INCELENDI"))
+                .yokSayildi(sayi(uyeler, "YOK_SAYILDI"))
+                .ertelenen(sayi(uyeler, "ERTELENDI"))
+                .uyeler(uyeler)
+                .build();
+    }
+
+    private int sayi(List<AnomaliDTO> uyeler, String durum) {
+        return (int) uyeler.stream().filter(a -> durum.equals(etkinDurum(a))).count();
     }
 
     private boolean durumUygun(AnomaliDTO a, String filtre) {

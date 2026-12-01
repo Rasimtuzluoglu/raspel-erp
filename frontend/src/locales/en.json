@@ -1848,6 +1848,7 @@
     "vakaSayisi": "{n} cases",
     "vakaSayisiSayfa": "{vaka} cases · {kayit} records on this page",
     "vakaUyeleri": "{n} case records",
+    "vakaTumUyeler": "{sayfa} on this page · {toplam} records in the case",
     "durumErtelendi": "Snoozed",
     "ertele": "Snooze",
     "erteleBaslik": "Snooze this finding?",

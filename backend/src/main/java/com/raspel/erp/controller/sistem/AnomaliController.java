@@ -51,6 +51,16 @@ public class AnomaliController {
                 sirketId, durum, seviye, tur, q, sorumluId, page, size));
     }
 
+    @GetMapping("/vaka")
+    @Operation(summary = "Anomali vakasi", description = "Tur + cari bazinda sayfa disindaki uyeler dahil tam vaka")
+    public ResponseEntity<com.raspel.erp.dto.sistem.AnomaliVakaDTO> vaka(
+            @RequestParam String tur,
+            @RequestParam(required = false) Long cariId,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(anomaliGelenKutusuService.vaka(sirketId, tur, cariId));
+    }
+
     @GetMapping("/ozet")
     @Operation(summary = "Anomali ozeti", description = "Global anomali durum/seviye sayaclari")
     public ResponseEntity<com.raspel.erp.dto.sistem.AnomaliOzetDTO> ozet(HttpServletRequest request) {

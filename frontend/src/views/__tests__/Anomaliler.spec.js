@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
   kuralAyarlari: vi.fn(),
   kuralAyarlariKaydet: vi.fn(),
   kuralAyarlariDryRun: vi.fn(),
+  vaka: vi.fn(),
   excel: vi.fn()
 }))
 
@@ -56,7 +57,8 @@ vi.mock('../../api/index.js', () => ({
     topluErtele: apiMocks.topluErtele,
     kuralAyarlari: apiMocks.kuralAyarlari,
     kuralAyarlariKaydet: apiMocks.kuralAyarlariKaydet,
-    kuralAyarlariDryRun: apiMocks.kuralAyarlariDryRun
+    kuralAyarlariDryRun: apiMocks.kuralAyarlariDryRun,
+    vaka: apiMocks.vaka
   },
   excelAPI: {
     anomaliler: apiMocks.excel
@@ -328,6 +330,7 @@ describe('Anomaliler gelen kutusu', () => {
       data: sayfaYaniti(sunucuListe, params)
     }))
     apiMocks.ozet.mockImplementation(() => Promise.resolve({ data: sunucuOzet(sunucuListe) }))
+    apiMocks.vaka.mockResolvedValue({ data: null })
     apiMocks.sorumlular.mockResolvedValue({
       data: [
         { id: 5, ad: 'Ayşe Yönetici', rol: 'ADMIN' },
@@ -539,6 +542,31 @@ describe('Anomaliler gelen kutusu', () => {
 
     await wrapper.get('[data-test="anomali-vaka-uye"]').trigger('click')
     expect(wrapper.find('[data-test="detay-stub"]').exists()).toBe(true)
+  })
+
+  it('vaka açılınca sayfa dışı üyeleri tam uçtan tamamlar', async () => {
+    const wrapper = await kur()
+    await wrapper.get('[data-test="anomali-gorunum-vaka"]').trigger('click')
+
+    const grup = vakaGrupla(gorunurFiltre(sunucuListe, { durum: 'AKTIF' }))[0]
+    const sayfaDisi = { ...grup.uyeler[0], id: 'sayfa-disi', baslik: 'Sayfa dışı kayıt' }
+    apiMocks.vaka.mockResolvedValue({
+      data: {
+        tur: grup.tur,
+        cariId: grup.cariId,
+        adet: grup.adet + 1,
+        uyeler: [...grup.uyeler, sayfaDisi]
+      }
+    })
+
+    const vaka = wrapper.findAll('[data-test="anomali-vaka-satir"]')[0]
+    await vaka.trigger('click')
+    await flushPromises()
+
+    expect(apiMocks.vaka).toHaveBeenCalledWith(grup.tur, grup.cariId)
+    expect(wrapper.find('[data-test="anomali-vaka-tam-bilgi"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-test="anomali-vaka-uye"]').length).toBe(grup.adet + 1)
+    expect(wrapper.text()).toContain('Sayfa dışı kayıt')
   })
 
   it('snooze aktifliği ve vaka gruplama saf yardımcıları doğru çalışır', () => {

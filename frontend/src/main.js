@@ -28,6 +28,7 @@ const RaspelPreset = definePreset(Lara, {
 import App from './App.vue'
 import router from './router/index.js'
 import i18n, { dilleriYukle } from './i18n.js'
+import { unloadDinleyicileriniKapat } from './utils/unloadUyumlulugu.js'
 import { hataRaporlamayiBaslat } from './utils/hataRaporlama.js'
 import { telemetriAPI } from './api/index.js'
 import ToastService from 'primevue/toastservice'
@@ -96,6 +97,10 @@ initTheme()
     localStorage.setItem(ANAHTAR, SURUM)
   } catch (e) { /* yoksay */ }
 })()
+
+// Chrome'un kaldırdığı `unload` olayına üçüncü taraf dinleyicilerini (SockJS)
+// kaydetmeden önce yamayı kur; Lighthouse errors-in-console temiz kalır.
+unloadDinleyicileriniKapat()
 
 const app = createApp(App)
 

@@ -472,6 +472,10 @@ export const anomaliAPI = {
   ozet() {
     return apiClient.get('/anomaliler/ozet')
   },
+  vaka(tur, cariId = null) {
+    const params = cariId == null ? { tur } : { tur, cariId }
+    return apiClient.get('/anomaliler/vaka', { params })
+  },
   kuralAyarlari() {
     return apiClient.get('/anomaliler/kural-ayarlari')
   },

@@ -1,0 +1,23 @@
+# RasPel ERP
+
+> RasPel ERP; finans, stok, e-dönüşüm ve saha operasyonlarını tek platformda
+> birleştiren, çok şirketli ve Türkçe öncelikli bir kurumsal kaynak planlama
+> sistemidir.
+
+## Ürün
+
+- Bulut tabanlı ERP: cari, fatura, stok, kasa, banka ve muhasebe süreçleri
+- e-Fatura, e-Arşiv ve e-İrsaliye entegrasyonu
+- Saha portalı, teslimat takibi ve anomali tespiti
+- Rol bazlı yetkilendirme, iki faktörlü doğrulama ve denetim kaydı
+
+## Bağlantılar
+
+- [Giriş](/giris)
+- [Sistem durumu](/durum)
+- [Kullanım şartları](/kullanim-sartlari)
+
+## Not
+
+Bu dosya yalnızca kamuya açık tanıtım bilgisi içerir; müşteri verisi veya
+iç dokümantasyon barındırmaz.

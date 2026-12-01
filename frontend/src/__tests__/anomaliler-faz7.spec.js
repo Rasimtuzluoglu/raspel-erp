@@ -44,6 +44,20 @@ describe('Anomaliler — Faz 2C-2B', () => {
     expect(urlFiltreleriniOku({ size: 'abc' }).size).toBe(20)
   })
 
+  it('tam vaka ucu tür ve cari ile çağrılır', () => {
+    expect(util).toBeTruthy()
+    expect(view).toContain('anomaliAPI.vaka(vaka.tur, vaka.cariId)')
+    expect(view).toContain('vakaTam')
+    expect(view).toContain('data-test="anomali-vaka-tam-bilgi"')
+  })
+
+  it('vaka API sözleşmesi tür ve cari parametrelerini taşır', () => {
+    const api = oku('api/modules/sistem.js')
+    expect(api).toMatch(/vaka\(tur, cariId = null\)/)
+    expect(api).toContain("apiClient.get('/anomaliler/vaka', { params })")
+    expect(api).toContain('cariId == null ? { tur } : { tur, cariId }')
+  })
+
   it('görünüm başlangıç boyutunu URL’den okur ve yazar', () => {
     expect(util).toContain('size = ANOMALI_SAYFA_BOYUTU')
     expect(util).toContain('query.size = String(boyut)')

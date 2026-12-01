@@ -244,6 +244,27 @@ const apiHazirla = (rol = 'ADMIN', anomaliListesi = anomaliler()) => {
     body: sunucuOzet(liste)
   }).as('ozet')
 
+  cy.intercept('GET', '**/api/anomaliler/vaka*', (req) => {
+    const url = new URL(req.url)
+    const tur = url.searchParams.get('tur')
+    const cariId = url.searchParams.get('cariId')
+    const uyeler = liste.filter((a) => a.tur === tur
+      && String(a.cariId ?? '') === (cariId ?? ''))
+    const sayfaDisi = uyeler[0]
+      ? [{ ...uyeler[0], id: 'sayfa-disi', baslik: 'Sayfa dışı mükerrer kayıt' }]
+      : []
+    req.reply({
+      statusCode: 200,
+      body: {
+        tur,
+        cariId: cariId ? Number(cariId) : null,
+        adet: uyeler.length + sayfaDisi.length,
+        toplamTutar: 0,
+        uyeler: [...uyeler, ...sayfaDisi]
+      }
+    })
+  }).as('vaka')
+
   cy.intercept('GET', '**/api/anomaliler/kural-ayarlari', {
     statusCode: 200,
     body: { yuksekTutarEsik: 500000, varsayilanYuksekTutarEsik: 500000 }
@@ -594,9 +615,13 @@ describe('Anomaliler - gelen kutusu', () => {
       .and('contain', '2 kayıt')
       .and('contain', '300,00')
       .click()
+    cy.wait('@vaka')
 
     cy.get('[data-test="anomali-vaka-uyeler"]').should('be.visible')
-    cy.get('[data-test="anomali-vaka-uye"]').should('have.length', 2)
+    cy.get('[data-test="anomali-vaka-tam-bilgi"]').should('contain', 'Sayfada 2')
+      .and('contain', 'toplam 4 kayıt')
+    cy.get('[data-test="anomali-vaka-uye"]').should('have.length', 4)
+    cy.get('[data-test="anomali-vaka-uye"]').last().should('contain', 'Sayfa dışı mükerrer kayıt')
     cy.get('[data-test="anomali-vaka-uye"]').first().click()
     cy.get('[data-test="anomali-detay-baslik"]').should('contain', 'Mükerrer fatura şüphesi')
   })

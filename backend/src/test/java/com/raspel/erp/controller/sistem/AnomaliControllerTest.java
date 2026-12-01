@@ -72,6 +72,32 @@ class AnomaliControllerTest {
     }
 
     @Test
+    void shouldGetAnomaliVakasi() throws Exception {
+        var vaka = com.raspel.erp.dto.sistem.AnomaliVakaDTO.builder()
+                .tur("MUKERRER_FATURA")
+                .cariId(7L)
+                .cariAd("Acme")
+                .adet(2)
+                .toplamTutar(java.math.BigDecimal.valueOf(900))
+                .acik(1)
+                .incelendi(1)
+                .uyeler(List.of(
+                        AnomaliDTO.builder().id("v1").baslik("Birinci").build(),
+                        AnomaliDTO.builder().id("v2").baslik("Ikinci").build()))
+                .build();
+        when(anomaliGelenKutusuService.vaka(1L, "MUKERRER_FATURA", 7L)).thenReturn(vaka);
+
+        mockMvc.perform(get("/api/anomaliler/vaka")
+                        .param("tur", "MUKERRER_FATURA")
+                        .param("cariId", "7")
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adet").value(2))
+                .andExpect(jsonPath("$.cariAd").value("Acme"))
+                .andExpect(jsonPath("$.uyeler[0].id").value("v1"));
+    }
+
+    @Test
     void shouldGetAnomaliOzet() throws Exception {
         when(anomaliGelenKutusuService.ozet(1L))
                 .thenReturn(com.raspel.erp.dto.sistem.AnomaliOzetDTO.builder().toplam(3).acik(2).build());
