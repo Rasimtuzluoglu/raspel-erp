@@ -35,6 +35,9 @@ class AnomaliTespitEngineTest {
     @Mock
     private StokHareketRepository stokHareketRepository;
 
+    @Mock
+    private AnomaliKuralAyarService kuralAyarService;
+
     @InjectMocks
     private AnomaliTespitEngine anomaliTespitEngine;
 
@@ -49,6 +52,7 @@ class AnomaliTespitEngineTest {
                         "adet", 2L, "ilkId", 1L, "tarih", java.time.LocalDate.now(),
                         "faturaNumarasi", "F-1")));
         when(hareketRepository.mukerrerHareketGruplari(100L)).thenReturn(List.of());
+        when(kuralAyarService.yuksekTutarEsik(100L)).thenReturn(BigDecimal.valueOf(500000));
         when(faturaRepository.yuksekTutarliFaturalar(eq(100L), any())).thenReturn(List.of());
 
         List<AnomaliDTO> list = anomaliTespitEngine.anomalileriTara(100L);
@@ -65,6 +69,7 @@ class AnomaliTespitEngineTest {
 
         when(faturaRepository.mukerrerFaturaGruplari(100L)).thenReturn(List.of());
         when(hareketRepository.mukerrerHareketGruplari(100L)).thenReturn(List.of());
+        when(kuralAyarService.yuksekTutarEsik(100L)).thenReturn(BigDecimal.valueOf(500000));
         when(faturaRepository.yuksekTutarliFaturalar(eq(100L), any())).thenReturn(List.of(f1));
 
         List<AnomaliDTO> list = anomaliTespitEngine.anomalileriTara(100L);
@@ -83,6 +88,7 @@ class AnomaliTespitEngineTest {
                 java.util.Map.of("cariId", 10L, "cariAd", "Test Cari", "tutar", BigDecimal.valueOf(120000),
                         "tur", "TAHSILAT", "adet", 2L, "ilkId", 36L,
                         "tarih", java.time.LocalDate.now(), "faturaId", 11L)));
+        when(kuralAyarService.yuksekTutarEsik(100L)).thenReturn(BigDecimal.valueOf(500000));
         when(faturaRepository.yuksekTutarliFaturalar(eq(100L), any())).thenReturn(List.of());
         when(faturaRepository.findById(11L)).thenReturn(java.util.Optional.of(
                 Fatura.builder().id(11L).faturaNumarasi("FTR-11").build()));

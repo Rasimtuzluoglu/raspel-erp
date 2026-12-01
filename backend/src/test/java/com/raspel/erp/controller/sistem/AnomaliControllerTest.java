@@ -38,6 +38,7 @@ class AnomaliControllerTest {
     @MockBean private com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
     @MockBean private com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
     @MockBean private com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
+    @MockBean private com.raspel.erp.service.sistem.AnomaliKuralAyarService anomaliKuralAyarService;
 
     @Test
     void shouldGetAnomaliler() throws Exception {
@@ -78,6 +79,32 @@ class AnomaliControllerTest {
         mockMvc.perform(get("/api/anomaliler/ozet").requestAttr("sirketId", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.toplam").value(3));
+    }
+
+    @Test
+    void shouldGetKuralAyarlari() throws Exception {
+        when(anomaliKuralAyarService.ayar(1L))
+                .thenReturn(Map.of("yuksekTutarEsik", java.math.BigDecimal.valueOf(500000)));
+
+        mockMvc.perform(get("/api/anomaliler/kural-ayarlari").requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.yuksekTutarEsik").value(500000));
+    }
+
+    @Test
+    void shouldDryRunKuralAyari() throws Exception {
+        when(anomaliTespitEngine.anomalileriTara(1L, java.math.BigDecimal.valueOf(400000)))
+                .thenReturn(List.of(AnomaliDTO.builder().id("a1").tur("YUKSEK_TUTAR")
+                        .baslik("Yüksek").tutar(java.math.BigDecimal.valueOf(450000)).build()));
+        when(anomaliKuralAyarService.yuksekTutarEsik(1L))
+                .thenReturn(java.math.BigDecimal.valueOf(500000));
+
+        mockMvc.perform(post("/api/anomaliler/kural-ayarlari/dry-run")
+                        .requestAttr("sirketId", 1L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"yuksekTutarEsik\":400000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.yuksekTutarAdet").value(1));
     }
 
     @Test

@@ -472,6 +472,15 @@ export const anomaliAPI = {
   ozet() {
     return apiClient.get('/anomaliler/ozet')
   },
+  kuralAyarlari() {
+    return apiClient.get('/anomaliler/kural-ayarlari')
+  },
+  kuralAyarlariKaydet(yuksekTutarEsik) {
+    return apiClient.put('/anomaliler/kural-ayarlari', { yuksekTutarEsik })
+  },
+  kuralAyarlariDryRun(yuksekTutarEsik) {
+    return apiClient.post('/anomaliler/kural-ayarlari/dry-run', { yuksekTutarEsik })
+  },
   getIpWhitelist() {
     return apiClient.get('/anomaliler/ip-whitelist')
   },

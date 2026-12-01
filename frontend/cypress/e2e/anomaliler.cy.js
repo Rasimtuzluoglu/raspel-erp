@@ -244,6 +244,40 @@ const apiHazirla = (rol = 'ADMIN', anomaliListesi = anomaliler()) => {
     body: sunucuOzet(liste)
   }).as('ozet')
 
+  cy.intercept('GET', '**/api/anomaliler/kural-ayarlari', {
+    statusCode: 200,
+    body: { yuksekTutarEsik: 500000, varsayilanYuksekTutarEsik: 500000 }
+  }).as('kuralAyarlari')
+
+  cy.intercept('PUT', '**/api/anomaliler/kural-ayarlari', (req) => {
+    req.reply({
+      statusCode: 200,
+      body: {
+        yuksekTutarEsik: req.body.yuksekTutarEsik,
+        varsayilanYuksekTutarEsik: 500000
+      }
+    })
+  }).as('kuralKaydet')
+
+  cy.intercept('POST', '**/api/anomaliler/kural-ayarlari/dry-run', (req) => {
+    req.reply({
+      statusCode: 200,
+      body: {
+        yuksekTutarEsik: req.body.yuksekTutarEsik,
+        mevcutEsik: 500000,
+        yuksekTutarAdet: 3,
+        toplamAdet: 8,
+        ornekler: [
+          { id: 'o1', baslik: 'Örnek yüksek tutar 1', kayitNo: 'FTR-2026-000021', tutar: 450000 },
+          { id: 'o2', baslik: 'Örnek yüksek tutar 2', kayitNo: 'FTR-2026-000022', tutar: 480000 },
+          { id: 'o3', baslik: 'Örnek yüksek tutar 3', kayitNo: 'FTR-2026-000023', tutar: 510000 },
+          { id: 'o4', baslik: 'Örnek yüksek tutar 4', kayitNo: 'FTR-2026-000024', tutar: 540000 },
+          { id: 'o5', baslik: 'Örnek yüksek tutar 5', kayitNo: 'FTR-2026-000025', tutar: 570000 }
+        ]
+      }
+    })
+  }).as('kuralDryRun')
+
   cy.intercept('PUT', '**/api/anomaliler/toplu-durum', (req) => {
     for (const id of req.body.anahtarlar || []) {
       const kayit = bul(id)
@@ -681,6 +715,74 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-cip-ACIK"] .anomali-ozet-deger').should('have.text', '2')
     cy.get('[data-test="anomali-cip-ERTELENEN"] .anomali-ozet-deger').should('have.text', '1')
     cy.get('[data-test="anomali-sayfa-bilgi"]').should('contain', 'Sayfa 1 / 1').and('contain', '1 kayıt')
+  })
+
+  it('kural ayarları butonu admin için görünür ve mevcut eşiği yükler', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-kural-ayarlari"]').should('be.visible').click()
+    cy.wait('@kuralAyarlari')
+
+    cy.get('[data-test="anomali-kural-dialog"]').should('be.visible')
+    cy.get('[data-test="anomali-kural-mevcut"]').should('contain', '500.000,00')
+    cy.get('[data-test="anomali-kural-varsayilan"]').should('contain', '500.000,00')
+    cy.get('[data-test="anomali-esik-input"]').should('have.value', '500000')
+  })
+
+  it('önizleme dry-run gönderir ve ilk 5 örneği gösterir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-kural-ayarlari"]').click()
+    cy.wait('@kuralAyarlari')
+    cy.get('[data-test="anomali-esik-input"]').clear().type('400000')
+    cy.get('[data-test="anomali-kural-onizle"]').click()
+
+    cy.wait('@kuralDryRun').its('request.body').should('deep.include', { yuksekTutarEsik: 400000 })
+    cy.get('[data-test="anomali-kural-onizleme-sonuc"]')
+      .should('contain', '3 yüksek tutar sinyali')
+      .and('contain', '500.000,00')
+    cy.get('[data-test="anomali-kural-ornek"]').should('have.length', 5)
+    cy.get('[data-test="anomali-kural-ornek"]').first()
+      .should('contain', 'Örnek yüksek tutar 1')
+      .and('contain', 'FTR-2026-000021')
+      .and('contain', '450.000,00')
+  })
+
+  it('kaydet eşiği PUT eder, dialogu kapatır ve listeyi tazeler', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-kural-ayarlari"]').click()
+    cy.wait('@kuralAyarlari')
+    cy.get('[data-test="anomali-esik-input"]').clear().type('400000')
+    cy.get('[data-test="anomali-kural-kaydet"]').click()
+
+    cy.wait('@kuralKaydet').its('request.body').should('deep.include', { yuksekTutarEsik: 400000 })
+    cy.get('[data-test="anomali-kural-dialog"]').should('not.exist')
+    cy.wait('@sayfa')
+    cy.get('body').should('contain', 'Yüksek tutar eşiği güncellendi')
+  })
+
+  it('sıfır eşikte kaydet ve önizle kapalıdır, hata gösterilir', () => {
+    apiHazirla()
+    ziyaret()
+
+    cy.get('[data-test="anomali-kural-ayarlari"]').click()
+    cy.wait('@kuralAyarlari')
+    cy.get('[data-test="anomali-esik-input"]').clear().type('0')
+
+    cy.get('[data-test="anomali-kural-onizle"]').should('be.disabled')
+    cy.get('[data-test="anomali-kural-kaydet"]').should('be.disabled')
+    cy.get('[data-test="anomali-esik-hata"]').should('be.visible').and('contain', "0'dan büyük")
+  })
+
+  it('ADMIN olmayan kullanıcı kural ayarları butonunu görmez', () => {
+    apiHazirla('MUHASEBE')
+    ziyaret('MUHASEBE')
+
+    cy.get('[data-test="anomali-kural-ayarlari"]').should('not.exist')
   })
 
   it('390pxte ilk satır 600px üstünde ve yatay taşma yok', () => {

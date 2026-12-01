@@ -20,9 +20,24 @@
           icon="pi pi-file-excel"
           outlined
           size="small"
+          class="anomali-ikon-buton"
+          :aria-label="t('anomaliler.excel')"
+          :title="t('anomaliler.excel')"
           :loading="excelYukleniyor"
           data-test="anomali-excel"
           @click="excelIndir"
+        />
+        <Button
+          v-if="isAdmin"
+          :label="t('anomaliler.kuralAyarlari')"
+          icon="pi pi-cog"
+          text
+          size="small"
+          class="anomali-ikon-buton"
+          :aria-label="t('anomaliler.kuralAyarlari')"
+          :title="t('anomaliler.kuralAyarlari')"
+          data-test="anomali-kural-ayarlari"
+          @click="kuralDialogAcik = true"
         />
         <Button
           v-if="isAdmin"
@@ -30,6 +45,9 @@
           icon="pi pi-lock"
           text
           size="small"
+          class="anomali-ikon-buton"
+          :aria-label="t('anomaliler.ipListesi')"
+          :title="t('anomaliler.ipListesi')"
           data-test="anomali-ip-listesi"
           @click="ipDialogAcik = true"
         />
@@ -932,6 +950,12 @@
       v-if="isAdmin"
       v-model:visible="ipDialogAcik"
     />
+
+    <AnomalieKuralAyarlariDialog
+      v-if="isAdmin"
+      v-model:visible="kuralDialogAcik"
+      @kaydedildi="kuralAyarlariKaydedildi"
+    />
   </div>
 </template>
 
@@ -946,6 +970,7 @@ import PageHeader from '../components/PageHeader.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AnomalieDetayCekmecesi from '../components/anomali/AnomalieDetayCekmecesi.vue'
+import AnomalieKuralAyarlariDialog from '../components/anomali/AnomalieKuralAyarlariDialog.vue'
 import IpWhitelistDialog from '../components/anomali/IpWhitelistDialog.vue'
 import { formatPara, formatTarih, formatTarihSaat } from '../utils/format.js'
 import {
@@ -1021,6 +1046,7 @@ const simdi = ref(Date.now())
 
 const excelYukleniyor = ref(false)
 const ipDialogAcik = ref(false)
+const kuralDialogAcik = ref(false)
 
 const detayAcik = ref(false)
 const seciliKayit = ref(null)
@@ -1328,6 +1354,12 @@ const anomalileriYukle = async ({ zorla = false } = {}) => {
 }
 
 const verileriYenile = () => anomalileriYukle({ zorla: true })
+
+const kuralAyarlariKaydedildi = () => {
+  kuralDialogAcik.value = false
+  verileriYenile()
+  toast.basarili(t('anomaliler.kuralKaydedildi'))
+}
 
 const sayfaDegistir = (yeni) => {
   const sonSayfa = Math.max(toplamSayfa.value - 1, 0)
@@ -2477,6 +2509,21 @@ onMounted(() => {
   }
   .anomaliler-page :deep(.page-header) {
     margin-bottom: 10px;
+  }
+  .anomaliler-page :deep(.page-header-actions) {
+    gap: 6px;
+  }
+  .anomaliler-page :deep(.anomali-ikon-buton) {
+    width: var(--anomali-dokunma);
+    min-width: var(--anomali-dokunma);
+    padding: 0;
+    justify-content: center;
+  }
+  .anomaliler-page :deep(.anomali-ikon-buton .p-button-label) {
+    display: none;
+  }
+  .anomaliler-page :deep(.anomali-ikon-buton .p-button-icon) {
+    margin: 0;
   }
   .anomali-ozet {
     display: grid;

@@ -29,18 +29,20 @@ import java.util.UUID;
 @Slf4j
 public class AnomaliTespitEngine {
 
-    /** Yuksek tutar izleme esigi. Tenant bazli konfigurasyon ileride eklenebilir. */
-    private static final BigDecimal YUKSEK_TUTAR_ESIK = BigDecimal.valueOf(500_000);
-
     private final FaturaRepository faturaRepository;
     private final HareketRepository hareketRepository;
+    private final AnomaliKuralAyarService kuralAyarService;
 
     public List<AnomaliDTO> anomalileriTara(Long sirketId) {
+        return anomalileriTara(sirketId, null);
+    }
+
+    public List<AnomaliDTO> anomalileriTara(Long sirketId, BigDecimal yuksekTutarEsik) {
         List<AnomaliDTO> anomaliler = new ArrayList<>();
 
         mukerrerFaturaKontrol(sirketId, anomaliler);
         mukerrerHareketKontrol(sirketId, anomaliler);
-        yuksekTutarKontrol(sirketId, anomaliler);
+        yuksekTutarKontrol(sirketId, yuksekTutarEsik, anomaliler);
 
         log.info("Finansal anomali taramasi tamamlandi - {} sinyal. SirketId: {}",
                 anomaliler.size(), sirketId);
@@ -117,8 +119,11 @@ public class AnomaliTespitEngine {
         }
     }
 
-    private void yuksekTutarKontrol(Long sirketId, List<AnomaliDTO> list) {
-        for (Fatura f : faturaRepository.yuksekTutarliFaturalar(sirketId, YUKSEK_TUTAR_ESIK)) {
+    private void yuksekTutarKontrol(Long sirketId, BigDecimal esikOverride, List<AnomaliDTO> list) {
+        BigDecimal esik = esikOverride != null
+                ? esikOverride
+                : kuralAyarService.yuksekTutarEsik(sirketId);
+        for (Fatura f : faturaRepository.yuksekTutarliFaturalar(sirketId, esik)) {
             list.add(AnomaliDTO.builder()
                     .id(anahtar("YUKSEK_TUTAR", f.getId()))
                     .tur("YUKSEK_TUTAR")
@@ -126,7 +131,7 @@ public class AnomaliTespitEngine {
                     .baslik("Yüksek tutarlı işlem (izleme)")
                     .aciklama(String.format(
                             "%s numaralı fatura %s TL ile izleme eşiğini (%s TL) aşıyor.",
-                            f.getFaturaNumarasi(), f.getGenelToplam(), YUKSEK_TUTAR_ESIK))
+                            f.getFaturaNumarasi(), f.getGenelToplam(), esik))
                     .ilgiliKayitId(f.getId())
                     .ilgiliKayitNo(f.getFaturaNumarasi())
                     .cariId(f.getCariHesap() != null ? f.getCariHesap().getId() : null)

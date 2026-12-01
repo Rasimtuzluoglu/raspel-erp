@@ -26,6 +26,7 @@ public class AnomaliController {
     private final com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
     private final com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
     private final com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
+    private final com.raspel.erp.service.sistem.AnomaliKuralAyarService anomaliKuralAyarService;
 
     @GetMapping
     @Operation(summary = "Anomalileri tara ve listele", description = "Sistemdeki mükerrer kayıt ve finansal anomalileri tarar")
@@ -101,6 +102,66 @@ public class AnomaliController {
     private Integer tamsayi(Object deger) {
         Long sayi = sayi(deger);
         return sayi == null ? null : sayi.intValue();
+    }
+
+    @GetMapping("/kural-ayarlari")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Anomali kural ayarlari", description = "Tenant bazli yuksek tutar esigini getirir")
+    public ResponseEntity<java.util.Map<String, Object>> kuralAyarlari(HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(anomaliKuralAyarService.ayar(sirketId));
+    }
+
+    @PutMapping("/kural-ayarlari")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Anomali kural ayarlarini kaydet", description = "Yuksek tutar esigini tenant bazinda gunceller")
+    public ResponseEntity<java.util.Map<String, Object>> kuralAyarKaydet(
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        return ResponseEntity.ok(anomaliKuralAyarService.kaydet(sirketId,
+                ondalik(body != null ? body.get("yuksekTutarEsik") : null), kullaniciId));
+    }
+
+    @PostMapping("/kural-ayarlari/dry-run")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Anomali esik onizlemesi", description = "Esik kaydetmeden kac yuksek tutar sinyali olusacagini hesaplar")
+    public ResponseEntity<java.util.Map<String, Object>> kuralDryRun(
+            @RequestBody java.util.Map<String, Object> body,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        java.math.BigDecimal esik = ondalik(body != null ? body.get("yuksekTutarEsik") : null);
+        if (esik == null || esik.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            throw new com.raspel.erp.exception.BusinessException("Yuksek tutar esigi sifirdan buyuk olmalidir");
+        }
+        List<AnomaliDTO> liste = anomaliTespitEngine.anomalileriTara(sirketId, esik);
+        List<AnomaliDTO> yuksek = liste.stream()
+                .filter(a -> "YUKSEK_TUTAR".equals(a.getTur()))
+                .toList();
+        java.util.Map<String, Object> sonuc = new java.util.LinkedHashMap<>();
+        sonuc.put("yuksekTutarEsik", esik);
+        sonuc.put("mevcutEsik", anomaliKuralAyarService.yuksekTutarEsik(sirketId));
+        sonuc.put("yuksekTutarAdet", yuksek.size());
+        sonuc.put("toplamAdet", liste.size());
+        sonuc.put("ornekler", yuksek.stream().limit(5).map(a -> {
+            java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", a.getId());
+            m.put("baslik", a.getBaslik());
+            m.put("kayitNo", a.getIlgiliKayitNo());
+            m.put("tutar", a.getTutar());
+            return m;
+        }).toList());
+        return ResponseEntity.ok(sonuc);
+    }
+
+    private java.math.BigDecimal ondalik(Object deger) {
+        if (deger == null) return null;
+        try {
+            return new java.math.BigDecimal(String.valueOf(deger).replace(",", "."));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     @GetMapping("/sorumlular")

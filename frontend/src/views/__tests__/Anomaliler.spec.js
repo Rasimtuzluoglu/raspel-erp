@@ -26,6 +26,9 @@ const apiMocks = vi.hoisted(() => ({
   topluDurum: vi.fn(),
   ertele: vi.fn(),
   topluErtele: vi.fn(),
+  kuralAyarlari: vi.fn(),
+  kuralAyarlariKaydet: vi.fn(),
+  kuralAyarlariDryRun: vi.fn(),
   excel: vi.fn()
 }))
 
@@ -50,7 +53,10 @@ vi.mock('../../api/index.js', () => ({
     topluAta: apiMocks.topluAta,
     topluDurum: apiMocks.topluDurum,
     ertele: apiMocks.ertele,
-    topluErtele: apiMocks.topluErtele
+    topluErtele: apiMocks.topluErtele,
+    kuralAyarlari: apiMocks.kuralAyarlari,
+    kuralAyarlariKaydet: apiMocks.kuralAyarlariKaydet,
+    kuralAyarlariDryRun: apiMocks.kuralAyarlariDryRun
   },
   excelAPI: {
     anomaliler: apiMocks.excel
@@ -795,6 +801,15 @@ describe('Anomaliler gelen kutusu', () => {
     expect(wrapper.findAll('[data-test="anomali-satir"]')).toHaveLength(1)
     expect(wrapper.find('[data-test="anomali-ertelendi-rozet"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="anomali-filtre-durum"]').element.value).toBe('ERTELENEN')
+  })
+
+  it('kural ayarları butonu yalnız admin için görünür', async () => {
+    const admin = await kur()
+    expect(admin.find('[data-test="anomali-kural-ayarlari"]').exists()).toBe(true)
+
+    useAuthStore().kullanici = { role: 'MUHASEBE' }
+    const muhasebe = await kur()
+    expect(muhasebe.find('[data-test="anomali-kural-ayarlari"]').exists()).toBe(false)
   })
 
   it('IP listesi yalnız admin için görünür', async () => {
