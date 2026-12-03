@@ -35,4 +35,20 @@ describe('Global BP/SEO', () => {
     expect(llms).toContain('## Ürün')
     expect(llms).not.toContain('<html')
   })
+
+  it('ARD manifesti geçerli identifier ve entries taşır', () => {
+    const yol = join(KOK, 'public/.well-known/ard.json')
+    expect(existsSync(yol)).toBe(true)
+    const ard = JSON.parse(oku('public/.well-known/ard.json'))
+    expect(Array.isArray(ard.entries)).toBe(true)
+    expect(ard.entries.length).toBeGreaterThanOrEqual(1)
+    for (const e of ard.entries) {
+      expect(e.identifier).toMatch(/^urn:air:[a-zA-Z0-9.-]+:[a-zA-Z0-9._~!$&'()*+,;=@/-]+/)
+      expect(e.displayName).toBeTruthy()
+      expect(e.type).toBeTruthy()
+      expect((e.url ? 1 : 0) + (e.data ? 1 : 0)).toBe(1)
+      expect(e.representativeQueries.length).toBeGreaterThanOrEqual(2)
+      expect(e.representativeQueries.length).toBeLessThanOrEqual(5)
+    }
+  })
 })

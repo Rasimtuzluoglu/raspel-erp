@@ -1,0 +1,63 @@
+{
+  "specVersion": "0.91",
+  "entries": [
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:raspel.com.tr:erp",
+      "displayName": "RasPel ERP",
+      "type": "application/json",
+      "data": {
+        "name": "RasPel ERP",
+        "description": "Çok şirketli, Türkçe öncelikli kurumsal kaynak planlama uygulaması.",
+        "homepage": "/",
+        "modules": [
+          "cari",
+          "fatura",
+          "stok",
+          "kasa",
+          "banka",
+          "muhasebe",
+          "personel",
+          "teslimat"
+        ]
+      },
+      "description": "Finans, stok, e-dönüşüm ve saha operasyonlarını tek platformda birleştiren bulut ERP.",
+      "capabilities": [
+        "FinanceManagement",
+        "InventoryManagement",
+        "EInvoice",
+        "FieldOperations"
+      ],
+      "representativeQueries": [
+        "cari hesap bakiyesi nedir",
+        "bu ayın satış faturalarını listele",
+        "stokta azalan ürünleri göster",
+        "teslimatı geciken siparişler hangileri"
+      ],
+      "tags": ["erp", "finance", "inventory", "e-invoice", "turkey"],
+      "version": "1.36.3",
+      "updatedAt": "2026-12-03T00:00:00Z"
+    },
+    {
+      "@context": "https://agenticresourcediscovery.org/context/v1",
+      "identifier": "urn:air:raspel.com.tr:erp:anomalies",
+      "displayName": "RasPel ERP Anomali Tespiti",
+      "type": "application/json",
+      "data": {
+        "name": "Anomali Tespiti",
+        "description": "Mükerrer fatura, mükerrer ödeme ve yüksek tutarlı işlem sinyalleri.",
+        "module": "anomaliler"
+      },
+      "description": "Finansal ve operasyonel anomalileri kural tabanlı tarayan gelen kutusu.",
+      "capabilities": ["AnomalyDetection", "DuplicateInvoiceCheck", "ApprovalWorkflow"],
+      "representativeQueries": [
+        "mükerrer fatura var mı",
+        "yüksek tutarlı işlemleri göster",
+        "açık anomalileri listele"
+      ],
+      "tags": ["erp", "anomaly", "audit", "finance"],
+      "version": "1.36.3",
+      "updatedAt": "2026-12-03T00:00:00Z"
+    }
+  ]
+}
