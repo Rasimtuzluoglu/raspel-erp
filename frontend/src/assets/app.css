@@ -5,6 +5,8 @@
   border-color: var(--border, #e5e7eb);
 }
 :root {
+  /* Native scrollbar/input/datepicker renkleri tema ile uyumlu olsun. */
+  color-scheme: dark;
   /* Uygulama genel olcegi. `zoom` tarayici zoom'u gibi TUM icerigi kucultur
      ancak vh/dvh birimlerini etkilemez; bu yuzden vh/dvh tabanli yukseklikler
      `calc(... / var(--uyg-olcek))` ile telafi edilir (bkz. html/.app-container
@@ -109,6 +111,7 @@
   /* Metin/ikon icin okunabilir durum renkleri: koyu temada dolgu tonuyla ayni,
      acik temada WCAG AA icin koyulastirilir (asagidaki [data-theme='light']). */
   --success-text: var(--success);
+  --success-on-soft: #34d399;
   --warning-text: var(--warning);
   --danger-text: var(--danger);
   --info-text: var(--info);
@@ -143,12 +146,18 @@
   --green-400: #4ade80;
   --green-500: #22c55e;
   --green-600: #16a34a;
+  --green-700: #15803d;
+  --green-800: #166534;
   --emerald-400: #34d399;
   --amber-100: #fef3c7;
   --amber-400: #fbbf24;
   --amber-500: #f59e0b;
   --amber-600: #d97706;
+  --amber-700: #b45309;
+  --amber-800: #92400e;
   --red-100: #fee2e2;
+  --red-700: #b91c1c;
+  --red-800: #991b1b;
   --red-400: #f87171;
   --red-500: #ef4444;
   --red-600: #dc2626;
@@ -180,6 +189,7 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --bg-primary: #f1f5f9;
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
@@ -206,6 +216,7 @@
   --kokpit-kart-golge: var(--elev-1), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   /* Acik temada dolgu renkleri metin icin soluk kaliyor: koyu esdegerler. */
   --success-text: #047857;
+  --success-on-soft: #047857;
   --warning-text: #b45309;
   --danger-text: #b91c1c;
   --info-text: #1d4ed8;
@@ -318,7 +329,8 @@
 }
 [data-theme='light'] .p-datatable .p-datatable-thead > tr > th {
   background: rgba(241, 245, 249, 0.8) !important;
-  color: var(--slate-500) !important;
+  /* #64748b bu zeminde 4.42:1 kaliyordu; #475569 7.05:1. */
+  color: var(--slate-600) !important;
 }
 [data-theme='light'] .p-datatable .p-datatable-tbody > tr > td {
   border-color: rgba(148, 163, 184, 0.08) !important;
@@ -485,6 +497,9 @@ img {
   display: flex;
   align-items: center;
   gap: 10px;
+  /* html zoom 0.9 fiziksel hedefi kucultuyor; Sprint 2'de zoom kalkinca
+     bu calc'lar sade 44px'e doner. */
+  min-height: calc(44px / var(--uyg-olcek));
   text-decoration: none;
   color: var(--text-primary);
   flex: 1;
@@ -938,8 +953,8 @@ img {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: calc(44px / var(--uyg-olcek));
+  height: calc(44px / var(--uyg-olcek));
   background: rgba(148, 163, 184, 0.08);
   border: 1px solid rgba(148, 163, 184, 0.15);
   border-radius: 8px;
@@ -975,6 +990,14 @@ img {
 .p-datatable .p-datatable-table {
   min-width: 100%;
 }
+/* Sayisal hucreler: hizali rakamlar (eski ui-kit.css primitifi). */
+.rp-sayi {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.rp-sayi--sag {
+  text-align: right;
+}
 .p-datatable .p-datatable-thead > tr > th {
   background: var(--bg-header) !important;
   color: var(--slate-400) !important;
@@ -984,6 +1007,27 @@ img {
   text-transform: uppercase !important;
   letter-spacing: 0.5px !important;
   padding: 8px 10px !important;
+}
+/* Dark tema Sprint 1 yamasi: PrimeVue'nin acik tokenlariyla gelen ve
+   app.css'te karsiligi olmayan yuzeyler. Kalici cozum Sprint 2'de
+   darkModeSelector + semantik token gecisi. */
+[data-theme='dark'] .p-dialog,
+[data-theme='dark'] .p-datatable .p-datatable-header,
+[data-theme='dark'] .p-datepicker,
+[data-theme='dark'] .p-datepicker .p-datepicker-header,
+[data-theme='dark'] .p-datepicker .p-datepicker-dropdown,
+[data-theme='dark'] .p-datepicker .p-datepicker-input-icon-container,
+[data-theme='dark'] .p-select,
+[data-theme='dark'] .p-select-dropdown,
+[data-theme='dark'] .p-autocomplete-dropdown,
+[data-theme='dark'] .p-dropdown,
+[data-theme='dark'] .p-dropdown .p-dropdown-trigger {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+}
+[data-theme='dark'] .p-datatable .p-datatable-header {
+  color: var(--text-secondary) !important;
 }
 .p-datatable .p-datatable-tbody > tr {
   background: transparent !important;
@@ -1016,12 +1060,18 @@ img {
   color: var(--text-secondary) !important;
   padding: 12px 0 !important;
 }
-.p-paginator .p-paginator-element {
+.p-paginator .p-paginator-element,
+.p-paginator .p-paginator-current,
+.p-paginator .p-paginator-pages .p-paginator-page,
+.p-paginator .p-paginator-first,
+.p-paginator .p-paginator-prev,
+.p-paginator .p-paginator-next,
+.p-paginator .p-paginator-last {
   color: var(--text-secondary) !important;
 }
 .p-paginator .p-paginator-element.p-highlight {
   background: var(--accent-soft-strong) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 
 .p-dialog {
@@ -1349,7 +1399,7 @@ img {
 }
 .p-tag.p-tag-info {
   background: var(--accent-soft-strong) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 
 .p-datepicker {
@@ -1415,27 +1465,32 @@ img {
 .p-button.p-button-primary {
   background: var(--accent) !important;
   border: 1px solid var(--accent) !important;
-  color: var(--white) !important;
+  color: var(--accent-contrast) !important;
 }
 .p-button.p-button-primary:hover {
   background: var(--accent-hover) !important;
   border-color: var(--accent-hover) !important;
 }
 .p-button.p-button-success {
-  background: linear-gradient(135deg, var(--green-500), var(--green-600)) !important;
+  /* #22c55e uzerinde beyaz 2.28:1 kaliyordu; 700/800 tonlari 4.9:1 uzeri. */
+  background: linear-gradient(135deg, var(--green-700), var(--green-800)) !important;
   border: none !important;
+  color: #ffffff !important;
 }
 .p-button.p-button-info {
   background: linear-gradient(135deg, var(--accent), var(--accent-hover)) !important;
   border: none !important;
+  color: var(--accent-contrast) !important;
 }
 .p-button.p-button-warning {
-  background: linear-gradient(135deg, var(--amber-500), var(--amber-600)) !important;
+  background: linear-gradient(135deg, var(--amber-700), var(--amber-800)) !important;
   border: none !important;
+  color: #ffffff !important;
 }
 .p-button.p-button-danger {
-  background: linear-gradient(135deg, var(--red-500), var(--red-600)) !important;
+  background: linear-gradient(135deg, var(--red-700), var(--red-800)) !important;
   border: none !important;
+  color: #ffffff !important;
 }
 .p-button.p-button-help {
   background: linear-gradient(135deg, var(--violet-500), var(--violet-600)) !important;
@@ -1518,7 +1573,7 @@ img {
      uzerine, sag alta tasinir. */
   .oturum-sayaci-sabit {
     top: auto;
-    bottom: calc(64px + env(safe-area-inset-bottom));
+    bottom: calc(64px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
     right: 10px;
   }
 }
@@ -1759,19 +1814,19 @@ img {
 }
 [data-theme='light'] .p-tag.p-tag-success {
   background: var(--green-100) !important;
-  color: var(--green-600) !important;
+  color: var(--success-on-soft) !important;
 }
 [data-theme='light'] .p-tag.p-tag-warning {
   background: var(--amber-100) !important;
-  color: var(--amber-600) !important;
+  color: var(--warning-on-soft) !important;
 }
 [data-theme='light'] .p-tag.p-tag-danger {
   background: var(--red-100) !important;
-  color: var(--red-600) !important;
+  color: var(--danger-on-soft) !important;
 }
 [data-theme='light'] .p-tag.p-tag-info {
   background: var(--blue-100) !important;
-  color: var(--accent-hover) !important;
+  color: var(--info-on-soft) !important;
 }
 
 @media (max-width: 900px) {
@@ -1856,7 +1911,8 @@ img {
   .main-content {
     max-width: 100%;
     min-width: 0;
-    padding: 60px 12px calc(72px + env(safe-area-inset-bottom));
+    /* PWA kurulum bandi gorunurse icerigi ortmesin diye ek alt bosluk. */
+    padding: 60px 12px calc(72px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
   }
   .main-content.giris-sayfasi {
     padding: 0;

@@ -90,14 +90,15 @@ describe('Makyaj — token katmanı', () => {
 })
 
 describe('Makyaj — ortak görsel sınıflar', () => {
-  it('ui-kit.css beklenen sınıfları tanımlar', () => {
+  it('ui-kit.css beklenen ortak siniflari tanimlar', () => {
     for (const sinif of ORTAK_SINIFLAR) {
       expect(uiKit, sinif).toContain(`${sinif} `)
     }
   })
 
-  it('ui-kit.css main.js içinde yüklenir', () => {
-    expect(main).toMatch(/assets\/ui-kit\.css/)
+  it('ortak sayisal sinif app.css icinde yuklenir', () => {
+    expect(main).not.toMatch(/assets\/ui-kit\.css/)
+    expect(appCss).toContain('.rp-sayi')
   })
 
   it('ortak sınıflar yalnız token kullanır', () => {

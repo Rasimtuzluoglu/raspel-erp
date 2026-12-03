@@ -43,7 +43,6 @@
         <Button
           :label="t('adresDefteri.yeniKayit')"
           icon="pi pi-plus"
-          class="p-button-success"
           @click="openDialog()"
         />
       </template>

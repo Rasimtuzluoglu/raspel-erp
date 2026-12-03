@@ -345,7 +345,7 @@
               <Button
                 v-if="a?.telefon"
                 icon="pi pi-whatsapp"
-                class="p-button-rounded p-button-success p-button-sm"
+                class="p-button-rounded p-button-sm"
                 :title="t('yoneticiKokpiti.whatsappHatirlatma')"
                 @click="hatirlatWhatsApp(a)"
               />

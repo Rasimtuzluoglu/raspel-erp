@@ -113,7 +113,7 @@
           <Button
             :label="t('sistemDurum.yedekAl')"
             icon="pi pi-save"
-            class="p-button-success p-button-sm"
+            class="p-button-sm"
             :loading="yedekleniyor"
             @click="yedekAl"
           />

@@ -50,12 +50,9 @@ import tabloEtiketDirective, { initTabloEtiketleri } from './directives/tabloEti
 import { overlayZoomFixBaslat } from './utils/overlayZoomFix.js'
 
 import 'primeicons/primeicons.css'
-import 'primeflex/primeflex.css'
+import './assets/fonts.css'
 import './assets/tailwind.css'
 import './assets/app.css'
-import './assets/pos-panels.css'
-import './assets/saha-portali.css'
-import './assets/ui-kit.css'
 import { useTheme } from './composables/useTheme.js'
 import { formatCurrency, formatDate, formatDateTime } from './utils/format.js'
 import { pvTr } from './utils/primevueLocales.js'

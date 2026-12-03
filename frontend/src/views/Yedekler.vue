@@ -35,7 +35,6 @@
         <Button
           :label="t('yedekler.yedekAl')"
           icon="pi pi-plus-circle"
-          class="p-button-success"
           :loading="yedekAliniyor"
           @click="manuelYedek"
         />

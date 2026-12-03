@@ -203,7 +203,7 @@
           v-if="yazabilir"
           :label="t('kasa.gelirEkle')"
           icon="pi pi-plus-circle"
-          class="p-button-success p-button-sm"
+          class="p-button-sm"
           @click="openHareketDialog('GELIR')"
         />
         <Button

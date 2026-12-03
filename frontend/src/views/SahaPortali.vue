@@ -560,7 +560,7 @@
           <Button
             :label="t('sahaPortali.tahsilatiKaydet')"
             icon="pi pi-check"
-            class="p-button-success w-full font-bold"
+            class="w-full font-bold"
             data-test="saha-tahsilat-kaydet"
             :loading="tahsilatGonderiliyor"
             @click="tahsilatKaydet"
@@ -701,7 +701,7 @@
         <Button
           :label="t('sahaPortali.siparisiGonder')"
           icon="pi pi-check"
-          class="p-button-success font-bold"
+          class="font-bold"
           :loading="siparisKaydediliyor"
           @click="hizliSiparisKaydet"
         />
@@ -2555,4 +2555,8 @@ onUnmounted(() => {
     animation: none;
   }
 }
+</style>
+
+<style>
+@import '../assets/saha-portali.css';
 </style>

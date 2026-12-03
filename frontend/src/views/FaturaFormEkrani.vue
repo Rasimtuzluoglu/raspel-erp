@@ -381,7 +381,7 @@
           <Button
             :label="mevcutFatura && mevcutFatura.durum === 'KESILDI' ? t('faturalar.guncelle') : t('faturalar.kaydetTaslak')"
             icon="pi pi-save"
-            class="w-full"
+            class="w-full p-button-outlined"
             :loading="saving"
             :disabled="!duzenlenebilir"
             data-test="fatura-kaydet"
@@ -391,7 +391,6 @@
             v-if="kesilebilir"
             :label="t('faturalar.kaydetVeKes')"
             icon="pi pi-check-circle"
-            severity="success"
             class="w-full"
             :loading="saving"
             :disabled="!duzenlenebilir"

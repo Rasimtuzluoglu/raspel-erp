@@ -37,6 +37,7 @@ function applyMode(m) {
   const root = document.documentElement
   root.setAttribute('data-theme', etkin)
   root.classList.toggle('p-dark', etkin === 'dark')
+  root.style.colorScheme = etkin === 'dark' ? 'dark' : 'light'
   localStorage.setItem(MODE_KEY, mode.value)
   temaRengiSenkron(etkin)
   // Tema değişince aksan metni yeniden hesaplanır (inline token güncel kalır).
@@ -67,16 +68,11 @@ function temaRengiSenkron(etkinTema) {
 
 /** Aksan renginin parlaklığına göre okunabilir metin/ikon rengi döndürür. */
 function kontrastRengi(hex) {
-  try {
-    const h = hex.replace('#', '')
-    const r = parseInt(h.substring(0, 2), 16)
-    const g = parseInt(h.substring(2, 4), 16)
-    const b = parseInt(h.substring(4, 6), 16)
-    const parlaklik = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-    return parlaklik > 0.6 ? '#0f172a' : '#ffffff'
-  } catch {
-    return '#ffffff'
-  }
+  const dizi = hexDizi(hex)
+  if (!dizi) return '#ffffff'
+  // Eski 0.6 parlaklik esigi #14b8a6 gibi orta tonlarda beyaz metni seciyor
+  // ve 2.49:1 kaliyordu. Iki adayi da olcup yuksek olani sec.
+  return kontrastOrani(hex, '#0f172a') > kontrastOrani(hex, '#ffffff') ? '#0f172a' : '#ffffff'
 }
 
 /** `#rrggbb` rengini "r, g, b" biçimine çevirir; geçersizse null döner. */
@@ -163,11 +159,20 @@ function applyColor(hex) {
   if (!hex) return
   accentColor.value = hex
   const style = document.documentElement.style
+  const metinRengi = kontrastRengi(hex)
   style.setProperty('--accent', hex)
   style.setProperty('--accent-hover', hex + 'dd')
-  style.setProperty('--accent-contrast', kontrastRengi(hex))
+  style.setProperty('--accent-contrast', metinRengi)
   style.setProperty('--primary-color', hex)
   style.setProperty('--primary-color-hover', hex + 'dd')
+  // PrimeVue primary butonlari varsayilan olarak 500 tonunu ve beyaz metni
+  // kullaniyor (#14b8a6 + #fff = 2.49:1). Butonlari marka tonuna ve olculmus
+  // metin rengine bagla; sirket paletlerinde de kontrast korunur.
+  style.setProperty('--p-button-primary-background', hex)
+  style.setProperty('--p-button-primary-border-color', hex)
+  style.setProperty('--p-button-primary-hover-background', hex + 'dd')
+  style.setProperty('--p-button-primary-active-background', hex)
+  style.setProperty('--p-button-primary-color', metinRengi)
   const rgb = hexToRgb(hex)
   if (rgb) {
     style.setProperty('--accent-soft', `rgba(${rgb}, 0.18)`)

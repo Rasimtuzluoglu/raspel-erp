@@ -8,7 +8,6 @@
         <Button
           :label="t('stoklar.yeniUrun')"
           icon="pi pi-plus"
-          class="p-button-success"
           @click="openDialog"
         />
         <Button

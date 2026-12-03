@@ -60,7 +60,7 @@
         />
         <Button
           icon="pi pi-file-excel"
-          class="p-button-success"
+          class="p-button-outlined"
           :disabled="!kayitlar.length"
           :title="t('faturaGecmisRapor.excel')"
           @click="excelIndir"

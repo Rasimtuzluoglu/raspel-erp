@@ -9,7 +9,6 @@
         <Button
           :label="t('hareketler.yeniHareket')"
           icon="pi pi-plus"
-          class="p-button-success"
           @click="openDialog"
         />
       </template>

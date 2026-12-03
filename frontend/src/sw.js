@@ -1,7 +1,7 @@
 import { clientsClaim } from 'workbox-core'
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
 import { registerRoute, NavigationRoute } from 'workbox-routing'
-import { NetworkFirst, CacheFirst, StaleWhileRevalidate } from 'workbox-strategies'
+import { NetworkFirst, CacheFirst } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 
@@ -69,7 +69,9 @@ precacheAndRoute(self.__WB_MANIFEST)
 // uygulama onbellekleri silinir. Boylece her surum temiz bir sayfa ile baslar.
 //
 // Not: Workbox'un precache onbellegi `cleanupOutdatedCaches()` tarafindan
-// yonetilir; `google-fonts` dis kaynakli ve kararli oldugu icin surumsuz kalir.
+// yonetilir. Inter fontlari artik kendi originimizden (/fonts/) servis edilir
+// ve asagidaki `STATIC_CACHE` rotasi (request.destination === 'font') tarafindan
+// onbellege alinir; ucuncu taraf font rotasina gerek yoktur.
 const EMEKLI_ONEK_ONEKI = 'raspel-eski-'
 const UYGULAMA_CACHE_TABANLARI = ['pages', 'api-read', 'static-assets']
 
@@ -126,17 +128,6 @@ registerRoute(
     plugins: [
       new CacheableResponsePlugin({ statuses: [0, 200] }),
       new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 365 })
-    ]
-  })
-)
-
-registerRoute(
-  ({ url }) => /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url.href),
-  new StaleWhileRevalidate({
-    cacheName: 'google-fonts',
-    plugins: [
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-      new ExpirationPlugin({ maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 })
     ]
   })
 )

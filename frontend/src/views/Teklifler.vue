@@ -542,7 +542,7 @@
         <Button
           :label="t('teklifler.whatsapp')"
           icon="pi pi-whatsapp"
-          class="p-button-success p-button-outlined"
+          class="p-button-outlined"
           @click="whatsAppPaylas"
         />
         <Button

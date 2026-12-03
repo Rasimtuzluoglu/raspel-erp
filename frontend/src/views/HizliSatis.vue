@@ -510,7 +510,6 @@
               <Button
                 :label="t('common.add')"
                 size="small"
-                class="p-button-success"
                 @click="adetPopoverOnaylandi"
               />
               <Button
@@ -2795,6 +2794,10 @@ usePosKisayollar(
   }
 )
 </script>
+
+<style>
+@import '../assets/pos-panels.css';
+</style>
 
 <style scoped>
 @import '../assets/pos-hizli-satis.css';

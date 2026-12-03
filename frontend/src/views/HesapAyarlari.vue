@@ -1363,10 +1363,10 @@ const kopyala = async (text) => {
 .ayarlar-nav-oge.aktif i {
   color: var(--accent-text);
 }
-/* Koyu temada birincil buton etiketi beyaz kaliyor (teal uzerinde 2.48:1).
-   Ayarlar yuzeyinde teal zemin uzerinde koyu metin kullanilir. */
+/* Birincil buton metni artik useTheme'in olctugu --accent-contrast token'ini
+   kullanir; burada sabit renk zorlamaya gerek yok. */
 .hesap-ayarlari :deep(.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-contrast) .p-button-label) {
-  color: #04211d;
+  color: var(--accent-contrast);
 }
 @media (max-width: 900px) {
   .ayarlar-duzen {

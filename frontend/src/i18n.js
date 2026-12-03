@@ -4,6 +4,10 @@ import { createI18n } from 'vue-i18n'
 // Kayıtlı değer yoksa veya desteklenmiyorsa arayüz Türkçe açılır.
 export const kayitliDil = typeof localStorage !== 'undefined' && localStorage.getItem('lang') === 'en' ? 'en' : 'tr'
 
+// index.html varsayilan olarak lang="tr" ile gelir; kullanici daha once EN
+// secmisse ekran okuyucu/SEO icin dogru dili ilk yuklemede de isaretle.
+if (typeof document !== 'undefined') document.documentElement.setAttribute('lang', kayitliDil)
+
 /**
  * Mesajlar tembel yüklenir: tr.json/en.json ~300 KB olduğu için ana pakete
  * gömülmez. `dilleriYukle()` uygulama mount edilmeden önce çağrılır

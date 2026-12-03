@@ -37,7 +37,7 @@
             v-if="stokDosya"
             :label="t('veriImport.aktar')"
             icon="pi pi-upload"
-            class="p-button-success w-full"
+            class="w-full"
             :loading="stokYukleniyor"
             @click="aktar('stok')"
           />
@@ -98,7 +98,7 @@
             v-if="cariDosya"
             :label="t('veriImport.aktar')"
             icon="pi pi-upload"
-            class="p-button-success w-full"
+            class="w-full"
             :loading="cariYukleniyor"
             @click="aktar('cari')"
           />
@@ -160,7 +160,7 @@
             v-if="alisFaturaDosya"
             :label="t('veriImport.aktar')"
             icon="pi pi-upload"
-            class="p-button-success w-full"
+            class="w-full"
             :loading="alisFaturaYukleniyor"
             @click="aktar('alisFatura')"
           />
@@ -222,7 +222,7 @@
             v-if="hareketDosya"
             :label="t('veriImport.aktar')"
             icon="pi pi-upload"
-            class="p-button-success w-full"
+            class="w-full"
             :loading="hareketYukleniyor"
             @click="aktar('hareket')"
           />

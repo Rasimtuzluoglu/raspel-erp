@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="cari-hesaplar-container">
     <PageHeader
       :title="t('cariHesaplar.title')"
@@ -8,7 +8,6 @@
         <Button
           :label="t('cariHesaplar.yeniCariHesap')"
           icon="pi pi-plus"
-          class="p-button-success"
           @click="openDialog"
         />
         <Button

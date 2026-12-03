@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 /** "Kapat" tercihi: 30 gun boyunca kurulum bandi tekrar gosterilmez. */
@@ -131,6 +131,17 @@ const gorunur = computed(
     !tamamlandi.value &&
     (kurulabilir.value || iosYonlendirme.value)
 )
+
+// Sabit bandin kapladigi alani icerige bildir: App.vue'daki main-content
+// mobilde ek alt bosluk alir, oturum sayaci bandin uzerine kayar.
+const PWA_BANNER_YUKSEKLIK = '68px'
+const pwaBantYuksekliginiAyarla = (acik) => {
+  if (typeof document === 'undefined') return
+  if (acik) document.documentElement.style.setProperty('--pwa-banner-h', PWA_BANNER_YUKSEKLIK)
+  else document.documentElement.style.removeProperty('--pwa-banner-h')
+}
+watch(gorunur, (acik) => pwaBantYuksekliginiAyarla(acik), { immediate: true })
+onBeforeUnmount(() => pwaBantYuksekliginiAyarla(false))
 
 let ertelenenOlay = null
 

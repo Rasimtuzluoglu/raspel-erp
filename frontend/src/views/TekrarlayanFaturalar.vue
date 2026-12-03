@@ -8,7 +8,6 @@
         <Button
           :label="t('tekrarlayanFaturalar.yeniFatura')"
           icon="pi pi-plus"
-          class="p-button-success"
           @click="yeniKayit"
         />
       </template>

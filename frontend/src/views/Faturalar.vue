@@ -8,7 +8,6 @@
         <Button
           :label="t('faturalar.yeniFatura')"
           icon="pi pi-plus"
-          class="p-button-success"
           @click="openCreateDialog"
         />
         <TarihHizliSecim v-model="tarihAraligi" />
@@ -1396,12 +1395,13 @@ h1 {
   white-space: nowrap;
 }
 .badge.satis {
-  background: var(--accent-soft-strong);
-  color: var(--accent);
+  /* 28% tint uzerinde accent-text 4.36:1 kaliyordu; 18% tint 5:1 uzeri. */
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .badge.alis {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-on-soft);
 }
 .durum-hucre {
   display: flex;
@@ -1420,15 +1420,15 @@ h1 {
 }
 .durum-badge.taslak {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-on-soft);
 }
 .durum-badge.teklif {
   background: var(--info-soft);
-  color: var(--info);
+  color: var(--info-on-soft);
 }
 .durum-badge.kesildi {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-on-soft);
 }
 .durum-badge.iptal {
   background: var(--bg-muted);
@@ -1445,20 +1445,20 @@ h1 {
 }
 .odeme-badge.odendi {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-on-soft);
 }
 .odeme-badge.kismi_odendi {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-on-soft);
 }
 .odeme-badge.odenmedi {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-on-soft);
 }
 .kalan-tutar {
   font-size: 12px;
   font-weight: 700;
-  color: var(--danger);
+  color: var(--danger-on-soft);
 }
 .islem-yapan {
   font-size: 12px;
@@ -1597,7 +1597,7 @@ h1 {
 .durum-cip.aktif {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .filtre-gelismis-btn {
   position: relative;

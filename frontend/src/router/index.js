@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { getActivePinia } from 'pinia'
 import { useAuthStore } from '../stores/authStore.js'
 import i18n from '../i18n.js'
-import Giris from '../views/Giris.vue'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 
@@ -30,7 +30,7 @@ const routes = [
   {
     path: '/giris',
     name: 'Giris',
-    component: Giris,
+    component: () => import('../views/Giris.vue'),
     meta: { requiresAuth: false }
   },
   {
@@ -552,7 +552,15 @@ router.beforeEach((to, from, next) => {
   NProgress.start()
   nprogressRolDuzelt()
   requestAnimationFrame(nprogressRolDuzelt)
-  const authStore = useAuthStore()
+  // Pinia kurulmadan (or. birim testinde router dogrudan import edilirse)
+  // store cagirmak unhandled rejection uretiyordu. Uygulamada main.js pinia'yi
+  // router'dan once kurar; bu dal yalnizca test/bootstrap disi kullanim icindir.
+  const pinia = getActivePinia()
+  if (!pinia) {
+    next()
+    return
+  }
+  const authStore = useAuthStore(pinia)
   if (to.meta.requiresAuth !== false && !authStore.isLoggedIn) {
     next({ name: 'Giris', query: { redirect: to.fullPath } })
   } else if (to.path === '/giris' && authStore.isLoggedIn && to.name === 'Giris') {

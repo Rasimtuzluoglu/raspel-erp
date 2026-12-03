@@ -13,13 +13,12 @@ const panel = readFileSync(join(SRC, 'components/SahaSiparislerPanel.vue'), 'utf
 const gorev = readFileSync(join(SRC, 'components/GorevNotPaneli.vue'), 'utf8')
 const imza = readFileSync(join(SRC, 'components/ImzaPad.vue'), 'utf8')
 const ortak = readFileSync(join(SRC, 'assets/saha-portali.css'), 'utf8')
-const main = readFileSync(join(SRC, 'main.js'), 'utf8')
 
 const gecersizSinif = /class="[^"]*(?:text-primary|text-secondary|bg-secondary)[^"]*"/
 
 describe('Faz5 — Saha Portalı', () => {
-  it('ortak saha-portali.css çıkarıldı ve main.js yükler', () => {
-    expect(main).toMatch(/saha-portali\.css/)
+  it('ortak saha-portali.css SahaPortali.vue tarafindan yuklenir', () => {
+    expect(saha).toMatch(/saha-portali\.css/)
     for (const k of [
       '.saha-form-kart',
       '.saha-form-govde',

@@ -39,6 +39,18 @@ describe('useTheme', () => {
     expect(document.documentElement.style.getPropertyValue('--primary-color')).toBe('#ff0000')
   })
 
+  it('derives an AA primary button label for mid-tone accents', () => {
+    const { applyColor } = useTheme()
+    applyColor('#14b8a6')
+    const stil = document.documentElement.style
+    const zemin = stil.getPropertyValue('--p-button-primary-background')
+    const metin = stil.getPropertyValue('--p-button-primary-color')
+
+    expect(zemin).toBe('#14b8a6')
+    expect(metin).toBe('#0f172a')
+    expect(kontrastOrani(metin, zemin)).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('ignores empty color', () => {
     const { accentColor, applyColor } = useTheme()
     const onceki = accentColor.value
