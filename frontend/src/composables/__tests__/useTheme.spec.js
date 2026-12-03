@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useTheme, aksanMetinRengi, kontrastOrani } from '../useTheme.js'
+import { useTheme, aksanMetinRengi, kontrastOrani, SIRKET_PALETLERI } from '../useTheme.js'
 
 const hexDizi = (hex) => {
   const h = String(hex).replace('#', '')
@@ -14,6 +14,12 @@ const yumusakZemin = (renk, koyu) => rgbHex(
 
 describe('useTheme', () => {
   beforeEach(() => {
+    localStorage.clear()
+    // Modul seviyesindeki ref'ler testler arasinda paylasilir; bilinen
+    // baslangic durumuna don (ardindan storage'i temizle).
+    const { applyMode, applyColor } = useTheme()
+    applyColor('#0f766e')
+    applyMode('dark')
     localStorage.clear()
   })
 
@@ -36,6 +42,7 @@ describe('useTheme', () => {
     applyColor('#ff0000')
     expect(accentColor.value).toBe('#ff0000')
     expect(localStorage.getItem('raspel_primary_color')).toBe('#ff0000')
+    expect(localStorage.getItem('raspel_primary_color_user')).toBe('1')
     expect(document.documentElement.style.getPropertyValue('--primary-color')).toBe('#ff0000')
   })
 
@@ -64,6 +71,75 @@ describe('useTheme', () => {
     expect(mode.value).toBe('system')
     expect(localStorage.getItem('raspel_erp_theme')).toBe('system')
     expect(typeof useTheme().isDark.value).toBe('boolean')
+  })
+})
+
+describe('sirket paletleri', () => {
+  for (const koyu of [true, false]) {
+    it(`${koyu ? 'koyu' : 'acik'} temada 6 palet AA verir`, () => {
+      const { applyMode, applySirketPaleti } = useTheme()
+      applyMode(koyu ? 'dark' : 'light')
+      for (const palet of SIRKET_PALETLERI) {
+        applySirketPaleti(palet.accent, palet.accentHover)
+        const stil = document.documentElement.style
+        const accent = stil.getPropertyValue('--accent')
+        const kontrast = stil.getPropertyValue('--accent-contrast')
+        const metin = stil.getPropertyValue('--accent-text')
+        expect(accent).toBe(palet.accent)
+        expect(
+          kontrastOrani(kontrast, accent),
+          `${palet.accent} -> ${kontrast}`
+        ).toBeGreaterThanOrEqual(4.5)
+        expect(
+          kontrastOrani(metin, yumusakZemin(accent, koyu)),
+          `${palet.accent} -> ${metin}`
+        ).toBeGreaterThanOrEqual(4.6)
+      }
+    })
+  }
+
+  it('sirket paleti localStorage ve kullanici accentColor degerini degistirmez', () => {
+    const { accentColor, applySirketPaleti } = useTheme()
+    const onceki = accentColor.value
+    applySirketPaleti('#3b82f6', '#2563eb')
+    expect(accentColor.value).toBe(onceki)
+    expect(localStorage.getItem('raspel_primary_color')).toBeNull()
+    expect(localStorage.getItem('raspel_primary_color_user')).toBeNull()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#3b82f6')
+  })
+
+  it('tema degisince accent tokenlari yeniden uygulanir', () => {
+    const { applyMode, applySirketPaleti } = useTheme()
+    applyMode('dark')
+    applySirketPaleti('#3b82f6', '#2563eb')
+    const koyuMetin = document.documentElement.style.getPropertyValue('--accent-text')
+    const koyuButon = document.documentElement.style.getPropertyValue('--p-button-primary-background')
+    applyMode('light')
+    const acikMetin = document.documentElement.style.getPropertyValue('--accent-text')
+    const acikButon = document.documentElement.style.getPropertyValue('--p-button-primary-background')
+    expect(acikMetin).not.toBe(koyuMetin)
+    expect(koyuButon).toBe('#3b82f6')
+    expect(acikButon).toBe('#3b82f6')
+    expect(kontrastOrani(acikMetin, yumusakZemin('#3b82f6', false))).toBeGreaterThanOrEqual(4.6)
+  })
+
+  it('initTheme color key yazmaz; sirket paleti uygulanabilir kalir', () => {
+    localStorage.clear()
+    const { initTheme, applySirketPaleti } = useTheme()
+    initTheme()
+    expect(localStorage.getItem('raspel_primary_color')).toBeNull()
+    expect(localStorage.getItem('raspel_primary_color_user')).toBeNull()
+    applySirketPaleti('#3b82f6', '#2563eb')
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#3b82f6')
+    expect(localStorage.getItem('raspel_primary_color')).toBeNull()
+  })
+
+  it('initTheme tekrar cagrilinca sirket paletini ezmez', () => {
+    const { initTheme, applySirketPaleti } = useTheme()
+    applySirketPaleti('#ec4899', '#db2777')
+    initTheme()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#ec4899')
+    expect(localStorage.getItem('raspel_primary_color')).toBeNull()
   })
 })
 

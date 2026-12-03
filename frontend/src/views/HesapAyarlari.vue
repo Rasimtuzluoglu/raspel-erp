@@ -55,23 +55,26 @@
                 <template #content>
                   <div class="form-grid">
                     <div class="field">
-                      <label>{{ t('hesapAyarlari.kullaniciAdi') }}</label>
+                      <label for="profil-kullanici-adi">{{ t('hesapAyarlari.kullaniciAdi') }}</label>
                       <InputText
+                        id="profil-kullanici-adi"
                         :model-value="kullanici?.username"
                         disabled
                         class="w-full"
                       />
                     </div>
                     <div class="field">
-                      <label>{{ t('hesapAyarlari.gorunenAd') }}</label>
+                      <label for="profil-gorunen-ad">{{ t('hesapAyarlari.gorunenAd') }}</label>
                       <InputText
+                        id="profil-gorunen-ad"
                         v-model="profilForm.displayName"
                         class="w-full"
                       />
                     </div>
                     <div class="field">
-                      <label>{{ t('hesapAyarlari.firmaAdi') }}</label>
+                      <label for="profil-firma-adi">{{ t('hesapAyarlari.firmaAdi') }}</label>
                       <InputText
+                        id="profil-firma-adi"
                         v-model="profilForm.companyName"
                         class="w-full"
                       />

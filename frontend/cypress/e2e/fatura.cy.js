@@ -94,6 +94,8 @@ describe('Fatura Yönetimi', () => {
 
     cy.get('.p-dialog .p-select').click()
     cy.contains('.p-select-overlay .p-select-option', 'Ali Şoför').click()
+    // Select overlay kapanma animasyonu bitmeden yazmak focus'u kaybettiriyor.
+    cy.get('.p-select-overlay').should('not.exist')
     cy.get('.p-dialog textarea').type('Test Mah. 5. Sok No:1')
     cy.contains('.p-dialog button', 'Şoför Ata').click()
 

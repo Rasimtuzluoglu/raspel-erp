@@ -193,6 +193,7 @@ import { useOfflineSatisKuyrugu } from './composables/useOfflineSatisKuyrugu.js'
 import { useSunumModu } from './composables/useSunumModu.js'
 import { useToastBildirim } from './composables/useToastBildirim.js'
 import { useCevrimici } from './composables/useCevrimici.js'
+import { useTheme, SIRKET_PALETLERI } from './composables/useTheme.js'
 import { useI18n } from 'vue-i18n'
 import { useMagicKeys } from '@vueuse/core'
 
@@ -232,6 +233,7 @@ const toastBildirim = useToastBildirim()
 const { t } = useI18n()
 const { aktif: sunumAktif, maske: sunumMaske, degistir: sunumDegistir, maskeAyarla: sunumMaskeAyarla } = useSunumModu()
 const { cevrimici } = useCevrimici()
+const { applySirketPaleti } = useTheme()
 const { ctrl_k, cmd_k, escape } = useMagicKeys()
 
 const quickSearchVisible = ref(false)
@@ -350,23 +352,16 @@ onUnmounted(() => {
   window.removeEventListener('raspel:hizli-ara', hizliAraDinleyici)
 })
 
-const sirketRenkPaletleri = [
-  { accent: '#0f766e', accentHover: '#0d9488' },
-  { accent: '#3b82f6', accentHover: '#2563eb' },
-  { accent: '#8b5cf6', accentHover: '#7c3aed' },
-  { accent: '#f59e0b', accentHover: '#d97706' },
-  { accent: '#ec4899', accentHover: '#db2777' },
-  { accent: '#06b6d4', accentHover: '#0891b2' }
-]
-
 const sirketTemasiniUygula = (sirketId) => {
   if (sirketId == null) return
-  // Kullanıcı kendi vurgu rengini seçtiyse şirket paleti onu ezmesin.
-  if (localStorage.getItem('raspel_primary_color')) return
-  const palet = sirketRenkPaletleri[Number(sirketId) % sirketRenkPaletleri.length]
-  const root = document.documentElement
-  root.style.setProperty('--accent', palet.accent)
-  root.style.setProperty('--accent-hover', palet.accentHover)
+  // Kullanici rengi yalnizca acikca sectiyse sirket paletini ez.
+  if (localStorage.getItem('raspel_primary_color_user') === '1') return
+  const sayi = Number(sirketId)
+  const indeks = Number.isFinite(sayi)
+    ? Math.abs(Math.trunc(sayi)) % SIRKET_PALETLERI.length
+    : 0
+  const palet = SIRKET_PALETLERI[indeks]
+  applySirketPaleti(palet.accent, palet.accentHover)
 }
 
 watch(

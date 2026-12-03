@@ -2,8 +2,25 @@ import { ref, computed } from 'vue'
 
 const MODE_KEY = 'raspel_erp_theme'
 const COLOR_KEY = 'raspel_primary_color'
+const EXPLICIT_KEY = 'raspel_primary_color_user'
 const VARSAYILAN_RENK = '#0f766e'
 const ESKI_VARSAYILAN = '#10b981'
+
+/**
+ * Sirket paletleri (mevcut 6 palet; backend alani yok).
+ * Sirket id'si sayisal ise `id % 6`, degilse 0. palet kullanilir.
+ * Her palet `accentTokenlariniUygula` ile iki temada AA kontrasta islenir.
+ */
+export const SIRKET_PALETLERI = [
+  { accent: '#0f766e', accentHover: '#0d9488' },
+  { accent: '#3b82f6', accentHover: '#2563eb' },
+  // #8b5cf6 beyaz/ink ile 4.5 sinirinda kalir; kontrastRengi saf siyahi
+  // secer (4.96:1). Marka tonu degistirilmez.
+  { accent: '#8b5cf6', accentHover: '#7c3aed' },
+  { accent: '#f59e0b', accentHover: '#d97706' },
+  { accent: '#ec4899', accentHover: '#db2777' },
+  { accent: '#06b6d4', accentHover: '#0891b2' }
+]
 
 const mode = ref(localStorage.getItem(MODE_KEY) || 'dark')
 
@@ -13,7 +30,23 @@ if (kayitliRenk && kayitliRenk.toLowerCase() === ESKI_VARSAYILAN) {
   kayitliRenk = VARSAYILAN_RENK
   localStorage.setItem(COLOR_KEY, kayitliRenk)
 }
+// Eski surumler initTheme icinde varsayilani COLOR_KEY'e yaziyordu; bu,
+// App.vue'nun sirket paletini hep bloke etmesine yol aciyordu. Explicit
+// isaret yoksa varsayilan degeri override sayma; ozel rengi ise kullanici
+// secimi olarak migrate et.
+if (kayitliRenk && localStorage.getItem(EXPLICIT_KEY) !== '1') {
+  if (kayitliRenk.toLowerCase() === VARSAYILAN_RENK) {
+    localStorage.removeItem(COLOR_KEY)
+    kayitliRenk = null
+  } else {
+    localStorage.setItem(EXPLICIT_KEY, '1')
+  }
+}
 const accentColor = ref(kayitliRenk || VARSAYILAN_RENK)
+// Aktif accent, kullanici rengi VEYA gecici sirket paleti olabilir. Tema
+// degisiminde bu accent yeniden uygulanir; accentColor her zaman kullanici
+// secimini temsil eder.
+let aktifAksan = { hex: accentColor.value, hover: null }
 
 let systemMedia = null
 let mediaHandler = null
@@ -41,7 +74,9 @@ function applyMode(m) {
   localStorage.setItem(MODE_KEY, mode.value)
   temaRengiSenkron(etkin)
   // Tema değişince aksan metni yeniden hesaplanır (inline token güncel kalır).
-  root.style.setProperty('--accent-text', aksanMetinRengi(accentColor.value, etkin === 'dark'))
+  // Tema degisince accent token'lari yeniden hesaplanir; yalniz
+  // --accent-text degil, PrimeVue hover/active tonlari da guncellenir.
+  accentTokenlariniUygula(aktifAksan.hex, { hover: aktifAksan.hover, kalici: false })
 }
 
 /**
@@ -71,7 +106,11 @@ function kontrastRengi(hex) {
   const dizi = hexDizi(hex)
   if (!dizi) return '#ffffff'
   // Eski 0.6 parlaklik esigi #14b8a6 gibi orta tonlarda beyaz metni seciyor
-  // ve 2.49:1 kaliyordu. Iki adayi da olcup yuksek olani sec.
+  // ve 2.49:1 kaliyordu. Once tercih edilen koyu/acik tonlari, ikisi de
+  // yetmiyorsa saf siyahi dene (or. #8b5cf6 -> siyah 4.96:1).
+  for (const aday of ['#0f172a', '#ffffff', '#000000']) {
+    if (kontrastOrani(hex, aday) >= 4.5) return aday
+  }
   return kontrastOrani(hex, '#0f172a') > kontrastOrani(hex, '#ffffff') ? '#0f172a' : '#ffffff'
 }
 
@@ -155,34 +194,86 @@ export function aksanMetinRengi(hex, koyu) {
   return rgbHex(karistir(taban, hedef, ust))
 }
 
-function applyColor(hex) {
-  if (!hex) return
-  accentColor.value = hex
-  const style = document.documentElement.style
+/** Metin rengine gore kontrasti artiran yonde ton uretir. */
+function turetilmisTon(hex, metinRengi, oran) {
+  const dizi = hexDizi(hex)
+  if (!dizi) return hex
+  const hedef = metinRengi === '#ffffff' ? [0, 0, 0] : [255, 255, 255]
+  return rgbHex(karistir(dizi, hedef, oran))
+}
+
+/** Verilen hover tonu metinle AA vermiyorsa guvenli turetilmis tonu kullan. */
+function okunabilirTon(aday, taban, metinRengi, oran) {
+  if (aday && hexDizi(aday) && kontrastOrani(aday, metinRengi) >= 4.5) return aday
+  return turetilmisTon(taban, metinRengi, oran)
+}
+
+/**
+ * Accent ile ilgili TUM token'lari tek yerden uygular.
+ *
+ * - `kalici: true` yalnizca kullanici seciminde (applyColor) kullanilir;
+ *   localStorage ve accentColor guncellenir.
+ * - `applySirketPaleti` `kalici: false` ile cagirir; kullanici secimini
+ *   ezmez, sirket paletini tema degisiminde yeniden uygulanabilir kilar.
+ */
+function accentTokenlariniUygula(hex, { hover = null, kalici = false } = {}) {
+  if (!hexDizi(hex)) return false
+  const koyu = document.documentElement.getAttribute('data-theme') !== 'light'
   const metinRengi = kontrastRengi(hex)
+  const accentText = aksanMetinRengi(hex, koyu)
+  const hoverRenk = okunabilirTon(hover, hex, metinRengi, 0.14)
+  const aktifRenk = turetilmisTon(hex, metinRengi, 0.24)
+  const rgb = hexToRgb(hex)
+  const odakHalkasi = rgb ? `rgba(${rgb}, 0.42)` : hex
+
+  const style = document.documentElement.style
   style.setProperty('--accent', hex)
-  style.setProperty('--accent-hover', hex + 'dd')
+  style.setProperty('--accent-hover', hoverRenk)
+  style.setProperty('--accent-text', accentText)
   style.setProperty('--accent-contrast', metinRengi)
   style.setProperty('--primary-color', hex)
-  style.setProperty('--primary-color-hover', hex + 'dd')
-  // PrimeVue primary butonlari varsayilan olarak 500 tonunu ve beyaz metni
-  // kullaniyor (#14b8a6 + #fff = 2.49:1). Butonlari marka tonuna ve olculmus
-  // metin rengine bagla; sirket paletlerinde de kontrast korunur.
-  style.setProperty('--p-button-primary-background', hex)
-  style.setProperty('--p-button-primary-border-color', hex)
-  style.setProperty('--p-button-primary-hover-background', hex + 'dd')
-  style.setProperty('--p-button-primary-active-background', hex)
-  style.setProperty('--p-button-primary-color', metinRengi)
-  const rgb = hexToRgb(hex)
+  style.setProperty('--primary-color-hover', hoverRenk)
   if (rgb) {
     style.setProperty('--accent-soft', `rgba(${rgb}, 0.18)`)
     style.setProperty('--accent-soft-strong', `rgba(${rgb}, 0.28)`)
     style.setProperty('--accent-border', `rgba(${rgb}, 0.42)`)
   }
-  // Küçük aksan metinleri için okunabilir ton (koyu: beyaza, açık: siyaha).
-  const koyu = document.documentElement.getAttribute('data-theme') !== 'light'
-  style.setProperty('--accent-text', aksanMetinRengi(hex, koyu))
-  localStorage.setItem(COLOR_KEY, hex)
+
+  // PrimeVue semantic + primary button token'lari. Hover/active zeminleri
+  // metin rengiyle AA veren tonlardan secilir.
+  style.setProperty('--p-primary-color', hex)
+  style.setProperty('--p-primary-contrast-color', metinRengi)
+  style.setProperty('--p-primary-hover-color', hoverRenk)
+  style.setProperty('--p-primary-active-color', aktifRenk)
+  style.setProperty('--p-focus-ring-color', odakHalkasi)
+  style.setProperty('--p-button-primary-background', hex)
+  style.setProperty('--p-button-primary-border-color', hex)
+  style.setProperty('--p-button-primary-hover-background', hoverRenk)
+  style.setProperty('--p-button-primary-active-background', aktifRenk)
+  style.setProperty('--p-button-primary-color', metinRengi)
+  style.setProperty('--p-button-primary-focus-ring-color', odakHalkasi)
+
+  // Tema degisiminde yeniden uygulanacak aktif accent. Kullanici renginde
+  // hover null kalir; her temada yeniden turetilir.
+  aktifAksan = { hex, hover: hover && hexDizi(hover) ? hover : null }
+
+  if (kalici) {
+    accentColor.value = hex
+    localStorage.setItem(COLOR_KEY, hex)
+    // Bu isaret, initTheme'in yazdigi varsayilan ile kullanici secimini ayirir.
+    localStorage.setItem(EXPLICIT_KEY, '1')
+  }
+  return true
+}
+
+/** Kullanici secimi: tokenlari uygular ve kalici hale getirir. */
+function applyColor(hex) {
+  return accentTokenlariniUygula(hex, { kalici: true })
+}
+
+/** Sirket paleti: tokenlari uygular; localStorage/accentColor'a dokunmaz. */
+function applySirketPaleti(hex, hover) {
+  return accentTokenlariniUygula(hex, { hover, kalici: false })
 }
 
 function initTheme() {
@@ -199,8 +290,11 @@ function initTheme() {
   } catch {
     /* matchMedia desteklenmiyor */
   }
+  // applyMode aktif accent'i (kullanici rengi veya sirket paleti) uygular.
+  // Burada ayrica accentColor'a donmek, AppSidebar/ThemeSwitcher gibi
+  // bilesenler initTheme'i tekrar cagirdiginda sirket paletini ezerdi.
+  // Persist yalnizca kullanici applyColor cagirdiginda olur.
   applyMode(mode.value)
-  applyColor(accentColor.value)
 }
 
 /**
@@ -225,5 +319,5 @@ const isDark = computed(() => {
 })
 
 export function useTheme() {
-  return { mode, isDark, accentColor, applyMode, applyColor, initTheme, disposeTheme }
+  return { mode, isDark, accentColor, applyMode, applyColor, applySirketPaleti, initTheme, disposeTheme }
 }
