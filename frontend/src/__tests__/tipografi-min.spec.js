@@ -12,7 +12,9 @@ const ALLOWLIST = new Set([
   'components/FaturaTasarimModal.vue',
   // POS fis onizleme/print olcegi.
   'components/PosFisOnizleme.vue',
-  // Giris ekranindaki dekoratif uygulama mock'u (gercek is metni degil).
+  // Giris ekranindaki dekoratif uygulama mock'u: sahte tarayici cercevesi,
+  // grafik ekseni ve ornek tablo hucreleri gercek is metni degil. Mock icindeki
+  // gercek etkilesimli sekmeler (.preview-tab) 12px'e sabitlendi.
   'components/LoginPreview.vue'
 ])
 
@@ -79,5 +81,14 @@ describe('Tipografi minimumu (12px)', () => {
       violations,
       `12px altinda font-size bulundu:\n${violations.join('\n')}`
     ).toEqual([])
+  })
+
+  it('tipografi tokenlari 12px altina inmez', () => {
+    const appCss = fs.readFileSync(path.join(SRC, 'assets/app.css'), 'utf8')
+    for (const token of ['--font-2xs', '--font-xs']) {
+      const eslesme = appCss.match(new RegExp(`${token}:\\s*([0-9.]+)px`))
+      expect(eslesme, `${token} tanimi`).toBeTruthy()
+      expect(Number(eslesme[1]), token).toBeGreaterThanOrEqual(12)
+    }
   })
 })

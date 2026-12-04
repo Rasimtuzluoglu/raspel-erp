@@ -692,7 +692,8 @@ const sec = (id) => {
   background: rgba(148, 163, 184, 0.07);
   border: 1px solid rgba(148, 163, 184, 0.16);
   color: var(--text-secondary, #cbd5e1);
-  font-size: 11px;
+  /* Mock icindeki sekmeler gercek etkilesimli kontrol; metin 12px altina inmez. */
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -790,7 +791,7 @@ const sec = (id) => {
 @media (max-width: 520px) {
   .preview-tab span,
   .preview-tab {
-    font-size: 10.5px;
+    font-size: 12px;
   }
 }
 
