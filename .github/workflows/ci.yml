@@ -64,6 +64,9 @@ jobs:
       - name: Build
         run: npm run build
         working-directory: ./frontend
+      - name: Bundle budget
+        run: npm run bundle:check
+        working-directory: ./frontend
       - name: Upload Frontend Coverage
         if: always()
         uses: actions/upload-artifact@v5

@@ -17,10 +17,10 @@ export default defineConfig({
       include: ['src/**/*.{js,vue}'],
       exclude: ['src/main.js', 'src/**/__tests__/**', 'src/locales/**'],
       thresholds: {
-        statements: 22,
-        lines: 22,
-        functions: 15,
-        branches: 14,
+        statements: 40,
+        lines: 40,
+        functions: 30,
+        branches: 32,
         'src/api/modules/**': {
           statements: 60,
           lines: 60,
