@@ -136,7 +136,7 @@
         v-if="fatura.cariHesapAd"
         class="cari-bilgi"
       >
-        <h3>{{ t('faturaDetay.musteriTedarikciBilgisi') }}</h3>
+        <h2>{{ t('faturaDetay.musteriTedarikciBilgisi') }}</h2>
         <p>
           <strong>{{ fatura.cariHesapAd }}</strong>
         </p>
@@ -714,7 +714,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   border-radius: 4px;
   margin-bottom: 20px;
 }
-.cari-bilgi h3 {
+.cari-bilgi h2 {
   margin: 0 0 8px 0;
   font-size: 14px;
   color: var(--text-muted);
@@ -771,7 +771,12 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   color: var(--text-muted);
 }
 .ozet-row .negative {
-  color: var(--danger);
+  color: var(--danger-text);
+}
+/* Fatura kagidi her temada beyaz zeminli baski onizlemesidir; koyu tema
+   danger token'i burada AA vermez. */
+.fatura-kagit .negative {
+  color: var(--danger-on-soft);
 }
 .ozet-row .positive {
   color: var(--success);
@@ -1015,7 +1020,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
     background: #f5f5f5 !important;
   }
   .fatura-kagit .fatura-baslik h2,
-  .fatura-kagit .cari-bilgi h3,
+  .fatura-kagit .cari-bilgi h2,
   .fatura-kagit .ozet-row.odeme {
     color: #374151 !important;
   }

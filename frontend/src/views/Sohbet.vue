@@ -313,7 +313,7 @@
           class="ai-bos-durum"
         >
           <i class="pi pi-sparkles ai-ikon-buyuk" />
-          <h3>{{ t('sohbet.aiBaslik') }}</h3>
+          <h2>{{ t('sohbet.aiBaslik') }}</h2>
           <p>{{ t('sohbet.aiAciklama') }}</p>
         </div>
         <div
@@ -1686,7 +1686,7 @@ onUnmounted(() => {
   margin-bottom: 16px;
   display: block;
 }
-.ai-bos-durum h3 {
+.ai-bos-durum h2 {
   color: var(--text-primary);
   margin: 0 0 8px 0;
 }

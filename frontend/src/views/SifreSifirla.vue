@@ -21,6 +21,7 @@
               v-model="yeniSifre"
               input-id="yeniSifre"
               :feedback="true"
+              :input-props="{ 'aria-expanded': undefined, 'aria-haspopup': undefined }"
               toggle-mask
               class="w-full"
               :disabled="gonderiliyor"
@@ -32,6 +33,7 @@
               v-model="yeniSifreTekrar"
               input-id="yeniSifreTekrar"
               :feedback="false"
+              :input-props="{ 'aria-expanded': undefined, 'aria-haspopup': undefined }"
               toggle-mask
               class="w-full"
               :disabled="gonderiliyor"
