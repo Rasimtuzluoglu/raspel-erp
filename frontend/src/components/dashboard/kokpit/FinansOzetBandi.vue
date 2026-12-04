@@ -302,7 +302,30 @@ const trendSinifi = (yuzde) => {
 }
 @media (max-width: 520px) {
   .finans-ust {
-    grid-template-columns: minmax(0, 1fr);
+    /* Mobilde 4 KPI tek kolon yerine 2x2: ilk ekranda daha az kaydirma,
+       iskelet ile yuklenmis yukseklik de birbirine yakin kalir (CLS). */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Dar ekranda ikincil metrikler tek satir yatay seritte kalsin; 3 satira
+     sarilip yukseklik degistirmesi CLS'e yol acmasin. */
+  .finans-ikincil {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .ikincil-cip {
+    flex: 0 0 auto;
+  }
+  .ikincil-iskelet {
+    flex: 0 0 auto;
+    height: 24px;
+  }
+}
+/* Dokunmatikte ikincil cipler 44 px hedefe cikar; iskelet de ayni yuksekligi
+   rezerve etsin ki veri gelince serit buyumesin. */
+@media (max-width: 520px) and (hover: none) and (pointer: coarse) {
+  .ikincil-iskelet {
+    height: 44px;
   }
 }
 </style>

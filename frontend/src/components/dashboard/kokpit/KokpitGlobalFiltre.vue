@@ -54,6 +54,7 @@
         class="kokpit-canli"
         :class="{ 'kokpit-canli--kapali': !canli }"
         :aria-pressed="canli"
+        :aria-label="canli ? t('dashboard.kokpitCanli') : t('dashboard.kokpitCanliKapali')"
         :title="canli ? t('dashboard.kokpitCanli') : t('dashboard.kokpitCanliKapali')"
         data-test="canli-durum"
         @click="emit('canli-degistir')"
@@ -62,7 +63,7 @@
           class="kokpit-canli-nokta"
           aria-hidden="true"
         />
-        {{ canli ? t('dashboard.kokpitCanli') : t('dashboard.kokpitCanliKapali') }}
+        {{ t('dashboard.kokpitCanli') }}
       </button>
 
       <button
@@ -311,6 +312,11 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 .kokpit-canli {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  /* Gorunen etiket her zaman "Canli"; baglanti durumu nokta rengi, aria-label
+     ve baslik ile verilir. Metin degisseydi mobilde ust bar bir satir kayardi. */
+  min-width: 68px;
+  white-space: nowrap;
   gap: 5px;
   padding: 4px 8px;
   border: 1px solid var(--success-border);
