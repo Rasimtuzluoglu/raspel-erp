@@ -587,7 +587,9 @@ onMounted(() => {
   background: var(--bg-primary);
   border: 1px solid var(--border);
   font-size: 13px;
-  opacity: 0.75;
+  /* Eski `opacity: .75` etiket metnini de soluklastirip AA'yi dusuruyordu;
+     pasiflik kenarlik ve ikon rengiyle anlatilir. */
+  opacity: 1;
 }
 .adim.tamam {
   opacity: 1;
@@ -630,7 +632,7 @@ onMounted(() => {
 .takip-cip.aktif {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .tiklanabilir {
   cursor: pointer;
@@ -643,6 +645,29 @@ onMounted(() => {
 .adim.aktif {
   opacity: 1;
   border-color: var(--accent);
+}
+
+/* PrimeVue Tag severity renkleri marka tonundan turetildigi icin kucuk
+   metinde AA vermiyordu; adim etiketleri tema token'lariyla boyanir. */
+.adim :deep(.p-tag.p-tag-info) {
+  background: var(--info-soft);
+  color: var(--info-on-soft);
+}
+.adim :deep(.p-tag.p-tag-success) {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
+.adim :deep(.p-tag.p-tag-warn) {
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+}
+.adim :deep(.p-tag.p-tag-danger) {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+.adim :deep(.p-tag.p-tag-secondary) {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
 }
 
 /* Mobil: filtreler ve kart aksiyonlari tam genislik. */

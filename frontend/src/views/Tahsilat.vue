@@ -221,11 +221,19 @@
           <Column
             selection-mode="multiple"
             header-style="width: 3rem"
-          />
+          >
+            <template #header>
+              <span class="sr-only">{{ t('common.rowSelection') }}</span>
+            </template>
+          </Column>
           <Column
             expander
             style="width: 3rem"
-          />
+          >
+            <template #header>
+              <span class="sr-only">{{ t('common.rowDetails') }}</span>
+            </template>
+          </Column>
           <Column
             field="cariAd"
             :header="t('tahsilat.cariHesap')"
@@ -235,7 +243,6 @@
               <button
                 type="button"
                 class="cari-link"
-                :aria-label="t('tahsilat.detayAc')"
                 @click="cariAc(data)"
               >
                 <strong>{{ data.cariAd }}</strong>
@@ -515,7 +522,11 @@
           <Column
             expander
             style="width: 3rem"
-          />
+          >
+            <template #header>
+              <span class="sr-only">{{ t('common.rowDetails') }}</span>
+            </template>
+          </Column>
           <Column
             field="tarih"
             :header="t('common.date')"
@@ -1722,11 +1733,11 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 .negatif {
-  color: var(--danger, #ef4444);
+  color: var(--danger-on-soft, #b91c1c);
   font-weight: 700;
 }
 .pozitif {
-  color: var(--success, #10b981);
+  color: var(--success-on-soft, #047857);
 }
 .iptal-tutar {
   color: var(--text-muted);

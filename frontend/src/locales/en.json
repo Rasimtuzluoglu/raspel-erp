@@ -390,6 +390,8 @@
     "tip": "Tip",
     "close": "Close",
     "select": "Select",
+    "rowSelection": "Row selection",
+    "rowDetails": "Row details",
     "columnSettings": "Column Settings",
     "columns": "Columns",
     "density": "Density",

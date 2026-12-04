@@ -390,6 +390,8 @@
     "tip": "İpucu",
     "close": "Kapat",
     "select": "Seçin",
+    "rowSelection": "Satır seçimi",
+    "rowDetails": "Satır detayı",
     "columnSettings": "Sütun Ayarları",
     "columns": "Sütunlar",
     "density": "Yoğunluk",

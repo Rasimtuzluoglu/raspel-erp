@@ -248,12 +248,12 @@
           :header="t('kategoriler.kullanim')"
           style="width: 110px"
         >
-          <template #body="{ data }">
+          <template #body="{ data, index }">
             <button
               type="button"
               class="kullanim-rozet"
               :class="{ bos: !data.kullanimSayisi }"
-              :aria-label="t('kategoriler.kullanimGor', { ad: data.ad })"
+              :aria-describedby="`kullanim-aciklama-${index}`"
               :title="t('kategoriler.kullanimGor', { ad: data.ad })"
               @click="kullanimAc(data)"
             >
@@ -263,6 +263,10 @@
               />
               {{ data.kullanimSayisi || 0 }}
             </button>
+            <span
+              :id="`kullanim-aciklama-${index}`"
+              class="sr-only"
+            >{{ t('kategoriler.kullanimGor', { ad: data.ad }) }}</span>
           </template>
         </Column>
 
@@ -1205,7 +1209,7 @@ defineExpose({
 .kapsam-sekme.aktif {
   background: var(--accent-soft, rgba(20, 184, 166, 0.16));
   border-color: var(--accent-border, rgba(20, 184, 166, 0.5));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kapsam-sekme i {
   font-size: 13px;
@@ -1236,7 +1240,7 @@ defineExpose({
 .kasa-alt-sekme.aktif {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kategori-arac {
   display: flex;
@@ -1300,7 +1304,7 @@ defineExpose({
 .durum-cip.aktif {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .durum-cip i {
   font-size: 12px;

@@ -363,7 +363,7 @@ const durumSeverity = (durum) => {
 }
 .chip-btn.aktif {
   background: var(--primary-color, var(--accent));
-  color: #fff;
+  color: var(--accent-contrast, #04211d);
   border-color: var(--primary-color, var(--accent));
 }
 .badge-rev {

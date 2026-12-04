@@ -70,7 +70,7 @@ describe('TeslimatBoardKarti', () => {
     const veri = teslimat()
     const wrapper = kur({ teslimat: veri })
 
-    await wrapper.trigger('click')
+    await wrapper.find('.board-kart-tikla').trigger('click')
 
     expect(wrapper.emitted('sec')[0]).toEqual([veri])
   })
@@ -79,14 +79,32 @@ describe('TeslimatBoardKarti', () => {
     const veri = teslimat()
     const wrapper = kur({ teslimat: veri })
 
-    await wrapper.trigger('keydown.enter')
+    // Gercek <button> Enter'i native olarak click'e cevirir; VTU'da karsiligi click.
+    const buton = wrapper.find('button.board-kart-tikla')
+    expect(buton.attributes('type')).toBe('button')
+    await buton.trigger('click')
 
     expect(wrapper.emitted('sec')[0]).toEqual([veri])
   })
 
-  it('kart uzerinde aksiyon butonu yoktur', () => {
+  it('kart kokunde role=button yok; tiklanabilir alan gercek buton', () => {
     const wrapper = kur()
 
-    expect(wrapper.findAll('button')).toHaveLength(0)
+    expect(wrapper.attributes('role')).toBeUndefined()
+    expect(wrapper.attributes('tabindex')).toBeUndefined()
+    const butonlar = wrapper.findAll('button')
+    expect(butonlar).toHaveLength(1)
+    expect(butonlar[0].classes()).toContain('board-kart-tikla')
+  })
+
+  it('butonun erisilebilir adi gorunen kritik alanlari kapsar', () => {
+    const wrapper = kur()
+
+    const ad = wrapper.find('button.board-kart-tikla').attributes('aria-label')
+    expect(ad).toContain('Yılmaz Ticaret')
+    expect(ad).toContain('FTR-2026-0005')
+    expect(ad).toContain('Atatürk Cad. No:5')
+    expect(ad).toContain('Ali Şoför')
+    expect(ad).toContain(t('teslimatlar.durumBeklemede'))
   })
 })

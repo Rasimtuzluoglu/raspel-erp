@@ -383,6 +383,9 @@
 html {
   max-width: 100%;
   background: var(--bg-primary);
+  /* Veri yuklenince dikey kaydirma cubugu acilip kapanirken sayfa yatay
+     kaymasin (CLS). Cubuk zaten kalici alan kaplar. */
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -1544,7 +1547,7 @@ img {
   color: var(--text-secondary) !important;
 }
 .p-tabview .p-tabview-tablist-item-active > .p-tabview-tab-header {
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
   border-color: var(--accent) !important;
 }
 .p-tabview .p-tabview-panels {

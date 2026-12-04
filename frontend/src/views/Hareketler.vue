@@ -720,12 +720,12 @@ h1 {
 }
 
 .positive {
-  color: #4caf50;
+  color: var(--success-on-soft);
   font-weight: bold;
 }
 
 .negative {
-  color: #f44336;
+  color: var(--danger-on-soft);
   font-weight: bold;
 }
 
@@ -737,18 +737,18 @@ h1 {
 }
 
 .badge.tahsilat {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: var(--success-soft);
+  color: var(--success-on-soft);
 }
 
 .badge.odeme {
-  background-color: #ffebee;
-  color: #c62828;
+  background-color: var(--danger-soft);
+  color: var(--danger-on-soft);
 }
 
 .badge.borclandirma {
-  background-color: #fff8e1;
-  color: #b26a00;
+  background-color: var(--warning-soft);
+  color: var(--warning-on-soft);
 }
 
 .w-full {

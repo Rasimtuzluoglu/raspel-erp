@@ -46,7 +46,7 @@
       class="empty-box"
     >
       <i class="pi pi-pen-to-square empty-icon" />
-      <h3>{{ t('notlar.emptyTitle') }}</h3>
+      <h2>{{ t('notlar.emptyTitle') }}</h2>
       <p style="margin-bottom: 1rem">
         {{ t('notlar.emptyHint') }}
       </p>
@@ -75,9 +75,9 @@
           >{{ onemAdi(item.onemDerecesi || 'NORMAL') }}</span>
           <span class="not-tarih">{{ formatTarih(item.olusturmaTarihi) }}</span>
         </div>
-        <h4 class="not-baslik">
+        <h2 class="not-baslik">
           {{ item.baslik }}
-        </h4>
+        </h2>
         <p class="not-icerik">
           {{ item.icerik || t('notlar.aciklamaYok') }}
         </p>

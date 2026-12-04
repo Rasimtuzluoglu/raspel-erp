@@ -2231,7 +2231,7 @@ onBeforeUnmount(() => {
 }
 .tur-seg button.aktif {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .tur-seg button:focus-visible {
   outline: 2px solid var(--accent);

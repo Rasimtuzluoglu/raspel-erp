@@ -13,8 +13,9 @@
     />
 
     <div class="donem-secim">
-      <label>{{ t('vergiRaporlari.donemAy') }}</label>
+      <label for="vergi-donem">{{ t('vergiRaporlari.donemAy') }}</label>
       <input
+        id="vergi-donem"
         v-model="donem"
         type="month"
         class="p-inputtext donem-input"

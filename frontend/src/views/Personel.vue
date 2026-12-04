@@ -1153,7 +1153,7 @@ const izinKaydet = async () => {
   font-size: var(--font-xs);
   font-weight: 600;
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 @media (max-width: 768px) {
   .personel-masa {

@@ -5,7 +5,6 @@
       :key="k.anahtar"
       type="button"
       class="kpi-tikla"
-      :aria-label="k.baslik"
       @click="$emit('kpi-sec', { anahtar: k.anahtar })"
     >
       <KpiKart

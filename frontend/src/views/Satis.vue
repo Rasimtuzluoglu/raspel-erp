@@ -100,7 +100,7 @@
         <Column
           field="faturaNumarasi"
           :header="t('satis.colFaturaNo')"
-          style="width: 150px"
+          style="width: 175px"
         >
           <template #body="s">
             <span class="fatura-no-link">{{ s.data.faturaNumarasi }}</span>
@@ -1504,22 +1504,22 @@ h1 {
 }
 .durum-cip.aktif {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .durum-cip.kesildi.aktif {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-on-soft);
   border-color: var(--success-border);
 }
 .durum-cip.taslak.aktif {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-on-soft);
   border-color: var(--warning-border);
 }
 .durum-cip.iptal.aktif {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-on-soft);
   border-color: var(--danger-border);
 }
 .vade-toggle {
@@ -1536,6 +1536,11 @@ h1 {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 14px;
+}
+.satis-tablo :deep(.p-datatable-table) {
+  /* Kolon genislikleri sabit: satirlar gelince auto-layout kolonlari yeniden
+     dagitiyor ve baslik hucreleri yatay kayiyordu (CLS). */
+  table-layout: fixed;
 }
 .satis-tablo :deep(.p-datatable-thead > tr > th) {
   font-size: var(--font-xs);
@@ -1889,24 +1894,25 @@ h1 {
 }
 .durum-badge.taslak {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-on-soft);
 }
 .durum-badge.teklif {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .durum-badge.kesildi {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-on-soft);
 }
 .durum-badge.iptal {
   background: var(--bg-muted, rgba(148, 163, 184, 0.1));
   color: var(--text-muted);
 }
 .fatura-no-link {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 /* NOT: `.musteri-opsiyon*` kurallari `assets/app.css` icinde tanimlidir.
    AutoComplete paneli body'ye teleport edilir; scoped CSS paneldeki
@@ -2031,7 +2037,7 @@ h1 {
 }
 /* Kalan tutar, gecikme ve teslimat rozetleri */
 .kalan-var {
-  color: var(--danger);
+  color: var(--danger-on-soft);
   font-weight: 700;
 }
 .gecikme-rozet {

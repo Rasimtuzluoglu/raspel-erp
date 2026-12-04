@@ -3,15 +3,18 @@
     class="board-kart"
     :class="[durumSinifi, { 'board-kart--gecikti': teslimat?.gecikti }]"
     :data-test="`teslimat-board-kart`"
-    role="button"
-    tabindex="0"
-    @click="emit('sec', teslimat)"
-    @keydown.enter.prevent="emit('sec', teslimat)"
-    @keydown.space.prevent="emit('sec', teslimat)"
   >
-    <!-- Accessible name gorunen metinden turetilir (aria-label yok): boylece
-         adres/tarih/sofor de isme dahil olur ve label-content-name-mismatch
-         olusmaz. Durum yalnizca renkle degil, gizli metinle de duyurulur. -->
+    <!-- Gercek buton + kaplama (stretched-link): kartin tamami tiklanabilir
+         kalir, klavye/AT icin gercek bir button vardir; article uzerinde
+         role=button tasimadigimiz icin ARIA rol uyarisi olusmaz. -->
+    <button
+      type="button"
+      class="board-kart-tikla"
+      :aria-label="ariaEtiket"
+      @click="emit('sec', teslimat)"
+    />
+    <!-- Accessible name gorunen metinden turetilir; durum yalnizca renkle
+         degil, gizli metinle de duyurulur. -->
     <span class="sr-only">{{ durumEtiket }}</span>
     <header class="board-kart-ust">
       <strong class="board-kart-musteri">{{ musteri }}</strong>
@@ -105,6 +108,11 @@ const durumEtiket = computed(() => {
   }[durum]
   return anahtar ? t(anahtar) : durum || ''
 })
+
+// Butonun erisilebilir adi: gorunen tum kritik alanlar + durum.
+const ariaEtiket = computed(() => (
+  `${durumEtiket.value}, ${musteri.value}, ${faturaNo.value}, ${adres.value}, ${tarihMetni.value}, ${soforMetni.value}`
+))
 </script>
 
 <style scoped>
@@ -127,11 +135,23 @@ const durumEtiket = computed(() => {
     background var(--dur-fast) var(--ease-standard);
 }
 .board-kart:hover,
-.board-kart:focus-visible {
+.board-kart:focus-within {
   border-color: var(--accent-border);
   background: var(--bg-secondary);
 }
-.board-kart:focus-visible {
+.board-kart-tikla {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.board-kart-tikla:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

@@ -107,7 +107,7 @@
       >
         <div class="kasa-ust">
           <i class="pi pi-wallet" />
-          <h3>{{ kasa.ad }}</h3>
+          <h2>{{ kasa.ad }}</h2>
           <i
             v-if="seciliKasaId === kasa.id"
             class="pi pi-check-circle secili-ikon"
@@ -1155,7 +1155,7 @@ h2 {
   font-size: 28px;
   color: var(--accent);
 }
-.kasa-ust h3 {
+.kasa-ust h2 {
   margin: 0;
   font-size: 18px;
 }
@@ -1175,10 +1175,10 @@ h2 {
   gap: 8px;
 }
 .positive {
-  color: var(--success);
+  color: var(--success-on-soft);
 }
 .negative {
-  color: var(--danger);
+  color: var(--danger-on-soft);
 }
 .hareket-bolumu {
   background: var(--bg-card);
