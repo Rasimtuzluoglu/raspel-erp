@@ -120,17 +120,19 @@
               />
             </div>
             <div class="form-group">
-              <label>{{ t('raporlar.baslangic') }}</label>
+              <label for="rapor-ekstre-bas">{{ t('raporlar.baslangic') }}</label>
               <DatePicker
                 v-model="ekstreBas"
+                input-id="rapor-ekstre-bas"
                 date-format="dd.mm.yy"
                 class="w-full"
               />
             </div>
             <div class="form-group">
-              <label>{{ t('raporlar.bitis') }}</label>
+              <label for="rapor-ekstre-bitis">{{ t('raporlar.bitis') }}</label>
               <DatePicker
                 v-model="ekstreBit"
+                input-id="rapor-ekstre-bitis"
                 date-format="dd.mm.yy"
                 class="w-full"
               />
@@ -1510,14 +1512,14 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 .raporlar-nav-oge:hover {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .raporlar-nav-oge:hover > i:first-child {
   color: var(--accent);
 }
 .raporlar-nav-oge.aktif {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .raporlar-nav-oge.aktif > i:first-child {
@@ -1527,6 +1529,19 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   font-size: 13px;
   opacity: 0.3;
   color: var(--text-muted);
+  /* Dokunma hedefi >= 24x24 (Lighthouse target-size). Gorsel ikon kucuk
+     kalir; alan negatif margin ile satir yuksekligini buyutmez. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  /* `.pi-star` global kurali `width:auto !important` veriyor; min-width ile
+     dokunma alani garanti edilir (32x32). */
+  min-width: 32px;
+  height: 32px;
+  margin: -8px -6px -8px 0;
+  flex: 0 0 auto;
+  border-radius: 8px;
 }
 .raporlar-nav-yildiz:hover {
   opacity: 0.9;

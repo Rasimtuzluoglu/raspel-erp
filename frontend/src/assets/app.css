@@ -125,6 +125,7 @@
   --danger-on-soft: #fca5a5;
   --warning-on-soft: #f59e0b;
   --info-on-soft: #60a5fa;
+  --purple-on-soft: #c084fc;
   /* `useTheme` marka rengine gore runtime'da gunceller; bu deger ilk boyama icin. */
   --accent-text: #2dd4bf;
 
@@ -223,6 +224,7 @@
   --danger-on-soft: #b91c1c;
   --warning-on-soft: #92400e;
   --info-on-soft: #1d4ed8;
+  --purple-on-soft: #6d28d9;
   --accent-text: #115e59;
 }
 

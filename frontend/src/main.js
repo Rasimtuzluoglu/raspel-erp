@@ -47,6 +47,7 @@ const SatirEylemleri = defineAsyncComponent(() => import('./components/SatirEyle
 
 import permissionDirective from './directives/permission.js'
 import tabloEtiketDirective, { initTabloEtiketleri } from './directives/tabloEtiket.js'
+import { initA11yUyumlulugu } from './utils/a11yUyumlulugu.js'
 
 import 'primeicons/primeicons.css'
 import './assets/fonts.css'
@@ -234,6 +235,7 @@ dilleriYukle()
   })
 
 initTabloEtiketleri()
+initA11yUyumlulugu()
 
 // Erisilebilirlik guvenlik agi: `title` (veya tooltip) tasiyip `aria-label`'i olmayan
 // butonlara aria-label kopyala. Boylece mevcut tum gorunumlerdeki ikon-only butonlar

@@ -44,7 +44,7 @@
             >{{ u.displayName?.charAt(0) }}</span>
           </div>
           <div class="kart-bilgi">
-            <h3>{{ u.displayName }}</h3>
+            <h2>{{ u.displayName }}</h2>
             <span class="kullanici-ad">@{{ u.username }}</span>
           </div>
           <span :class="['rol-badge', u.role?.toLowerCase()]">{{ u.role }}</span>
@@ -616,7 +616,7 @@ h1 {
   flex: 1;
   min-width: 0;
 }
-.kart-bilgi h3 {
+.kart-bilgi h2 {
   margin: 0;
   font-size: 16px;
   color: var(--text-primary);
@@ -636,19 +636,19 @@ h1 {
 }
 .rol-badge.admin {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rol-badge.user {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+  background: var(--success-soft);
+  color: var(--success-on-soft);
 }
 .rol-badge.driver {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
 }
 .rol-badge.muhasebe {
-  background: rgba(168, 85, 247, 0.15);
-  color: #c084fc;
+  background: var(--purple-soft);
+  color: var(--purple-on-soft);
 }
 .kart-alt {
   display: flex;
@@ -658,7 +658,7 @@ h1 {
   flex-shrink: 0;
 }
 .sirket {
-  color: #94a3b8;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
   gap: 5px;
@@ -669,12 +669,12 @@ h1 {
   font-size: var(--font-xs);
 }
 .durum.aktif {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+  background: var(--success-soft);
+  color: var(--success-on-soft);
 }
 .durum.pasif {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
 }
 .kart-islem {
   display: flex;

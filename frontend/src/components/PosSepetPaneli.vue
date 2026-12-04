@@ -264,6 +264,7 @@
             @update:model-value="$emit('update:indirimTipi', $event)"
           />
           <InputNumber
+            :input-id="indirimGirdiId"
             :model-value="indirimDegeri"
             :min="0"
             :max="indirimTipi === 'yuzde' ? 100 : toplam"
@@ -271,11 +272,20 @@
             class="indirim-input"
             @update:model-value="$emit('update:indirimDegeri', $event)"
           />
+          <label
+            class="sr-only"
+            :for="indirimGirdiId"
+          >{{ t('hizliSatis.indirim') }}</label>
         </div>
       </div>
     </div>
   </div>
 </template>
+
+<script>
+// Modul kapsaminda sayac: her panel ornegine benzersiz id verir.
+let indirimSayaci = 0
+</script>
 
 <script setup>
 import { ref, onMounted, nextTick } from 'vue'
@@ -287,6 +297,10 @@ import PosAdetGirisi from './PosAdetGirisi.vue'
 // REDTEAM/Faz2.2: SABIT referans; her render'da yeni obje olusturmak panelin
 // genisliginin ilk tuşta ziplamasına yol açıyordu (bkz. HizliSatis.vue).
 const URUN_PANEL_STILI = Object.freeze({ minWidth: '380px' })
+
+// Indirim girdisi icin benzersiz id: ayni sayfada birden fazla panel olsa da
+// <label for> eslesmesi bozulmaz (Vue 3.3'te useId yok).
+const indirimGirdiId = `pos-indirim-${(indirimSayaci += 1)}`
 
 const props = defineProps({
   sepet: { type: Array, required: true },

@@ -924,7 +924,7 @@
 .cok-satan-fiyat {
   font-size: 12px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .empty-products i {
   font-size: 36px;

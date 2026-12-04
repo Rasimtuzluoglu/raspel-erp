@@ -2163,7 +2163,7 @@ onUnmounted(() => {
 }
 .saha-segment--aktif {
   background: var(--bg-card);
-  color: var(--accent);
+  color: var(--accent-text);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 .saha-segment:focus-visible {

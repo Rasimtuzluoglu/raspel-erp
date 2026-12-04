@@ -10,7 +10,6 @@
     role="option"
     :tabindex="tabindex === undefined ? 0 : tabindex"
     :aria-selected="odakli"
-    :aria-label="urun.ad"
     :aria-disabled="stokYokMu(urun)"
     @click="emit('sec')"
     @keydown.enter.prevent="emit('sec')"
@@ -232,15 +231,15 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   font-size: var(--font-xs);
 }
 .product-stok-satir.normal {
-  color: var(--success);
+  color: var(--success-on-soft);
   font-weight: 600;
 }
 .product-stok-satir.kritik {
-  color: var(--warning);
+  color: var(--warning-on-soft);
   font-weight: 700;
 }
 .product-stok-satir.yok {
-  color: var(--danger);
+  color: var(--danger-on-soft);
   font-weight: 700;
 }
 .product-fiyat-satir {
@@ -254,7 +253,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   display: inline-block;
   font-size: 17px;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-text);
   white-space: nowrap;
 }
 .kdv-not {
@@ -267,7 +266,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   gap: 4px;
   font-size: 12px;
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-on-soft);
   background: var(--success-soft);
   padding: 2px 8px;
   border-radius: 999px;
