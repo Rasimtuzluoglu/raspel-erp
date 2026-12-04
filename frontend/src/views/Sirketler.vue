@@ -103,11 +103,11 @@
       </Column>
     </DataTable>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenleme ? t('sirketler.sirketDuzenle') : t('sirketler.yeniSirket')"
       modal
-      :style="{ width: '520px' }"
+      size="lg"
     >
       <Message
         v-if="uyariMesaji"
@@ -291,7 +291,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Grup Konsolidasyon Modal -->
     <Dialog
@@ -388,6 +388,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { sirketAPI, uploadAPI } from '../api/index.js'
 import { resimDogrula } from '../utils/dosyaDogrula.js'
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

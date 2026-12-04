@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('cariKart.baslik')"
     modal
-    :style="{ width: '960px', maxWidth: '95vw' }"
+    size="xl"
     @update:visible="emit('update:visible', $event)"
   >
     <div
@@ -533,13 +533,14 @@
         </TabPanel>
       </TabView>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cariHesapAPI } from '../api/index.js'
+import AppDialog from './AppDialog.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatCurrency, formatTarih as formatDate, formatTarihSaat as formatDateTime } from '../utils/format.js'
 

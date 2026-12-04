@@ -90,7 +90,8 @@ describe('StokDetayDialog — Faz6 tek detay', () => {
     const w = kur()
     await flushPromises()
     const stil = w.find('.dlg').attributes('style') || ''
-    expect(stil).toContain('width: 1020px')
-    expect(stil).toContain('height')
+    // AppDialog standart boyutu: xl = 1040px; yukseklik yerine icerik scroll siniri.
+    expect(stil).toContain('width: 1040px')
+    expect(stil).toContain('--app-dialog-ch')
   })
 })

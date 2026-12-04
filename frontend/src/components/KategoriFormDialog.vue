@@ -1,11 +1,10 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     modal
     :draggable="false"
     :header="dialogBaslik"
-    :style="{ width: '560px' }"
-    :breakpoints="{ '575px': '92vw' }"
+    size="sm"
     class="kategori-form-dialog"
     @update:visible="$emit('update:visible', $event)"
     @show="odakla"
@@ -193,12 +192,13 @@
         @click="kaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 
 /** Sabit renk paleti (backend ile ayni 12 renk siniri). */
 const RENK_PALETI = [

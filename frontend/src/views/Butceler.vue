@@ -701,12 +701,11 @@
       @reddet="reddetAc"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="redDialog"
       :header="t('butceler.reddetBaslik')"
       modal
-      :style="{ width: '420px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <p
         v-if="redHedef"
@@ -734,14 +733,13 @@
           @click="reddetKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="dialogHeader"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="md"
     >
       <div class="form-grid">
         <div class="field">
@@ -815,14 +813,13 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="kopyalaDialog"
       :header="t('butceler.kopyalaBaslik')"
       modal
-      :style="{ width: '420px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field-row">
@@ -872,7 +869,7 @@
           @click="kopyalaKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -887,6 +884,7 @@ import SatirEylemleri from '../components/SatirEylemleri.vue'
 import ButceDetayDrawer from '../components/ButceDetayDrawer.vue'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../components/AppDialog.vue'
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()

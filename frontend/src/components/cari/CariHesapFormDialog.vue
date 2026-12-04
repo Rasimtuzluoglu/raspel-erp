@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="cariId ? t('cariHesaplar.duzenle') : t('cariHesaplar.yeniCariHesap')"
     :modal="true"
-    style="width: 780px"
+    size="lg"
     :draggable="false"
     @update:visible="kapat"
   >
@@ -368,7 +368,7 @@
         />
       </div>
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -381,6 +381,7 @@ import { useFormKorumasi } from '../../composables/useFormKorumasi.js'
 import { cariFormDogrula } from '../../composables/cariFormDogrulama.js'
 import { cariHesapAPI, kullaniciAPI, uploadAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'
+import AppDialog from '../AppDialog.vue'
 import { resimDogrula } from '../../utils/dosyaDogrula.js'
 import { resimSikistir } from '../../utils/resimSikistir.js'
 

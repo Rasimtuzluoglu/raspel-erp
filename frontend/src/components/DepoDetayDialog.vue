@@ -1,10 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('depolar.depoDetay')"
     modal
-    :style="{ width: 'min(92vw, 620px)' }"
-    :breakpoints="{ '575px': '95vw' }"
+    size="md"
     @update:visible="$emit('update:visible', $event)"
   >
     <div
@@ -114,7 +113,7 @@
         @click="$emit('duzenle', depo)"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -122,6 +121,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { depoAPI } from '../api/index.js'
 import EmptyState from './EmptyState.vue'
+import AppDialog from './AppDialog.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

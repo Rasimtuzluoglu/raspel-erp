@@ -100,11 +100,11 @@
       />
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showDialog"
       :header="editingId ? t('kullanicilar.duzenle') : t('kullanicilar.yeniKullanici')"
       :modal="true"
-      style="width: 500px"
+      size="md"
     >
       <div class="form-grup">
         <label>{{ t('kullanicilar.kullaniciAdi') }}</label>
@@ -271,13 +271,13 @@
           @click="save"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showSifirlaDialog"
       :header="t('kullanicilar.sifreSifirlaBaslik')"
       :modal="true"
-      style="width: 440px"
+      size="xs"
     >
       <p class="sifirla-aciklama">
         <strong>{{ sifirlaKullanici?.displayName }}</strong> (@{{ sifirlaKullanici?.username }})
@@ -316,7 +316,7 @@
           @click="sifreSifirlaKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -330,6 +330,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useAuthStore } from '../stores/authStore.js'
 import apiClient, { kullaniciAPI, sirketAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

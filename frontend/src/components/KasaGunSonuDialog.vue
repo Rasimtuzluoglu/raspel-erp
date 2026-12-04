@@ -1,8 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="gunSonuDialog"
     :header="t('kasa.gunSonuBaslik')"
     :modal="true"
+    size="md"
     class="gun-sonu-dialog"
   >
     <div class="gun-sonu-filtre">
@@ -141,7 +142,7 @@
         @click="gunSonuDialog = false"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -151,6 +152,7 @@ import { useKasaStore } from '../stores/kasaStore.js'
 import { kasaAPI } from '../api/index.js'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import FormField from './FormField.vue'
+import AppDialog from './AppDialog.vue'
 
 const { t } = useI18n()
 const kasaStore = useKasaStore()

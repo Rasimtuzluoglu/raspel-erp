@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     modal
     :header="$t('cariHesaplar.borcEkle')"
-    :style="{ width: '440px', maxWidth: 'calc(100vw - 24px)' }"
+    size="sm"
     :dismissable-mask="false"
     @update:visible="$emit('update:visible', $event)"
   >
@@ -103,7 +103,7 @@
         @click="kaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -113,6 +113,7 @@ import { hareketAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatCurrency } from '../utils/format.js'
 import FormField from './FormField.vue'
+import AppDialog from './AppDialog.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

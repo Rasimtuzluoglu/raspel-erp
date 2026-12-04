@@ -1,9 +1,10 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :modal="true"
     class="stok-detay-dialog"
-    :style="{ width: '1020px', maxWidth: '96vw', height: 'min(780px, 90vh)' }"
+    size="xl"
+    content-max-height="min(76vh, 720px)"
     @update:visible="$emit('update:visible', $event)"
   >
     <template #header>
@@ -539,13 +540,13 @@
         </template>
       </TabPanel>
     </TabView>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog
+  <AppDialog
     v-model:visible="transferDialog"
     :header="$t('depolar.depolarArasiTransfer')"
     modal
-    :style="{ width: '520px', maxWidth: '96vw' }"
+    size="sm"
   >
     <p class="transfer-urun">
       {{ stok?.ad }}
@@ -595,12 +596,13 @@
         @click="transferYap"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { GRAFIK } from '../utils/grafikRenkleri.js'
 import { ref, computed, watch } from 'vue'
+import AppDialog from './AppDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { stokAPI, depoAPI } from '../api/index.js'
 import { formatCurrency, formatTarih as formatDate } from '../utils/format.js'

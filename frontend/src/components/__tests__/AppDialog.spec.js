@@ -20,10 +20,10 @@ import { join } from 'node:path'
 
 const DialogStub = {
   name: 'Dialog',
-  props: ['visible', 'header', 'modal', 'closable', 'closeOnEscape'],
+  props: ['visible', 'header', 'modal', 'closable', 'closeOnEscape', 'breakpoints'],
   emits: ['update:visible'],
   template:
-    '<div class="p-dialog" :data-visible="String(visible)" :data-closable="String(closable)" :data-esc="String(closeOnEscape)"><div class="p-dialog-header">{{ header }}</div><div class="p-dialog-content"><slot /></div><div class="p-dialog-footer"><slot name="footer" /></div></div>'
+    '<div class="p-dialog" :data-visible="String(visible)" :data-closable="String(closable)" :data-esc="String(closeOnEscape)"><div class="p-dialog-header"><slot name="header">{{ header }}</slot></div><div class="p-dialog-content"><slot /></div><div class="p-dialog-footer"><slot name="footer" /></div></div>'
 }
 
 const kur = (props = {}, slots = {}) =>
@@ -46,6 +46,21 @@ describe('AppDialog', () => {
 
     const dolu = kur({}, { footer: '<button class="kaydet">Kaydet</button>' })
     expect(dolu.find('.p-dialog-footer .kaydet').exists()).toBe(true)
+  })
+
+  it('header slotu verilirse prop yerine render edilir', () => {
+    const w = kur({ header: 'Prop Baslik' }, { header: '<span class="ozel-baslik">Ozel</span>' })
+    expect(w.find('.p-dialog-header .ozel-baslik').text()).toBe('Ozel')
+  })
+
+  it('app-dialog class`i ve fallthrough data-test korunur', () => {
+    const w = mount(AppDialog, {
+      props: { visible: true },
+      attrs: { 'data-test': 'test-dialog' },
+      global: { stubs: { Dialog: DialogStub, teleport: true } }
+    })
+    expect(w.find('.p-dialog').classes()).toContain('app-dialog')
+    expect(w.find('.p-dialog').attributes('data-test')).toBe('test-dialog')
   })
 
   it('gorunurluk Dialog bilesenine iletilir', () => {
@@ -72,6 +87,28 @@ describe('AppDialog', () => {
     expect(stil).toContain('--app-dialog-ch')
   })
 
+  it('size -> standart genislik eslemesi (md varsayilan)', () => {
+    const boyutlar = { xs: '420px', sm: '520px', md: '680px', lg: '820px', xl: '1040px', full: '96vw' }
+    for (const [size, px] of Object.entries(boyutlar)) {
+      const stil = kur({ size }).find('.p-dialog').attributes('style') || ''
+      expect(stil, size).toContain(px)
+    }
+    const varsayilan = kur().find('.p-dialog').attributes('style') || ''
+    expect(varsayilan).toContain('680px')
+  })
+
+  it('width verilirse size`i ezer (geriye uyumluluk)', () => {
+    const stil = kur({ size: 'sm', width: '1280px' }).find('.p-dialog').attributes('style') || ''
+    expect(stil).toContain('1280px')
+    expect(stil).not.toContain('520px')
+  })
+
+  it('mobil kirilma noktasi ve maxWidth Dialog`a iletilir', () => {
+    const w = kur()
+    expect(w.findComponent(DialogStub).props('breakpoints')).toEqual({ '640px': '94vw' })
+    const stil = w.find('.p-dialog').attributes('style') || ''
+    expect(stil).toContain('96vw')
+  })
   it('KRITIK: icerik alani kaydirilabilir (overflow-y: auto)', () => {
     // Once `max-height` verilip `overflow` verilmedigi icin icerik KIRPILIYORDU.
     const kaynak = readFileSync(join(process.cwd(), 'src/components/AppDialog.vue'), 'utf8')

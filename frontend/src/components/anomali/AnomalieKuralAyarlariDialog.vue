@@ -1,10 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('anomaliler.kuralBaslik')"
     :modal="true"
-    :style="{ width: '560px' }"
-    :breakpoints="{ '620px': '94vw' }"
+    size="md"
     @update:visible="emit('update:visible', $event)"
   >
     <div
@@ -206,7 +205,7 @@
         @click="kapat"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -214,6 +213,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { anomaliAPI } from '../../api/index.js'
 import { formatPara } from '../../utils/format.js'
+import AppDialog from '../AppDialog.vue'
 
 const props = defineProps({
   visible: {

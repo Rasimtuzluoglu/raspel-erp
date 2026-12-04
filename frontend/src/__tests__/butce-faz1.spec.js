@@ -64,7 +64,11 @@ describe('Bütçe — Faz 1', () => {
     expect(view).toMatch(/class="sr-only"\s+aria-live="polite"/)
     expect(view).toMatch(/:aria-pressed="tur === secenek\.value"/)
     expect(view).toMatch(/aria-label="t\('butceler\.tur'\)"/)
-    expect(view).toMatch(/:breakpoints="\{ '575px': '92vw' \}"/)
+    // Diyaloglar AppDialog standardina tasindi; mobil kirilma AppDialog icinde.
+    expect(view).toMatch(/<AppDialog/)
+    expect(view).toMatch(/size="md"/)
+    expect(view).toMatch(/size="xs"/)
+    expect(view).not.toMatch(/:breakpoints="\{ '575px': '92vw' \}"/)
   })
 
   it('i18n anahtarları tr ve en için tam', () => {

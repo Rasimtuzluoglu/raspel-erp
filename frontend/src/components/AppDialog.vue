@@ -6,9 +6,16 @@
     :closable="closable"
     :close-on-escape="closeOnEscape"
     class="app-dialog"
-    :style="{ width: width, maxWidth: maxWidth, '--app-dialog-ch': contentMaxHeight }"
+    :style="dialogStili"
+    :breakpoints="{ '640px': '94vw' }"
     @update:visible="emit('update:visible', $event)"
   >
+    <template
+      v-if="$slots.header"
+      #header
+    >
+      <slot name="header" />
+    </template>
     <div class="app-dialog-icerik">
       <slot />
     </div>
@@ -22,13 +29,34 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+
+/** Standart diyalog genislikleri. */
+const BOYUTLAR = {
+  xs: '420px',
+  sm: '520px',
+  md: '680px',
+  lg: '820px',
+  xl: '1040px',
+  full: '96vw'
+}
+
+const props = defineProps({
   visible: { type: Boolean, default: false },
   header: { type: String, default: '' },
-  /** Genişlik (px değeri veya CSS değeri). */
-  width: { type: String, default: '860px' },
+  /** xs | sm | md | lg | xl | full */
+  size: {
+    type: String,
+    default: 'md',
+    validator: (v) => ['xs', 'sm', 'md', 'lg', 'xl', 'full'].includes(v)
+  },
+  /**
+   * @deprecated Standart boyut icin `size` kullanin. Geriye uyumluluk icin
+   * verilirse bu deger size'i ezer.
+   */
+  width: { type: String, default: null },
   maxWidth: { type: String, default: '96vw' },
-  /** İçerik alanı üst yüksekliği (scroll bu alanda). */
+  /** Icerik alaninin ust yuksekligi (scroll bu alanda). */
   contentMaxHeight: { type: String, default: 'min(70vh, 660px)' },
   modal: { type: Boolean, default: true },
   closable: { type: Boolean, default: true },
@@ -36,6 +64,13 @@ defineProps({
   closeOnEscape: { type: Boolean, default: true }
 })
 const emit = defineEmits(['update:visible'])
+
+const etkinGenislik = computed(() => props.width || BOYUTLAR[props.size] || BOYUTLAR.md)
+const dialogStili = computed(() => ({
+  width: etkinGenislik.value,
+  maxWidth: props.maxWidth,
+  '--app-dialog-ch': props.contentMaxHeight
+}))
 </script>
 
 <style scoped>

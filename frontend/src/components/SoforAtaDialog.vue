@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="soforDialog"
     :header="t('faturalar.soforAtaBaslik')"
     :modal="true"
-    :style="{ width: '480px', maxWidth: 'calc(100vw - 24px)' }"
+    size="sm"
   >
     <div class="sofor-ata-bilgi">
       <span class="sofor-ata-ikon"><i class="pi pi-file" /></span>
@@ -108,7 +108,7 @@
         @click="soforAtaKaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -118,6 +118,7 @@ import { teslimatAPI, cariHesapAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { getLocalDateString } from '../utils/format.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import AppDialog from './AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

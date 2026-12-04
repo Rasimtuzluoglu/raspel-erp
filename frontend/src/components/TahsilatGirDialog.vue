@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     modal
     :header="$t('tahsilat.tahsilatAl')"
-    :style="{ width: '520px', maxWidth: 'calc(100vw - 24px)' }"
+    size="md"
     :dismissable-mask="false"
     @update:visible="$emit('update:visible', $event)"
   >
@@ -251,7 +251,7 @@
         @click="kaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -264,6 +264,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import FormField from './FormField.vue'
+import AppDialog from './AppDialog.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
