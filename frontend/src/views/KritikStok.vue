@@ -31,28 +31,27 @@
     <!-- 1. Akıllı Talep Tahmini Görünümü -->
     <template v-if="gorunumTipi === 'tahmin'">
       <div
-        v-if="tahminList && tahminList.length"
         class="tahmin-ozet-grid"
       >
         <div class="ozet-kart acil">
           <i class="pi pi-exclamation-circle" />
           <div>
             <span>{{ t('kritikStok.acilSiparis') }}</span>
-            <strong>{{ t('kritikStok.urunSayisi', { n: tahminList.filter(t => t.durum === 'KRITIK').length }) }}</strong>
+            <strong>{{ t('kritikStok.urunSayisi', { n: (tahminList || []).filter(t => t.durum === 'KRITIK').length }) }}</strong>
           </div>
         </div>
         <div class="ozet-kart dikkat">
           <i class="pi pi-clock" />
           <div>
             <span>{{ t('kritikStok.onbesGunIcin') }}</span>
-            <strong>{{ t('kritikStok.urunSayisi', { n: tahminList.filter(t => t.durum === 'DIKKAT').length }) }}</strong>
+            <strong>{{ t('kritikStok.urunSayisi', { n: (tahminList || []).filter(t => t.durum === 'DIKKAT').length }) }}</strong>
           </div>
         </div>
         <div class="ozet-kart guvenli">
           <i class="pi pi-check-circle" />
           <div>
             <span>{{ t('kritikStok.guvenliSeviye') }}</span>
-            <strong>{{ t('kritikStok.urunSayisi', { n: tahminList.filter(t => t.durum === 'GUVENLI').length }) }}</strong>
+            <strong>{{ t('kritikStok.urunSayisi', { n: (tahminList || []).filter(t => t.durum === 'GUVENLI').length }) }}</strong>
           </div>
         </div>
       </div>

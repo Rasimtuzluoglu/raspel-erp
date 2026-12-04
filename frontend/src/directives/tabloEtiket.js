@@ -61,30 +61,22 @@ function eklenenTablolar(dugumler) {
   return tablolar
 }
 
-let planlandi = false
 let bekleyenDugumler = []
 
 function planla(dugumler) {
   if (dugumler && dugumler.length) bekleyenDugumler.push(...dugumler)
-  if (planlandi) return
-  planlandi = true
-  const calistir = () => {
-    planlandi = false
-    const dugumler = bekleyenDugumler
-    bekleyenDugumler = []
-    try {
-      if (!mobilMi()) return
-      if (!dugumler.length) {
-        tabloEtiketle(document)
-        return
-      }
-      for (const tablo of eklenenTablolar(dugumler)) satirlariEtiketle(tablo)
-    } catch {
-      /* sessiz */
+  const islenecek = bekleyenDugumler
+  bekleyenDugumler = []
+  try {
+    if (!mobilMi()) return
+    if (!islenecek.length) {
+      tabloEtiketle(document)
+      return
     }
+    for (const tablo of eklenenTablolar(islenecek)) satirlariEtiketle(tablo)
+  } catch {
+    /* sessiz */
   }
-  // Toplu DOM guncellemelerinde tek seferde calis (kisa debounce).
-  setTimeout(calistir, 200)
 }
 
 /** Uygulama baslangicinda cagrilir: tablolar olustukca/guncellendikce etiketleri yazar. */

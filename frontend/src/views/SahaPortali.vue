@@ -29,6 +29,7 @@
             type="button"
             class="saha-hizli-buton"
             data-test="saha-hizli-siparis"
+            :aria-label="t('sahaPortali.hizliSiparis')"
             @click="yeniSiparisModal = true"
           >
             <i

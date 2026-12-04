@@ -480,7 +480,11 @@ const { kopyala } = usePanoyaKopyala()
 
 // Gorunum: tablo / kart (kucuk ekranda varsayilan kart).
 const GORUNUM_ANAHTAR = 'raspel_banka_gosterim'
-const gosterim = ref(localStorage.getItem(GORUNUM_ANAHTAR) || 'tablo')
+const gosterim = ref(
+  localStorage.getItem(GORUNUM_ANAHTAR)
+  || (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 768px)').matches ? 'kart' : 'tablo')
+)
 const gosterimDegistir = () => {
   gosterim.value = gosterim.value === 'tablo' ? 'kart' : 'tablo'
   localStorage.setItem(GORUNUM_ANAHTAR, gosterim.value)
@@ -593,12 +597,6 @@ const bankalariYukle = async () => {
 }
 
 onMounted(async () => {
-  // Kayitli tercih yoksa kucuk ekranda kart gorunumu varsayilan.
-  if (!localStorage.getItem(GORUNUM_ANAHTAR)
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia('(max-width: 768px)').matches) {
-    gosterim.value = 'kart'
-  }
   await bankalariYukle()
 })
 

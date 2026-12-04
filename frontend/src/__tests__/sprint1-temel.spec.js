@@ -30,9 +30,9 @@ describe('Sprint 1 — font ve CSS temeli', () => {
     }
   })
 
-  it('font-face swap ve latin/latin-ext kapsamasi tanimli', () => {
+  it('font-face optional ile CLS onlenir, latin/latin-ext kapsamasi tanimli', () => {
     const fonts = oku('src/assets/fonts.css')
-    expect(fonts).toContain('font-display: swap')
+    expect(fonts).toContain('font-display: optional')
     expect(fonts).toContain('latin-ext')
     expect(fonts).toContain('U+0131')
   })

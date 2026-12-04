@@ -36,7 +36,7 @@
         class="uyari-eti"
       ><i class="pi pi-exclamation-triangle" /> {{ t('stoklar.colKritik') }}</span>
     </div>
-    <h3>{{ stok.ad }}</h3>
+    <h2>{{ stok.ad }}</h2>
     <div class="kart-bilgi">
       <div class="bilgi-item">
         <span class="bilgi-label">{{ t('stoklar.colMiktar') }}</span>
@@ -171,7 +171,7 @@ const marj = computed(() => {
 }
 .grup-eti {
   font-size: 12px;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   padding: 2px 8px;
@@ -205,7 +205,7 @@ const marj = computed(() => {
 .bilgi-deger.fiyat {
   font-size: 14px;
 }
-.stok-kart h3 {
+.stok-kart h2 {
   margin: 0 0 12px;
   font-size: 15px;
   color: var(--text-primary);

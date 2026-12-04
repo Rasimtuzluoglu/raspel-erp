@@ -540,7 +540,11 @@ let otomatikTimer = null
 
 // Gorunum: tablo / kart. Kucuk ekranda varsayilan kart (PWA/mobil).
 const GORUNUM_ANAHTAR = 'raspel_denetim_gosterim'
-const gosterim = ref(localStorage.getItem(GORUNUM_ANAHTAR) || 'tablo')
+const gosterim = ref(
+  localStorage.getItem(GORUNUM_ANAHTAR)
+  || (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 768px)').matches ? 'kart' : 'tablo')
+)
 const gosterimDegistir = () => {
   gosterim.value = gosterim.value === 'tablo' ? 'kart' : 'tablo'
   localStorage.setItem(GORUNUM_ANAHTAR, gosterim.value)
@@ -866,12 +870,6 @@ const filtreSecenekleriniYukle = async () => {
 }
 
 onMounted(() => {
-  // Kayitli tercih yoksa kucuk ekranda kart gorunumu varsayilan.
-  if (!localStorage.getItem(GORUNUM_ANAHTAR)
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia('(max-width: 768px)').matches) {
-    gosterim.value = 'kart'
-  }
   filtreSecenekleriniYukle()
   kayitliFiltreleriYukle()
   yukle()

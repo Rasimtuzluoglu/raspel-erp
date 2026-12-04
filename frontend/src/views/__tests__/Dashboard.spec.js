@@ -416,7 +416,10 @@ describe('Dashboard kokpiti', () => {
     __bagli.value = false
     await nextTick()
 
-    expect(wrapper.find('[data-test="canli-durum"]').text()).toContain('Bağlantı yok')
+    const canli = wrapper.find('[data-test="canli-durum"]')
+    // Gorunen etiket sabit ("Canli"); baglanti durumu aria-label ile bildirilir.
+    expect(canli.text()).toContain('Canlı')
+    expect(canli.attributes('aria-label')).toContain('Bağlantı yok')
     expect(wrapper.find('[data-test="nakit-bolumu"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="kokpit-hata"]').exists()).toBe(false)
   })

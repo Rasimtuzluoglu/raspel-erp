@@ -428,7 +428,11 @@ const transferForm = ref({ kaynakDepoId: null, hedefDepoId: null, stokId: null, 
 // Sekme + gorunum tercihleri. "Stoklari gor" depo stoklari sekmesini acar.
 const aktifSekme = ref(0)
 const GORUNUM_ANAHTAR = 'raspel_depolar_gosterim'
-const gosterim = ref(localStorage.getItem(GORUNUM_ANAHTAR) || 'tablo')
+const gosterim = ref(
+  localStorage.getItem(GORUNUM_ANAHTAR)
+  || (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 768px)').matches ? 'kart' : 'tablo')
+)
 const gosterimDegistir = () => {
   gosterim.value = gosterim.value === 'tablo' ? 'kart' : 'tablo'
   localStorage.setItem(GORUNUM_ANAHTAR, gosterim.value)
@@ -606,12 +610,6 @@ const formatMiktar = (v) => {
 }
 
 onMounted(async () => {
-  // Kayitli tercih yoksa kucuk ekranda kart gorunumu varsayilan.
-  if (!localStorage.getItem(GORUNUM_ANAHTAR)
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia('(max-width: 768px)').matches) {
-    gosterim.value = 'kart'
-  }
   yukleniyor.value = true
   try {
     const [depoRes, subeRes] = await Promise.all([depoAPI.getAll(), subeAPI.getAll()])

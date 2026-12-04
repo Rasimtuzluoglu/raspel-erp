@@ -31,12 +31,12 @@
     />
 
     <div
-      v-if="!stokStore.loading && !stokStore.error"
+      v-if="!stokStore.error"
       class="stok-kpi"
     >
       <KpiKart
         :baslik="t('stoklar.toplamUrun')"
-        :deger="stokOzet.toplamUrun ?? stokStore.toplamKayit"
+        :deger="stokOzet.toplamUrun ?? stokStore.toplamKayit ?? 0"
         :para-birimi="false"
         ikon="pi pi-box"
         renk="#14b8a6"
@@ -1148,7 +1148,14 @@ const detailStok = ref(null)
 const hareketler = ref([])
 const hareketlerYukleniyor = ref(false)
 const saving = ref(false)
-const gosterim = ref('tablo')
+// Gorunum tercihi ilk render'dan once belirlenir: mobilde tablo render edilip
+// sonra karta gecilirse filtre cubugu/toolbar kaybolurken CLS olusur.
+const gosterim = ref(
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 768px)').matches
+    ? 'kart'
+    : 'tablo'
+)
 
 // Mobil/PWA: filtre paneli varsayilan kapali, masaustunde her zaman acik (CSS ile).
 const filtreAcik = ref(true)
@@ -1456,11 +1463,6 @@ const {
 } = useCariOnerileri({ ekParams: { tur: 'Tedarikci' } })
 
 onMounted(async () => {
-  // Kucuk ekranda kart gorunumu varsayilan (PWA/mobil). matchMedia korumali.
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      && window.matchMedia('(max-width: 768px)').matches) {
-    gosterim.value = 'kart'
-  }
   // 360° görünümlerden çapraz gezinme: arama terimini uygula.
   const q = route?.query?.q
   if (typeof q === 'string' && q.trim()) filtreArama.value = q.trim()

@@ -772,7 +772,7 @@
       v-show="!sepetDrawerAcik"
       type="button"
       class="sepet-fab"
-      :aria-label="t('hizliSatis.siparisOzeti', { n: sepet.length })"
+      :aria-label="`${t('hizliSatis.siparisOzeti', { n: sepet.length })} · ${formatCurrency(genelToplam)}`"
       @click="sepetDrawerAcik = true"
     >
       <i class="pi pi-shopping-cart" />
@@ -1151,7 +1151,13 @@ const sepetDrawerAcik = ref(false)
 // CSS esigi ile ayni (<=1280px). Kapali cekmece DOM'da kalir; `inert` +
 // `aria-hidden` olmadan gorunmeyen sepet kontrollerine Tab ile girilebiliyor,
 // ekran okuyucu da fiyat/adet alanlarini okuyordu.
-const darEkran = ref(false)
+// Ilk render'dan once belirlenir: mobilde once masaustu yerlesimi cizilip
+// sonra cekmece moduna gecmek urun alanini kaydiriyordu (CLS).
+const darEkran = ref(
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 1280px)').matches
+    : false
+)
 let darEkranMq = null
 const darEkranDegisti = (e) => {
   darEkran.value = e.matches
