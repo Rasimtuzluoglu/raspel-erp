@@ -16,7 +16,7 @@ const sistemApi = oku('api/modules/sistem.js')
 const dosyaApi = oku('api/modules/dosya.js')
 const apiIndex = oku('api/index.js')
 const router = oku('router/index.js')
-const sidebar = oku('components/AppSidebar.vue')
+const navRegistry = oku('config/navigasyon.js')
 const tr = JSON.parse(oku('locales/tr.json'))
 const en = JSON.parse(oku('locales/en.json'))
 
@@ -72,9 +72,9 @@ describe('Onaylar — Faz 1', () => {
     expect(router).toMatch(/path: '\/onay-ayarlari'/)
     expect(router).toMatch(/name: 'OnayAyarlari'/)
     expect(router).toMatch(/import\('\.\.\/views\/OnayAyarlari\.vue'\)/)
-    expect(router).toMatch(/'\/onay-ayarlari': 'nav\.onayAyarlari'/)
-    expect(sidebar).toMatch(/path: '\/onay-ayarlari'/)
-    expect(sidebar).toMatch(/nav\.onayAyarlari/)
+    expect(router).toMatch(/rotaBasligi\(to\.path\)/)
+    expect(navRegistry).toMatch(/path: '\/onay-ayarlari'/)
+    expect(navRegistry).toMatch(/nav\.onayAyarlari/)
   })
 
   it('onay ayarları ekranı mevcut onayAyariAPI ile çalışır', () => {

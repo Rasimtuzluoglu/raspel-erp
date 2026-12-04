@@ -1,0 +1,176 @@
+/**
+ * Navigasyon tek kaynak (Sprint 4a).
+ *
+ * Router basliklari, AppSidebar menu listesi ve AppBreadcrumb etiketleri bu
+ * dosyadan turetilir. Gorunen bilgi mimarisi DEGISMEZ: ayni 73 kayit
+ * (dashboard dahil; sidebar'da 72 gorunur oge), ayni grup/sira/izin/advanced
+ * bayraklari korunur.
+ */
+
+/** Grup kimligi -> i18n etiket anahtari. */
+export const NAV_GRUPLARI = {
+  finans: 'nav.finans',
+  ticaret: 'nav.ticaret',
+  envanter: 'nav.envanter',
+  yonetim: 'nav.yonetim',
+  sistem: 'nav.sistem',
+  rapor: 'nav.rapor'
+}
+
+/** Sidebar'da grup basliklarinin gorunme sirasi. */
+export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'envanter', 'yonetim', 'sistem', 'rapor']
+
+/**
+ * Menu tanimlari. `order` alanlari asagidaki map sirasindan uretilir.
+ * `group: null` = grupsuz (ust bolum).
+ */
+const MENU_TANIMLARI = [
+  { path: '/', labelKey: 'nav.dashboard', icon: 'pi pi-home', group: null },
+  { path: '/sohbet', labelKey: 'nav.sohbet', icon: 'pi pi-comments', group: null },
+  { path: '/ajanda', labelKey: 'nav.ajanda', icon: 'pi pi-calendar', group: null },
+  { path: '/iletisim', labelKey: 'nav.iletisim', icon: 'pi pi-envelope', group: null },
+  { path: '/onaylar', labelKey: 'nav.onaylar', icon: 'pi pi-check-circle', group: null },
+  { path: '/onay-ayarlari', labelKey: 'nav.onayAyarlari', icon: 'pi pi-sliders-h', group: null },
+  { path: '/belgeler', labelKey: 'nav.belgeler', icon: 'pi pi-folder-open', group: null },
+  { path: '/sistem-durum', labelKey: 'nav.sistemDurum', icon: 'pi pi-server', group: null, admin: true },
+
+  { path: '/muhasebe', labelKey: 'nav.muhasebe', icon: 'pi pi-book', group: 'finans', permission: 'FINANS_READ', advanced: true },
+  { path: '/cari-hesaplar', labelKey: 'nav.cari', icon: 'pi pi-users', group: 'finans', permission: 'CARI_READ' },
+  { path: '/faturalar', labelKey: 'nav.faturalar', icon: 'pi pi-file', group: 'finans', permission: 'FATURA_READ' },
+  { path: '/tekrarlayan-faturalar', labelKey: 'nav.tekrarlayanFaturalar', icon: 'pi pi-sync', group: 'finans', permission: 'FATURA_READ' },
+  { path: '/bankalar', labelKey: 'nav.banka', icon: 'pi pi-building', group: 'finans', permission: 'FINANS_READ' },
+  { path: '/kasa', labelKey: 'nav.kasa', icon: 'pi pi-wallet', group: 'finans', permission: 'FINANS_READ' },
+  { path: '/banka-mutabakat', labelKey: 'nav.bankaMutabakat', icon: 'pi pi-link', group: 'finans', permission: 'FINANS_READ', advanced: true },
+  { path: '/cek-senet', labelKey: 'nav.ceksenet', icon: 'pi pi-money-bill', group: 'finans', permission: 'FINANS_READ', advanced: true },
+  { path: '/tahsilat', labelKey: 'nav.tahsilat', icon: 'pi pi-dollar', group: 'finans', permission: 'FINANS_READ' },
+  { path: '/taksit-takvimi', labelKey: 'nav.taksitTakvimi', icon: 'pi pi-calendar', group: 'finans', permission: 'FINANS_READ' },
+  { path: '/pos-terminalleri', labelKey: 'nav.posTerminalleri', icon: 'pi pi-credit-card', group: 'finans', permission: 'FINANS_READ', advanced: true },
+  { path: '/butceler', labelKey: 'nav.butce', icon: 'pi pi-chart-bar', group: 'finans', admin: true, advanced: true },
+  { path: '/masraflar', labelKey: 'nav.masraf', icon: 'pi pi-money-bill', group: 'finans', advanced: true },
+
+  { path: '/satislar', labelKey: 'nav.satis', icon: 'pi pi-shopping-cart', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
+  { path: '/hizli-satis', labelKey: 'nav.hizliSatis', icon: 'pi pi-bolt', group: 'ticaret', permission: 'SIPARIS_READ' },
+  { path: '/saha-portali', labelKey: 'nav.sahaPortali', icon: 'pi pi-compass', group: 'ticaret' },
+  { path: '/teklifler', labelKey: 'nav.teklifler', icon: 'pi pi-file-edit', group: 'ticaret', permission: 'SIPARIS_READ' },
+  { path: '/crm', labelKey: 'nav.crm', icon: 'pi pi-bullseye', group: 'ticaret', advanced: true },
+  { path: '/crm-merkezi', labelKey: 'nav.crmMerkezi', icon: 'pi pi-users', group: 'ticaret', advanced: true },
+  { path: '/adres-defteri', labelKey: 'nav.adresDefteri', icon: 'pi pi-address-book', group: 'ticaret' },
+  { path: '/e-fatura', labelKey: 'nav.eFatura', icon: 'pi pi-file-pdf', group: 'ticaret', advanced: true },
+  { path: '/satinalma', labelKey: 'nav.satinalma', icon: 'pi pi-shopping-bag', group: 'ticaret', permission: 'SATINALMA_READ', advanced: true },
+  { path: '/siparisler', labelKey: 'nav.siparis', icon: 'pi pi-receipt', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
+  { path: '/siparis-takip', labelKey: 'nav.siparisTakip', icon: 'pi pi-sitemap', group: 'ticaret', permission: 'SIPARIS_READ' },
+  { path: '/teslimatlar', labelKey: 'nav.teslimatlar', icon: 'pi pi-truck', group: 'ticaret' },
+  { path: '/irsaliyeler', labelKey: 'nav.irsaliye', icon: 'pi pi-truck', group: 'ticaret', permission: 'IRSALIYE_READ', advanced: true },
+  { path: '/fiyat-listesi', labelKey: 'nav.fiyatListesi', icon: 'pi pi-tag', group: 'ticaret', permission: 'STOK_READ', advanced: true },
+  { path: '/iskonto-kurallari', labelKey: 'nav.iskontoKurallari', icon: 'pi pi-percentage', group: 'ticaret', permission: 'STOK_READ', advanced: true },
+  { path: '/iadeler', labelKey: 'nav.iade', icon: 'pi pi-replay', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
+
+  { path: '/stoklar', labelKey: 'nav.stok', icon: 'pi pi-box', group: 'envanter', permission: 'STOK_READ' },
+  { path: '/kritik-stok', labelKey: 'nav.kritikStok', icon: 'pi pi-exclamation-triangle', group: 'envanter', advanced: true },
+  { path: '/depolar', labelKey: 'nav.depo', icon: 'pi pi-warehouse', group: 'envanter', permission: 'STOK_READ', advanced: true },
+  { path: '/stok-seriler', labelKey: 'nav.serilot', icon: 'pi pi-qrcode', group: 'envanter', permission: 'STOK_READ', advanced: true },
+  { path: '/stok-sayim', labelKey: 'nav.stokSayim', icon: 'pi pi-sort-alt', group: 'envanter', permission: 'STOK_READ', advanced: true },
+  { path: '/stok-duzeltmeler', labelKey: 'nav.stokDuzeltmeler', icon: 'pi pi-sliders-h', group: 'envanter', permission: 'STOK_READ', advanced: true },
+  { path: '/uretim', labelKey: 'nav.uretim', icon: 'pi pi-cog', group: 'envanter' },
+
+  { path: '/subeler', labelKey: 'nav.sube', icon: 'pi pi-sitemap', group: 'yonetim', permission: 'SISTEM_READ', advanced: true },
+  { path: '/personel', labelKey: 'nav.personel', icon: 'pi pi-id-card', group: 'yonetim', permission: 'IK_READ' },
+  { path: '/puantaj', labelKey: 'nav.puantaj', icon: 'pi pi-clock', group: 'yonetim', permission: 'IK_READ', advanced: true },
+  { path: '/izinler', labelKey: 'nav.izin', icon: 'pi pi-calendar', group: 'yonetim', permission: 'IK_READ', advanced: true },
+  { path: '/projeler', labelKey: 'nav.proje', icon: 'pi pi-folder', group: 'yonetim', advanced: true },
+  {
+    path: '/maas-bordro',
+    labelKey: 'nav.maasBordro',
+    icon: 'pi pi-credit-card',
+    group: 'yonetim',
+    permission: 'IK_READ',
+    roller: ['ADMIN', 'MUHASEBE'],
+    advanced: true
+  },
+  { path: '/vardiyalar', labelKey: 'nav.vardiya', icon: 'pi pi-clock', group: 'yonetim', permission: 'IK_READ', advanced: true },
+
+  { path: '/sirketler', labelKey: 'nav.sirket', icon: 'pi pi-building', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
+  { path: '/yeni-yil-sihirbazi', labelKey: 'nav.yeniYil', icon: 'pi pi-sparkles', group: 'sistem', admin: true, advanced: true },
+  { path: '/donemler', labelKey: 'nav.donem', icon: 'pi pi-calendar', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
+  { path: '/kullanicilar', labelKey: 'nav.kullanici', icon: 'pi pi-user', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
+  { path: '/yetki-yonetimi', labelKey: 'nav.yetkiler', icon: 'pi pi-key', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
+  { path: '/kategoriler', labelKey: 'nav.kategori', icon: 'pi pi-tags', group: 'sistem', permission: 'STOK_READ', advanced: true },
+  { path: '/notlar', labelKey: 'nav.notlar', icon: 'pi pi-pen-to-square', group: 'sistem' },
+  { path: '/sifre-kasasi', labelKey: 'nav.sifreKasasi', icon: 'pi pi-lock', group: 'sistem' },
+  { path: '/kitaplik', labelKey: 'nav.kitaplik', icon: 'pi pi-bookmark', group: 'sistem' },
+  { path: '/veri-aktar', labelKey: 'nav.veriAktar', icon: 'pi pi-upload', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
+  { path: '/yasal', labelKey: 'nav.yasal', icon: 'pi pi-file-check', group: 'sistem', advanced: true },
+  { path: '/hesap-ayarlari', labelKey: 'nav.hesapAyarlari', icon: 'pi pi-cog', group: 'sistem', advanced: true },
+  { path: '/yedekler', labelKey: 'nav.yedek', icon: 'pi pi-save', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
+
+  { path: '/yonetici-kokpiti', labelKey: 'nav.yoneticiKokpiti', icon: 'pi pi-bolt', group: 'rapor', admin: true },
+  { path: '/raporlar', labelKey: 'nav.rapor', icon: 'pi pi-chart-bar', group: 'rapor', permission: 'RAPOR_READ' },
+  { path: '/raporlar/gorunumler-360', labelKey: 'nav.gorunum360', icon: 'pi pi-compass', group: 'rapor', permission: 'RAPOR_READ' },
+  { path: '/raporlar/karlilik-analizi', labelKey: 'nav.karlilikAnalizi', icon: 'pi pi-chart-pie', group: 'rapor', permission: 'RAPOR_READ' },
+  { path: '/raporlar/fatura-gecmis', labelKey: 'nav.faturaGecmisRaporu', icon: 'pi pi-history', group: 'rapor', permission: 'RAPOR_READ' },
+  { path: '/vergi-raporlari', labelKey: 'nav.vergiRaporlari', icon: 'pi pi-file-edit', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
+  { path: '/anomaliler', labelKey: 'nav.anomaliler', icon: 'pi pi-exclamation-triangle', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
+  { path: '/hareketler', labelKey: 'nav.hareket', icon: 'pi pi-chart-line', group: 'rapor', permission: 'RAPOR_READ' },
+  { path: '/denetim', labelKey: 'nav.denetim', icon: 'pi pi-shield', group: 'rapor', admin: true, advanced: true }
+]
+
+/** Registry kayitlari; `order` menu dizisindeki siradan uretilir. */
+export const NAV_OGELERI = MENU_TANIMLARI.map((oge, indeks) => ({
+  ...oge,
+  order: indeks + 1
+}))
+
+/**
+ * Menu olmayan ama baslik haritasinda yer alan route'lar.
+ * (Yasal metin alias'lari.)
+ */
+export const EK_ROTA_BASLIKLARI = {
+  '/kullanim-sartlari': 'nav.yasal',
+  '/gizlilik-politikasi': 'nav.yasal'
+}
+
+/** Router'in ihtiyac duydugu path -> i18n titleKey haritasi. */
+export const ROTA_BASLIK_ANAHTARLARI = {
+  ...NAV_OGELERI.reduce((harita, oge) => {
+    if (oge.labelKey) harita[oge.path] = oge.labelKey
+    return harita
+  }, {}),
+  ...EK_ROTA_BASLIKLARI
+}
+
+/** Sidebar icin sirali kayitlar. */
+export function sidebarOgeleri() {
+  return [...NAV_OGELERI].sort((a, b) => a.order - b.order)
+}
+
+/** Bir path'in i18n baslik anahtari; bilinmiyorsa null. */
+export function rotaBasligi(path) {
+  return ROTA_BASLIK_ANAHTARLARI[path] || null
+}
+
+/** Bir path'in registry bilgisi; menu degilse baslik-only kayit. */
+export function rotaBilgisi(path) {
+  const oge = NAV_OGELERI.find((kayit) => kayit.path === path)
+  if (oge) return oge
+  const labelKey = EK_ROTA_BASLIKLARI[path]
+  return labelKey ? { path, labelKey } : null
+}
+
+/** Grup etiketi i18n anahtari. */
+export function grupEtiketi(group) {
+  return NAV_GRUPLARI[group] || ''
+}
+
+/**
+ * Verilen ogeleri grup basliklarina gore paketler (sira korunur).
+ * Varsayilan: tum sidebar ogeleri.
+ */
+export function menuGruplari(ogeler = sidebarOgeleri()) {
+  const harita = new Map(
+    NAV_GRUP_SIRASI.map((id) => [id, { id, labelKey: NAV_GRUPLARI[id], items: [] }])
+  )
+  for (const oge of ogeler) {
+    if (oge.group && harita.has(oge.group)) harita.get(oge.group).items.push(oge)
+  }
+  return [...harita.values()].filter((grup) => grup.items.length > 0)
+}

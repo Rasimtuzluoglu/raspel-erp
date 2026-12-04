@@ -36,69 +36,13 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { rotaBasligi } from '../config/navigasyon.js'
 
 const route = useRoute()
 const { t } = useI18n()
 
-const labelKeyMap = {
-  '/': 'nav.dashboard',
-  '/cari-hesaplar': 'nav.cari',
-  '/faturalar': 'nav.faturalar',
-  '/bankalar': 'nav.banka',
-  '/kasa': 'nav.kasa',
-  '/muhasebe': 'nav.muhasebe',
-  '/stoklar': 'nav.stok',
-  '/personel': 'nav.personel',
-  '/hizli-satis': 'nav.hizliSatis',
-  '/siparisler': 'nav.siparis',
-  '/raporlar': 'nav.rapor',
-  '/raporlar/karlilik-analizi': 'nav.karlilikAnalizi',
-  '/raporlar/fatura-gecmis': 'nav.faturaGecmisRaporu',
-  '/hareketler': 'nav.hareket',
-  '/notlar': 'nav.notlar',
-  '/sifre-kasasi': 'nav.sifreKasasi',
-  '/kitaplik': 'nav.kitaplik',
-  '/satislar': 'nav.satis',
-  '/satinalma': 'nav.satinalma',
-  '/cek-senet': 'nav.ceksenet',
-  '/irsaliyeler': 'nav.irsaliye',
-  '/projeler': 'nav.proje',
-  '/denetim': 'nav.denetim',
-  '/yedekler': 'nav.yedek',
-  '/subeler': 'nav.sube',
-  '/depolar': 'nav.depo',
-  '/butceler': 'nav.butce',
-  '/masraflar': 'nav.masraf',
-  '/fiyat-listesi': 'nav.fiyatListesi',
-  '/iskonto-kurallari': 'nav.iskontoKurallari',
-  '/iadeler': 'nav.iade',
-  '/stok-seriler': 'nav.serilot',
-  '/stok-sayim': 'nav.stokSayim',
-  '/maas-bordro': 'nav.maasBordro',
-  '/vardiyalar': 'nav.vardiya',
-  '/anomaliler': 'nav.anomaliler',
-  '/kategoriler': 'nav.kategori',
-  '/adres-defteri': 'nav.adresDefteri',  '/kullanicilar': 'nav.kullanici',
-  '/sirketler': 'nav.sirket',
-  '/donemler': 'nav.donem',
-  '/izinler': 'nav.izin',
-  '/puantaj': 'nav.puantaj',
-  '/crm': 'nav.crm',
-  '/crm-merkezi': 'nav.crmMerkezi',
-  '/e-fatura': 'nav.eFatura',
-  '/kritik-stok': 'nav.kritikStok',
-  '/hesap-ayarlari': 'nav.hesapAyarlari',
-  '/banka-mutabakat': 'nav.bankaMutabakat',
-  '/vergi-raporlari': 'nav.vergiRaporlari',
-  '/veri-aktar': 'nav.veriAktar',
-  '/kullanim-sartlari': 'nav.yasal',
-  '/gizlilik-politikasi': 'nav.yasal',
-  '/yasal': 'nav.yasal',
-  '/yetki-yonetimi': 'nav.yetkiler'
-}
-
 function pathLabel(path) {
-  const key = labelKeyMap[path]
+  const key = rotaBasligi(path)
   if (key) return t(key)
   return path
     .replace(/^\//, '')
