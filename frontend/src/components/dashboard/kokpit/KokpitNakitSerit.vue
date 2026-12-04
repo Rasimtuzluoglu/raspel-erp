@@ -168,7 +168,7 @@ const seriler = computed(() => [{
 }
 .nakit-serit-baslik {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -192,7 +192,7 @@ const seriler = computed(() => [{
   gap: 5px;
   max-width: 100%;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
 }
 .nakit-serit-durum span {
@@ -202,7 +202,7 @@ const seriler = computed(() => [{
 }
 .nakit-serit-durum-ikon {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .nakit-serit-durum--risk {
   color: var(--warning-text);
@@ -216,7 +216,7 @@ const seriler = computed(() => [{
   gap: 4px;
   margin-top: 2px;
   color: var(--accent-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
 }

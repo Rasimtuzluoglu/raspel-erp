@@ -379,7 +379,7 @@ const cariDetay = (satir) => {
   color: var(--text-primary);
 }
 .kar-bos-metin span {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -398,7 +398,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -436,7 +436,7 @@ const cariDetay = (satir) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kar-gauge-ust strong {
@@ -472,14 +472,14 @@ const cariDetay = (satir) => {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 10px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .bolum-hizli-link {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: none;
@@ -520,7 +520,7 @@ const cariDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -546,7 +546,7 @@ const cariDetay = (satir) => {
   gap: 6px;
 }
 .kar-bolum-baslik {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -554,7 +554,7 @@ const cariDetay = (satir) => {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kar-legend-item {
@@ -581,7 +581,7 @@ const cariDetay = (satir) => {
   margin: 0;
   padding: 10px 6px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kar-marj-trend {
@@ -591,7 +591,7 @@ const cariDetay = (satir) => {
 }
 .kar-marj-trend-etiket {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kar-marj-trend .mikro-grafik {
@@ -606,7 +606,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 .kar-tablolar {
   display: grid;
@@ -630,7 +630,7 @@ const cariDetay = (satir) => {
   border: 0;
   background: transparent;
   color: var(--accent-text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -644,7 +644,7 @@ const cariDetay = (satir) => {
   outline-offset: 2px;
 }
 .finans-detay-buton i {
-  font-size: 8.5px;
+  font-size: 12px;
 }
 @media (max-width: 600px) {
   .finans-detay-buton {

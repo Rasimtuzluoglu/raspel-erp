@@ -224,7 +224,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -269,7 +269,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -300,7 +300,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -317,7 +317,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-pill);
   background: var(--success-soft);
   color: var(--success-text);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -337,7 +337,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   animation: none;
 }
 .kokpit-guncelleme {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
 }

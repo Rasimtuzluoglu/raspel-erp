@@ -153,14 +153,14 @@ const marj = computed(() => {
   margin-bottom: 10px;
 }
 .stok-kod {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .uyari-eti {
-  font-size: 11px;
+  font-size: 12px;
   color: #f87171;
   background: rgba(239, 68, 68, 0.15);
   padding: 2px 8px;
@@ -170,7 +170,7 @@ const marj = computed(() => {
   gap: 3px;
 }
 .grup-eti {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -185,7 +185,7 @@ const marj = computed(() => {
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 10px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .marj-eti.negatif {
@@ -220,7 +220,7 @@ const marj = computed(() => {
 }
 .bilgi-label {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   margin-bottom: 3px;
   text-transform: uppercase;

@@ -160,13 +160,13 @@ const stil = (adim) => {
 }
 .kopru-baslik {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
 }
 .kopru-alt {
   margin: 1px 0 0;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kopru-formul {
@@ -175,7 +175,7 @@ const stil = (adim) => {
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .kopru-satirlar {
@@ -194,7 +194,7 @@ const stil = (adim) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kopru-iz {
@@ -238,7 +238,7 @@ const stil = (adim) => {
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }

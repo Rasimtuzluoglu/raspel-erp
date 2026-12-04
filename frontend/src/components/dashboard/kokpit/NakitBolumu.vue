@@ -372,7 +372,7 @@ const dagitimEtiketi = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -392,7 +392,7 @@ const dagitimEtiketi = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: none;
@@ -433,7 +433,7 @@ const dagitimEtiketi = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -475,11 +475,11 @@ const dagitimEtiketi = computed(() =>
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-dagilim-etiketler i {
-  font-size: 9px;
+  font-size: 12px;
 }
 .nakit-saglik {
   display: flex;
@@ -500,7 +500,7 @@ const dagitimEtiketi = computed(() =>
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--success-text);
 }
@@ -508,7 +508,7 @@ const dagitimEtiketi = computed(() =>
   color: var(--danger-text);
 }
 .nakit-saglik-metin {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-saglik-metin strong {
@@ -532,13 +532,13 @@ const dagitimEtiketi = computed(() =>
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-runway-durum {
   padding: 1px 5px;
   border-radius: var(--radius-pill);
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -572,7 +572,7 @@ const dagitimEtiketi = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .nakit-runway-deger span {
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-runway-bar {
@@ -605,12 +605,12 @@ const dagitimEtiketi = computed(() =>
   gap: 8px;
 }
 .nakit-grafik-baslik {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
 .nakit-net {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--success-text);
   font-variant-numeric: tabular-nums;
@@ -639,7 +639,7 @@ const dagitimEtiketi = computed(() =>
   background: transparent;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -654,14 +654,14 @@ const dagitimEtiketi = computed(() =>
 }
 .nakit-hedef-band-not {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-bos {
   margin: 0;
   padding: 10px 6px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-projeksiyon {
@@ -689,7 +689,7 @@ const dagitimEtiketi = computed(() =>
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .nakit-projeksiyon-detay strong {
@@ -706,7 +706,7 @@ const dagitimEtiketi = computed(() =>
   border: 0;
   background: transparent;
   color: var(--accent-text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -720,7 +720,7 @@ const dagitimEtiketi = computed(() =>
   outline-offset: 2px;
 }
 .finans-detay-buton i {
-  font-size: 8.5px;
+  font-size: 12px;
 }
 @media (max-width: 600px) {
   .finans-detay-buton {

@@ -97,8 +97,7 @@ describe('Fatura form ekranı', () => {
     cy.screenshot('fatura-form-mobil', { capture: 'viewport' })
     cy.window().then((win) => {
       const doc = win.document.documentElement
-      const zoom = Number.parseFloat(getComputedStyle(doc).zoom) || 1
-      expect(doc.scrollWidth).to.be.at.most(Math.ceil(win.innerWidth / zoom) + 1)
+      expect(doc.scrollWidth).to.be.at.most(win.innerWidth + 1)
     })
   })
 
@@ -410,8 +409,7 @@ describe('Fatura form ekranı', () => {
     cy.screenshot('fatura-kaynak-mobil', { capture: 'viewport' })
     cy.window().then((win) => {
       const doc = win.document.documentElement
-      const zoom = Number.parseFloat(getComputedStyle(doc).zoom) || 1
-      expect(doc.scrollWidth).to.be.at.most(Math.ceil(win.innerWidth / zoom) + 1)
+      expect(doc.scrollWidth).to.be.at.most(win.innerWidth + 1)
     })
   })
 
@@ -434,8 +432,7 @@ describe('Fatura form ekranı', () => {
     cy.screenshot('fatura-aksiyon-mobil', { capture: 'viewport' })
     cy.window().then((win) => {
       const doc = win.document.documentElement
-      const zoom = Number.parseFloat(getComputedStyle(doc).zoom) || 1
-      expect(doc.scrollWidth).to.be.at.most(Math.ceil(win.innerWidth / zoom) + 1)
+      expect(doc.scrollWidth).to.be.at.most(win.innerWidth + 1)
     })
   })
 })

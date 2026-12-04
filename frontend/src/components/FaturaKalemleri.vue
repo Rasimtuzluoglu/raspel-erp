@@ -705,17 +705,36 @@ onUnmounted(() => {
 }
 .hizli-kalem-grid {
   display: grid;
-  /* TEK SIRA, ETIKETLI. Kolonlar tablo sirasiyla hizali:
-     stok(aciklama) -> adet -> birim fiyat -> kdv; barkod ayri yardimci alan,
-     Ekle en sagda. `align-items:end` etiket+alan altlarini hizalar. */
-  grid-template-columns: minmax(150px, 190px) minmax(220px, 1fr) 96px 130px 96px auto;
+  /* Form 3 sutunlu; orta panel genisligi viewport'tan bagimsiz daralir.
+     Varsayilan 2 kolon ile alanlar sikismaz; cok genis ekranda tek sira. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 10px;
   align-items: end;
+}
+.hizli-alan-btn {
+  grid-column: 1 / -1;
+}
+@media (min-width: 1900px) {
+  .hizli-kalem-grid {
+    grid-template-columns: minmax(150px, 190px) minmax(220px, 1fr) 96px 130px 96px auto;
+  }
+  .hizli-alan-btn {
+    grid-column: auto;
+  }
 }
 .hizli-alan {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+}
+/* PrimeVue alanlari varsayilan olarak icerik genisligi alabiliyor; dar
+   panelde tasmayi engelle. */
+.hizli-alan :deep(.p-autocomplete),
+.hizli-alan :deep(.p-inputnumber),
+.hizli-alan :deep(.p-select),
+.hizli-alan :deep(.p-inputtext) {
+  width: 100%;
   min-width: 0;
 }
 .hizli-alan > label,
@@ -743,7 +762,7 @@ onUnmounted(() => {
   display: block;
   margin-top: 8px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 /* NOT: `.stok-opsiyon*` kurallari BURADA degil, `assets/app.css` icinde
    tanimlidir. AutoComplete paneli body'ye teleport edilir; scoped CSS
@@ -825,7 +844,7 @@ onUnmounted(() => {
 }
 .kalem-kart-grid small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .kalem-kart-tutar {
   display: flex;
@@ -849,7 +868,7 @@ onUnmounted(() => {
   gap: 2px;
 }
 .stok-notu {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.2;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -861,17 +880,6 @@ onUnmounted(() => {
   border-color: var(--danger, #dc2626);
   color: var(--danger, #dc2626);
   font-weight: 600;
-}
-
-/* Orta genislik (daraltilmis diyalog/pencere): alanlar iki kolona iner,
-   hicbir alan sikismaz. */
-@media (max-width: 1150px) {
-  .hizli-kalem-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .hizli-alan-btn {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 720px) {
@@ -889,7 +897,8 @@ onUnmounted(() => {
   /* OZET SAGDA ve KOMPAKT: once tam genislikteydi ve ilgi dagitiyordu. */
   margin-left: auto;
   width: fit-content;
-  min-width: 300px;
+  /* Dar panelde 300px sabit alt sinir tasiriyordu; panel genisligine uy. */
+  min-width: min(300px, 100%);
   max-width: 100%;
 }
 .summary-row {

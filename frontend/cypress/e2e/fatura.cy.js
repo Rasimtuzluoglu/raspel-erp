@@ -186,13 +186,10 @@ describe('Fatura Yönetimi', () => {
     cy.get('.fatura-kart').should('have.length.at.least', 1)
     cy.get('.fatura-kart').first().find('[data-test="fatura-kart-goruntule"]').should('be.visible')
     cy.get('.fatura-kart').first().find('.fatura-kart-tutar').should('be.visible')
-    // Uygulama html uzerinde CSS zoom kullaniyor; tasma kontrolu zoom'lu
-    // gorunur genislige gore yapilmalidir.
+    // Tasma kontrolu dogrudan viewport genisligi.
     cy.window().then((win) => {
       const doc = win.document.documentElement
-      const zoom = Number.parseFloat(getComputedStyle(doc).zoom) || 1
-      const gorunurGenislik = win.innerWidth / zoom
-      expect(doc.scrollWidth).to.be.at.most(Math.ceil(gorunurGenislik) + 1)
+      expect(doc.scrollWidth).to.be.at.most(win.innerWidth + 1)
     })
   })
 })

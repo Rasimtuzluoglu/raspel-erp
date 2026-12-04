@@ -205,7 +205,7 @@ const degerMetni = (oge) => {
   border-radius: 999px;
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
 }
@@ -281,7 +281,7 @@ const degerMetni = (oge) => {
   color: var(--text-primary);
 }
 .bekleyen-ok {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .bekleyen-bos {
@@ -303,7 +303,7 @@ const degerMetni = (oge) => {
   border-radius: 9px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -318,7 +318,7 @@ const degerMetni = (oge) => {
   border-radius: 9px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }

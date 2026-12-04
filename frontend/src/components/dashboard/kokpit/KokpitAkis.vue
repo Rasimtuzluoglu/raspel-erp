@@ -349,7 +349,7 @@ const zamanMetni = (tarih) => {
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -382,7 +382,7 @@ const zamanMetni = (tarih) => {
 .akis-grup-baslik {
   display: block;
   padding: 6px 6px 2px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -447,7 +447,7 @@ const zamanMetni = (tarih) => {
   white-space: nowrap;
 }
 .akis-metin-aciklama {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -467,7 +467,7 @@ const zamanMetni = (tarih) => {
   color: var(--text-primary);
 }
 .akis-zaman {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .akis-bos,
@@ -489,7 +489,7 @@ const zamanMetni = (tarih) => {
   border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .akis-tumu {
@@ -503,7 +503,7 @@ const zamanMetni = (tarih) => {
   border-radius: 9px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }

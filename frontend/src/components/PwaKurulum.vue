@@ -251,7 +251,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .pwa-kurulum-alt {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--text-muted);
   overflow: hidden;

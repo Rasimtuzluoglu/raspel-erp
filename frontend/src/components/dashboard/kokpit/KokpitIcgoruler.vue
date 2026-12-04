@@ -137,7 +137,7 @@ const hedef = (icgoru) => {
 }
 .icgoru-alt {
   margin: 2px 0 0;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .icgoru-rozet {
@@ -147,7 +147,7 @@ const hedef = (icgoru) => {
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 8.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.05em;
   white-space: nowrap;
@@ -228,7 +228,7 @@ const hedef = (icgoru) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -237,7 +237,7 @@ const hedef = (icgoru) => {
   overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--text-muted);
 }
@@ -256,7 +256,7 @@ const hedef = (icgoru) => {
   padding: 14px 8px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .icgoru-iskelet {

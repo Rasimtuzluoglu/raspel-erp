@@ -20,7 +20,7 @@ describe('Anomaliler — Faz 4', () => {
   })
 
   it('dokunma hedefleri en az 44px', () => {
-    expect(view).toContain('--anomali-dokunma: calc(44px')
+    expect(view).toContain('--anomali-dokunma: 44px')
     expect(view).toContain('min-height: var(--anomali-dokunma)')
     expect(view).toContain('.anomali-ac')
   })

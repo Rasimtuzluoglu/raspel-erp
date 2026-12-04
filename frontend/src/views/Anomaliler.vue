@@ -1701,7 +1701,7 @@ onMounted(() => {
 
 <style scoped>
 .anomaliler-page {
-  --anomali-dokunma: calc(44px / var(--uyg-olcek));
+  --anomali-dokunma: 44px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -2455,7 +2455,7 @@ onMounted(() => {
 }
 .anomali-sorumlu-sec {
   width: 100%;
-  min-height: calc(44px / var(--uyg-olcek));
+  min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -2506,7 +2506,7 @@ onMounted(() => {
   font-size: var(--font-md);
 }
 .anomali-sebep-aksiyon {
-  min-height: calc(44px / var(--uyg-olcek));
+  min-height: 44px;
 }
 .anomali-sebep-aksiyon:disabled {
   opacity: 0.55;
@@ -2527,7 +2527,7 @@ onMounted(() => {
   gap: 8px;
 }
 .anomali-ertele-secenekler :deep(.p-button) {
-  min-height: calc(44px / var(--uyg-olcek));
+  min-height: 44px;
   justify-content: center;
 }
 .sr-only {

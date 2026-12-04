@@ -156,10 +156,10 @@ const { t } = useI18n()
   position: relative;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 6px;
   width: 100%;
   min-height: 40px;
-  padding: 8px 10px;
+  padding: 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
@@ -200,9 +200,9 @@ const { t } = useI18n()
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
   background: var(--bg-muted);
   color: var(--text-secondary);
 }
@@ -223,7 +223,7 @@ const { t } = useI18n()
 }
 .hizli-ok {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .hizli-islem-rozet {
   flex-shrink: 0;
@@ -232,7 +232,7 @@ const { t } = useI18n()
   border-radius: var(--radius-pill);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
 }

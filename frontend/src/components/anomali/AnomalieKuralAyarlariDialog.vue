@@ -338,7 +338,7 @@ watch(esikMetin, () => {
 
 <style scoped>
 .kural-dialog {
-  --kural-dokunma: calc(44px / var(--uyg-olcek));
+  --kural-dokunma: 44px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -455,7 +455,7 @@ watch(esikMetin, () => {
   opacity: 1;
 }
 .kural-kapat {
-  min-height: calc(44px / var(--uyg-olcek));
+  min-height: 44px;
 }
 .kural-hata {
   display: flex;

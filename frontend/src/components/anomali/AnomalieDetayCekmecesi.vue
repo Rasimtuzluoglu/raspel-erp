@@ -255,10 +255,10 @@ const emit = defineEmits([
 ])
 const { t } = useI18n()
 
-// Mobilde tam genişlik: `vw` zoom'dan etkilenmediği için 1/zoom ile telafi edilir.
+  // Mobilde tam genişlik.
 const mobil = useMobilEkran('(max-width: 600px)')
 const drawerStil = computed(() => ({
-  width: mobil.value ? 'calc(100vw / var(--uyg-olcek))' : '420px'
+  width: mobil.value ? '100vw' : '420px'
 }))
 
 const durum = computed(() => props.anomalie?.durum || 'ACIK')
@@ -449,7 +449,7 @@ const sorumluSec = (event) => {
 }
 .anomali-sorumlu-sec {
   width: 100%;
-  min-height: calc(44px / var(--uyg-olcek));
+  min-height: 44px;
   padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

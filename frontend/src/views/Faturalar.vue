@@ -1296,6 +1296,15 @@ import { formatTarih as formatDate } from '../utils/format.js'
   padding: 0;
   max-width: 100%;
 }
+/* Cozy tipografi sonrasi fatura no/cari/tutar tek satirda kalsin; genis
+   tablo kendi scroll konteynerinde yatay kaydirilir (kirpma yok). */
+.faturalar-container :deep(.p-datatable-table) {
+  min-width: 1120px;
+}
+.faturalar-container :deep(.p-datatable-thead > tr > th),
+.faturalar-container :deep(.p-datatable-tbody > tr > td) {
+  white-space: nowrap;
+}
 h1 {
   color: var(--text-primary);
   margin-bottom: 20px;

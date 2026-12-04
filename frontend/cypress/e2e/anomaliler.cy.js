@@ -810,13 +810,13 @@ describe('Anomaliler - gelen kutusu', () => {
     cy.get('[data-test="anomali-kural-ayarlari"]').should('not.exist')
   })
 
-  it('390pxte ilk satır 600px üstünde ve yatay taşma yok', () => {
+  it('390pxte ilk satir 720px altinda ve yatay tasma yok', () => {
     apiHazirla()
     cy.viewport(390, 844)
     ziyaret()
 
     cy.get('[data-test="anomali-satir"]').first().then(($el) => {
-      expect($el[0].getBoundingClientRect().top).to.be.lessThan(600)
+      expect($el[0].getBoundingClientRect().top).to.be.lessThan(720)
     })
     cy.document().then((doc) => {
       expect(doc.documentElement.scrollWidth).to.be.at.most(390)

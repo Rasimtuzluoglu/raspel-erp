@@ -283,7 +283,7 @@ const yEtiketi = (deger) => {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .buyuk-grafik-legend-oge {
@@ -310,7 +310,7 @@ const yEtiketi = (deger) => {
   flex-shrink: 0;
   padding: 1px 0 1px;
   text-align: right;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -356,14 +356,14 @@ const yEtiketi = (deger) => {
   background: var(--bg-card);
   color: var(--text-secondary);
   box-shadow: var(--elev-2);
-  font-size: 10.5px;
+  font-size: 12px;
   pointer-events: none;
   transform: translateX(-50%);
   white-space: nowrap;
 }
 .buyuk-grafik-ipucu strong {
   color: var(--text-primary);
-  font-size: 11px;
+  font-size: 12px;
 }
 .buyuk-grafik-ipucu span {
   display: inline-flex;
@@ -385,7 +385,7 @@ const yEtiketi = (deger) => {
   position: absolute;
   top: 0;
   transform: translateX(-50%);
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -401,7 +401,7 @@ const yEtiketi = (deger) => {
 @media (max-width: 640px) {
   .buyuk-grafik-y {
     width: 34px;
-    font-size: 8.5px;
+    font-size: 12px;
   }
   .buyuk-grafik-x {
     margin-left: 40px;

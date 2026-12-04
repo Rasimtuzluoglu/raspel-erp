@@ -818,11 +818,7 @@ onBeforeUnmount(() => {
 }
 .kokpit-sayfa {
   --kokpit-bosluk: 14px;
-  /* İçerik tavanı. 2200px'te 2 sütunlu detay kartları ~1075 CSS px kalır;
-     daha geniş ekranlarda tavan kademeli büyür (kart üst sınırı ~1275 CSS px).
-     Değerler CSS px; `html { zoom: .9 }` olduğu için ekranda 0.9 ile ölçeklenir.
-     Kırılımlar `@media` olduğundan FİZİKSEL viewport ile değerlendirilir
-     (zoom media sorgusunu etkilemez). */
+  /* Icerik tavani. Degerler CSS px; kirilmalar @media ile fiziksel viewport'a gore degerlendirilir. */
   --kokpit-icerik-max: 2200px;
   display: flex;
   flex-direction: column;
@@ -969,7 +965,7 @@ onBeforeUnmount(() => {
 }
 .kokpit-takvim-ok {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   transition: transform var(--dur-fast) var(--ease-standard);
 }
 .kokpit-takvim-ok--acik {
@@ -1011,7 +1007,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }

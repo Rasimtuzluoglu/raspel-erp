@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
 }
 .ozellestirme-alt {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .ozellestirme-kapat {
@@ -299,7 +299,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: 12px;
   cursor: pointer;
 }
 .ozellestirme-ok:hover:not(:disabled),
@@ -325,7 +325,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 .ozellestirme-alt-bar {
   display: flex;
@@ -344,7 +344,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }

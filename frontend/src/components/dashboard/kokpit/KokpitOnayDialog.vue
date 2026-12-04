@@ -344,7 +344,7 @@ watch(
 }
 .onay-alt {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .onay-kapat {
@@ -431,7 +431,7 @@ watch(
   min-width: 0;
 }
 .onay-tur {
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -449,7 +449,7 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .onay-meta {
@@ -478,7 +478,7 @@ watch(
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -515,7 +515,7 @@ watch(
   background: var(--danger-soft);
 }
 .onay-red-etiket {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--danger-text);
 }
@@ -535,7 +535,7 @@ watch(
 }
 .onay-red-hata {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger-text);
 }
 .onay-red-eylemler {

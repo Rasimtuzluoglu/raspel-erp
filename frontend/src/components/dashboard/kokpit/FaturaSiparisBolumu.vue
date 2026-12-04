@@ -318,7 +318,7 @@ const faturaDetay = (satir) => {
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -327,7 +327,7 @@ const faturaDetay = (satir) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: none;
@@ -355,7 +355,7 @@ const faturaDetay = (satir) => {
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 9px;
+  font-size: 12px;
   cursor: pointer;
 }
 .fatura-satir-tahsilat:hover,
@@ -392,7 +392,7 @@ const faturaDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -409,7 +409,7 @@ const faturaDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .fatura-performans {
@@ -426,7 +426,7 @@ const faturaDetay = (satir) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .fatura-performans-ust strong {
@@ -509,7 +509,7 @@ const faturaDetay = (satir) => {
   min-width: 0;
 }
 .fatura-bolum-baslik {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -523,7 +523,7 @@ const faturaDetay = (satir) => {
   border: 0;
   background: transparent;
   color: var(--accent-text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -537,7 +537,7 @@ const faturaDetay = (satir) => {
   outline-offset: 2px;
 }
 .finans-detay-buton i {
-  font-size: 8.5px;
+  font-size: 12px;
 }
 @media (max-width: 600px) {
   .finans-detay-buton {

@@ -164,7 +164,7 @@ const { azaltHareket } = useHareketAzaltma()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--text-muted);
 }

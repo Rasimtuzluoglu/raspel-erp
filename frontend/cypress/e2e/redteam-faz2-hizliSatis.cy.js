@@ -116,8 +116,8 @@ describe('REDTEAM Faz2 - Hizli Satış POS', () => {
       const h = parseFloat(Cypress.$($input).css('height'))
       // Ikon: left 0.9rem (14.4px) + ~15px genislik -> ~30px rezervasyon
       expect(pad, `padding-left ${pad}px ikon icin yer birakmali`).to.be.greaterThan(30)
-      // 42px yukseklik; uygulama olcegi (zoom) nedeniyle 36-44 aralığı kabul edilir.
-      expect(h, 'yukseklik ~42px (olcekli)').to.be.within(36, 44)
+      // 42px yukseklik; cozy olcekte 40-44 araligi kabul edilir.
+      expect(h, 'yukseklik ~42px (cozy)').to.be.within(40, 44)
     })
   })
 

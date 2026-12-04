@@ -443,14 +443,13 @@ describe('Anasayfa finans kokpiti', () => {
     anasayfaAc()
 
     cy.get('[data-test="kokpit-global-filtre"]').should('have.css', 'position', 'static')
-    // Elle yazilan hedef 44 px; html { zoom: 0.9 } altinda hesaplanan deger
-    // 1/64 px yuvarlamasiyla ~43.99'a duser (fiziksel ~39.6 px, proje geneli not).
+    // Hedef tam 44 px.
     cy.get('[data-test="kokpit-global-filtre"] .kokpit-ikon-buton')
       .should('have.length.at.least', 2)
       .each(($el) => {
         const stil = window.getComputedStyle($el[0])
-        expect(parseFloat(stil.width), 'ikon hedefi genişliği').to.be.at.least(43.9)
-        expect(parseFloat(stil.height), 'ikon hedefi yüksekliği').to.be.at.least(43.9)
+        expect(parseFloat(stil.width), 'ikon hedefi genişliği').to.be.at.least(44)
+        expect(parseFloat(stil.height), 'ikon hedefi yüksekliği').to.be.at.least(44)
       })
     // 900 px altinda kabuk sabit ust bara gecer; ust bar statik kalir.
     cy.get('.sidebar').should('be.visible').then(($sidebar) => {
@@ -525,10 +524,11 @@ describe('Anasayfa finans kokpiti', () => {
 
   it('kokpit-genis-ekran: 1920, 2560 ve 3840ta icerik genisler, tasma olmaz', () => {
     const beklenen = [
-      { genislik: 1920, enAz: 1650, enCok: 1750 },
-      { genislik: 2560, enAz: 2100, enCok: 2250 },
-      // 4K: 2800 CSS tavan -> ~2520 fiziksel (zoom 0.9)
-      { genislik: 3840, enAz: 2450, enCok: 2600 }
+      // Global zoom kaldirildi: sidebar 230 CSS px, icerik alani bir miktar daraldi.
+      { genislik: 1920, enAz: 1600, enCok: 1720 },
+      { genislik: 2560, enAz: 2200, enCok: 2350 },
+      // 4K: 2800 CSS tavan
+      { genislik: 3840, enAz: 2700, enCok: 2850 }
     ]
     for (const { genislik, enAz, enCok } of beklenen) {
       cy.viewport(genislik, 1080)

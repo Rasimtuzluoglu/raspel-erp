@@ -174,19 +174,8 @@ const acToggle = async (e) => {
   const el = e?.currentTarget || e?.target || btnRef.value?.$el || btnRef.value
   const bosluk = 8
 
-  // Uygulama html uzerinde CSS `zoom` kullaniyor. getBoundingClientRect
-  // gorsel (zoomlanmis) koordinat dondururken fixed left/top CSS pikseli
-  // bekler; bu yuzden olcumu zoom oraniyla normalize ediyoruz.
-  const zoomOrani = (() => {
-    try {
-      const z = Number.parseFloat(getComputedStyle(document.documentElement).zoom)
-      return Number.isFinite(z) && z > 0 ? z : 1
-    } catch {
-      return 1
-    }
-  })()
-  const gorunurGenislik = window.innerWidth / zoomOrani
-  const gorunurYukseklik = window.innerHeight / zoomOrani
+  const gorunurGenislik = window.innerWidth
+  const gorunurYukseklik = window.innerHeight
 
   const hesapla = () => {
     //Sabit konum: menu, satira degil listeye (tablo konteyneri) gore sag ustte acilir.
@@ -195,9 +184,9 @@ const acToggle = async (e) => {
       const ham = konteyner?.getBoundingClientRect?.()
       if (ham && (ham.width || ham.height)) {
         const mw = menuRef.value?.offsetWidth || 220
-        let left = (ham.right / zoomOrani) - mw - bosluk
+        let left = (ham.right) - mw - bosluk
         left = Math.max(bosluk, Math.min(left, gorunurGenislik - mw - bosluk))
-        const top = Math.max(bosluk, ham.top / zoomOrani + bosluk)
+        const top = Math.max(bosluk, ham.top + bosluk)
         menuStil.value = {
           position: 'fixed',
           left: `${left}px`,
@@ -213,10 +202,10 @@ const acToggle = async (e) => {
     // Eleman henuz yerlesmediyse (0 rect) hesaplamayi ertele
     if (!ham || (!ham.width && !ham.height)) return false
     const r = {
-      left: ham.left / zoomOrani,
-      right: ham.right / zoomOrani,
-      top: ham.top / zoomOrani,
-      bottom: ham.bottom / zoomOrani
+      left: ham.left,
+      right: ham.right,
+      top: ham.top,
+      bottom: ham.bottom
     }
     const mw = menuRef.value?.offsetWidth || 176
     // Sag kenara hizala; tasarsa sola kaydir, ekran disina cikarma

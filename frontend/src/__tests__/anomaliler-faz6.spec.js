@@ -52,7 +52,7 @@ describe('Anomaliler — Faz 2C-2A', () => {
     expect(dialog).toContain('aria-describedby')
     expect(dialog).toContain('role="alert"')
     expect(dialog).toContain('aria-live="polite"')
-    expect(dialog).toContain('--kural-dokunma: calc(44px')
+    expect(dialog).toContain('--kural-dokunma: 44px')
     expect(dialog).toContain('min-height: var(--kural-dokunma)')
     expect(dialog).toContain('autocomplete="off"')
   })

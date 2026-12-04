@@ -428,8 +428,11 @@ describe('FaturaKalemleri — yerlesim kurallari (kayma onlemi)', () => {
     expect(kaynak()).toMatch(/\.hizli-barkod :deep\(\.p-inputtext\)\s*\{[^}]*padding-left:\s*2\.25rem/)
   })
 
-  it('orta genislik icin ara breakpoint var (720-1150 arasi tasma onlenir)', () => {
-    expect(kaynak()).toMatch(/@media \(max-width: 1150px\)/)
+  it('dar panelde iki kolon, cok genis ekranda tek sira (tasma onlenir)', () => {
+    const k = kaynak()
+    expect(k).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+    expect(k).toMatch(/@media \(min-width: 1900px\)/)
+    expect(k).toMatch(/@media \(max-width: 720px\)/)
   })
 
   it('KRITIK: oneri rozeti GLOBAL CSS`te (teleport edilen icerige scoped yetmez)', () => {

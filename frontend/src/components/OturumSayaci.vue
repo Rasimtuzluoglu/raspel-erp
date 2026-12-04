@@ -15,7 +15,7 @@
       class="oturum-uzat-btn"
       :disabled="yukleniyor"
       :title="$t('auth.extendTooltip')"
-      :aria-label="$t('auth.extendTooltip')"
+      :aria-label="`${$t('auth.extend30')} — ${$t('auth.extendTooltip')}`"
       @click="uzat"
     >
       <i class="pi pi-plus" />
@@ -102,7 +102,7 @@ onUnmounted(() => {
   letter-spacing: 0.3px;
 }
 .oturum-sayaci.kritik {
-  color: #dc2626;
+  color: var(--danger-on-soft, #b91c1c);
   background: rgba(220, 38, 38, 0.12);
 }
 .oturum-uzat-btn {
@@ -114,7 +114,7 @@ onUnmounted(() => {
   color: inherit;
   border-radius: 6px;
   padding: 1px 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   line-height: 1.6;

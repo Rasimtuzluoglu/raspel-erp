@@ -91,7 +91,7 @@ const menuAc = () => {
   gap: 3px;
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   min-height: 48px;
   min-width: 0;

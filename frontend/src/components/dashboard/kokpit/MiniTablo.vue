@@ -151,7 +151,7 @@ const sec = (satir) => {
 .mini-tablo th {
   padding: 4px 7px 6px;
   border-bottom: 1px solid var(--border);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;

@@ -195,7 +195,7 @@ const degerMetni = (oge) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kritik-serit-deger {
@@ -212,7 +212,7 @@ const degerMetni = (oge) => {
   margin-left: auto;
   padding: 1px 5px;
   border-radius: var(--radius-pill);
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -238,7 +238,7 @@ const degerMetni = (oge) => {
   padding: 10px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kritik-serit-iskelet {

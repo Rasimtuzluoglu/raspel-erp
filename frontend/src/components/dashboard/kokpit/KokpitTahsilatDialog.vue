@@ -387,7 +387,7 @@ watch(
 }
 .hizli-alt {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .hizli-kapat {
@@ -431,7 +431,7 @@ watch(
   gap: 8px;
 }
 .hizli-etiket {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -487,7 +487,7 @@ watch(
 }
 .hizli-oneri-bos {
   padding: 6px 7px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .hizli-secili-cari {
@@ -532,7 +532,7 @@ watch(
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 11px;
+  font-size: 12px;
 }
 .hizli-eylemler {
   display: flex;
@@ -550,7 +550,7 @@ watch(
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }

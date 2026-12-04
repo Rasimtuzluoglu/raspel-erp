@@ -118,7 +118,7 @@ const kaydet = async () => {
 
 <style scoped>
 .sifre-sifirla-sayfa {
-  min-height: calc(100vh / var(--uyg-olcek));
+  min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;

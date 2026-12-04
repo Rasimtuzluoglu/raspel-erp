@@ -182,8 +182,8 @@ onMounted(yukle)
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh / var(--uyg-olcek));
-  min-height: calc(100dvh / var(--uyg-olcek));
+  min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   padding:
     calc(24px + env(safe-area-inset-top))

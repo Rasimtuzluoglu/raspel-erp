@@ -47,7 +47,6 @@ const SatirEylemleri = defineAsyncComponent(() => import('./components/SatirEyle
 
 import permissionDirective from './directives/permission.js'
 import tabloEtiketDirective, { initTabloEtiketleri } from './directives/tabloEtiket.js'
-import { overlayZoomFixBaslat } from './utils/overlayZoomFix.js'
 
 import 'primeicons/primeicons.css'
 import './assets/fonts.css'
@@ -233,8 +232,6 @@ dilleriYukle()
     app.use(router)
     app.mount('#app')
   })
-
-overlayZoomFixBaslat()
 
 initTabloEtiketleri()
 

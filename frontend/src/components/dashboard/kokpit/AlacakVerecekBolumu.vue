@@ -258,7 +258,7 @@ const cariDetay = (satir) => {
 
 <style scoped>
 .alacak-net {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -278,7 +278,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -318,7 +318,7 @@ const cariDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -345,7 +345,7 @@ const cariDetay = (satir) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .alacak-performans-ust strong {
@@ -406,11 +406,11 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .alacak-oncelik i {
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .alacak-oncelik-metin {
   display: flex;
@@ -434,7 +434,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--warning-text);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -454,7 +454,7 @@ const cariDetay = (satir) => {
   min-width: 0;
 }
 .alacak-bolum-baslik {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -479,7 +479,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -502,7 +502,7 @@ const cariDetay = (satir) => {
   border: 0;
   background: transparent;
   color: var(--accent-text);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -516,7 +516,7 @@ const cariDetay = (satir) => {
   outline-offset: 2px;
 }
 .finans-detay-buton i {
-  font-size: 8.5px;
+  font-size: 12px;
 }
 @media (max-width: 600px) {
   .finans-detay-buton {

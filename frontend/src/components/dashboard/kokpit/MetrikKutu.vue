@@ -139,7 +139,7 @@ const sparklineVar = computed(() =>
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 10px 11px 8px;
+  padding: 10px 7px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-card);
@@ -186,7 +186,7 @@ const sparklineVar = computed(() =>
 }
 .metrik-kutu-kritik {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--danger-text);
 }
 .metrik-kutu-deger {
@@ -222,7 +222,7 @@ const sparklineVar = computed(() =>
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -242,7 +242,7 @@ const sparklineVar = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .metrik-kutu-sparkline {

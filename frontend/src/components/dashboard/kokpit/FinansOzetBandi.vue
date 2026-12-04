@@ -222,7 +222,7 @@ const trendSinifi = (yuzde) => {
   border-radius: 999px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 12px;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -252,7 +252,7 @@ const trendSinifi = (yuzde) => {
   color: var(--text-primary);
 }
 .ikincil-degisim {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .ikincil-degisim--yukseis {

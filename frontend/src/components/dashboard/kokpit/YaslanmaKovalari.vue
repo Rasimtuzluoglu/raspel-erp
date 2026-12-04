@@ -183,7 +183,7 @@ const barEtiketi = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kova-cip-tutar {
@@ -197,7 +197,7 @@ const barEtiketi = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .kova-cip-adet {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .kova-bos {

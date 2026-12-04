@@ -370,10 +370,10 @@ const props = defineProps({
 const emit = defineEmits(['update:visible', 'yolda', 'imzala', 'iptal', 'foto', 'fis', 'paylas', 'durum-sec'])
 const { t } = useI18n()
 
-// Mobilde tam genişlik: `vw` zoom'dan etkilenmediği için 1/zoom ile telafi edilir.
+  // Mobilde tam genişlik.
 const mobil = useMobilEkran('(max-width: 600px)')
 const drawerStil = computed(() => ({
-  width: mobil.value ? 'calc(100vw / var(--uyg-olcek))' : '420px'
+  width: mobil.value ? '100vw' : '420px'
 }))
 
 const durumSecenekleri = computed(() => [
