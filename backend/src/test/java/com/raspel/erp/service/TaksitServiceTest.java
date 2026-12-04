@@ -315,6 +315,20 @@ class TaksitServiceTest {
     }
 
     @Test
+    void planlar_aramaParametresiLikeDesenineCevrilir() {
+        when(taksitRepository.planOzetleri(eq(1L), any())).thenReturn(List.of());
+
+        taksitService.planlar(1L, null);
+        taksitService.planlar(1L, "   ");
+        taksitService.planlar(1L, "  AHMET  ");
+        taksitService.planlar(1L, "50%");
+
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(taksitRepository, times(4)).planOzetleri(eq(1L), captor.capture());
+        assertEquals(java.util.Arrays.asList(null, null, "%ahmet%", "%50\\%%"), captor.getAllValues());
+    }
+
+    @Test
     void planlar_sirketYoksaBos() {
         assertTrue(taksitService.planlar(null, "abc").isEmpty());
         verifyNoInteractions(taksitRepository);

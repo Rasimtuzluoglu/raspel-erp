@@ -7,6 +7,7 @@ import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.finans.MasrafRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -185,12 +186,28 @@ class MasrafServiceTest {
 
     @Test
     void filtreli_kategoriVeAramaNormallestirilir() {
-        when(masrafRepository.filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("kirtasiye"), any(Pageable.class)))
+        when(masrafRepository.filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("%kirtasiye%"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         masrafService.filtreli(1L, "ofis", null, null, "  KIRTASIYE  ", Pageable.unpaged());
 
-        verify(masrafRepository).filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("kirtasiye"), any(Pageable.class));
+        verify(masrafRepository).filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("%kirtasiye%"), any(Pageable.class));
+    }
+
+    @Test
+    void filtreli_aramaParametresiLikeDesenineCevrilir() {
+        when(masrafRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        masrafService.filtreli(1L, null, null, null, null, Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, "   ", Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, "  KIRTASIYE  ", Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, "50%", Pageable.unpaged());
+
+        ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+        verify(masrafRepository, times(4))
+                .filtrele(eq(1L), isNull(), isNull(), isNull(), captor.capture(), any(Pageable.class));
+        assertEquals(java.util.Arrays.asList(null, null, "%kirtasiye%", "%50\\%%"), captor.getAllValues());
     }
 
     @Test

@@ -238,11 +238,27 @@ class PersonelIzinServiceTest {
 
     @Test
     void filtreli_durumVeAramaNormallestirilir() {
-        when(izinRepository.filtrele(eq(1L), eq("BEKLEMEDE"), eq(5L), isNull(), isNull(), eq("ahmet"), any(Pageable.class)))
+        when(izinRepository.filtrele(eq(1L), eq("BEKLEMEDE"), eq(5L), isNull(), isNull(), eq("%ahmet%"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
         personelIzinService.filtreli(1L, "beklemede", 5L, null, null, "  AHMET  ", Pageable.unpaged());
 
-        verify(izinRepository).filtrele(eq(1L), eq("BEKLEMEDE"), eq(5L), isNull(), isNull(), eq("ahmet"), any(Pageable.class));
+        verify(izinRepository).filtrele(eq(1L), eq("BEKLEMEDE"), eq(5L), isNull(), isNull(), eq("%ahmet%"), any(Pageable.class));
+    }
+
+    @Test
+    void filtreli_aramaParametresiLikeDesenineCevrilir() {
+        when(izinRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        personelIzinService.filtreli(1L, null, null, null, null, null, Pageable.unpaged());
+        personelIzinService.filtreli(1L, null, null, null, null, "   ", Pageable.unpaged());
+        personelIzinService.filtreli(1L, null, null, null, null, "  AHMET  ", Pageable.unpaged());
+        personelIzinService.filtreli(1L, null, null, null, null, "50%", Pageable.unpaged());
+
+        org.mockito.ArgumentCaptor<String> captor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(izinRepository, times(4))
+                .filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), captor.capture(), any(Pageable.class));
+        assertEquals(java.util.Arrays.asList(null, null, "%ahmet%", "%50\\%%"), captor.getAllValues());
     }
 }

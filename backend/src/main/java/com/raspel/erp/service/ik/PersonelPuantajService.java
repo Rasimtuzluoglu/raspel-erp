@@ -53,7 +53,7 @@ public class PersonelPuantajService {
         }
         String durumFiltre = (durum == null || durum.isBlank() || "TUMU".equalsIgnoreCase(durum))
                 ? null : durum.trim().toUpperCase(Locale.ROOT);
-        String arama = (q == null || q.isBlank()) ? null : q.trim().toLowerCase(Locale.ROOT);
+        String arama = com.raspel.erp.util.AramaTemizleyici.like(q);
 
         Page<PersonelPuantaj> sayfa = puantajRepository.filtrele(
                 sirketId, personelId, baslangic, bitis, durumFiltre, arama, pageable);

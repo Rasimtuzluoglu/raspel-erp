@@ -38,14 +38,22 @@ public interface MasrafRepository extends JpaRepository<Masraf, Long> {
     /**
      * Masraf arama/filtreleme: kategori, tarih aralığı ve serbest metin
      * (kategori, açıklama, belge no).
+     *
+     * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
+     * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
+     * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de
+     * {@code function lower(bytea) does not exist} hatası veriyordu
+     * (parametre tipi çözülemeyip bytea'ya düşüyor); bu yüzden
+     * {@code LOWER(sutun) LIKE :q ESCAPE '\\'} kullanılır. H2 bu hatayı
+     * tolere ettiği için yalnızca servis parametre testleri yakalar.
      */
     @Query("SELECT m FROM Masraf m WHERE m.sirketId = :sirketId " +
             "AND (:kategori IS NULL OR m.kategori = :kategori) " +
             "AND (:baslangic IS NULL OR m.tarih >= :baslangic) " +
             "AND (:bitis IS NULL OR m.tarih <= :bitis) " +
-            "AND (:q IS NULL OR (LOWER(COALESCE(m.kategori,'')) LIKE LOWER(CONCAT('%', :q, '%')) " +
-            "     OR LOWER(COALESCE(m.aciklama,'')) LIKE LOWER(CONCAT('%', :q, '%')) " +
-            "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE LOWER(CONCAT('%', :q, '%'))))")
+            "AND (:q IS NULL OR (LOWER(COALESCE(m.kategori,'')) LIKE :q ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(m.aciklama,'')) LIKE :q ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE :q ESCAPE '\\'))")
     Page<Masraf> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("kategori") String kategori,

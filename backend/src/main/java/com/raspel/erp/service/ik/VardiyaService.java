@@ -64,7 +64,7 @@ public class VardiyaService {
         }
         String turFiltre = (tur == null || tur.isBlank() || "TUMU".equalsIgnoreCase(tur))
                 ? null : tur.trim().toUpperCase(java.util.Locale.ROOT);
-        String arama = (q == null || q.isBlank()) ? null : q.trim().toLowerCase(java.util.Locale.ROOT);
+        String arama = com.raspel.erp.util.AramaTemizleyici.like(q);
         return vardiyaRepository.filtrele(sirketId, personelId, baslangic, bitis, turFiltre, arama, pageable)
                 .map(this::entityToDTO);
     }

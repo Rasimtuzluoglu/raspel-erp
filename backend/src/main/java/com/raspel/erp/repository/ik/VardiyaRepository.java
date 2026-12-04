@@ -37,13 +37,18 @@ public interface VardiyaRepository extends JpaRepository<Vardiya, Long> {
 
     /**
      * Vardiya arama/filtreleme: personel, tarih aralığı, tür ve personel adı araması.
+     *
+     * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
+     * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
+     * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
+     * hatası verdiği için {@code LIKE :q ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT v FROM Vardiya v WHERE v.sirketId = :sirketId " +
             "AND (:personelId IS NULL OR v.personel.id = :personelId) " +
             "AND (:baslangic IS NULL OR v.tarih >= :baslangic) " +
             "AND (:bitis IS NULL OR v.tarih <= :bitis) " +
             "AND (:tur IS NULL OR v.tur = :tur) " +
-            "AND (:q IS NULL OR LOWER(CONCAT(COALESCE(v.personel.ad,''), ' ', COALESCE(v.personel.soyad,''))) LIKE LOWER(CONCAT('%', :q, '%')))")
+            "AND (:q IS NULL OR LOWER(CONCAT(COALESCE(v.personel.ad,''), ' ', COALESCE(v.personel.soyad,''))) LIKE :q ESCAPE '\\')")
     Page<Vardiya> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("personelId") Long personelId,

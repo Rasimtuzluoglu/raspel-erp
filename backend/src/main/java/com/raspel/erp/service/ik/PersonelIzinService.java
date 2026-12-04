@@ -88,7 +88,7 @@ public class PersonelIzinService {
         }
         String durumFiltre = (durum == null || durum.isBlank() || "TUMU".equalsIgnoreCase(durum))
                 ? null : durum.trim().toUpperCase(java.util.Locale.ROOT);
-        String arama = (q == null || q.isBlank()) ? null : q.trim().toLowerCase(java.util.Locale.ROOT);
+        String arama = com.raspel.erp.util.AramaTemizleyici.like(q);
 
         Page<PersonelIzin> sayfa = izinRepository.filtrele(
                 sirketId, durumFiltre, personelId, baslangic, bitis, arama, pageable);

@@ -97,7 +97,7 @@ public class TaksitService {
         if (sirketId == null) {
             return List.of();
         }
-        String arama = (q == null || q.isBlank()) ? null : q.trim().toLowerCase(java.util.Locale.ROOT);
+        String arama = com.raspel.erp.util.AramaTemizleyici.like(q);
         return taksitRepository.planOzetleri(sirketId, arama).stream()
                 .map(row -> {
                     BigDecimal toplam = row[5] != null ? (BigDecimal) row[5] : BigDecimal.ZERO;

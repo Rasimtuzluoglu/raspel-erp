@@ -97,7 +97,9 @@ public class MasrafService {
         }
         String kategoriFiltre = (kategori == null || kategori.isBlank() || "TUMU".equalsIgnoreCase(kategori))
                 ? null : kategori.trim().toUpperCase(Locale.ROOT);
-        String arama = (q == null || q.isBlank()) ? null : q.trim().toLowerCase(Locale.ROOT);
+        // `:q` ham terim değil, joker kaçışlı `%terim%` deseni olmalı
+        // (PostgreSQL lower(bytea) hatasını önleyen `LIKE :q ESCAPE '\\'` kalıbı).
+        String arama = com.raspel.erp.util.AramaTemizleyici.like(q);
         return masrafRepository.filtrele(sirketId, kategoriFiltre, baslangic, bitis, arama, pageable)
                 .map(this::entityToDTO);
     }

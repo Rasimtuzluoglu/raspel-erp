@@ -39,6 +39,11 @@ public interface TaksitRepository extends JpaRepository<Taksit, Long>, JpaSpecif
     /**
      * Plan özetleri: plan bazında cari, kurum, kalem/ödenen adet, toplam/ödenen
      * tutar ve vade aralığı. Plan sayısı düşük olduğu için sayfalamasız döner.
+     *
+     * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
+     * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
+     * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
+     * hatası verdiği için {@code LOWER(c.ad) LIKE :q ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT t.planNo, MAX(c.ad), MAX(t.kurum), COUNT(t), " +
             "SUM(CASE WHEN t.odemeDurumu = 'ODENDI' THEN 1 ELSE 0 END), " +
@@ -47,7 +52,7 @@ public interface TaksitRepository extends JpaRepository<Taksit, Long>, JpaSpecif
             "MIN(t.vadeTarihi), MAX(t.vadeTarihi) " +
             "FROM Taksit t JOIN t.cariHesap c " +
             "WHERE t.sirketId = :sirketId " +
-            "AND (:q IS NULL OR LOWER(c.ad) LIKE LOWER(CONCAT('%', :q, '%'))) " +
+            "AND (:q IS NULL OR LOWER(c.ad) LIKE :q ESCAPE '\\') " +
             "GROUP BY t.planNo ORDER BY MIN(t.vadeTarihi) DESC")
     List<Object[]> planOzetleri(@Param("sirketId") Long sirketId, @Param("q") String q);
 

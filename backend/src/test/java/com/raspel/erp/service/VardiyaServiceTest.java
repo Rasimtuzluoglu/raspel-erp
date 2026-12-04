@@ -113,15 +113,33 @@ class VardiyaServiceTest {
 
     @Test
     void filtreli_turVeAramaNormallestirilir() {
-        when(vardiyaRepository.filtrele(eq(1L), eq(2L), isNull(), isNull(), eq("GECE"), eq("ahmet"),
+        when(vardiyaRepository.filtrele(eq(1L), eq(2L), isNull(), isNull(), eq("GECE"), eq("%ahmet%"),
                 any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         vardiyaService.filtreli(1L, 2L, null, null, "gece", "  AHMET  ",
                 org.springframework.data.domain.Pageable.unpaged());
 
-        verify(vardiyaRepository).filtrele(eq(1L), eq(2L), isNull(), isNull(), eq("GECE"), eq("ahmet"),
+        verify(vardiyaRepository).filtrele(eq(1L), eq(2L), isNull(), isNull(), eq("GECE"), eq("%ahmet%"),
                 any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @Test
+    void filtreli_aramaParametresiLikeDesenineCevrilir() {
+        when(vardiyaRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), any(),
+                any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        vardiyaService.filtreli(1L, null, null, null, null, null, org.springframework.data.domain.Pageable.unpaged());
+        vardiyaService.filtreli(1L, null, null, null, null, "   ", org.springframework.data.domain.Pageable.unpaged());
+        vardiyaService.filtreli(1L, null, null, null, null, "  AHMET  ", org.springframework.data.domain.Pageable.unpaged());
+        vardiyaService.filtreli(1L, null, null, null, null, "50%", org.springframework.data.domain.Pageable.unpaged());
+
+        org.mockito.ArgumentCaptor<String> captor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(vardiyaRepository, times(4))
+                .filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), captor.capture(),
+                        any(org.springframework.data.domain.Pageable.class));
+        assertEquals(java.util.Arrays.asList(null, null, "%ahmet%", "%50\\%%"), captor.getAllValues());
     }
 
     @Test

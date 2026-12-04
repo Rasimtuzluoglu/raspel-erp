@@ -29,6 +29,11 @@ public interface PersonelPuantajRepository extends JpaRepository<PersonelPuantaj
 
     /**
      * Puantaj arama/filtreleme: personel, tarih aralığı, durum ve personel adı araması.
+     *
+     * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
+     * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
+     * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
+     * hatası verdiği için {@code LIKE :q ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT p FROM PersonelPuantaj p WHERE p.sirketId = :sirketId " +
             "AND (:personelId IS NULL OR p.personelId = :personelId) " +
@@ -37,7 +42,7 @@ public interface PersonelPuantajRepository extends JpaRepository<PersonelPuantaj
             "AND (:durum IS NULL OR p.durum = :durum) " +
             "AND (:q IS NULL OR p.personelId IN (SELECT pr.id FROM Personel pr " +
             "     WHERE pr.sirketId = :sirketId " +
-            "     AND LOWER(CONCAT(COALESCE(pr.ad,''), ' ', COALESCE(pr.soyad,''))) LIKE LOWER(CONCAT('%', :q, '%'))))")
+            "     AND LOWER(CONCAT(COALESCE(pr.ad,''), ' ', COALESCE(pr.soyad,''))) LIKE :q ESCAPE '\\'))")
     Page<PersonelPuantaj> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("personelId") Long personelId,

@@ -20,6 +20,11 @@ public interface PersonelIzinRepository extends JpaRepository<PersonelIzin, Long
     /**
      * İzin arama/filtreleme: durum, personel, tarih aralığı ve serbest metin
      * (personel adı, izin türü, açıklama). Tarih aralığı kesişimine göre çalışır.
+     *
+     * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
+     * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
+     * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
+     * hatası verdiği için {@code LIKE :q ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT i FROM PersonelIzin i JOIN Personel p ON i.personelId = p.id " +
             "WHERE p.sirketId = :sirketId " +
@@ -27,9 +32,9 @@ public interface PersonelIzinRepository extends JpaRepository<PersonelIzin, Long
             "AND (:personelId IS NULL OR i.personelId = :personelId) " +
             "AND (:baslangic IS NULL OR i.bitis >= :baslangic) " +
             "AND (:bitis IS NULL OR i.baslangic <= :bitis) " +
-            "AND (:q IS NULL OR (LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE LOWER(CONCAT('%', :q, '%')) " +
-            "     OR LOWER(i.izinTuru) LIKE LOWER(CONCAT('%', :q, '%')) " +
-            "     OR LOWER(COALESCE(i.aciklama,'')) LIKE LOWER(CONCAT('%', :q, '%'))))")
+            "AND (:q IS NULL OR (LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE :q ESCAPE '\\' " +
+            "     OR LOWER(i.izinTuru) LIKE :q ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(i.aciklama,'')) LIKE :q ESCAPE '\\'))")
     Page<PersonelIzin> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("durum") String durum,

@@ -191,15 +191,33 @@ class PersonelPuantajServiceTest {
 
     @Test
     void filtreli_durumVeAramaNormallestirilir() {
-        when(puantajRepository.filtrele(eq(1L), eq(3L), isNull(), isNull(), eq("GELDI"), eq("ahmet"),
+        when(puantajRepository.filtrele(eq(1L), eq(3L), isNull(), isNull(), eq("GELDI"), eq("%ahmet%"),
                 any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
 
         personelPuantajService.filtreli(1L, 3L, null, null, "geldi", "  AHMET  ",
                 org.springframework.data.domain.Pageable.unpaged());
 
-        verify(puantajRepository).filtrele(eq(1L), eq(3L), isNull(), isNull(), eq("GELDI"), eq("ahmet"),
+        verify(puantajRepository).filtrele(eq(1L), eq(3L), isNull(), isNull(), eq("GELDI"), eq("%ahmet%"),
                 any(org.springframework.data.domain.Pageable.class));
+    }
+
+    @Test
+    void filtreli_aramaParametresiLikeDesenineCevrilir() {
+        when(puantajRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), any(),
+                any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+
+        personelPuantajService.filtreli(1L, null, null, null, null, null, org.springframework.data.domain.Pageable.unpaged());
+        personelPuantajService.filtreli(1L, null, null, null, null, "   ", org.springframework.data.domain.Pageable.unpaged());
+        personelPuantajService.filtreli(1L, null, null, null, null, "  AHMET  ", org.springframework.data.domain.Pageable.unpaged());
+        personelPuantajService.filtreli(1L, null, null, null, null, "50%", org.springframework.data.domain.Pageable.unpaged());
+
+        org.mockito.ArgumentCaptor<String> captor = org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(puantajRepository, times(4))
+                .filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), captor.capture(),
+                        any(org.springframework.data.domain.Pageable.class));
+        assertEquals(java.util.Arrays.asList(null, null, "%ahmet%", "%50\\%%"), captor.getAllValues());
     }
 
     @Test
