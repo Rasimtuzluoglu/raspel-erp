@@ -9,7 +9,7 @@ const karistir = (a, b, oran) => a.map((v, i) => v + (b[i] - v) * oran)
 const rgbHex = (dizi) => '#' + dizi.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
 /** `useTheme` ile ayni yumusak aksan zemini: %18 aksan + kart. */
 const yumusakZemin = (renk, koyu) => rgbHex(
-  karistir(koyu ? [20, 27, 38] : [255, 255, 255], hexDizi(renk), 0.18)
+  karistir(koyu ? [20, 27, 38] : [255, 255, 255], hexDizi(renk), 0.28)
 )
 
 describe('useTheme', () => {

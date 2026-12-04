@@ -5,11 +5,14 @@
     :data-test="`teslimat-board-kart`"
     role="button"
     tabindex="0"
-    :aria-label="ariaEtiket"
     @click="emit('sec', teslimat)"
     @keydown.enter.prevent="emit('sec', teslimat)"
     @keydown.space.prevent="emit('sec', teslimat)"
   >
+    <!-- Accessible name gorunen metinden turetilir (aria-label yok): boylece
+         adres/tarih/sofor de isme dahil olur ve label-content-name-mismatch
+         olusmaz. Durum yalnizca renkle degil, gizli metinle de duyurulur. -->
+    <span class="sr-only">{{ durumEtiket }}</span>
     <header class="board-kart-ust">
       <strong class="board-kart-musteri">{{ musteri }}</strong>
       <span class="board-kart-fatura">{{ faturaNo }}</span>
@@ -102,10 +105,6 @@ const durumEtiket = computed(() => {
   }[durum]
   return anahtar ? t(anahtar) : durum || ''
 })
-
-const ariaEtiket = computed(() => (
-  `${musteri.value}, ${faturaNo.value}, ${durumEtiket.value}`
-))
 </script>
 
 <style scoped>

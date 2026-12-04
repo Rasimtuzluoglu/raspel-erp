@@ -415,11 +415,11 @@ const yeniEmit = () => emit('yeni')
 }
 .bakiye-rozet.alacak {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-on-soft);
 }
 .bakiye-rozet.borc {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-on-soft);
 }
 .cari-kart-liste {
   display: none;

@@ -1379,7 +1379,7 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
 }
 .onay-sekme.aktif {
-  color: var(--accent);
+  color: var(--accent-text);
   border-bottom-color: var(--accent);
   font-weight: 700;
 }

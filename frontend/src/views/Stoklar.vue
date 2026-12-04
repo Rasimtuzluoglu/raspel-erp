@@ -203,17 +203,21 @@
         class="filter-dropdown"
         @change="filtreDegisti"
       />
-      <InputNumber
-        v-model="filtreMinFiyat"
+      <!-- Fiyat filtreleri bilerek InputText: InputNumber paste'i engelliyordu
+           (Lighthouse paste-preventing-inputs). Deger yine sayisal temizlenir. -->
+      <InputText
+        :model-value="filtreMinFiyat ?? ''"
+        inputmode="decimal"
         :placeholder="t('stoklar.minFiyat')"
         class="filter-input-sm"
-        @input="filtreDegisti"
+        @input="fiyatFiltresiGuncelle('min', $event)"
       />
-      <InputNumber
-        v-model="filtreMaxFiyat"
+      <InputText
+        :model-value="filtreMaxFiyat ?? ''"
+        inputmode="decimal"
         :placeholder="t('stoklar.maxFiyat')"
         class="filter-input-sm"
-        @input="filtreDegisti"
+        @input="fiyatFiltresiGuncelle('max', $event)"
       />
       <Button
         icon="pi pi-times"
@@ -350,12 +354,23 @@
           expander
           style="width: 3rem"
           @click.stop
-        />
+        >
+          <!-- Basliksiz th, td-has-header denetimini dusuruyordu; gorsel
+               degisikligi yok, yalnizca ekran okuyucu etiketi. -->
+          <template #header>
+            <span class="sr-only">{{ t('stoklar.colDetay') }}</span>
+          </template>
+        </Column>
         <Column
           selection-mode="multiple"
           header-style="width: 2.5rem"
           @click.stop
-        />
+        >
+          <!-- Select-all checkbox'i korunur; yalnizca th'ye gorunmez ad eklenir. -->
+          <template #header>
+            <span class="sr-only">{{ t('stoklar.colSecim') }}</span>
+          </template>
+        </Column>
         <Column
           :header="t('stoklar.colGorsel')"
           style="width: 64px"
@@ -1362,14 +1377,52 @@ const hareketBaslik = computed(() => (hareketTur.value === 'GIRIS' ? t('stoklar.
 // karşılaştırması ayrıca büyük/küçük harfe duyarlıydı). Boş sonuç kontrolü artık
 // doğrudan gelen satır sayısına bakıyor.
 
+// Fiyat filtresi: InputNumber paste'i engelledigi icin InputText kullanilir.
+// Girdi yalnizca rakam ve tek ondalik ayirici tasir; bos deger null kalir.
+const fiyatGirdisiTemizle = (ham) => {
+  let metin = String(ham ?? '').trim().replace(/\s/g, '')
+  // Turkce yapiskan deger: "1.234,56" -> 1234.56. Virgul yoksa tek nokta
+  // ondalik kabul edilir; coklu nokta binlik ayirici sayilir.
+  if (metin.includes(',')) {
+    metin = metin.replace(/\./g, '').replace(',', '.')
+  } else {
+    const parcalar = metin.split('.')
+    if (parcalar.length > 2) {
+      metin = parcalar.slice(0, -1).join('') + '.' + parcalar[parcalar.length - 1]
+    }
+  }
+  metin = metin.replace(/[^\d.]/g, '')
+  const ayirici = metin.indexOf('.')
+  if (ayirici !== -1) {
+    metin = metin.slice(0, ayirici + 1) + metin.slice(ayirici + 1).replace(/\./g, '')
+  }
+  return metin === '.' ? '' : metin
+}
+
+const fiyatSayisi = (deger) => {
+  if (deger == null || deger === '') return null
+  const sayi = Number(deger)
+  return Number.isFinite(sayi) ? sayi : null
+}
+
+const fiyatFiltresiGuncelle = (hedef, event) => {
+  const temiz = fiyatGirdisiTemizle(event.target.value)
+  if (event.target.value !== temiz) event.target.value = temiz
+  if (hedef === 'min') filtreMinFiyat.value = temiz === '' ? null : temiz
+  else filtreMaxFiyat.value = temiz === '' ? null : temiz
+  filtreDegisti()
+}
+
 const stoklariYukle = async () => {
   const params = { page: stokSayfa.value, size: stokSayfaBoyutu.value }
   if (filtreArama.value.trim()) params.q = filtreArama.value.trim()
   if (filtreKategori.value) params.kategori = filtreKategori.value
   if (filtreMarka.value) params.marka = filtreMarka.value
   if (filtreStokGrubu.value) params.stokGrubu = filtreStokGrubu.value
-  if (filtreMinFiyat.value != null) params.minFiyat = filtreMinFiyat.value
-  if (filtreMaxFiyat.value != null) params.maxFiyat = filtreMaxFiyat.value
+  const minFiyat = fiyatSayisi(filtreMinFiyat.value)
+  const maxFiyat = fiyatSayisi(filtreMaxFiyat.value)
+  if (minFiyat != null) params.minFiyat = minFiyat
+  if (maxFiyat != null) params.maxFiyat = maxFiyat
   if (filtreDepo.value != null) params.depoId = filtreDepo.value
   await stokStore.filtreli(params)
 }

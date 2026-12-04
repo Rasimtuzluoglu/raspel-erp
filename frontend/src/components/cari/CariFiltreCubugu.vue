@@ -39,6 +39,7 @@
       input-class="w-full"
       dropdown
       data-test="cari-etiket-filtre"
+      :pt="{ dropdown: { 'aria-label': t('cariHesaplar.etiketFiltre') } }"
       @update:model-value="etiketGuncelle"
       @complete="etiketOnerEmit"
       @focus="etiketOnerOdak"

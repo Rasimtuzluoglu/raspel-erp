@@ -764,6 +764,8 @@
     "topluFiyatGuncelle": "Toplu Fiyat Güncelle",
     "degerleme": "Stok Değerleme",
     "colGorsel": "Görsel",
+    "colSecim": "Satır seçimi",
+    "colDetay": "Satır detayı",
     "siparisOnerisi": "Sipariş Önerisi",
     "ortalamaDeger": "Ortalama Değer",
     "fifoDeger": "FIFO Değer",

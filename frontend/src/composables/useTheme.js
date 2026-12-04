@@ -170,17 +170,16 @@ export function kontrastOrani(hexA, hexB) {
 /**
  * Marka renginden küçük metin için WCAG-güvenli bir ton üretir.
  *
- * Hedef zemin `%18 aksan + kart` karışımıdır (rozet / aktif çip). Kart
- * zemininden biraz daha zorlayıcı olduğu için sonuç her iki yüzeyde de geçer.
- * Koyu temada beyaza, açık temada siyaha doğru ikili aramayla >= 5:1 aranır;
- * 4.6 yerine 5 hedeflenir çünkü aktif çiplerde zemin `--bg-muted` üzerine
- * bindiğinde varsayılan karışımdan birkaç puan daha koyu olabiliyor.
+ * Hedef zemin `--accent-soft-strong` ile aynı: `%28 aksan + kart` karışımı
+ * (aktif çip / rozet). Daha önce `%18` hedefleniyordu; aktif çiplerin zemini
+ * `%28` olduğu için açık temada marka rengine yakın tonlar 4.09:1'de kalıyordu.
+ * Koyu temada beyaza, açık temada siyaha doğru ikili aramayla >= 5:1 aranır.
  */
 export function aksanMetinRengi(hex, koyu) {
   const taban = hexDizi(hex)
   if (!taban) return koyu ? '#2dd4bf' : '#115e59'
   const kart = koyu ? [20, 27, 38] : [255, 255, 255]
-  const zemin = rgbHex(karistir(kart, taban, 0.18))
+  const zemin = rgbHex(karistir(kart, taban, 0.28))
   if (kontrastOrani(hex, zemin) >= 5) return hex
   const hedef = koyu ? [255, 255, 255] : [0, 0, 0]
   let alt = 0

@@ -80,7 +80,7 @@ h2 {
   font-size: 13px;
 }
 .kritik-bilgi {
-  color: var(--danger);
+  color: var(--danger-on-soft);
   font-size: 13px;
   display: flex;
   align-items: center;
@@ -126,7 +126,7 @@ h2 {
 .grup-cip.aktif {
   background: var(--accent-soft-strong);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .grup-chip {

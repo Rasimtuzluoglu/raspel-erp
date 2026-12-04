@@ -764,6 +764,8 @@
     "topluFiyatGuncelle": "Bulk Price Update",
     "degerleme": "Stock Valuation",
     "colGorsel": "Image",
+    "colSecim": "Row selection",
+    "colDetay": "Row details",
     "siparisOnerisi": "Reorder Suggestions",
     "ortalamaDeger": "Average Value",
     "fifoDeger": "FIFO Value",
