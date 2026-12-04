@@ -600,7 +600,7 @@ onMounted(yukle)
   border: 1px solid rgba(245, 158, 11, 0.4);
 }
 .uyari-baslik {
-  color: var(--warning);
+  color: var(--warning-on-soft);
   font-weight: 600;
 }
 .uyari-satir {
@@ -616,20 +616,20 @@ onMounted(yukle)
   color: var(--text-primary);
 }
 .uyari-marj {
-  color: var(--danger);
+  color: var(--danger-on-soft);
   font-weight: 600;
 }
 .uyari-tutar {
-  color: var(--danger);
+  color: var(--danger-on-soft);
   min-width: 110px;
   text-align: right;
 }
 .pozitif {
-  color: var(--success);
+  color: var(--success-on-soft);
   font-weight: 600;
 }
 .negatif {
-  color: var(--danger);
+  color: var(--danger-on-soft);
   font-weight: 600;
 }
 .kirilim-tablo :deep(.p-datatable-tbody > tr) {

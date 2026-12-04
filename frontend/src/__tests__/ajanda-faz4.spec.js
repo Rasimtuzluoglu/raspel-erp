@@ -18,7 +18,10 @@ describe('Ajanda — Faz 4', () => {
     expect(view).toMatch(/role="rowgroup"/)
     expect(view).toMatch(/role="row"/)
     expect(view).toMatch(/role="columnheader"/)
-    expect(view).toMatch(/:role="gun \? 'gridcell' : 'presentation'"/)
+    // Bos hucreler de gridcell kalmali: tabindex'li presentational cocuk
+    // row'un required-children kuralini bozuyordu.
+    expect(view).toMatch(/:role="'gridcell'"/)
+    expect(view).not.toMatch(/'gridcell' : 'presentation'/)
     expect(view).toMatch(/:aria-selected="gun \? ayniGun\(gun, seciliGun\) : undefined"/)
     expect(view).toMatch(/@keydown\.enter\.prevent="gun && gunuSec\(gun\)"/)
     expect(view).toMatch(/@keydown\.space\.prevent="gun && gunuSec\(gun\)"/)

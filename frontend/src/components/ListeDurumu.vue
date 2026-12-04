@@ -119,7 +119,7 @@ const hataMetni = computed(() => hataMesaji(props.hata))
 }
 
 .liste-durumu__metin span {
-  color: var(--text-color-secondary, #64748b);
+  color: var(--text-secondary, #64748b);
   font-size: 0.875rem;
 }
 </style>

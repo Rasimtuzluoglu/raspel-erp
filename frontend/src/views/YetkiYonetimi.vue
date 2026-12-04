@@ -42,9 +42,9 @@
     >
       <!-- Sol Rol Seçim Menüsü -->
       <div class="roles-sidebar">
-        <h4 class="text-xs font-bold uppercase text-muted mb-2 px-2">
+        <h2 class="text-xs font-bold uppercase text-muted mb-2 px-2">
           {{ t('yetkiYonetimi.sistemRolleri') }}
-        </h4>
+        </h2>
         <button
           v-for="r in roller"
           :key="r.id"
@@ -132,6 +132,7 @@
                     v-if="m.yetkiler.read"
                     type="checkbox"
                     class="yetki-cb"
+                    :aria-label="`${m.ad} — ${t('yetkiYonetimi.okuma')}`"
                     :checked="yetkiVarmis(m.yetkiler.read.id)"
                     @change="yetkiToggle(m.yetkiler.read.id)"
                   >
@@ -146,6 +147,7 @@
                     v-if="m.yetkiler.write"
                     type="checkbox"
                     class="yetki-cb"
+                    :aria-label="`${m.ad} — ${t('yetkiYonetimi.yazma')}`"
                     :checked="yetkiVarmis(m.yetkiler.write.id)"
                     @change="yetkiToggle(m.yetkiler.write.id)"
                   >
@@ -160,6 +162,7 @@
                     v-if="m.yetkiler.delete"
                     type="checkbox"
                     class="yetki-cb danger"
+                    :aria-label="`${m.ad} — ${t('yetkiYonetimi.silme')}`"
                     :checked="yetkiVarmis(m.yetkiler.delete.id)"
                     @change="yetkiToggle(m.yetkiler.delete.id)"
                   >
@@ -174,6 +177,7 @@
                     v-if="m.yetkiler.export"
                     type="checkbox"
                     class="yetki-cb success"
+                    :aria-label="`${m.ad} — ${t('yetkiYonetimi.disaAktar')}`"
                     :checked="yetkiVarmis(m.yetkiler.export.id)"
                     @change="yetkiToggle(m.yetkiler.export.id)"
                   >
@@ -372,10 +376,10 @@ onMounted(() => {
 .role-tab-btn.aktif {
   background: var(--primary-color, var(--accent));
   border-color: var(--primary-color, var(--accent));
-  color: #ffffff;
+  color: var(--accent-contrast, #04211d);
 }
 .role-tab-btn.aktif .text-muted {
-  color: rgba(255, 255, 255, 0.8) !important;
+  color: var(--accent-contrast, #04211d) !important;
 }
 
 .matrix-card {

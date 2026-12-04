@@ -215,7 +215,7 @@ const filtrelenmisMadde = computed(() => {
 }
 .toc-item.active {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-contrast, #04211d);
 }
 .toc-num {
   width: 22px;
@@ -297,7 +297,7 @@ const filtrelenmisMadde = computed(() => {
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 0.82rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .no-results {
   text-align: center;

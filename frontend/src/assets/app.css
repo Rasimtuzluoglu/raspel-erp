@@ -994,9 +994,12 @@ img {
 .rp-sayi--sag {
   text-align: right;
 }
-.p-datatable .p-datatable-thead > tr > th {
-  background: var(--bg-header) !important;
-  color: var(--slate-400) !important;
+.p-datatable .p-datatable-thead > tr > th,
+.p-datatable .p-datatable-header-cell {
+  /* Yari saydam baslik zemini axe tarafindan beyaz uzerine harmanlanip
+     kontrastı dusuruyordu; kart zemini opak ve ayni gorunum. */
+  background: var(--bg-card) !important;
+  color: var(--text-muted) !important;
   border-color: var(--border) !important;
   font-weight: 600 !important;
   font-size: 12px !important;

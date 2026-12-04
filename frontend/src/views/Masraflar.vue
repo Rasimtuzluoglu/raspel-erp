@@ -528,6 +528,13 @@ const filtreParams = () => {
   return p
 }
 
+const hataMesaji = (err, yedek) => {
+  const durum = err?.response?.status
+  // 5xx: sunucu govdesi teknik olabilir; kullaniciya anlamli mesaj.
+  if (durum >= 500) return yedek
+  return err?.response?.data?.message || yedek
+}
+
 const yukle = async () => {
   yukleniyor.value = true
   try {
@@ -535,7 +542,7 @@ const yukle = async () => {
     list.value = unwrapList(r)
     toplam.value = r.data?.totalElements ?? list.value.length
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('masraflar.hataYukleme'))
+    toastBildirim.hata(hataMesaji(err, t('masraflar.hataYukleme')))
   }
   // Kasa/banka/cari listeleri hata verse bile masraf listesi gösterilir.
   try {

@@ -147,7 +147,7 @@
                 :key="i"
                 class="gun-hucre"
                 :class="{ bos: !gun, bugun: gun && ayniGun(gun, bugun), secili: gun && ayniGun(gun, seciliGun) }"
-                :role="gun ? 'gridcell' : 'presentation'"
+                :role="'gridcell'"
                 :tabindex="gun ? 0 : -1"
                 :aria-label="gun ? gunAriaEtiket(gun) : undefined"
                 :aria-selected="gun ? ayniGun(gun, seciliGun) : undefined"
@@ -175,9 +175,9 @@
         </div>
 
         <div class="gun-detay">
-          <h3 v-if="seciliGun">
+          <h2 v-if="seciliGun">
             {{ seciliGun.toLocaleDateString(intlLocale, { weekday: 'long', day: 'numeric', month: 'long' }) }}
-          </h3>
+          </h2>
           <p
             class="sr-only"
             aria-live="polite"
@@ -1162,6 +1162,7 @@ onMounted(() => {
 .gun-no {
   font-size: 13px;
   font-weight: 600;
+  color: var(--text-secondary);
 }
 .olay-noktalar {
   display: flex;
@@ -1185,8 +1186,9 @@ onMounted(() => {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
+  color: var(--text-primary);
 }
-.gun-detay h3 {
+.gun-detay h2 {
   margin: 0 0 12px;
   text-transform: capitalize;
 }

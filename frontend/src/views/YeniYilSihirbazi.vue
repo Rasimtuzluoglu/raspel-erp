@@ -22,9 +22,9 @@
           v-if="aktifAdim === 0"
           class="step-content"
         >
-          <h3 class="adim-baslik">
+          <h2 class="adim-baslik">
             <i class="pi pi-building" /> {{ t('yeniYilSihirbazi.adim1') }}
-          </h3>
+          </h2>
           <div class="form-grid">
             <div class="field">
               <label for="form-ad">{{ t('yeniYilSihirbazi.sirketAdiZorunlu') }}</label>
@@ -37,8 +37,8 @@
             <div class="field">
               <label for="form-yil">{{ t('yeniYilSihirbazi.maliYilZorunlu') }}</label>
               <InputNumber
-                id="form-yil"
                 v-model="form.yil"
+                input-id="form-yil"
                 :use-grouping="false"
               />
             </div>
@@ -79,9 +79,9 @@
           v-else-if="aktifAdim === 1"
           class="step-content"
         >
-          <h3 class="adim-baslik">
+          <h2 class="adim-baslik">
             <i class="pi pi-database" /> {{ t('yeniYilSihirbazi.adim2') }}
-          </h3>
+          </h2>
           <div class="field mb-4">
             <label for="kaynak-sirket">{{ t('yeniYilSihirbazi.kaynakSirket') }}</label>
             <Dropdown
@@ -175,13 +175,13 @@
           v-else-if="aktifAdim === 2"
           class="step-content"
         >
-          <h3 class="adim-baslik">
+          <h2 class="adim-baslik">
             <i class="pi pi-check-circle" /> {{ t('yeniYilSihirbazi.adim3') }}
-          </h3>
+          </h2>
           <div class="ozet-kutu">
-            <h4 class="ozet-baslik">
+            <h3 class="ozet-baslik">
               {{ t('yeniYilSihirbazi.olusturulacakSirket') }}
-            </h4>
+            </h3>
             <div class="ozet-satir">
               <span>{{ t('yeniYilSihirbazi.sirketAdi') }}</span>
               <strong>{{ form.ad }}</strong>
@@ -195,9 +195,9 @@
               <strong>{{ seciliAnaSirketAdi || '-' }}</strong>
             </div>
 
-            <h4 class="ozet-baslik mt-4">
+            <h3 class="ozet-baslik mt-4">
               {{ t('yeniYilSihirbazi.veriAktarimi') }}
-            </h4>
+            </h3>
             <div
               v-if="aktarim.kaynakSirketId"
             >
@@ -562,5 +562,13 @@ const tamamla = async () => {
   .field.full-width {
     grid-column: auto;
   }
+}
+
+/* PrimeVue Steps etiketleri varsayilan soluk ton yerine tema token'i. */
+:deep(.p-steps-item-label) {
+  color: var(--text-secondary);
+}
+:deep(.p-steps-item-active .p-steps-item-label) {
+  color: var(--accent-text);
 }
 </style>

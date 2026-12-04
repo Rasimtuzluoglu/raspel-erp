@@ -7,10 +7,11 @@
     >
       <template #actions>
         <div class="tarama-adet">
-          <label>{{ t('stokSayim.taramaAdet') }}</label>
+          <label for="stok-sayim-tarama-adet">{{ t('stokSayim.taramaAdet') }}</label>
           <InputNumber
             v-model="taramaAdet"
             :min="1"
+            input-id="stok-sayim-tarama-adet"
             class="adet-input"
           />
         </div>
@@ -296,16 +297,18 @@
       </template>
       <div class="form-grid">
         <div class="field">
-          <label>{{ t('stokSayim.tarihZorunlu') }}</label><DatePicker
+          <label for="stok-sayim-tarih">{{ t('stokSayim.tarihZorunlu') }}</label><DatePicker
             v-model="form.tarih"
+            input-id="stok-sayim-tarih"
             date-format="dd.mm.yy"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('stokSayim.urunZorunlu') }}</label>
+          <label for="stok-sayim-urun">{{ t('stokSayim.urunZorunlu') }}</label>
           <Dropdown
             v-model="form.stokId"
+            input-id="stok-sayim-urun"
             :options="stokOnerileri"
             option-label="ad"
             option-value="id"
@@ -318,18 +321,20 @@
           />
         </div>
         <div class="field">
-          <label>{{ t('stokSayim.beklenenMiktar') }}</label><InputNumber
+          <label for="stok-sayim-beklenen">{{ t('stokSayim.beklenenMiktar') }}</label><InputNumber
             v-model="form.beklenenMiktar"
             class="w-full"
             :min="0"
+            input-id="stok-sayim-beklenen"
             disabled
           />
         </div>
         <div class="field">
-          <label>{{ t('stokSayim.sayilanMiktarZorunlu') }}</label><InputNumber
+          <label for="stok-sayim-sayilan">{{ t('stokSayim.sayilanMiktarZorunlu') }}</label><InputNumber
             v-model="form.sayilanMiktar"
             class="w-full"
             :min="0"
+            input-id="stok-sayim-sayilan"
           />
         </div>
         <div class="field">
@@ -345,8 +350,9 @@
           </span>
         </div>
         <div class="field">
-          <label>{{ t('stokSayim.aciklamaAlani') }}</label>
+          <label for="stok-sayim-aciklama">{{ t('stokSayim.aciklamaAlani') }}</label>
           <Textarea
+            id="stok-sayim-aciklama"
             v-model="form.aciklama"
             rows="2"
             auto-resize
@@ -783,7 +789,7 @@ const sil = (data) => {
 .sayim-cip.aktif {
   background: var(--accent-soft, rgba(245, 158, 11, 0.16));
   border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .sayim-cip i {
   font-size: 12px;
@@ -929,9 +935,9 @@ const sil = (data) => {
   width: 100%;
 }
 .positive {
-  color: #4ade80;
+  color: var(--success-on-soft);
 }
 .negative {
-  color: #f87171;
+  color: var(--danger-on-soft);
 }
 </style>

@@ -60,9 +60,9 @@
           </div>
           <div>
             <div class="ai-insight-baslik">
-              <h4 class="ai-insight-title">
+              <h2 class="ai-insight-title">
                 {{ t('yoneticiKokpiti.aiBaslik') }}
-              </h4>
+              </h2>
               <span class="ai-insight-rozet">{{ t('yoneticiKokpiti.aiRozet') }}</span>
             </div>
             <p class="ai-insight-yorum">
@@ -92,7 +92,7 @@
           <span class="kpi-card-title">{{ t('yoneticiKokpiti.aylikCiroGerceklesme') }}</span>
           <span
             class="badge-pill"
-            :style="{ backgroundColor: progressRenk + '20', color: progressRenk }"
+            :style="{ backgroundColor: `color-mix(in srgb, ${progressRenk} 18%, transparent)`, color: progressRenk }"
           >
             %{{ (kokpit?.ciroIlerlemeYuzdesi || 0).toFixed(1) }}
           </span>
@@ -116,11 +116,11 @@
       <div class="kpi-card">
         <div class="kpi-card-header">
           <span class="kpi-card-title">{{ t('yoneticiKokpiti.donemNetKari') }}</span>
-          <span class="badge-pill bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
+          <span class="badge-pill rozet-basari">
             %{{ (kokpit?.netKarMarji || 0).toFixed(1) }} {{ t('yoneticiKokpiti.marj') }}
           </span>
         </div>
-        <div class="kpi-card-value text-emerald-600 dark:text-emerald-400">
+        <div class="kpi-card-value metin-basari">
           {{ formatPara(kokpit?.gerceklesenKar || 0) }}
         </div>
         <div class="kpi-card-footer mt-4 pt-2 border-t">
@@ -142,19 +142,19 @@
         </div>
         <div class="kpi-card-footer mt-4 pt-2 border-t">
           <span>{{ t('yoneticiKokpiti.piyasaAlacagi') }}</span>
-          <strong class="text-accent">{{ formatPara(kokpit?.toplamAlacak || 0) }}</strong>
+          <strong class="metin-aksan">{{ formatPara(kokpit?.toplamAlacak || 0) }}</strong>
         </div>
       </div>
 
       <!-- Riskli Alacaklar -->
       <div class="kpi-card">
         <div class="kpi-card-header">
-          <span class="kpi-card-title text-red-600 dark:text-red-400">{{ t('yoneticiKokpiti.gecikenRiskliAlacak') }}</span>
-          <span class="badge-pill bg-red-50 text-red-600 dark:bg-red-950/40">
+          <span class="kpi-card-title metin-tehlike">{{ t('yoneticiKokpiti.gecikenRiskliAlacak') }}</span>
+          <span class="badge-pill rozet-tehlike">
             {{ t('yoneticiKokpiti.faturaAdet', { n: kokpit?.kritikAlacaklar?.length || 0 }) }}
           </span>
         </div>
-        <div class="kpi-card-value text-red-600">
+        <div class="kpi-card-value metin-tehlike">
           {{ formatPara(kokpit?.vadesiGecenAlacak || 0) }}
         </div>
         <div class="kpi-card-footer mt-4 pt-2 border-t">
@@ -178,7 +178,7 @@
               {{ t('yoneticiKokpiti.gunlukSatisDagilimi') }}
             </p>
           </div>
-          <span class="badge-pill bg-primary/10 text-primary font-bold">
+          <span class="badge-pill rozet-aksan font-bold">
             {{ t('yoneticiKokpiti.toplam') }} {{ formatPara(kokpit?.gerceklesenCiro || 0) }}
           </span>
         </div>
@@ -247,7 +247,7 @@
           </p>
         </div>
         <div class="flex items-center gap-3">
-          <span class="text-xs font-semibold text-emerald-600 flex items-center gap-1">
+          <span class="text-xs font-semibold metin-basari flex items-center gap-1">
             <i class="pi pi-circle-fill text-[8px]" /> {{ t('yoneticiKokpiti.tahminiNetLikidite') }}
           </span>
         </div>
@@ -312,7 +312,7 @@
       <div class="section-card">
         <div class="section-card-header">
           <div>
-            <h3 class="section-card-title text-red-600 dark:text-red-400">
+            <h3 class="section-card-title metin-tehlike">
               <i class="pi pi-exclamation-circle mr-2" />
               {{ t('yoneticiKokpiti.vadesiGecenKritik') }}
             </h3>
@@ -320,7 +320,7 @@
               {{ t('yoneticiKokpiti.tahsilatTakibi') }}
             </p>
           </div>
-          <span class="badge-pill bg-red-50 text-red-600 font-bold">
+          <span class="badge-pill rozet-tehlike font-bold">
             {{ t('yoneticiKokpiti.faturaAdet', { n: kokpit?.kritikAlacaklar?.length || 0 }) }}
           </span>
         </div>
@@ -337,11 +337,11 @@
               <strong class="text-sm text-primary dark:text-gray-100 block">{{ a?.cariAdi || a?.unvan || t('yoneticiKokpiti.cariHesap') }}</strong>
               <div class="text-xs text-muted flex items-center gap-2 mt-0.5">
                 <span>{{ t('yoneticiKokpiti.vade') }} {{ a?.vadeTarihi || '-' }}</span>
-                <span class="text-red-600 font-bold">({{ t('yoneticiKokpiti.gunGecikti', { n: a?.gecikmeGunu || 0 }) }})</span>
+                <span class="metin-tehlike font-bold">({{ t('yoneticiKokpiti.gunGecikti', { n: a?.gecikmeGunu || 0 }) }})</span>
               </div>
             </div>
             <div class="flex items-center gap-3">
-              <span class="font-bold text-sm text-red-600">{{ formatPara(a?.kalanTutar || a?.bakiye || 0) }}</span>
+              <span class="font-bold text-sm metin-tehlike">{{ formatPara(a?.kalanTutar || a?.bakiye || 0) }}</span>
               <Button
                 v-if="a?.telefon"
                 icon="pi pi-whatsapp"
@@ -354,7 +354,7 @@
         </div>
         <div
           v-else
-          class="empty-list text-emerald-600"
+          class="empty-list metin-basari"
         >
           <i class="pi pi-check-circle text-3xl text-emerald-400 mb-2 block" />
           <span>{{ t('yoneticiKokpiti.riskliAlacakYok') }}</span>
@@ -472,7 +472,7 @@
           </div>
           <div class="ko-mini">
             <span>{{ t('karlilik.brutKar') }}</span>
-            <strong :class="karlilik.ozet.brutKar < 0 ? 'text-red-500' : 'text-green-500'">{{ formatPara(karlilik.ozet.brutKar) }}</strong>
+            <strong :class="karlilik.ozet.brutKar < 0 ? 'metin-tehlike' : 'metin-basari'">{{ formatPara(karlilik.ozet.brutKar) }}</strong>
           </div>
           <div class="ko-mini">
             <span>{{ t('karlilik.brutKarMarji') }}</span>
@@ -617,10 +617,10 @@ const ayAdi = (ay) => {
 
 const progressRenk = computed(() => {
   const y = kokpit.value?.ciroIlerlemeYuzdesi || 0
-  if (y >= 100) return '#10b981'
-  if (y >= 70) return '#3b82f6'
-  if (y >= 40) return '#f59e0b'
-  return '#ef4444'
+  if (y >= 100) return 'var(--success-on-soft)'
+  if (y >= 70) return 'var(--info-on-soft)'
+  if (y >= 40) return 'var(--warning-on-soft)'
+  return 'var(--danger-on-soft)'
 })
 
 // Bar Chart Verisi (Günlük Trend)
@@ -842,7 +842,8 @@ const hatirlatWhatsApp = (cari) => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  flex-wrap: wrap;
+  /* Metin uzayinca buton alt satira dusup karti buyutuyordu (CLS). */
+  flex-wrap: nowrap;
 }
 .ai-insight-ayrac {
   height: 1px;
@@ -852,6 +853,11 @@ const hatirlatWhatsApp = (cari) => {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.ai-insight-ic > div:last-child {
+  min-width: 0;
 }
 .ai-insight-icon {
   width: 2.5rem;
@@ -883,7 +889,7 @@ const hatirlatWhatsApp = (cari) => {
 .ai-insight-rozet {
   font-size: var(--font-xs);
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   padding: 0.125rem 0.5rem;
   border-radius: 9999px;
   font-family: monospace;
@@ -893,9 +899,42 @@ const hatirlatWhatsApp = (cari) => {
   color: var(--text-secondary);
   margin-top: 0.25rem;
   line-height: 1.6;
+  /* Yorum metni sonradan gelince kartin boyu degismesin (CLS). */
+  min-height: calc(1.6em * 2);
 }
 .ai-insight-btn {
   color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+/* Tailwind renk yardimcilari yerine tema token'lari (iki temada AA). */
+.metin-basari {
+  color: var(--success-on-soft);
+}
+.metin-tehlike {
+  color: var(--danger-on-soft);
+}
+.rozet-basari {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
+.rozet-tehlike {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+.rozet-aksan {
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+}
+.metin-aksan {
+  color: var(--accent-text);
+}
+.badge-pill.metin-basari,
+.badge-pill.metin-tehlike,
+.badge-pill.rozet-basari,
+.badge-pill.rozet-tehlike,
+.badge-pill.rozet-aksan {
+  border: 0;
 }
 
 .kokpit-header-card {

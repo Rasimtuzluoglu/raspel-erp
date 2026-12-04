@@ -432,11 +432,27 @@ onMounted(yukle)
   border-radius: 10px;
   font-size: var(--font-xs);
   font-weight: 600;
-  color: #fff;
+  color: var(--text-secondary);
+  background: var(--bg-muted);
 }
-.olay-badge.olustur { background: var(--accent); }
-.olay-badge.guncelle { background: #f59e0b; }
-.olay-badge.durum { background: #8b5cf6; }
-.olay-badge.sil { background: #ef4444; }
-.olay-badge.yazdir { background: #10b981; }
+.olay-badge.olustur {
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+}
+.olay-badge.guncelle {
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+}
+.olay-badge.durum {
+  background: var(--purple-soft);
+  color: var(--purple-on-soft);
+}
+.olay-badge.sil {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+.olay-badge.yazdir {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
 </style>

@@ -55,10 +55,12 @@
             field="ad"
             :header="t('muhasebe.hesapAdi')"
             sortable
+            style="width: 40%"
           />
           <Column
             field="tip"
             :header="t('muhasebe.tip')"
+            style="width: 130px"
           >
             <template #body="{ data }">
               <Tag
@@ -70,6 +72,7 @@
           <Column
             field="grup"
             :header="t('muhasebe.grup')"
+            style="width: 160px"
           />
           <Column
             :header="t('muhasebe.islem')"
@@ -133,6 +136,7 @@
             field="tarih"
             :header="t('common.date')"
             sortable
+            style="width: 110px"
           >
             <template #body="{ data }">
               {{ formatDate(data.tarih) }}
@@ -145,6 +149,7 @@
           <Column
             field="toplamBorc"
             :header="t('muhasebe.borc')"
+            style="width: 120px"
           >
             <template #body="{ data }">
               <span class="gizli-veri">{{ formatCurrency(data.toplamBorc) }}</span>
@@ -153,6 +158,7 @@
           <Column
             field="toplamAlacak"
             :header="t('muhasebe.alacak')"
+            style="width: 120px"
           >
             <template #body="{ data }">
               <span class="gizli-veri">{{ formatCurrency(data.toplamAlacak) }}</span>
@@ -161,6 +167,7 @@
           <Column
             field="durum"
             :header="t('common.status')"
+            style="width: 110px"
           >
             <template #body="{ data }">
               <Tag
@@ -1130,6 +1137,11 @@ const karZararExcelIndir = async () => {
 <style scoped>
 .muhasebe-container {
   padding: 0;
+}
+/* Kolon genislikleri sabit: satirlar gelince auto-layout kolonlari yeniden
+   dagitiyor ve basliklar yatay kayiyordu (CLS). */
+.muhasebe-container :deep(.p-datatable-table) {
+  table-layout: fixed;
 }
 .sayfa-baslik {
   display: flex;

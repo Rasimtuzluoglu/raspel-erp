@@ -68,13 +68,19 @@
         <div class="kaynaklar">
           <div class="kaynak">
             <span>{{ t('sistemDurum.bellek') }}</span>
-            <ProgressBar :value="bellekYuzde" />
+            <ProgressBar
+              :value="bellekYuzde"
+              :aria-label="t('sistemDurum.bellek')"
+            />
             <small>{{ formatByte(durum?.bellek?.toplam - durum?.bellek?.bos) }} /
               {{ formatByte(durum?.bellek?.toplam) }}</small>
           </div>
           <div class="kaynak">
             <span>{{ t('sistemDurum.disk') }}</span>
-            <ProgressBar :value="diskYuzde" />
+            <ProgressBar
+              :value="diskYuzde"
+              :aria-label="t('sistemDurum.disk')"
+            />
             <small>{{ formatByte(durum?.disk?.toplam - durum?.disk?.kullanilabilir) }} /
               {{ formatByte(durum?.disk?.toplam) }}</small>
           </div>
@@ -292,10 +298,10 @@ onMounted(yukle)
   gap: 8px;
 }
 .iyi {
-  color: #22c55e;
+  color: var(--success-on-soft);
 }
 .kotu {
-  color: #ef4444;
+  color: var(--danger-on-soft);
 }
 .bolum {
   background: var(--bg-card);
@@ -380,7 +386,7 @@ onMounted(yukle)
 }
 .hata-bilgi strong {
   font-size: 13px;
-  color: #f87171;
+  color: var(--danger-on-soft);
 }
 .hata-bilgi p {
   margin: 2px 0;

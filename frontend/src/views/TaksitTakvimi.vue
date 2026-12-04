@@ -78,34 +78,46 @@
             :aria-label="ayAdi"
           >
             <div
-              v-for="g in gunBasliklari"
-              :key="g"
-              class="gun-baslik"
-              role="columnheader"
+              class="takvim-baslik-satir"
+              role="row"
             >
-              {{ g }}
+              <div
+                v-for="g in gunBasliklari"
+                :key="g"
+                class="gun-baslik"
+                role="columnheader"
+              >
+                {{ g }}
+              </div>
             </div>
             <div
-              v-for="hucre in takvimHucreleri"
-              :key="hucre.key"
-              class="gun-hucre"
-              :class="{ bugun: hucre.bugun, bos: !hucre.gun }"
-              role="gridcell"
+              v-for="(satir, si) in takvimSatirlari"
+              :key="si"
+              class="takvim-satir"
+              role="row"
             >
-              <template v-if="hucre.gun">
-                <span class="gun-no">{{ hucre.gun }}</span>
-                <button
-                  v-for="k in hucre.kalemler"
-                  :key="k.id"
-                  type="button"
-                  class="kalem"
-                  :class="kalemSinif(k)"
-                  :title="`${k.cariAd} - ${formatCurrency(k.tutar)}`"
-                  @click="kalemDetay(k)"
-                >
-                  <span class="kalem-metin">{{ k.cariAd }} · {{ formatCurrency(k.tutar) }}</span>
-                </button>
-              </template>
+              <div
+                v-for="hucre in satir"
+                :key="hucre.key"
+                class="gun-hucre"
+                :class="{ bugun: hucre.bugun, bos: !hucre.gun }"
+                role="gridcell"
+              >
+                <template v-if="hucre.gun">
+                  <span class="gun-no">{{ hucre.gun }}</span>
+                  <button
+                    v-for="k in hucre.kalemler"
+                    :key="k.id"
+                    type="button"
+                    class="kalem"
+                    :class="kalemSinif(k)"
+                    :title="`${k.cariAd} - ${formatCurrency(k.tutar)}`"
+                    @click="kalemDetay(k)"
+                  >
+                    <span class="kalem-metin">{{ k.cariAd }} · {{ formatCurrency(k.tutar) }}</span>
+                  </button>
+                </template>
+              </div>
             </div>
           </div>
         </div>
@@ -997,6 +1009,15 @@ const takvimHucreleri = computed(() => {
   return hucreler
 })
 
+// ARIA grid: her satir bir role="row" olmali; 7'lik dilimlere bolunur.
+const takvimSatirlari = computed(() => {
+  const satirlar = []
+  for (let i = 0; i < takvimHucreleri.value.length; i += 7) {
+    satirlar.push(takvimHucreleri.value.slice(i, i + 7))
+  }
+  return satirlar
+})
+
 const kalemSinif = (k) => {
   if (k.odemeDurumu === 'ODENDI') return 'kalem-odendi'
   if (k.gecikmeGunu > 0) return 'kalem-gecikmis'
@@ -1054,13 +1075,20 @@ const yukle = async () => {
   await planlariYukle()
 }
 
+const hataMesaji = (err) => {
+  const durum = err?.response?.status
+  // 5xx sunucu hatasi: teknik govde yerine kullaniciya anlamli mesaj.
+  if (durum >= 500) return t('taksitTakvimi.hata')
+  return err?.response?.data?.message || t('taksitTakvimi.hata')
+}
+
 const planlariYukle = async () => {
   planYukleniyor.value = true
   try {
     const r = await taksitAPI.planlar(planArama.value.trim() ? { q: planArama.value.trim() } : {})
     planlar.value = Array.isArray(r.data) ? r.data : []
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('taksitTakvimi.hata'))
+    toastBildirim.hata(hataMesaji(err))
   }
   planYukleniyor.value = false
 }
@@ -1093,7 +1121,7 @@ const planDetayAc = async (p) => {
     const r = await taksitAPI.planDetay(p.planNo)
     planKalemleri.value = Array.isArray(r.data) ? r.data : []
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('taksitTakvimi.hata'))
+    toastBildirim.hata(hataMesaji(err))
   } finally {
     planKalemYukleniyor.value = false
   }
@@ -1325,12 +1353,18 @@ onMounted(async () => {
 .takvim-ay {
   font-size: 16px;
   text-transform: capitalize;
+  color: var(--text-primary);
 }
 
 .takvim-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
+}
+/* ARIA satirlari semantik icin var; gorsel grid duz kalsin. */
+.takvim-baslik-satir,
+.takvim-satir {
+  display: contents;
 }
 
 .gun-baslik {
@@ -1364,6 +1398,7 @@ onMounted(async () => {
 .gun-no {
   font-size: 12px;
   font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .kalem {
@@ -1376,7 +1411,8 @@ onMounted(async () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #fff;
+  /* Doygun durum zeminlerinde (amber/red/green) koyu metin AA verir. */
+  color: var(--slate-900);
 }
 
 .kalem-bekleyen {
