@@ -44,16 +44,16 @@ public interface MasrafRepository extends JpaRepository<Masraf, Long> {
      * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de
      * {@code function lower(bytea) does not exist} hatası veriyordu
      * (parametre tipi çözülemeyip bytea'ya düşüyor); bu yüzden
-     * {@code LOWER(sutun) LIKE :q ESCAPE '\\'} kullanılır. H2 bu hatayı
+     * {@code LOWER(sutun) LIKE CAST(:q AS string) ESCAPE '\\'} kullanılır. H2 bu hatayı
      * tolere ettiği için yalnızca servis parametre testleri yakalar.
      */
     @Query("SELECT m FROM Masraf m WHERE m.sirketId = :sirketId " +
             "AND (:kategori IS NULL OR m.kategori = :kategori) " +
-            "AND (:baslangic IS NULL OR m.tarih >= :baslangic) " +
-            "AND (:bitis IS NULL OR m.tarih <= :bitis) " +
-            "AND (:q IS NULL OR (LOWER(COALESCE(m.kategori,'')) LIKE :q ESCAPE '\\' " +
-            "     OR LOWER(COALESCE(m.aciklama,'')) LIKE :q ESCAPE '\\' " +
-            "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE :q ESCAPE '\\'))")
+            "AND (CAST(:baslangic AS date) IS NULL OR m.tarih >= CAST(:baslangic AS date)) " +
+            "AND (CAST(:bitis AS date) IS NULL OR m.tarih <= CAST(:bitis AS date)) " +
+            "AND (:q IS NULL OR (LOWER(COALESCE(m.kategori,'')) LIKE CAST(:q AS string) ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(m.aciklama,'')) LIKE CAST(:q AS string) ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE CAST(:q AS string) ESCAPE '\\'))")
     Page<Masraf> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("kategori") String kategori,

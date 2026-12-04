@@ -41,14 +41,14 @@ public interface VardiyaRepository extends JpaRepository<Vardiya, Long> {
      * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
      * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
      * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
-     * hatası verdiği için {@code LIKE :q ESCAPE '\\'} kullanılır.
+     * hatası verdiği için {@code LIKE CAST(:q AS string) ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT v FROM Vardiya v WHERE v.sirketId = :sirketId " +
             "AND (:personelId IS NULL OR v.personel.id = :personelId) " +
-            "AND (:baslangic IS NULL OR v.tarih >= :baslangic) " +
-            "AND (:bitis IS NULL OR v.tarih <= :bitis) " +
+            "AND (CAST(:baslangic AS date) IS NULL OR v.tarih >= CAST(:baslangic AS date)) " +
+            "AND (CAST(:bitis AS date) IS NULL OR v.tarih <= CAST(:bitis AS date)) " +
             "AND (:tur IS NULL OR v.tur = :tur) " +
-            "AND (:q IS NULL OR LOWER(CONCAT(COALESCE(v.personel.ad,''), ' ', COALESCE(v.personel.soyad,''))) LIKE :q ESCAPE '\\')")
+            "AND (:q IS NULL OR LOWER(CONCAT(COALESCE(v.personel.ad,''), ' ', COALESCE(v.personel.soyad,''))) LIKE CAST(:q AS string) ESCAPE '\\')")
     Page<Vardiya> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("personelId") Long personelId,

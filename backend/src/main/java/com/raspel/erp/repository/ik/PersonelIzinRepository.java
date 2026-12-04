@@ -24,17 +24,17 @@ public interface PersonelIzinRepository extends JpaRepository<PersonelIzin, Long
      * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
      * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
      * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
-     * hatası verdiği için {@code LIKE :q ESCAPE '\\'} kullanılır.
+     * hatası verdiği için {@code LIKE CAST(:q AS string) ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT i FROM PersonelIzin i JOIN Personel p ON i.personelId = p.id " +
             "WHERE p.sirketId = :sirketId " +
             "AND (:durum IS NULL OR i.durum = :durum) " +
             "AND (:personelId IS NULL OR i.personelId = :personelId) " +
-            "AND (:baslangic IS NULL OR i.bitis >= :baslangic) " +
-            "AND (:bitis IS NULL OR i.baslangic <= :bitis) " +
-            "AND (:q IS NULL OR (LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE :q ESCAPE '\\' " +
-            "     OR LOWER(i.izinTuru) LIKE :q ESCAPE '\\' " +
-            "     OR LOWER(COALESCE(i.aciklama,'')) LIKE :q ESCAPE '\\'))")
+            "AND (CAST(:baslangic AS date) IS NULL OR i.bitis >= CAST(:baslangic AS date)) " +
+            "AND (CAST(:bitis AS date) IS NULL OR i.baslangic <= CAST(:bitis AS date)) " +
+            "AND (:q IS NULL OR (LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE CAST(:q AS string) ESCAPE '\\' " +
+            "     OR LOWER(i.izinTuru) LIKE CAST(:q AS string) ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(i.aciklama,'')) LIKE CAST(:q AS string) ESCAPE '\\'))")
     Page<PersonelIzin> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("durum") String durum,
@@ -52,9 +52,9 @@ public interface PersonelIzinRepository extends JpaRepository<PersonelIzin, Long
     @Query("SELECT i FROM PersonelIzin i JOIN Personel p ON i.personelId = p.id " +
             "WHERE p.sirketId = :sirketId AND i.durum = :durum " +
             "AND (:q IS NULL OR (" +
-            "     LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE :q ESCAPE '\\' " +
-            "     OR LOWER(i.izinTuru) LIKE :q ESCAPE '\\' " +
-            "     OR LOWER(COALESCE(i.aciklama,'')) LIKE :q ESCAPE '\\'))")
+            "     LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE CAST(:q AS string) ESCAPE '\\' " +
+            "     OR LOWER(i.izinTuru) LIKE CAST(:q AS string) ESCAPE '\\' " +
+            "     OR LOWER(COALESCE(i.aciklama,'')) LIKE CAST(:q AS string) ESCAPE '\\'))")
     Page<PersonelIzin> onayBekleyenler(
             @Param("sirketId") Long sirketId,
             @Param("durum") String durum,

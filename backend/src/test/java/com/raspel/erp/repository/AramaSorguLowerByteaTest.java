@@ -84,9 +84,9 @@ class AramaSorguLowerByteaTest {
         assertNotNull(query, repository.getSimpleName() + "." + methodAdi + " @Query icermeli");
 
         String jpql = query.value();
-        assertTrue(jpql.contains("LIKE :q ESCAPE '\\'"),
+        assertTrue(jpql.contains("LIKE CAST(:q AS string) ESCAPE '\\'"),
                 repository.getSimpleName() + "." + methodAdi
-                        + " `LIKE :q ESCAPE '\\'` kullanmali");
+                        + " `LIKE CAST(:q AS string) ESCAPE '\\'` kullanmali");
         assertFalse(jpql.contains("LOWER(CONCAT('%'"),
                 repository.getSimpleName() + "." + methodAdi
                         + " parametre uzerinde LOWER(CONCAT(...)) kullanmamali");

@@ -33,16 +33,16 @@ public interface PersonelPuantajRepository extends JpaRepository<PersonelPuantaj
      * <p><b>{@code :q} HAM terim DEĞİL</b>, {@code AramaTemizleyici.like(q)}
      * ile üretilen küçük-harfli/joker-kaçışlı {@code %terim%} DESENİDİR.
      * {@code LOWER(CONCAT('%', :q, '%'))} PostgreSQL'de {@code lower(bytea)}
-     * hatası verdiği için {@code LIKE :q ESCAPE '\\'} kullanılır.
+     * hatası verdiği için {@code LIKE CAST(:q AS string) ESCAPE '\\'} kullanılır.
      */
     @Query("SELECT p FROM PersonelPuantaj p WHERE p.sirketId = :sirketId " +
             "AND (:personelId IS NULL OR p.personelId = :personelId) " +
-            "AND (:baslangic IS NULL OR p.tarih >= :baslangic) " +
-            "AND (:bitis IS NULL OR p.tarih <= :bitis) " +
+            "AND (CAST(:baslangic AS date) IS NULL OR p.tarih >= CAST(:baslangic AS date)) " +
+            "AND (CAST(:bitis AS date) IS NULL OR p.tarih <= CAST(:bitis AS date)) " +
             "AND (:durum IS NULL OR p.durum = :durum) " +
             "AND (:q IS NULL OR p.personelId IN (SELECT pr.id FROM Personel pr " +
             "     WHERE pr.sirketId = :sirketId " +
-            "     AND LOWER(CONCAT(COALESCE(pr.ad,''), ' ', COALESCE(pr.soyad,''))) LIKE :q ESCAPE '\\'))")
+            "     AND LOWER(CONCAT(COALESCE(pr.ad,''), ' ', COALESCE(pr.soyad,''))) LIKE CAST(:q AS string) ESCAPE '\\'))")
     Page<PersonelPuantaj> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("personelId") Long personelId,
