@@ -1481,7 +1481,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 10px;
@@ -1553,7 +1553,7 @@ h1 {
   margin: -4px 0 14px;
 }
 .fatura-aktif-etiket {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1577,7 +1577,7 @@ h1 {
   color: var(--accent);
 }
 .fatura-filtre-cip i {
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 .fatura-filtre-temizle {
   margin-left: 2px;
@@ -1635,7 +1635,7 @@ h1 {
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -1680,7 +1680,7 @@ h1 {
 }
 .filtre-alan label {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;

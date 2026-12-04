@@ -130,7 +130,7 @@ onMounted(async () => {
   margin-top: 16px;
   padding-top: 12px;
   border-top: 1px solid var(--giris-kenar);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--giris-metin-3);
 }
 
@@ -170,7 +170,7 @@ onMounted(async () => {
   background: transparent;
   color: var(--giris-metin-3);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
@@ -236,7 +236,7 @@ onMounted(async () => {
 .gab-telif {
   width: 100%;
   margin: 2px 0 0;
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   color: var(--giris-metin-3);
 }
 

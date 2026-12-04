@@ -424,7 +424,7 @@ function durumAdi(durum) {
 }
 .detay-eyebrow {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
 }
 .detay-musteri {
@@ -455,7 +455,7 @@ function durumAdi(durum) {
 .detay-bolum-baslik {
   margin: 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -493,7 +493,7 @@ function durumAdi(durum) {
 .detay-adres i {
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .detay-baglantilar {
   display: flex;
@@ -508,7 +508,7 @@ function durumAdi(durum) {
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-decoration: none;
 }
@@ -539,7 +539,7 @@ function durumAdi(durum) {
 }
 .detay-kanit-etiket {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 .detay-imza,
 .detay-foto {
@@ -571,7 +571,7 @@ function durumAdi(durum) {
   gap: 2px 8px;
   padding: 6px 0 6px 14px;
   border-left: 1px solid var(--border);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .detay-gecmis-nokta {
   position: absolute;
@@ -588,13 +588,13 @@ function durumAdi(durum) {
 .detay-gecmis-tarih {
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
 }
 .detay-gecmis-bos {
   margin: 0;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .detay-aksiyonlar {
   display: flex;
@@ -606,7 +606,7 @@ function durumAdi(durum) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .detay-durum-etiket {
   color: var(--text-muted);
@@ -639,7 +639,7 @@ function durumAdi(durum) {
   border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;

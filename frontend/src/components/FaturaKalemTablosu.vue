@@ -119,7 +119,7 @@ const { t } = useI18n()
   width: 100%;
   border-collapse: collapse;
   margin: 12px 0;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .fatura-kalem-tablosu th {
   background: var(--vurgu-renk, #1e40af);
@@ -127,7 +127,7 @@ const { t } = useI18n()
   font-weight: 700;
   padding: 7px 8px;
   text-align: left;
-  font-size: 10.5px;
+  font-size: var(--font-xs);
 }
 .fatura-kalem-tablosu td {
   padding: 6px 8px;
@@ -139,7 +139,7 @@ const { t } = useI18n()
 }
 .kod-td {
   font-family: monospace;
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: #475569;
 }
 .kalem-ad {

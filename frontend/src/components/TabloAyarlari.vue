@@ -159,7 +159,7 @@ init()
   min-width: 210px;
 }
 .ayar-baslik {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;

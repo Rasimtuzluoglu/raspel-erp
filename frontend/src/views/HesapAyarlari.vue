@@ -1321,7 +1321,7 @@ const kopyala = async (text) => {
 }
 .ayarlar-nav-grup {
   padding: 8px 10px 4px;
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -1583,7 +1583,7 @@ const kopyala = async (text) => {
   background: var(--bg-secondary);
   padding: 1px 5px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .ai-baslik-satir {
   display: flex;

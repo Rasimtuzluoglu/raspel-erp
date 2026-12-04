@@ -609,7 +609,7 @@ const rozetleriYukle = async () => {
   border-radius: 10px;
   min-width: 20px;
   height: 20px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -649,7 +649,7 @@ const rozetleriYukle = async () => {
   text-align: left;
 }
 .firma-secici-ok {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
@@ -702,7 +702,7 @@ const rozetleriYukle = async () => {
   white-space: nowrap;
 }
 .sirket-degistir-vkn {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .sirket-degistir-aktif {

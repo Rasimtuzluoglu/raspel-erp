@@ -737,7 +737,7 @@ onMounted(() => {
   border-radius: 6px;
   background: transparent;
   color: inherit;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -755,7 +755,7 @@ onMounted(() => {
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .board-ozet-cip strong {
@@ -796,7 +796,7 @@ onMounted(() => {
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -862,7 +862,7 @@ onMounted(() => {
 .board-kolon-baslik h2 {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -873,7 +873,7 @@ onMounted(() => {
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-align: center;
 }
@@ -961,7 +961,7 @@ onMounted(() => {
 }
 .konum-bilgi {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .iptal-bilgi {
   margin: 0;
@@ -999,7 +999,7 @@ onMounted(() => {
     border-radius: 8px;
     background: var(--bg-card);
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: var(--font-xs);
     font-weight: 600;
     font-family: inherit;
     cursor: pointer;
@@ -1015,7 +1015,7 @@ onMounted(() => {
     border-radius: var(--radius-pill);
     background: var(--bg-muted);
     color: var(--text-secondary);
-    font-size: 10px;
+    font-size: var(--font-xs);
     font-weight: 700;
     text-align: center;
   }

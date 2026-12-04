@@ -372,7 +372,7 @@ const geriAl = async () => {
 .onem-badge {
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
 }

@@ -1096,7 +1096,7 @@ const onayKaldir = async (data) => {
   gap: 4px;
 }
 .kpi-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   color: var(--text-muted);
@@ -1224,7 +1224,7 @@ const onayKaldir = async (data) => {
   align-items: center;
 }
 .dilim-baslik {
-  font-size: 11px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   color: var(--text-muted);
   font-weight: 600;
@@ -1240,7 +1240,7 @@ const onayKaldir = async (data) => {
   display: block;
   margin-top: 6px;
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .odeme-bilgi {
   font-size: 13px;

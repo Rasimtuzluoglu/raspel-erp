@@ -276,7 +276,7 @@ const filtrelenmisMadde = computed(() => {
   color: var(--text-primary);
 }
 .card-tag {
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-muted, #94a3b8);

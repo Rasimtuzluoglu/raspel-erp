@@ -95,7 +95,7 @@ defineEmits(['ekle', 'gizle'])
   font-weight: 600;
 }
 .son-urun-bilgi {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .son-urun-fiyat {

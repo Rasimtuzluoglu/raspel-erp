@@ -1476,7 +1476,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 .raporlar-nav-grup {
   padding: 8px 10px 4px;
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -1591,7 +1591,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   width: 110px;
 }
 .doviz-notu {
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   max-width: 150px;
   line-height: 1.25;
@@ -1795,7 +1795,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   background: var(--accent-soft, rgba(59, 130, 246, 0.08));
 }
 .yas-kova-ad {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -1807,7 +1807,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   color: var(--text-primary);
 }
 .yas-kova-pay {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted, var(--text-secondary));
 }
 /* Kova hücresi risk renklerini kullanır; boş hücre gürültü yaratmasın diye

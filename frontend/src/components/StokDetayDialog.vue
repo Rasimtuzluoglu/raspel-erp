@@ -944,7 +944,7 @@ watch(
   background: var(--bg-secondary);
 }
 .kpi-hucre > span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -1019,7 +1019,7 @@ watch(
 }
 .detail-label {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   margin-bottom: 3px;
@@ -1075,7 +1075,7 @@ watch(
 }
 .analiz-kart-label {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1123,7 +1123,7 @@ watch(
 }
 .analiz-filtre-grup label {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1140,7 +1140,7 @@ watch(
 .badge {
   padding: 4px 10px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 .badge.giris {

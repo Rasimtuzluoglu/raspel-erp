@@ -143,7 +143,7 @@ const ekle = () => {
 .not-onem-rozet {
   padding: 1px 8px;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 
@@ -168,6 +168,6 @@ const ekle = () => {
 
 .cari-not-icerik small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 </style>

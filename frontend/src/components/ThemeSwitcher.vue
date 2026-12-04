@@ -238,7 +238,7 @@ onUnmounted(() => {
 
 .section-label {
   display: block;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-transform: uppercase;
   color: var(--text-secondary, #94a3b8);

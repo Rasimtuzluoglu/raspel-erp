@@ -388,6 +388,6 @@ onMounted(yukle)
 }
 .hata-bilgi small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 </style>

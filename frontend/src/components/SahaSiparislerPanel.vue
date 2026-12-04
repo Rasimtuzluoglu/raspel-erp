@@ -192,7 +192,7 @@ const durumEtiket = (kod) => {
 }
 .amount-box small {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .price-col {

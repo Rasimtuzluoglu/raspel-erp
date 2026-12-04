@@ -885,7 +885,7 @@ onMounted(hazirla)
 }
 
 .form-ipucu {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   line-height: 1.35;
 }
@@ -943,7 +943,7 @@ onMounted(hazirla)
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 
@@ -954,7 +954,7 @@ onMounted(hazirla)
 
 .efatura-ettn {
   font-family: monospace;
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   word-break: break-all;
 }
 
@@ -1065,7 +1065,7 @@ onMounted(hazirla)
     min-width: 0;
   }
   .mobil-ozet span {
-    font-size: 11px;
+    font-size: var(--font-xs);
     color: var(--text-muted);
   }
   .mobil-ozet strong {

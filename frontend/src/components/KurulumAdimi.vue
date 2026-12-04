@@ -188,7 +188,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   display: block;
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .iki-fa-baslik {
   text-align: center;

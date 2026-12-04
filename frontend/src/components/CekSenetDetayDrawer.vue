@@ -481,7 +481,7 @@ const aksiyonVar = (ad) => {
   grid-column: 1 / -1;
 }
 .detay-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--text-muted);
@@ -562,12 +562,12 @@ h4 {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 500;
   color: var(--text-muted);
 }
 .zc-gecis i {
-  font-size: 9px;
+  font-size: var(--font-xs);
 }
 .zc-alt {
   font-size: 0.75rem;

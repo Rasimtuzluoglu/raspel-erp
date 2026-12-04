@@ -566,7 +566,7 @@ const kaydet = async () => {
   font-variant-numeric: tabular-nums;
 }
 .etki-bakiye > i {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .etki-bakiye > strong {
@@ -669,7 +669,7 @@ const kaydet = async () => {
   min-width: 0;
 }
 .acik-bilgi span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .acik-tutar {

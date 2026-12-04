@@ -1400,7 +1400,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: var(--accent);
   color: #042f2e;
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 800;
   line-height: 1;
 }
@@ -1586,7 +1586,7 @@ onBeforeUnmount(() => {
 }
 .ipucu {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .hata-metin {
   color: var(--danger, #ef4444);

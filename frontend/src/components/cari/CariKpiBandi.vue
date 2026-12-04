@@ -109,7 +109,7 @@ const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
 }
 .cari-kpi-not {
   margin: -8px 0 10px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 </style>

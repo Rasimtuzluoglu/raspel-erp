@@ -162,7 +162,7 @@ const markaLogo = '/logo-icon.png'
   border-radius: 50%;
   background: var(--giris-aksan-yumusak);
   color: var(--giris-aksan-parlak);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 
 .gmp-vitrin {
@@ -185,14 +185,14 @@ const markaLogo = '/logo-icon.png'
   padding: 3px 9px;
   border-radius: var(--radius-pill, 999px);
   border: 1px solid var(--giris-aksan-yumusak-2);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--giris-metin-3);
 }
 
 .gmp-guven-rozet i {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--giris-aksan);
 }
 

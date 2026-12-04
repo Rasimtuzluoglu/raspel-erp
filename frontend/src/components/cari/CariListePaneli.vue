@@ -543,7 +543,7 @@ const yeniEmit = () => emit('yeni')
   color: var(--accent);
 }
 .kopyala-ikon {
-  font-size: 11px;
+  font-size: var(--font-xs);
   opacity: 0.5;
 }
 .kopyalanabilir:hover .kopyala-ikon {

@@ -227,7 +227,7 @@ const sparklineVar = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .metrik-kutu-degisim i {
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .metrik-kutu-degisim--iyi {
   color: var(--success-text);

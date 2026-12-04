@@ -116,7 +116,7 @@ const toplam = computed(() =>
   font-weight: 600;
 }
 .gunluk-satis-cari {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .gunluk-satis-tutar {

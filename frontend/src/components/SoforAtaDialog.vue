@@ -275,7 +275,7 @@ defineExpose({ open })
   margin-top: 14px;
 }
 .form-grup > label {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -308,7 +308,7 @@ defineExpose({ open })
   border-radius: 999px;
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   display: inline-flex;
   align-items: center;

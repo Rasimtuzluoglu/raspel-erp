@@ -539,14 +539,14 @@ onMounted(() => {
   margin-left: auto;
 }
 .beklenen-tarih {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 .adet-rozet {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-weight: 600;
 }

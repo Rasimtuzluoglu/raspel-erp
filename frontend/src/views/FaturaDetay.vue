@@ -830,7 +830,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   word-break: break-all;
 }
 .belge-tarih {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -894,7 +894,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   text-align: right;
 }
 .para-izi-kaynak {
-  font-size: 11px;
+  font-size: var(--font-xs);
   padding: 2px 8px;
   border-radius: 10px;
   background: rgba(96, 165, 250, 0.15);
@@ -905,7 +905,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   font-weight: 600;
 }
 .hareket-tur {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 1px 7px;
   border-radius: 8px;
@@ -932,7 +932,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   align-items: center;
   padding: 2px 10px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
 }

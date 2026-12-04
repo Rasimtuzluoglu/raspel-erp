@@ -125,7 +125,7 @@ const bicimliDeger = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
@@ -140,7 +140,7 @@ const bicimliDeger = computed(() =>
   background: var(--danger-soft, rgba(239, 68, 68, 0.14));
 }
 .kpi-trend i {
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 .kpi-deger {
   font-size: 1.55rem;

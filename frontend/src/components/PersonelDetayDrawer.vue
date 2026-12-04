@@ -275,7 +275,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   grid-column: 1 / -1;
 }
 .detay-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--text-muted);
@@ -319,7 +319,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   color: var(--text-primary);
 }
 .pk span {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .pk-geldi {
@@ -360,7 +360,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   min-width: 0;
 }
 .izin-tarih {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .bolum-bos {

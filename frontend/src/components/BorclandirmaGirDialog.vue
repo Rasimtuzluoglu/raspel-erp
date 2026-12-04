@@ -252,7 +252,7 @@ const kaydet = async () => {
   font-variant-numeric: tabular-nums;
 }
 .etki-bakiye > i {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .etki-bakiye > strong {

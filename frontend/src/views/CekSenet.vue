@@ -2365,7 +2365,7 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 .aging-adet {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .aging-yakin .aging-deger {
@@ -2407,7 +2407,7 @@ onBeforeUnmount(() => {
 }
 .gun-baslik {
   text-align: center;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -2435,7 +2435,7 @@ onBeforeUnmount(() => {
   background: var(--accent-soft);
 }
 .gun-no {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-secondary);
   padding: 2px;
@@ -2461,15 +2461,15 @@ onBeforeUnmount(() => {
   outline-offset: 1px;
 }
 .gun-buton .gun-no {
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .gun-adet {
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--accent);
 }
 .gun-tutar {
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2514,7 +2514,7 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
 }
 .gecmis-gecis i {
-  font-size: 9px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .muted {

@@ -1850,7 +1850,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--danger, #ef4444);
   max-width: 320px;
 }
@@ -1864,7 +1864,7 @@ onMounted(async () => {
   font-size: 12.5px;
 }
 .plaka-sofor small {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2018,7 +2018,7 @@ h4 {
 }
 .sonuc-etiket {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 @media (max-width: 768px) {
   .irsaliye-masa {

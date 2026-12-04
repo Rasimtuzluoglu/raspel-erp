@@ -212,7 +212,7 @@ defineExpose({ odakla })
   margin: -4px 0 12px;
 }
 .cari-aktif-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .cari-filtre-cip {
@@ -226,7 +226,7 @@ defineExpose({ odakla })
   background: var(--accent-soft);
   color: var(--accent);
   font-family: inherit;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
   transition: background 160ms ease-out, border-color 160ms ease-out;
@@ -235,7 +235,7 @@ defineExpose({ odakla })
   background: var(--accent-soft-strong);
 }
 .cari-filtre-cip i {
-  font-size: 9px;
+  font-size: var(--font-xs);
 }
 .cari-filtre-cip:focus-visible {
   outline: 2px solid var(--accent);

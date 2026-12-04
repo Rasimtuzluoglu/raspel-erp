@@ -760,7 +760,7 @@ const excelIndir = async () => {
   background: var(--bg-card);
 }
 .detay-kutu span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);
@@ -781,7 +781,7 @@ const excelIndir = async () => {
   color: var(--accent);
 }
 .kopyala-ikon {
-  font-size: 11px;
+  font-size: var(--font-xs);
   opacity: 0.5;
 }
 .kopyalanabilir:hover .kopyala-ikon {
@@ -852,7 +852,7 @@ const excelIndir = async () => {
   background: var(--bg-card);
 }
 .detay-ozet-kutu span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);

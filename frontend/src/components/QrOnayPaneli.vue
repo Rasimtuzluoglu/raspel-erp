@@ -214,7 +214,7 @@ onBeforeUnmount(temizle)
 
 .qr-sure {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }

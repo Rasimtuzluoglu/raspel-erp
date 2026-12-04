@@ -169,7 +169,7 @@ defineExpose({ hazirla, temizle, bosMu, toBlob })
   border-color: var(--accent);
 }
 .imza-ipucu {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 </style>

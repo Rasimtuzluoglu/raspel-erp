@@ -185,7 +185,7 @@ const sifreDegistir = async () => {
   background: #22c55e;
 }
 .guc-etiket {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
 }

@@ -1370,7 +1370,7 @@ onMounted(async () => {
   border: none;
   border-radius: 6px;
   padding: 2px 5px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
@@ -1608,7 +1608,7 @@ onMounted(async () => {
   color: var(--text-secondary);
 }
 .tmk-satir i {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .tmk-tutar {

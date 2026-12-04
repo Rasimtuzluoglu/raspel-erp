@@ -254,7 +254,7 @@ const degisiklikler = (kayit) => {
   margin-top: 6px;
 }
 .fg-rozet {
-  font-size: 0.72rem;
+  font-size: var(--font-xs);
   padding: 2px 8px;
   border-radius: 10px;
   background: rgba(139, 92, 246, 0.15);
@@ -296,7 +296,7 @@ const degisiklikler = (kayit) => {
   text-decoration: line-through;
 }
 .fg-ok {
-  font-size: 0.65rem;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .fg-yeni {

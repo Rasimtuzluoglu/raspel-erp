@@ -149,7 +149,7 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
 }
 .cf-secenek i {
   color: var(--accent);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .cf-bos {
   font-size: 12px;

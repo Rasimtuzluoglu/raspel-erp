@@ -377,7 +377,7 @@ const dagitimEtiketi = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .nakit-trend i {
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .nakit-trend--iyi {
   color: var(--success-text);
@@ -408,7 +408,7 @@ const dagitimEtiketi = computed(() =>
   outline-offset: 2px;
 }
 .bolum-hizli-link i {
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .nakit-ozet {
   display: grid;

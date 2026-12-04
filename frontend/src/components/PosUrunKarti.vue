@@ -187,7 +187,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -213,7 +213,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   overflow: hidden;
 }
 .product-kod {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
   font-family: monospace;
@@ -229,7 +229,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   font-size: 12px;
 }
 .product-stok-satir i {
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .product-stok-satir.normal {
   color: var(--success);
@@ -258,7 +258,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   white-space: nowrap;
 }
 .kdv-not {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .product-cari-fiyat {
@@ -275,6 +275,6 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   align-self: flex-start;
 }
 .product-cari-fiyat i {
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 </style>

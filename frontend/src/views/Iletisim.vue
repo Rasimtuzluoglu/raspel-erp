@@ -295,7 +295,7 @@ const whatsappAc = async () => {
 }
 .cari-baslik-metin small {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .cari-bilgi {
   display: flex;
@@ -345,7 +345,7 @@ const whatsappAc = async () => {
   font-weight: 600;
 }
 .cari-opsiyon-alt {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
@@ -381,7 +381,7 @@ const whatsappAc = async () => {
 .karakter-sayaci {
   align-self: flex-end;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .iletisim-eylemler {
   display: flex;

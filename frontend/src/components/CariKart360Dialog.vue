@@ -777,7 +777,7 @@ watch(
   background: var(--bg-primary);
 }
 .kpi-hucre span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
@@ -837,7 +837,7 @@ watch(
   background: var(--bg-card);
 }
 .kart-stat span {
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kart-stat strong {
@@ -903,7 +903,7 @@ watch(
 }
 .kart-liste-notu {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 @media (max-width: 700px) {

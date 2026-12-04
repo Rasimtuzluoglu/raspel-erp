@@ -2054,7 +2054,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 9999px;
@@ -2247,7 +2247,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
@@ -2297,7 +2297,7 @@ onUnmounted(() => {
   overflow-wrap: anywhere;
 }
 .saha-ziyaret-tarih {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   flex: 0 0 auto;
 }
@@ -2305,7 +2305,7 @@ onUnmounted(() => {
 .tab-badge {
   background: #ef4444;
   color: white;
-  font-size: 0.7rem;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 9999px;
@@ -2401,7 +2401,7 @@ onUnmounted(() => {
 .stok-raf-bilgi {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .sepet-liste {

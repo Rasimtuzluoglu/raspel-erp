@@ -1005,7 +1005,7 @@ const whatsAppPaylas = () => {
   -webkit-print-color-adjust: exact;
 }
 .mektup-tablo th {
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .mektup-tablo td {
   padding: 8px;
@@ -1038,7 +1038,7 @@ const whatsAppPaylas = () => {
   min-width: 0;
 }
 .tk-etiket {
-  font-size: 10px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   font-weight: 700;
   color: var(--text-muted);

@@ -1358,13 +1358,13 @@ const printTermalFis = (satisData) => {
         .bold { font-weight: bold; }
         .line { border-top: 1px dashed #000; margin: 6px 0; }
         table { width: 100%; border-collapse: collapse; margin: 6px 0; }
-        td, th { padding: 3px 0; vertical-align: top; font-size: 11px; }
+        td, th { padding: 3px 0; vertical-align: top; font-size: var(--font-xs); }
         .header { margin-bottom: 8px; }
         .header h2 { margin: 0; font-size: 16px; font-weight: bold; }
         .logo { display: block; max-height: 48px; max-width: 140px; margin: 0 auto 4px; object-fit: contain; }
-        .raspel-mini { font-size: 9px; color: #666; margin: 0; }
-        .header p { margin: 2px 0; font-size: 10px; }
-        .footer { margin-top: 10px; text-align: center; font-size: 10px; }
+        .raspel-mini { font-size: var(--font-xs); color: #666; margin: 0; }
+        .header p { margin: 2px 0; font-size: var(--font-xs); }
+        .footer { margin-top: 10px; text-align: center; font-size: var(--font-xs); }
         .no-print { text-align: center; margin-bottom: 12px; }
         .no-print button { padding: 6px 16px; background: var(--accent-hover); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         @media print { .no-print { display: none !important; } }
@@ -1538,7 +1538,7 @@ h1 {
   padding: 14px;
 }
 .satis-tablo :deep(.p-datatable-thead > tr > th) {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   color: var(--text-muted);
@@ -1683,7 +1683,7 @@ h1 {
 }
 .opsiyon-baslik small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .opsiyon-ozet {
   max-width: 46%;
@@ -1692,7 +1692,7 @@ h1 {
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
   color: var(--accent);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -1785,7 +1785,7 @@ h1 {
   justify-content: center;
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 .opsiyon-personel .opsiyon-uyari + .opsiyon-yuk {
@@ -1827,7 +1827,7 @@ h1 {
 }
 .opsiyon-secili-metin small {
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .opsiyon-bolum .zorunlu {
   color: var(--danger);
@@ -1865,7 +1865,7 @@ h1 {
 .urun-kod {
   color: var(--text-muted);
   font-family: monospace;
-  font-size: 11px;
+  font-size: var(--font-xs);
   flex-shrink: 0;
 }
 .urun-ad {

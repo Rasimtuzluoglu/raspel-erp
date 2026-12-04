@@ -371,13 +371,13 @@ const durumSeverity = (durum) => {
   color: #3730a3;
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 .badge-kalem {
   background: rgba(0,0,0,0.05);
   padding: 2px 8px;
   border-radius: 12px;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 </style>

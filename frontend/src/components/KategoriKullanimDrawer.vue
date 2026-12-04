@@ -227,7 +227,7 @@ defineExpose({ modulAd, modulIkon, modulYol, git })
 }
 .kullanim-alt-baslik {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);

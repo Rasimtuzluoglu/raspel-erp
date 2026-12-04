@@ -799,7 +799,7 @@ const talepReddet = async (t) => {
   font-size: 0.875rem;
 }
 .field small {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .field label {

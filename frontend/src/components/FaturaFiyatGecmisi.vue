@@ -98,7 +98,7 @@ const trendLabel = (trend) =>
   margin-left: auto;
   padding: 1px 8px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .trend-rozet.artis {

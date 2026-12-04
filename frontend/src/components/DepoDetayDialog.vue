@@ -225,7 +225,7 @@ watch(
   min-width: 0;
 }
 .bilgi-satir span {
-  font-size: 0.72rem;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-weight: 600;
 }

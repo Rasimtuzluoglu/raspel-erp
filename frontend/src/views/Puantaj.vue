@@ -668,7 +668,7 @@ const sil = (data) => {
   color: var(--text-secondary);
 }
 .pmk-satir i {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .pmk-alt {

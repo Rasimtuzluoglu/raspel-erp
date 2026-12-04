@@ -325,7 +325,7 @@ onUnmounted(() => {
 }
 .eylem-grup {
   padding: 8px 10px 4px;
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -394,7 +394,7 @@ onUnmounted(() => {
   min-width: 0;
 }
 .eylem-aciklama {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 400;
   color: var(--text-muted);
   white-space: normal;

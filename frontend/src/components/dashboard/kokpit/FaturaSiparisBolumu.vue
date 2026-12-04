@@ -343,7 +343,7 @@ const faturaDetay = (satir) => {
   outline-offset: 2px;
 }
 .bolum-hizli-link i {
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .fatura-satir-tahsilat {
   display: inline-flex;

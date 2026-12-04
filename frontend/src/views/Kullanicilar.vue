@@ -628,7 +628,7 @@ h1 {
 .rol-badge {
   padding: 3px 10px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -666,7 +666,7 @@ h1 {
 .durum {
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .durum.aktif {
   background: rgba(34, 197, 94, 0.15);
@@ -797,14 +797,14 @@ h1 {
   color: var(--text-muted);
 }
 .avatar-veya {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-align: center;
 }
 .alan-aciklama {
   display: block;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 </style>

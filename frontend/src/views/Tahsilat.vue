@@ -1778,7 +1778,7 @@ onUnmounted(() => {
   margin-left: 8px;
   background: rgba(239, 68, 68, 0.15);
   color: var(--danger);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 10px;
@@ -1787,7 +1787,7 @@ onUnmounted(() => {
   margin-left: 8px;
   background: rgba(16, 185, 129, 0.15);
   color: var(--success);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 10px;
@@ -1808,7 +1808,7 @@ onUnmounted(() => {
   font-size: 12.5px;
 }
 .iptal-not {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--danger, #ef4444);
   font-weight: 700;
 }
@@ -1867,7 +1867,7 @@ onUnmounted(() => {
   box-shadow: var(--shadow);
 }
 .perf-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -1883,7 +1883,7 @@ onUnmounted(() => {
   color: var(--text-secondary);
 }
 .perf-uyari {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--warning, #f59e0b);
 }
 .gerceklesme-bar {
@@ -1925,7 +1925,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -1983,7 +1983,7 @@ onUnmounted(() => {
   opacity: 0.55;
 }
 .trend-ay {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .dialog-metin {

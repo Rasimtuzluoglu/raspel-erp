@@ -1346,7 +1346,7 @@ defineExpose({
   background: var(--bg-muted);
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .agac-dugme:hover {
   color: var(--accent);
@@ -1382,7 +1382,7 @@ defineExpose({
   font-weight: 500;
 }
 .ust-ad {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1533,7 +1533,7 @@ defineExpose({
   min-width: 0;
 }
 .sistem-kod {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--accent);
   background: var(--accent-soft);
@@ -1578,7 +1578,7 @@ defineExpose({
   background: var(--bg-muted);
 }
 .birlestir-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);

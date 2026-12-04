@@ -273,7 +273,7 @@ const odemeYontemiLabel = (y) =>
   gap: 4px;
 }
 .detay-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.03em;
   color: var(--text-muted);
@@ -346,7 +346,7 @@ const odemeYontemiLabel = (y) =>
 .gecikme-pill {
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 10px;
@@ -354,7 +354,7 @@ const odemeYontemiLabel = (y) =>
 .vade-pill {
   background: rgba(16, 185, 129, 0.15);
   color: #10b981;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 10px;

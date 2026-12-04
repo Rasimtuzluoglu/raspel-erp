@@ -92,7 +92,7 @@
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -186,7 +186,7 @@
   border-radius: 5px;
   padding: 1px 6px;
   font-family: monospace;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-primary);
 }
 .pos-ipucu-kapat {
@@ -560,7 +560,7 @@
   white-space: nowrap;
 }
 .komut-oneriler small {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -604,7 +604,7 @@
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -865,7 +865,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -983,7 +983,7 @@
 }
 .fis-ayarlar .p-selectbutton .p-button {
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 .fis-onizleme-kapsam {
   overflow-x: auto;
@@ -1150,7 +1150,7 @@
   color: var(--text-primary);
 }
 .pos-marka-metin small {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
@@ -1182,7 +1182,7 @@
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -1379,7 +1379,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--text-primary) 10%, transparent);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
 }
@@ -1429,7 +1429,7 @@
     border-radius: 999px;
     background: var(--accent-contrast, #04211d);
     color: var(--accent);
-    font-size: 11px;
+    font-size: var(--font-xs);
     font-weight: 800;
   }
   .sepet-fab-tutar {

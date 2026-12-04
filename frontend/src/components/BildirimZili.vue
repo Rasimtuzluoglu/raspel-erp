@@ -354,7 +354,7 @@ const temizle = async () => {
   border-radius: 50%;
   min-width: 18px;
   height: 18px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -422,7 +422,7 @@ const temizle = async () => {
   padding: 12px 16px;
 }
 .tercih-baslik {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -505,7 +505,7 @@ const temizle = async () => {
   color: var(--text-secondary);
 }
 .item-icerik small {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kullanici-adi {

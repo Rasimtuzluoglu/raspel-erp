@@ -426,6 +426,6 @@ onMounted(() => {
 
 .p-button-xs {
   padding: 2px 8px !important;
-  font-size: 11px !important;
+  font-size: var(--font-xs) !important;
 }
 </style>

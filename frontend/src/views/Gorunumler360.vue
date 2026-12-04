@@ -793,7 +793,7 @@ onMounted(yukle)
   border-radius: 999px;
   background: var(--accent-soft, rgba(245, 158, 11, 0.16));
   color: var(--accent);
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 .kpi-grid {
@@ -1002,11 +1002,11 @@ onMounted(yukle)
   flex: 1;
 }
 .calisan-rol {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .calisan-tutar {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -1031,7 +1031,7 @@ onMounted(yukle)
   color: #fb923c;
 }
 .sayi-blok small {
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .segment-ozet-grid {

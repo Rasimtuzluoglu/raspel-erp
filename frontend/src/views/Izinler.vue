@@ -659,7 +659,7 @@ const sil = (data) => {
   gap: 5px;
 }
 .imk-tarih i {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .imk-alt {

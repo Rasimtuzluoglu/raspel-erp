@@ -465,7 +465,7 @@ const confirmDel = (k) => {
   margin: 2px 4px 2px 0;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   background: rgba(139, 92, 246, 0.15);
   color: #8b5cf6;
 }

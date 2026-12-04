@@ -596,7 +596,7 @@ const excelIndir = async () => {
   gap: 5px;
 }
 .smk-satir i {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .smk-alt {

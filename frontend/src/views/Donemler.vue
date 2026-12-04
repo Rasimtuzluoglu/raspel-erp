@@ -989,7 +989,7 @@ const sil = (data) => {
 }
 .donem-tarih i {
   color: var(--text-muted);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
 }
 .donem-tire {
   color: var(--text-muted);
@@ -1051,7 +1051,7 @@ const sil = (data) => {
   font-size: 13px;
 }
 .kapanis-baslik-satir {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;

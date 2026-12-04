@@ -2891,7 +2891,7 @@ onMounted(() => {
   color: var(--text-secondary);
 }
 .hat-metrikler i {
-  font-size: 11px;
+  font-size: var(--font-xs);
   margin-right: 2px;
 }
 .hat-ata-ozet {
@@ -2969,7 +2969,7 @@ onMounted(() => {
   z-index: 1;
   background: var(--bg-primary);
   border-bottom: 1px solid var(--border);
-  font-size: 10px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .gantt-gunler {
@@ -3004,7 +3004,7 @@ onMounted(() => {
   white-space: nowrap;
 }
 .gantt-etiket small {
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .gantt-izgara {
@@ -3023,7 +3023,7 @@ onMounted(() => {
   border: none;
   border-radius: 6px;
   color: #fff;
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 700;
   cursor: pointer;
   padding: 0 6px;
@@ -3169,7 +3169,7 @@ onMounted(() => {
   margin-bottom: 8px;
 }
 .kalem-grid-baslik {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -3222,7 +3222,7 @@ onMounted(() => {
   color: var(--text-secondary);
 }
 .planlanan-hucre i {
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 .planlanan-hucre.gecikti {
   color: #ef4444;

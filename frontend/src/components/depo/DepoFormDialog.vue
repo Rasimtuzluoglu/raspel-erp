@@ -126,7 +126,7 @@ watch(
 .depo-form-grid { display: flex; flex-direction: column; gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-.field small { color: var(--text-muted); font-size: 11.5px; }
+.field small { color: var(--text-muted); font-size: var(--font-xs); }
 /* Diyalog formu kompakt: 48px inputlar 6 alanli formu gereksiz sisiriyordu. */
 .field :deep(.p-inputtext),
 .field :deep(.p-select),

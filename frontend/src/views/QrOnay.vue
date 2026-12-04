@@ -205,7 +205,7 @@ onMounted(yukle)
 .qr-onay-alt {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: #9fb0c0;
 }
 

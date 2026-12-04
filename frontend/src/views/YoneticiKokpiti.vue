@@ -881,7 +881,7 @@ const hatirlatWhatsApp = (cari) => {
   margin: 0;
 }
 .ai-insight-rozet {
-  font-size: 0.625rem;
+  font-size: var(--font-xs);
   background: var(--accent-soft-strong);
   color: var(--accent);
   padding: 0.125rem 0.5rem;

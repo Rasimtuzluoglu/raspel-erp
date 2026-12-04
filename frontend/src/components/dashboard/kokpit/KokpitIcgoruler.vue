@@ -245,7 +245,7 @@ const hedef = (icgoru) => {
   flex-shrink: 0;
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .icgoru-bos {
   display: flex;

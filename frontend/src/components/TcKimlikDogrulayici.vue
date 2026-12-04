@@ -90,7 +90,7 @@ const kontrol = () => {
   color: #ef4444;
 }
 .tc-uyari {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin: 0;
 }

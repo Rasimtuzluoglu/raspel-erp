@@ -167,7 +167,7 @@ const ariaEtiket = computed(() => (
 .board-kart-fatura {
   flex-shrink: 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -179,14 +179,14 @@ const ariaEtiket = computed(() => (
   -webkit-box-orient: vertical;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   line-height: 1.35;
   word-break: break-word;
 }
 .board-kart-adres i {
   margin-right: 3px;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 
 .board-kart-alt {
@@ -195,11 +195,11 @@ const ariaEtiket = computed(() => (
   align-items: center;
   gap: 4px 12px;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: var(--font-xs);
 }
 .board-kart-alt i {
   margin-right: 3px;
-  font-size: 9px;
+  font-size: var(--font-xs);
 }
 .board-kart-tarih,
 .board-kart-sofor {
@@ -221,7 +221,7 @@ const ariaEtiket = computed(() => (
 .board-kart-rozet {
   padding: 1px 6px;
   border-radius: var(--radius-pill);
-  font-size: 9px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;

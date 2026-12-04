@@ -1573,7 +1573,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg-card);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ger-metrik strong {
@@ -1584,7 +1584,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .kullanim-bar {
@@ -1663,7 +1663,7 @@ onMounted(() => {
   top: 0;
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   z-index: 1;
 }

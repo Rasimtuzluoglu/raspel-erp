@@ -1232,7 +1232,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   color: var(--text-primary);
 }
 .cari-urun-bilgi {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .cari-urun-fiyat {
@@ -1313,7 +1313,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 .not-onem-rozet {
   padding: 1px 8px;
   border-radius: 20px;
-  font-size: 10px;
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 .not-onem-rozet.yuksek {
@@ -1348,7 +1348,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 }
 .cari-not-icerik small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-xs);
 }
 
 .cari-hesaplar-container {
@@ -1438,7 +1438,7 @@ h3 {
 .error {
   display: block;
   color: var(--danger);
-  font-size: 11px;
+  font-size: var(--font-xs);
   margin-top: 4px;
 }
 

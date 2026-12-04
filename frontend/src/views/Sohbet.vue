@@ -1622,7 +1622,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   background: var(--accent, var(--accent));
   color: #fff;
@@ -1726,7 +1726,7 @@ onUnmounted(() => {
   gap: 5px;
 }
 .mesaj-zaman {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .mesaj-sil-btn {
@@ -1783,7 +1783,7 @@ onUnmounted(() => {
   gap: 2px;
 }
 .ai-rozet span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ai-rozet strong {

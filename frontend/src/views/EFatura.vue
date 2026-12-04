@@ -336,7 +336,7 @@ const xmlIndir = async (data) => {
   gap: 2px;
 }
 .durum-aciklama {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin-top: 4px;
   max-width: 260px;

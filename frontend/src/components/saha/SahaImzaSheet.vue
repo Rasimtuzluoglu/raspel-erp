@@ -311,7 +311,7 @@ watch(
   gap: 4px;
 }
 .saha-imza-uyari {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .saha-imza-uyari--hata {
@@ -375,7 +375,7 @@ watch(
   border-radius: var(--radius-md, 10px);
   background: var(--warning-soft, var(--bg-secondary));
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   line-height: 1.4;
 }
 .saha-imza-ikincil:focus-visible,

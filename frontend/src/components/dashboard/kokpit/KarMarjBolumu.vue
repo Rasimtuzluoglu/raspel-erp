@@ -495,7 +495,7 @@ const cariDetay = (satir) => {
   outline-offset: 2px;
 }
 .bolum-hizli-link i {
-  font-size: 8px;
+  font-size: var(--font-xs);
 }
 .kar-ozet {
   display: grid;

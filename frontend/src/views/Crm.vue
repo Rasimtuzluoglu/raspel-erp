@@ -692,7 +692,7 @@ const sil = (data) => {
 }
 .kart-cari,
 .kart-tarih {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   display: flex;
   align-items: center;

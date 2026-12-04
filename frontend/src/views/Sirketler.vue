@@ -594,7 +594,7 @@ const sil = (data) => {
   color: var(--text-secondary);
 }
 .field-ipucu {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   line-height: 1.4;
   color: var(--text-muted);
 }

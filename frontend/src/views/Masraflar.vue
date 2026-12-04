@@ -814,7 +814,7 @@ const sil = (data) => {
   color: var(--text-secondary);
 }
 .mmk-satir i {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .mmk-tutar {

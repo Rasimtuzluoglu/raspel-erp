@@ -710,7 +710,7 @@ onUnmounted(() => {
   color: var(--text-muted);
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-family: inherit;
   flex-shrink: 0;
 }
@@ -761,7 +761,7 @@ onUnmounted(() => {
   margin-bottom: 14px;
 }
 .qs-son-baslik {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -788,7 +788,7 @@ onUnmounted(() => {
 }
 .qs-son-sil {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--font-xs);
   opacity: 0;
 }
 .qs-son-item:hover .qs-son-sil {
@@ -812,7 +812,7 @@ onUnmounted(() => {
   background: rgba(148, 163, 184, 0.1);
   padding: 2px 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   font-family: inherit;
   border: 1px solid rgba(148, 163, 184, 0.15);
@@ -823,7 +823,7 @@ onUnmounted(() => {
   padding-top: 12px;
 }
 .qs-komut-baslik {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -882,7 +882,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 12px 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -897,7 +897,7 @@ onUnmounted(() => {
   color: var(--text-muted);
   border-radius: 10px;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .qs-item {

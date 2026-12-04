@@ -303,7 +303,7 @@ watch([durum, depoId], () => yukle(), { immediate: true })
 <style scoped>
 .depo-transfer-paneli { display: flex; flex-direction: column; gap: 10px; }
 .transfer-arac { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.red-sebep { display: block; color: var(--text-muted); font-size: 11.5px; }
+.red-sebep { display: block; color: var(--text-muted); font-size: var(--font-xs); }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .w-full { width: 100%; }
 

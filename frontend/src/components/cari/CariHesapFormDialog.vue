@@ -672,7 +672,7 @@ defineExpose({ kaydet })
 .alan-hata {
   display: block;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   line-height: 1.4;
   color: var(--danger);
 }
@@ -733,19 +733,19 @@ defineExpose({ kaydet })
 .iban-gecerli {
   display: block;
   color: var(--success);
-  font-size: 11px;
+  font-size: var(--font-xs);
   margin-top: 2px;
 }
 .iban-gecersiz {
   display: block;
   color: var(--danger);
-  font-size: 11px;
+  font-size: var(--font-xs);
   margin-top: 2px;
 }
 .iban-yardim {
   display: block;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   margin-top: 2px;
 }
 @media (max-width: 900px) {

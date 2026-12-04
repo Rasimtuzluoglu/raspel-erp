@@ -160,7 +160,7 @@ const talepToplam = computed(() => bekleyenIzin.value + bekleyenMasraf.value)
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -176,7 +176,7 @@ const talepToplam = computed(() => bekleyenIzin.value + bekleyenMasraf.value)
   color: var(--text-primary);
 }
 .saha-ozet-alt {
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;

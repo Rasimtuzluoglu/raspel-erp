@@ -1104,7 +1104,7 @@ const izinKaydet = async () => {
   overflow-wrap: anywhere;
 }
 .pmk-iletisim i {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .pmk-alt {
@@ -1150,7 +1150,7 @@ const izinKaydet = async () => {
 .rol-badge {
   padding: 3px 10px;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   background: var(--accent-soft-strong);
   color: var(--accent);

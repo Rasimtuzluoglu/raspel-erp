@@ -430,7 +430,7 @@ onMounted(yukle)
 .olay-badge {
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: #fff;
 }

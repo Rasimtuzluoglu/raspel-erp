@@ -206,7 +206,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   border-radius: 50%;
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -214,7 +214,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-secondary);
   background: var(--bg-secondary);
@@ -235,7 +235,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--danger);
 }
@@ -245,7 +245,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-contrast, #fff);
-  font-size: 10.5px;
+  font-size: var(--font-xs);
   font-weight: 800;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -271,7 +271,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
 .saha-teslimat-musteri i,
 .saha-teslimat-adres i,
 .saha-teslimat-tarih i {
-  font-size: 11px;
+  font-size: var(--font-xs);
   margin-top: 3px;
   color: var(--text-muted);
   flex: 0 0 auto;

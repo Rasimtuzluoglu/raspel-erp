@@ -757,7 +757,7 @@ onMounted(() => {
   color: var(--text-muted);
 }
 .alan-aciklama {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   line-height: 1.3;
 }
@@ -839,7 +839,7 @@ onMounted(() => {
   font-weight: 600;
 }
 .ozet-saat {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin-top: 6px;
 }

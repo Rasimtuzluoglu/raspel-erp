@@ -322,7 +322,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   gap: 2px;
 }
 .odeme-baslik-tutar span {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -352,7 +352,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   background: var(--bg-secondary);
 }
 .tutar-stat-etiket {
-  font-size: 11px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;

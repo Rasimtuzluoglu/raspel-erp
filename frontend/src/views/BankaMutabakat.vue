@@ -398,7 +398,7 @@ const eslestirmeyiKaldir = (hareket) => {
   font-weight: 600;
 }
 .eslesen-fatura {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: #10b981;
   margin-top: 4px;
   font-weight: 600;
@@ -407,7 +407,7 @@ const eslestirmeyiKaldir = (hareket) => {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   margin-top: 4px;
   flex-wrap: wrap;
@@ -419,7 +419,7 @@ const eslestirmeyiKaldir = (hareket) => {
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--font-xs);
 }
 .guven-skoru.yuksek {
   background: rgba(16, 185, 129, 0.15);

@@ -1398,7 +1398,7 @@ onMounted(() => {
 .gorev-aciklama {
   flex: 0 1 auto;
   max-width: 40%;
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1408,7 +1408,7 @@ onMounted(() => {
   max-width: 100%;
 }
 .gorev-tarih {
-  font-size: 11px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }

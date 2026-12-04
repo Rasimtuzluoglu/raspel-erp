@@ -1118,7 +1118,7 @@ onUnmounted(() => {
 .detay-json-aciklama {
   display: block;
   margin-top: 6px;
-  font-size: 0.72rem;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 

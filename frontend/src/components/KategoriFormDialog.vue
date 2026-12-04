@@ -345,7 +345,7 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   background: var(--bg-muted);
 }
 .onizleme-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -387,7 +387,7 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   color: var(--text-secondary);
 }
 .ipucu {
-  font-size: 11.5px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .renk-paleti {
@@ -405,7 +405,7 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 11px;
+  font-size: var(--font-xs);
   box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.3);
   transition: transform var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
