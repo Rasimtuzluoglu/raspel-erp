@@ -110,7 +110,7 @@ const kapat = () => {
 .surum-etiketi {
   display: inline-block;
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   padding: 2px 10px;
   border-radius: 20px;
   font-size: 12px;

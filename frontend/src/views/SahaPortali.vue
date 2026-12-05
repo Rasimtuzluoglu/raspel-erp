@@ -2204,7 +2204,7 @@ onUnmounted(() => {
 }
 .saha-alt-segment--aktif {
   border-color: var(--accent-border, var(--accent));
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft, var(--bg-secondary));
 }
 .saha-alt-segment:focus-visible {
@@ -2352,7 +2352,7 @@ onUnmounted(() => {
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .expense-desc {

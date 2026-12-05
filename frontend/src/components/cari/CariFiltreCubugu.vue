@@ -225,7 +225,7 @@ defineExpose({ odakla })
   border: 1px solid var(--accent-border);
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: inherit;
   font-size: var(--font-xs);
   font-weight: 600;

@@ -263,7 +263,7 @@ const degisiklikler = (kayit) => {
 }
 .fg-rozet.yazici {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .fg-rozet.kopya {
   background: rgba(100, 116, 139, 0.18);

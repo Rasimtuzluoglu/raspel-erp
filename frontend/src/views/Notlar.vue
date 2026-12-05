@@ -378,7 +378,7 @@ const geriAl = async () => {
 }
 .onem-badge.dusuk {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .onem-badge.normal {
   background: var(--bg-muted);

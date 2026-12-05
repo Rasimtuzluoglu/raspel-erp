@@ -1576,7 +1576,7 @@ h1 {
   font-size: 12.5px;
   font-weight: 700;
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .musteri-ad {
   overflow: hidden;
@@ -1671,7 +1671,7 @@ h1 {
 }
 .opsiyon-ikon-teslimat {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid var(--accent-soft-strong);
 }
 .opsiyon-baslik {
@@ -1696,7 +1696,7 @@ h1 {
   border-radius: 999px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

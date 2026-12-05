@@ -1840,7 +1840,7 @@ onMounted(async () => {
 .faturasiz-cip[aria-pressed='true'] {
   background: var(--accent-soft);
   border-color: var(--accent-border, var(--accent));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .faturasiz-cip:focus-visible {
   outline: 2px solid var(--accent);

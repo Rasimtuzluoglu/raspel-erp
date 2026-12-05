@@ -631,7 +631,7 @@ const kaydet = async () => {
 }
 .yontem-btn.aktif {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent);
 }
 .taksit-panel {

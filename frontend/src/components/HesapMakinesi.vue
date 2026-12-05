@@ -351,7 +351,7 @@ onUnmounted(() => {
 }
 .calc-btn.operator {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .calc-btn.operator:hover {

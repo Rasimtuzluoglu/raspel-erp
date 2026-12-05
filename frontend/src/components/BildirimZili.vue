@@ -484,7 +484,7 @@ const temizle = async () => {
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft-strong);
 }
 .item-ikon.pi-exclamation-triangle {

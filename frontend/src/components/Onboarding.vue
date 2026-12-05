@@ -153,7 +153,7 @@ const atla = () => {
   align-items: center;
   justify-content: center;
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   font-size: 14px;
 }

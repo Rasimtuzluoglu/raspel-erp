@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
   height: 34px;
   border-radius: 10px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 14px;
 }
 .pwa-kurulum-metin {

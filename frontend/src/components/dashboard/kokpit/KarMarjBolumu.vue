@@ -365,7 +365,7 @@ const cariDetay = (satir) => {
   border: 1px solid var(--accent-border);
   border-radius: 12px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 17px;
 }
 .kar-bos-metin {

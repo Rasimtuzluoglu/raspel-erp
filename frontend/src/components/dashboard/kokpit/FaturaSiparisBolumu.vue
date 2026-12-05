@@ -354,7 +354,7 @@ const faturaDetay = (satir) => {
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   cursor: pointer;
 }

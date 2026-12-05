@@ -220,7 +220,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   background: var(--bg-secondary);
 }
 .saha-teslimat-rozet--yolda {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
   background: var(--accent-soft, var(--bg-secondary));
 }

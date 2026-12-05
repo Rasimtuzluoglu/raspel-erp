@@ -450,7 +450,7 @@ const confirmDel = (k) => {
   font-size: 12px;
   font-weight: 600;
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .adres-hucre {
   display: inline-block;
@@ -481,7 +481,7 @@ const confirmDel = (k) => {
   height: 30px;
   border-radius: 8px;
   text-decoration: none;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
 }
 .qa-btn.wa {

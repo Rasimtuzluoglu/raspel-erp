@@ -192,7 +192,7 @@ onUnmounted(() => {
 
 .theme-toggle-btn:hover {
   background: var(--accent-soft-strong);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 
 .theme-icon {

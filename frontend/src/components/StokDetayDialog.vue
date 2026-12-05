@@ -1157,7 +1157,7 @@ watch(
 }
 .badge.satis {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .positive {
   color: var(--success);

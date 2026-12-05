@@ -471,7 +471,7 @@ onMounted(() => {
   font-size: 13px;
 }
 .ozet-degerler strong {
-  color: #10b981;
+  color: var(--success-text);
 }
 .ozet-komisyon {
   margin-top: 8px;

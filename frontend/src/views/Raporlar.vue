@@ -1806,7 +1806,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   background: var(--bg-card);
 }
 .yas-kova-kart.toplam {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft, rgba(59, 130, 246, 0.08));
 }
 .yas-kova-ad {

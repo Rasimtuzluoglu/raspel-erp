@@ -528,7 +528,7 @@ const excelIndir = async () => {
 .sube-cip.aktif {
   background: var(--accent-soft, rgba(245, 158, 11, 0.16));
   border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .sube-cip i {
   font-size: 12px;

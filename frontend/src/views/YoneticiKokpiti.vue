@@ -1092,7 +1092,7 @@ const hatirlatWhatsApp = (cari) => {
   height: 24px;
   border-radius: 6px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.75rem;
   font-weight: 800;
   display: flex;

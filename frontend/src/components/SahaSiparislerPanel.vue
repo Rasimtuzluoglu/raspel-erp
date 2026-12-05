@@ -243,7 +243,7 @@ const durumEtiket = (kod) => {
 }
 .map-btn {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid var(--accent-border);
 }
 .map-btn:hover {

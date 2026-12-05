@@ -631,7 +631,7 @@ onMounted(() => {
 }
 .takip-cip.aktif {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent-text);
 }
 .tiklanabilir {

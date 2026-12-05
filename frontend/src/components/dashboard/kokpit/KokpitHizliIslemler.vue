@@ -208,7 +208,7 @@ const { t } = useI18n()
 }
 .hizli-islem--birincil .hizli-ikon {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hizli-islem--birincil .hizli-etiket {
   font-size: 13px;

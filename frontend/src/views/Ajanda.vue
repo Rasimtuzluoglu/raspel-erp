@@ -1252,7 +1252,7 @@ onMounted(() => {
   opacity: 0.45;
 }
 .tip-cip[aria-pressed='true'] {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
   color: var(--accent);
 }

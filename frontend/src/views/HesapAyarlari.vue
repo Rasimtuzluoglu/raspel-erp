@@ -1806,7 +1806,7 @@ const kopyala = async (text) => {
   align-items: center;
   justify-content: center;
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 20px;
 }
 </style>

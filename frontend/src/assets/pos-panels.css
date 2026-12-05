@@ -86,7 +86,7 @@
   padding: 2px 8px;
   border-radius: 10px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
   text-transform: none;
@@ -108,7 +108,7 @@
   transition: color 0.15s, background 0.15s;
 }
 .pos-container .katlanir-ikon-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
 }
 
@@ -267,7 +267,7 @@
 }
 .pos-container .musteri-bakiye-uyari.info {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid var(--accent-soft-strong);
 }
 .pos-container .degisim-bilgi {
@@ -278,7 +278,7 @@
   border: 1px solid var(--accent-soft-strong);
   border-radius: 8px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -892,7 +892,7 @@
   color: var(--accent);
 }
 .pos-container .odeme-yontem-btn.active {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 700;
@@ -952,7 +952,7 @@
 .pos-container .hizli-nakit-btn:hover {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   transform: translateY(-1px);
 }
 .pos-container .hizli-nakit-btn.tam {

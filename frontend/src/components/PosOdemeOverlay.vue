@@ -312,7 +312,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   height: 34px;
   border-radius: 10px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 16px;
 }
 .odeme-baslik-tutar {
@@ -436,7 +436,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
 .keypad-tus:hover {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .keypad-tus:active {
   transform: translateY(1px);

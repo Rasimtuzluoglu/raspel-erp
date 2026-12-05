@@ -374,7 +374,7 @@ const whatsappAc = async () => {
   transition: all 0.15s ease;
 }
 .sablon-cip:hover {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent);
   background: var(--accent-soft);
 }

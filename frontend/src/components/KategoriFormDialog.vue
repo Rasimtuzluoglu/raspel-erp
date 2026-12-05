@@ -446,7 +446,7 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
 .ikon-secim.secili {
   background: var(--accent-soft);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ikon-secim:focus-visible,
 .renk-nokta:focus-visible {

@@ -195,7 +195,7 @@ watch(
   align-items: center;
   justify-content: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 1.2rem;
   flex-shrink: 0;
 }

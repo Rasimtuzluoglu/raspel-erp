@@ -381,11 +381,11 @@ const talepOlustur = async (data) => {
   gap: 6px;
 }
 .ai-oneri.kritik {
-  color: #ef4444;
+  color: var(--danger-text);
   font-weight: 600;
 }
 .ai-oneri.dikkat {
-  color: #f59e0b;
+  color: var(--warning-text);
 }
 .ai-oneri.guvenli {
   color: var(--text-secondary);
@@ -420,6 +420,6 @@ const talepOlustur = async (data) => {
   margin-bottom: 12px;
 }
 .kritik-miktar {
-  color: #ef4444;
+  color: var(--danger-text);
 }
 </style>

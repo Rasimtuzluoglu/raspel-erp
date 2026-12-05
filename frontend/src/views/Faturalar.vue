@@ -1625,7 +1625,7 @@ h1 {
 }
 .filtre-gelismis-btn.aktif {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
 }
 .filtre-gelismis-btn .filtre-rozet {

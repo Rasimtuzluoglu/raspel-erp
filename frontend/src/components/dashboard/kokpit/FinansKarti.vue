@@ -143,7 +143,7 @@ const { azaltHareket } = useHareketAzaltma()
   height: 26px;
   border-radius: 9px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12.5px;
 }
 .fin-kart-metin {

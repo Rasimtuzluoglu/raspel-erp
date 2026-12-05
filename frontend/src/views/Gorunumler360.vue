@@ -792,7 +792,7 @@ onMounted(yukle)
   padding: 0 5px;
   border-radius: 999px;
   background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xs);
   font-weight: 700;
 }
@@ -856,7 +856,7 @@ onMounted(yukle)
 .stok-cip.aktif {
   background: var(--accent-soft, rgba(245, 158, 11, 0.16));
   border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .stok-cip i {
   font-size: 12px;

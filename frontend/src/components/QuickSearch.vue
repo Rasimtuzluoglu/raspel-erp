@@ -729,7 +729,7 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 .qs-mic-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
 }
 .qs-mic-btn.listening {
@@ -850,7 +850,7 @@ onUnmounted(() => {
 }
 .qs-komut:hover {
   background: var(--accent-soft);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
 }
 .qs-komut i {
   color: var(--accent);

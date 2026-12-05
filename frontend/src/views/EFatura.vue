@@ -322,7 +322,8 @@ const xmlIndir = async (data) => {
   color: var(--text-secondary);
 }
 .bilgi-kutu code {
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--bg-muted);
+  color: var(--text-primary);
   padding: 1px 5px;
   border-radius: 4px;
 }

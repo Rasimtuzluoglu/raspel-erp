@@ -358,7 +358,7 @@ onUnmounted(() => {
 }
 .eylem-item:hover {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .eylem-item:active {
   transform: translateY(1px);
@@ -385,7 +385,7 @@ onUnmounted(() => {
 }
 .eylem-item:hover > i {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .eylem-metin {
   display: flex;

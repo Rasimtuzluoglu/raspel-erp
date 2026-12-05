@@ -1539,7 +1539,7 @@ defineExpose({
 .sistem-kod {
   font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
   border-radius: 6px;
   padding: 2px 6px;

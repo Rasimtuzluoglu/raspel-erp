@@ -1510,7 +1510,7 @@ img {
 }
 .p-button.p-button-outlined:hover {
   border-color: var(--accent) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 
 .p-message {
@@ -1519,22 +1519,22 @@ img {
 .p-message.p-message-info {
   background: var(--accent-soft) !important;
   border: 1px solid var(--accent-soft-strong) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 .p-message.p-message-error {
-  background: rgba(239, 68, 68, 0.12) !important;
-  border: 1px solid rgba(239, 68, 68, 0.2) !important;
-  color: var(--red-400) !important;
+  background: var(--danger-soft) !important;
+  border: 1px solid var(--danger-border) !important;
+  color: var(--danger-on-soft) !important;
 }
 .p-message.p-message-warn {
-  background: rgba(245, 158, 11, 0.12) !important;
-  border: 1px solid rgba(245, 158, 11, 0.2) !important;
-  color: var(--amber-400) !important;
+  background: var(--warning-soft) !important;
+  border: 1px solid var(--warning-border) !important;
+  color: var(--warning-on-soft) !important;
 }
 .p-message.p-message-success {
-  background: rgba(34, 197, 94, 0.12) !important;
-  border: 1px solid rgba(34, 197, 94, 0.2) !important;
-  color: var(--green-400) !important;
+  background: var(--success-soft) !important;
+  border: 1px solid var(--success-border) !important;
+  color: var(--success-on-soft) !important;
 }
 
 .p-tabview {

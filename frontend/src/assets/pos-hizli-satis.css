@@ -291,7 +291,7 @@
   border: 1px solid var(--accent-border, var(--border));
   border-radius: var(--pos-alan-radius, 12px);
   background: var(--accent-soft, rgba(20, 184, 166, 0.12));
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -344,7 +344,7 @@
   border: 1px solid var(--accent-border, var(--border));
   border-radius: 8px;
   background: var(--accent-soft, rgba(20, 184, 166, 0.12));
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -365,7 +365,7 @@
   cursor: pointer;
 }
 .kart-modu-btn.aktif {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent);
   background: var(--accent-soft, rgba(20, 184, 166, 0.12));
 }
@@ -520,7 +520,7 @@
 }
 .komut-kutu-kamera:hover {
   background: var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .komut-oneriler {
   position: absolute;
@@ -595,7 +595,7 @@
 .filtre-btn.filtre-aktif {
   border-color: var(--accent-border);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .filtre-rozet {
   min-width: 18px;
@@ -645,7 +645,7 @@
   border-radius: 999px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -700,7 +700,7 @@
   border-radius: 6px;
 }
 .katlanir-ikon-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
 }
 @media (max-width: 900px) {
@@ -752,7 +752,7 @@
 .urun-sayaci {
   font-size: 12px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft);
   padding: 1px 8px;
   border-radius: 10px;
@@ -783,7 +783,7 @@
 .kategori-cip.aktif {
   background: var(--accent-soft-strong);
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .product-grid {
@@ -1093,7 +1093,7 @@
   border-color: var(--accent-border);
 }
 .pos-tercih-btn.aktif {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
   background: var(--accent-soft);
 }
@@ -1171,7 +1171,7 @@
   border-color: var(--accent-border);
 }
 .filtre-btn.filtre-aktif {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
   background: var(--accent-soft);
 }

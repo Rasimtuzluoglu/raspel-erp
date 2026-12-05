@@ -61,7 +61,7 @@ defineProps({
   align-items: center;
   justify-content: center;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 16px;
   flex-shrink: 0;
 }
