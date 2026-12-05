@@ -27,7 +27,6 @@
     />
 
     <div
-      v-if="!ilkYukleme"
       class="fatura-kpi"
     >
       <KpiKart

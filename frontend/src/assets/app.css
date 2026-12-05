@@ -1555,6 +1555,9 @@ img {
 }
 .p-tabview .p-tabview-panels {
   background: transparent !important;
+  /* PrimeVue tema paneli varsayilan metin rengini (acik tema laciverti)
+     birakiyordu; koyu temada panel icindeki miras alan metinler okunmuyordu. */
+  color: var(--text-primary) !important;
 }
 
 .p-toast {
