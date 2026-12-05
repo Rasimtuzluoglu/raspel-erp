@@ -30,8 +30,8 @@ public interface PersonelIzinRepository extends JpaRepository<PersonelIzin, Long
             "WHERE p.sirketId = :sirketId " +
             "AND (:durum IS NULL OR i.durum = :durum) " +
             "AND (:personelId IS NULL OR i.personelId = :personelId) " +
-            "AND (CAST(:baslangic AS date) IS NULL OR i.bitis >= CAST(:baslangic AS date)) " +
-            "AND (CAST(:bitis AS date) IS NULL OR i.baslangic <= CAST(:bitis AS date)) " +
+            "AND i.bitis >= COALESCE(:baslangic, i.bitis) " +
+            "AND i.baslangic <= COALESCE(:bitis, i.baslangic) " +
             "AND (:q IS NULL OR (LOWER(CONCAT(COALESCE(p.ad,''), ' ', COALESCE(p.soyad,''))) LIKE CAST(:q AS string) ESCAPE '\\' " +
             "     OR LOWER(i.izinTuru) LIKE CAST(:q AS string) ESCAPE '\\' " +
             "     OR LOWER(COALESCE(i.aciklama,'')) LIKE CAST(:q AS string) ESCAPE '\\'))")

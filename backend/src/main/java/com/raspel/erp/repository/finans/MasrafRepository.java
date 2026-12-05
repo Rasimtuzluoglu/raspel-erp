@@ -49,8 +49,8 @@ public interface MasrafRepository extends JpaRepository<Masraf, Long> {
      */
     @Query("SELECT m FROM Masraf m WHERE m.sirketId = :sirketId " +
             "AND (:kategori IS NULL OR m.kategori = :kategori) " +
-            "AND (CAST(:baslangic AS date) IS NULL OR m.tarih >= CAST(:baslangic AS date)) " +
-            "AND (CAST(:bitis AS date) IS NULL OR m.tarih <= CAST(:bitis AS date)) " +
+            "AND m.tarih >= COALESCE(:baslangic, m.tarih) " +
+            "AND m.tarih <= COALESCE(:bitis, m.tarih) " +
             "AND (:q IS NULL OR (LOWER(COALESCE(m.kategori,'')) LIKE CAST(:q AS string) ESCAPE '\\' " +
             "     OR LOWER(COALESCE(m.aciklama,'')) LIKE CAST(:q AS string) ESCAPE '\\' " +
             "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE CAST(:q AS string) ESCAPE '\\'))")

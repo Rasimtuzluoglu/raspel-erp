@@ -45,8 +45,8 @@ public interface VardiyaRepository extends JpaRepository<Vardiya, Long> {
      */
     @Query("SELECT v FROM Vardiya v WHERE v.sirketId = :sirketId " +
             "AND (:personelId IS NULL OR v.personel.id = :personelId) " +
-            "AND (CAST(:baslangic AS date) IS NULL OR v.tarih >= CAST(:baslangic AS date)) " +
-            "AND (CAST(:bitis AS date) IS NULL OR v.tarih <= CAST(:bitis AS date)) " +
+            "AND v.tarih >= COALESCE(:baslangic, v.tarih) " +
+            "AND v.tarih <= COALESCE(:bitis, v.tarih) " +
             "AND (:tur IS NULL OR v.tur = :tur) " +
             "AND (:q IS NULL OR LOWER(CONCAT(COALESCE(v.personel.ad,''), ' ', COALESCE(v.personel.soyad,''))) LIKE CAST(:q AS string) ESCAPE '\\')")
     Page<Vardiya> filtrele(

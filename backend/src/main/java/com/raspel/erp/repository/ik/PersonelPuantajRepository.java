@@ -37,8 +37,8 @@ public interface PersonelPuantajRepository extends JpaRepository<PersonelPuantaj
      */
     @Query("SELECT p FROM PersonelPuantaj p WHERE p.sirketId = :sirketId " +
             "AND (:personelId IS NULL OR p.personelId = :personelId) " +
-            "AND (CAST(:baslangic AS date) IS NULL OR p.tarih >= CAST(:baslangic AS date)) " +
-            "AND (CAST(:bitis AS date) IS NULL OR p.tarih <= CAST(:bitis AS date)) " +
+            "AND p.tarih >= COALESCE(:baslangic, p.tarih) " +
+            "AND p.tarih <= COALESCE(:bitis, p.tarih) " +
             "AND (:durum IS NULL OR p.durum = :durum) " +
             "AND (:q IS NULL OR p.personelId IN (SELECT pr.id FROM Personel pr " +
             "     WHERE pr.sirketId = :sirketId " +
