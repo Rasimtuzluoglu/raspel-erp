@@ -154,7 +154,7 @@ const kirilim = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -184,7 +184,7 @@ const kirilim = computed(() => {
 .saha-kuyruk-sil {
   padding: 0;
   background: transparent;
-  color: var(--danger);
+  color: var(--danger-text);
   border-color: var(--danger-border, var(--border));
 }
 .saha-kuyruk-gonder:disabled {

@@ -1482,7 +1482,7 @@ const kopyala = async (text) => {
   color: var(--accent);
 }
 .iki-fa-ok {
-  color: var(--success);
+  color: var(--success-text);
 }
 .iki-fa-kapat-alan {
   margin-top: 14px;
@@ -1571,7 +1571,7 @@ const kopyala = async (text) => {
   color: var(--text-primary);
 }
 .guncelleme-hata {
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: 12px;
 }
 .guncelleme-ipucu {

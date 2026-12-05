@@ -1318,11 +1318,11 @@ import { formatTarih as formatDate } from '../utils/format.js'
 }
 .not-onem-rozet.yuksek {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .not-onem-rozet.kritik {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .cari-not-ekle .p-inputtext {
   flex: 1;
@@ -1437,14 +1437,14 @@ h3 {
 
 .error {
   display: block;
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: var(--font-xs);
   margin-top: 4px;
 }
 
 
 .positive {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: bold;
 }
 
@@ -1459,12 +1459,12 @@ h3 {
 
 .badge.tahsilat {
   background-color: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 
 .badge.odeme {
   background-color: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .badge.borclandirma {

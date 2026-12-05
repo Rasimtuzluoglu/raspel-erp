@@ -957,10 +957,10 @@ watch(
   font-variant-numeric: tabular-nums;
 }
 .kpi-hucre > strong.kritik {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .kpi-hucre > strong.normal {
-  color: var(--success);
+  color: var(--success-text);
 }
 .depo-dagilim-liste {
   display: flex;
@@ -1030,10 +1030,10 @@ watch(
   color: var(--text-primary);
 }
 .detail-value.normal {
-  color: var(--success);
+  color: var(--success-text);
 }
 .detail-value.kritik {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .form-section-title {
   font-size: 13px;
@@ -1054,7 +1054,7 @@ watch(
   padding: 14px;
   border-radius: 8px;
   background: rgba(239, 68, 68, 0.12);
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: 13px;
 }
 .analiz-ozet {
@@ -1145,26 +1145,26 @@ watch(
 }
 .badge.giris {
   background: rgba(34, 197, 94, 0.15);
-  color: var(--success);
+  color: var(--success-text);
 }
 .badge.cikis {
   background: rgba(239, 68, 68, 0.15);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .badge.alis {
   background: rgba(34, 197, 94, 0.15);
-  color: var(--success);
+  color: var(--success-text);
 }
 .badge.satis {
   background: var(--accent-soft-strong);
   color: var(--accent-text);
 }
 .positive {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: 700;
 }
 .negative {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: 700;
 }
 </style>

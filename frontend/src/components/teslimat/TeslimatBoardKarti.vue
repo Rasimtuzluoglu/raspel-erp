@@ -156,16 +156,16 @@ const ariaEtiket = computed(() => (
   outline-offset: 1px;
 }
 .board-kart--beklemede {
-  border-left-color: var(--warning);
+  border-left-color: var(--warning-text);
 }
 .board-kart--yolda {
-  border-left-color: var(--info);
+  border-left-color: var(--info-text);
 }
 .board-kart--teslim {
-  border-left-color: var(--success);
+  border-left-color: var(--success-text);
 }
 .board-kart--iptal {
-  border-left-color: var(--danger);
+  border-left-color: var(--danger-text);
 }
 
 .board-kart-ust {

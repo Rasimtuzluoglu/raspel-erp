@@ -724,11 +724,11 @@ const excelIndir = async () => {
   color: var(--text-secondary);
 }
 .positive {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: bold;
 }
 .negative {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: bold;
 }
 .kopyalanabilir {

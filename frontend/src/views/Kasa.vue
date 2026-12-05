@@ -1211,11 +1211,11 @@ h2 {
 }
 .badge.gelir {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .badge.gider {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .w-full {
   width: 100% !important;

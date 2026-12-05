@@ -222,7 +222,7 @@ onBeforeUnmount(temizle)
 .qr-hata {
   margin: 0;
   font-size: 12px;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .qr-eylemler {

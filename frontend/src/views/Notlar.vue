@@ -312,7 +312,7 @@ const geriAl = async () => {
   padding: 10px 16px;
   margin-bottom: 1rem;
   font-size: 0.9rem;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .geri-al-banner i {
   font-size: 16px;
@@ -386,11 +386,11 @@ const geriAl = async () => {
 }
 .onem-badge.yuksek {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .onem-badge.kritik {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .not-card.renk-mavi {
   border-left: 4px solid var(--accent);

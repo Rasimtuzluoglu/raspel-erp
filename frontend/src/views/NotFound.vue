@@ -40,6 +40,6 @@ const { t } = useI18n()
 .not-found-content p {
   font-size: 18px;
   margin: 16px 0 24px;
-  color: #94a3b8;
+  color: var(--text-secondary);
 }
 </style>

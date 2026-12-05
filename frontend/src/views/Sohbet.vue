@@ -1492,13 +1492,13 @@ onUnmounted(() => {
 }
 .bagli-durum {
   font-size: 12px;
-  color: var(--success);
+  color: var(--success-text);
   display: flex;
   align-items: center;
   gap: 4px;
 }
 .bagli-durum.bagli-degil {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .ai-oneriler {
   display: flex;
@@ -1788,7 +1788,7 @@ onUnmounted(() => {
 }
 .ai-rozet strong {
   font-size: 13px;
-  color: var(--success);
+  color: var(--success-text);
 }
 .ai-loading {
   display: flex;
@@ -1888,7 +1888,7 @@ onUnmounted(() => {
   padding: 2px 6px;
 }
 .uye-cikar:hover {
-  color: var(--danger);
+  color: var(--danger-text);
   background: var(--danger-soft);
 }
 .uye-ekle {

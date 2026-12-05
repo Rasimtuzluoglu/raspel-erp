@@ -667,14 +667,14 @@ defineExpose({ kaydet })
   font-size: 13px;
 }
 .form-group .required {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .alan-hata {
   display: block;
   margin-top: 4px;
   font-size: var(--font-xs);
   line-height: 1.4;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .form-hata-ozet {
   display: flex;
@@ -685,12 +685,12 @@ defineExpose({ kaydet })
   border: 1px solid var(--danger-border);
   border-radius: 10px;
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: 12.5px;
 }
 .form-group :deep(.p-inputtext[aria-invalid='true']),
 .form-group :deep(.p-textarea[aria-invalid='true']) {
-  border-color: var(--danger) !important;
+  border-color: var(--danger-text) !important;
   box-shadow: 0 0 0 3px var(--danger-soft) !important;
 }
 .form-group :deep(.p-inputtext),
@@ -710,7 +710,7 @@ defineExpose({ kaydet })
 }
 .form-group :deep(.p-inputtext.p-invalid),
 .form-group :deep(.p-textarea.p-invalid) {
-  border-color: var(--danger) !important;
+  border-color: var(--danger-text) !important;
 }
 .dialog-footer {
   display: flex;
@@ -732,13 +732,13 @@ defineExpose({ kaydet })
 }
 .iban-gecerli {
   display: block;
-  color: var(--success);
+  color: var(--success-text);
   font-size: var(--font-xs);
   margin-top: 2px;
 }
 .iban-gecersiz {
   display: block;
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: var(--font-xs);
   margin-top: 2px;
 }

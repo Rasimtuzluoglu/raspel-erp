@@ -1788,7 +1788,7 @@ onUnmounted(() => {
 .gecikme-pill {
   margin-left: 8px;
   background: rgba(239, 68, 68, 0.15);
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
@@ -1797,7 +1797,7 @@ onUnmounted(() => {
 .vade-pill {
   margin-left: 8px;
   background: rgba(16, 185, 129, 0.15);
-  color: var(--success);
+  color: var(--success-text);
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;

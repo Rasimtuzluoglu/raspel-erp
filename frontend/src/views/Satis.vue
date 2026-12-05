@@ -1666,7 +1666,7 @@ h1 {
 }
 .opsiyon-ikon-odeme {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
   border: 1px solid var(--success-border);
 }
 .opsiyon-ikon-teslimat {
@@ -1777,7 +1777,7 @@ h1 {
 }
 .opsiyon-personel .opsiyon-uyari {
   margin-left: auto;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .opsiyon-personel .opsiyon-yuk {
   margin-left: auto;
@@ -1789,7 +1789,7 @@ h1 {
   align-items: center;
   justify-content: center;
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: var(--font-xs);
   font-weight: 700;
 }
@@ -1835,7 +1835,7 @@ h1 {
   font-size: var(--font-xs);
 }
 .opsiyon-bolum .zorunlu {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 @media (max-width: 640px) {
   .opsiyon-bolum > summary {
@@ -1878,7 +1878,7 @@ h1 {
   color: var(--text-primary);
 }
 .urun-stok {
-  color: var(--success);
+  color: var(--success-text);
   font-size: 12px;
   font-weight: 600;
 }
@@ -1992,7 +1992,7 @@ h1 {
   font-size: 16px;
 }
 .detay-toplamlar .kalan-var strong {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .detay-aksiyonlar {
   display: flex;

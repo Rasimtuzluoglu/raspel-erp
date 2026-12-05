@@ -2121,7 +2121,7 @@ onUnmounted(() => {
   gap: 8px;
   margin: 0;
   font-size: 12px;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .saha-baglanti-buton {
   min-height: 32px;

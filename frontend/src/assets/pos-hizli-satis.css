@@ -1025,7 +1025,7 @@
   margin-bottom: 6px;
 }
 .required {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 @media (max-width: 1280px) {
@@ -1482,7 +1482,7 @@
   }
   .sepet-drawer-kapat:hover {
     background: var(--danger-soft);
-    color: var(--danger);
+    color: var(--danger-text);
   }
   .pos-right .siparis-kart {
     height: 100%;

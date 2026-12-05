@@ -1278,13 +1278,13 @@ onMounted(() => {
   background: var(--danger);
 }
 .vade-ikon {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .gorev-ikon {
   color: var(--accent);
 }
 .hatirlatici-ikon {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .gorev-ozet {
   background: var(--bg-card);
@@ -1424,7 +1424,7 @@ onMounted(() => {
   border-radius: 4px;
 }
 .gorev-sil:hover {
-  color: var(--danger);
+  color: var(--danger-text);
   background: rgba(239, 68, 68, 0.1);
 }
 .ajanda-form {

@@ -370,7 +370,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   background: var(--success-soft);
 }
 .tutar-stat-pozitif .tutar-stat-deger {
-  color: var(--success);
+  color: var(--success-text);
 }
 
 /* ------------------------------------------------------------------- GRID */

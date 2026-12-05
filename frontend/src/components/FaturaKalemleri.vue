@@ -785,7 +785,7 @@ onUnmounted(() => {
   border: 1px solid var(--warning-border);
 }
 .stok-secsi-uyari i {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 /* Dar ekran kart duzeni */

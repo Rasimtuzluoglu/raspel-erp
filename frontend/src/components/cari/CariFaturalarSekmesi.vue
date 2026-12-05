@@ -85,7 +85,7 @@ const { t } = useI18n()
 }
 
 .positive {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: bold;
 }
 
@@ -98,11 +98,11 @@ const { t } = useI18n()
 
 .badge.tahsilat {
   background-color: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 
 .badge.odeme {
   background-color: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 </style>

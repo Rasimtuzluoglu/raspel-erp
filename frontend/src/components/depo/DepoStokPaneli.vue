@@ -360,7 +360,7 @@ watch(() => props.islemYapabilir, (v) => { if (v) stoklariYukle() }, { immediate
 .arama-kutu { display: inline-flex; align-items: center; gap: 6px; }
 .filtre { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .mevcut-stok-bilgi { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
-.text-danger { color: var(--danger); }
+.text-danger { color: var(--danger-text); }
 
 /* Dokunmatik: islem hedefleri en az 44px. */
 @media (pointer: coarse) {

@@ -1545,11 +1545,11 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 .raporlar-nav-yildiz:hover {
   opacity: 0.9;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .raporlar-nav-yildiz.favori {
   opacity: 1;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .rapor-icerik {
   min-width: 0;
@@ -1651,11 +1651,11 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 .rapor-sekme-baslik .pi-star:hover {
   opacity: 0.8;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .rapor-sekme-baslik .pi-star.favori {
   opacity: 1;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .rapor-sekme-baslik .pi-star.favori:before {
   content: '\e936';
@@ -1726,16 +1726,16 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   font-size: 22px;
 }
 .ozet-kart.gelir strong {
-  color: var(--success);
+  color: var(--success-text);
 }
 .ozet-kart.gider strong {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .ozet-kart.kar strong {
-  color: var(--success);
+  color: var(--success-text);
 }
 .ozet-kart.zarar strong {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .badge {
   padding: 4px 12px;
@@ -1750,18 +1750,18 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 .badge.tahsilat {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .badge.odeme {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .positive {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: bold;
 }
 .negative {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: bold;
 }
 .vade-badge {
@@ -1772,19 +1772,19 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 .risk-yok {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .risk-az {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .risk-orta {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .risk-yuksek {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 /* Yaşlandırma kova özeti: her kova bir kart, altında payı. Kartlar yatayda
    kaydırılabilir; 5 kova dar ekranda sığmaz. */

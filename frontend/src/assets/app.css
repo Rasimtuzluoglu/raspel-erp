@@ -267,10 +267,10 @@
   border-color: var(--accent-border);
 }
 
-/* Durum yardimcilari */.text-success { color: var(--success); }
-.text-warning { color: var(--warning); }
-.text-danger { color: var(--danger); }
-.text-info { color: var(--info); }
+/* Durum yardimcilari */.text-success { color: var(--success-text); }
+.text-warning { color: var(--warning-text); }
+.text-danger { color: var(--danger-text); }
+.text-info { color: var(--info-text); }
 .bg-success-soft { background: var(--success-soft); }
 .bg-warning-soft { background: var(--warning-soft); }
 .bg-danger-soft { background: var(--danger-soft); }
@@ -2373,7 +2373,7 @@ h3 {
 .form-grup label .required,
 label .required,
 .required {
-  color: var(--danger);
+  color: var(--danger-text);
   margin-left: 2px;
 }
 .form-error,
@@ -2382,12 +2382,12 @@ label .required,
   display: block;
   margin-top: 4px;
   font-size: 12px;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 /* Gecersiz alan: tutarli kirmizi cerceve (PrimeVue p-invalid zaten var). */
 .field .p-invalid,
 .form-field .p-invalid {
-  border-color: var(--danger) !important;
+  border-color: var(--danger-text) !important;
 }
 
 /* Sunum modu: hassas verileri gizle (musteriye gosterirken).

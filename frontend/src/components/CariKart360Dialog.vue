@@ -797,10 +797,10 @@ watch(
   color: #ef4444;
 }
 .kpi-hucre strong.bakiye-alacak {
-  color: var(--success);
+  color: var(--success-text);
 }
 .kpi-hucre strong.bakiye-odenecek {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .kart-ozet {
   display: grid;
@@ -846,7 +846,7 @@ watch(
   font-variant-numeric: tabular-nums;
 }
 .kart-stat strong.negatif {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .kart-mini-liste {
   display: flex;
@@ -880,10 +880,10 @@ watch(
   white-space: nowrap;
 }
 .kart-mini-liste strong.pozitif {
-  color: var(--success);
+  color: var(--success-text);
 }
 .kart-mini-liste strong.negatif {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .kart-bos {
   margin: 0;

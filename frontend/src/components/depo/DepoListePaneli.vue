@@ -304,7 +304,7 @@ defineExpose({ store })
 .depo-kart-metrik { font-size: 12px; color: var(--text-muted); }
 .doluluk-cubuk { height: 6px; border-radius: 999px; background: var(--bg-secondary); overflow: hidden; }
 .doluluk-cubuk span { display: block; height: 100%; background: var(--accent); }
-.depo-hata { display: flex; align-items: center; gap: 8px; color: var(--danger); }
+.depo-hata { display: flex; align-items: center; gap: 8px; color: var(--danger-text); }
 
 /* Dar ekran: arama tam satir, aksiyonlar sagda. */
 @media (max-width: 640px) {

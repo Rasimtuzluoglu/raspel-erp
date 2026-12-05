@@ -356,7 +356,7 @@ h2 {
   background: var(--danger-soft);
   border: 1px solid var(--danger-border);
   border-radius: 12px;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .yukleme-hatasi > i {
   font-size: 20px;

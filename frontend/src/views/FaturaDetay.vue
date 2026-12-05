@@ -779,7 +779,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   color: var(--danger-on-soft);
 }
 .ozet-row .positive {
-  color: var(--success);
+  color: var(--success-text);
 }
 .fatura-yazi {
   margin-top: 20px;
@@ -917,11 +917,11 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .hareket-tur.giris {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .hareket-tur.cikis {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .durum-badge {
   display: inline-flex;
@@ -943,15 +943,15 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .teslim-badge.bekliyor {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .teslim-badge.yolda {
   background: var(--info-soft);
-  color: var(--info);
+  color: var(--info-text);
 }
 .teslim-badge.teslim_edildi {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .teslim-fotograf {
   margin-top: 10px;
@@ -962,15 +962,15 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .durum-badge.taslak {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .durum-badge.teklif {
   background: var(--info-soft);
-  color: var(--info);
+  color: var(--info-text);
 }
 .durum-badge.kesildi {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-text);
 }
 .durum-badge.iptal {
   background: var(--bg-muted);

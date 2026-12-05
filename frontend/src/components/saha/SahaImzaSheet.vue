@@ -315,7 +315,7 @@ watch(
   color: var(--text-muted);
 }
 .saha-imza-uyari--hata {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: 600;
 }
 .saha-imza-foto {

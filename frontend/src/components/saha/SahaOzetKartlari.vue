@@ -183,7 +183,7 @@ const talepToplam = computed(() => bekleyenIzin.value + bekleyenMasraf.value)
   white-space: nowrap;
 }
 .saha-ozet-kritik {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: 700;
 }
 .saha-ozet-iskelet {

@@ -1176,14 +1176,14 @@ const karZararExcelIndir = async () => {
 }
 .zorunlu::after {
   content: ' *';
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .hata-mesaj {
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: 12px;
 }
 :deep(.p-invalid) {
-  border-color: var(--danger) !important;
+  border-color: var(--danger-text) !important;
 }
 .fis-kalemler {
   margin-top: 16px;
@@ -1225,11 +1225,11 @@ const karZararExcelIndir = async () => {
   min-width: min(240px, 100%);
 }
 .pozitif {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: 600;
 }
 .negatif {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: 600;
 }
 .finansal-grid {
@@ -1261,10 +1261,10 @@ const karZararExcelIndir = async () => {
   color: var(--text-primary);
 }
 .net-kar-kutusu .kar {
-  color: var(--success);
+  color: var(--success-text);
 }
 .net-kar-kutusu .zarar {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .grafik-kutu {
   margin-top: 16px;

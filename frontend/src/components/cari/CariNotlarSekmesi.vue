@@ -149,12 +149,12 @@ const ekle = () => {
 
 .not-onem-rozet.yuksek {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .not-onem-rozet.kritik {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
 }
 
 .cari-not-icerik strong {

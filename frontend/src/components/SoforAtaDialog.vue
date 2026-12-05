@@ -282,7 +282,7 @@ defineExpose({ open })
   letter-spacing: 0.5px;
 }
 .zorunlu {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .sofor-opsiyon {
   display: flex;
@@ -298,7 +298,7 @@ defineExpose({ open })
 }
 .sofor-opsiyon .sofor-rol-uyari {
   margin-left: auto;
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .sofor-opsiyon .sofor-bekleyen {
   margin-left: auto;
@@ -307,7 +307,7 @@ defineExpose({ open })
   padding: 0 5px;
   border-radius: 999px;
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: var(--font-xs);
   font-weight: 700;
   display: inline-flex;

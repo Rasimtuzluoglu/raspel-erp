@@ -225,7 +225,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   background: var(--accent-soft, var(--bg-secondary));
 }
 .saha-teslimat-rozet--teslim_edildi {
-  color: var(--success);
+  color: var(--success-text);
   border-color: var(--success-border, var(--border));
 }
 .saha-teslimat-rozet--iptal {
@@ -237,7 +237,7 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   gap: 4px;
   font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .saha-teslimat-siradaki {
   margin-left: auto;

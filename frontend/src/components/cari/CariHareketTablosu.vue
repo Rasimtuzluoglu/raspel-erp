@@ -123,12 +123,12 @@ const hareketBadgeSinifi = (tur) =>
 }
 
 .positive {
-  color: var(--success);
+  color: var(--success-text);
   font-weight: bold;
 }
 
 .negative {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: bold;
 }
 </style>

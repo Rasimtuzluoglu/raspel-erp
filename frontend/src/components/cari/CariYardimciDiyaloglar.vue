@@ -592,7 +592,7 @@ defineExpose({ emailAc, acilisAc, adresAc, topluAc, riskliAc })
   gap: 8px;
 }
 .negative {
-  color: var(--danger);
+  color: var(--danger-text);
   font-weight: bold;
 }
 .form-group {

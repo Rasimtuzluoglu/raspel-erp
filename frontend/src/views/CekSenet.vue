@@ -2252,8 +2252,8 @@ onBeforeUnmount(() => {
 }
 .protesto-sec.aktif {
   background: rgba(239, 68, 68, 0.14);
-  border-color: var(--danger);
-  color: var(--danger);
+  border-color: var(--danger-text);
+  color: var(--danger-text);
 }
 .protesto-sec:focus-visible {
   outline: 2px solid var(--accent);
@@ -2372,16 +2372,16 @@ onBeforeUnmount(() => {
   color: #14b8a6;
 }
 .aging-gecikmis .aging-deger {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .aging-orta .aging-deger {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 .aging-yuksek .aging-deger {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .aging-kritik .aging-deger {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .takvim-kart {
   border: 1px solid var(--border);
@@ -2553,7 +2553,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .modal-ozet {
   display: flex;
@@ -2568,7 +2568,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .hata-metin {
-  color: var(--danger);
+  color: var(--danger-text);
   font-size: 12px;
 }
 .w-full {

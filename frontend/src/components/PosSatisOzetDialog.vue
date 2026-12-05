@@ -87,7 +87,7 @@ const { t } = useI18n()
   gap: 8px;
   font-size: 16px;
   font-weight: 700;
-  color: var(--success);
+  color: var(--success-text);
   margin-bottom: 8px;
 }
 .satis-ozet-baslik i {
@@ -105,9 +105,9 @@ const { t } = useI18n()
   color: var(--text-muted);
 }
 .satis-ozet-satir .borc {
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .satis-ozet-satir .para {
-  color: var(--success);
+  color: var(--success-text);
 }
 </style>

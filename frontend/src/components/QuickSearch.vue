@@ -733,7 +733,7 @@ onUnmounted(() => {
   background: var(--accent-soft);
 }
 .qs-mic-btn.listening {
-  color: var(--danger);
+  color: var(--danger-text);
   animation: pulse 1.5s infinite;
 }
 @keyframes pulse {
@@ -796,7 +796,7 @@ onUnmounted(() => {
 }
 .qs-son-sil:hover {
   opacity: 1 !important;
-  color: var(--danger);
+  color: var(--danger-text);
 }
 .qs-hint-items {
   display: flex;

@@ -949,8 +949,8 @@ const whatsAppPaylas = () => {
   font-size: 20px;
 }
 .kart-toplam .kart-ikon { background: var(--accent-soft); color: var(--accent-text); }
-.kart-bekleyen .kart-ikon { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
-.kart-onayli .kart-ikon { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+.kart-bekleyen .kart-ikon { background: rgba(245, 158, 11, 0.1); color: var(--warning-text); }
+.kart-onayli .kart-ikon { background: rgba(16, 185, 129, 0.1); color: var(--success-text); }
 .kart-donusen .kart-ikon { background: rgba(139, 92, 246, 0.1); color: var(--purple); }
 
 .kart-icerik {
@@ -1068,7 +1068,7 @@ const whatsAppPaylas = () => {
   border-radius: 50%;
   border: 1px solid var(--danger-border);
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
