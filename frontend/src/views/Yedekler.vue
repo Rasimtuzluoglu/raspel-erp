@@ -290,13 +290,19 @@
             />
           </div>
           <div class="field">
-            <label>{{ t('yedekler.otomatikSenkron') }}</label>
-            <ToggleSwitch v-model="cloudConfig.autoSync" />
+            <label for="yedekOtomatikSenkron">{{ t('yedekler.otomatikSenkron') }}</label>
+            <ToggleSwitch
+              v-model="cloudConfig.autoSync"
+              input-id="yedekOtomatikSenkron"
+            />
             <small class="alan-aciklama">{{ t('yedekler.otomatikSenkronAciklama') }}</small>
           </div>
           <div class="field">
-            <label>{{ t('yedekler.sifrele') }}</label>
-            <ToggleSwitch v-model="cloudConfig.encryptionEnabled" />
+            <label for="yedekSifrele">{{ t('yedekler.sifrele') }}</label>
+            <ToggleSwitch
+              v-model="cloudConfig.encryptionEnabled"
+              input-id="yedekSifrele"
+            />
             <small class="alan-aciklama">{{ t('yedekler.sifreleAciklama') }}</small>
           </div>
           <div class="bulut-aksiyonlar">
