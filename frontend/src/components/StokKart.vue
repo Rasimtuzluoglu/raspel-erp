@@ -161,8 +161,8 @@ const marj = computed(() => {
 }
 .uyari-eti {
   font-size: 12px;
-  color: #f87171;
-  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger-on-soft);
+  background: var(--danger-soft);
   padding: 2px 8px;
   border-radius: 6px;
   display: flex;
@@ -189,11 +189,11 @@ const marj = computed(() => {
   color: var(--text-muted);
 }
 .marj-eti.negatif {
-  color: #f87171;
+  color: var(--danger-text);
   font-weight: 600;
 }
 .marj-eti.pozitif {
-  color: #4ade80;
+  color: var(--success-text);
   font-weight: 600;
 }
 .tedarikci-eti {
@@ -230,10 +230,10 @@ const marj = computed(() => {
   font-weight: 700;
 }
 .bilgi-deger.normal {
-  color: #4ade80;
+  color: var(--success-text);
 }
 .bilgi-deger.kritik {
-  color: #f87171;
+  color: var(--danger-text);
 }
 .kart-islem {
   display: flex;
