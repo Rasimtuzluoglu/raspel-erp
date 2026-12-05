@@ -57,18 +57,23 @@
         </h2>
 
         <div class="form-alan">
-          <label class="form-etiket">
+          <label
+            class="form-etiket"
+            for="faturaCari"
+          >
             {{ form.tur === 'ALIS' ? t('faturalar.tedarikci') : t('faturalar.musteri') }}
             <span class="zorunlu">*</span>
           </label>
           <AutoComplete
             v-model="seciliCariNesnesi"
+            input-id="faturaCari"
             :suggestions="cariOnerileri"
             option-label="ad"
             :force-selection="false"
             :loading="cariOnerileriYukleniyor"
             :placeholder="form.tur === 'ALIS' ? t('faturalar.tedarikciAra') : t('faturalar.cariAra')"
             :disabled="!duzenlenebilir"
+            :pt="{ dropdown: { 'aria-label': form.tur === 'ALIS' ? t('faturalar.tedarikci') : t('faturalar.musteri') } }"
             dropdown
             class="w-full"
             data-test="fatura-cari"
@@ -92,12 +97,16 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">
+          <label
+            class="form-etiket"
+            for="faturaTur"
+          >
             {{ t('faturalar.faturaTuru') }}
             <span class="zorunlu">*</span>
           </label>
           <Dropdown
             v-model="form.tur"
+            input-id="faturaTur"
             :options="turSecenekleri"
             option-label="label"
             option-value="value"
@@ -109,12 +118,16 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">
+          <label
+            class="form-etiket"
+            for="faturaTarih"
+          >
             {{ t('common.date') }}
             <span class="zorunlu">*</span>
           </label>
           <DatePicker
             v-model="form.tarih"
+            input-id="faturaTarih"
             :disabled="!duzenlenebilir"
             date-format="dd.mm.yy"
             show-icon
@@ -124,9 +137,13 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">{{ t('faturalar.paraBirimi') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaParaBirimi"
+          >{{ t('faturalar.paraBirimi') }}</label>
           <Dropdown
             v-model="form.paraBirimi"
+            input-id="faturaParaBirimi"
             :options="['TRY', 'USD', 'EUR', 'GBP', 'SAR', 'GAU']"
             :disabled="!duzenlenebilir"
             class="w-full"
@@ -139,9 +156,13 @@
           v-if="form.paraBirimi && form.paraBirimi !== 'TRY'"
           class="form-alan"
         >
-          <label class="form-etiket">{{ t('faturalar.kurManuel') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaKur"
+          >{{ t('faturalar.kurManuel') }}</label>
           <InputNumber
             v-model="form.kur"
+            input-id="faturaKur"
             :min="0"
             :min-fraction-digits="2"
             :max-fraction-digits="6"
@@ -158,9 +179,13 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">{{ t('faturalar.depo') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaDepo"
+          >{{ t('faturalar.depo') }}</label>
           <Dropdown
             v-model="form.depoId"
+            input-id="faturaDepo"
             :options="depolar"
             option-label="ad"
             option-value="id"
@@ -181,8 +206,12 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">{{ t('common.description') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaAciklama"
+          >{{ t('common.description') }}</label>
           <Textarea
+            id="faturaAciklama"
             v-model="form.aciklama"
             :disabled="!duzenlenebilir"
             rows="3"
@@ -199,9 +228,13 @@
         </h3>
 
         <div class="form-alan">
-          <label class="form-etiket">{{ t('faturalar.teslimEdenPersonel') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaTeslimEden"
+          >{{ t('faturalar.teslimEdenPersonel') }}</label>
           <Dropdown
             v-model="form.teslimEden"
+            input-id="faturaTeslimEden"
             :options="personelSecenekleri"
             :placeholder="t('faturalar.teslimEdenPlaceholder')"
             :disabled="!duzenlenebilir"
@@ -213,9 +246,13 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">{{ t('faturalar.teslimDurumu') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaTeslimDurumu"
+          >{{ t('faturalar.teslimDurumu') }}</label>
           <Dropdown
             v-model="form.teslimDurumu"
+            input-id="faturaTeslimDurumu"
             :options="teslimDurumSecenekleri"
             option-label="label"
             option-value="value"
@@ -225,8 +262,12 @@
         </div>
 
         <div class="form-alan">
-          <label class="form-etiket">{{ t('faturalar.teslimNotu') }}</label>
+          <label
+            class="form-etiket"
+            for="faturaTeslimNotu"
+          >{{ t('faturalar.teslimNotu') }}</label>
           <Textarea
+            id="faturaTeslimNotu"
             v-model="form.teslimNotu"
             :disabled="!duzenlenebilir"
             rows="2"
@@ -255,9 +296,13 @@
           </div>
           <template v-else>
             <div class="form-alan">
-              <label class="form-etiket">{{ t('faturalar.sofor') }}</label>
+              <label
+                class="form-etiket"
+                for="faturaSofor"
+              >{{ t('faturalar.sofor') }}</label>
               <Dropdown
                 v-model="form.driverId"
+                input-id="faturaSofor"
                 :options="suruculer"
                 option-label="ad"
                 option-value="id"
@@ -270,8 +315,12 @@
             </div>
 
             <div class="form-alan">
-              <label class="form-etiket">{{ t('faturalar.teslimatAdresi') }}</label>
+              <label
+                class="form-etiket"
+                for="faturaTeslimatAdresi"
+              >{{ t('faturalar.teslimatAdresi') }}</label>
               <Textarea
+                id="faturaTeslimatAdresi"
                 v-model="form.teslimatAdresi"
                 :disabled="!duzenlenebilir"
                 rows="2"
@@ -282,9 +331,13 @@
             </div>
 
             <div class="form-alan">
-              <label class="form-etiket">{{ t('faturalar.beklenenTeslimTarihi') }}</label>
+              <label
+                class="form-etiket"
+                for="faturaBeklenenTeslim"
+              >{{ t('faturalar.beklenenTeslimTarihi') }}</label>
               <DatePicker
                 v-model="form.beklenenTeslimTarihi"
+                input-id="faturaBeklenenTeslim"
                 :disabled="!duzenlenebilir"
                 date-format="dd.mm.yy"
                 show-icon
@@ -293,8 +346,12 @@
             </div>
 
             <div class="form-alan">
-              <label class="form-etiket">{{ t('faturalar.teslimatNotu') }}</label>
+              <label
+                class="form-etiket"
+                for="faturaTeslimatNotu"
+              >{{ t('faturalar.teslimatNotu') }}</label>
               <Textarea
+                id="faturaTeslimatNotu"
                 v-model="form.teslimatNotu"
                 :disabled="!duzenlenebilir"
                 rows="2"

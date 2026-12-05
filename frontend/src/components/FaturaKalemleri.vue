@@ -172,6 +172,7 @@
               <InputNumber
                 v-model="s.data.adet"
                 :min="1"
+                :aria-label="$t('faturaKalemleri.adetZorunlu')"
                 class="w-full sayi-girdi"
                 @focus="sec($event)"
               />
@@ -193,6 +194,7 @@
               :min="0"
               :min-fraction-digits="2"
               :max-fraction-digits="2"
+              :aria-label="$t('faturaKalemleri.birimFiyatZorunlu')"
               class="w-full sayi-girdi"
               @focus="sec($event)"
             />
@@ -211,6 +213,7 @@
               :min="0"
               :max="100"
               :min-fraction-digits="0"
+              :aria-label="$t('faturaKalemleri.iskonto')"
               :placeholder="$t('faturaKalemleri.iskontoKural')"
               class="w-full sayi-girdi"
               @focus="sec($event)"
@@ -777,12 +780,12 @@ onUnmounted(() => {
   border-radius: 10px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #b45309;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: var(--warning-on-soft);
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
 }
 .stok-secsi-uyari i {
-  color: #f59e0b;
+  color: var(--warning);
 }
 
 /* Dar ekran kart duzeni */
