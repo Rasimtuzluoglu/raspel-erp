@@ -153,8 +153,9 @@ export const useAuthStore = defineStore('auth', () => {
   const sirketDegistir = async (sirketId) => {
     loading.value = true
     try {
-      const res = await kullaniciAPI.sirketDegistir(sirketId)
-      oturumKur(res.data)
+      const hatirla = localStorage.getItem(AUTH_ANAHTAR) != null
+      const res = await kullaniciAPI.sirketDegistir(sirketId, hatirla)
+      oturumKur(res.data, hatirla)
       localStorage.setItem('raspel_erp_son_sirket', sirketId)
       return res.data
     } finally {

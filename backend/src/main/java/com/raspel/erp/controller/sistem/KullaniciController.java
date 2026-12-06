@@ -48,6 +48,9 @@ public class KullaniciController {
     @Value("${app.jwt.expiration-ms:86400000}")
     private long jwtExpirationMs;
 
+    @Value("${app.jwt.remember-me-ms:604800000}")
+    private long rememberMeMs;
+
     @GetMapping
     @Operation(summary = "Tüm kullanıcıları getir", description = "Tüm kullanıcıları listeler (yalnızca ADMIN)")
     @PreAuthorize("hasRole('ADMIN')")
@@ -187,7 +190,7 @@ public class KullaniciController {
         String girisToken = (String) req.get("girisToken");
         Long sirketId = req.get("sirketId") != null ? Long.valueOf(req.get("sirketId").toString()) : null;
         boolean rememberMe = Boolean.TRUE.equals(req.get("rememberMe"));
-        LoginResponse loginResponse = kullaniciService.girisSirket(girisToken, sirketId);
+        LoginResponse loginResponse = kullaniciService.girisSirket(girisToken, sirketId, rememberMe);
         jwtCookieEkle(response, loginResponse.getToken(), rememberMe);
         return ResponseEntity.ok(loginResponse);
     }
@@ -276,8 +279,9 @@ public class KullaniciController {
                                                         HttpServletResponse response) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         Long sirketId = req.get("sirketId") != null ? Long.valueOf(req.get("sirketId").toString()) : null;
-        LoginResponse loginResponse = kullaniciService.sirketDegistir(kullaniciId, sirketId);
-        jwtCookieEkle(response, loginResponse.getToken());
+        boolean rememberMe = Boolean.TRUE.equals(req.get("rememberMe"));
+        LoginResponse loginResponse = kullaniciService.sirketDegistir(kullaniciId, sirketId, rememberMe);
+        jwtCookieEkle(response, loginResponse.getToken(), rememberMe);
         return ResponseEntity.ok(loginResponse);
     }
 
@@ -315,7 +319,7 @@ public class KullaniciController {
                 .sameSite("Strict")
                 .path("/");
         if (rememberMe) {
-            builder.maxAge(jwtExpirationMs / 1000);
+            builder.maxAge(rememberMeMs / 1000);
         }
         response.addHeader(HttpHeaders.SET_COOKIE, builder.build().toString());
     }

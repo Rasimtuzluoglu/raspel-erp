@@ -71,6 +71,13 @@ public class KullaniciService {
             "${app.platform.admin-users:${APP_PLATFORM_ADMIN_USERS:admin}}")
     private String platformAdminlarBoru = "admin";
 
+    /**
+     * "Beni hatırla" işaretli girişlerde JWT geçerliliği (varsayılan 7 gün).
+     * Normal giriş `app.jwt.expiration-ms` (varsayılan 1 saat) kullanır.
+     */
+    @Value("${app.jwt.remember-me-ms:604800000}")
+    private long rememberMeMs = 604800000L;
+
     /** Platform yönetici beyaz listesi (karşılaştırma için küçük harfe indirgenmiş). */
     private java.util.Set<String> platformAdminlar() {
         if (platformAdminlarBoru == null || platformAdminlarBoru.isBlank()) {
@@ -892,6 +899,10 @@ public class KullaniciService {
     }
 
     public LoginResponse girisSirket(String girisToken, Long sirketId) {
+        return girisSirket(girisToken, sirketId, false);
+    }
+
+    public LoginResponse girisSirket(String girisToken, Long sirketId, boolean rememberMe) {
         if (girisToken == null || girisToken.isBlank()) {
             throw new BusinessException("Giriş oturumu bulunamadı, tekrar giriş yapınız");
         }
@@ -945,7 +956,8 @@ public class KullaniciService {
 
         auditLogService.log(k.getId(), secilenSirketId, "LOGIN", "Kullanici", k.getId(),
                 "Oturum açıldı: " + k.getUsername(), null);
-        return tokenOlusturVeDon(k, null, sirketId);
+        return tokenOlusturVeDon(k, null, sirketId,
+                rememberMe ? System.currentTimeMillis() + rememberMeMs : null);
     }
 
     private List<com.raspel.erp.dto.sistem.SirketDTO> getSirketlerForKullanici(Kullanici k) {
@@ -985,6 +997,11 @@ public class KullaniciService {
 
     /** Oturum açıkken şirket değiştirir; yeni JWT üretir. */
     public LoginResponse sirketDegistir(Long kullaniciId, Long sirketId) {
+        return sirketDegistir(kullaniciId, sirketId, false);
+    }
+
+    /** Oturum açıkken şirket değiştirir; "beni hatırla" ise uzun ömürlü JWT üretir. */
+    public LoginResponse sirketDegistir(Long kullaniciId, Long sirketId, boolean rememberMe) {
         if (sirketId == null) {
             throw new BusinessException("Şirket seçimi zorunludur");
         }
@@ -1000,7 +1017,8 @@ public class KullaniciService {
                 throw new BusinessException("Bu şirkette çalışma yetkiniz yok");
             }
         }
-        return tokenOlusturVeDon(k, null, sirketId);
+        return tokenOlusturVeDon(k, null, sirketId,
+                rememberMe ? System.currentTimeMillis() + rememberMeMs : null);
     }
 
     private Long personelIdBul(Kullanici k) {
@@ -1023,7 +1041,7 @@ public class KullaniciService {
         long simdi = System.currentTimeMillis();
         Long mevcutBitis = mevcutToken != null ? jwtUtil.getExpirationFromToken(mevcutToken) : null;
         long temel = (mevcutBitis != null && mevcutBitis > simdi) ? mevcutBitis : simdi;
-        long hedef = Math.min(temel + OTURUM_UZATMA_MS, simdi + OTURUM_MAX_MS);
+        long hedef = Math.max(temel, Math.min(temel + OTURUM_UZATMA_MS, simdi + OTURUM_MAX_MS));
         // Aktif şirket, mevcut token'dan korunur; home şirketine düşürülmez
         // (aksi halde şirket değiştirdikten sonra liste/tenant bağlamı bozulur).
         Long aktifSirketId = mevcutToken != null ? jwtUtil.getSirketIdFromToken(mevcutToken) : null;

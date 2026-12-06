@@ -70,8 +70,8 @@ export const kullaniciAPI = {
   sirketlerim() {
     return apiClient.get('/kullanicilar/sirketlerim')
   },
-  sirketDegistir(sirketId) {
-    return apiClient.post('/kullanicilar/sirket-degistir', { sirketId })
+  sirketDegistir(sirketId, rememberMe) {
+    return apiClient.post('/kullanicilar/sirket-degistir', { sirketId, rememberMe: rememberMe === true })
   },
   oturumUzat() {
     return apiClient.post('/kullanicilar/oturum-uzat')

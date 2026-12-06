@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -628,6 +629,28 @@ class KullaniciServiceTest {
 
         assertEquals("jwt-token", sonuc.getToken());
         verify(jwtUtil).generateToken(any(), any(), any());
+    }
+
+    @Test
+    void girisSirket_beniHatirlaUzunTokenUretir() {
+        Kullanici k = createKullanici(1L);
+        k.setPassword("encoded");
+        k.setSirketId(5L);
+        when(kullaniciRepository.findByUsername("testuser1")).thenReturn(Optional.of(k));
+        when(passwordEncoder.matches("pass", "encoded")).thenReturn(true);
+        when(kullaniciRepository.findById(1L)).thenReturn(Optional.of(k));
+        when(jwtUtil.generateToken(any(), any(), any(), anyLong())).thenReturn("jwt-token");
+
+        LoginResponse pending = kullaniciService.giris(LoginRequest.builder()
+                .username("testuser1").password("pass").build());
+        LoginResponse sonuc = kullaniciService.girisSirket(pending.getGirisToken(), 5L, true);
+
+        assertEquals("jwt-token", sonuc.getToken());
+        ArgumentCaptor<Long> sure = ArgumentCaptor.forClass(Long.class);
+        verify(jwtUtil).generateToken(any(), any(), any(), sure.capture());
+        // Varsayilan "beni hatirla" suresi 7 gun; 1 saatlik normal sureden uzun olmali.
+        assertTrue(sure.getValue() > 6L * 24 * 60 * 60 * 1000,
+                "beni hatirla token suresi en az 6 gun olmali: " + sure.getValue());
     }
 
     @Test
