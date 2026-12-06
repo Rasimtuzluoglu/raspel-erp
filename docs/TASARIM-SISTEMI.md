@@ -80,9 +80,20 @@ Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 Ölçüm (2026-12): ~836 ham hex, ~461 `rgb()`, ~1529 ham `font-size`, ~651 ham
 `border-radius`. Dağınıklık ağırlıklı olarak eski view'ların scoped bloklarında.
 
+### Geçiş durumu
+
+| Alan | Durum |
+|---|---|
+| Standart sayfa başlığı | **Tamam** — 26 standart ekran `PageHeader` kullanıyor |
+| Özel yerleşimler | Dashboard, Fatura Detay, Hızlı Satış, Saha Portalı, Yönetici Kokpiti (bilinçli) |
+| Token koruma kapısı | **Tamam** — `design:check` CI'da |
+| Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
+| Çip/segment ortak bileşeni | Sırada |
+| Ham `<Dialog>` → `AppDialog` | Sırada |
+| Ham renk borcunun azaltılması | Sırada (baseline ratchet) |
+
 Sıradaki adımlar:
 
-1. `sayfa-baslik` kullanan view'ları `PageHeader`'a taşı.
-2. Tekrarlanan çip/segment stillerini ortak bileşene indir.
-3. Kalan ham `<Dialog>` açılışlarını `AppDialog`'a taşı.
-4. Ham renkleri semantik tokenlara çevir; baseline'ı kademeli düşür.
+1. Tekrarlanan çip/segment stillerini ortak bileşene indir.
+2. Kalan ham `<Dialog>` açılışlarını `AppDialog`'a taşı.
+3. Ham renkleri semantik tokenlara çevir; baseline'ı kademeli düşür.
