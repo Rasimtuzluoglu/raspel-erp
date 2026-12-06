@@ -32,23 +32,33 @@
         animation: ld-pulse 1.4s ease-in-out infinite;
       }
       #app-loading .ld-logo img { width: 64px; height: 64px; object-fit: contain; }
-      #app-loading .ld-text { font-size: 14px; color: #94a3b8; letter-spacing: 0.5px; }
+      #app-loading .ld-baslik {
+        margin: 2px 0 0;
+        font-size: 40px !important;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+        color: #f1f5f9;
+      }
+      #app-loading .ld-text { font-size: 13px; color: #94a3b8; letter-spacing: 0.5px; }
       #app-loading .ld-bar { width: 160px; height: 4px; border-radius: 4px; background: rgba(148,163,184,0.15); overflow: hidden; }
       #app-loading .ld-bar-inner { height: 100%; width: 40%; border-radius: 4px; background: linear-gradient(90deg, #14b8a6, #2dd4bf); animation: ld-slide 1.2s ease-in-out infinite; }
       @keyframes ld-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
       @keyframes ld-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
       @media (prefers-color-scheme: light) {
         #app-loading { background: #f1f5f9; color: #0f172a; }
+        #app-loading .ld-baslik { color: #0f172a; }
         #app-loading .ld-text { color: #64748b; }
       }
     </style>
 </head>
 <body>
     <div id="app">
-        <div id="app-loading">
-            <div class="ld-logo"><img src="/logo-icon.png" alt="RasPel"></div>
+        <div id="app-loading" role="status" aria-live="polite" aria-busy="true">
+            <div class="ld-logo"><img src="/logo-icon.png" alt=""></div>
+            <h1 class="ld-baslik">RasPel ERP</h1>
             <div class="ld-bar"><div class="ld-bar-inner"></div></div>
-            <div class="ld-text">RasPel ERP yükleniyor...</div>
+            <div class="ld-text">Yükleniyor…</div>
         </div>
     </div>
     <script src="/kurtarma.js"></script>

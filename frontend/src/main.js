@@ -222,15 +222,16 @@ window.addEventListener('unhandledrejection', (event) => {
 })
 
 // Dil mesajlari (tr/en ~300 KB) tembel yuklenir: ana pakete gomulmez.
-// Mesajlar hazir olmadan router kurulmaz/mount edilmez; aksi halde ilk
-// ekranda ceviri anahtarlari gorunur.
+// Rota cozumlemesi dil dosyasindan ONCE baslatilir; boylece ilk route chunk'i
+// (varsayilan Dashboard) ile locale chunk'i paralel indirilir. Mount yine
+// ceviriler hazir olduktan sonra yapilir (anahtar gorunmesi olmaz).
+app.use(router)
 dilleriYukle()
   .catch((hata) => {
     // eslint-disable-next-line no-console
     console.error('[RasPel] Dil dosyalari yuklenemedi:', hata)
   })
   .then(() => {
-    app.use(router)
     app.mount('#app')
   })
 
