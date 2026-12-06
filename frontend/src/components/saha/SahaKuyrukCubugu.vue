@@ -25,9 +25,7 @@
             aria-hidden="true"
           />
           {{ t('sahaPortali.kuyrukHata', { n: hataSayisi }) }}
-          <template v-if="sonHata">
-            · {{ t('sahaPortali.kuyrukSonHata', { mesaj: sonHata }) }}
-          </template>
+          <template v-if="sonHata"> · {{ t('sahaPortali.kuyrukSonHata', { mesaj: sonHata }) }} </template>
         </span>
       </div>
     </div>
@@ -116,35 +114,35 @@ const kirilim = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--warning-border, var(--border));
-  border-radius: var(--radius-lg, 14px);
-  background: var(--warning-soft, var(--bg-secondary));
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
   min-width: 0;
 }
 .saha-kuyruk-bilgi {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: var(--space-3);
   min-width: 0;
-  flex: 1 1 200px;
+  flex: 1 1 220px;
 }
 .saha-kuyruk-ikon {
-  color: var(--warning, var(--accent));
-  font-size: 14px;
-  margin-top: 2px;
+  color: var(--warning-text);
+  font-size: var(--font-lg);
+  flex: 0 0 auto;
 }
 .saha-kuyruk-metin {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   min-width: 0;
-  font-size: 12px;
-  line-height: 1.35;
+  font-size: var(--font-xs);
+  line-height: 1.4;
 }
 .saha-kuyruk-baslik {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-primary);
 }
 .saha-kuyruk-kirilim {
@@ -153,15 +151,15 @@ const kirilim = computed(() => {
 .saha-kuyruk-hata {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   color: var(--danger-text);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 .saha-kuyruk-eylem {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex: 0 0 auto;
 }
 .saha-kuyruk-gonder,
@@ -169,23 +167,30 @@ const kirilim = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 44px;
   min-width: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-md, 10px);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--accent);
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--accent-contrast);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard);
 }
 .saha-kuyruk-sil {
   padding: 0;
   background: transparent;
   color: var(--danger-text);
-  border-color: var(--danger-border, var(--border));
+  border-color: var(--danger-border);
+}
+.saha-kuyruk-gonder:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.saha-kuyruk-sil:hover {
+  background: var(--danger-soft);
 }
 .saha-kuyruk-gonder:disabled {
   opacity: 0.65;
@@ -197,9 +202,17 @@ const kirilim = computed(() => {
   outline-offset: 2px;
 }
 @media (max-width: 520px) {
+  .saha-kuyruk {
+    padding: var(--space-3);
+  }
   .saha-kuyruk-eylem {
     width: 100%;
     justify-content: flex-end;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saha-kuyruk-gonder {
+    transition: none;
   }
 }
 </style>

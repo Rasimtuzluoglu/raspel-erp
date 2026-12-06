@@ -11,17 +11,18 @@ const ozet = {
 
 const mountKartlar = (props = {}) => mount(SahaOzetKartlari, {
   global: { plugins: [i18n] },
-  props: { ozet: null, yukleniyor: false, ...props }
+  props: { ozet: null, yukleniyor: false, tahsilat: 0, ...props }
 })
 
 describe('SahaOzetKartlari', () => {
-  it('uc karti degerleriyle gosterir', () => {
-    const wrapper = mountKartlar({ ozet })
+  it('dort karti degerleriyle gosterir', () => {
+    const wrapper = mountKartlar({ ozet, tahsilat: 1500 })
 
     expect(wrapper.find('[data-test="saha-ozet-teslimat"]').text()).toContain('4')
     expect(wrapper.find('[data-test="saha-ozet-teslimat"]').text()).toContain('2')
     expect(wrapper.find('[data-test="saha-ozet-ziyaret"]').text()).toContain('2')
     expect(wrapper.find('[data-test="saha-ozet-talepler"]').text()).toContain('3')
+    expect(wrapper.find('[data-test="saha-ozet-tahsilat"]').text()).toContain('1.500,00')
   })
 
   it('karta tiklaninca sec olayini yayar', async () => {
@@ -39,7 +40,7 @@ describe('SahaOzetKartlari', () => {
   it('yuklenirken iskelet gosterir', () => {
     const wrapper = mountKartlar({ yukleniyor: true })
 
-    expect(wrapper.findAll('.saha-ozet-iskelet')).toHaveLength(3)
+    expect(wrapper.findAll('.saha-ozet-iskelet')).toHaveLength(4)
   })
 
   it('veri yoksa sifir gosterir', () => {

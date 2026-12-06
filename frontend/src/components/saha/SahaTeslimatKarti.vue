@@ -30,7 +30,9 @@
         v-if="ilkMi"
         class="saha-teslimat-siradaki"
         data-test="saha-teslimat-siradaki"
-      >{{ t('sahaPortali.siradaki') }}</span>
+      >{{
+        t('sahaPortali.siradaki')
+      }}</span>
     </header>
 
     <h3 class="saha-teslimat-baslik">
@@ -160,7 +162,7 @@ const DURUM_ETIKET = {
 
 const durumEtiketi = computed(() => {
   const anahtar = DURUM_ETIKET[props.teslimat?.durum]
-  return anahtar ? t(anahtar) : (props.teslimat?.durum || '-')
+  return anahtar ? t(anahtar) : props.teslimat?.durum || '-'
 })
 
 const rozetSinifi = computed(() => (props.teslimat?.durum || 'beklemede').toLowerCase())
@@ -176,11 +178,11 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
 .saha-teslimat-kart {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px;
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 14px);
-  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
   min-width: 0;
 }
 .saha-teslimat-kart--ilk {
@@ -188,13 +190,13 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .saha-teslimat-kart--gecikti {
-  border-color: var(--danger-border, var(--danger));
+  border-color: var(--danger-border);
 }
 .saha-teslimat-ust {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .saha-teslimat-sira {
@@ -204,29 +206,30 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--bg-secondary);
+  background: var(--bg-muted);
   color: var(--text-secondary);
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .saha-teslimat-rozet {
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--text-secondary);
-  background: var(--bg-secondary);
+  background: var(--bg-muted);
 }
 .saha-teslimat-rozet--yolda {
   color: var(--accent-text);
   border-color: var(--accent-border);
-  background: var(--accent-soft, var(--bg-secondary));
+  background: var(--accent-soft);
 }
 .saha-teslimat-rozet--teslim_edildi {
   color: var(--success-text);
-  border-color: var(--success-border, var(--border));
+  border-color: var(--success-border);
+  background: var(--success-soft);
 }
 .saha-teslimat-rozet--iptal {
   color: var(--text-muted);
@@ -234,26 +237,26 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
 .saha-teslimat-gecikti {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--danger-text);
 }
 .saha-teslimat-siradaki {
   margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
   font-size: var(--font-xs);
-  font-weight: 800;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 .saha-teslimat-baslik {
   margin: 0;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -262,9 +265,9 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
 .saha-teslimat-tarih {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -279,31 +282,44 @@ const waUrl = computed(() => whatsappUrl(props.teslimat?.musteriTelefon))
 .saha-teslimat-eylemler {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
 }
 .saha-teslimat-eylem,
 .saha-teslimat-imza {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   text-decoration: none;
   cursor: pointer;
+}
+.saha-teslimat-eylem:hover {
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
 .saha-teslimat-imza {
   flex: 1 1 150px;
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast);
+}
+@media (min-width: 900px) {
+  .saha-teslimat-imza {
+    flex: 0 1 auto;
+    min-width: 190px;
+  }
+}
+.saha-teslimat-imza:hover:not(:disabled) {
+  background: var(--accent-hover);
 }
 .saha-teslimat-imza:disabled {
   opacity: 0.55;

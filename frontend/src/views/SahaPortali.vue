@@ -1,60 +1,68 @@
 <template>
   <div class="saha-portali-sayfasi">
-    <!-- Sade başlık: kim + bağlantı durumu + hızlı işlemler -->
-    <header class="saha-header-card">
-      <div class="saha-header-content">
-        <div class="user-info">
-          <div class="user-avatar">
-            <i class="pi pi-user" />
-          </div>
-          <div class="user-text">
-            <h1 class="user-name">
-              {{ authStore?.kullanici?.displayName || authStore?.kullanici?.username || t('sahaPortali.sahaPersoneli') }}
-            </h1>
-            <div class="user-meta">
-              <span
-                class="durum-cip"
-                :class="cevrimici ? 'cevrimici' : 'cevrimdisi'"
-                role="status"
-                :title="cevrimici ? t('sahaPortali.cevrimici') : t('sahaPortali.cevrimdisi')"
-              >
-                <i :class="cevrimici ? 'pi pi-wifi' : 'pi pi-ban'" />
-                {{ cevrimici ? t('sahaPortali.cevrimici') : t('sahaPortali.cevrimdisi') }}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div class="header-actions">
-          <button
-            type="button"
-            class="saha-hizli-buton"
-            data-test="saha-hizli-siparis"
-            :aria-label="t('sahaPortali.hizliSiparis')"
-            @click="yeniSiparisModal = true"
-          >
-            <i
-              class="pi pi-plus"
-              aria-hidden="true"
-            />
-            <span>{{ t('sahaPortali.hizliSiparis') }}</span>
-          </button>
-          <button
-            type="button"
-            class="saha-ikon-buton"
-            data-test="saha-yenile"
-            :aria-label="t('common.refresh')"
-            :disabled="yukleniyor || ozetYukleniyor"
-            @click="yenile"
-          >
-            <i
-              class="pi pi-refresh"
-              :class="{ 'pi-spin': yukleniyor || ozetYukleniyor }"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
+    <!-- Sayfa başlığı: diğer ekranlarla aynı hiyerarşi + birincil eylemler -->
+    <PageHeader
+      :title="t('nav.sahaPortali')"
+      :description="t('sahaPortali.sayfaAciklama')"
+      icon="pi pi-compass"
+    >
+      <template #actions>
+        <Button
+          data-test="saha-hizli-siparis"
+          :label="t('sahaPortali.hizliSiparis')"
+          icon="pi pi-plus"
+          class="saha-header-eylem p-button-primary"
+          @click="yeniSiparisModal = true"
+        />
+        <Button
+          data-test="saha-yenile"
+          icon="pi pi-refresh"
+          class="saha-header-eylem p-button-outlined"
+          :aria-label="t('common.refresh')"
+          :loading="yukleniyor || ozetYukleniyor"
+          @click="yenile"
+        />
+      </template>
+    </PageHeader>
+
+    <!-- Profil şeridi: kim + rol + tarih + bağlantı durumu (nötr yüzey) -->
+    <section
+      class="saha-profil"
+      data-test="saha-profil-serit"
+      :aria-label="t('sahaPortali.sahaPersoneli')"
+    >
+      <span
+        class="saha-profil-avatar"
+        aria-hidden="true"
+      >
+        <i class="pi pi-user" />
+      </span>
+      <div class="saha-profil-metin">
+        <p class="saha-profil-ad">
+          {{ authStore?.kullanici?.displayName || authStore?.kullanici?.username || t('sahaPortali.sahaPersoneli') }}
+        </p>
+        <p class="saha-profil-alt">
+          <span>{{ t('sahaPortali.sahaPersoneli') }}</span>
+          <span
+            class="saha-profil-ayrac"
+            aria-hidden="true"
+          >·</span>
+          <span>{{ bugunEtiketi }}</span>
+        </p>
       </div>
-    </header>
+      <span
+        class="saha-durum"
+        :class="cevrimici ? 'saha-durum--cevrimici' : 'saha-durum--cevrimdisi'"
+        role="status"
+        :title="cevrimici ? t('sahaPortali.cevrimici') : t('sahaPortali.cevrimdisi')"
+      >
+        <span
+          class="saha-durum-nokta"
+          aria-hidden="true"
+        />
+        {{ cevrimici ? t('sahaPortali.cevrimici') : t('sahaPortali.cevrimdisi') }}
+      </span>
+    </section>
 
     <!-- Çevrimdışı kuyruk çubuğu (yalnız kuyruk varken) -->
     <SahaKuyrukCubugu
@@ -69,6 +77,7 @@
       <SahaOzetKartlari
         :ozet="sahaOzeti"
         :yukleniyor="ozetYukleniyor"
+        :tahsilat="tahsilatOturumToplam"
         @sec="sekmeSec"
       />
       <p
@@ -87,7 +96,7 @@
       </p>
     </div>
 
-    <!-- Segmented sekmeler -->
+    <!-- Segmented sekmeler: tek satır, mobilde yatay kaydırma -->
     <nav
       class="saha-segmentler"
       role="tablist"
@@ -95,12 +104,14 @@
     >
       <button
         v-for="sekme in sekmeler"
+        :id="`saha-sekme-${sekme.id}`"
         :key="sekme.id"
         type="button"
         role="tab"
         class="saha-segment"
         :class="{ 'saha-segment--aktif': aktifSekme === sekme.id }"
         :aria-selected="aktifSekme === sekme.id"
+        :aria-controls="`saha-panel-${sekme.id}`"
         :data-test="`saha-sekme-${sekme.id}`"
         @click="sekmeSec(sekme.id)"
       >
@@ -119,361 +130,420 @@
     <!-- TESLİMATLAR -->
     <section
       v-if="aktifSekme === 'teslimat'"
+      id="saha-panel-teslimat"
       class="saha-sekme-govde"
       data-test="saha-sekme-icerik-teslimat"
       role="tabpanel"
+      aria-labelledby="saha-sekme-teslimat"
     >
-      <p
-        v-if="siraliTeslimatlar.length > 1"
-        class="saha-siralama-ipucu"
-      >
-        <i
-          class="pi pi-sort-alt"
-          aria-hidden="true"
-        />
-        {{ t('sahaPortali.siralamaIpucu') }}
-      </p>
+      <div class="saha-panel">
+        <header class="saha-panel-ust">
+          <h2 class="saha-panel-baslik">
+            <i
+              class="pi pi-truck saha-baslik-ikon"
+              aria-hidden="true"
+            />
+            {{ t('sahaPortali.teslimatlar') }}
+          </h2>
+          <span
+            v-if="siraliTeslimatlar.length"
+            class="saha-count-pill"
+          >{{ siraliTeslimatlar.length }}</span>
+        </header>
 
-      <div
-        v-if="yukleniyor && !teslimatlar.length"
-        class="saha-iskelet-liste"
-        aria-hidden="true"
-      >
-        <span
-          v-for="n in 3"
-          :key="`teslimat-iskelet-${n}`"
-          class="saha-iskelet-kart"
-        />
-      </div>
-
-      <div class="saha-teslimat-liste">
-        <div
-          v-for="(teslimat, indeks) in siraliTeslimatlar"
-          :key="teslimat.id"
-          class="saha-teslimat-satir"
+        <p
+          v-if="siraliTeslimatlar.length > 1"
+          class="saha-siralama-ipucu"
         >
-          <SahaTeslimatKarti
-            :teslimat="teslimat"
-            :sira="indeks + 1"
-            :ilk-mi="indeks === 0"
-            @imza="imzaAc"
-            @durum-sec="durumDialogAc"
+          <i
+            class="pi pi-sort-alt"
+            aria-hidden="true"
           />
+          {{ t('sahaPortali.siralamaIpucu') }}
+        </p>
+
+        <div
+          v-if="yukleniyor && !teslimatlar.length"
+          class="saha-iskelet-liste"
+          aria-hidden="true"
+        >
+          <span
+            v-for="n in 3"
+            :key="`teslimat-iskelet-${n}`"
+            class="saha-iskelet-kart"
+          />
+        </div>
+
+        <div class="saha-teslimat-liste">
           <div
-            v-if="siraliTeslimatlar.length > 1"
-            class="saha-siralama"
+            v-for="(teslimat, indeks) in siraliTeslimatlar"
+            :key="teslimat.id"
+            class="saha-teslimat-satir"
           >
-            <button
-              type="button"
-              class="saha-siralama-buton"
-              data-test="saha-teslimat-yukari"
-              :aria-label="t('sahaPortali.yukariTasi')"
-              :disabled="indeks === 0"
-              @click="siralaKarti(teslimat.id, 'yukari')"
+            <SahaTeslimatKarti
+              :teslimat="teslimat"
+              :sira="indeks + 1"
+              :ilk-mi="indeks === 0"
+              @imza="imzaAc"
+              @durum-sec="durumDialogAc"
+            />
+            <div
+              v-if="siraliTeslimatlar.length > 1"
+              class="saha-siralama"
             >
-              <i
-                class="pi pi-chevron-up"
-                aria-hidden="true"
-              />
-            </button>
-            <button
-              type="button"
-              class="saha-siralama-buton"
-              data-test="saha-teslimat-asagi"
-              :aria-label="t('sahaPortali.asagiTasi')"
-              :disabled="indeks === siraliTeslimatlar.length - 1"
-              @click="siralaKarti(teslimat.id, 'asagi')"
-            >
-              <i
-                class="pi pi-chevron-down"
-                aria-hidden="true"
-              />
-            </button>
+              <button
+                type="button"
+                class="saha-siralama-buton"
+                data-test="saha-teslimat-yukari"
+                :aria-label="t('sahaPortali.yukariTasi')"
+                :disabled="indeks === 0"
+                @click="siralaKarti(teslimat.id, 'yukari')"
+              >
+                <i
+                  class="pi pi-chevron-up"
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                class="saha-siralama-buton"
+                data-test="saha-teslimat-asagi"
+                :aria-label="t('sahaPortali.asagiTasi')"
+                :disabled="indeks === siraliTeslimatlar.length - 1"
+                @click="siralaKarti(teslimat.id, 'asagi')"
+              >
+                <i
+                  class="pi pi-chevron-down"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <EmptyState
-        v-if="!yukleniyor && !teslimatlar.length"
-        icon="pi pi-truck"
-        illustrasyon="depo"
-        :message="t('sahaPortali.bosSaha')"
-      />
+        <EmptyState
+          v-if="!yukleniyor && !teslimatlar.length"
+          icon="pi pi-truck"
+          illustrasyon="depo"
+          :message="t('sahaPortali.bosSaha')"
+          :action-label="t('sahaPortali.hizliSiparis')"
+          action-icon="pi pi-plus"
+          @action="yeniSiparisModal = true"
+        />
+      </div>
     </section>
 
     <!-- ZİYARET -->
     <section
       v-else-if="aktifSekme === 'ziyaret'"
+      id="saha-panel-ziyaret"
       class="saha-sekme-govde"
       data-test="saha-sekme-icerik-ziyaret"
       role="tabpanel"
+      aria-labelledby="saha-sekme-ziyaret"
     >
-      <div class="saha-form-kart">
-        <div class="saha-form-baslik">
-          <h2><i class="pi pi-map-marker saha-baslik-ikon" />{{ t('sahaPortali.ziyaretBaslik') }}</h2>
-          <p>{{ t('sahaPortali.ziyaretAciklama') }}</p>
-        </div>
+      <div class="saha-ziyaret-izgara">
+        <div class="saha-form-kart">
+          <div class="saha-form-baslik">
+            <h2><i class="pi pi-map-marker saha-baslik-ikon" />{{ t('sahaPortali.ziyaretBaslik') }}</h2>
+            <p>{{ t('sahaPortali.ziyaretAciklama') }}</p>
+          </div>
 
-        <div class="saha-form-govde">
-          <div class="saha-alan">
-            <label>{{ t('sahaPortali.ziyaretMusteriZorunlu') }}</label>
-            <Dropdown
-              v-model="ziyaretForm.cariHesapId"
-              data-test="saha-ziyaret-cari"
-              :options="cariSonuclari"
-              option-label="ad"
-              option-value="id"
-              :placeholder="t('sahaPortali.musteriSecin')"
-              :loading="cariAraniyor"
-              filter
-              class="w-full"
-              @filter="cariAra"
-            />
-          </div>
-          <div class="saha-alan">
-            <label>{{ t('sahaPortali.ziyaretAmaci') }}</label>
-            <Dropdown
-              v-model="ziyaretForm.amac"
-              :options="[t('sahaPortali.amacSatisTanitim'), t('sahaPortali.amacSiparisTeklif'), t('sahaPortali.amacTahsilat'), t('sahaPortali.amacRutin'), t('sahaPortali.amacDestek')]"
-              class="w-full"
-            />
-          </div>
-          <div class="saha-alan">
-            <label>{{ t('sahaPortali.gorusmeNotlariZorunlu') }}</label>
-            <Textarea
-              v-model="ziyaretForm.notlar"
-              data-test="saha-ziyaret-notlar"
-              rows="4"
-              :placeholder="t('sahaPortali.notlarPlaceholder')"
-              class="w-full"
-            />
-          </div>
-          <div class="gps-location-row">
-            <div class="gps-bilgi">
-              <i class="pi pi-map-marker saha-ikon-kirmizi gps-ikon" />
-              <span class="gps-metin">
-                {{ ziyaretKonum || t('sahaPortali.konumAlinmadi') }}
-              </span>
+          <div class="saha-form-govde">
+            <div class="saha-alan">
+              <label for="saha-ziyaret-cari">{{ t('sahaPortali.ziyaretMusteriZorunlu') }}</label>
+              <Dropdown
+                v-model="ziyaretForm.cariHesapId"
+                data-test="saha-ziyaret-cari"
+                input-id="saha-ziyaret-cari"
+                :options="cariSonuclari"
+                option-label="ad"
+                option-value="id"
+                :placeholder="t('sahaPortali.musteriSecin')"
+                :loading="cariAraniyor"
+                filter
+                class="w-full"
+                @filter="cariAra"
+              />
+            </div>
+            <div class="saha-alan">
+              <label for="saha-ziyaret-amac">{{ t('sahaPortali.ziyaretAmaci') }}</label>
+              <Dropdown
+                v-model="ziyaretForm.amac"
+                input-id="saha-ziyaret-amac"
+                :options="[
+                  t('sahaPortali.amacSatisTanitim'),
+                  t('sahaPortali.amacSiparisTeklif'),
+                  t('sahaPortali.amacTahsilat'),
+                  t('sahaPortali.amacRutin'),
+                  t('sahaPortali.amacDestek')
+                ]"
+                class="w-full"
+              />
+            </div>
+            <div class="saha-alan">
+              <label for="saha-ziyaret-notlar">{{ t('sahaPortali.gorusmeNotlariZorunlu') }}</label>
+              <Textarea
+                id="saha-ziyaret-notlar"
+                v-model="ziyaretForm.notlar"
+                data-test="saha-ziyaret-notlar"
+                rows="4"
+                :placeholder="t('sahaPortali.notlarPlaceholder')"
+                class="w-full"
+              />
+            </div>
+            <div class="gps-location-row">
+              <div class="gps-bilgi">
+                <i class="pi pi-map-marker saha-ikon-kirmizi gps-ikon" />
+                <span class="gps-metin">
+                  {{ ziyaretKonum || t('sahaPortali.konumAlinmadi') }}
+                </span>
+              </div>
+              <Button
+                :label="t('sahaPortali.konumAl')"
+                icon="pi pi-compass"
+                class="p-button-outlined p-button-sm p-button-secondary"
+                :loading="konumAliniyor"
+                @click="gpsKonumAl"
+              />
+            </div>
+            <div class="saha-alan">
+              <label>{{ t('sahaPortali.ziyaretFotografiOpsiyonel') }}</label>
+              <label class="foto-sec-etiket">
+                <i class="pi pi-camera" /> {{ ziyaretFoto ? ziyaretFoto.name : t('sahaPortali.fotografSec') }}
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  @change="(e) => (ziyaretFoto = e.target.files?.[0] || null)"
+                >
+              </label>
             </div>
             <Button
-              :label="t('sahaPortali.konumAl')"
-              icon="pi pi-compass"
-              class="p-button-outlined p-button-sm p-button-secondary"
-              :loading="konumAliniyor"
-              @click="gpsKonumAl"
+              data-test="saha-ziyaret-gonder"
+              :label="t('sahaPortali.ziyaretIlet')"
+              icon="pi pi-send"
+              class="p-button-primary w-full mt-2 font-bold"
+              :loading="ziyaretKaydediliyor"
+              @click="ziyaretKaydet"
             />
           </div>
-          <div class="saha-alan">
-            <label>{{ t('sahaPortali.ziyaretFotografiOpsiyonel') }}</label>
-            <label class="foto-sec-etiket">
-              <i class="pi pi-camera" /> {{ ziyaretFoto ? ziyaretFoto.name : t('sahaPortali.fotografSec') }}
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                @change="(e) => (ziyaretFoto = e.target.files?.[0] || null)"
+        </div>
+
+        <div class="saha-ziyaret-yan">
+          <div class="saha-form-kart">
+            <div class="saha-form-baslik">
+              <h2>{{ t('sahaPortali.sonZiyaretler') }}</h2>
+            </div>
+            <ul
+              v-if="notlar.length"
+              class="saha-ziyaret-liste"
+            >
+              <li
+                v-for="not in notlar"
+                :key="not.id"
+                class="saha-ziyaret-satir"
               >
-            </label>
+                <span class="saha-ziyaret-baslik">{{ not.baslik || not.icerik }}</span>
+                <small class="saha-ziyaret-tarih">{{ formatTarih(not.olusturmaTarihi || not.tarih) }}</small>
+              </li>
+            </ul>
+            <EmptyState
+              v-else-if="!yukleniyor"
+              icon="pi pi-map-marker"
+              :message="t('sahaPortali.ziyaretBulunamadi')"
+            />
           </div>
-          <Button
-            data-test="saha-ziyaret-gonder"
-            :label="t('sahaPortali.ziyaretIlet')"
-            icon="pi pi-send"
-            class="p-button-primary w-full mt-2 font-bold"
-            :loading="ziyaretKaydediliyor"
-            @click="ziyaretKaydet"
+
+          <GorevNotPaneli
+            @not-kaydedildi="ziyaretleriYukle"
+            @gorev-sayisi="gorevSayisi = $event"
           />
         </div>
       </div>
-
-      <div class="saha-form-kart">
-        <div class="saha-form-baslik">
-          <h2>{{ t('sahaPortali.sonZiyaretler') }}</h2>
-        </div>
-        <ul
-          v-if="notlar.length"
-          class="saha-ziyaret-liste"
-        >
-          <li
-            v-for="not in notlar"
-            :key="not.id"
-            class="saha-ziyaret-satir"
-          >
-            <span class="saha-ziyaret-baslik">{{ not.baslik || not.icerik }}</span>
-            <small class="saha-ziyaret-tarih">{{ formatTarih(not.olusturmaTarihi || not.tarih) }}</small>
-          </li>
-        </ul>
-        <EmptyState
-          v-else-if="!yukleniyor"
-          icon="pi pi-map-marker"
-          :message="t('sahaPortali.ziyaretBulunamadi')"
-        />
-      </div>
-
-      <GorevNotPaneli
-        @not-kaydedildi="ziyaretleriYukle"
-        @gorev-sayisi="gorevSayisi = $event"
-      />
     </section>
 
     <!-- TALEPLERİM -->
     <section
       v-else-if="aktifSekme === 'talepler'"
+      id="saha-panel-talepler"
       class="saha-sekme-govde"
       data-test="saha-sekme-icerik-talepler"
       role="tabpanel"
+      aria-labelledby="saha-sekme-talepler"
     >
-      <div
-        class="saha-alt-segmentler"
-        role="tablist"
-      >
-        <button
-          type="button"
-          role="tab"
-          class="saha-alt-segment"
-          :class="{ 'saha-alt-segment--aktif': talepBolumu === 'masraf' }"
-          :aria-selected="talepBolumu === 'masraf'"
-          data-test="saha-talep-masraf"
-          @click="talepBolumuSec('masraf')"
+      <div class="saha-panel">
+        <div
+          class="saha-alt-segmentler"
+          role="tablist"
+          :aria-label="t('sahaPortali.taleplerim')"
         >
-          <i
-            class="pi pi-receipt"
-            aria-hidden="true"
+          <button
+            type="button"
+            role="tab"
+            class="saha-alt-segment"
+            :class="{ 'saha-alt-segment--aktif': talepBolumu === 'masraf' }"
+            :aria-selected="talepBolumu === 'masraf'"
+            data-test="saha-talep-masraf"
+            @click="talepBolumuSec('masraf')"
+          >
+            <i
+              class="pi pi-receipt"
+              aria-hidden="true"
+            />
+            {{ t('sahaPortali.masraflar') }}
+            <span
+              v-if="bekleyenMasrafSayisi > 0"
+              class="tab-badge"
+            >{{ bekleyenMasrafSayisi }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="saha-alt-segment"
+            :class="{ 'saha-alt-segment--aktif': talepBolumu === 'izin' }"
+            :aria-selected="talepBolumu === 'izin'"
+            data-test="saha-talep-izin"
+            @click="talepBolumuSec('izin')"
+          >
+            <i
+              class="pi pi-calendar-plus"
+              aria-hidden="true"
+            />
+            {{ t('sahaPortali.izinler') }}
+            <span
+              v-if="bekleyenIzinSayisi > 0"
+              class="tab-badge"
+            >{{ bekleyenIzinSayisi }}</span>
+          </button>
+        </div>
+
+        <template v-if="talepBolumu === 'masraf'">
+          <div class="saha-baslik-satir">
+            <h2>
+              <i class="pi pi-receipt saha-baslik-ikon" />{{ t('sahaPortali.masrafAvansTaleplerim') }}
+              <span
+                v-if="masraflar.length"
+                class="saha-count-pill"
+              >{{ masraflar.length }}</span>
+            </h2>
+            <Button
+              :label="t('sahaPortali.yeniMasrafAvans')"
+              data-test="saha-masraf-yeni"
+              icon="pi pi-plus"
+              class="p-button-primary p-button-sm"
+              @click="yeniMasrafModal = true"
+            />
+          </div>
+
+          <div
+            v-if="masraflar && masraflar.length > 0"
+            class="expense-list"
+          >
+            <div
+              v-for="m in masraflar"
+              :key="m.id"
+              class="expense-card"
+            >
+              <div class="expense-left">
+                <div class="expense-ustsatir">
+                  <span class="expense-type-badge">{{
+                    m.tur === 'AVANS' ? t('sahaPortali.avansTalebi') : m.kategori
+                  }}</span>
+                  <Tag
+                    :value="m.durum"
+                    :severity="talepDurumSeverity(m.durum)"
+                    rounded
+                  />
+                </div>
+                <p class="expense-desc">
+                  {{ m.aciklama || '-' }}
+                </p>
+                <small class="expense-date">{{ formatTarih(m.tarih) }}</small>
+              </div>
+              <div class="expense-right">
+                <span class="expense-amount">{{ formatPara(m.tutar) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <EmptyState
+            v-else
+            icon="pi pi-wallet"
+            :message="t('sahaPortali.masrafBos')"
+            :action-label="t('sahaPortali.yeniMasrafAvans')"
+            @action="yeniMasrafModal = true"
           />
-          {{ t('sahaPortali.masraflar') }}
-          <span
-            v-if="bekleyenMasrafSayisi > 0"
-            class="tab-badge"
-          >{{ bekleyenMasrafSayisi }}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="saha-alt-segment"
-          :class="{ 'saha-alt-segment--aktif': talepBolumu === 'izin' }"
-          :aria-selected="talepBolumu === 'izin'"
-          data-test="saha-talep-izin"
-          @click="talepBolumuSec('izin')"
-        >
-          <i
-            class="pi pi-calendar-plus"
-            aria-hidden="true"
+        </template>
+
+        <template v-else>
+          <div class="saha-baslik-satir">
+            <h2>
+              <i class="pi pi-calendar-plus saha-baslik-ikon" />{{ t('sahaPortali.izinTaleplerim') }}
+              <span
+                v-if="izinler.length"
+                class="saha-count-pill"
+              >{{ izinler.length }}</span>
+            </h2>
+            <Button
+              :label="t('sahaPortali.yeniIzinTalebi')"
+              data-test="saha-izin-yeni"
+              icon="pi pi-plus"
+              class="p-button-primary p-button-sm"
+              @click="yeniIzinModal = true"
+            />
+          </div>
+
+          <div
+            v-if="izinler && izinler.length > 0"
+            class="expense-list"
+          >
+            <div
+              v-for="i in izinler"
+              :key="i.id"
+              class="expense-card"
+            >
+              <div class="expense-left">
+                <div class="expense-ustsatir">
+                  <strong class="izin-tur">{{ i.izinTuru }}</strong>
+                  <Tag
+                    :value="i.durum"
+                    :severity="talepDurumSeverity(i.durum)"
+                    rounded
+                  />
+                </div>
+                <p class="expense-desc">
+                  <i class="pi pi-calendar izin-takvim-ikon" />
+                  {{ formatTarih(i.baslangic) }} → {{ formatTarih(i.bitis) }}
+                  <span class="izin-gun">({{ i.gunSayisi }} {{ t('sahaPortali.gun') }})</span>
+                </p>
+                <small
+                  v-if="i.aciklama"
+                  class="expense-date"
+                >{{ i.aciklama }}</small>
+              </div>
+            </div>
+          </div>
+
+          <EmptyState
+            v-else
+            icon="pi pi-calendar"
+            :message="t('sahaPortali.izinBos')"
+            :action-label="t('sahaPortali.yeniIzinTalebi')"
+            @action="yeniIzinModal = true"
           />
-          {{ t('sahaPortali.izinler') }}
-          <span
-            v-if="bekleyenIzinSayisi > 0"
-            class="tab-badge"
-          >{{ bekleyenIzinSayisi }}</span>
-        </button>
+        </template>
       </div>
-
-      <template v-if="talepBolumu === 'masraf'">
-        <div class="saha-baslik-satir">
-          <h2><i class="pi pi-receipt saha-baslik-ikon" />{{ t('sahaPortali.masrafAvansTaleplerim') }}</h2>
-          <Button
-            :label="t('sahaPortali.yeniMasrafAvans')"
-            data-test="saha-masraf-yeni"
-
-            icon="pi pi-plus"
-            class="p-button-primary p-button-sm"
-            @click="yeniMasrafModal = true"
-          />
-        </div>
-
-        <div
-          v-if="masraflar && masraflar.length > 0"
-          class="expense-list"
-        >
-          <div
-            v-for="m in masraflar"
-            :key="m.id"
-            class="expense-card"
-          >
-            <div class="expense-left">
-              <div class="expense-ustsatir">
-                <span class="expense-type-badge">{{ m.tur === 'AVANS' ? t('sahaPortali.avansTalebi') : m.kategori }}</span>
-                <Tag
-                  :value="m.durum"
-                  :severity="talepDurumSeverity(m.durum)"
-                  rounded
-                />
-              </div>
-              <p class="expense-desc">
-                {{ m.aciklama || '-' }}
-              </p>
-              <small class="expense-date">{{ formatTarih(m.tarih) }}</small>
-            </div>
-            <div class="expense-right">
-              <span class="expense-amount">{{ formatPara(m.tutar) }}</span>
-            </div>
-          </div>
-        </div>
-
-        <EmptyState
-          v-else
-          icon="pi pi-wallet"
-          :message="t('sahaPortali.masrafBos')"
-        />
-      </template>
-
-      <template v-else>
-        <div class="saha-baslik-satir">
-          <h2><i class="pi pi-calendar-plus saha-baslik-ikon" />{{ t('sahaPortali.izinTaleplerim') }}</h2>
-          <Button
-            :label="t('sahaPortali.yeniIzinTalebi')"
-            data-test="saha-izin-yeni"
-
-            icon="pi pi-plus"
-            class="p-button-primary p-button-sm"
-            @click="yeniIzinModal = true"
-          />
-        </div>
-
-        <div
-          v-if="izinler && izinler.length > 0"
-          class="expense-list"
-        >
-          <div
-            v-for="i in izinler"
-            :key="i.id"
-            class="expense-card"
-          >
-            <div class="expense-left">
-              <div class="expense-ustsatir">
-                <strong class="izin-tur">{{ i.izinTuru }}</strong>
-                <Tag
-                  :value="i.durum"
-                  :severity="talepDurumSeverity(i.durum)"
-                  rounded
-                />
-              </div>
-              <p class="expense-desc">
-                <i class="pi pi-calendar izin-takvim-ikon" />
-                {{ formatTarih(i.baslangic) }} → {{ formatTarih(i.bitis) }}
-                <span class="izin-gun">({{ i.gunSayisi }} {{ t('sahaPortali.gun') }})</span>
-              </p>
-              <small
-                v-if="i.aciklama"
-                class="expense-date"
-              >{{ i.aciklama }}</small>
-            </div>
-          </div>
-        </div>
-
-        <EmptyState
-          v-else
-          icon="pi pi-calendar"
-          :message="t('sahaPortali.izinBos')"
-        />
-      </template>
     </section>
 
     <!-- TAHSİLAT -->
     <section
       v-else-if="aktifSekme === 'tahsilat'"
+      id="saha-panel-tahsilat"
       class="saha-sekme-govde"
       data-test="saha-sekme-icerik-tahsilat"
       role="tabpanel"
+      aria-labelledby="saha-sekme-tahsilat"
     >
       <div class="saha-form-kart">
         <div class="saha-form-baslik">
@@ -482,10 +552,11 @@
         </div>
         <div class="saha-form-govde">
           <div class="saha-alan">
-            <label>{{ t('sahaPortali.musteriZorunlu') }}</label>
+            <label for="saha-tahsilat-cari">{{ t('sahaPortali.musteriZorunlu') }}</label>
             <Dropdown
               v-model="tahsilatForm.cariHesapId"
               data-test="saha-tahsilat-cari"
+              input-id="saha-tahsilat-cari"
               :options="cariSonuclari"
               option-label="ad"
               option-value="id"
@@ -498,8 +569,9 @@
           </div>
           <div class="saha-satir-2">
             <div class="saha-alan">
-              <label>{{ t('sahaPortali.tutarZorunlu') }}</label>
+              <label for="saha-tahsilat-tutar">{{ t('sahaPortali.tutarZorunlu') }}</label>
               <input
+                id="saha-tahsilat-tutar"
                 v-model.number="tahsilatForm.tutar"
                 data-test="saha-tahsilat-tutar"
                 type="number"
@@ -510,9 +582,10 @@
               >
             </div>
             <div class="saha-alan">
-              <label>{{ t('sahaPortali.odemeYontemi') }}</label>
+              <label for="saha-tahsilat-yontem">{{ t('sahaPortali.odemeYontemi') }}</label>
               <Dropdown
                 v-model="tahsilatForm.odemeYontemi"
+                input-id="saha-tahsilat-yontem"
                 :options="odemeYontemleri"
                 option-label="label"
                 option-value="value"
@@ -522,10 +595,11 @@
           </div>
           <small class="tahsilat-ipucu"><i class="pi pi-arrow-down-left" /> {{ t('tahsilat.etkiAzalir') }}</small>
           <div class="saha-alan">
-            <label>{{ tahsilatForm.odemeYontemi === 'NAKIT' ? t('sahaPortali.kasa') : t('sahaPortali.banka') }}</label>
+            <label for="saha-tahsilat-hesap">{{ tahsilatForm.odemeYontemi === 'NAKIT' ? t('sahaPortali.kasa') : t('sahaPortali.banka') }}</label>
             <Dropdown
               v-if="tahsilatForm.odemeYontemi === 'NAKIT'"
               v-model="tahsilatForm.kasaId"
+              input-id="saha-tahsilat-hesap"
               :options="kasalar"
               option-label="ad"
               option-value="id"
@@ -537,6 +611,7 @@
             <Dropdown
               v-else
               v-model="tahsilatForm.bankaId"
+              input-id="saha-tahsilat-hesap"
               :options="bankalar"
               option-label="ad"
               option-value="id"
@@ -547,8 +622,9 @@
             />
           </div>
           <div class="saha-alan">
-            <label>{{ t('common.description') }}</label>
+            <label for="saha-tahsilat-aciklama">{{ t('common.description') }}</label>
             <Textarea
+              id="saha-tahsilat-aciklama"
               v-model="tahsilatForm.aciklama"
               rows="2"
               class="w-full"
@@ -628,8 +704,8 @@
             class="stok-raf-bilgi"
           >
             <i class="pi pi-box" /> {{ t('sahaPortali.stokKodu') }}: {{ seciliStokBilgi.stokKodu || '-' }} ·
-            {{ t('sahaPortali.rafNo') }}: {{ seciliStokBilgi.rafNo || '-' }} ·
-            {{ t('sahaPortali.stokMiktar') }}: {{ seciliStokBilgi.miktar ?? '-' }}
+            {{ t('sahaPortali.rafNo') }}: {{ seciliStokBilgi.rafNo || '-' }} · {{ t('sahaPortali.stokMiktar') }}:
+            {{ seciliStokBilgi.miktar ?? '-' }}
           </small>
         </div>
         <div class="saha-satir-2">
@@ -766,7 +842,13 @@
           <label>{{ t('sahaPortali.izinTuru') }}</label>
           <Dropdown
             v-model="izinForm.izinTuru"
-            :options="[t('sahaPortali.izinYillik'), t('sahaPortali.izinMazeret'), t('sahaPortali.izinSaglik'), t('sahaPortali.izinEvlilik'), t('sahaPortali.izinUcretsiz')]"
+            :options="[
+              t('sahaPortali.izinYillik'),
+              t('sahaPortali.izinMazeret'),
+              t('sahaPortali.izinSaglik'),
+              t('sahaPortali.izinEvlilik'),
+              t('sahaPortali.izinUcretsiz')
+            ]"
             class="w-full"
           />
         </div>
@@ -934,6 +1016,7 @@ import SahaOzetKartlari from '../components/saha/SahaOzetKartlari.vue'
 import SahaKuyrukCubugu from '../components/saha/SahaKuyrukCubugu.vue'
 import SahaTeslimatKarti from '../components/saha/SahaTeslimatKarti.vue'
 import SahaImzaSheet from '../components/saha/SahaImzaSheet.vue'
+import PageHeader from '../components/PageHeader.vue'
 import GorevNotPaneli from '../components/GorevNotPaneli.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { formatTarih, getLocalDateString } from '../utils/format.js'
@@ -944,11 +1027,22 @@ const toast = useToast()
 
 const kullaniciId = computed(() => authStore?.kullanici?.id ?? null)
 
+// Profil şeridinde gösterilen tarih (günlük bağlam; ekran açıkken saat değişse de sabit kalır).
+const bugunEtiketi = formatTarih(new Date())
+
 // ---- Sekmeler ----
 const SEKMELER = ['teslimat', 'ziyaret', 'talepler', 'tahsilat']
 const SEKME_KEY = 'raspel_saha_sekme'
 // Eski indeks tabanlı anahtar (7 sekme) yeni ada taşınır; bilinmeyen değer teslimata düşer.
-const ESKI_SEKME_ESLEME = { 0: 'teslimat', 1: 'ziyaret', 2: 'talepler', 3: 'talepler', 4: 'tahsilat', 5: 'ziyaret', 6: 'tahsilat' }
+const ESKI_SEKME_ESLEME = {
+  0: 'teslimat',
+  1: 'ziyaret',
+  2: 'talepler',
+  3: 'talepler',
+  4: 'tahsilat',
+  5: 'ziyaret',
+  6: 'tahsilat'
+}
 
 const baslangicSekmesi = () => {
   try {
@@ -974,6 +1068,14 @@ const bankalar = ref([])
 const gorevSayisi = ref(0)
 const talepBolumu = ref('masraf')
 const izinlerYuklendi = ref(false)
+
+// Bekleyen talep rozetleri: listeler yüklendiğinde gerçek sayıyı gösterir.
+const bekleyenMasrafSayisi = computed(
+  () => (masraflar.value || []).filter((kayit) => kayit?.durum === 'BEKLEMEDE').length
+)
+const bekleyenIzinSayisi = computed(() => (izinler.value || []).filter((kayit) => kayit?.durum === 'BEKLEMEDE').length)
+// Bu oturumda sahada alınan tahsilat (yalnız yerel sayaç, sunucu verisi değil).
+const tahsilatOturumToplam = ref(0)
 
 const siralamaIdleri = ref([])
 try {
@@ -1033,7 +1135,14 @@ const izinForm = ref({
 })
 const masrafForm = ref({ tur: 'MASRAF', kategori: 'YAKIT', tutar: null, aciklama: '' })
 const ziyaretForm = ref({ cariHesapId: null, amac: t('sahaPortali.amacSatisTanitim'), notlar: '' })
-const tahsilatForm = ref({ cariHesapId: null, tutar: null, odemeYontemi: 'NAKIT', kasaId: null, bankaId: null, aciklama: '' })
+const tahsilatForm = ref({
+  cariHesapId: null,
+  tutar: null,
+  odemeYontemi: 'NAKIT',
+  kasaId: null,
+  bankaId: null,
+  aciklama: ''
+})
 const yeniSiparisForm = ref({ cariHesapId: null, stokId: null, miktar: 1, birimFiyat: 0, adres: '', kalemler: [] })
 
 const ziyaretKonum = ref('')
@@ -1093,20 +1202,13 @@ const stokAra = (olay) => {
   }, 300)
 }
 
-const seciliStokBilgi = computed(
-  () => stokSonuclari.value.find((s) => s.id === yeniSiparisForm.value.stokId) || null
-)
+const seciliStokBilgi = computed(() => stokSonuclari.value.find((s) => s.id === yeniSiparisForm.value.stokId) || null)
 const sepetToplam = computed(() =>
   yeniSiparisForm.value.kalemler.reduce((toplam, k) => toplam + (Number(k.tutar) || 0), 0)
 )
 
 // ---- Özet ----
-const {
-  ozet: sahaOzeti,
-  yukleniyor: ozetYukleniyor,
-  hata: ozetHata,
-  yukle: ozetYukle
-} = useSahaOzet()
+const { ozet: sahaOzeti, yukleniyor: ozetYukleniyor, hata: ozetHata, yukle: ozetYukle } = useSahaOzet()
 
 const sekmeler = computed(() => [
   {
@@ -1306,10 +1408,7 @@ function kuyrukGondericileri() {
         await teslimatAPI.teslimEt(teslimatId, govde, imzaDosyasi)
         if (foto?.dataUrl) {
           try {
-            await teslimatAPI.fotoYukle(
-              teslimatId,
-              veriUrlesiDosyaya(foto.dataUrl, foto.ad || 'teslim.jpg')
-            )
+            await teslimatAPI.fotoYukle(teslimatId, veriUrlesiDosyaya(foto.dataUrl, foto.ad || 'teslim.jpg'))
           } catch {
             // fotoğraf yüklenemedi; teslim kaydı yine de tamamlandı
           }
@@ -1357,11 +1456,7 @@ function kuyrukGondericileri() {
       }
       const fis = (kayit.dosyalar || [])[0]
       if (fis?.dataUrl && talepId) {
-        await belgeAPI.yukle(
-          'MasrafTalep',
-          talepId,
-          veriUrlesiDosyaya(fis.dataUrl, fis.ad || 'fis.jpg')
-        )
+        await belgeAPI.yukle('MasrafTalep', talepId, veriUrlesiDosyaya(fis.dataUrl, fis.ad || 'fis.jpg'))
       }
     },
     IZIN: (kayit) => {
@@ -1411,20 +1506,11 @@ const imzaGonder = async (govde) => {
   if (!teslimat?.id) return
   teslimEdiliyor.value = true
   try {
-    const dosya = govde.imzaDataUrl
-      ? veriUrlesiDosyaya(govde.imzaDataUrl, `imza-${teslimat.id}.png`)
-      : undefined
-    await teslimatAPI.teslimEt(
-      teslimat.id,
-      { teslimAlanAd: govde.teslimAlanAd, teslimNotu: govde.teslimNotu },
-      dosya
-    )
+    const dosya = govde.imzaDataUrl ? veriUrlesiDosyaya(govde.imzaDataUrl, `imza-${teslimat.id}.png`) : undefined
+    await teslimatAPI.teslimEt(teslimat.id, { teslimAlanAd: govde.teslimAlanAd, teslimNotu: govde.teslimNotu }, dosya)
     if (govde.fotoDataUrl) {
       try {
-        await teslimatAPI.fotoYukle(
-          teslimat.id,
-          veriUrlesiDosyaya(govde.fotoDataUrl, `teslim-${teslimat.id}.jpg`)
-        )
+        await teslimatAPI.fotoYukle(teslimat.id, veriUrlesiDosyaya(govde.fotoDataUrl, `teslim-${teslimat.id}.jpg`))
       } catch {
         // fotoğraf yüklenemedi; teslim kaydı tamamlandı
       }
@@ -1463,9 +1549,7 @@ const imzaKuyrukla = async (govde) => {
       teslimNotu: govde.teslimNotu
     },
     dosyalar: [
-      ...(govde.imzaDataUrl
-        ? [{ ad: `imza-${teslimat.id}.png`, mime: 'image/png', dataUrl: govde.imzaDataUrl }]
-        : []),
+      ...(govde.imzaDataUrl ? [{ ad: `imza-${teslimat.id}.png`, mime: 'image/png', dataUrl: govde.imzaDataUrl }] : []),
       ...(govde.fotoDataUrl
         ? [{ ad: `teslim-${teslimat.id}.jpg`, mime: 'image/jpeg', dataUrl: govde.fotoDataUrl }]
         : [])
@@ -1475,9 +1559,7 @@ const imzaKuyrukla = async (govde) => {
   toast.add({
     severity: 'info',
     summary: t('sahaPortali.cevrimdisi'),
-    detail: kuyrukDepolamaKisitli.value
-      ? t('sahaPortali.cevrimdisiKuyrukDolu')
-      : t('sahaPortali.cevrimdisiKaydedildi'),
+    detail: kuyrukDepolamaKisitli.value ? t('sahaPortali.cevrimdisiKuyrukDolu') : t('sahaPortali.cevrimdisiKaydedildi'),
     life: 5000
   })
 }
@@ -1540,7 +1622,13 @@ const izinTalepGonder = async () => {
     return
   }
   izinGonderiliyor.value = true
-  const govde = { personelId, izinTuru: izinForm.value.izinTuru, baslangic: izinForm.value.baslangic, bitis: izinForm.value.bitis, aciklama: izinForm.value.aciklama }
+  const govde = {
+    personelId,
+    izinTuru: izinForm.value.izinTuru,
+    baslangic: izinForm.value.baslangic,
+    bitis: izinForm.value.bitis,
+    aciklama: izinForm.value.aciklama
+  }
   try {
     const bas = new Date(izinForm.value.baslangic)
     const bit = new Date(izinForm.value.bitis)
@@ -1725,7 +1813,13 @@ const ziyaretKaydet = async () => {
         tur: 'ZIYARET',
         payload: notKaydi,
         dosyalar: ziyaretFoto.value
-          ? [{ ad: ziyaretFoto.value.name, mime: ziyaretFoto.value.type, dataUrl: await dosyaVeriUrlesi(ziyaretFoto.value) }]
+          ? [
+              {
+                ad: ziyaretFoto.value.name,
+                mime: ziyaretFoto.value.type,
+                dataUrl: await dosyaVeriUrlesi(ziyaretFoto.value)
+              }
+            ]
           : []
       })
       toast.add({
@@ -1780,11 +1874,12 @@ const barkodlaUrunBul = async () => {
   if (!kod) return
   try {
     const sonuclar = unwrapList(await stokAPI.ara(kod))
-    const bulunan = sonuclar.find(
-      (s) =>
-        (s.barkod && String(s.barkod).toLowerCase() === kod.toLowerCase()) ||
-        (s.stokKodu && String(s.stokKodu).toLowerCase() === kod.toLowerCase())
-    ) || sonuclar[0]
+    const bulunan =
+      sonuclar.find(
+        (s) =>
+          (s.barkod && String(s.barkod).toLowerCase() === kod.toLowerCase()) ||
+          (s.stokKodu && String(s.stokKodu).toLowerCase() === kod.toLowerCase())
+      ) || sonuclar[0]
     if (bulunan) {
       stokSonuclari.value = sonuclar
       yeniSiparisForm.value.stokId = bulunan.id
@@ -1897,9 +1992,7 @@ const anahtarUret = () =>
     : `saha-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 
 const kuyrukBilgiDetayi = () =>
-  kuyrukDepolamaKisitli.value
-    ? t('sahaPortali.cevrimdisiKuyrukDolu')
-    : t('sahaPortali.cevrimdisiKaydedildi')
+  kuyrukDepolamaKisitli.value ? t('sahaPortali.cevrimdisiKuyrukDolu') : t('sahaPortali.cevrimdisiKaydedildi')
 
 const tahsilatKaydet = async () => {
   if (!tahsilatForm.value.cariHesapId || !tahsilatForm.value.tutar || tahsilatForm.value.tutar <= 0) {
@@ -1926,8 +2019,16 @@ const tahsilatKaydet = async () => {
   try {
     if (!navigator.onLine) {
       await kuyrukEkle({ tur: 'TAHSILAT', payload: govde, clientKey: anahtar })
+      tahsilatOturumToplam.value += Number(govde.tutar) || 0
       tahsilatClientKey.value = null
-      tahsilatForm.value = { cariHesapId: null, tutar: null, odemeYontemi: 'NAKIT', kasaId: null, bankaId: null, aciklama: '' }
+      tahsilatForm.value = {
+        cariHesapId: null,
+        tutar: null,
+        odemeYontemi: 'NAKIT',
+        kasaId: null,
+        bankaId: null,
+        aciklama: ''
+      }
       toast.add({
         severity: 'info',
         summary: t('sahaPortali.cevrimdisi'),
@@ -1937,6 +2038,7 @@ const tahsilatKaydet = async () => {
       return
     }
     await tahsilatAPI.gir(govde, anahtar)
+    tahsilatOturumToplam.value += Number(govde.tutar) || 0
     tahsilatClientKey.value = null
     toast.add({
       severity: 'success',
@@ -1944,7 +2046,14 @@ const tahsilatKaydet = async () => {
       detail: t('sahaPortali.tahsilatKaydedildi'),
       life: 3000
     })
-    tahsilatForm.value = { cariHesapId: null, tutar: null, odemeYontemi: 'NAKIT', kasaId: null, bankaId: null, aciklama: '' }
+    tahsilatForm.value = {
+      cariHesapId: null,
+      tutar: null,
+      odemeYontemi: 'NAKIT',
+      kasaId: null,
+      bankaId: null,
+      aciklama: ''
+    }
     await ozetYukle({ zorla: true })
   } catch (err) {
     // Anahtar korunur: kullanıcı tekrar denerese aynı istek mükerrer yazılmaz.
@@ -1990,157 +2099,145 @@ onUnmounted(() => {
 .saha-portali-sayfasi {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding-bottom: 40px;
-  max-width: 1100px;
+  gap: var(--space-5);
+  padding-bottom: var(--space-8);
+  max-width: 1280px;
   margin: 0 auto;
   min-width: 0;
 }
 
-.saha-header-card {
-  background: linear-gradient(135deg, #1e40af 0%, var(--accent) 100%);
-  color: #fff;
-  padding: 12px 14px;
-  border-radius: 1rem;
-  box-shadow: 0 8px 20px -4px rgba(30, 64, 175, 0.3);
-}
-
-.saha-header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.user-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
-  flex: 0 0 auto;
-}
-
-.user-text {
-  min-width: 0;
-}
-
-.user-name {
-  font-size: 1.05rem;
-  font-weight: 700;
-  margin: 0 0 0.2rem 0;
-  overflow-wrap: anywhere;
-}
-
-.user-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Baglanti durumu cipi: cevrimici/cevrimdisi. */
-.durum-cip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  border: 1px solid transparent;
-  line-height: 1.5;
-}
-.durum-cip.cevrimici {
-  background: rgba(16, 185, 129, 0.18);
-  color: #d1fae5;
-  border-color: rgba(16, 185, 129, 0.4);
-}
-.durum-cip.cevrimdisi {
-  background: rgba(239, 68, 68, 0.2);
-  color: #fee2e2;
-  border-color: rgba(239, 68, 68, 0.45);
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.saha-hizli-buton,
-.saha-ikon-buton,
-.saha-baglanti-buton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+/* Sayfa başlığı eylemleri: dokunma hedefi 44px. */
+.saha-header-eylem {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
 }
-.saha-ikon-buton {
-  width: 44px;
-  padding: 0;
+
+/* Profil şeridi: nötr yüzey, vurgu yalnız durum noktasında. */
+.saha-profil {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  min-width: 0;
 }
-.saha-hizli-buton:focus-visible,
-.saha-ikon-buton:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+.saha-profil-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  color: var(--accent-text);
+  font-size: var(--font-lg);
 }
-.saha-ikon-buton:disabled {
+.saha-profil-metin {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.saha-profil-ad {
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.saha-profil-alt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.saha-profil-ayrac {
+  color: var(--text-muted);
   opacity: 0.6;
-  cursor: progress;
+}
+
+/* Bağlantı durumu: küçük nokta + etiket. */
+.saha-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.saha-durum-nokta {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.saha-durum--cevrimici {
+  color: var(--success-text);
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+.saha-durum--cevrimdisi {
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
 }
 
 .saha-ozet-alani {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .saha-ozet-hata {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--danger-text);
 }
 .saha-baglanti-buton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 32px;
-  padding: 0 10px;
-  border-color: var(--border);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
-  color: var(--accent);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.saha-baglanti-buton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
-/* Segmented sekmeler: mobilde yatay kaydırma, 44px hedef. */
+/* Segmented sekmeler: kompakt, aktif sekme aksan-soft; mobilde yatay kaydırma. */
 .saha-segmentler {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-secondary);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
   overflow-x: auto;
   scrollbar-width: none;
+  min-width: 0;
 }
 .saha-segmentler::-webkit-scrollbar {
   display: none;
@@ -2149,18 +2246,51 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  flex: 1 0 auto;
+  gap: var(--space-2);
+  flex: 0 0 auto;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-4);
   border: none;
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.saha-segment:hover {
+  color: var(--text-primary);
+  background: var(--bg-muted);
+}
+.saha-segment--aktif {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.saha-segment--aktif:hover {
+  background: var(--accent-soft);
+}
+.saha-segment:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .saha-segmentler {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .saha-segment {
+    padding: 0 var(--space-2);
+  }
+}
+@media (min-width: 561px) {
+  .saha-segment {
+    flex: 1 1 0;
+    padding: 0 var(--space-3);
+  }
 }
 .saha-segment--aktif {
   background: var(--bg-card);
@@ -2175,37 +2305,93 @@ onUnmounted(() => {
 .saha-sekme-govde {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-4);
   min-width: 0;
+}
+
+/* İçerik paneli: kart yüzeyi + bölüm başlığı + sayaç. */
+.saha-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  min-width: 0;
+}
+.saha-panel-ust {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.saha-panel-baslik {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--text-primary);
+  min-width: 0;
+}
+.saha-panel-ust .saha-count-pill {
+  margin-left: auto;
+}
+/* Boş durum panel ve yan kolonda kompakt kalsın (büyük ölü alan yok). */
+.saha-panel :deep(.empty-state),
+.saha-ziyaret-yan :deep(.empty-state) {
+  padding: var(--space-6) var(--space-4);
+}
+.saha-panel :deep(.empty-state-icon-wrapper),
+.saha-ziyaret-yan :deep(.empty-state-icon-wrapper) {
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-3);
+}
+.saha-panel :deep(.empty-state-cizim),
+.saha-ziyaret-yan :deep(.empty-state-cizim) {
+  width: 52px;
+  height: 52px;
 }
 
 /* Talep alt sekmeleri (masraf/izin): her biri tek istekle yüklenir. */
 .saha-alt-segmentler {
   display: flex;
-  gap: 6px;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
   min-width: 0;
 }
 .saha-alt-segment {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex: 1 1 0;
   min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-card);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
   min-width: 0;
 }
+.saha-alt-segment:hover {
+  color: var(--text-primary);
+  background: var(--bg-muted);
+}
 .saha-alt-segment--aktif {
-  border-color: var(--accent-border, var(--accent));
   color: var(--accent-text);
-  background: var(--accent-soft, var(--bg-secondary));
+  background: var(--accent-soft);
 }
 .saha-alt-segment:focus-visible {
   outline: 2px solid var(--accent);
@@ -2215,7 +2401,7 @@ onUnmounted(() => {
 .saha-teslimat-liste {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .saha-teslimat-satir {
   position: relative;
@@ -2224,18 +2410,18 @@ onUnmounted(() => {
 .saha-siralama {
   display: flex;
   justify-content: flex-end;
-  gap: 4px;
-  margin-top: 4px;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 .saha-siralama-buton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  min-height: 36px;
+  width: 44px;
+  min-height: 44px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -2243,10 +2429,14 @@ onUnmounted(() => {
   opacity: 0.4;
   cursor: not-allowed;
 }
+.saha-siralama-buton:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
 .saha-siralama-ipucu {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--font-xs);
   color: var(--text-muted);
@@ -2255,11 +2445,11 @@ onUnmounted(() => {
 .saha-iskelet-liste {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
 }
 .saha-iskelet-kart {
   height: 108px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   animation: saha-iskelet-nabiz 1.4s ease-in-out infinite;
 }
@@ -2273,10 +2463,38 @@ onUnmounted(() => {
   }
 }
 
+/* Ziyaret sekmesi: mobilde tek kolon, masaüstünde form + yan panel. */
+.saha-ziyaret-izgara {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+.saha-ziyaret-izgara .saha-form-kart {
+  max-width: none;
+  margin: 0;
+}
+.saha-ziyaret-yan {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+/* Alt bileşen (GörevNotPaneli) kartları da kolon genişliğini doldursun. */
+.saha-ziyaret-yan :deep(.saha-form-kart) {
+  max-width: none;
+  margin: 0;
+}
+@media (min-width: 1024px) {
+  .saha-ziyaret-izgara {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
 .saha-ziyaret-liste {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2285,15 +2503,15 @@ onUnmounted(() => {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--space-3);
+  padding: var(--space-3);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
   min-width: 0;
 }
 .saha-ziyaret-baslik {
-  font-size: 12.5px;
+  font-size: var(--font-sm);
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -2304,41 +2522,43 @@ onUnmounted(() => {
 }
 
 .tab-badge {
-  background: #ef4444;
-  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  background: var(--danger);
+  color: var(--white);
   font-size: var(--font-xs);
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 9999px;
+  font-weight: var(--weight-bold);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  line-height: 1.5;
 }
 
 .tahsilat-ipucu {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-top: -0.4rem;
-  font-size: 0.75rem;
-  color: var(--success, #22c55e);
-}
-.tahsilat-ipucu i {
-  font-size: 0.8rem;
+  gap: var(--space-2);
+  margin-top: calc(var(--space-2) * -1);
+  font-size: var(--font-xs);
+  color: var(--success-text);
 }
 
 .expense-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .expense-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0.875rem;
-  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
   min-width: 0;
 }
 
@@ -2347,118 +2567,124 @@ onUnmounted(() => {
 }
 
 .expense-type-badge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 6px;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent-text);
 }
 
 .expense-desc {
-  font-size: 0.85rem;
-  margin: 0.25rem 0;
+  font-size: var(--font-sm);
+  margin: var(--space-1) 0;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
 .expense-date {
-  font-size: 0.75rem;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 
 .expense-amount {
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--primary-color, var(--accent));
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
 .tab-pill-group {
   display: flex;
-  border-radius: 0.625rem;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border: 1px solid var(--border);
-  overflow: hidden;
-  margin-bottom: 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  margin-bottom: var(--space-3);
 }
 
 .pill-btn {
   flex: 1;
   min-height: 44px;
-  padding: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 700;
+  padding: 0 var(--space-3);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   border: none;
-  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
 .pill-btn.active {
-  background: var(--primary-color, var(--accent));
-  color: white;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .stok-raf-bilgi {
   display: block;
-  margin-top: 4px;
+  margin-top: var(--space-1);
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .sepet-liste {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  background: var(--bg-muted, rgba(0, 0, 0, 0.04));
-  border-radius: 10px;
-  padding: 8px 10px;
+  gap: var(--space-2);
+  background: var(--bg-muted);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
 }
 .sepet-satir {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
+  gap: var(--space-3);
+  font-size: var(--font-sm);
 }
 .sepet-ad {
   flex: 1;
   min-width: 0;
 }
 .sepet-tutar {
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .sepet-sil {
   border: none;
   background: transparent;
-  color: var(--danger, #ef4444);
+  color: var(--danger-text);
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
 }
 .sepet-toplam {
-  margin-top: 4px;
-  padding-top: 6px;
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
   border-top: 1px solid var(--border);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-bold);
   text-align: right;
 }
 .foto-sec-etiket {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
   border: 1px dashed var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .foto-sec-etiket:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* GPS konum kutusu: sabit renk siniflari yerine tema token'lari. */
@@ -2467,23 +2693,23 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-muted, rgba(0, 0, 0, 0.03));
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
 }
 .gps-bilgi {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .gps-ikon {
-  font-size: 1.1rem;
+  font-size: var(--font-lg);
 }
 .gps-metin {
-  font-size: 0.85rem;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
 }
 
@@ -2492,63 +2718,69 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 4px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
 }
 .izin-tur {
-  font-size: 1rem;
-  color: var(--primary-color, var(--accent));
+  font-size: var(--font-lg);
+  color: var(--text-primary);
 }
 .izin-takvim-ikon {
-  color: var(--primary-color, var(--accent));
-  margin-right: 4px;
+  color: var(--accent-text);
+  margin-right: var(--space-1);
 }
 .izin-gun {
-  font-weight: 700;
-  color: var(--primary-color, var(--accent));
-  margin-left: 4px;
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  margin-left: var(--space-1);
 }
 
 /* Cevrimdisi tahsilat uyarisi. */
 .tahsilat-offline {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--danger, #ef4444);
-  font-size: 0.78rem;
-  font-weight: 600;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
 }
 
 .saha-baslik-satir--ikinci {
-  margin-top: 8px;
+  margin-top: var(--space-3);
 }
 
 /* Mobil: saha portalı telefondan kullanılır. */
 @media (max-width: 640px) {
-  .saha-header-content {
-    flex-direction: row;
-    align-items: center;
+  .saha-profil {
+    padding: var(--space-3);
   }
-  .header-actions {
-    flex: 0 0 auto;
+  .saha-profil-ad {
+    font-size: var(--font-md);
   }
-  .saha-hizli-buton span {
-    display: none;
-  }
-  .saha-hizli-buton {
-    width: 44px;
-    padding: 0;
+  .saha-panel {
+    padding: var(--space-3);
   }
   .expense-card {
-    padding: 12px;
+    padding: var(--space-3);
+    align-items: flex-start;
   }
   .expense-amount {
-    font-size: 1rem;
+    font-size: var(--font-lg);
+  }
+}
+@media (max-width: 430px) {
+  .saha-profil-alt {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .saha-profil-ayrac {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -6,25 +6,28 @@
       </div>
       <div class="saha-form-govde">
         <div class="saha-alan">
-          <label>{{ t('sahaPortali.gorevBasligi') }}</label>
+          <label for="saha-gorev-baslik">{{ t('sahaPortali.gorevBasligi') }}</label>
           <InputText
+            id="saha-gorev-baslik"
             v-model="gorevForm.baslik"
             class="w-full"
           />
         </div>
         <div class="saha-satir-2">
           <div class="saha-alan">
-            <label>{{ t('sahaPortali.bitisTarihi') }}</label>
+            <label for="saha-gorev-bitis">{{ t('sahaPortali.bitisTarihi') }}</label>
             <input
+              id="saha-gorev-bitis"
               v-model="gorevForm.bitisTarihi"
               type="date"
               class="p-inputtext w-full"
             >
           </div>
           <div class="saha-alan">
-            <label>{{ t('sahaPortali.oncelik') }}</label>
+            <label for="saha-gorev-oncelik">{{ t('sahaPortali.oncelik') }}</label>
             <Dropdown
               v-model="gorevForm.oncelik"
+              input-id="saha-gorev-oncelik"
               :options="oncelikSecenekleri"
               option-label="label"
               option-value="value"
@@ -33,8 +36,9 @@
           </div>
         </div>
         <div class="saha-alan">
-          <label>{{ t('common.description') }}</label>
+          <label for="saha-gorev-aciklama">{{ t('common.description') }}</label>
           <Textarea
+            id="saha-gorev-aciklama"
             v-model="gorevForm.aciklama"
             rows="2"
             class="w-full"
@@ -56,15 +60,17 @@
       </div>
       <div class="saha-form-govde">
         <div class="saha-alan">
-          <label>{{ t('sahaPortali.notBasligi') }}</label>
+          <label for="saha-not-baslik">{{ t('sahaPortali.notBasligi') }}</label>
           <InputText
+            id="saha-not-baslik"
             v-model="notForm.baslik"
             class="w-full"
           />
         </div>
         <div class="saha-alan">
-          <label>{{ t('common.description') }}</label>
+          <label for="saha-not-icerik">{{ t('common.description') }}</label>
           <Textarea
+            id="saha-not-icerik"
             v-model="notForm.icerik"
             rows="3"
             class="w-full"
