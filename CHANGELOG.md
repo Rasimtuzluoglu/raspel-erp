@@ -34,7 +34,7 @@ Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 - `LIKE :q ESCAPE '\'` aramaları `CAST(:q AS string)` ile tip güvenli hale getirildi.
 
 ### Doğrulama
-- Backend **2448/2448**, frontend **3202/3202**, Cypress **25 spec / 211+ senaryo**, axe 6/6; Lighthouse'ta incelenen tüm rotalar açık+koyu temada A11y/BP/SEO/Agentic 100.
+- Backend **2449/2449**, frontend **3202/3202**, Cypress **25 spec / 211+ senaryo**, axe 6/6; Lighthouse'ta incelenen tüm rotalar açık+koyu temada A11y/BP/SEO/Agentic 100.
 
 
 ## [1.36.0] - 2026-09-29 (POS Kullanılabilirlik + Fatura Özeti + Segment Düzeltmesi)

@@ -140,7 +140,7 @@ Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/
 
 | Katman | Kapsam |
 |---|---|
-| Backend | **2.448** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
+| Backend | **2.449** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
 | Frontend | **3.202** test (Vitest) + kapsam eşiği |
 | Uçtan uca | **25** Cypress spec (211+ senaryo) + axe erişilebilirlik taraması |
 | Kalite | Sıfır ESLint uyarısı · strict i18n · bundle bütçesi · Trivy & Gitleaks güvenlik taraması |
