@@ -109,7 +109,7 @@
               <span>{{ formatDate(data.gecerlilikTarihi) }}</span>
               <small
                 v-if="isGecmis(data.gecerlilikTarihi) && data.durum !== 'SIPARISE_DONUSTU' && data.durum !== 'FATURALASTI'"
-                class="text-red-500 block"
+                class="text-danger block"
               >{{ t('teklifler.suresiDoldu') }}</small>
             </div>
             <span
@@ -150,7 +150,7 @@
           sortable
         >
           <template #body="{ data }">
-            <span class="font-bold text-base text-primary dark:text-gray-100">
+            <span class="font-bold text-base text-primary">
               {{ formatPara(data.genelToplam, data.paraBirimi) }}
             </span>
           </template>
@@ -233,7 +233,7 @@
 
         <template #empty>
           <div class="text-center py-6 text-muted">
-            <i class="pi pi-inbox text-4xl mb-2 block text-gray-400" />
+            <i class="pi pi-inbox text-4xl mb-2 block text-muted" />
             {{ t('teklifler.empty') }}
           </div>
         </template>

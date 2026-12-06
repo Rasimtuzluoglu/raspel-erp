@@ -1,6 +1,6 @@
 {
   "name": "raspel-erp",
-  "version": "1.37.1",
+  "version": "1.37.2",
   "description": "RasPel ERP - Kurumsal Kaynak Planlama Sistemi Vue 3 Frontend",
   "type": "module",
   "scripts": {
@@ -14,6 +14,8 @@
     "test:watch": "vitest",
     "i18n:check": "node ../scripts/check-i18n.mjs",
     "i18n:strict": "node ../scripts/check-i18n.mjs --strict",
+    "design:check": "node ../scripts/check-design-tokens.mjs",
+    "design:update": "node ../scripts/check-design-tokens.mjs --update",
     "docs:sync": "node ../scripts/docs-sync.mjs",
     "docs:check": "node ../scripts/docs-sync.mjs --check",
     "lint": "eslint src --ext .js,.vue --max-warnings=0",

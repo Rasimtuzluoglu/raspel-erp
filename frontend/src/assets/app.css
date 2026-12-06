@@ -275,6 +275,7 @@
 .bg-warning-soft { background: var(--warning-soft); }
 .bg-danger-soft { background: var(--danger-soft); }
 .bg-info-soft { background: var(--info-soft); }
+.border-default { border-color: var(--border); }
 
 /* Yalnizca ekran okuyucuya gorunen icerik: gorsel olarak gizlenir,
    erisilebilirlik agacinda kalir (canli duyuru alanlari vb.). */

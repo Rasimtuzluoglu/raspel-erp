@@ -1,16 +1,17 @@
 <template>
   <div class="kitaplik-sayfasi">
-    <div class="sayfa-baslik">
-      <h1>
-        <i class="pi pi-bookmark" />
-        {{ t('kitaplik.title') }}
-      </h1>
-      <Button
-        :label="t('kitaplik.yeniKayit')"
-        icon="pi pi-plus"
-        @click="yeniKayit"
-      />
-    </div>
+    <PageHeader
+      :title="t('kitaplik.title')"
+      icon="pi pi-bookmark"
+    >
+      <template #actions>
+        <Button
+          :label="t('kitaplik.yeniKayit')"
+          icon="pi pi-plus"
+          @click="yeniKayit"
+        />
+      </template>
+    </PageHeader>
 
     <div class="kitaplik-filtre">
       <div class="sekme-grubu">

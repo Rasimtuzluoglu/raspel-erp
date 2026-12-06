@@ -1,16 +1,17 @@
 <template>
   <div class="sifre-kasa-sayfasi">
-    <div class="sayfa-baslik">
-      <h1>
-        <i class="pi pi-lock" />
-        {{ t('sifreKasasi.title') }}
-      </h1>
-      <Button
-        :label="t('sifreKasasi.yeniKayit')"
-        icon="pi pi-plus"
-        @click="yeniKayit"
-      />
-    </div>
+    <PageHeader
+      :title="t('sifreKasasi.title')"
+      icon="pi pi-lock"
+    >
+      <template #actions>
+        <Button
+          :label="t('sifreKasasi.yeniKayit')"
+          icon="pi pi-plus"
+          @click="yeniKayit"
+        />
+      </template>
+    </PageHeader>
 
     <Message
       severity="warn"

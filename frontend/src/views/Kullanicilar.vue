@@ -1,8 +1,6 @@
 <template>
   <div class="kullanicilar-container">
-    <h1 class="page-title">
-      {{ t('kullanicilar.title') }}
-    </h1>
+    <PageHeader :title="t('kullanicilar.title')" />
 
     <Toolbar class="toolbar">
       <template #start>

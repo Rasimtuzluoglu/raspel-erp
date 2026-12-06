@@ -1,8 +1,6 @@
 <template>
   <div class="hareketler-container">
-    <h1 class="page-title">
-      {{ t('hareketler.title') }}
-    </h1>
+    <PageHeader :title="t('hareketler.title')" />
 
     <Toolbar class="toolbar">
       <template #start>

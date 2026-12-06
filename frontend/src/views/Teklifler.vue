@@ -85,12 +85,12 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Sol Kolon: Temel Bilgiler -->
           <div class="p-4 border rounded-xl bg-muted">
-            <h3 class="text-sm font-bold text-secondary dark:text-gray-300 mb-4 flex items-center gap-2">
+            <h3 class="text-sm font-bold text-secondary mb-4 flex items-center gap-2">
               <i class="pi pi-info-circle text-primary" /> {{ t('teklifler.temelBilgiler') }}
             </h3>
             <div class="flex flex-col gap-4">
               <div class="flex flex-col gap-1">
-                <label class="text-xs font-semibold text-secondary">{{ t('teklifler.musteriCariHesap') }} <span class="text-red-500">*</span></label>
+                <label class="text-xs font-semibold text-secondary">{{ t('teklifler.musteriCariHesap') }} <span class="text-danger">*</span></label>
                 <Dropdown
                   v-model="form.cariHesapId"
                   :options="cariHesaplar"
@@ -103,7 +103,7 @@
               </div>
               <div class="grid grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
-                  <label class="text-xs font-semibold text-secondary">{{ t('teklifler.teklifTarihi') }} <span class="text-red-500">*</span></label>
+                  <label class="text-xs font-semibold text-secondary">{{ t('teklifler.teklifTarihi') }} <span class="text-danger">*</span></label>
                   <InputText
                     v-model="form.tarih"
                     type="date"
@@ -144,7 +144,7 @@
 
           <!-- Sağ Kolon: Şartlar ve Notlar -->
           <div class="p-4 border rounded-xl bg-muted">
-            <h3 class="text-sm font-bold text-secondary dark:text-gray-300 mb-4 flex items-center gap-2">
+            <h3 class="text-sm font-bold text-secondary mb-4 flex items-center gap-2">
               <i class="pi pi-file text-primary" /> {{ t('teklifler.kosullarNotlar') }}
             </h3>
             <div class="flex flex-col gap-4">
@@ -183,7 +183,7 @@
         <!-- ORTA BÖLÜM: Teklif Kalemleri (Ürünler) -->
         <div class="p-4 border rounded-xl bg-muted">
           <div class="flex justify-between items-center mb-4 pb-2 border-b">
-            <h3 class="text-sm font-bold text-accent flex items-center gap-2">
+            <h3 class="text-sm font-bold text-primary flex items-center gap-2">
               <i class="pi pi-list" /> {{ t('teklifler.kalemler') }}
             </h3>
             <Button
@@ -315,12 +315,12 @@
             </h4>
             
             <div class="flex justify-between items-center py-1.5 text-sm">
-              <span class="text-secondary dark:text-gray-400">{{ t('teklifler.araToplam') }}</span>
+              <span class="text-secondary">{{ t('teklifler.araToplam') }}</span>
               <span class="font-semibold">{{ formatPara(hesaplananAraToplam, form.paraBirimi) }}</span>
             </div>
             
             <div class="flex justify-between items-center py-1.5 text-sm group">
-              <span class="text-secondary dark:text-gray-400 flex items-center gap-1">
+              <span class="text-secondary flex items-center gap-1">
                 {{ t('teklifler.genelIskonto') }}
               </span>
               <input
@@ -334,12 +334,12 @@
             </div>
             
             <div class="flex justify-between items-center py-1.5 text-sm">
-              <span class="text-secondary dark:text-gray-400">{{ t('teklifler.hesaplananKdv') }}</span>
+              <span class="text-secondary">{{ t('teklifler.hesaplananKdv') }}</span>
               <span class="font-semibold">{{ formatPara(hesaplananKdv, form.paraBirimi) }}</span>
             </div>
             
-            <div class="flex justify-between items-center py-3 mt-2 border-t border-gray-200 dark:border-gray-700">
-              <span class="text-lg font-bold text-primary dark:text-gray-200">{{ t('teklifler.genelToplam') }}</span>
+            <div class="flex justify-between items-center py-3 mt-2 border-t border-default">
+              <span class="text-lg font-bold text-primary">{{ t('teklifler.genelToplam') }}</span>
               <div class="text-right">
                 <span class="text-xl font-black text-primary">{{ formatPara(hesaplananGenelToplam, form.paraBirimi) }}</span>
               </div>
@@ -428,7 +428,7 @@
 
         <table class="w-full text-xs mb-4 mektup-tablo">
           <thead>
-            <tr class="bg-gray-100 border-b border-t">
+            <tr class="bg-muted border-b border-t border-default">
               <th class="p-2 text-left">
                 #
               </th>
@@ -510,7 +510,7 @@
             </div>
             <div
               v-if="seciliTeklif?.iskontoTutari > 0"
-              class="flex justify-between py-1 text-red-600"
+              class="flex justify-between py-1 text-danger"
             >
               <span>{{ t('teklifler.iskonto', { n: seciliTeklif?.iskontoOrani }) }}</span>
               <span>-{{ formatPara(seciliTeklif?.iskontoTutari, seciliTeklif?.paraBirimi) }}</span>
@@ -529,11 +529,11 @@
         <div class="imza-kutulari grid grid-cols-2 gap-8 pt-4 border-t text-center text-xs">
           <div class="border p-4 rounded min-h-24 flex flex-col justify-between">
             <span class="font-bold text-secondary">{{ t('teklifler.hazirlayan') }}</span>
-            <span class="text-gray-400">{{ t('teklifler.imzaKase') }}</span>
+            <span class="text-muted">{{ t('teklifler.imzaKase') }}</span>
           </div>
           <div class="border p-4 rounded min-h-24 flex flex-col justify-between">
             <span class="font-bold text-secondary">{{ t('teklifler.onaylayan') }}</span>
-            <span class="text-gray-400">{{ t('teklifler.onayTarihiImza') }}</span>
+            <span class="text-muted">{{ t('teklifler.onayTarihiImza') }}</span>
           </div>
         </div>
       </div>

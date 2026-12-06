@@ -11,7 +11,7 @@
 İnternet kesilse de satış yapan PWA · Yapay zeka destekli stok tahmini · Çok kiracılı (multi-tenant) veri izolasyonu · Kurumsal düzeyde güvenlik
 
 [![CI](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.37.1-6366f1)
+![Version](https://img.shields.io/badge/version-1.37.2-6366f1)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -132,7 +132,7 @@ docker-compose up -d      # Traefik + SSL + Prometheus + Grafana dahil 11 servis
 | `prometheus` / `grafana` / `alertmanager` | İzleme & alarm |
 | `adminer` | Veritabanı yönetimi |
 
-Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/yedekleme için [`docs/OPERASYON.md`](docs/OPERASYON.md).
+Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/yedekleme için [`docs/OPERASYON.md`](docs/OPERASYON.md), arayüz kuralları için [`docs/TASARIM-SISTEMI.md`](docs/TASARIM-SISTEMI.md).
 
 ---
 

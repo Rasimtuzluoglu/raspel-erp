@@ -311,21 +311,21 @@
         class="space-y-4"
       >
         <div class="grid grid-cols-3 gap-3">
-          <div class="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg border border-blue-100">
-            <span class="text-xs text-accent font-bold block">{{ t('sirketler.toplamStokDegeri') }}</span>
-            <span class="text-lg font-extrabold text-accent dark:text-blue-200">{{ formatPara(konsolideVeri.toplamStokDegeri) }}</span>
+          <div class="p-3 bg-info-soft rounded-lg border border-default">
+            <span class="text-xs text-info font-bold block">{{ t('sirketler.toplamStokDegeri') }}</span>
+            <span class="text-lg font-extrabold text-info">{{ formatPara(konsolideVeri.toplamStokDegeri) }}</span>
           </div>
-          <div class="p-3 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg border border-emerald-100">
-            <span class="text-xs text-emerald-600 font-bold block">{{ t('sirketler.toplamAlacak') }}</span>
-            <span class="text-lg font-extrabold text-emerald-800 dark:text-emerald-200">{{ formatPara(konsolideVeri.toplamAlacakBakiye) }}</span>
+          <div class="p-3 bg-success-soft rounded-lg border border-default">
+            <span class="text-xs text-success font-bold block">{{ t('sirketler.toplamAlacak') }}</span>
+            <span class="text-lg font-extrabold text-success">{{ formatPara(konsolideVeri.toplamAlacakBakiye) }}</span>
           </div>
-          <div class="p-3 bg-amber-50 dark:bg-amber-950/40 rounded-lg border border-amber-100">
-            <span class="text-xs text-amber-600 font-bold block">{{ t('sirketler.toplamBorc') }}</span>
-            <span class="text-lg font-extrabold text-amber-800 dark:text-amber-200">{{ formatPara(konsolideVeri.toplamBorcBakiye) }}</span>
+          <div class="p-3 bg-warning-soft rounded-lg border border-default">
+            <span class="text-xs text-warning font-bold block">{{ t('sirketler.toplamBorc') }}</span>
+            <span class="text-lg font-extrabold text-warning">{{ formatPara(konsolideVeri.toplamBorcBakiye) }}</span>
           </div>
         </div>
 
-        <h4 class="font-bold text-sm text-secondary dark:text-gray-200 mt-3">
+        <h4 class="font-bold text-sm text-secondary mt-3">
           {{ t('sirketler.grupAltSirketler') }} ({{ konsolideVeri.sirketler?.length || 0 }})
         </h4>
         <DataTable
@@ -362,7 +362,7 @@
           </Column>
           <Column :header="t('sirketler.cariBakiye')">
             <template #body="{ data }">
-              <span :class="data.bakiye >= 0 ? 'text-emerald-600' : 'text-red-600'">
+              <span :class="data.bakiye >= 0 ? 'text-success' : 'text-danger'">
                 {{ formatPara(data.bakiye) }}
               </span>
             </template>

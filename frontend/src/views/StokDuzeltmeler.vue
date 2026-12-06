@@ -1,8 +1,9 @@
 <template>
   <div class="duzeltme-sayfasi">
-    <div class="sayfa-baslik">
-      <h1><i class="pi pi-sliders-h" /> {{ t('stokDuzeltmeler.title') }}</h1>
-    </div>
+    <PageHeader
+      :title="t('stokDuzeltmeler.title')"
+      icon="pi pi-sliders-h"
+    />
 
     <div class="bolum">
       <div class="bolum-baslik">

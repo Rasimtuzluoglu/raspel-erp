@@ -1,8 +1,6 @@
 <template>
   <div class="adres-defteri-container">
-    <h1 class="page-title">
-      {{ t('adresDefteri.title') }}
-    </h1>
+    <PageHeader :title="t('adresDefteri.title')" />
 
     <Toolbar class="toolbar">
       <template #start>

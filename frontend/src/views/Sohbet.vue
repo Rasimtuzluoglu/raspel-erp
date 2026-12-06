@@ -1,42 +1,40 @@
 <template>
   <div class="sohbet-sayfasi">
-    <div class="sohbet-baslik">
-      <h1>
-        <i
-          :class="aktifMod === 'ai' ? 'pi pi-sparkles' : 'pi pi-comments'"
-          style="margin-right: 8px; color: #3b82f6"
-        />
-        {{ aktifMod === 'ai' ? t('sohbet.aiAsistan') : t('sohbet.ekipSohbeti') }}
-      </h1>
-      <div class="header-sag">
-        <SelectButton
-          v-if="aiErisimVar"
-          v-model="aktifMod"
-          :options="modSecenekleri"
-          option-label="label"
-          option-value="value"
-          size="small"
-        />
-        <Tag
-          v-if="aktifMod === 'ai' && aiYapilandirildi"
-          :value="t('sohbet.gercekAi')"
-          severity="success"
-        />
-        <Tag
-          v-else-if="aktifMod === 'ai'"
-          :value="t('sohbet.kuralTabanliAi')"
-          severity="info"
-        />
-        <span
-          v-if="aktifMod === 'ekip' && bagli"
-          class="bagli-durum"
-        ><i class="pi pi-circle-on" /> {{ t('sohbet.bagli') }}</span>
-        <span
-          v-else-if="aktifMod === 'ekip'"
-          class="bagli-durum bagli-degil"
-        ><i class="pi pi-circle-off" /> {{ t('sohbet.baglaniyor') }}</span>
-      </div>
-    </div>
+    <PageHeader
+      :title="aktifMod === 'ai' ? t('sohbet.aiAsistan') : t('sohbet.ekipSohbeti')"
+      :icon="aktifMod === 'ai' ? 'pi pi-sparkles' : 'pi pi-comments'"
+    >
+      <template #actions>
+        <div class="header-sag">
+          <SelectButton
+            v-if="aiErisimVar"
+            v-model="aktifMod"
+            :options="modSecenekleri"
+            option-label="label"
+            option-value="value"
+            size="small"
+          />
+          <Tag
+            v-if="aktifMod === 'ai' && aiYapilandirildi"
+            :value="t('sohbet.gercekAi')"
+            severity="success"
+          />
+          <Tag
+            v-else-if="aktifMod === 'ai'"
+            :value="t('sohbet.kuralTabanliAi')"
+            severity="info"
+          />
+          <span
+            v-if="aktifMod === 'ekip' && bagli"
+            class="bagli-durum"
+          ><i class="pi pi-circle-on" /> {{ t('sohbet.bagli') }}</span>
+          <span
+            v-else-if="aktifMod === 'ekip'"
+            class="bagli-durum bagli-degil"
+          ><i class="pi pi-circle-off" /> {{ t('sohbet.baglaniyor') }}</span>
+        </div>
+      </template>
+    </PageHeader>
 
     <!-- AI Asistan Hızlı Sorular -->
     <div
@@ -1471,20 +1469,6 @@ onUnmounted(() => {
     max-height: calc(100dvh - 200px);
   }
 }
-.sohbet-baslik {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.sohbet-baslik h1 {
-  margin: 0;
-  font-size: 20px;
-  display: flex;
-  align-items: center;
-}
 .header-sag {
   display: flex;
   align-items: center;
@@ -1507,6 +1491,13 @@ onUnmounted(() => {
   margin-bottom: 12px;
   overflow-x: auto;
   padding-bottom: 4px;
+}
+@media (min-width: 901px) {
+  /* Masaustunde hizli sorular alt satira sarsin; yatay kaydirma/kesilme olmasin. */
+  .ai-oneriler {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 .oneri-baslik {
   font-size: 12px;

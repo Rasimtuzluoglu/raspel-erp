@@ -5,7 +5,7 @@
       <div class="kokpit-header-content">
         <div>
           <h1 class="page-title">
-            <i class="pi pi-bolt text-amber-400 mr-2" />
+            <i class="pi pi-bolt text-warning mr-2" />
             {{ t('yoneticiKokpiti.title') }}
           </h1>
           <p class="page-subtitle">
@@ -133,11 +133,11 @@
       <div class="kpi-card">
         <div class="kpi-card-header">
           <span class="kpi-card-title">{{ t('yoneticiKokpiti.kasaBankaLikidite') }}</span>
-          <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-accent">
+          <div class="w-8 h-8 rounded-lg bg-info-soft flex items-center justify-center text-info">
             <i class="pi pi-wallet" />
           </div>
         </div>
-        <div class="kpi-card-value text-primary dark:text-gray-100">
+        <div class="kpi-card-value text-primary">
           {{ formatPara(kokpit?.kasaBankaToplam || 0) }}
         </div>
         <div class="kpi-card-footer mt-4 pt-2 border-t">
@@ -195,7 +195,7 @@
             v-else
             class="empty-chart"
           >
-            <i class="pi pi-chart-bar text-3xl text-gray-300 mb-2 block" />
+            <i class="pi pi-chart-bar text-3xl text-muted mb-2 block" />
             <span>{{ t('yoneticiKokpiti.satisHareketiYok') }}</span>
           </div>
         </div>
@@ -206,7 +206,7 @@
         <div class="section-card-header">
           <div>
             <h3 class="section-card-title">
-              <i class="pi pi-chart-pie text-emerald-500 mr-2" />
+              <i class="pi pi-chart-pie text-success mr-2" />
               {{ t('yoneticiKokpiti.finansalDagilim') }}
             </h3>
             <p class="text-xs text-muted">
@@ -227,7 +227,7 @@
             v-else
             class="empty-chart"
           >
-            <i class="pi pi-chart-pie text-3xl text-gray-300 mb-2 block" />
+            <i class="pi pi-chart-pie text-3xl text-muted mb-2 block" />
             <span>{{ t('yoneticiKokpiti.dagilimVerisiYok') }}</span>
           </div>
         </div>
@@ -239,7 +239,7 @@
       <div class="section-card-header">
         <div>
           <h3 class="section-card-title">
-            <i class="pi pi-chart-line text-emerald-500 mr-2" />
+            <i class="pi pi-chart-line text-success mr-2" />
             {{ t('yoneticiKokpiti.nakitAkisiProjeksiyonu') }}
           </h3>
           <p class="text-xs text-muted">
@@ -270,7 +270,7 @@
         <div class="section-card-header">
           <div>
             <h3 class="section-card-title">
-              <i class="pi pi-trophy text-amber-500 mr-2" />
+              <i class="pi pi-trophy text-warning mr-2" />
               {{ t('yoneticiKokpiti.enCokCiro5') }}
             </h3>
             <p class="text-xs text-muted">
@@ -290,7 +290,7 @@
             <div class="flex items-center gap-3">
               <span class="rank-badge">{{ idx + 1 }}</span>
               <div>
-                <strong class="text-sm text-primary dark:text-gray-100 block">{{ m?.cariAdi || m?.unvan || t('yoneticiKokpiti.musteri') }}</strong>
+                <strong class="text-sm text-primary block">{{ m?.cariAdi || m?.unvan || t('yoneticiKokpiti.musteri') }}</strong>
                 <span class="text-xs text-muted">{{ t('yoneticiKokpiti.faturaAdet', { n: m?.faturaSayisi || 0 }) }}</span>
               </div>
             </div>
@@ -303,7 +303,7 @@
           v-else
           class="empty-list"
         >
-          <i class="pi pi-users text-3xl text-gray-300 mb-2 block" />
+          <i class="pi pi-users text-3xl text-muted mb-2 block" />
           <span>{{ t('yoneticiKokpiti.musteriVerisiYok') }}</span>
         </div>
       </div>
@@ -334,7 +334,7 @@
             class="risk-row"
           >
             <div>
-              <strong class="text-sm text-primary dark:text-gray-100 block">{{ a?.cariAdi || a?.unvan || t('yoneticiKokpiti.cariHesap') }}</strong>
+              <strong class="text-sm text-primary block">{{ a?.cariAdi || a?.unvan || t('yoneticiKokpiti.cariHesap') }}</strong>
               <div class="text-xs text-muted flex items-center gap-2 mt-0.5">
                 <span>{{ t('yoneticiKokpiti.vade') }} {{ a?.vadeTarihi || '-' }}</span>
                 <span class="metin-tehlike font-bold">({{ t('yoneticiKokpiti.gunGecikti', { n: a?.gecikmeGunu || 0 }) }})</span>
@@ -356,7 +356,7 @@
           v-else
           class="empty-list metin-basari"
         >
-          <i class="pi pi-check-circle text-3xl text-emerald-400 mb-2 block" />
+          <i class="pi pi-check-circle text-3xl text-success mb-2 block" />
           <span>{{ t('yoneticiKokpiti.riskliAlacakYok') }}</span>
         </div>
       </div>
@@ -376,7 +376,7 @@
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1 text-secondary dark:text-gray-300">{{ t('yoneticiKokpiti.aylikCiroHedefi') }}</label>
+          <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.aylikCiroHedefi') }}</label>
           <input
             v-model.number="hedefForm.hedefCiro"
             type="number"
@@ -388,7 +388,7 @@
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1 text-secondary dark:text-gray-300">{{ t('yoneticiKokpiti.aylikNetKarHedefi') }}</label>
+          <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.aylikNetKarHedefi') }}</label>
           <input
             v-model.number="hedefForm.hedefKar"
             type="number"
@@ -401,7 +401,7 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-sm font-semibold mb-1 text-secondary dark:text-gray-300">{{ t('yoneticiKokpiti.yeniMusteriHedefi') }}</label>
+            <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.yeniMusteriHedefi') }}</label>
             <input
               v-model.number="hedefForm.hedefYeniMusteri"
               type="number"
@@ -411,7 +411,7 @@
             >
           </div>
           <div>
-            <label class="block text-sm font-semibold mb-1 text-secondary dark:text-gray-300">{{ t('yoneticiKokpiti.satisAdediHedefi') }}</label>
+            <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.satisAdediHedefi') }}</label>
             <input
               v-model.number="hedefForm.hedefSatisAdedi"
               type="number"
@@ -423,7 +423,7 @@
         </div>
 
         <div>
-          <label class="block text-sm font-semibold mb-1 text-secondary dark:text-gray-300">{{ t('yoneticiKokpiti.aylikStratejiNotu') }}</label>
+          <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.aylikStratejiNotu') }}</label>
           <Textarea
             v-model="hedefForm.notlar"
             rows="3"

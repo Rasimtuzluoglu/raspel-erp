@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import { config } from '@vue/test-utils'
+import PageHeader from './components/PageHeader.vue'
 
 // localStorage mock'u i18n import'undan ONCE kurulur: i18n.js kayitli dili
 // okur ve Node 26'nin deneysel localStorage'i uyari basmasin.
@@ -40,6 +41,10 @@ config.global.components.AppDataTable = {
   name: 'AppDataTable',
   template: '<div><slot /><slot name="empty" /></div>'
 }
+
+// PageHeader main.js'de global kayitli; view testleri de ayni sekilde
+// render etsin (baslik metni assert'leri icin).
+config.global.components.PageHeader = PageHeader
 
 // jsdom'da olmayan tarayıcı API'leri
 if (!window.matchMedia) {

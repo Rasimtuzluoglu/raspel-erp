@@ -1,45 +1,49 @@
 <template>
   <div class="yedekler-container">
-    <div class="page-header">
-      <h1><i class="pi pi-save" /> {{ t('yedekler.title') }}</h1>
-      <div class="header-islem">
-        <Tag
-          v-if="klasorAdi"
-          :value="klasorAdi"
-          icon="pi pi-folder"
-          severity="info"
-          class="klasor-etiket"
-        />
-        <Button
-          v-if="destekleniyor"
-          :label="klasorAdi ? t('yedekler.klasorDegistir') : t('yedekler.klasorSec')"
-          icon="pi pi-folder-open"
-          class="p-button-sm p-button-outlined"
-          @click="klasorSecHandler"
-        />
-        <Button
-          v-if="klasorAdi"
-          icon="pi pi-times"
-          class="p-button-sm p-button-outlined p-button-secondary"
-          :title="t('yedekler.klasoruUnut')"
-          :aria-label="t('yedekler.klasoruUnut')"
-          @click="klasoruUnut"
-        />
-        <Select
-          v-model="yedekTipi"
-          :options="tipler"
-          option-label="label"
-          option-value="value"
-          class="tip-select"
-        />
-        <Button
-          :label="t('yedekler.yedekAl')"
-          icon="pi pi-plus-circle"
-          :loading="yedekAliniyor"
-          @click="manuelYedek"
-        />
-      </div>
-    </div>
+    <PageHeader
+      :title="t('yedekler.title')"
+      icon="pi pi-save"
+    >
+      <template #actions>
+        <div class="header-islem">
+          <Tag
+            v-if="klasorAdi"
+            :value="klasorAdi"
+            icon="pi pi-folder"
+            severity="info"
+            class="klasor-etiket"
+          />
+          <Button
+            v-if="destekleniyor"
+            :label="klasorAdi ? t('yedekler.klasorDegistir') : t('yedekler.klasorSec')"
+            icon="pi pi-folder-open"
+            class="p-button-sm p-button-outlined"
+            @click="klasorSecHandler"
+          />
+          <Button
+            v-if="klasorAdi"
+            icon="pi pi-times"
+            class="p-button-sm p-button-outlined p-button-secondary"
+            :title="t('yedekler.klasoruUnut')"
+            :aria-label="t('yedekler.klasoruUnut')"
+            @click="klasoruUnut"
+          />
+          <Select
+            v-model="yedekTipi"
+            :options="tipler"
+            option-label="label"
+            option-value="value"
+            class="tip-select"
+          />
+          <Button
+            :label="t('yedekler.yedekAl')"
+            icon="pi pi-plus-circle"
+            :loading="yedekAliniyor"
+            @click="manuelYedek"
+          />
+        </div>
+      </template>
+    </PageHeader>
 
     <div
       v-if="destekleniyor"
@@ -769,21 +773,6 @@ onMounted(() => {
 }
 .w-full {
   width: 100%;
-}
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.page-header h1 {
-  margin: 0;
-  font-size: 24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 .header-islem {
   display: flex;

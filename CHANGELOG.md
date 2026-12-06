@@ -2,6 +2,26 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.37.2] - 2026-12-06 (Tek Tasarım Sistemi — 1. Dilim)
+
+### Tasarım sözleşmesi
+- `docs/TASARIM-SISTEMI.md` eklendi: token katmanları, yoğunluk, sayfa iskeleti, durumlar, koruma kapısı ve mevcut borç.
+- `PageHeader` tek başlık bileşeni olarak `Adres Defteri, Hareketler, Kullanıcılar, Kitaplık, Sistem Durumu, Şifre Kasası, Stok Düzeltmeler, Sohbet, Yedekler` ekranlarına uygulandı; bu sayfalardaki özel başlık stilleri kaldırıldı.
+- `test-setup.js` içine global `PageHeader` kaydı eklendi; view testleri uygulamayla aynı başlığı render ediyor.
+
+### Token disiplini
+- `scripts/check-design-tokens.mjs` + `scripts/design-token-baseline.json`: ham hex/rgb, `font-size px/rem`, `border-radius px` sayıları artarsa CI kırılır (`npm run design:check`, `design:update`).
+- `Sirketler, Teklifler, TeklifListesi, Yetki Yönetimi, Yönetici Kokpiti` içindeki Tailwind `dark:*` ve palet sınıfları semantik token sınıflarına çevrildi (`text-success`, `bg-info-soft`, `border-default` vb.).
+- `.border-default` yardımcı sınıfı eklendi; koyu tema `dark:` sınıflarına bağımlılık kaldırıldı.
+- Sohbet hızlı soruları masaüstünde sarıyor; yatay kesilme/scrollbar yok.
+
+### Doğrulama
+- Frontend **3202/3202**, lint + strict i18n temiz; bundle bütçesi korunuyor.
+- Lighthouse: `/sohbet`, `/yedekler`, `/kitaplik`, `/sistem-durum` masaüstü **A11y/BP/SEO/Agentic 100**.
+
+### Sıradaki dilim
+- Kalan `sayfa-baslik` view'larının `PageHeader`'a taşınması, tekrar eden çip/segment stillerinin ortak bileşene indirilmesi, ham `<Dialog>` açılışlarının `AppDialog`'a çekilmesi ve ham renk borcunun kademeli azaltılması.
+
 ## [1.37.1] - 2026-12-06 (Kompakt Arayüz ve Ana Sayfa Cilası)
 
 ### Görsel yoğunluk

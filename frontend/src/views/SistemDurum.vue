@@ -1,20 +1,19 @@
 <template>
   <div class="sistem-durum">
-    <div class="sayfa-baslik">
-      <h1>
-        <i
-          class="pi pi-server"
-          style="margin-right: 8px"
-        />{{ t('sistemDurum.title') }}
-      </h1>
-      <Button
-        icon="pi pi-refresh"
-        :label="t('sistemDurum.refresh')"
-        class="p-button-outlined"
-        :loading="yukleniyor"
-        @click="yukle"
-      />
-    </div>
+    <PageHeader
+      :title="t('sistemDurum.title')"
+      icon="pi pi-server"
+    >
+      <template #actions>
+        <Button
+          icon="pi pi-refresh"
+          :label="t('sistemDurum.refresh')"
+          class="p-button-outlined"
+          :loading="yukleniyor"
+          @click="yukle"
+        />
+      </template>
+    </PageHeader>
 
     <div
       v-if="!durum && !yukleniyor"
