@@ -155,7 +155,8 @@ const SKIP_LINE_RE = /\$?t\(|console\.|import\s|from\s+['"]|require\(/
 const turkceBulunan = []
 for (const f of usedFiles) {
   if (!f.endsWith('.vue')) continue
-  let code = fs.readFileSync(f, 'utf8').replace(/<style[\s\S]*?<\/style>/gi, '')
+  // HTML yorumlari Turkce aciklama icerebilir; bunlar kullaniciya gorunen metin degildir.
+  let code = fs.readFileSync(f, 'utf8').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
   code = code.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
   let bulundu = 0
   for (const line of code.split('\n')) {
@@ -195,7 +196,7 @@ const GORUNUR_ATTR_RE = /(?:header|label|placeholder|title|description|caption|s
 const asciiBulunan = new Map()
 for (const f of usedFiles) {
   if (!f.endsWith('.vue')) continue
-  const code = fs.readFileSync(f, 'utf8').replace(/<style[\s\S]*?<\/style>/gi, '')
+  const code = fs.readFileSync(f, 'utf8').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<!--[\s\S]*?-->/g, '')
   for (const m of code.matchAll(GORUNUR_ATTR_RE)) {
     const metin = m[2]
     if (TR_CHAR_RE.test(metin)) continue // zaten Turkce karakterli; check 5 ilgilenir

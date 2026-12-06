@@ -1,5 +1,6 @@
 // Cypress E2E destek dosyasi
 // Tum API'ler mock'lanir (backend gerekmez). Ortak giris akisi tek komutta toplanmistir.
+import 'cypress-axe'
 
 Cypress.Commands.add('apiMocklariKur', () => {
   // Genel yakalayici EN BASA tanimlanir. Cypress aynı isteğe birden fazla

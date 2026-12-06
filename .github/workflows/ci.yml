@@ -56,7 +56,7 @@ jobs:
         run: npm run lint
         working-directory: ./frontend
       - name: i18n integrity check
-        run: npm run i18n:check
+        run: npm run i18n:strict
         working-directory: ./frontend
       - name: Test with Coverage
         run: npm run test
@@ -129,7 +129,7 @@ jobs:
         continue-on-error: true
         run: |
           npx cypress run --browser chrome --reporter json --reporter-options output=cypress-results-1.json \
-            --spec "cypress/e2e/anomaliler.cy.js,cypress/e2e/cari-hesaplar.cy.js,cypress/e2e/dashboard.cy.js,cypress/e2e/depolar.cy.js,cypress/e2e/dialog-layout.cy.js,cypress/e2e/fatura-form.cy.js,cypress/e2e/fatura.cy.js,cypress/e2e/hizli-satis.cy.js,cypress/e2e/login.cy.js,cypress/e2e/navigation.cy.js,cypress/e2e/onaylar.cy.js,cypress/e2e/pos-odeme-overlay.cy.js,cypress/e2e/pos-sepet-park.cy.js" || exit 1
+            --spec "cypress/e2e/a11y-smoke.cy.js,cypress/e2e/anomaliler.cy.js,cypress/e2e/cari-hesaplar.cy.js,cypress/e2e/dashboard.cy.js,cypress/e2e/depolar.cy.js,cypress/e2e/dialog-layout.cy.js,cypress/e2e/fatura-form.cy.js,cypress/e2e/fatura.cy.js,cypress/e2e/hizli-satis.cy.js,cypress/e2e/login.cy.js,cypress/e2e/navigation.cy.js,cypress/e2e/onaylar.cy.js,cypress/e2e/pos-odeme-overlay.cy.js,cypress/e2e/pos-sepet-park.cy.js" || exit 1
           npx cypress run --browser chrome --reporter json --reporter-options output=cypress-results-2.json \
             --spec "cypress/e2e/raporlar-drilldown.cy.js,cypress/e2e/redteam-faz2-hizliSatis.cy.js,cypress/e2e/redteam-faz3-yetki-ikon.cy.js,cypress/e2e/redteam-faz5-sepet-ust-uste.cy.js,cypress/e2e/role-guard.cy.js,cypress/e2e/saha-portali.cy.js,cypress/e2e/satislar.cy.js,cypress/e2e/sepet-adet-kontrolleri.cy.js,cypress/e2e/sunum-modu.cy.js,cypress/e2e/tahsilat.cy.js,cypress/e2e/teslimatlar.cy.js"
         working-directory: ./frontend
