@@ -243,6 +243,12 @@
     v-if="!ilkYukleme"
     class="cari-kart-liste"
   >
+    <!-- Yeniden yuklemede kartlar bosalmis gibi gorunmesin. -->
+    <SkeletonLoader
+      v-if="yukleniyor && !cariHesaplar.length"
+      :count="4"
+      height="84px"
+    />
     <div
       v-for="c in (cariHesaplar)"
       :key="c.id"
@@ -273,21 +279,47 @@
         <span
           class="bakiye-rozet"
           :class="odenecekMi(c.bakiye) ? 'borc' : 'alacak'"
+          :title="odenecekMi(c.bakiye) ? t('cariHesaplar.bizeBorclu') : t('cariHesaplar.bizeAlacakli')"
         >
-          <i :class="odenecekMi(c.bakiye) ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-left'" />
+          <i
+            :class="odenecekMi(c.bakiye) ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-left'"
+            aria-hidden="true"
+          />
           {{ formatCurrency(Math.abs(c.bakiye || 0)) }}
         </span>
       </div>
-      <div class="cari-kart-alt">
-        <span
+      <!-- Tek bilgi satiri: telefon + risk (+ varsa temsilci). -->
+      <div
+        v-if="c.telefon || c.riskOrani != null || c.temsilciAd"
+        class="cari-kart-alt"
+      >
+        <button
           v-if="c.telefon"
-          class="kopyalanabilir"
+          type="button"
+          class="kopyalanabilir kopyalanabilir-btn"
+          :aria-label="`${t('cariHesaplar.telefonKopyala')}: ${c.telefon}`"
+          :title="t('cariHesaplar.telefonKopyala')"
           @click="kopyala(c.telefon, t('cariHesaplar.telefonKopyalandi'))"
         >
-          <i class="pi pi-phone" /> {{ c.telefon }}
+          <i
+            class="pi pi-phone"
+            aria-hidden="true"
+          /> {{ c.telefon }}
+        </button>
+        <span
+          v-if="c.riskOrani != null"
+          class="risk-rozet"
+          :title="t('cariHesaplar.riskOrani')"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          /> %{{ c.riskOrani }}
         </span>
-        <span v-if="c.yetkiliKisi"><i class="pi pi-user" /> {{ c.yetkiliKisi }}</span>
-        <span v-if="c.temsilciAd"><i class="pi pi-briefcase" /> {{ c.temsilciAd }}</span>
+        <span v-if="c.temsilciAd"><i
+          class="pi pi-briefcase"
+          aria-hidden="true"
+        /> {{ c.temsilciAd }}</span>
       </div>
       <div class="cari-kart-islemler">
         <Button
@@ -310,6 +342,7 @@
       v-if="(cariHesaplar).length === 0"
       :message="t('cariHesaplar.empty')"
       :sub-message="t('cariHesaplar.emptyHint')"
+      illustrasyon="liste"
       icon="pi pi-users"
       :action-label="t('cariHesaplar.emptyAction')"
       action-icon="pi pi-plus"
@@ -401,17 +434,17 @@ const yeniEmit = () => emit('yeni')
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   flex: 0 0 auto;
 }
 .bakiye-rozet {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
+  gap: var(--space-1);
+  padding: 2px var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
 }
 .bakiye-rozet.alacak {
   background: var(--success-soft);
@@ -427,49 +460,77 @@ const yeniEmit = () => emit('yeni')
 .cari-kart {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  margin-bottom: 10px;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 .cari-kart-ust {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-4);
 }
 .cari-kart-baslik {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 .cari-kart-baslik strong {
   color: var(--text-primary);
+  font-size: var(--font-lg);
+  overflow-wrap: anywhere;
 }
 .cari-kart-alt {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  font-size: 13px;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .cari-kart-alt i {
   color: var(--text-muted);
-  margin-right: 2px;
+  margin-right: var(--space-1);
+}
+/* Kart icinde telefon artik gercek buton: klavye ve ekran okuyucu erisir. */
+.kopyalanabilir-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  min-height: 32px;
+}
+.kopyalanabilir-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.risk-rozet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
 }
 .cari-kart-islemler {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-top: 10px;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 .cari-kart-sayfalama {
   justify-content: center;
-  margin-top: 8px;
+  margin-top: var(--space-3);
 }
 @media (max-width: 768px) {
   .table-container {
@@ -482,8 +543,8 @@ const yeniEmit = () => emit('yeni')
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
 }
 .table-container :deep(.cari-secim-kolon),
 .table-container :deep(.cari-ad-kolon),

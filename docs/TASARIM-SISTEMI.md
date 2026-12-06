@@ -52,6 +52,8 @@ Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 - Filtre çubuğu, tablo ve kartlar aynı dikey ritmi kullanır (`--space-*`).
 - Liste ekranları `AppDataTable` + `ListeDurumu` kullanır; boş, yükleme ve hata
   durumları ayrı ayrı gösterilir.
+- Filtreler: masaüstünde arama + temel filtreler görünür, ikincil filtreler popover'da;
+  mobilde tek `Filtreler (n)` düğmesi alt sheet açar ve aktif filtreler çip olarak kalır.
 - Diyaloglar `AppDialog` (xs–xl/full) standardını kullanır; ham `<Dialog>` yeni kodda
   tercih edilmez.
 
@@ -77,15 +79,17 @@ Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 
 ## 6. Mevcut borç ve sıradaki geçiş
 
-Ölçüm (2026-12): ~836 ham hex, ~461 `rgb()`, ~1529 ham `font-size`, ~651 ham
-`border-radius`. Dağınıklık ağırlıklı olarak eski view'ların scoped bloklarında.
+Ölçüm (2026-12, Saha/Sohbet/Cari geçişi sonrası): ~809 ham hex, ~433 `rgb()`,
+~1459 ham `font-size`, ~614 ham `border-radius`. Dağınıklık ağırlıklı olarak eski
+view'ların scoped bloklarında.
 
 ### Geçiş durumu
 
 | Alan | Durum |
 |---|---|
-| Standart sayfa başlığı | **Tamam** — 26 standart ekran `PageHeader` kullanıyor |
-| Özel yerleşimler | Dashboard, Fatura Detay, Hızlı Satış, Saha Portalı, Yönetici Kokpiti (bilinçli) |
+| Standart sayfa başlığı | **Tamam** — 27 ekran `PageHeader` kullanıyor (Saha Portalı dahil) |
+| Özel yerleşimler | Dashboard, Fatura Detay, Hızlı Satış, Yönetici Kokpiti (bilinçli) |
+| Kompakt KPI / ipucu varyantları | **Tamam** — `KpiKart` `ton`+`compact`, `IlkZiyaretIpuclari` `compact` |
 | Token koruma kapısı | **Tamam** — `design:check` CI'da |
 | Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
 | Çip/segment ortak bileşeni | Sırada |

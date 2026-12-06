@@ -7,6 +7,7 @@ const SAYFALAR = [
   { yol: '/cari-hesaplar', ad: 'Cari hesaplar' },
   { yol: '/faturalar', ad: 'Faturalar' },
   { yol: '/onaylar', ad: 'Onaylar' },
+  { yol: '/sohbet', ad: 'Sohbet' },
   { yol: '/hizli-satis', ad: 'Hizli satis' }
 ]
 

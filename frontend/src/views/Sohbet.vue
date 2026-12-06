@@ -10,52 +10,89 @@
             v-if="aiErisimVar"
             v-model="aktifMod"
             :options="modSecenekleri"
-            option-label="label"
             option-value="value"
             size="small"
-          />
-          <Tag
-            v-if="aktifMod === 'ai' && aiYapilandirildi"
-            :value="t('sohbet.gercekAi')"
-            severity="success"
-          />
-          <Tag
-            v-else-if="aktifMod === 'ai'"
-            :value="t('sohbet.kuralTabanliAi')"
-            severity="info"
-          />
+            class="mod-secici"
+          >
+            <!-- Dar ekranda uzun etiket iki yandan kirpiliyordu: kisa etiket
+                 ayni segmentte durur, kirilma noktasinda CSS ile degisir. -->
+            <template #option="{ option }">
+              <span class="segment-etiket segment-etiket--uzun">{{ option.label }}</span>
+              <span class="segment-etiket segment-etiket--kisa">{{ option.kisa }}</span>
+            </template>
+          </SelectButton>
+          <!-- Durum rozeti: masaustunde metin, mobilde yalnizca renkli nokta.
+               Mobilde metin gizlense de erisilebilir ad korunur. -->
           <span
-            v-if="aktifMod === 'ekip' && bagli"
+            v-if="aktifMod === 'ai'"
+            class="ai-durum"
+            :class="aiYapilandirildi ? 'ai-durum--hazir' : 'ai-durum--kural'"
+            role="status"
+            :title="aiDurumEtiketi"
+            :aria-label="aiDurumEtiketi"
+          >
+            <i
+              class="pi pi-circle-fill ai-durum-nokta"
+              aria-hidden="true"
+            />
+            <span
+              class="ai-durum-metin"
+              aria-hidden="true"
+            >{{ aiDurumEtiketi }}</span>
+          </span>
+          <span
+            v-else-if="bagli"
             class="bagli-durum"
-          ><i class="pi pi-circle-on" /> {{ t('sohbet.bagli') }}</span>
+          ><i
+            class="pi pi-circle-fill"
+            aria-hidden="true"
+          /> {{ t('sohbet.bagli') }}</span>
           <span
-            v-else-if="aktifMod === 'ekip'"
+            v-else
             class="bagli-durum bagli-degil"
-          ><i class="pi pi-circle-off" /> {{ t('sohbet.baglaniyor') }}</span>
+          ><i
+            class="pi pi-circle-fill"
+            aria-hidden="true"
+          /> {{ t('sohbet.baglaniyor') }}</span>
         </div>
       </template>
     </PageHeader>
 
-    <!-- AI Asistan Hızlı Sorular -->
+    <!-- AI Asistan Hızlı Sorular: etiket ayri satir, cipler tek yatay ray -->
     <div
       v-if="aktifMod === 'ai'"
       class="ai-oneriler"
     >
-      <span class="oneri-baslik"><i class="pi pi-bolt" /> {{ t('sohbet.hizliSorular') }}</span>
-      <button
-        v-for="oneri in hizliSorular"
-        :key="oneri"
-        class="oneri-cip"
-        @click="hizliSoruSor(oneri)"
+      <span class="oneri-baslik"><i
+        class="pi pi-bolt"
+        aria-hidden="true"
+      /> {{ t('sohbet.hizliSorular') }}</span>
+      <div
+        class="oneri-ray"
+        role="group"
+        :aria-label="t('sohbet.hizliSorular')"
       >
-        {{ oneri }}
-      </button>
-      <button
-        class="oneri-cip oneri-ocr"
-        @click="dosyaInput.click()"
-      >
-        <i class="pi pi-camera" /> {{ t('sohbet.faturaFisOku') }}
-      </button>
+        <!-- Fatura/Fis Oku rayin basinda sabittir (mobilde kaydirirken yerinde kalir). -->
+        <button
+          type="button"
+          class="oneri-cip oneri-ocr"
+          @click="dosyaInput.click()"
+        >
+          <i
+            class="pi pi-camera"
+            aria-hidden="true"
+          /> {{ t('sohbet.faturaFisOku') }}
+        </button>
+        <button
+          v-for="oneri in hizliSorular"
+          :key="oneri"
+          type="button"
+          class="oneri-cip"
+          @click="hizliSoruSor(oneri)"
+        >
+          {{ oneri }}
+        </button>
+      </div>
       <input
         ref="dosyaInput"
         type="file"
@@ -292,6 +329,8 @@
           <Button
             icon="pi pi-send"
             :label="t('sohbet.gonder')"
+            :aria-label="t('sohbet.gonder')"
+            class="gonder-btn"
             :loading="gonderiliyor"
             :disabled="gonderiliyor || !yeniMesaj.trim()"
             @click="gonder"
@@ -407,6 +446,8 @@
         <Button
           icon="pi pi-sparkles"
           :label="t('sohbet.sor')"
+          :aria-label="t('sohbet.sor')"
+          class="gonder-btn"
           :loading="gonderiliyor || aiYukleniyor"
           :disabled="aiYukleniyor || !yeniMesaj.trim()"
           @click="gonder"
@@ -619,13 +660,17 @@ const kullaniciRolu = computed(() => String(authStore?.kullanici?.role || '').to
 const aiErisimVar = computed(() => ['ADMIN', 'USER', 'MUHASEBE'].includes(kullaniciRolu.value))
 const aktifMod = ref(aiErisimVar.value ? 'ai' : 'ekip')
 const aiYapilandirildi = ref(false)
+/** AI durum rozetinin erisilebilir adi (mobilde yalnizca nokta gorunur). */
+const aiDurumEtiketi = computed(() =>
+  aiYapilandirildi.value ? t('sohbet.gercekAi') : t('sohbet.kuralTabanliAi')
+)
 const modSecenekleri = computed(() =>
   aiErisimVar.value
     ? [
-        { label: t('sohbet.aiAsistan'), value: 'ai' },
-        { label: t('sohbet.ekipSohbeti'), value: 'ekip' }
+        { label: t('sohbet.aiAsistan'), kisa: t('sohbet.aiKisa'), value: 'ai' },
+        { label: t('sohbet.ekipSohbeti'), kisa: t('sohbet.ekipKisa'), value: 'ekip' }
       ]
-    : [{ label: t('sohbet.ekipSohbeti'), value: 'ekip' }]
+    : [{ label: t('sohbet.ekipSohbeti'), kisa: t('sohbet.ekipKisa'), value: 'ekip' }]
 )
 
 const hizliSorular = computed(() => [
@@ -1455,135 +1500,322 @@ onUnmounted(() => {
 
 <style scoped>
 .sohbet-sayfasi {
+  /* Yükseklik tek yerden: viewport - ust pay - ust seritler - mobil alt menu - safe-area.
+     Degerler olculerek kalibre edildi (breadcrumb + .main-content padding'i):
+     masaustu 80px, mobil 124px + 56px alt menu. */
+  --sohbet-ust-pay: 80px;
+  --sohbet-alt-pay: 0px;
+  --sohbet-yukseklik: calc(
+    100dvh - var(--sohbet-ust-pay) - var(--sohbet-alt-pay) - env(safe-area-inset-bottom, 0px)
+  );
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 140px);
-  max-height: calc(100dvh - 140px);
-  min-height: 0;
-  padding: 0;
+  gap: var(--space-3);
+  height: var(--sohbet-yukseklik);
+  max-height: var(--sohbet-yukseklik);
+  /* Cok kisa pencerede composer erisilebilir kalsin. */
+  min-height: 380px;
+  min-width: 0;
   max-width: 100%;
+  padding: 0;
+}
+/* Baslik alani sarsa bile mesaj alani kuculur, composer gorunur kalir. */
+.sohbet-sayfasi > :deep(.page-header) {
+  flex-shrink: 0;
+  margin-bottom: 0;
+  min-width: 0;
 }
 @media (max-width: 900px) {
   .sohbet-sayfasi {
-    height: calc(100dvh - 200px);
-    max-height: calc(100dvh - 200px);
+    /* 56px = mobil alt menu; safe-area ayrica dusulur. */
+    --sohbet-ust-pay: 124px;
+    --sohbet-alt-pay: 56px;
+    min-height: 320px;
   }
 }
 .header-sag {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.mod-secici {
+  flex-shrink: 0;
+}
+/* Segment etiketleri: genis ekranda tam ad, dar ekranda kisa ad (asagi bakiniz). */
+.segment-etiket {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.segment-etiket--kisa {
+  display: none;
+}
+.mod-secici :deep(.p-selectbutton) {
+  display: flex;
+}
+.ai-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.ai-durum-nokta {
+  font-size: var(--font-2xs);
+}
+.ai-durum--hazir {
+  color: var(--success-on-soft);
+  background: var(--success-soft);
+  border-color: var(--success-border);
+}
+.ai-durum--kural {
+  color: var(--info-on-soft);
+  background: var(--info-soft);
+  border-color: var(--info-border);
 }
 .bagli-durum {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--success-text);
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
+  white-space: nowrap;
 }
 .bagli-durum.bagli-degil {
   color: var(--warning-text);
 }
-.ai-oneriler {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-@media (min-width: 901px) {
-  /* Masaustunde hizli sorular alt satira sarsin; yatay kaydirma/kesilme olmasin. */
-  .ai-oneriler {
+/* Mobil: aksiyonlar tam genislikte alt satira iner; mod secici iki esit segment.
+   Durum metni kendi satirina gecer ki sagdan kirpilmasin. */
+@media (max-width: 640px) {
+  /* Baslik satirinda yer kalmadiginda aksiyonlar alt satira iner ve tam genislik alir. */
+  .sohbet-sayfasi :deep(.page-header-actions) {
+    width: 100%;
+  }
+  .header-sag {
+    width: 100%;
     flex-wrap: wrap;
-    overflow-x: visible;
+    gap: var(--space-2) var(--space-3);
+  }
+  .mod-secici {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .mod-secici :deep(.p-togglebutton) {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    min-height: 44px;
+    padding-inline: var(--space-2);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .mod-secici :deep(.p-togglebutton-label) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ai-durum {
+    flex: 0 0 auto;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    border: 0;
+    background: transparent;
+  }
+  .ai-durum--kural,
+  .ai-durum--hazir {
+    background: transparent;
+  }
+  .ai-durum-metin {
+    display: none;
+  }
+  .ai-durum-nokta {
+    font-size: var(--font-md);
+  }
+  /* Durum metni kirpilmaz: kendi satirina iner, solda hizalanir. */
+  .bagli-durum {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
   }
 }
+/* Cok dar ekran: segment etiketleri kisa ada duser (320 px'te kirpilma olmasin). */
+@media (max-width: 380px) {
+  .mod-secici .segment-etiket--uzun {
+    display: none;
+  }
+  .mod-secici .segment-etiket--kisa {
+    display: inline;
+  }
+}
+/* Hizli sorular: etiket ayri satirda, cipler kendi rayinda. */
+.ai-oneriler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-width: 0;
+}
 .oneri-baslik {
-  font-size: 12px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
   white-space: nowrap;
 }
+.oneri-ray {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: var(--space-1);
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
 .oneri-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  scroll-snap-align: start;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 6px 14px;
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-5);
+  font-family: inherit;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
 }
 .oneri-cip:hover {
   background: var(--accent-soft);
-  border-color: var(--accent, var(--accent));
-  color: var(--accent, var(--accent));
+  border-color: var(--accent-border);
+  color: var(--accent-text);
 }
+.oneri-cip:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+/* Rayin ilk ogesi: her zaman gorunur ve digerlerinden ayrilir. */
 .oneri-cip.oneri-ocr {
-  background: rgba(139, 92, 246, 0.12);
-  border-color: rgba(139, 92, 246, 0.35);
-  color: #a78bfa;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
 }
 .oneri-cip.oneri-ocr:hover {
-  background: rgba(139, 92, 246, 0.22);
-  border-color: #8b5cf6;
-  color: #c4b5fd;
+  background: var(--accent-soft-strong);
+}
+/* Mobil: tek satir ray, gizli scrollbar, sag kenarda fade; OCR cipi sabit. */
+@media (max-width: 900px) {
+  .oneri-ray {
+    scrollbar-width: none;
+    padding-inline: var(--space-1) var(--space-8);
+    -webkit-overflow-scrolling: touch;
+    mask-image: linear-gradient(
+      to right,
+      currentColor 0,
+      currentColor calc(100% - var(--space-8)),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      currentColor 0,
+      currentColor calc(100% - var(--space-8)),
+      transparent 100%
+    );
+  }
+  .oneri-ray::-webkit-scrollbar {
+    display: none;
+  }
+  .oneri-cip {
+    min-height: 44px;
+  }
+  .oneri-cip.oneri-ocr {
+    position: sticky;
+    left: var(--space-1);
+    z-index: 1;
+  }
+}
+@media (min-width: 901px) {
+  /* Masaustunde cipler sarar; yatay kaydirma/kesilme olmaz. */
+  .oneri-ray {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }
 .ocr-bilgi {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  margin-bottom: 10px;
-  background: rgba(139, 92, 246, 0.1);
-  border: 1px solid rgba(139, 92, 246, 0.3);
-  border-radius: 10px;
-  font-size: 13px;
-  color: #a78bfa;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  flex-shrink: 0;
+  background: var(--info-soft);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
+  color: var(--info-on-soft);
 }
 .ekip-duzen {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
-  gap: 12px;
+  gap: var(--space-5);
   min-height: 0;
 }
 .oda-listesi {
   width: 220px;
   min-width: 200px;
+  flex-shrink: 0;
+  min-height: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .oda-listesi-baslik {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
   color: var(--text-muted);
-  padding: 0 4px 6px;
+  padding: 0 var(--space-1) var(--space-2);
 }
 .oda-ogesi {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 10px;
-  border-radius: 8px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
   border: none;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-md);
   text-align: left;
   width: 100%;
 }
@@ -1592,8 +1824,8 @@ onUnmounted(() => {
 }
 .oda-ogesi.aktif {
   background: var(--accent-soft);
-  color: var(--accent, var(--accent));
-  font-weight: 600;
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
 }
 .oda-ad {
   flex: 1;
@@ -1602,119 +1834,149 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .oda-katil {
-  font-size: 12px;
+  font-size: var(--font-xs);
   opacity: 0.7;
 }
 .okunmamis-rozet {
   min-width: 20px;
   height: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: var(--font-xs);
-  font-weight: 700;
-  background: var(--accent, var(--accent));
-  color: #fff;
+  font-weight: var(--weight-bold);
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 .oda-bos {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
-  padding: 10px;
+  padding: var(--space-4);
   text-align: center;
 }
 .oda-icerik {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-4);
   min-width: 0;
+  min-height: 0;
+}
+/* Mobilde kanal listesi mesajlarin ustune yigilir; yan yana dizilince mesaj
+   alani ~40px'e sikisip metin harf harf kiriliyordu. */
+@media (max-width: 768px) {
+  .ekip-duzen {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .oda-listesi {
+    width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+    max-height: 132px;
+  }
 }
 .oda-ust {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
 }
 .oda-baslik {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 14px;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-lg);
+  min-width: 0;
 }
 .oda-aksiyonlar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
 .mesaj-kutusu {
-  flex: 1;
+  /* Kabuk icinde kalan, kendi icinde kaydirilan alan. */
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-6);
 }
 .bos {
   text-align: center;
   color: var(--text-muted);
-  padding: 40px 0;
+  padding: var(--space-8) 0;
 }
 .ai-bos-durum {
   text-align: center;
-  padding: 60px 20px;
+  padding: var(--space-8) var(--space-6);
   color: var(--text-muted);
   margin: auto;
+  max-width: 420px;
 }
 .ai-ikon-buyuk {
-  font-size: 48px;
+  font-size: var(--ikon-hero);
   color: var(--accent);
-  margin-bottom: 16px;
+  margin-bottom: var(--space-5);
   display: block;
 }
 .ai-bos-durum h2 {
   color: var(--text-primary);
-  margin: 0 0 8px 0;
+  margin: 0 0 var(--space-3) 0;
+  font-size: var(--font-xl);
+  letter-spacing: -0.02em;
 }
 .ai-bos-durum p {
-  max-width: 500px;
+  max-width: 100%;
   margin: 0 auto;
-  font-size: 14px;
+  font-size: var(--font-md);
+  line-height: 1.55;
 }
 .mesaj {
-  max-width: 75%;
+  max-width: 78%;
   align-self: flex-start;
+  min-width: 0;
   background: var(--bg-primary);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  padding: var(--space-5) var(--space-6);
 }
 .mesaj.kendi {
   align-self: flex-end;
   background: var(--accent-soft);
   border-color: var(--accent-border);
 }
+/* AI cevaplari tablo/grafik tasir; kullanici balonundan biraz daha genis. */
 .mesaj.ai-cevap {
   background: var(--success-soft);
   border-color: var(--success-border);
-  max-width: 85%;
+  max-width: 88%;
 }
 .mesaj-ust {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 .mesaj-ust strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-1);
 }
 .mesaj-zaman {
   font-size: var(--font-xs);
@@ -1727,110 +1989,137 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .mesaj-sil-btn:hover {
-  color: var(--danger, #ef4444);
+  color: var(--danger-text);
 }
 .mesaj-icerik {
-  font-size: 14px;
+  font-size: var(--font-lg);
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 .ai-tablo-wrapper {
-  margin-top: 10px;
+  margin-top: var(--space-4);
+  max-width: 100%;
   overflow-x: auto;
 }
 .ai-tablo {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .ai-tablo th {
-  background: rgba(0, 0, 0, 0.1);
-  padding: 6px 10px;
+  background: var(--bg-muted);
+  padding: var(--space-2) var(--space-4);
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
 .ai-tablo td {
-  padding: 6px 10px;
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
 }
 .ai-grafik {
   position: relative;
   height: 260px;
-  margin-top: 12px;
+  max-width: 100%;
+  margin-top: var(--space-5);
 }
 .ai-rozet-grid {
   display: flex;
-  gap: 8px;
-  margin-top: 10px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
   flex-wrap: wrap;
 }
 .ai-rozet {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 .ai-rozet span {
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ai-rozet strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--success-text);
 }
 .ai-loading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   color: var(--text-muted);
-  font-size: 13px;
-  padding: 8px 12px;
+  font-size: var(--font-md);
+  padding: var(--space-3) var(--space-5);
 }
 .mesaj-giris {
   display: flex;
-  gap: 8px;
+  gap: var(--space-3);
+  align-items: center;
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
 }
 .mesaj-input {
   flex: 1;
+  min-width: 0;
+}
+/* Mobilde gonder butonu 44px ikon hedefi; metin gizlenir, ad aria-label'dan gelir. */
+@media (max-width: 640px) {
+  .gonder-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+  .gonder-btn :deep(.p-button-icon) {
+    margin: 0;
+    font-size: var(--font-xl);
+  }
+  .gonder-btn :deep(.p-button-label) {
+    display: none;
+  }
 }
 .yaziyor-gosterge {
   display: flex;
   align-items: center;
   min-height: 20px;
-  font-size: 12px;
+  flex-shrink: 0;
+  font-size: var(--font-xs);
   color: var(--text-muted);
-  padding: 0 4px;
+  padding: 0 var(--space-1);
 }
 .mesaj-dosya {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--accent, var(--accent));
+  gap: var(--space-2);
+  color: var(--accent-text);
   text-decoration: none;
 }
 .mesaj-gorsel {
   max-width: 220px;
   max-height: 220px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   display: block;
-  margin: 4px 0;
+  margin: var(--space-1) 0;
 }
 .ajanda-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-5);
 }
 .ajanda-form .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .ajanda-form .field label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .ajanda-form .w-full {
@@ -1839,32 +2128,32 @@ onUnmounted(() => {
 .ozel-kanal-alan {
   flex-direction: row !important;
   align-items: flex-start;
-  gap: 10px !important;
+  gap: var(--space-4) !important;
 }
 .ozel-kanal-etiket {
   display: block;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .ozel-kanal-alan small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .uye-listesi {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-bottom: 14px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
   max-height: 260px;
   overflow-y: auto;
 }
 .uye-satir {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-md);
 }
 .uye-satir span {
   flex: 1;
@@ -1874,9 +2163,9 @@ onUnmounted(() => {
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 13px;
-  border-radius: 4px;
-  padding: 2px 6px;
+  font-size: var(--font-md);
+  border-radius: var(--radius-xs);
+  padding: var(--space-1) var(--space-2);
 }
 .uye-cikar:hover {
   color: var(--danger-text);
@@ -1884,7 +2173,7 @@ onUnmounted(() => {
 }
 .uye-ekle {
   display: flex;
-  gap: 8px;
+  gap: var(--space-3);
   align-items: center;
 }
 .uye-dropdown {

@@ -60,6 +60,13 @@
   --shadow-yukari: var(--elev-2);
   --focus-ring: 0 0 0 2px var(--accent-border);
 
+  /* Ikon ve kompakt kart olculeri: ham px yazmak yerine buradan tuketilir. */
+  --ikon-hero: 44px;
+  --kpi-deger: 22px;
+  --kpi-kompakt-deger: 16px;
+  --kpi-kompakt-deger-dar: 13.5px;
+  --kpi-kompakt-yukseklik: 76px;
+
   /* Kokpit yüzey dili */
   --kokpit-glow: radial-gradient(520px 180px at 100% 0%, rgba(20, 184, 166, 0.10), transparent 72%);
   --kokpit-parlaklik: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 38%);
@@ -2661,6 +2668,21 @@ label .required,
 #nprogress .spinner-icon {
   border-top-color: var(--accent) !important;
   border-left-color: var(--accent) !important;
+}
+
+/* Popover (PrimeVue 4; eski OverlayPanel) - tema uyumlu yuzey.
+   Varsayilan preset acik tema yuzeyi (beyaz) oldugu icin koyu temada
+   okunaksiz kaliyordu. */
+.p-popover {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--elev-2) !important;
+  color: var(--text-primary);
+}
+.p-popover::before,
+.p-popover::after {
+  border-color: var(--bg-card) !important;
 }
 
 /* Popup menu (ExportMenu vb.) - tema uyumlu */

@@ -15,7 +15,8 @@
         :deger="toplamDeger"
         :para-birimi="false"
         ikon="pi pi-users"
-        renk="#14b8a6"
+        ton="bilgi"
+        :compact="mobil"
       />
     </button>
     <button
@@ -31,7 +32,8 @@
         :baslik="t('cariHesaplar.bizeAlacakli')"
         :deger="cariOzet.alacakli ?? 0"
         ikon="pi pi-arrow-down-left"
-        renk="#22c55e"
+        ton="basari"
+        :compact="mobil"
       />
     </button>
     <button
@@ -47,7 +49,8 @@
         :baslik="t('cariHesaplar.bizeBorclu')"
         :deger="cariOzet.borclu ?? 0"
         ikon="pi pi-arrow-up-right"
-        renk="#ef4444"
+        ton="tehlike"
+        :compact="mobil"
       />
     </button>
   </div>
@@ -64,6 +67,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import KpiKart from '../KpiKart.vue'
+import { useMobilEkran } from '../../composables/useMobilEkran.js'
 
 const props = defineProps({
   cariOzet: { type: Object, default: () => ({}) },
@@ -75,6 +79,8 @@ const props = defineProps({
 
 const emit = defineEmits(['temizle', 'bakiye-filtre'])
 const { t } = useI18n()
+// Mobilde uc kart yan yana sigsin diye kompakt varyant kullanilir.
+const mobil = useMobilEkran('(max-width: 640px)')
 
 const toplamDeger = computed(() => props.cariOzet.toplamKayit ?? props.toplamKayit)
 const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
@@ -83,9 +89,25 @@ const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
 <style scoped>
 .cari-kpi {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  /* Uc kart her zaman yan yana: mobilde alt alta yigilip tabloyu asagi itmesin. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+@media (max-width: 640px) {
+  .cari-kpi {
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+}
+/* 320-380 px: 3 kart yan yana sigmiyor (degerler tasiyordu) -> 2 + 1. */
+@media (max-width: 380px) {
+  .cari-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cari-kpi > .cari-kpi-tikla:last-child {
+    grid-column: 1 / -1;
+  }
 }
 .cari-kpi-tikla {
   display: block;

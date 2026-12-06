@@ -29,6 +29,7 @@
       anahtar="cari-hesaplar"
       :baslik="t('cariHesaplar.ipucuBaslik')"
       :metin="t('cariHesaplar.ipucuMetin')"
+      compact
     />
 
     <CariFiltreCubugu
@@ -1510,12 +1511,4 @@ h3 {
 .w-full {
   width: 100% !important;
 }
-
-
-
-
-.kopyalanabilir:hover 
-
-
-
 </style>
