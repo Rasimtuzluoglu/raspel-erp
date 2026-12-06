@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -37,8 +37,8 @@ class MuhasebeControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
-    @MockBean private MuhasebeService muhasebeService;
-    @MockBean private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
+    @MockitoBean private MuhasebeService muhasebeService;
+    @MockitoBean private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
 
     private HesapPlaniDTO hesapOrnek() {
         return HesapPlaniDTO.builder().id(1L).kod("100").ad("Kasa").tip("AKTIF").sirketId(1L).aktif(true).build();

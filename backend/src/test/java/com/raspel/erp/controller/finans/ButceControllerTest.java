@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -32,8 +32,8 @@ class ButceControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
-    @MockBean private ButceService butceService;
-    @MockBean private com.raspel.erp.service.sistem.RaporService raporService;
+    @MockitoBean private ButceService butceService;
+    @MockitoBean private com.raspel.erp.service.sistem.RaporService raporService;
 
     private ButceDTO ornek() {
         return ButceDTO.builder().id(1L).ad("2026 Bütçe").yil(2026).ay(1)

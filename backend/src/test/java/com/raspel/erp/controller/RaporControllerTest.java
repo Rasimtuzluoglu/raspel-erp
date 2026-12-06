@@ -5,7 +5,7 @@ import com.raspel.erp.service.sistem.RaporService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -32,31 +32,31 @@ class RaporControllerTest {
     private MockMvc mockMvc;
 
     
-    @MockBean
+    @MockitoBean
     private RaporService raporService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.PdfRaporService pdfRaporService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.KarlilikService karlilikService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ticaret.FaturaGecmisService faturaGecmisService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.ExcelExportService excelExportService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.EmailService emailService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.EmailPolitikaService emailPolitikaService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.Gorunum360Service gorunum360Service;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.DovizCevirici dovizCevirici;
 
     @Test

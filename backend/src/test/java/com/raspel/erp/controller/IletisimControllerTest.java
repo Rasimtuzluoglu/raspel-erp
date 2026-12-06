@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
@@ -34,10 +34,10 @@ class IletisimControllerTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
 
-    @MockBean private CariHesapRepository cariHesapRepository;
-    @MockBean private TenantChecker tenantChecker;
-    @MockBean private EmailService emailService;
-    @MockBean private EmailPolitikaService emailPolitikaService;
+    @MockitoBean private CariHesapRepository cariHesapRepository;
+    @MockitoBean private TenantChecker tenantChecker;
+    @MockitoBean private EmailService emailService;
+    @MockitoBean private EmailPolitikaService emailPolitikaService;
 
     private CariHesap cari(String email, String telefon) {
         return CariHesap.builder().id(1L).ad("ABC").sirketId(1L).email(email).telefon(telefon).build();

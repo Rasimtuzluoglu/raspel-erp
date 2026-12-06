@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,7 +27,7 @@ class TeslimatControllerTest {
 
     @Autowired private MockMvc mockMvc;
 
-    @MockBean private TeslimatService teslimatService;
+    @MockitoBean private TeslimatService teslimatService;
 
     @Test
     void shouldListSuruculer() throws Exception {

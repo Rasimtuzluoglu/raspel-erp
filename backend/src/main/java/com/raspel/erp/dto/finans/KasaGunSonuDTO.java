@@ -43,6 +43,7 @@ public class KasaGunSonuDTO {
     private long satisAdedi;
     private BigDecimal satisToplam;
 
+    @Builder.Default
     private List<Satir> hareketler = new ArrayList<>();
 
     @Data

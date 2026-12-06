@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.test.annotation.DirtiesContext;
@@ -44,73 +44,73 @@ class ExcelExportControllerTest {
     @Autowired
     private ExcelExportController controller;
 
-    @MockBean
+    @MockitoBean
     private ExcelExportService excelService;
-    @MockBean
+    @MockitoBean
     private CariHesapService cariHesapService;
-    @MockBean
+    @MockitoBean
     private FaturaService faturaService;
-    @MockBean
+    @MockitoBean
     private HareketService hareketService;
-    @MockBean
+    @MockitoBean
     private StokService stokService;
-    @MockBean
+    @MockitoBean
     private PersonelService personelService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ik.PersonelIzinService personelIzinService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ik.PersonelPuantajService personelPuantajService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ik.VardiyaService vardiyaService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.MasrafService masrafService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.TaksitService taksitService;
-    @MockBean
+    @MockitoBean
     private BankaService bankaService;
-    @MockBean
+    @MockitoBean
     private KasaService kasaService;
-    @MockBean
+    @MockitoBean
     private AuditLogService auditLogService;
-    @MockBean
+    @MockitoBean
     private MuhasebeService muhasebeService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.muhasebe.IrsaliyeService irsaliyeService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.RaporService raporService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ticaret.SiparisTakipService siparisTakipService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ticaret.TeslimatService teslimatService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.envanter.UretimService uretimService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.Gorunum360Service gorunum360Service;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.DonemService donemService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.envanter.StokSayimService stokSayimService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.envanter.StokSeriService stokSeriService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.AnomaliTespitEngine anomaliTespitEngine;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.IpWhitelistService ipWhitelistService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sube.SubeService subeService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.AjandaService ajandaService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.ButceService butceService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.TahsilatService tahsilatService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.CekSenetService cekSenetService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.OnayService onayService;
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.DashboardService dashboardService;
 
     @Test

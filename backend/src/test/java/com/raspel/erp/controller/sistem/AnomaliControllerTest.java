@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
@@ -33,12 +33,12 @@ class AnomaliControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
-    @MockBean private AnomaliTespitEngine anomaliTespitEngine;
-    @MockBean private IpWhitelistService ipWhitelistService;
-    @MockBean private com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
-    @MockBean private com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
-    @MockBean private com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
-    @MockBean private com.raspel.erp.service.sistem.AnomaliKuralAyarService anomaliKuralAyarService;
+    @MockitoBean private AnomaliTespitEngine anomaliTespitEngine;
+    @MockitoBean private IpWhitelistService ipWhitelistService;
+    @MockitoBean private com.raspel.erp.service.sistem.AnomaliDurumService anomaliDurumService;
+    @MockitoBean private com.raspel.erp.service.sistem.AnomaliAtamaService anomaliAtamaService;
+    @MockitoBean private com.raspel.erp.service.sistem.AnomaliGelenKutusuService anomaliGelenKutusuService;
+    @MockitoBean private com.raspel.erp.service.sistem.AnomaliKuralAyarService anomaliKuralAyarService;
 
     @Test
     void shouldGetAnomaliler() throws Exception {

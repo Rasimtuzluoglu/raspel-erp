@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -41,13 +41,13 @@ class FaturaControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private FaturaService faturaService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.ticaret.FaturaGecmisService faturaGecmisService;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.IdempotencyService idempotencyService;
 
     @Test

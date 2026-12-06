@@ -10,7 +10,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
@@ -37,28 +37,28 @@ class VeriImportControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private StokService stokService;
 
-    @MockBean
+    @MockitoBean
     private CariHesapService cariHesapService;
 
-    @MockBean
+    @MockitoBean
     private FaturaService faturaService;
 
-    @MockBean
+    @MockitoBean
     private StokRepository stokRepository;
 
-    @MockBean
+    @MockitoBean
     private CariHesapRepository cariHesapRepository;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.finans.HareketService hareketService;
 
     // Metot duzeyindeki @PreAuthorize ifadeleri bu beani SpEL ile cagirir.
     // Bu testte filtreler kapali (addFilters = false), dolayisiyla cagri
     // yapilmaz; ancak bean bulunmazsa context ayaga kalkamaz.
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.config.security.YetkiKontrol yetkiKontrol;
 
     @Test

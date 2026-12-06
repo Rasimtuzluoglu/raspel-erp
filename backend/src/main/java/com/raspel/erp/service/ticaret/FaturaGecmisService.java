@@ -197,8 +197,8 @@ public List<com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO> rapor(Long sirketId
         java.time.LocalDateTime bas = baslangic != null ? baslangic.atStartOfDay() : null;
         java.time.LocalDateTime bit = bitis != null ? bitis.atTime(java.time.LocalTime.MAX) : null;
         // Dinamik Specification: null parametreler sorguya eklenmez (Postgres tip hatasi onlenir).
-        var spec = org.springframework.data.jpa.domain.Specification.<FaturaGecmis>where(
-                (root, query, cb) -> cb.equal(root.get("sirketId"), sirketId));
+        org.springframework.data.jpa.domain.Specification<FaturaGecmis> spec =
+                (root, query, cb) -> cb.equal(root.get("sirketId"), sirketId);
         if (olay != null && !olay.isBlank()) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("olay"), olay));
         }
@@ -273,8 +273,8 @@ public List<com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO> rapor(Long sirketId
         String turFiltre = tur != null && !tur.isBlank() ? tur.trim().toUpperCase() : null;
         String arama = q != null && !q.isBlank() ? "%" + q.trim().toLowerCase() + "%" : null;
 
-        var spec = org.springframework.data.jpa.domain.Specification.<FaturaGecmis>where(
-                (root, query, cb) -> cb.equal(root.get("sirketId"), sirketId));
+        org.springframework.data.jpa.domain.Specification<FaturaGecmis> spec =
+                (root, query, cb) -> cb.equal(root.get("sirketId"), sirketId);
         if (olay != null && !olay.isBlank()) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("olay"), olay));
         }

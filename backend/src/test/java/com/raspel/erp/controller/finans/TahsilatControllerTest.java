@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,17 +39,17 @@ class TahsilatControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    @MockBean
+    @MockitoBean
     private TahsilatService tahsilatService;
 
     // REDTEAM C10: TahsilatController artık yetki kodunu @PreAuthorize ifadesinde
     // referans alıyor (@yetkiKontrol.kontrol(authentication, 'FINANS_WRITE')).
     // @WebMvcTest dilimi config altındaki @Service/@Component'i otomatik yüklemediği
     // için bean sağlanmalıdır; varsayılan stub true döner.
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.config.security.YetkiKontrol yetkiKontrol;
 
-    @MockBean
+    @MockitoBean
     private com.raspel.erp.service.sistem.IdempotencyService idempotencyService;
 
     private static final String GIRIS_JSON = """

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -35,13 +35,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class BelgeControllerTest {
 
     @Autowired private MockMvc mockMvc;
-    @MockBean private BelgeRepository belgeRepository;
-    @MockBean private DosyaDepolamaService dosyaDepolama;
-    @MockBean private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
-    @MockBean private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
-    @MockBean private com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
-    @MockBean private com.raspel.erp.repository.envanter.StokRepository stokRepository;
-    @MockBean private com.raspel.erp.repository.ik.PersonelRepository personelRepository;
+    @MockitoBean private BelgeRepository belgeRepository;
+    @MockitoBean private DosyaDepolamaService dosyaDepolama;
+    @MockitoBean private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
+    @MockitoBean private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
+    @MockitoBean private com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
+    @MockitoBean private com.raspel.erp.repository.envanter.StokRepository stokRepository;
+    @MockitoBean private com.raspel.erp.repository.ik.PersonelRepository personelRepository;
 
     private Belge ornek() {
         return Belge.builder().id(1L).entityAdi("Fatura").entityId(5L)

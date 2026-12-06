@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -32,8 +32,8 @@ class DepoControllerTest {
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
-    @MockBean private DepoService depoService;
-    @MockBean private com.raspel.erp.service.sube.DepoExportService depoExportService;
+    @MockitoBean private DepoService depoService;
+    @MockitoBean private com.raspel.erp.service.sube.DepoExportService depoExportService;
 
     private DepoDTO ornek() {
         return DepoDTO.builder().id(1L).ad("Ana Depo").subeId(1L).aktif(true).build();

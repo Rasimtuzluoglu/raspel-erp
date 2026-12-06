@@ -73,6 +73,7 @@ public class Kullanici {
      * -1: henüz kod kullanılmadı.
      */
     @Column(name = "two_factor_last_counter")
+    @Builder.Default
     private Long twoFactorLastCounter = -1L;
 
     @Column(name = "token_version", nullable = false)
