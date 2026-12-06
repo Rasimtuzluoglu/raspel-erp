@@ -1,5 +1,8 @@
 <template>
-  <div class="sohbet-sayfasi">
+  <div
+    ref="kabukRef"
+    class="sohbet-sayfasi"
+  >
     <PageHeader
       :title="aktifMod === 'ai' ? t('sohbet.aiAsistan') : t('sohbet.ekipSohbeti')"
       :icon="aktifMod === 'ai' ? 'pi pi-sparkles' : 'pi pi-comments'"
@@ -13,6 +16,7 @@
             option-value="value"
             size="small"
             class="mod-secici"
+            :allow-empty="false"
           >
             <!-- Dar ekranda uzun etiket iki yandan kirpiliyordu: kisa etiket
                  ayni segmentte durur, kirilma noktasinda CSS ile degisir. -->
@@ -1469,7 +1473,86 @@ watch(seciliOdaId, () => {
   odaAboneligiYenile()
 })
 
+// --- Kabuk yuksekligi: gercek ust konumdan olcum ---------------------------
+// Sabit px varsayimi (masaustu 80 / mobil 124) yalnizca ILK boyama icin.
+// Sayfa ustune serit geldiginde (PWA "ana ekrana ekle", cevrimdisi serit,
+// bekleyen satis bandi) kabuk asagi itiliyor ve composer mobil alt menunun
+// arkasinda kaliyordu. Gercek ust konumu olcup `--sohbet-ust-pay`'a yaziyoruz.
+const kabukRef = ref(null)
+let kabukArtikOlcek = null
+let kabukArtikGozlemci = null
+let kabukOlcumIstegi = null
+
+/**
+ * Kabugun belge icindeki ust konumunu ve kapsayicinin alt boslugunu olcup
+ * CSS degiskenlerine yazar. Boylece ust seritler (PWA/cevrimdisi) acilip
+ * kapansa da composer alt menunun ustunde kalir.
+ */
+const kabukUstPayiOlc = () => {
+  const el = kabukRef.value
+  if (!el || typeof window === 'undefined') return
+  const kaydirma = window.scrollY || window.pageYOffset || 0
+  const top = el.getBoundingClientRect().top + kaydirma
+  // Olculemeyen/anlamsiz degerlerde CSS varsayilani korunur.
+  if (!Number.isFinite(top) || top < 0) return
+  el.style.setProperty('--sohbet-ust-pay', `${Math.round(top)}px`)
+
+  const kap = el.parentElement
+  if (!kap) return
+  const kapStil = window.getComputedStyle(kap)
+  const altBosluk = parseFloat(kapStil.paddingBottom || '0')
+  if (!Number.isFinite(altBosluk) || altBosluk < 0) return
+  // Mobilde kapsayicinin alt boslugu zaten alt menuyu (56px) kapsiyor;
+  // cift saymamak icin yalnizca alt payi asan kismi ayrica dusulur.
+  const altPay = parseFloat(window.getComputedStyle(el).getPropertyValue('--sohbet-alt-pay')) || 0
+  const kalan = Math.max(0, altBosluk - altPay)
+  el.style.setProperty('--sohbet-alt-bosluk', `${Math.round(kalan)}px`)
+}
+
+/** Ayni karede birden fazla olcum istegini tek olcume indirger. */
+const kabukOlcumPlanla = () => {
+  if (kabukOlcumIstegi !== null) return
+  const calistir = () => {
+    kabukOlcumIstegi = null
+    kabukUstPayiOlc()
+  }
+  kabukOlcumIstegi = typeof requestAnimationFrame === 'function'
+    ? requestAnimationFrame(calistir)
+    : setTimeout(calistir, 0)
+}
+
+const kabukOlcumunuBaslat = () => {
+  // Ilk olcum senkron: ilk boyamadan once dogru yukseklik (CLS yok).
+  kabukUstPayiOlc()
+  window.addEventListener('resize', kabukOlcumPlanla)
+  const kap = kabukRef.value?.parentElement
+  if (!kap) return
+  if (typeof ResizeObserver !== 'undefined') {
+    kabukArtikOlcek = new ResizeObserver(kabukOlcumPlanla)
+    kabukArtikOlcek.observe(kap)
+  }
+  // Seritler v-if ile eklenip kaldiriliyor: DOM degisimini de dinle.
+  if (typeof MutationObserver !== 'undefined') {
+    kabukArtikGozlemci = new MutationObserver(kabukOlcumPlanla)
+    kabukArtikGozlemci.observe(kap, { childList: true })
+  }
+}
+
+const kabukOlcumunuBitir = () => {
+  window.removeEventListener('resize', kabukOlcumPlanla)
+  if (kabukArtikOlcek) kabukArtikOlcek.disconnect()
+  if (kabukArtikGozlemci) kabukArtikGozlemci.disconnect()
+  kabukArtikOlcek = null
+  kabukArtikGozlemci = null
+  if (kabukOlcumIstegi !== null) {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(kabukOlcumIstegi)
+    else clearTimeout(kabukOlcumIstegi)
+    kabukOlcumIstegi = null
+  }
+}
+
 onMounted(async () => {
+  kabukOlcumunuBaslat()
   yukle()
   odalariYukle()
   genelRozetYukle()
@@ -1485,6 +1568,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  kabukOlcumunuBitir()
   if (subscription) subscription.unsubscribe()
   if (silSubscription) silSubscription.unsubscribe()
   if (rozetSubscription) rozetSubscription.unsubscribe()
@@ -1500,13 +1584,18 @@ onUnmounted(() => {
 
 <style scoped>
 .sohbet-sayfasi {
-  /* Yükseklik tek yerden: viewport - ust pay - ust seritler - mobil alt menu - safe-area.
-     Degerler olculerek kalibre edildi (breadcrumb + .main-content padding'i):
-     masaustu 80px, mobil 124px + 56px alt menu. */
-  --sohbet-ust-pay: 80px;
+  /* Yukseklik tek yerden: viewport - olculen ust pay - mobil alt menu -
+     kapsayicinin alt boslugu - safe-area.
+     Ust pay ve alt bosluk JS ile olculur (onMounted); buradaki degerler
+     yalnizca ILK boyama icin tahmindir (serit yokken olculmus degerler). */
+  --sohbet-ust-pay: 57px;
   --sohbet-alt-pay: 0px;
+  --sohbet-alt-bosluk: 20px;
+  /* Balon okunabilirlik sinirlari (panel tam genislikte kalir). */
+  --sohbet-balon-max: 820px;
+  --sohbet-balon-ai-max: 1040px;
   --sohbet-yukseklik: calc(
-    100dvh - var(--sohbet-ust-pay) - var(--sohbet-alt-pay) - env(safe-area-inset-bottom, 0px)
+    100dvh - var(--sohbet-ust-pay) - var(--sohbet-alt-pay) - var(--sohbet-alt-bosluk) - env(safe-area-inset-bottom, 0px)
   );
   display: flex;
   flex-direction: column;
@@ -1527,9 +1616,11 @@ onUnmounted(() => {
 }
 @media (max-width: 900px) {
   .sohbet-sayfasi {
-    /* 56px = mobil alt menu; safe-area ayrica dusulur. */
-    --sohbet-ust-pay: 124px;
+    /* 56px = mobil alt menu; safe-area kapsayici padding'inde zaten var.
+       Serit yokken olculen: ust 105, alt menuyu asan bosluk 16. */
+    --sohbet-ust-pay: 105px;
     --sohbet-alt-pay: 56px;
+    --sohbet-alt-bosluk: 16px;
     min-height: 320px;
   }
 }
@@ -1900,12 +1991,11 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 .mesaj-kutusu {
-  /* Kabuk icinde kalan, kendi icinde kaydirilan alan. */
+  /* Kabuk icinde kalan, kendi icinde kaydirilan alan. Kabuk genisliginin
+     tamamini kullanir (PageHeader ile ayni sol/sag kenar). */
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
-  max-width: 1080px;
-  margin-inline: auto;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--bg-card);
@@ -1947,7 +2037,8 @@ onUnmounted(() => {
   line-height: 1.55;
 }
 .mesaj {
-  max-width: 78%;
+  /* Balonlar sola/sag yasli kalir; okunabilirlik icin ust sinir balonda. */
+  max-width: min(78%, var(--sohbet-balon-max));
   align-self: flex-start;
   min-width: 0;
   background: var(--bg-primary);
@@ -1964,7 +2055,7 @@ onUnmounted(() => {
 .mesaj.ai-cevap {
   background: var(--success-soft);
   border-color: var(--success-border);
-  max-width: 88%;
+  max-width: min(88%, var(--sohbet-balon-ai-max));
 }
 .mesaj-ust {
   display: flex;
@@ -2060,8 +2151,6 @@ onUnmounted(() => {
   align-items: center;
   flex-shrink: 0;
   width: 100%;
-  max-width: 1080px;
-  margin-inline: auto;
 }
 .mesaj-input {
   flex: 1;
