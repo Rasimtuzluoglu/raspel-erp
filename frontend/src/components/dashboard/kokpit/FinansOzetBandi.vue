@@ -169,13 +169,13 @@ const trendSinifi = (yuzde) => {
 .finans-ozet-bandi {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 .finans-ust {
   display: grid;
   grid-template-columns: minmax(240px, 1.45fr) repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .metrik-iskelet {
@@ -306,26 +306,49 @@ const trendSinifi = (yuzde) => {
        iskelet ile yuklenmis yukseklik de birbirine yakin kalir (CLS). */
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Dar ekranda ikincil metrikler tek satir yatay seritte kalsin; 3 satira
-     sarilip yukseklik degistirmesi CLS'e yol acmasin. */
+  /* Dar ekranda ikincil metrikler 2x2 izgara: yatay kaydirma ve kesilen
+     metin olmadan hepsi gorunur; iskelet de ayni yuksekligi rezerve eder. */
   .finans-ikincil {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    overflow: visible;
+    padding-top: 6px;
   }
   .ikincil-cip {
-    flex: 0 0 auto;
+    flex: initial;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    white-space: normal;
+  }
+  .ikincil-cip + .ikincil-cip {
+    border-left: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  .ikincil-etiket {
+    line-height: 1.2;
   }
   .ikincil-iskelet {
-    flex: 0 0 auto;
-    height: 24px;
+    flex: initial;
+    width: auto;
+    height: 48px;
   }
 }
 /* Dokunmatikte ikincil cipler 44 px hedefe cikar; iskelet de ayni yuksekligi
    rezerve etsin ki veri gelince serit buyumesin. */
 @media (max-width: 520px) and (hover: none) and (pointer: coarse) {
   .ikincil-iskelet {
-    height: 44px;
+    height: 56px;
+  }
+  .ikincil-cip {
+    min-height: 56px;
   }
 }
 </style>

@@ -208,8 +208,8 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
-  padding: 12px 14px;
+  gap: 8px 12px;
+  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-header);
@@ -242,7 +242,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
    yeterli özgüllük: üst bar başlığı 22px kalmalı. */
 .kokpit-filtre .kokpit-filtre-baslik .kokpit-baslik {
   margin: 0;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -354,6 +354,11 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 /* Excel/PDF/özelleştirme tek "⋯" menüsünde: üst bar sade kalır. */
 .kokpit-menu {
   position: relative;
+}
+/* Kapali <details> icerigi bazi tarayicilarda display ile acik kalabiliyor;
+   panel kapaliyken DOM'da gorunur/odaklanabilir kalmasin. */
+.kokpit-menu:not([open]) > .kokpit-menu-panel {
+  display: none;
 }
 .kokpit-menu-ozet {
   list-style: none;
@@ -471,6 +476,15 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   .kokpit-ikon-buton {
     width: 44px;
     height: 44px;
+  }
+}
+/* 320-380 px: dort donem secenegi tek satira sigsin (yatay kaydirma olmasin). */
+@media (max-width: 380px) {
+  .kokpit-donem {
+    overflow-x: visible;
+  }
+  .kokpit-donem-buton {
+    padding: 0 6px;
   }
 }
 /* Dokunmatik isaretci: ust bar kontrolleri 44 px hedefe cikar.

@@ -244,6 +244,20 @@ const { t } = useI18n()
     min-height: 58px;
   }
 }
+/* 901-1100 px: hero tek kolona iner, hizli islemler tam genislik alir.
+   3 kolon ile 5 karar iki satira sigar (dikey alan ~%35 azalir). */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .hizli-liste {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hizli-islem--birincil {
+    grid-column: span 1;
+    min-height: 40px;
+  }
+  .hizli-islem--birincil .hizli-etiket {
+    font-size: 12px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .hizli-islem {
     transition: none;

@@ -29,13 +29,13 @@ class DurumControllerTest {
         HealthComponent bilesen = mock(HealthComponent.class);
         when(bilesen.getStatus()).thenReturn(Status.UP);
         when(healthEndpoint.health()).thenReturn(bilesen);
-        ReflectionTestUtils.setField(controller, "surum", "1.37.0");
+        ReflectionTestUtils.setField(controller, "surum", "1.37.1");
 
         Map<String, Object> govde = controller.durum().getBody();
 
         assertNotNull(govde);
         assertEquals("UP", govde.get("durum"));
-        assertEquals("1.37.0", govde.get("surum"));
+        assertEquals("1.37.1", govde.get("surum"));
         assertNotNull(govde.get("zaman"));
     }
 

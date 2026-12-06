@@ -29,6 +29,8 @@
       class="main-content"
       :class="{ 'giris-sayfasi': !authStore.isLoggedIn }"
     >
+      <!-- PWA kurulum karti: akista, icerigin uzerine binmez (yalnizca mobil). -->
+      <PwaKurulum v-if="altMenuGoster" />
       <transition name="slide-down">
         <div
           v-if="!cevrimici && !offlineBannerVisible"
@@ -178,8 +180,6 @@
     <ConfirmDialog />
 
     <MobilAltMenu v-if="altMenuGoster" />
-    <!-- PWA kurulum bandi: alt menunun hemen ustunde, yalnizca mobilde. -->
-    <PwaKurulum v-if="altMenuGoster" />
   </div>
 </template>
 

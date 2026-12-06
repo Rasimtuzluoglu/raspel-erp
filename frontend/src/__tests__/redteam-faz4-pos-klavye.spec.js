@@ -191,7 +191,7 @@ describe('Faz4.1 - urun izgarasi klavyeye acilmali', () => {
   it('kartlar roving tabindex + liste semantigi ile duyuruluyor', () => {
     const sablon = yorumsuz(sablonBlogu(posKod))
     // Izgara bir "secim listesi" oldugu icin listbox/option semantigi sart.
-    expect(sablon).toContain('role="listbox"')
+    expect(sablon).toContain(':role="gorunenUrunler.length > 0 ? \'listbox\' : undefined"')
     expect(kartKod).toContain('role="option"')
     // Roving tabindex: odakli kart 0, digerleri -1
     expect(sablon).toContain(':tabindex="urunIzgaraOdak ?')

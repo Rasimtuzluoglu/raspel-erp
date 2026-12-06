@@ -254,7 +254,7 @@ const sparklineVar = computed(() =>
     padding: 9px 10px 7px;
   }
   .metrik-kutu-deger {
-    font-size: 18px;
+    font-size: var(--kokpit-deger);
   }
 }
 </style>

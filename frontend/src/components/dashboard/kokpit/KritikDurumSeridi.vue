@@ -134,7 +134,7 @@ const degerMetni = (oge) => {
 <style scoped>
 .kritik-serit {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 6px;
   min-width: 0;
 }
@@ -201,7 +201,10 @@ const degerMetni = (oge) => {
 .kritik-serit-deger {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   font-size: 12px;
   font-weight: 700;
   color: var(--text-primary);

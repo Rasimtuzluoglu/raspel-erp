@@ -45,7 +45,7 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
 
 <style scoped>
 .page-header {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
   max-width: 100%;
 }
 .page-header-main {
@@ -76,7 +76,7 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
   color: var(--primary-color, var(--accent));
 }
 .page-header-heading {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 600;
   margin: 0;
   color: var(--text-primary, #f1f5f9);
@@ -85,8 +85,8 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
   word-break: break-word;
 }
 .page-header-desc {
-  margin: 6px 0 0 0;
-  font-size: 14px;
+  margin: 4px 0 0 0;
+  font-size: 13.5px;
   color: var(--text-secondary, #94a3b8);
   overflow-wrap: anywhere;
 }

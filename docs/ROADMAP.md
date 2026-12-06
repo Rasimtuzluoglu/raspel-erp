@@ -2,7 +2,7 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.37.0)
+## Güncel Durum (v1.37.1)
 
 - Testler: **2449 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3202 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V187** uygulanıyor.

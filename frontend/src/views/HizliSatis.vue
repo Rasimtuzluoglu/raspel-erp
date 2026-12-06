@@ -396,7 +396,7 @@
           <div
             class="product-grid"
             :class="{ 'izgara-odak': urunIzgaraOdak }"
-            role="listbox"
+            :role="gorunenUrunler.length > 0 ? 'listbox' : undefined"
             :aria-label="t('hizliSatis.urunler')"
             :aria-busy="katalogYukleniyor"
           >

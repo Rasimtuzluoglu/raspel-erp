@@ -71,7 +71,7 @@ describe('Faz2 — PDF / yazıcı', () => {
 describe('Faz2 — Global yoğunluk', () => {
   it('main-content ve tablo yoğunluğu kompakt', () => {
     const mainIdx = appCss.indexOf('.main-content {')
-    expect(appCss.slice(mainIdx, mainIdx + 200)).toMatch(/padding:\s*14px 18px 24px/)
+    expect(appCss.slice(mainIdx, mainIdx + 200)).toMatch(/padding:\s*12px 16px 20px/)
     expect(appCss).toMatch(/\.p-datatable \.p-datatable-tbody > tr > td \{[^}]*padding:\s*8px 10px/)
   })
   it('dokunma hedefleri yalnız kaba işaretçide', () => {
@@ -80,6 +80,6 @@ describe('Faz2 — Global yoğunluk', () => {
   it('kokpit üst filtresi sade ve akışta', () => {
     const filtre = oku('components/dashboard/kokpit/KokpitGlobalFiltre.vue')
     expect(filtre).toMatch(/\.kokpit-filtre \{[\s\S]*?position:\s*relative/)
-    expect(filtre).toMatch(/\.kokpit-baslik \{[\s\S]*?font-size:\s*22px/)
+    expect(filtre).toMatch(/\.kokpit-baslik \{[\s\S]*?font-size:\s*20px/)
   })
 })

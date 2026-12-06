@@ -28,10 +28,14 @@ const standaloneAyarla = (deger) => {
   }))
 }
 
-const mountEt = () =>
-  mount(PwaKurulum, {
+const mountEt = () => {
+  const wrapper = mount(PwaKurulum, {
     global: { plugins: [i18n] }
   })
+  // Banner ilk kullanici etkilesiminden sonra gorunur (CLS onlemi).
+  window.dispatchEvent(new Event('pointerdown'))
+  return wrapper
+}
 
 const kurulumOlayi = (sonuc = 'accepted') => {
   const olay = new Event('beforeinstallprompt')

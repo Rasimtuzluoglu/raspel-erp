@@ -81,7 +81,7 @@ const bicimliDeger = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 16px 18px;
+  padding: 12px 14px;
   border-radius: var(--radius-lg, 14px);
   background:
     linear-gradient(180deg, rgba(148, 163, 184, 0.06), rgba(148, 163, 184, 0) 60%),
@@ -143,7 +143,7 @@ const bicimliDeger = computed(() =>
   font-size: var(--font-xs);
 }
 .kpi-deger {
-  font-size: 1.55rem;
+  font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text-primary);

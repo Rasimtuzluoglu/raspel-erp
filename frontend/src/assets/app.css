@@ -30,7 +30,7 @@
 
   --border: rgba(148, 163, 184, 0.16);
   --shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-  --sidebar-w: 230px;
+  --sidebar-w: 216px;
 
   /* Olcek: radius */
   --radius-xs: 4px;
@@ -65,10 +65,10 @@
   --kokpit-parlaklik: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 38%);
   --kokpit-ust-cizgi: linear-gradient(90deg, var(--accent), transparent 72%);
   --kokpit-kart-golge: var(--elev-1), inset 0 1px 0 rgba(255, 255, 255, 0.025);
-  --kokpit-deger-buyuk: clamp(26px, 2.2vw, 34px);
-  --kokpit-deger: clamp(16px, 1.25vw, 20px);
+  --kokpit-deger-buyuk: clamp(22px, 1.9vw, 28px);
+  --kokpit-deger: clamp(15px, 1.1vw, 18px);
   --kokpit-etiket: 12px;
-  --kokpit-kart-pad: 16px;
+  --kokpit-kart-pad: 13px;
 
   /* Olcek: hareket */
   --dur-fast: 0.15s;
@@ -78,15 +78,15 @@
   --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* Olcek: tipografi */
-  /* Cozy tipografi olcegi (eski 10/11/12/13/14/16/20/28). */
+  /* Kompakt taban: 14 px / 1.5. Alt bilesenler kendi olceklerini kullanir. */
   --font-2xs: 12px;
   --font-xs: 12px;
-  --font-sm: 13px;
-  --font-md: 14px;
-  --font-lg: 15px;
-  --font-xl: 18px;
-  --font-2xl: 22px;
-  --font-3xl: 30px;
+  --font-sm: 12px;
+  --font-md: 13px;
+  --font-lg: 14px;
+  --font-xl: 17px;
+  --font-2xl: 20px;
+  --font-3xl: 28px;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
@@ -397,9 +397,9 @@ body {
     'Segoe UI',
     Roboto,
     sans-serif;
-  /* Cozy taban: 15 px / 1.55. Alt bilesenler kendi olceklerini kullanir. */
+  /* Kompakt taban: 14 px / 1.5. Alt bilesenler kendi olceklerini kullanir. */
   font-size: var(--font-lg);
-  line-height: 1.55;
+  line-height: 1.5;
   background: var(--bg-primary);
   color: var(--text-primary);
   -webkit-font-smoothing: antialiased;
@@ -872,7 +872,7 @@ img {
   flex: 1 1 0;
   min-width: 0;
   /* Kompakt yoğunluk: içerik kenarlara daha az yaslanır, alan daha verimli. */
-  padding: 14px 18px 24px;
+  padding: 12px 16px 20px;
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
@@ -1571,8 +1571,11 @@ img {
   z-index: var(--z-sticky);
 }
 @media (max-width: 900px) {
-  /* Mobilde oturum sayaci: ust serit ve toast ile cakismamasi icin alt menunun
-     uzerine, sag alta tasinir. */
+  /* Mobilde oturum sayaci yalniz son 10 dakikada gorunur; aksi halde sabit
+     rozet icerigin (ozellikle kritik serit) uzerine biniyordu. */
+  .oturum-sayaci-sabit:not(.kritik) {
+    display: none !important;
+  }
   .oturum-sayaci-sabit {
     top: auto;
     bottom: calc(64px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
@@ -1654,23 +1657,23 @@ img {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 18px;
+  padding: 14px;
   box-shadow: var(--shadow);
 }
 .page-title {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
-  margin: 0 0 20px;
-  letter-spacing: -0.4px;
+  margin: 0 0 14px;
+  letter-spacing: -0.35px;
 }
 /* Sayfa basliklari icin tek tip olcek: PageHeader (.page-title) ile uyumlu.
    Dialog/print icerikleri .main-content disinda kaldigi icin etkilenmez. */
 .main-content h1:not(.hero-title):not(.mobil-title) {
-  font-size: 24px;
+  font-size: 20px;
   font-weight: 700;
-  letter-spacing: -0.4px;
-  margin: 0 0 20px;
+  letter-spacing: -0.35px;
+  margin: 0 0 14px;
   color: var(--text-primary);
 }
 .giris-sayfasi .sidebar {
@@ -2567,7 +2570,7 @@ label .required,
   .page-title,
   .page-header-heading,
   h1 {
-    font-size: 22px !important;
+    font-size: 20px !important;
     word-break: break-word;
   }
   .kullanici-grid,
@@ -2881,3 +2884,98 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== Masaustu kompakt yogunluk =====
+   Fareli genis ekranda form kontrolleri/dugme/tablo olcegi ~%10 kucultulur.
+   Dokunmatik (coarse) ve mobil kurallar etkilenmez; 44 px hedefler korunur. */
+@media (min-width: 901px) and (pointer: fine) {
+  .p-inputtext,
+  .p-textarea,
+  .p-select-label,
+  .p-dropdown-label,
+  .p-autocomplete-input,
+  .p-datepicker-input,
+  .p-inputnumber-input {
+    font-size: 14px !important;
+  }
+  .p-inputtext {
+    padding: 6px 10px !important;
+  }
+  .p-textarea {
+    padding: 7px 10px !important;
+    font-size: 14px !important;
+  }
+  .p-select,
+  .p-dropdown,
+  .p-datepicker,
+  .p-inputnumber,
+  .p-autocomplete {
+    min-height: 34px !important;
+  }
+  .p-select .p-select-label,
+  .p-dropdown .p-dropdown-label {
+    padding: 6px 10px !important;
+  }
+  .p-select-dropdown,
+  .p-dropdown-trigger,
+  .p-datepicker-dropdown {
+    width: 2.2rem !important;
+  }
+  .p-select-option,
+  .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+    padding: 7px 11px !important;
+    font-size: 13px !important;
+  }
+
+  .p-button {
+    font-size: 13.5px !important;
+  }
+  .p-button:not(.p-button-icon-only):not(.p-button-rounded) {
+    padding: 7px 12px !important;
+  }
+  .p-button.p-button-sm {
+    font-size: 12.5px !important;
+    padding: 5px 10px !important;
+  }
+  .p-button.p-button-rounded {
+    width: 2.15rem !important;
+    height: 2.15rem !important;
+  }
+
+  .p-datatable .p-datatable-tbody > tr > td {
+    padding: 6px 10px !important;
+    font-size: 12.5px !important;
+  }
+  .p-datatable .p-datatable-thead > tr > th {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+  .p-datatable.p-datatable-sm .p-datatable-tbody > tr > td {
+    padding: 4px 9px !important;
+    font-size: 12px !important;
+  }
+  .p-datatable.p-datatable-sm .p-datatable-thead > tr > th {
+    padding: 5px 9px !important;
+  }
+  .p-paginator {
+    padding: 8px 0 !important;
+  }
+
+  .p-toolbar {
+    padding: 8px 12px !important;
+  }
+  .p-dialog .p-dialog-header {
+    padding: 12px 16px !important;
+  }
+  .p-dialog .p-dialog-content {
+    padding: 14px 16px !important;
+  }
+  .p-dialog .p-dialog-footer {
+    padding: 10px 16px !important;
+  }
+  .p-tabview .p-tabview-tab-header {
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+  }
+}
+

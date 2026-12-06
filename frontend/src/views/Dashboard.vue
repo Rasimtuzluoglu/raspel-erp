@@ -826,7 +826,8 @@ onBeforeUnmount(() => {
   min-width: 0;
   max-width: var(--kokpit-icerik-max);
   margin: 0 auto;
-  padding: 16px 18px 28px;
+  /* Ana icerik zaten kenar boslugu veriyor; cift bosluk olmasin. */
+  padding: 0 0 4px;
 }
 /* Geniş ekran: tavan kademeli büyür. Sonuç: 2K'da yan boşluk ~4%,
    ultrawide'da ~13%. Tavan altındaki viewport'larda kural bağlamaz. */
@@ -879,7 +880,7 @@ onBeforeUnmount(() => {
 .kokpit-hero-sol {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 .kokpit-hero-sag {
@@ -975,6 +976,13 @@ onBeforeUnmount(() => {
   .kokpit-hero,
   .kokpit-orta {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 320-380 px: iki kolonlu KPI'da para degerleri kirpilmasin. */
+@media (max-width: 380px) {
+  .kokpit-sayfa {
+    --kokpit-deger-buyuk: 19px;
+    --kokpit-deger: 13.5px;
   }
 }
 .kokpit-bolumler {

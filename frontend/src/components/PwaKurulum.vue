@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 /** "Kapat" tercihi: 30 gun boyunca kurulum bandi tekrar gosterilmez. */
@@ -117,6 +117,10 @@ const iosYonlendirme = ref(false)
 const kapatildi = ref(kapatmaAktifMi())
 const tamamlandi = ref(false)
 const standalone = standaloneMi()
+// Banner akista oldugu icin ilk boyamadan sonra eklenmesi CLS yaratir.
+// Ilk kullanici etkilesiminden sonra gosterilir (shift hadRecentInput sayilir).
+const etkilesimOldu = ref(false)
+let etkilesimTemizle = null
 
 // iOS yonlendirmesi yalnizca bir kez gosterilir; bu yuzden senkron okunur.
 if (!standalone && !kapatildi.value && iosSafariMi() && !depoOku(PWA_IOS_ANAHTAR)) {
@@ -129,19 +133,9 @@ const gorunur = computed(
     !standalone &&
     !kapatildi.value &&
     !tamamlandi.value &&
+    etkilesimOldu.value &&
     (kurulabilir.value || iosYonlendirme.value)
 )
-
-// Sabit bandin kapladigi alani icerige bildir: App.vue'daki main-content
-// mobilde ek alt bosluk alir, oturum sayaci bandin uzerine kayar.
-const PWA_BANNER_YUKSEKLIK = '68px'
-const pwaBantYuksekliginiAyarla = (acik) => {
-  if (typeof document === 'undefined') return
-  if (acik) document.documentElement.style.setProperty('--pwa-banner-h', PWA_BANNER_YUKSEKLIK)
-  else document.documentElement.style.removeProperty('--pwa-banner-h')
-}
-watch(gorunur, (acik) => pwaBantYuksekliginiAyarla(acik), { immediate: true })
-onBeforeUnmount(() => pwaBantYuksekliginiAyarla(false))
 
 let ertelenenOlay = null
 
@@ -188,12 +182,27 @@ onMounted(() => {
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
   window.addEventListener('beforeinstallprompt', kurulabilirYakala)
   window.addEventListener('appinstalled', kuruldu)
+  const uyandir = () => {
+    etkilesimOldu.value = true
+    if (etkilesimTemizle) etkilesimTemizle()
+  }
+  const scrollSecenekleri = { passive: true, capture: true }
+  window.addEventListener('pointerdown', uyandir)
+  window.addEventListener('keydown', uyandir)
+  window.addEventListener('scroll', uyandir, scrollSecenekleri)
+  etkilesimTemizle = () => {
+    window.removeEventListener('pointerdown', uyandir)
+    window.removeEventListener('keydown', uyandir)
+    window.removeEventListener('scroll', uyandir, { capture: true })
+    etkilesimTemizle = null
+  }
 })
 
 onBeforeUnmount(() => {
   if (typeof window === 'undefined' || typeof window.removeEventListener !== 'function') return
   window.removeEventListener('beforeinstallprompt', kurulabilirYakala)
   window.removeEventListener('appinstalled', kuruldu)
+  if (etkilesimTemizle) etkilesimTemizle()
 })
 </script>
 
@@ -203,24 +212,37 @@ onBeforeUnmount(() => {
  * masaustunde PWA kurulumu tarayici menusunden yapilir.
  */
 .pwa-kurulum {
-  position: fixed;
-  left: 12px;
-  right: 12px;
-  bottom: calc(56px + env(safe-area-inset-bottom, 0px) + 8px);
-  z-index: 880;
+  position: static;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 8px 10px;
   border: 1px solid var(--accent-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bg-card);
   color: var(--text-primary);
-  box-shadow: var(--elev-3, var(--elev-2));
+  box-shadow: var(--elev-1, var(--elev-2));
 }
 @media (min-width: 901px) {
   .pwa-kurulum {
     display: none;
+  }
+}
+@media (max-width: 480px) {
+  /* Dar ekranda alt aciklama kesilmesin; baslik + Ekle + kapat yeterli. */
+  .pwa-kurulum .pwa-kurulum-alt {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  /* 320 px'te baslik kirpilmasin: ikon yerine metne alan. */
+  .pwa-kurulum .pwa-kurulum-ikon {
+    display: none;
+  }
+  .pwa-kurulum .pwa-ekle {
+    padding: 0 10px;
   }
 }
 .pwa-kurulum-ikon {

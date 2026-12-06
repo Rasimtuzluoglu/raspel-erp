@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.37.1] - 2026-12-06 (Kompakt Arayüz ve Ana Sayfa Cilası)
+
+### Görsel yoğunluk
+- Masaüstü taban **15 → 14 px / 1.5**; sayfa başlıkları **24 → 20 px**; sidebar **230 → 216 px**; içerik boşluğu **12/16/20 px**.
+- PrimeVue form kontrolleri **16 → 14 px**, yükseklik **42–47 → 34 px**; tablo hücreleri 13 → 12.5 px; toolbar/dialog/tab padding'leri küçültüldü. Mobil 44 px dokunma hedefleri korundu.
+- KPI değerleri masaüstünde 31.7 → 27 px (ilk kart), 24.8 → 22.4 px; mobilde tek token'a bağlandı.
+
+### Ana sayfa
+- Kokpitin çift iç boşluğu kaldırıldı; içerik genişledi.
+- **Kritik şerit:** 220 px taban, 1280 px'te üç kart tek satırda ve metinler kırpılmıyor; değerler gerekirse iki satıra sarıyor.
+- **İkincil metrikler:** mobilde 2×2 ızgara; yatay kaydırma ve kesilen metin yok. İskelet aynı yüksekliği rezerve ediyor (CLS 0.001).
+- 901–1100 px'te hızlı işlemler 3 sütun (5 karar 2 satır); 320–380 px'te KPI değerleri ve dönem seçenekleri kırpılmıyor.
+- Kapalı `...` menü paneli artık DOM'da görünür/odaklanabilir değil; mobil oturum sayacı yalnız son 10 dakikada gorünür.
+- PWA kurulum kartı sabit kaplamadan akışa alındı (içerik üzerine binmiyor) ve ilk kullanıcı etkileşiminden sonra gösteriliyor (CLS önlemi); 320 px'te başlık tam görünür.
+
+### Doğrulama
+- 320/390/1024/1280/1440 ekran görüntüleri; Lighthouse mobil + masaüstü **A11y/BP/SEO/Agentic 100**, mobil CLS **0.001**.
+- Frontend 3202/3202, lint + strict i18n + build + bundle bütçesi temiz.
+
 ## [1.37.0] - 2026-12-06 (Erişilebilirlik, Mobil CLS ve CI Kalite Kapıları)
 
 ### Mobil / CLS
