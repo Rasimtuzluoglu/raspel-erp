@@ -1,15 +1,14 @@
 <template>
   <div class="siparisler-sayfasi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('siparisler.title') }}
-      </h1>
-      <Button
-        :label="t('siparisler.newTeklif')"
-        icon="pi pi-plus"
-        @click="dialogAc()"
-      />
-    </div>
+    <PageHeader :title="t('siparisler.title')">
+      <template #actions>
+        <Button
+          :label="t('siparisler.newTeklif')"
+          icon="pi pi-plus"
+          @click="dialogAc()"
+        />
+      </template>
+    </PageHeader>
 
     <AppDataTable
       :value="siparisler"

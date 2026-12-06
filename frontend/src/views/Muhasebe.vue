@@ -1,30 +1,29 @@
 <template>
   <div class="muhasebe-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('muhasebe.title') }}
-      </h1>
-      <Button
-        v-if="aktifSekme === 0"
-        :label="t('muhasebe.yeniHesap')"
-        icon="pi pi-plus"
-        @click="hesapDialogAc()"
-      />
-      <Button
-        v-else-if="aktifSekme === 1"
-        :label="t('muhasebe.yeniYevmiyeFisi')"
-        icon="pi pi-plus"
-        @click="fisDialogAc()"
-      />
-      <Button
-        v-if="aktifSekme === 1"
-        :label="t('muhasebe.fxDegerleme')"
-        icon="pi pi-dollar"
-        class="p-button-outlined"
-        :loading="fxYukleniyor"
-        @click="fxDegerlemeCalistir"
-      />
-    </div>
+    <PageHeader :title="t('muhasebe.title')">
+      <template #actions>
+        <Button
+          v-if="aktifSekme === 0"
+          :label="t('muhasebe.yeniHesap')"
+          icon="pi pi-plus"
+          @click="hesapDialogAc()"
+        />
+        <Button
+          v-else-if="aktifSekme === 1"
+          :label="t('muhasebe.yeniYevmiyeFisi')"
+          icon="pi pi-plus"
+          @click="fisDialogAc()"
+        />
+        <Button
+          v-if="aktifSekme === 1"
+          :label="t('muhasebe.fxDegerleme')"
+          icon="pi pi-dollar"
+          class="p-button-outlined"
+          :loading="fxYukleniyor"
+          @click="fxDegerlemeCalistir"
+        />
+      </template>
+    </PageHeader>
 
     <IlkZiyaretIpuclari
       anahtar="muhasebe"

@@ -2,11 +2,11 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
-## [1.37.2] - 2026-12-06 (Tek Tasarım Sistemi — 1. Dilim)
+## [1.37.2] - 2026-12-06 (Tek Tasarım Sistemi — 1–2. Dilim)
 
 ### Tasarım sözleşmesi
 - `docs/TASARIM-SISTEMI.md` eklendi: token katmanları, yoğunluk, sayfa iskeleti, durumlar, koruma kapısı ve mevcut borç.
-- `PageHeader` tek başlık bileşeni olarak `Adres Defteri, Hareketler, Kullanıcılar, Kitaplık, Sistem Durumu, Şifre Kasası, Stok Düzeltmeler, Sohbet, Yedekler` ekranlarına uygulandı; bu sayfalardaki özel başlık stilleri kaldırıldı.
+- `PageHeader` tüm standart ekranlara uygulandı: Adres Defteri, Hareketler, Kullanıcılar, Kitaplık, Sistem Durumu, Şifre Kasası, Stok Düzeltmeler, Sohbet, Yedekler, Banka Mutabakat, Belgeler, Fiyat Listesi, İadeler, İskonto Kuralları, Kritik Stok, Projeler, CRM, CRM Merkezi, Muhasebe, Satınalma, Satışlar, Siparişler, Şirketler, Vergi Raporları, Kârlılık Analizi, Teklifler, Yeni Yıl Sihirbazı. Dashboard, Fatura Detay, Hızlı Satış, Saha Portalı ve Yönetici Kokpiti özel yerleşim olarak kaldı.
 - `test-setup.js` içine global `PageHeader` kaydı eklendi; view testleri uygulamayla aynı başlığı render ediyor.
 
 ### Token disiplini

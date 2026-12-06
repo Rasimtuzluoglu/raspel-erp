@@ -1,10 +1,6 @@
 ﻿<template>
   <div class="satinalma-sayfasi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('satinalma.title') }}
-      </h1>
-    </div>
+    <PageHeader :title="t('satinalma.title')" />
 
     <TabView>
       <TabPanel :header="t('satinalma.talepler')">

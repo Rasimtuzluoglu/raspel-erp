@@ -1,10 +1,6 @@
 <template>
   <div class="mutabakat-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('bankaMutabakat.title') }}
-      </h1>
-    </div>
+    <PageHeader :title="t('bankaMutabakat.title')" />
 
     <IlkZiyaretIpuclari
       anahtar="banka-mutabakat"

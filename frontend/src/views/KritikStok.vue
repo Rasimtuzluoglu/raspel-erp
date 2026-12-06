@@ -1,26 +1,25 @@
 <template>
   <div class="kritik-stok-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('kritikStok.title') }}
-      </h1>
-      <div class="header-actions">
-        <SelectButton
-          v-model="gorunumTipi"
-          :options="gorunumSecenekleri"
-          option-label="label"
-          option-value="value"
-          class="mr-2"
-        />
-        <Button
-          icon="pi pi-refresh"
-          :label="t('kritikStok.yenile')"
-          class="p-button-text"
-          :loading="yukleniyor"
-          @click="yukle"
-        />
-      </div>
-    </div>
+    <PageHeader :title="t('kritikStok.title')">
+      <template #actions>
+        <div class="header-actions">
+          <SelectButton
+            v-model="gorunumTipi"
+            :options="gorunumSecenekleri"
+            option-label="label"
+            option-value="value"
+            class="mr-2"
+          />
+          <Button
+            icon="pi pi-refresh"
+            :label="t('kritikStok.yenile')"
+            class="p-button-text"
+            :loading="yukleniyor"
+            @click="yukle"
+          />
+        </div>
+      </template>
+    </PageHeader>
 
     <IlkZiyaretIpuclari
       anahtar="kritik-stok"

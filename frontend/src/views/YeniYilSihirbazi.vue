@@ -1,13 +1,10 @@
 <template>
   <div class="yeni-yil-sihirbazi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        <i class="pi pi-sparkles" /> {{ t('yeniYilSihirbazi.title') }}
-      </h1>
-      <p class="aciklama">
-        {{ t('yeniYilSihirbazi.aciklama') }}
-      </p>
-    </div>
+    <PageHeader
+      :title="t('yeniYilSihirbazi.title')"
+      icon="pi pi-sparkles"
+      :description="t('yeniYilSihirbazi.aciklama')"
+    />
 
     <div class="card">
       <Steps

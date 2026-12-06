@@ -1,15 +1,14 @@
 <template>
   <div class="satis-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('satis.title') }}
-      </h1>
-      <Button
-        :label="t('satis.yeniSatis')"
-        icon="pi pi-plus"
-        @click="openSatis"
-      />
-    </div>
+    <PageHeader :title="t('satis.title')">
+      <template #actions>
+        <Button
+          :label="t('satis.yeniSatis')"
+          icon="pi pi-plus"
+          @click="openSatis"
+        />
+      </template>
+    </PageHeader>
 
     <div class="kpi-serit">
       <KpiKart

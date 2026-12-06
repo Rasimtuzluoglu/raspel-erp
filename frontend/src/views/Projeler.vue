@@ -1,16 +1,15 @@
 <template>
   <Toast />
   <div class="proje-sayfasi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('projeler.title') }}
-      </h1>
-      <Button
-        :label="t('projeler.yeniProje')"
-        icon="pi pi-plus"
-        @click="dialogAc()"
-      />
-    </div>
+    <PageHeader :title="t('projeler.title')">
+      <template #actions>
+        <Button
+          :label="t('projeler.yeniProje')"
+          icon="pi pi-plus"
+          @click="dialogAc()"
+        />
+      </template>
+    </PageHeader>
 
     <DataTable
       :value="list"

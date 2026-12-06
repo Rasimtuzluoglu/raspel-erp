@@ -1,40 +1,39 @@
 <template>
   <div class="karlilik-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('karlilik.title') }}
-      </h1>
-      <div class="filtreler">
-        <SelectButton
-          v-model="grup"
-          :options="grupSecenekleri"
-          option-label="label"
-          option-value="value"
-          size="small"
-          @change="yukle"
-        />
-        <DatePicker
-          v-model="baslangic"
-          date-format="dd.mm.yy"
-          :placeholder="t('karlilik.baslangic')"
-          class="tarih-girdi"
-          @date-select="yukle"
-        />
-        <DatePicker
-          v-model="bitis"
-          date-format="dd.mm.yy"
-          :placeholder="t('karlilik.bitis')"
-          class="tarih-girdi"
-          @date-select="yukle"
-        />
-        <Button
-          icon="pi pi-refresh"
-          :aria-label="$t('common.refresh')"
-          :loading="yukleniyor"
-          @click="yukle"
-        />
-      </div>
-    </div>
+    <PageHeader :title="t('karlilik.title')">
+      <template #actions>
+        <div class="filtreler">
+          <SelectButton
+            v-model="grup"
+            :options="grupSecenekleri"
+            option-label="label"
+            option-value="value"
+            size="small"
+            @change="yukle"
+          />
+          <DatePicker
+            v-model="baslangic"
+            date-format="dd.mm.yy"
+            :placeholder="t('karlilik.baslangic')"
+            class="tarih-girdi"
+            @date-select="yukle"
+          />
+          <DatePicker
+            v-model="bitis"
+            date-format="dd.mm.yy"
+            :placeholder="t('karlilik.bitis')"
+            class="tarih-girdi"
+            @date-select="yukle"
+          />
+          <Button
+            icon="pi pi-refresh"
+            :aria-label="$t('common.refresh')"
+            :loading="yukleniyor"
+            @click="yukle"
+          />
+        </div>
+      </template>
+    </PageHeader>
 
     <div
       v-if="yukleniyor && !veri"

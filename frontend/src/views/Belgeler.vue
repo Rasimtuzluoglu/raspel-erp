@@ -1,18 +1,17 @@
 <template>
   <div class="belgeler-sayfasi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        <i
-          class="pi pi-folder-open"
-          style="margin-right: 8px"
-        />{{ t('belgeler.title') }}
-      </h1>
-      <Button
-        :label="t('belgeler.belgeYukle')"
-        icon="pi pi-upload"
-        @click="yukleDialog = true"
-      />
-    </div>
+    <PageHeader
+      :title="t('belgeler.title')"
+      icon="pi pi-folder-open"
+    >
+      <template #actions>
+        <Button
+          :label="t('belgeler.belgeYukle')"
+          icon="pi pi-upload"
+          @click="yukleDialog = true"
+        />
+      </template>
+    </PageHeader>
 
     <DataTable
       :value="liste"

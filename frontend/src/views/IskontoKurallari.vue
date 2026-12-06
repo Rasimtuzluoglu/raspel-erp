@@ -1,17 +1,17 @@
 <template>
   <div class="iskonto-kurallari-sayfasi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        <i class="pi pi-percentage" /> {{ t('iskontoKurallari.title') }}
-      </h1>
-      <div class="baslik-aksiyon">
+    <PageHeader
+      :title="t('iskontoKurallari.title')"
+      icon="pi pi-percentage"
+    >
+      <template #actions>
         <Button
           :label="t('iskontoKurallari.yeniKural')"
           icon="pi pi-plus"
           @click="dialogAc"
         />
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <Message
       severity="info"

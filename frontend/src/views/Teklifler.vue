@@ -1,25 +1,20 @@
 <template>
   <div class="teklifler-sayfasi">
     <!-- Üst Başlık & İstatistikler -->
-    <div class="sayfa-header mb-4">
-      <div class="baslik-kutu">
-        <h1 class="page-title">
-          <i class="pi pi-file-edit text-primary mr-2" />
-          {{ t('teklifler.title') }}
-        </h1>
-        <p class="text-muted">
-          {{ t('teklifler.subtitle') }}
-        </p>
-      </div>
-      <div class="aksiyon-kutu">
+    <PageHeader
+      :title="t('teklifler.title')"
+      icon="pi pi-file-edit"
+      :description="t('teklifler.subtitle')"
+    >
+      <template #actions>
         <Button
           :label="t('teklifler.yeniTeklif')"
           icon="pi pi-plus"
           class="p-button-primary"
           @click="yeniTeklifAc"
         />
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- Özet İstatistik Kartları -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">

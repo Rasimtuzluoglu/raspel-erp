@@ -1,24 +1,20 @@
 <template>
   <div class="crm-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('crm.title') }}
-      </h1>
-      <div class="baslik-aksiyonlar">
+    <PageHeader :title="t('crm.title')">
+      <template #actions>
         <SelectButton
           v-model="gorunumTipi"
           :options="gorunumSecenekleri"
           option-label="label"
           option-value="value"
-          class="mr-2"
         />
         <Button
           :label="t('crm.yeniFirsat')"
           icon="pi pi-plus"
           @click="dialogAc()"
         />
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <IlkZiyaretIpuclari
       anahtar="crm"

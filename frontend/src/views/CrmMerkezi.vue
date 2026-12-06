@@ -1,10 +1,9 @@
 <template>
   <div class="crm-merkezi-sayfasi">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        <i class="pi pi-bullseye" /> {{ t('crmMerkezi.title') }}
-      </h1>
-    </div>
+    <PageHeader
+      :title="t('crmMerkezi.title')"
+      icon="pi pi-bullseye"
+    />
 
     <TabView>
       <!-- LEAD -->

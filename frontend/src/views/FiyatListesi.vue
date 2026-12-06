@@ -1,15 +1,14 @@
 <template>
   <div class="fiyat-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('fiyatListesi.title') }}
-      </h1>
-      <Button
-        :label="t('fiyatListesi.yeniFiyat')"
-        icon="pi pi-plus"
-        @click="dialogAc()"
-      />
-    </div>
+    <PageHeader :title="t('fiyatListesi.title')">
+      <template #actions>
+        <Button
+          :label="t('fiyatListesi.yeniFiyat')"
+          icon="pi pi-plus"
+          @click="dialogAc()"
+        />
+      </template>
+    </PageHeader>
 
     <AppDataTable
       :value="list"

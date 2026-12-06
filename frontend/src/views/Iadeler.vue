@@ -1,15 +1,14 @@
 <template>
   <div class="iade-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('iadeler.title') }}
-      </h1>
-      <Button
-        :label="t('iadeler.yeniIade')"
-        icon="pi pi-plus"
-        @click="dialogAc()"
-      />
-    </div>
+    <PageHeader :title="t('iadeler.title')">
+      <template #actions>
+        <Button
+          :label="t('iadeler.yeniIade')"
+          icon="pi pi-plus"
+          @click="dialogAc()"
+        />
+      </template>
+    </PageHeader>
 
     <AppDataTable
       :value="list"

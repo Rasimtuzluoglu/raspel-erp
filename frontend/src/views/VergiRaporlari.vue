@@ -1,10 +1,6 @@
 <template>
   <div class="vergi-container">
-    <div class="sayfa-baslik">
-      <h1 class="page-title">
-        {{ t('vergiRaporlari.title') }}
-      </h1>
-    </div>
+    <PageHeader :title="t('vergiRaporlari.title')" />
 
     <IlkZiyaretIpuclari
       anahtar="vergi-raporlari"
