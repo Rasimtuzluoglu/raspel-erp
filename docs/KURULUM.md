@@ -164,16 +164,16 @@ Felaket kurtarma testi: `powershell -File scripts/disaster-recovery-test.ps1`
 ```bash
 git pull origin main
 docker-compose up -d --build
-# Flyway migration'ları otomatik uygulanır (V1..V144)
+# Flyway migration'ları otomatik uygulanır (V1..V187)
 ```
 
 ## 5. Testler
 
 ```bash
-# Backend (1346 test)
+# Backend (2448 test)
 cd backend && mvn test
 
-# Frontend (814 test)
+# Frontend (3202 test)
 cd frontend && npm run test
 
 # Uçtan uca iş akışı (backend çalışırken)

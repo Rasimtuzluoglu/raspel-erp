@@ -10,7 +10,7 @@
 # Backend (Java 21 + Spring Boot 3.5 + Maven)
 cd backend
 mvn -B compile -q          # Compile
-mvn -B test -q             # Run 1346 tests (H2 in-memory)
+mvn -B test -q             # Run 2448 tests (H2 in-memory)
 mvn -B clean verify        # Full build with tests + JaCoCo gate
 mvn spring-boot:run        # Run dev server on :8081
 
@@ -20,10 +20,11 @@ npm ci                      # Install deps
 npm run dev                 # Dev server :5173
 npm run build               # Production build
 npm run build:analyze       # Bundle analiz raporu (dist/stats.html, dev-only)
-npm run test                # Run 814 tests (Vitest) + coverage gate
+npm run test                # Run 3202 tests (Vitest) + coverage gate
 npm run lint                # ESLint
 npm run i18n:check          # i18n bütünlük kontrolü (scripts/check-i18n.mjs)
-npm run cypress:run         # E2E tests (dev server :5173 üzerinde)
+npm run i18n:strict         # i18n + bağlanmamış Türkçe metin (CI gate)
+npm run cypress:run         # E2E tests (25 spec, dev server :5173 üzerinde)
 
 # Full stack with Docker
 docker-compose up -d        # Full production setup (11 containers)
@@ -42,7 +43,7 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Auth | JWT + BCrypt + TOTP 2FA |
 | Container | Docker Compose (11 services; adminer/k6 profilli) |
 | CI/CD | GitHub Actions |
-| Tests | JUnit 5 (1346) + Vitest (814) + Cypress (12 E2E spec) |
+| Tests | JUnit 5 (2448) + Vitest (3202) + Cypress (25 spec / 211+ senaryo) |
 
 ## Project Structure
 
@@ -112,9 +113,9 @@ raspel-erp/
 
 ## Code Quality
 
-- Backend: 1346 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
-- Frontend: 814 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:check` clean
-- CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build), e2e (Cypress, dev-server), security (Trivy, Gitleaks)
+- Backend: 2448 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
+- Frontend: 3202 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
+- CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build+bundle), e2e (Cypress + axe a11y), security (Trivy, Gitleaks)
 
 ## Dev Setup (Minimal)
 

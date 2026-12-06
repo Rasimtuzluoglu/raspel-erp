@@ -2,13 +2,25 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.36.2)
+## Güncel Durum (v1.37.0)
 
-- Testler: **~1600 backend** (JUnit 5 + H2/Postgres entegrasyon) + **814+ frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V160** uygulanıyor.
-- E2E: **12 Cypress spec** CI'da (dev-server üzerinde).
+- Testler: **2448 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3202 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V187** uygulanıyor.
+- E2E: **25 Cypress spec / 211+ senaryo** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
+
+## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
+
+- **Mobil CLS:** tablo `data-label` etiketlerinin 200 ms gecikmesi kaldırıldı (CLS 0.20 → ~0); görünüm modu/dar ekran modu ilk render'da seçiliyor; KPI/özet alanları yükleme sırasında yer tutuyor; kokpit canlı etiket genişliği sabitlendi. `/hizli-satis` 0.088, `/muhasebe` 0.075 (good aralığı).
+- **Erişilebilirlik:** takvim grid/row semantiği, fatura formu etiketleri, yedek switch'leri, ikon buton adları, mesaj/tabview tokenları; açık temada accent-soft ve success/danger/warning/info metinleri `-text`/`-on-soft` tokenlarına taşındı (47+43 dosya).
+- **CI:** Cypress + axe (`cypress-axe`) 6 ana ekran için WCAG 2.1 A/AA kapısı; `i18n:strict` (HTML yorumları hariç) CI'da zorunlu.
+- **Backend:** nullable tarih parametreleri PostgreSQL'de `COALESCE(:baslangic, tarih)` kalıbına alındı (`/personel-izin`, `/personel-puantaj`, `/vardiyalar`, `/masraflar` filtreleri 200).
+- **Font:** `font-display: optional` ile font swap kaynaklı CLS kapatıldı.
+- **Mobil LCP:** markalı açılış ekranı (40 px başlık) ve router'ın dil dosyasından önce kurulması; lab LCP ~3.6 sn → ~0.4 sn.
+- **Oturum:** "Beni hatırla" 7 günlük JWT/cookie (`JWT_REMEMBER_ME_MS`), şirket değişiminde mod korunuyor, `oturum-uzat` süreyi kısaltmıyor.
+- **Teknik borç:** `@MockitoBean` geçişi, `Specification.where` kaldırma, `@Builder.Default` tamamlama.
 
 ## Pilot Sertleştirme Çalışması (2026-10)
 

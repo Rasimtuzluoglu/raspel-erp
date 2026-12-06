@@ -11,7 +11,7 @@
 İnternet kesilse de satış yapan PWA · Yapay zeka destekli stok tahmini · Çok kiracılı (multi-tenant) veri izolasyonu · Kurumsal düzeyde güvenlik
 
 [![CI](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.36.2-6366f1)
+![Version](https://img.shields.io/badge/version-1.37.0-6366f1)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -140,14 +140,14 @@ Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/
 
 | Katman | Kapsam |
 |---|---|
-| Backend | **1.346** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
-| Frontend | **814** test (Vitest) + kapsam eşiği |
-| Uçtan uca | **63** Cypress E2E senaryosu |
-| Kalite | Sıfır ESLint uyarısı · i18n bütünlük kontrolü · Trivy & Gitleaks güvenlik taraması |
+| Backend | **2.448** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
+| Frontend | **3.202** test (Vitest) + kapsam eşiği |
+| Uçtan uca | **25** Cypress spec (211+ senaryo) + axe erişilebilirlik taraması |
+| Kalite | Sıfır ESLint uyarısı · strict i18n · bundle bütçesi · Trivy & Gitleaks güvenlik taraması |
 
 ```bash
 cd backend  && mvn -B clean verify        # Derle + test + kapsam
-cd frontend && npm run lint && npm run i18n:check && npm run test && npm run build
+cd frontend && npm run lint && npm run i18n:strict && npm run test && npm run build
 cd frontend && npm run cypress:run        # E2E (dev sunucusu üzerinde)
 ```
 

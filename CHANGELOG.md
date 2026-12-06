@@ -2,6 +2,41 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.37.0] - 2026-12-06 (Erişilebilirlik, Mobil CLS ve CI Kalite Kapıları)
+
+### Mobil / CLS
+- Tablo `data-label` etiketleri artık MutationObserver callback'inde boyamadan önce yazılıyor; 200 ms gecikmenin yol açtığı 8–15 px satır kaymaları kalktı. `/siparisler` ve `/kritik-stok` CLS 0.20 → ~0.
+- Stoklar/Bankalar/Denetim/Depolar görünüm modu ve Hızlı Satış dar ekran modu ilk render'dan önce belirleniyor.
+- Stoklar/Faturalar KPI ve Kritik Stok özet kartları yükleme sırasında yer tutuyor; kokpit canlı durum etiketi sabit genişlikte.
+- Mobil kokpit KPI'ları 2×2, ikincil metrikler tek satır yatay şerit; `font-display: optional` ile font swap CLS'i kapatıldı.
+- **Mobil LCP:** markalı açılış ekranına büyük başlık eklendi ve router, dil dosyasından önce kuruluyor; böylece rota chunk'ı ile locale paralel iniyor. Laboratuvar (Fast 4G + 4× CPU) LCP ~3.6 sn → **~0.4 sn**.
+- `/hizli-satis` mobil CLS 0.088, `/muhasebe` 0.075 (good aralığı).
+
+### Oturum
+- **"Beni hatırla" artık gerçekten uzun ömürlü:** işaretli girişlerde JWT + cookie süresi varsayılan **7 gün** (`JWT_REMEMBER_ME_MS`), normal giriş 1 saat. Şirket değiştirirken hatırla modu korunuyor; `oturum-uzat` mevcut süreyi asla kısaltmıyor.
+- Süre dolduğunda davranış aynı: son 10 dakikada sayaç kırmızıya döner ve "30 dk uzat" sunulur (mutlak üst sınır 2 saat).
+
+### Teknik borç
+- `@MockBean` → `@MockitoBean` (81 test dosyası, 174 alan), `Specification.where(...)` kaldırıldı, `@Builder.Default` eksikleri tamamlandı; CI derleme uyarıları temizlendi.
+
+### Erişilebilirlik
+- Takvim grid/row/gridcell semantiği, fatura formu `label for`/`input-id` bağları, kalem tablosu InputNumber adları, Yedekler ToggleSwitch etiketleri, Saha Portalı ikon butonu ve sepet FAB'ı.
+- PrimeVue mesajları ve tabview paneli tema tokenlarına bağlandı; 404 sayfası düzeltildi.
+- Açık temada `accent-soft` zeminli 65 metin `--accent-text`'e; 42 dosyada metin renkleri `--success-text`/`--danger-text`/`--warning-text`/`--info-text`'e taşındı. Stok kartı durum renkleri tokenlaştırıldı.
+
+### CI / Kalite
+- `cypress-axe` + `axe-core` ile 6 ana ekranda WCAG 2.1 A/AA taraması CI'a bağlandı.
+- `i18n:strict` eklendi ve CI'da zorunlu; checker HTML yorumlarını metin saymıyor.
+- Bundle bütçesi (220 KB JS / 30 KB CSS) ve Vitest kapsam eşiği (40/30/32) önceki turda devredeydi; bu sürümde doğrulandı.
+
+### Backend
+- Nullable tarih parametreleri PostgreSQL'de `COALESCE(:baslangic, tarih)` / `COALESCE(:bitis, tarih)` kalıbına alındı; `/personel-izin`, `/personel-puantaj`, `/vardiyalar`, `/masraflar` filtreleri canlıda 200.
+- `LIKE :q ESCAPE '\'` aramaları `CAST(:q AS string)` ile tip güvenli hale getirildi.
+
+### Doğrulama
+- Backend **2448/2448**, frontend **3202/3202**, Cypress **25 spec / 211+ senaryo**, axe 6/6; Lighthouse'ta incelenen tüm rotalar açık+koyu temada A11y/BP/SEO/Agentic 100.
+
+
 ## [1.36.0] - 2026-09-29 (POS Kullanılabilirlik + Fatura Özeti + Segment Düzeltmesi)
 ### Düzeltmeler
 - **Görünümler 360 segmentasyonu**: "Riskli" artık yalnızca **net borca** göre belirlenir (negatif bakiye ≥ kredi limiti, limit yoksa 10.000 ₺). Alacaklı (pozitif bakiyeli) cari yanlışlıkla riskli işaretlenmez.

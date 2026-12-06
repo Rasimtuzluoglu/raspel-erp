@@ -29,7 +29,7 @@ public class DurumController {
 
     private final HealthEndpoint healthEndpoint;
 
-    @Value("${app.surum:1.36.0}")
+    @Value("${app.surum:1.37.0}")
     private String surum;
 
     @GetMapping

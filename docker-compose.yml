@@ -311,7 +311,7 @@ services:
       WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-localhost}
       WEBAUTHN_ORIGINS: ${WEBAUTHN_ORIGINS:-https://localhost}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-https://localhost}
-      APP_SURUM: ${APP_SURUM:-1.36.0}
+      APP_SURUM: ${APP_SURUM:-1.37.0}
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-smtp.gmail.com}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
