@@ -13,7 +13,11 @@ describe('Fatura detay/tasarım/geçmiş — Faz4', () => {
   it('geçmiş dialogu ikonlu başlık + responsive genişlik', () => {
     const s = oku('components/FaturaGecmisDialog.vue')
     expect(s).toContain('fg-dialog-baslik')
-    expect(s).toContain('maxWidth')
+    // Genislik artik ortak AppDialog boyut token'i + 96vw kirilma noktasi ile
+    // yonetiliyor; bilesende ham px/maxWidth tekrari yok.
+    expect(s).toMatch(/<AppDialog\b/)
+    expect(s).toMatch(/size="xl"/)
+    expect(oku('components/AppDialog.vue')).toContain('96vw')
   })
 
   it('tasarım modalı ikonlu başlık kullanır', () => {

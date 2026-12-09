@@ -141,11 +141,11 @@
       @page="sayfaDegisti"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="redDialog"
       :header="t('depolar.reddet')"
       modal
-      :style="{ width: 'min(92vw, 400px)' }"
+      size="xs"
     >
       <div class="field">
         <label>{{ t('depolar.redSebebi') }}</label>
@@ -170,13 +170,14 @@
           @click="reddet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../AppDialog.vue'
 import { depoTransferAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 

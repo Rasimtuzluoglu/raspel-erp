@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
-    :modal="true"
-    :style="{ width: '820px', maxWidth: '96vw' }"
+    modal
+    size="lg"
     :draggable="false"
     @update:visible="kapat"
   >
@@ -68,11 +68,12 @@
         @click="kapat"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../AppDialog.vue'
 import CariHareketBasligi from './CariHareketBasligi.vue'
 import CariHareketTablosu from './CariHareketTablosu.vue'
 import CariFaturalarSekmesi from './CariFaturalarSekmesi.vue'

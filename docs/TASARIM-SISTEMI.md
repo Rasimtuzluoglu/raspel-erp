@@ -93,11 +93,11 @@ view'ların scoped bloklarında.
 | Token koruma kapısı | **Tamam** — `design:check` CI'da |
 | Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
 | Çip/segment ortak bileşeni | **Çip tamam** — `AppCip` (durum/filtre/aksiyon); segmentler PrimeVue `SelectButton` |
-| Ham `<Dialog>` → `AppDialog` | Devam ediyor — 119/138 taşındı; kalan 15 bileşen (+AppDialog sarmalayıcısı) |
+| Ham `<Dialog>` → `AppDialog` | **Tamam** — 138/138; ham `<Dialog>` yalnız `AppDialog` sarmalayıcısında |
 | Ham renk borcunun azaltılması | Sırada (baseline ratchet) |
 
 Sıradaki adımlar:
 
-1. Tekrarlanan çip/segment stillerini ortak bileşene indir.
-2. Kalan ham `<Dialog>` açılışlarını `AppDialog`'a taşı.
-3. Ham renkleri semantik tokenlara çevir; baseline'ı kademeli düşür.
+1. Ortak **segment** bileşeni: kalan `SelectButton` kullanımlarını (Sohbet modu, Saha sekmeleri) tek bir sözleşmeye bağla.
+2. Ham renkleri semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
+3. `contentMaxHeight` ve `size` varyantlarını tüm yeni diyaloglarda tutarlı kullan.

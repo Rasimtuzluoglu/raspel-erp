@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="$t('cmp.kdvHeader')"
     :modal="false"
-    :style="{ width: '340px' }"
+    size="xs"
     :draggable="true"
     :closable="true"
     @update:visible="$emit('update:visible', $event)"
@@ -59,11 +59,12 @@
         </div>
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
+import AppDialog from './AppDialog.vue'
 defineProps({ visible: Boolean })
 defineEmits(['update:visible'])
 

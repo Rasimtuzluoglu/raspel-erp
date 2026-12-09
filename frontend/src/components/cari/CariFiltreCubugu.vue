@@ -109,13 +109,14 @@
     </Popover>
 
     <!-- Mobil sheet: tum filtreler tek yerde -->
-    <Dialog
+    <AppDialog
       v-model:visible="sheetAcik"
       :header="t('cariHesaplar.filtreler')"
       position="bottom"
       :modal="true"
       class="cari-filtre-sheet"
-      :style="{ width: '100%' }"
+      width="100%"
+      max-width="100vw"
       :breakpoints="{ '768px': '100vw' }"
       data-test="cari-filtre-sheet"
     >
@@ -193,7 +194,7 @@
           @click="sheetUygula"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 
   <div
@@ -223,6 +224,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TabloAyarlari from '../TabloAyarlari.vue'
 import AppCip from '../AppCip.vue'
+import AppDialog from '../AppDialog.vue'
 import { useMobilEkran } from '../../composables/useMobilEkran.js'
 
 const props = defineProps({

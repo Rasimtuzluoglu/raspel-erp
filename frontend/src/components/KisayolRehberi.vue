@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="acik"
     :header="$t('common.keyboardShortcuts')"
     :modal="false"
-    :style="{ width: '520px' }"
+    size="sm"
   >
     <div class="kisayol-grid">
       <div class="kisayol-baslik">
@@ -37,11 +37,12 @@
         <kbd>?</kbd><span>{{ $t('shortcuts.guide') }}</span>
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
+import AppDialog from './AppDialog.vue'
 
 const acik = ref(false)
 

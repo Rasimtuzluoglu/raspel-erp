@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="$t('sifre.title')"
     modal
-    :style="{ width: '400px' }"
+    size="xs"
     @update:visible="$emit('update:visible', $event)"
   >
     <div class="form-grid">
@@ -62,12 +62,13 @@
         @click="sifreDegistir"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { kullaniciAPI } from '../api/index.js'
 

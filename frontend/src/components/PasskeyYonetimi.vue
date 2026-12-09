@@ -75,11 +75,11 @@
         />
       </template>
 
-      <Dialog
+      <AppDialog
         v-model:visible="dialog"
         :header="t('passkey.ekleBaslik')"
         modal
-        :style="{ width: '420px' }"
+        size="xs"
       >
         <div class="field">
           <label for="passkey-parola">{{ t('passkey.parola') }}</label>
@@ -126,7 +126,7 @@
             @click="ekle"
           />
         </template>
-      </Dialog>
+      </AppDialog>
     </template>
   </Card>
 </template>
@@ -134,6 +134,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 import { passkeyAPI } from '../api/index.js'
 import { passkeyDestekleniyor, passkeyOlustur } from '../utils/webauthn.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'

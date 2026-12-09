@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     modal
-    :style="{ width: '720px', maxWidth: '96vw' }"
+    size="xl"
     @update:visible="$emit('update:visible', $event)"
   >
     <template #header>
@@ -90,12 +90,13 @@
         @click="$emit('update:visible', false)"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 import { faturaAPI } from '../api/index.js'
 import { formatDateTime as formatTarih } from '../utils/format.js'
 

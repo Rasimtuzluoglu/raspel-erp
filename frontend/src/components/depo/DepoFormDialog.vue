@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="depo?.id ? t('depolar.depoDuzenle') : t('depolar.yeniDepo')"
     modal
-    :style="{ width: 'min(92vw, 460px)' }"
+    size="sm"
     @update:visible="$emit('update:visible', $event)"
   >
     <div class="depo-form-grid">
@@ -89,12 +89,13 @@
         @click="$emit('kaydet', { ...form })"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../AppDialog.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

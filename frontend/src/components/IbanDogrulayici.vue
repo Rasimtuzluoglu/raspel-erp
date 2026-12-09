@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('ibanDogrula.baslik')"
     :modal="false"
-    :style="{ width: '380px' }"
+    size="xs"
     :draggable="false"
     @update:visible="$emit('update:visible', $event)"
   >
@@ -33,12 +33,13 @@
         </div>
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 defineProps({ visible: Boolean })
 defineEmits(['update:visible'])
 

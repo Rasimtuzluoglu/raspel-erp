@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="goster"
     :header="$t('guncellemeNotlari.baslik')"
     :modal="true"
-    style="width: 520px"
+    size="sm"
     :closable="true"
     dismissable-mask
   >
@@ -44,12 +44,13 @@
         @click="kapat"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 
 const { tm } = useI18n()
 const SURUM = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '1.17.0'

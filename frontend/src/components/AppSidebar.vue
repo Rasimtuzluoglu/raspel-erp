@@ -277,12 +277,12 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="sirketDialogAcik"
       :header="$t('nav.sirketDegistir')"
       :modal="true"
       :closable="!sirketDegistiriliyor"
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div
         v-if="sirketSecenekleri.length === 0"
@@ -327,7 +327,7 @@
           />
         </button>
       </div>
-    </Dialog>
+    </AppDialog>
   </aside>
 </template>
 
@@ -337,6 +337,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { onaySayilariAPI, sohbetAPI, sohbetOdaAPI, ajandaAPI, sifreKasaAPI } from '../api/index.js'
 import { useMarka } from '../composables/useMarka.js'
+import AppDialog from './AppDialog.vue'
 import BildirimZili from './BildirimZili.vue'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 import { safeGet, safeSet } from '../utils/safeStorage.js'

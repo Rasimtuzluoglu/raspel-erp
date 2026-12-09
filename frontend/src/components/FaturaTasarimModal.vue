@@ -1,11 +1,13 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :modal="true"
     :closable="true"
     :maximizable="true"
     class="fatura-tasarim-dialog"
-    :style="{ width: '96vw', maxWidth: '1400px', height: '92vh' }"
+    size="full"
+    max-width="1400px"
+    style="height: 92vh"
     @update:visible="$emit('update:visible', $event)"
   >
     <template #header>
@@ -609,7 +611,7 @@
         </div>
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -617,6 +619,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { faturaAPI, sirketAPI } from '../api/index.js'
 import { formatCurrency, formatDate } from '../utils/format.js'
+import AppDialog from './AppDialog.vue'
 import FaturaKalemTablosu from './FaturaKalemTablosu.vue'
 import { useToast } from 'primevue/usetoast'
 import { useI18n } from 'vue-i18n'

@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     header="Hesap Makinesi"
     :modal="false"
-    :style="{ width: '280px' }"
+    size="xs"
     :draggable="true"
     :closable="true"
     @update:visible="$emit('update:visible', $event)"
@@ -142,11 +142,12 @@
         =
       </button>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
+import AppDialog from './AppDialog.vue'
 const props = defineProps({ visible: Boolean })
 defineEmits(['update:visible'])
 
