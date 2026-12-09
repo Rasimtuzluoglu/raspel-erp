@@ -60,6 +60,12 @@
   --shadow-yukari: var(--elev-2);
   --focus-ring: 0 0 0 2px var(--accent-border);
 
+  /* Cip bileseni (AppCip) olculeri: masaustu 32/36px, mobil dokunma 44px.
+     Bilesen bu degerleri ham px yazmadan tuketir. */
+  --cip-yukseklik-sm: 32px;
+  --cip-yukseklik-md: 36px;
+  --cip-yukseklik-dokunma: 44px;
+
   /* Ikon ve kompakt kart olculeri: ham px yazmak yerine buradan tuketilir. */
   --ikon-hero: 44px;
   --kpi-deger: 22px;

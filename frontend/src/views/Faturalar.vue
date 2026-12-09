@@ -82,17 +82,17 @@
         role="group"
         :aria-label="t('common.status')"
       >
-        <button
+        <AppCip
           v-for="d in durumFiltreSecenekleri"
           :key="d.value ?? 'tumu'"
-          type="button"
           class="durum-cip"
-          :class="{ aktif: durumFiltre === d.value }"
-          :aria-pressed="durumFiltre === d.value ? 'true' : 'false'"
+          tur="durum"
+          ton="vurgu"
+          :secili="durumFiltre === d.value"
           @click="durumFiltre = d.value"
         >
           {{ d.label }}
-        </button>
+        </AppCip>
       </div>
       <button
         type="button"
@@ -572,6 +572,7 @@ import TabloAyarlari from '../components/TabloAyarlari.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
 import SoforAtaDialog from '../components/SoforAtaDialog.vue'
+import AppCip from '../components/AppCip.vue'
 import { formatPara, getLocalDateString } from '../utils/format.js'
 
 const router = useRouter()
@@ -1586,26 +1587,8 @@ h1 {
 }
 .durum-cipleri {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   flex-wrap: wrap;
-}
-.durum-cip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  border-radius: 999px;
-  padding: 0 12px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.durum-cip.aktif {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-text);
 }
 .filtre-gelismis-btn {
   position: relative;

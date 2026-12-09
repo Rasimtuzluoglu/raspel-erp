@@ -10,15 +10,20 @@
       <i :class="m.icon" />
       <span>{{ m.label }}</span>
     </router-link>
-    <!-- Diger moduller icin kenar menu cekmecesini acar. -->
+    <!-- Diger moduller icin kenar menu cekmecesini acar.
+         Dar ekranda (<=360px) 5 oge x ~62px'e sigmadigi icin uzun etiket
+         kirpiliyordu; kisa etiket ayni dugumde durur, CSS ile degisir
+         (Sohbet'teki segment cozumuyle ayni desen). Erisilebilir ad her
+         durumda uzun etiketten gelir. -->
     <button
       type="button"
       class="mam-item mam-daha"
-      :aria-label="t('mobilMenu.dahaFazla')"
+      :title="t('mobilMenu.dahaFazla')"
       @click="menuAc"
     >
       <i class="pi pi-ellipsis-h" />
-      <span>{{ t('mobilMenu.dahaFazla') }}</span>
+      <span class="mam-etiket mam-etiket--uzun">{{ t('mobilMenu.dahaFazla') }}</span>
+      <span class="mam-etiket mam-etiket--kisa">{{ t('mobilMenu.dahaKisa') }}</span>
     </button>
   </nav>
 </template>
@@ -105,6 +110,10 @@ const menuAc = () => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Uzun/kisa etiket: genis ekranda tam ad, dar ekranda kisa ad. */
+.mam-etiket--kisa {
+  display: none;
+}
 .mam-item i {
   font-size: 20px;
 }
@@ -131,5 +140,15 @@ const menuAc = () => {
   cursor: pointer;
   font-family: inherit;
   padding: 0;
+}
+/* 320-360px: 5 oge icin ~62px'lik alanda "Daha Fazla" kirpiliyordu.
+   Kisa etikete dusulur; diger etiketler ayni kalir. */
+@media (max-width: 360px) {
+  .mam-etiket--uzun {
+    display: none;
+  }
+  .mam-etiket--kisa {
+    display: inline;
+  }
 }
 </style>

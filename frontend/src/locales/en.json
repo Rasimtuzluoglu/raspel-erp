@@ -7263,7 +7263,8 @@
     "hesap": "Account",
     "portal": "Portal",
     "sohbet": "Chat",
-    "dahaFazla": "More"
+    "dahaFazla": "More",
+    "dahaKisa": "More"
   },
   "pwa": {
     "kurulumBaslik": "Add RasPel to your home screen",

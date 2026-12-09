@@ -125,21 +125,18 @@
         role="group"
         :aria-label="t('kategoriler.durumFiltresi')"
       >
-        <button
+        <AppCip
           v-for="f in durumFiltreleri"
           :key="f.deger"
-          type="button"
           class="durum-cip"
-          :class="{ aktif: durumFiltre === f.deger }"
-          :aria-pressed="durumFiltre === f.deger"
+          tur="durum"
+          ton="vurgu"
+          :secili="durumFiltre === f.deger"
+          :ikon="f.ikon"
           @click="durumSec(f.deger)"
         >
-          <i
-            :class="f.ikon"
-            aria-hidden="true"
-          />
           {{ f.ad }}
-        </button>
+        </AppCip>
       </div>
 
       <Dropdown
@@ -562,6 +559,7 @@ import AppDataTable from '../components/AppDataTable.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import KategoriFormDialog from '../components/KategoriFormDialog.vue'
 import KategoriKullanimDrawer from '../components/KategoriKullanimDrawer.vue'
+import AppCip from '../components/AppCip.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
@@ -1280,34 +1278,8 @@ defineExpose({
 }
 .durum-cipleri {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-}
-.durum-cip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
-}
-.durum-cip:hover {
-  border-color: var(--accent-border);
-  color: var(--text-primary);
-}
-.durum-cip.aktif {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
-  color: var(--accent-text);
-}
-.durum-cip i {
-  font-size: 12px;
 }
 .siralama-secim {
   min-width: 150px;

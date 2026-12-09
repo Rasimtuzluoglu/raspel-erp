@@ -15,6 +15,9 @@ const en = JSON.parse(readFileSync(join(SRC, 'locales/en.json'), 'utf8'))
 const kasa = oku('views/Kasa.vue')
 const view = oku('views/Kategoriler.vue')
 const drawer = oku('components/KategoriKullanimDrawer.vue')
+// Durum filtre cipleri ortak AppCip bilesenine tasindi: aria-pressed artik
+// bilesenin sorumlulugunda, secili durum ise view'dan `:secili` ile beslenir.
+const cip = oku('components/AppCip.vue')
 
 describe('i18n simetrisi', () => {
   it('kategoriler blogu tr/en ayni anahtar kumesine sahip', () => {
@@ -91,7 +94,10 @@ describe('yetki ve a11y', () => {
     expect(view).toContain('role="tablist"')
     expect(view).toContain('role="tab"')
     expect(view).toContain(':aria-selected=')
-    expect(view).toContain(':aria-pressed=')
+    // Durum cipleri AppCip'e tasindi; secili durum :secili ile verilir ve
+    // aria-pressed bilesende uretilir.
+    expect(view).toContain(':secili=')
+    expect(cip).toContain(':aria-pressed=')
     expect(view).toContain('aria-live="polite"')
     expect(view).toContain(':aria-expanded=')
   })

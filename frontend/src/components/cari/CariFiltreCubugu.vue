@@ -202,20 +202,19 @@
     data-test="cari-aktif-filtreler"
   >
     <span class="cari-aktif-etiket">{{ t('cariHesaplar.aktifFiltreler') }}</span>
-    <button
+    <AppCip
       v-for="f in aktifFiltreler"
       :key="f.tip"
-      type="button"
       class="cari-filtre-cip"
-      :aria-label="`${f.etiket} — ${t('cariHesaplar.filtreKaldir')}`"
-      @click="cipKaldirEmit(f.tip)"
+      tur="filtre"
+      ton="vurgu"
+      secili
+      kaldirilabilir
+      :kaldir-etiketi="`${f.etiket} — ${t('cariHesaplar.filtreKaldir')}`"
+      @kaldir="cipKaldirEmit(f.tip)"
     >
       {{ f.etiket }}
-      <i
-        class="pi pi-times"
-        aria-hidden="true"
-      />
-    </button>
+    </AppCip>
   </div>
 </template>
 
@@ -223,6 +222,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TabloAyarlari from '../TabloAyarlari.vue'
+import AppCip from '../AppCip.vue'
 import { useMobilEkran } from '../../composables/useMobilEkran.js'
 
 const props = defineProps({
@@ -418,33 +418,6 @@ defineExpose({ odakla })
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
-.cari-filtre-cip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-standard),
-    border-color var(--dur-fast) var(--ease-standard);
-}
-.cari-filtre-cip:hover {
-  background: var(--accent-soft-strong);
-}
-.cari-filtre-cip i {
-  font-size: var(--font-xs);
-}
-.cari-filtre-cip:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 @media (max-width: 768px) {
   /* Mobil: yalnizca arama + "Filtreler (n)"; kalani sheet icinde. */
   .cari-arama {
@@ -465,9 +438,6 @@ defineExpose({ odakla })
   }
   .cari-temizle {
     min-height: 44px;
-  }
-  .cari-filtre-cip {
-    min-height: 40px;
   }
 }
 </style>

@@ -49,24 +49,24 @@
       </IconField>
       <TarihHizliSecim v-model="tarihAraligi" />
       <div class="durum-cipleri">
-        <button
-          type="button"
-          class="durum-cip"
-          :class="{ aktif: !seciliDurum }"
+        <AppCip
+          tur="durum"
+          ton="vurgu"
+          :secili="!seciliDurum"
           @click="seciliDurum = ''"
         >
           {{ t('satis.tumu') }}
-        </button>
-        <button
+        </AppCip>
+        <AppCip
           v-for="d in durumCipleri"
           :key="d"
-          type="button"
-          class="durum-cip"
-          :class="[{ aktif: seciliDurum === d }, (d || '').toLowerCase()]"
+          tur="durum"
+          :ton="durumTonu(d)"
+          :secili="seciliDurum === d"
           @click="seciliDurum = d"
         >
           {{ durumLabelUtil(d) }}
-        </button>
+        </AppCip>
       </div>
       <label class="vade-toggle">
         <Checkbox
@@ -735,6 +735,7 @@ import TarihHizliSecim from '../components/TarihHizliSecim.vue'
 import FaturaKalemleri from '../components/FaturaKalemleri.vue'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppCip from '../components/AppCip.vue'
 import { formatCurrency, formatPara, getLocalDateString, durumLabel as durumLabelUtil } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla.js'
 import { satisPayloadUret, normalizeKalem } from '../utils/satisPayload.js'
@@ -766,6 +767,9 @@ const duzenlenenDurum = ref('KESILDI')
 const seciliDurum = ref('')
 const sadeceVadesiGecen = ref(false)
 const durumCipleri = ['KESILDI', 'TASLAK', 'IPTAL']
+// Durum -> cip tonu: anlamsal renk kodu (yesil/amber/kirmizi) korunur.
+const DURUM_TONLARI = { KESILDI: 'basari', TASLAK: 'uyari', IPTAL: 'tehlike' }
+const durumTonu = (d) => DURUM_TONLARI[d] || 'vurgu'
 const ozet = ref({ adet: 0, ciro: 0, tahsilEdilen: 0, kalan: 0 })
 const kdvOranlari = [0, 1, 8, 10, 18, 20]
 // Stokta KDV tanimli degilse kullanilacak oran. `faturaHesapla.js` ile PAYLASILIR:
@@ -1483,43 +1487,8 @@ h1 {
 .durum-cipleri {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-}
-.durum-cip {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background var(--dur-fast, 0.15s) ease, color var(--dur-fast, 0.15s) ease, border-color var(--dur-fast, 0.15s) ease;
-}
-.durum-cip:hover {
-  color: var(--text-primary);
-  border-color: var(--accent-border);
-}
-.durum-cip.aktif {
-  background: var(--accent-soft-strong);
-  color: var(--accent-text);
-  border-color: var(--accent-border);
-}
-.durum-cip.kesildi.aktif {
-  background: var(--success-soft);
-  color: var(--success-on-soft);
-  border-color: var(--success-border);
-}
-.durum-cip.taslak.aktif {
-  background: var(--warning-soft);
-  color: var(--warning-on-soft);
-  border-color: var(--warning-border);
-}
-.durum-cip.iptal.aktif {
-  background: var(--danger-soft);
-  color: var(--danger-on-soft);
-  border-color: var(--danger-border);
 }
 .vade-toggle {
   display: inline-flex;
