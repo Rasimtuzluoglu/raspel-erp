@@ -6,6 +6,8 @@ import ConfirmationService from 'primevue/confirmationservice'
 import PrimeVue from 'primevue/config'
 import i18n from '../../i18n.js'
 import CariHesaplar from '../CariHesaplar.vue'
+import CariListePaneli from '../../components/cari/CariListePaneli.vue'
+import CariYardimciDiyaloglar from '../../components/cari/CariYardimciDiyaloglar.vue'
 
 /**
  * FAZ 4 — Hareket & Ekstre dialogu: hizli tarih araligi + yazdirma.
@@ -101,5 +103,15 @@ describe('CariHesaplar — Faz4 hareket/ekstre', () => {
     const w = kur()
     await new Promise((r) => setTimeout(r, 60))
     expect(w.find('.hareket-baslik').exists()).toBe(true)
+  })
+
+  // Regresyon: template'te `ref.value` otomatik cozulen ref uzerinde undefined
+  // oldugu icin "Toplu E-posta" sessizce hicbir sey yapmiyordu (dialog acilmiyordu).
+  it('toplu e-posta olayi e-posta diyalogunu acar', async () => {
+    const w = kur()
+    await new Promise((r) => setTimeout(r, 60))
+    w.findComponent(CariListePaneli).vm.$emit('toplu-email')
+    await w.vm.$nextTick()
+    expect(w.findComponent(CariYardimciDiyaloglar).vm.$.setupState.emailDialog).toBe(true)
   })
 })

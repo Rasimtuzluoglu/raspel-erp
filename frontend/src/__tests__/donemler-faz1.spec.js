@@ -37,7 +37,8 @@ describe('Donemler — Faz 1', () => {
   })
 
   it('responsive diyaloglar + yeni dönem çağrısı', () => {
-    expect((view.match(/:breakpoints=/g) || []).length).toBeGreaterThanOrEqual(2)
+    // Diyaloglar AppDialog standardina tasindi; mobil kirilma AppDialog icinde.
+    expect((view.match(/<AppDialog/g) || []).length).toBeGreaterThanOrEqual(2)
     expect(view).toMatch(/@click="dialogAc\(\)"/)
   })
 

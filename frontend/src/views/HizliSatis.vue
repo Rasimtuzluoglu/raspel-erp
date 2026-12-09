@@ -790,12 +790,11 @@
   </div>
 
 
-  <Dialog
+  <AppDialog
     v-model:visible="yeniMusteriDialog"
     :header="t('hizliSatis.yeniCari')"
     :modal="true"
-    :style="{ width: '520px' }"
-    class="yeni-musteri-dialog"
+    size="sm"
   >
     <div class="ym-form-grid">
       <div class="field full-width">
@@ -874,18 +873,18 @@
         />
       </div>
     </template>
-  </Dialog>
+  </AppDialog>
 
   <BarcodeScannerModal
     v-model:visible="scannerAcik"
     @scan="barkodTarandi"
   />
 
-  <Dialog
+  <AppDialog
     v-model:visible="onayDialog"
     :header="t('hizliSatis.onayBaslik')"
     :modal="true"
-    style="width: 380px"
+    size="xs"
   >
     <div class="satis-onay">
       <i class="pi pi-question-circle satis-onay-ikon" />
@@ -909,7 +908,7 @@
         @click="satisOnayla"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
   <PosBugunkuSatislarDialog
     :visible="bugunkuDialog"
@@ -926,11 +925,11 @@
     @yeni-satis="yeniSatisaBasla"
   />
 
-  <Dialog
+  <AppDialog
     v-model:visible="hizliUrunDialog"
     :header="t('hizliSatis.hizliUrunBaslik')"
     :modal="true"
-    style="width: 420px"
+    size="xs"
   >
     <div class="form-grup">
       <label>{{ t('stoklar.barkod') }}</label>
@@ -980,7 +979,7 @@
         @click="hizliUrunKaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -993,6 +992,7 @@ import { useStokStore } from '../stores/stokStore.js'
 import { useMarka } from '../composables/useMarka.js'
 import { useI18n } from 'vue-i18n'
 import BarcodeScannerModal from '../components/BarcodeScannerModal.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 import PosFisOnizleme from '../components/PosFisOnizleme.vue'
 import PosSatisOzetDialog from '../components/PosSatisOzetDialog.vue'

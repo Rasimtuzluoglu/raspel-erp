@@ -5,6 +5,7 @@
     :modal="modal"
     :closable="closable"
     :close-on-escape="closeOnEscape"
+    :draggable="draggable"
     class="app-dialog"
     :style="dialogStili"
     :breakpoints="{ '640px': '94vw' }"
@@ -61,7 +62,13 @@ const props = defineProps({
   modal: { type: Boolean, default: true },
   closable: { type: Boolean, default: true },
   /** Esc ile kapanma. Formlarda yanlislikla veri kaybini onlemek icin kapatilabilir. */
-  closeOnEscape: { type: Boolean, default: true }
+  closeOnEscape: { type: Boolean, default: true },
+  /**
+   * Basliktan surukleyerek tasima. PrimeVue varsayilani `true`; form
+   * diyaloglarinda yanlislikla kaymayi onlemek icin kapatilabilir.
+   * (Onceden `$attrs` ile PrimeVue'ya siziyordu; acik prop yapiyoruz.)
+   */
+  draggable: { type: Boolean, default: true }
 })
 const emit = defineEmits(['update:visible'])
 

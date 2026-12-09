@@ -241,12 +241,11 @@
       @duzenle="drawerDuzenle"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="kapanisDialog"
       :header="t('donemler.yilSonuKapat')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <Message
         severity="warn"
@@ -325,7 +324,7 @@
           @click="yilSonuKapat"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <Card
       v-if="kapanislar.length"
@@ -366,12 +365,11 @@
       </template>
     </Card>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenleme ? t('donemler.donemDuzenle') : t('donemler.yeniDonem')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -417,7 +415,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -435,6 +433,7 @@ import EmptyState from '../components/EmptyState.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import DonemDetayDrawer from '../components/DonemDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
+import AppDialog from '../components/AppDialog.vue'
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()

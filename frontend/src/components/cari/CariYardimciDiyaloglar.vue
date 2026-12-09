@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="emailDialog"
     :modal="true"
     :draggable="false"
-    :style="{ width: '520px', maxWidth: '96vw' }"
+    size="sm"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -44,13 +44,13 @@
         @click="emailGonder"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog
+  <AppDialog
     v-model:visible="acilisDialog"
     modal
     :draggable="false"
-    :style="{ width: '440px', maxWidth: '96vw' }"
+    size="xs"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -101,13 +101,13 @@
         @click="acilisKaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog
+  <AppDialog
     v-model:visible="adresDialog"
     modal
     :draggable="false"
-    :style="{ width: '760px', maxWidth: '96vw' }"
+    size="lg"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -208,13 +208,13 @@
         @click="adresEkleKaydet"
       />
     </div>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog
+  <AppDialog
     v-model:visible="topluDialog"
     modal
     :draggable="false"
-    :style="{ width: '460px', maxWidth: '96vw' }"
+    size="xs"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -282,13 +282,13 @@
         @click="topluGuncelleKaydet"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog
+  <AppDialog
     v-model:visible="riskDialog"
     modal
     :draggable="false"
-    :style="{ width: '760px', maxWidth: '96vw' }"
+    size="lg"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -342,7 +342,7 @@
         <p>{{ t('cariHesaplar.riskliYok') }}</p>
       </template>
     </DataTable>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -352,6 +352,7 @@ import { cariHesapAPI, hareketAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatCurrency } from '../../utils/format.js'
+import AppDialog from '../AppDialog.vue'
 
 const props = defineProps({
   seciliCariHesaplar: { type: Array, default: () => [] },

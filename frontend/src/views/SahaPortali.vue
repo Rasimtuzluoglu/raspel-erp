@@ -647,11 +647,11 @@
     </section>
 
     <!-- MODAL: HIZLI SİPARİŞ AL -->
-    <Dialog
+    <AppDialog
       v-model:visible="yeniSiparisModal"
       :modal="true"
       :header="t('sahaPortali.sahadaHizliSiparis')"
-      :style="{ width: '90%', maxWidth: '520px' }"
+      size="sm"
     >
       <div class="saha-modal-icerik">
         <div class="saha-alan">
@@ -783,7 +783,7 @@
           @click="hizliSiparisKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- İMZA + FOTO SHEET -->
     <SahaImzaSheet
@@ -796,11 +796,11 @@
     />
 
     <!-- MODAL: TESLİMAT DURUMU -->
-    <Dialog
+    <AppDialog
       v-model:visible="durumSecModal"
       :modal="true"
       :header="t('sahaPortali.durumGuncelle')"
-      :style="{ width: '90%', maxWidth: '400px' }"
+      size="xs"
     >
       <div class="saha-modal-icerik">
         <div class="saha-alan">
@@ -828,14 +828,14 @@
           @click="durumKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- MODAL: YENİ İZİN TALEBİ -->
-    <Dialog
+    <AppDialog
       v-model:visible="yeniIzinModal"
       :modal="true"
       :header="t('sahaPortali.yeniIzinTalebiAc')"
-      :style="{ width: '90%', maxWidth: '420px' }"
+      size="xs"
     >
       <div class="saha-modal-icerik">
         <div class="saha-alan">
@@ -897,14 +897,14 @@
           @click="izinTalepGonder"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- MODAL: YENİ MASRAF / AVANS -->
-    <Dialog
+    <AppDialog
       v-model:visible="yeniMasrafModal"
       :modal="true"
       :header="t('sahaPortali.yeniMasrafAvansTalebi')"
-      :style="{ width: '90%', maxWidth: '420px' }"
+      size="xs"
     >
       <div class="saha-modal-icerik">
         <div class="tab-pill-group">
@@ -986,7 +986,7 @@
           @click="masrafTalepGonder"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -1019,6 +1019,7 @@ import SahaImzaSheet from '../components/saha/SahaImzaSheet.vue'
 import PageHeader from '../components/PageHeader.vue'
 import GorevNotPaneli from '../components/GorevNotPaneli.vue'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatTarih, getLocalDateString } from '../utils/format.js'
 
 const { t } = useI18n()

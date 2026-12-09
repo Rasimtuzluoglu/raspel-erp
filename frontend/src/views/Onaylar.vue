@@ -619,12 +619,11 @@
     />
 
     <!-- Ret gerekçesi (tek / toplu) -->
-    <Dialog
+    <AppDialog
       v-model:visible="retDialog"
       :header="retBaslik"
       modal
-      :style="{ width: '460px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
       aria-modal="true"
       @show="gerekceOdakla"
     >
@@ -674,15 +673,14 @@
           @click="retGonder"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Toplu işlem sonucu -->
-    <Dialog
+    <AppDialog
       v-model:visible="sonucDialog"
       :header="t('onaylar.sonucBaslik')"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
       aria-modal="true"
     >
       <div
@@ -713,7 +711,7 @@
           @click="sonucDialog = false"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -724,6 +722,7 @@ import { useRouter } from 'vue-router'
 import { onaylarAPI, excelAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import OnayDetayDrawer from '../components/OnayDetayDrawer.vue'
+import AppDialog from '../components/AppDialog.vue'
 import {
   formatCurrency,
   formatDate,

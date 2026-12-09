@@ -44,6 +44,7 @@ const ButtonStub = {
 
 const stubs = {
   Dialog: DialogStub,
+  AppDialog: DialogStub,
   DataTable: { template: '<div><slot /><slot name="empty" /></div>' },
   Column: true,
   Divider: true,

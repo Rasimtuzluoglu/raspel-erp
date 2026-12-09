@@ -79,8 +79,8 @@ Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 
 ## 6. Mevcut borç ve sıradaki geçiş
 
-Ölçüm (2026-12, Saha/Sohbet/Cari geçişi sonrası): ~809 ham hex, ~433 `rgb()`,
-~1459 ham `font-size`, ~614 ham `border-radius`. Dağınıklık ağırlıklı olarak eski
+Ölçüm (2026-12, Saha/Sohbet/Cari geçişi sonrası): ~809 ham hex, ~432 `rgb()`,
+~1455 ham `font-size`, ~611 ham `border-radius`. Dağınıklık ağırlıklı olarak eski
 view'ların scoped bloklarında.
 
 ### Geçiş durumu
@@ -92,8 +92,8 @@ view'ların scoped bloklarında.
 | Kompakt KPI / ipucu varyantları | **Tamam** — `KpiKart` `ton`+`compact`, `IlkZiyaretIpuclari` `compact` |
 | Token koruma kapısı | **Tamam** — `design:check` CI'da |
 | Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
-| Çip/segment ortak bileşeni | Sırada |
-| Ham `<Dialog>` → `AppDialog` | Sırada |
+| Çip/segment ortak bileşeni | **Çip tamam** — `AppCip` (durum/filtre/aksiyon); segmentler PrimeVue `SelectButton` |
+| Ham `<Dialog>` → `AppDialog` | Devam ediyor — 16/138 taşındı (Saha, Cari yardımcı, Onaylar, Hızlı Satış, Dönemler) |
 | Ham renk borcunun azaltılması | Sırada (baseline ratchet) |
 
 Sıradaki adımlar:

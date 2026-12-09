@@ -146,6 +146,11 @@ const stubs = {
     template:
       '<div v-if="visible" class="dialog"><span class="dialog-header">{{ header }}</span><slot /><slot name="footer" /></div>'
   },
+  AppDialog: {
+    props: ['visible', 'header'],
+    template:
+      '<div v-if="visible" class="dialog"><span class="dialog-header">{{ header }}</span><slot /><slot name="footer" /></div>'
+  },
   Textarea: {
     props: ['modelValue'],
     emits: ['update:modelValue'],

@@ -85,3 +85,6 @@ backups/
 
 frontend/cypress-results.json
 frontend/cypress-results-*.json
+
+# Playwright MCP oturum kayitlari (yerel ajan calistirmalari)
+.playwright-mcp/

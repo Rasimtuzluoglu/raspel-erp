@@ -52,6 +52,7 @@ const stubs = {
   Dropdown: true,
   Button: { template: '<button><slot /></button>' },
   Dialog: { template: '<div><slot /><slot name="footer" /></div>' },
+  AppDialog: { template: '<div><slot /><slot name="footer" /></div>' },
   Message: { template: '<div><slot /></div>' },
   InputNumber: true,
   Textarea: true,

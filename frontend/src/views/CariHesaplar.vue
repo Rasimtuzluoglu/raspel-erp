@@ -98,7 +98,7 @@
       @sayfa-degisti="cariSayfaDegisti"
       @sirala="cariSirala"
       @tahsilat="tahsilatAc"
-      @toplu-email="yardimciDiyaloglarRef.value?.emailAc()"
+      @toplu-email="topluEmailAc"
       @toplu-sil="batchSil"
       @csv="batchCsvExport"
       @yeni="openDialog"
@@ -355,9 +355,11 @@ const cariOzetYukle = async () => {
 }
 
 // Yardimci diyaloglar tek bir bilesende; parent yalnizca acma metodlarini cagirir.
+// NOT: template'te ref'ler otomatik cozulur; `Ref.value` yalnizca script'te kullanilir.
 const riskliCarilerAc = () => yardimciDiyaloglarRef.value?.riskliAc()
 const topluGuncelleAc = () => yardimciDiyaloglarRef.value?.topluAc()
 const acilisAc = (cari) => yardimciDiyaloglarRef.value?.acilisAc(cari)
+const topluEmailAc = () => yardimciDiyaloglarRef.value?.emailAc()
 
 const filtreleriTemizle = () => {
   aramaMetni.value = ''

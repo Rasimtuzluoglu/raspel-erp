@@ -460,11 +460,10 @@
     </template>
 
     <!-- Yeni Oda Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="odaDialogAc"
       :header="t('sohbet.yeniOdaBaslik')"
-      :modal="true"
-      :style="{ width: '440px' }"
+      size="sm"
     >
       <div class="ajanda-form">
         <div class="field">
@@ -519,14 +518,13 @@
           @click="odaOlustur"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Oda Düzenle Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="duzenleDialogAc"
       :header="t('sohbet.odaDuzenle')"
-      :modal="true"
-      :style="{ width: '440px' }"
+      size="sm"
     >
       <div class="ajanda-form">
         <div class="field">
@@ -566,14 +564,13 @@
           @click="odaDuzenleKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Üye Yönetim Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="uyeDialogAc"
       :header="t('sohbet.odaUyeleri')"
-      :modal="true"
-      :style="{ width: '440px' }"
+      size="sm"
     >
       <div class="uye-listesi">
         <div
@@ -618,7 +615,7 @@
           @click="uyeDialogAc = false"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -630,6 +627,7 @@ import { sohbetAPI, sohbetOdaAPI, aiConfigAPI, kullaniciAPI } from '../api/index
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../components/AppDialog.vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
