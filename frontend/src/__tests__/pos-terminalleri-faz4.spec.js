@@ -70,6 +70,8 @@ describe('POS Terminalleri revizyonu', () => {
   it('dialog genişlikleri responsive', () => {
     const bp = (pos.match(/:breakpoints="\{ '575px': '92vw' \}"/g) || []).length
     expect(bp).toBe(2)
-    expect(rapor).toMatch(/:breakpoints="\{ '575px': '92vw' \}"/)
+    // Gün sonu raporu AppDialog kullanır; mobil kırılma noktası bileşende tek yerden yönetilir.
+    expect(rapor).toMatch(/<AppDialog/)
+    expect(rapor).not.toMatch(/:breakpoints=/)
   })
 })

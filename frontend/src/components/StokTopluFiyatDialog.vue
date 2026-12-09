@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     :modal="true"
-    :style="{ width: '480px', maxWidth: '96vw' }"
+    size="sm"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -10,42 +10,44 @@
         <span>{{ $t('cmp.topluFiyatHeader') }}</span>
       </div>
     </template>
-    <div class="form-grup">
-      <label>{{ $t('stoklar.islemYonu') }}</label>
-      <Dropdown
-        v-model="yon"
-        :options="['ARTIR', 'AZALT']"
-        class="w-full"
-      />
-    </div>
-    <div class="form-grup">
-      <label>{{ $t('stoklar.oranYuzde') }}</label>
-      <InputNumber
-        v-model="oran"
-        :min="0"
-        :max="100"
-        :min-fraction-digits="1"
-        class="w-full"
-      />
-    </div>
-    <div class="form-grup">
-      <label>{{ $t('stoklar.kategoriFiltreOps') }}</label>
-      <InputText
-        v-model="kategori"
-        :placeholder="$t('cmp.tumKategoriler')"
-        class="w-full"
-      />
-    </div>
-    <div class="form-grup">
-      <label>{{ $t('stoklar.stokGrubuFiltreOps') }}</label>
-      <AutoComplete
-        v-model="stokGrubu"
-        :suggestions="gruplar"
-        :placeholder="$t('cmp.tumGruplar')"
-        dropdown
-        class="w-full"
-        input-class="w-full"
-      />
+    <div class="toplu-form">
+      <div class="form-grup">
+        <label>{{ $t('stoklar.islemYonu') }}</label>
+        <Dropdown
+          v-model="yon"
+          :options="['ARTIR', 'AZALT']"
+          class="w-full"
+        />
+      </div>
+      <div class="form-grup">
+        <label>{{ $t('stoklar.oranYuzde') }}</label>
+        <InputNumber
+          v-model="oran"
+          :min="0"
+          :max="100"
+          :min-fraction-digits="1"
+          class="w-full"
+        />
+      </div>
+      <div class="form-grup">
+        <label>{{ $t('stoklar.kategoriFiltreOps') }}</label>
+        <InputText
+          v-model="kategori"
+          :placeholder="$t('cmp.tumKategoriler')"
+          class="w-full"
+        />
+      </div>
+      <div class="form-grup">
+        <label>{{ $t('stoklar.stokGrubuFiltreOps') }}</label>
+        <AutoComplete
+          v-model="stokGrubu"
+          :suggestions="gruplar"
+          :placeholder="$t('cmp.tumGruplar')"
+          dropdown
+          class="w-full"
+          input-class="w-full"
+        />
+      </div>
     </div>
     <template #footer>
       <Button
@@ -61,10 +63,12 @@
         @click="$emit('uygula')"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
+import AppDialog from './AppDialog.vue'
+
 defineProps({
   loading: { type: Boolean, default: false },
   gruplar: { type: Array, default: () => [] }
@@ -80,6 +84,10 @@ const stokGrubu = defineModel('stokGrubu', { type: String, default: '' })
 </script>
 
 <style scoped>
+.toplu-form {
+  display: flex;
+  flex-direction: column;
+}
 .dialog-baslik {
   display: flex;
   align-items: center;

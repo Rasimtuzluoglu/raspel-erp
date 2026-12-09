@@ -1,82 +1,83 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('posTerminalleri.gunSonuRaporu')"
     modal
-    :style="{ width: '720px' }"
-    :breakpoints="{ '575px': '92vw' }"
+    size="md"
     @update:visible="$emit('update:visible', $event)"
   >
-    <div class="rapor-filtre">
-      <DatePicker
-        v-model="tarihAraligi"
-        selection-mode="range"
-        date-format="dd.mm.yy"
-        :placeholder="t('posTerminalleri.tarihAraligi')"
-        show-icon
-        class="rapor-filtre-alan"
-      />
-      <span class="rapor-ozet">
-        {{ t('posTerminalleri.toplam') }}
-        <strong>{{ formatPara(toplamTutar) }}</strong>
-        · {{ t('posTerminalleri.komisyon') }}
-        <strong>{{ formatPara(toplamKomisyon) }}</strong>
-      </span>
-    </div>
-
-    <DataTable
-      :value="filtreliSatirlar"
-      :loading="yukleniyor"
-      striped-rows
-      size="small"
-      scrollable
-      scroll-height="50vh"
-      :paginator="filtreliSatirlar.length > 20"
-      :rows="20"
-    >
-      <template #empty>
-        <EmptyState
-          icon="pi pi-file"
-          :message="t('posTerminalleri.raporYok')"
+    <div class="rapor-govde">
+      <div class="rapor-filtre">
+        <DatePicker
+          v-model="tarihAraligi"
+          selection-mode="range"
+          date-format="dd.mm.yy"
+          :placeholder="t('posTerminalleri.tarihAraligi')"
+          show-icon
+          class="rapor-filtre-alan"
         />
-      </template>
-      <Column
-        field="tarih"
-        :header="t('common.date')"
-        style="width: 120px"
-        sortable
-      />
-      <Column
-        :header="t('posTerminalleri.title')"
-        sortable
-        field="posAd"
+        <span class="rapor-ozet">
+          {{ t('posTerminalleri.toplam') }}
+          <strong>{{ formatPara(toplamTutar) }}</strong>
+          · {{ t('posTerminalleri.komisyon') }}
+          <strong>{{ formatPara(toplamKomisyon) }}</strong>
+        </span>
+      </div>
+
+      <DataTable
+        :value="filtreliSatirlar"
+        :loading="yukleniyor"
+        striped-rows
+        size="small"
+        scrollable
+        scroll-height="50vh"
+        :paginator="filtreliSatirlar.length > 20"
+        :rows="20"
       >
-        <template #body="s">
-          {{ s.data.posAd || s.data.posId }}
+        <template #empty>
+          <EmptyState
+            icon="pi pi-file"
+            :message="t('posTerminalleri.raporYok')"
+          />
         </template>
-      </Column>
-      <Column
-        field="tutar"
-        :header="t('posTerminalleri.toplam')"
-        style="width: 140px"
-        sortable
-      >
-        <template #body="s">
-          {{ formatPara(s.data.tutar) }}
-        </template>
-      </Column>
-      <Column
-        field="komisyon"
-        :header="t('posTerminalleri.komisyon')"
-        style="width: 140px"
-        sortable
-      >
-        <template #body="s">
-          {{ formatPara(s.data.komisyon) }}
-        </template>
-      </Column>
-    </DataTable>
-  </Dialog>
+        <Column
+          field="tarih"
+          :header="t('common.date')"
+          style="width: 120px"
+          sortable
+        />
+        <Column
+          :header="t('posTerminalleri.title')"
+          sortable
+          field="posAd"
+        >
+          <template #body="s">
+            {{ s.data.posAd || s.data.posId }}
+          </template>
+        </Column>
+        <Column
+          field="tutar"
+          :header="t('posTerminalleri.toplam')"
+          style="width: 140px"
+          sortable
+        >
+          <template #body="s">
+            {{ formatPara(s.data.tutar) }}
+          </template>
+        </Column>
+        <Column
+          field="komisyon"
+          :header="t('posTerminalleri.komisyon')"
+          style="width: 140px"
+          sortable
+        >
+          <template #body="s">
+            {{ formatPara(s.data.komisyon) }}
+          </template>
+        </Column>
+      </DataTable>
+    </div>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -84,6 +85,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { posAPI } from '../api/index.js'
 import EmptyState from './EmptyState.vue'
+import AppDialog from './AppDialog.vue'
 import { formatPara, getLocalDateString } from '../utils/format.js'
 
 const props = defineProps({
@@ -141,6 +143,10 @@ watch(
 </script>
 
 <style scoped>
+.rapor-govde {
+  display: flex;
+  flex-direction: column;
+}
 .rapor-filtre {
   display: flex;
   align-items: center;

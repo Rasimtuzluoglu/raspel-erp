@@ -464,12 +464,11 @@
     />
 
     <!-- Birlestirme: kaynak arsivlenir, baglar hedefe tasinir -->
-    <Dialog
+    <AppDialog
       v-model:visible="birlestirDialog"
       :header="t('kategoriler.birlestirBaslik')"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
     >
       <div
         v-if="birlestirKaynak"
@@ -542,7 +541,7 @@
           @click="birlestirKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -560,6 +559,7 @@ import ListeDurumu from '../components/ListeDurumu.vue'
 import KategoriFormDialog from '../components/KategoriFormDialog.vue'
 import KategoriKullanimDrawer from '../components/KategoriKullanimDrawer.vue'
 import AppCip from '../components/AppCip.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

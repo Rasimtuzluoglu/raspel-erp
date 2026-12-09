@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="gorunur"
     modal
     class="pos-odeme-overlay"
-    :style="{ width: '780px', maxWidth: '96vw' }"
+    size="lg"
     :dismissable-mask="false"
     @update:visible="$emit('update:gorunur', $event)"
   >
@@ -155,16 +155,16 @@
         </div>
       </div>
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import { formatCurrency } from '../utils/format.js'
 import PosOdemePaneli from './PosOdemePaneli.vue'
+import AppDialog from './AppDialog.vue'
 
 // Dialog kendi DOM'unda $attrs istemiyoruz; tum durum prop'lari ve update
 // dinleyicileri asagidaki PosOdemePaneli'ne AYNEN aktarilir (v-bind="$attrs").
@@ -469,6 +469,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  /* Dar ekranda (390px) "Kalan" + iki dugme tek satira sigmiyor; sarmalayarak
+     yatay tasmayi onle. */
+  flex-wrap: wrap;
+  row-gap: 8px;
   width: 100%;
 }
 .odeme-footer-kalan {

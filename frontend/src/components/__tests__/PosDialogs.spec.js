@@ -16,9 +16,9 @@ import i18n from '../../i18n.js'
  */
 
 const stubs = {
-  Dialog: {
-    name: 'Dialog',
-    props: ['visible', 'header', 'modal'],
+  AppDialog: {
+    name: 'AppDialog',
+    props: ['visible', 'header', 'modal', 'size'],
     emits: ['update:visible'],
     template: '<div class="dialog" v-if="visible"><h3 class="dialog-header">{{ header }}</h3><slot /><slot name="footer" /></div>'
   },

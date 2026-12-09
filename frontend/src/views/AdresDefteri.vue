@@ -182,11 +182,11 @@
       </DataTable>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showDialog"
       :header="duzenleme ? t('adresDefteri.duzenle') : t('adresDefteri.yeniKayit')"
-      :modal="true"
-      style="width: 560px; max-width: 96vw"
+      modal
+      size="sm"
     >
       <div class="form-grid">
         <div class="form-group">
@@ -268,7 +268,7 @@
           @click="save"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -279,6 +279,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useAdresDefteriStore } from '../stores/adresDefteriStore.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

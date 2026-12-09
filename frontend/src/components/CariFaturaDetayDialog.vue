@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('cariHesaplar.faturaDetayi')"
     :modal="true"
-    style="width: 620px"
+    size="md"
     @update:visible="emit('update:visible', $event)"
   >
     <div
@@ -73,13 +73,14 @@
         @click="emit('update:visible', false)"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import AppDataTable from './AppDataTable.vue'
+import AppDialog from './AppDialog.vue'
 
 defineProps({
   visible: { type: Boolean, default: false },

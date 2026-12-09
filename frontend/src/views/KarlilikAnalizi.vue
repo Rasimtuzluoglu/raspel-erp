@@ -217,11 +217,11 @@
       </Card>
     </template>
 
-    <Dialog
+    <AppDialog
       v-model:visible="detayDialog"
       :header="detayBaslik"
       modal
-      :style="{ width: '900px', maxWidth: '96vw' }"
+      size="lg"
     >
       <div
         v-if="detayYukleniyor"
@@ -358,7 +358,7 @@
           </TabPanel>
         </TabView>
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -383,6 +383,7 @@ import {
   Filler
 } from 'chart.js'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { useChartTema } from '../composables/useChartTema.js'
 import { formatCurrency, formatTarih as formatDate } from '../utils/format.js'
 

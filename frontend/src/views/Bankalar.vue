@@ -233,12 +233,11 @@
         </div>
       </div>
     </div>
-    <Dialog
+    <AppDialog
       v-model:visible="showDialog"
       :header="editingId ? t('bankalar.duzenle') : t('bankalar.yeniBanka')"
-      :modal="true"
-      style="width: 500px"
-      :breakpoints="{ '575px': '92vw' }"
+      modal
+      size="sm"
     >
       <div class="form-group">
         <label>{{ t('bankalar.bankaAdi') }}</label>
@@ -297,7 +296,7 @@
           @click="saveBanka"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Banka detayı: bakiye kartı ve hareket (mutabakat) geçmişi -->
     <Drawer
@@ -467,6 +466,7 @@ import { useFormKorumasi } from '../composables/useFormKorumasi.js'
 import { excelAPI, bankaMutabakatAPI, bankaAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 

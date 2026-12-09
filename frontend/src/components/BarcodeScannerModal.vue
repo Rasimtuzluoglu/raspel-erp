@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="$t('cmp.barkodOkuyucu')"
     modal
-    :style="{ width: '520px' }"
+    size="sm"
     @update:visible="$emit('update:visible', $event)"
   >
     <div class="scanner-container">
@@ -64,12 +64,13 @@
         @click="closeModal"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, watch, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppDialog from './AppDialog.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false }

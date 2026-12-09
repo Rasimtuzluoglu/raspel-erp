@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     :modal="true"
-    :style="{ width: '560px', maxWidth: '96vw' }"
+    size="sm"
   >
     <template #header>
       <div
@@ -14,69 +14,71 @@
       </div>
     </template>
 
-    <!-- Yon bandi: giris stogu artirir, cikis azaltir. -->
-    <div
-      class="hareket-bandi"
-      :class="giris ? 'pozitif' : 'negatif'"
-    >
-      <i :class="giris ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-right'" />
-      <span>{{ giris ? $t('stoklar.girisEtki') : $t('stoklar.cikisEtki') }}</span>
-    </div>
+    <div class="hareket-form">
+      <!-- Yon bandi: giris stogu artirir, cikis azaltir. -->
+      <div
+        class="hareket-bandi"
+        :class="giris ? 'pozitif' : 'negatif'"
+      >
+        <i :class="giris ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-right'" />
+        <span>{{ giris ? $t('stoklar.girisEtki') : $t('stoklar.cikisEtki') }}</span>
+      </div>
 
-    <div class="form-grid-2">
+      <div class="form-grid-2">
+        <div class="form-grup">
+          <label>{{ $t('common.quantity') }} *</label>
+          <InputNumber
+            v-model="miktar"
+            :min="0.01"
+            :min-fraction-digits="1"
+            class="w-full"
+          />
+        </div>
+        <div class="form-grup">
+          <label>{{ $t('common.date') }} *</label>
+          <DatePicker
+            v-model="hareketTarihi"
+            date-format="dd.mm.yy"
+            class="w-full"
+          />
+        </div>
+      </div>
       <div class="form-grup">
-        <label>{{ $t('common.quantity') }} *</label>
-        <InputNumber
-          v-model="miktar"
-          :min="0.01"
-          :min-fraction-digits="1"
+        <label>{{ $t('nav.cari') }}</label>
+        <Dropdown
+          v-model="cariHesapId"
+          :options="cariOnerileri"
+          option-label="ad"
+          option-value="id"
+          :placeholder="$t('common.optional')"
+          class="w-full"
+          show-clear
+          filter
+          filter-by="ad,vergiNumarasi,telefon"
+          :loading="cariOnerileriYukleniyor"
+          @filter="cariAra"
+        />
+      </div>
+      <div class="form-grup">
+        <label>{{ $t('stoklar.hareketDepo') }}</label>
+        <Dropdown
+          v-model="depoId"
+          :options="depolar"
+          option-label="ad"
+          option-value="id"
+          :placeholder="$t('stoklar.depoSecin')"
+          show-clear
           class="w-full"
         />
       </div>
       <div class="form-grup">
-        <label>{{ $t('common.date') }} *</label>
-        <DatePicker
-          v-model="hareketTarihi"
-          date-format="dd.mm.yy"
+        <label>{{ $t('common.description') }}</label>
+        <Textarea
+          v-model="aciklama"
+          rows="2"
           class="w-full"
         />
       </div>
-    </div>
-    <div class="form-grup">
-      <label>{{ $t('nav.cari') }}</label>
-      <Dropdown
-        v-model="cariHesapId"
-        :options="cariOnerileri"
-        option-label="ad"
-        option-value="id"
-        :placeholder="$t('common.optional')"
-        class="w-full"
-        show-clear
-        filter
-        filter-by="ad,vergiNumarasi,telefon"
-        :loading="cariOnerileriYukleniyor"
-        @filter="cariAra"
-      />
-    </div>
-    <div class="form-grup">
-      <label>{{ $t('stoklar.hareketDepo') }}</label>
-      <Dropdown
-        v-model="depoId"
-        :options="depolar"
-        option-label="ad"
-        option-value="id"
-        :placeholder="$t('stoklar.depoSecin')"
-        show-clear
-        class="w-full"
-      />
-    </div>
-    <div class="form-grup">
-      <label>{{ $t('common.description') }}</label>
-      <Textarea
-        v-model="aciklama"
-        rows="2"
-        class="w-full"
-      />
     </div>
     <template #footer>
       <Button
@@ -93,12 +95,13 @@
         @click="$emit('kaydet')"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { computed, watch } from 'vue'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
+import AppDialog from './AppDialog.vue'
 
 const props = defineProps({
   baslik: { type: String, default: '' },
@@ -136,6 +139,10 @@ watch(
 </script>
 
 <style scoped>
+.hareket-form {
+  display: flex;
+  flex-direction: column;
+}
 .hareket-baslik {
   display: flex;
   align-items: center;

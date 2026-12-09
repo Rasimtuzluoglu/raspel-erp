@@ -73,11 +73,11 @@
 
     <ConfirmDialog />
 
-    <Dialog
+    <AppDialog
       v-model:visible="geriYukleDialog"
       :header="t('yedekler.geriYuklemeOnayi')"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
       :closable="!geriYuklemeSuruyor"
     >
       <Message
@@ -114,7 +114,7 @@
           @click="geriYuklemeyiOnayla"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <Message
       v-if="hata"
@@ -447,6 +447,7 @@ import { backupAPI } from '../api/index.js'
 import { useYedekKlasoru } from '../composables/useYedekKlasoru.js'
 import { useI18n } from 'vue-i18n'
 import { formatTarihSaat as formatDate } from '../utils/format.js'
+import AppDialog from '../components/AppDialog.vue'
 
 const confirm = useConfirm()
 const { t } = useI18n()
@@ -851,6 +852,15 @@ onMounted(() => {
 
 .geri-yukle-uyari {
   margin-bottom: 16px;
+  min-width: 0;
+}
+/* Uzun yedek dosya adi bosluksuz oldugu icin dar ekranda mesaj kutusunu
+   sisiriyordu; metni kirilabilir yap (yatay tasma yok). */
+.geri-yukle-uyari :deep(.p-message-content) {
+  min-width: 0;
+}
+.geri-yukle-uyari :deep(.p-message-text) {
+  overflow-wrap: anywhere;
 }
 .geri-yukle-form {
   display: flex;

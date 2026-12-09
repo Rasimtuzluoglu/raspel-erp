@@ -104,7 +104,11 @@ describe('yetki ve a11y', () => {
 
   it('mobil ve hareket azaltma kurallari vardir', () => {
     expect(view).toContain('prefers-reduced-motion')
-    expect(view).toContain('92vw')
+    // Diyalog mobil kirilma noktasi ham <Dialog> yerine AppDialog icinde
+    // tek yerden tanimli; sayfada satir ici breakpoints kalmaz.
+    expect(view).toMatch(/<AppDialog\b/)
+    expect(view).not.toMatch(/<Dialog\b/)
+    expect(oku('components/AppDialog.vue')).toContain('94vw')
     expect(view).toContain('kategori-mobil')
   })
 

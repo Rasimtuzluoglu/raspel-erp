@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     v-model:visible="visible"
     :modal="true"
-    :style="{ width: '340px', maxWidth: '96vw' }"
+    size="xs"
   >
     <template #header>
       <div class="dialog-baslik">
@@ -10,62 +10,64 @@
         <span>{{ t('stoklar.barkodEtiket') }}</span>
       </div>
     </template>
-    <div class="etiket-tip-secim">
-      <button
-        type="button"
-        :class="{ aktif: tip === 'barkod' }"
-        @click="tipSec('barkod')"
-      >
-        {{ t('stoklar.etiketBarkod') }}
-      </button>
-      <button
-        type="button"
-        :class="{ aktif: tip === 'qr' }"
-        @click="tipSec('qr')"
-      >
-        {{ t('stoklar.etiketQr') }}
-      </button>
-    </div>
+    <div class="etiket-govde">
+      <div class="etiket-tip-secim">
+        <button
+          type="button"
+          :class="{ aktif: tip === 'barkod' }"
+          @click="tipSec('barkod')"
+        >
+          {{ t('stoklar.etiketBarkod') }}
+        </button>
+        <button
+          type="button"
+          :class="{ aktif: tip === 'qr' }"
+          @click="tipSec('qr')"
+        >
+          {{ t('stoklar.etiketQr') }}
+        </button>
+      </div>
 
-    <div class="etiket-kart">
-      <div class="etiket-ad">
-        {{ stok?.ad }}
-      </div>
-      <div class="etiket-kod">
-        {{ stok?.stokKodu || stok?.barkod }}
-      </div>
-      <div
-        v-if="stok?.rafNo"
-        class="etiket-raf"
-      >
-        {{ t('stoklar.raf') }}: {{ stok.rafNo }}
-      </div>
-      <svg
-        v-show="barkodGoster && icerik"
-        ref="barkodSvgRef"
-        class="etiket-barkod"
-      />
-      <!-- Barkod alani bos urunlerde de etiket uretilir; cubuklar stok kodunu kodlar. -->
-      <div
-        v-if="stok && !stok.barkod"
-        class="etiket-uyari"
-      >
-        {{ t('stoklar.barkodYerineKod') }}
-      </div>
-      <div
-        v-else-if="barkodHata && barkodGoster"
-        class="etiket-uyari"
-      >
-        {{ t('stoklar.barkodCizilemedi') }}
-      </div>
-      <img
-        v-if="qrGoster && (qrDataUrl || qrUrl)"
-        :src="qrDataUrl || qrUrl"
-        alt="QR"
-        class="etiket-qr"
-      >
-      <div class="etiket-fiyat">
-        {{ formatCurrency(stok?.satisFiyati ?? stok?.fiyat) }}
+      <div class="etiket-kart">
+        <div class="etiket-ad">
+          {{ stok?.ad }}
+        </div>
+        <div class="etiket-kod">
+          {{ stok?.stokKodu || stok?.barkod }}
+        </div>
+        <div
+          v-if="stok?.rafNo"
+          class="etiket-raf"
+        >
+          {{ t('stoklar.raf') }}: {{ stok.rafNo }}
+        </div>
+        <svg
+          v-show="barkodGoster && icerik"
+          ref="barkodSvgRef"
+          class="etiket-barkod"
+        />
+        <!-- Barkod alani bos urunlerde de etiket uretilir; cubuklar stok kodunu kodlar. -->
+        <div
+          v-if="stok && !stok.barkod"
+          class="etiket-uyari"
+        >
+          {{ t('stoklar.barkodYerineKod') }}
+        </div>
+        <div
+          v-else-if="barkodHata && barkodGoster"
+          class="etiket-uyari"
+        >
+          {{ t('stoklar.barkodCizilemedi') }}
+        </div>
+        <img
+          v-if="qrGoster && (qrDataUrl || qrUrl)"
+          :src="qrDataUrl || qrUrl"
+          alt="QR"
+          class="etiket-qr"
+        >
+        <div class="etiket-fiyat">
+          {{ formatCurrency(stok?.satisFiyati ?? stok?.fiyat) }}
+        </div>
       </div>
     </div>
     <template #footer>
@@ -89,7 +91,7 @@
         @click="etiketYazdir"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -98,6 +100,7 @@ import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 import { barkodIcerik } from '../utils/barkodIcerik.js'
 import { stokAPI } from '../api/index.js'
+import AppDialog from './AppDialog.vue'
 
 const { t } = useI18n()
 
@@ -273,6 +276,10 @@ const etiketPdfIndir = async () => {
 </script>
 
 <style scoped>
+.etiket-govde {
+  display: flex;
+  flex-direction: column;
+}
 .dialog-baslik {
   display: flex;
   align-items: center;

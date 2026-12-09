@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('hizliSatis.satisTamamlandi')"
     :modal="true"
-    style="width: 420px"
+    size="xs"
     @update:visible="emit('update:visible', $event)"
   >
     <div
@@ -60,12 +60,13 @@
         @click="emit('yeni-satis')"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
+import AppDialog from './AppDialog.vue'
 
 defineProps({
   visible: { type: Boolean, default: false },

@@ -15,7 +15,7 @@ vi.mock('../../api/index.js', () => ({
 }))
 
 const stubs = {
-  Dialog: { template: '<div class="dlg"><slot name="header" /><slot /><slot name="footer" /></div>' },
+  AppDialog: { template: '<div class="dlg"><slot name="header" /><slot /><slot name="footer" /></div>' },
   Button: { props: ['label', 'loading'], emits: ['click'], template: '<button @click="$emit(\'click\')">{{ label }}</button>' },
   InputNumber: true,
   DatePicker: true,

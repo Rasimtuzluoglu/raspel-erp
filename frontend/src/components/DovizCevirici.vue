@@ -1,9 +1,9 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="$t('cmp.dzHeader')"
     :modal="false"
-    :style="{ width: '360px' }"
+    size="xs"
     :draggable="true"
     :closable="true"
     @update:visible="$emit('update:visible', $event)"
@@ -70,13 +70,14 @@
         <span>{{ t('cmp.dovizBayat') }}</span>
       </div>
     </div>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dovizAPI } from '../api/index.js'
+import AppDialog from './AppDialog.vue'
 
 defineProps({ visible: Boolean })
 defineEmits(['update:visible'])

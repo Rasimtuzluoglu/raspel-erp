@@ -8,7 +8,7 @@
         <Button
           :label="t('iskontoKurallari.yeniKural')"
           icon="pi pi-plus"
-          @click="dialogAc"
+          @click="dialogAc()"
         />
       </template>
     </PageHeader>
@@ -128,11 +128,11 @@
       </Column>
     </DataTable>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenleme ? t('iskontoKurallari.duzenle') : t('iskontoKurallari.yeniKural')"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field full-width">
@@ -252,7 +252,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -263,6 +263,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { iskontoKuraliAPI, stokAPI, cariHesapAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import ListeDurumu from '../components/ListeDurumu.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { getLocalDateString } from '../utils/format.js'
 

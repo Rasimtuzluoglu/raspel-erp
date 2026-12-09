@@ -895,11 +895,11 @@
       </TabView>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="epostaDialog"
       :header="t('raporlar.epostaGonder')"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div class="form-group">
         <label>{{ t('raporlar.aliciEposta') }}</label>
@@ -923,7 +923,7 @@
           @click="epostaGonderOnayla"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -942,6 +942,7 @@ import RaporTedarikciUrunler from '../components/RaporTedarikciUrunler.vue'
 import RaporUrunKarlilik from '../components/RaporUrunKarlilik.vue'
 import RaporNakitAkisi from '../components/RaporNakitAkisi.vue'
 import RaporTemsilci from '../components/RaporTemsilci.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { Bar, Doughnut } from 'vue-chartjs'

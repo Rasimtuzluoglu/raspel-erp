@@ -283,10 +283,10 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       modal
-      :style="{ width: '520px', maxWidth: '96vw' }"
+      size="sm"
     >
       <template #header>
         <div class="dialog-baslik">
@@ -372,7 +372,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <StokSeriDetayDrawer
       v-model:visible="detayDrawer"
@@ -394,6 +394,7 @@ import { formatTarih as formatDate, getLocalDateString } from '../utils/format.j
 import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import StokSeriDetayDrawer from '../components/StokSeriDetayDrawer.vue'
+import AppDialog from '../components/AppDialog.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
 

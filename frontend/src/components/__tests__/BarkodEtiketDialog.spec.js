@@ -19,7 +19,7 @@ vi.mock('jsbarcode', () => ({
 }))
 
 const stubs = {
-  Dialog: { template: '<div class="dialog"><slot /><footer><slot name="footer" /></footer></div>' },
+  AppDialog: { template: '<div class="dialog"><slot /><footer><slot name="footer" /></footer></div>' },
   Button: {
     name: 'Button',
     props: ['label', 'icon', 'loading'],

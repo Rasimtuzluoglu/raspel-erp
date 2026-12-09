@@ -4,9 +4,9 @@ import PrimeVue from 'primevue/config'
 import i18n from '../../i18n.js'
 import PosOdemeOverlay from '../PosOdemeOverlay.vue'
 
-// Dialog ve panel stub'lanir; test YALNIZCA overlay'in tuş takimi mantigini
+// AppDialog ve panel stub'lanir; test YALNIZCA overlay'in tuş takimi mantigini
 // ve gorunurluk kosullarini dogrular (mevcut panel zaten kendi testlerine sahip).
-const DialogStub = { template: '<div class="dlg"><slot /><slot name="footer" /></div>' }
+const DialogStub = { props: ['visible', 'header', 'size'], template: '<div class="dlg"><slot /><slot name="footer" /></div>' }
 const ButtonStub = { props: ['label'], template: '<button type="button">{{ label }}<slot /></button>' }
 
 const mountOverlay = (attrs = {}) =>
@@ -14,7 +14,7 @@ const mountOverlay = (attrs = {}) =>
     props: { gorunur: true, ...attrs },
     global: {
       plugins: [PrimeVue, i18n],
-      stubs: { Dialog: DialogStub, Button: ButtonStub, PosOdemePaneli: true }
+      stubs: { AppDialog: DialogStub, Button: ButtonStub, PosOdemePaneli: true }
     }
   })
 

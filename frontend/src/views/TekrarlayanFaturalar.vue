@@ -111,11 +111,11 @@
       </template>
     </Card>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialogAcik"
       :header="duzenlemeId ? t('tekrarlayanFaturalar.duzenle') : t('tekrarlayanFaturalar.yeniFatura')"
-      :modal="true"
-      style="width: 680px"
+      modal
+      size="md"
       :maximizable="true"
     >
       <div class="form-grid">
@@ -244,7 +244,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -256,6 +256,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { tekrarlayanFaturaAPI, cariHesapAPI } from '../api/index.js'
 import PageHeader from '../components/PageHeader.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

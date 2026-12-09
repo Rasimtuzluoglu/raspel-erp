@@ -363,11 +363,11 @@
     </div>
 
     <!-- HEDEF BELİRLEME MODALI -->
-    <Dialog
+    <AppDialog
       v-model:visible="hedefModal"
-      :modal="true"
+      modal
       :header="t('yoneticiKokpiti.hedefModalBaslik')"
-      :style="{ width: '90%', maxWidth: '480px' }"
+      size="sm"
     >
       <div class="space-y-4 pt-2">
         <div class="period-indicator">
@@ -446,7 +446,7 @@
           @click="hedefKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <Card class="mt-4 karlilik-kart">
       <template #title>
@@ -503,6 +503,7 @@ import { useI18n } from 'vue-i18n'
 import { yoneticiKokpitAPI } from '../api/index.js'
 import { useToast } from 'primevue/usetoast'
 import AiOzetKarti from '../components/AiOzetKarti.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,

@@ -1,43 +1,45 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="visible"
     :header="t('hizliSatis.bugunkuSatislar', { n: satislar.length })"
     :modal="true"
-    style="width: 460px"
+    size="xs"
     @update:visible="emit('update:visible', $event)"
   >
-    <div
-      v-if="satislar.length === 0"
-      class="sepet-bos"
-    >
-      {{ t('hizliSatis.bugunSatisYok') }}
-    </div>
-    <template v-else>
-      <div class="gunluk-toplam">
-        <span>{{ t('hizliSatis.bugunkuSatislar', { n: satislar.length }) }}</span>
-        <strong>{{ formatCurrency(toplam) }}</strong>
-      </div>
+    <div class="gunluk-liste">
       <div
-        v-for="s in satislar"
-        :key="s.id"
-        class="gunluk-satis-satir"
+        v-if="satislar.length === 0"
+        class="sepet-bos"
       >
-        <div class="gunluk-satis-bilgi">
-          <span class="gunluk-satis-no">{{ s.faturaNumarasi }}</span>
-          <span class="gunluk-satis-cari">{{ s.cariHesapAd || t('hizliSatis.anlik') }}</span>
-        </div>
-        <span class="gunluk-satis-tutar">{{ formatCurrency(s.genelToplam) }}</span>
-        <button
-          type="button"
-          class="gunluk-satis-goruntule"
-          :title="t('satis.goruntule')"
-          :aria-label="t('satis.goruntule')"
-          @click="emit('goruntule', s)"
-        >
-          <i class="pi pi-eye" />
-        </button>
+        {{ t('hizliSatis.bugunSatisYok') }}
       </div>
-    </template>
+      <template v-else>
+        <div class="gunluk-toplam">
+          <span>{{ t('hizliSatis.bugunkuSatislar', { n: satislar.length }) }}</span>
+          <strong>{{ formatCurrency(toplam) }}</strong>
+        </div>
+        <div
+          v-for="s in satislar"
+          :key="s.id"
+          class="gunluk-satis-satir"
+        >
+          <div class="gunluk-satis-bilgi">
+            <span class="gunluk-satis-no">{{ s.faturaNumarasi }}</span>
+            <span class="gunluk-satis-cari">{{ s.cariHesapAd || t('hizliSatis.anlik') }}</span>
+          </div>
+          <span class="gunluk-satis-tutar">{{ formatCurrency(s.genelToplam) }}</span>
+          <button
+            type="button"
+            class="gunluk-satis-goruntule"
+            :title="t('satis.goruntule')"
+            :aria-label="t('satis.goruntule')"
+            @click="emit('goruntule', s)"
+          >
+            <i class="pi pi-eye" />
+          </button>
+        </div>
+      </template>
+    </div>
     <template #footer>
       <Button
         :label="t('common.refresh')"
@@ -52,13 +54,14 @@
         @click="emit('update:visible', false)"
       />
     </template>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
+import AppDialog from './AppDialog.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -73,6 +76,10 @@ const toplam = computed(() =>
 </script>
 
 <style scoped>
+.gunluk-liste {
+  display: flex;
+  flex-direction: column;
+}
 .sepet-bos {
   text-align: center;
   padding: 20px;

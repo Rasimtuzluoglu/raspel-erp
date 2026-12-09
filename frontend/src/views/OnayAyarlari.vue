@@ -105,13 +105,11 @@
       </AppDataTable>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="yeniDialog"
       :header="t('onayAyarlari.yeniAyarBaslik')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
-      aria-modal="true"
+      size="xs"
     >
       <div class="ayar-form">
         <div class="field">
@@ -164,7 +162,7 @@
           @click="yeniKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -175,6 +173,7 @@ import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { onayAyariAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
