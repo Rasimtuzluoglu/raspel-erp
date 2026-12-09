@@ -3,7 +3,7 @@
     :visible="visible"
     :header="depo?.id ? t('depolar.depoDuzenle') : t('depolar.yeniDepo')"
     modal
-    size="sm"
+    size="xs"
     @update:visible="$emit('update:visible', $event)"
   >
     <div class="depo-form-grid">
