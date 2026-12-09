@@ -307,6 +307,7 @@ const globalAyarlar = {
     IconField: SlotStub,
     InputIcon: true,
     Dialog: DialogStub,
+    AppDialog: DialogStub,
     AnomalieDetayCekmecesi: DetayStub
   }
 }

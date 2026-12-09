@@ -222,11 +222,11 @@
       @change="fotoSecildi"
     >
 
-    <Dialog
+    <AppDialog
       v-model:visible="imzaModal"
       :modal="true"
       :header="t('teslimatlar.dijitalTeslimat')"
-      :style="{ width: '94%', maxWidth: '480px' }"
+      size="sm"
     >
       <div class="imza-modal-icerik">
         <div class="imza-alan-grup">
@@ -292,13 +292,13 @@
           @click="teslimatiTamamla"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="iptalDialog"
       :modal="true"
       :header="t('teslimatlar.iptalBaslik')"
-      :style="{ width: '94%', maxWidth: '440px' }"
+      size="xs"
     >
       <div class="imza-modal-icerik">
         <div class="imza-alan-grup">
@@ -334,7 +334,7 @@
           @click="iptalKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -346,6 +346,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useI18n } from 'vue-i18n'
 import { formatTarih, getLocalDateString } from '../utils/format.js'
 import ImzaPad from '../components/ImzaPad.vue'
+import AppDialog from '../components/AppDialog.vue'
 import TeslimatBoardKarti from '../components/teslimat/TeslimatBoardKarti.vue'
 import TeslimatDetayCekmecesi from '../components/teslimat/TeslimatDetayCekmecesi.vue'
 

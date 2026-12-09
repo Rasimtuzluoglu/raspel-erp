@@ -340,11 +340,11 @@
       @izin-ekle="drawerIzinEkle"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="personelDialog"
       :header="duzenleme ? t('personel.personelDuzenle') : t('personel.yeniPersonel')"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div class="form-grid">
         <div class="field-row">
@@ -504,13 +504,13 @@
           @click="personelKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="izinDialog"
       :header="t('personel.izinEkle')"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -569,7 +569,7 @@
           @click="izinKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -583,6 +583,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useFormKorumasi } from '../composables/useFormKorumasi.js'
 import { personelAPI, personelIzinAPI, excelAPI, kullaniciAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import PageHeader from '../components/PageHeader.vue'
 import KpiKart from '../components/KpiKart.vue'

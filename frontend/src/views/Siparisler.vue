@@ -105,11 +105,11 @@
       </template>
     </AppDataTable>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="t('siparisler.dialogTitle')"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field">
@@ -158,13 +158,13 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="isEmriDialog"
       :header="t('siparisler.isEmriTitle')"
       :modal="true"
-      style="width: 480px"
+      size="sm"
     >
       <div
         v-if="isEmriSiparis"
@@ -207,7 +207,7 @@
           @click="isEmriOlustur"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -220,6 +220,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import { siparisAPI, cariHesapAPI, personelAPI, teslimatAPI, uretimAPI, pdfAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()

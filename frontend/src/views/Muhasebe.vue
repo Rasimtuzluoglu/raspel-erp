@@ -541,11 +541,11 @@
     </TabView>
 
     <!-- HESAP DIALOG -->
-    <Dialog
+    <AppDialog
       v-model:visible="hesapDialog"
       :header="hesapDialogBaslik"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -602,14 +602,14 @@
           @click="hesapKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- YEVMIYE FİŞİ DIALOG -->
-    <Dialog
+    <AppDialog
       v-model:visible="fisDialog"
       :header="t('muhasebe.yeniYevmiyeFisi')"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div class="form-grid">
         <div class="field">
@@ -687,14 +687,14 @@
           @click="fisKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- FİŞ DETAY DIALOG -->
-    <Dialog
+    <AppDialog
       v-model:visible="fisDetayDialog"
       :header="t('muhasebe.fisDetayi')"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="fis-detay-baslik">
         <strong>{{ fisDetay?.fisNo }}</strong> — {{ formatDate(fisDetay?.tarih) }}
@@ -742,7 +742,7 @@
           </template>
         </Column>
       </DataTable>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -754,6 +754,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { muhasebeAPI, excelAPI } from '../api/index.js'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
+import AppDialog from '../components/AppDialog.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
@@ -1185,7 +1186,7 @@ const karZararExcelIndir = async () => {
   border-color: var(--danger-text) !important;
 }
 .fis-kalemler {
-  margin-top: 16px;
+  margin-top: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1203,7 +1204,7 @@ const karZararExcelIndir = async () => {
   color: var(--text-muted);
 }
 .fis-toplam {
-  margin-top: 14px;
+  margin-top: 0;
   padding: 10px 14px;
   background: rgba(59, 130, 246, 0.08);
   border-radius: 8px;
@@ -1213,12 +1214,12 @@ const karZararExcelIndir = async () => {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 0;
   font-size: 14px;
 }
 .fis-detay-aciklama {
   color: var(--text-secondary);
-  margin-bottom: 12px;
+  margin: 0;
 }
 .kebir-select {
   min-width: min(240px, 100%);

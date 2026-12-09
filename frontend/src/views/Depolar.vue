@@ -112,11 +112,11 @@
       @kaydet="kaydet"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="transferDialog"
       :header="t('depolar.depolarArasiTransfer')"
       modal
-      :style="{ width: 'min(92vw, 460px)' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -193,13 +193,13 @@
           @click="transferYap"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="talepOlusturDialog"
       :header="t('depolar.transferTalebiOlustur')"
       modal
-      :style="{ width: 'min(92vw, 460px)' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -269,13 +269,13 @@
           @click="talepOlustur"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="talepDialog"
       :header="t('depolar.transferTalepleri')"
       :modal="true"
-      :style="{ width: 'min(92vw, 620px)' }"
+      size="md"
     >
       <div class="talep-arac">
         <Select
@@ -364,7 +364,7 @@
           </template>
         </Column>
       </DataTable>
-    </Dialog>
+    </AppDialog>
 
     <DepoDetayDialog
       v-model:visible="detayDialog"
@@ -389,6 +389,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import { useDepoStore } from '../stores/depoStore.js'
 import { useDepoYetki } from '../composables/useDepoYetki.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import DepoDetayDialog from '../components/DepoDetayDialog.vue'
 import DepoOzetKartlari from '../components/depo/DepoOzetKartlari.vue'
 import DepoListePaneli from '../components/depo/DepoListePaneli.vue'
@@ -856,7 +857,7 @@ const talepReddet = async (t) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 0;
   flex-wrap: wrap;
 }
 .talep-durum {

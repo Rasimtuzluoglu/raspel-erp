@@ -580,11 +580,11 @@
       />
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showDialog"
       :header="editingId ? t('stoklar.urunDuzenle') : t('stoklar.yeniUrunDialog')"
       :modal="true"
-      :style="{ width: '820px', maxWidth: '96vw' }"
+      size="lg"
       class="stok-form-dialog"
     >
       <div class="form-section">
@@ -942,7 +942,7 @@
           @click="saveStok"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <StokHareketDialog
       v-model:visible="showHareketDialog"
@@ -988,10 +988,10 @@
       :stok="etiketStok"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="topluEtiketDialog"
       :modal="true"
-      :style="{ width: '420px', maxWidth: '96vw' }"
+      size="xs"
     >
       <template #header>
         <div class="dialog-baslik">
@@ -1036,7 +1036,7 @@
           @click="topluEtiketIndir"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <StokRaporDialoglari
       v-model:degerleme-visible="degerlemeDialog"
@@ -1059,6 +1059,7 @@ import { useCariOnerileri } from '../composables/useCariOnerileri.js'
 import { stokAPI, excelAPI, uploadAPI, depoAPI, raporAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import StokHareketDialog from '../components/StokHareketDialog.vue'
@@ -1914,5 +1915,45 @@ const transferSonrasiYenile = async () => {
 }
 .dialog-baslik i {
   color: var(--accent);
+}
+</style>
+
+<style>
+/* --------------------------------------------------- URUN FORMU (2 KOLON) ---
+   Bolumler kart halinde iki kolona akar; her bolum ortadan bolunmez. Genis
+   formda okunabilir, dar ekranda tek kolona iner.
+
+   NEDEN GLOBAL: diyalog govdesini AppDialog/PrimeVue teleport eder; teleport
+   edilen dugumler bu bilesenin scope kimligini tasimaz, bu yuzden scoped
+   `<style>` icinde yazilan `.stok-form-dialog .p-dialog-content` kurali
+   `[data-v-*]` ile derlenip HIC eslesmiyordu (olcum: `column-count: auto`).
+   Secici `.stok-form-dialog` ile sinirli oldugu icin diger diyaloglara sizmaz;
+   sinif AppDialog uzerinden `.p-dialog` kokune duser. */
+.stok-form-dialog .p-dialog-content {
+  column-count: 2;
+  column-gap: 16px;
+}
+/* AppDialog icerigi tek bir flex sarmalayiciya alir; flex kabi coklu kolona
+   bolunmedigi icin sarmalayici blok akisa cevrilir (bolum alt bosluklari
+   `.form-section` marjindan gelir). */
+.stok-form-dialog .app-dialog-icerik {
+  display: block;
+}
+.stok-form-dialog .form-section {
+  break-inside: avoid;
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+.stok-form-dialog .form-section:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .stok-form-dialog .p-dialog-content {
+    column-count: 1;
+  }
 }
 </style>

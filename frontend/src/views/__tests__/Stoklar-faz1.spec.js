@@ -6,6 +6,8 @@ import ConfirmationService from 'primevue/confirmationservice'
 import PrimeVue from 'primevue/config'
 import i18n from '../../i18n.js'
 import Stoklar from '../Stoklar.vue'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * FAZ 1 — Stoklar liste ekrani kullanislilik sozlesmesi.
@@ -103,5 +105,19 @@ describe('Stoklar — Faz2 form duzeni', () => {
     await new Promise((r) => setTimeout(r, 60))
     expect(w.find('.stok-form-dialog').exists()).toBe(true)
     expect(w.findAll('.stok-form-dialog .form-section').length).toBeGreaterThanOrEqual(4)
+  })
+
+  it('2 kolon kurali GLOBAL yazilir (teleport edilen .p-dialog scope kimligi tasimaz)', () => {
+    // `stoklar.css` scoped `@import` ile yukleniyordu; kural `[data-v-*]` ile
+    // derlendigi icin teleport edilen `.p-dialog-content` ile HIC eslesmiyordu
+    // (olcum: column-count: auto). Kural Stoklar.vue icindeki global blokta olmali.
+    const kaynak = readFileSync(join(process.cwd(), 'src/views/Stoklar.vue'), 'utf8')
+    const globalBlok = kaynak.split('<style>').pop().split('</style>')[0]
+    expect(globalBlok).toMatch(/\.stok-form-dialog \.p-dialog-content\s*\{[^}]*column-count:\s*2/)
+    expect(globalBlok).toMatch(/\.stok-form-dialog \.form-section\s*\{[^}]*break-inside:\s*avoid/)
+    expect(globalBlok).toMatch(/@media \(max-width: 900px\)[\s\S]*?column-count:\s*1/)
+    // scoped dosyada ayni kural kalmamali (olu kural)
+    const scopedCss = readFileSync(join(process.cwd(), 'src/assets/stoklar.css'), 'utf8')
+    expect(scopedCss).not.toMatch(/\.stok-form-dialog \.p-dialog-content\s*\{/)
   })
 })

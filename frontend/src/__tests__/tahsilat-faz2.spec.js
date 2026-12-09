@@ -78,9 +78,10 @@ describe('Tahsilat — Faz 2 (geçmiş, iptal, performans, e-posta, drawer)', ()
     expect(view).toMatch(/excelAPI\.tahsilatYaslandirma/)
   })
 
-  it('diyaloglar mobil için 92vw kırılımı kullanır', () => {
-    const sayi = (view.match(/'575px': '92vw'/g) || []).length
-    expect(sayi).toBeGreaterThanOrEqual(3)
+  it('diyaloglar mobil kırılımı AppDialog üzerinden kullanır', () => {
+    const adet = (view.match(/<AppDialog\b/g) || []).length
+    expect(adet).toBeGreaterThanOrEqual(3)
+    expect(view).not.toMatch(/:breakpoints="\{ '575px': '92vw' \}"/)
   })
 
   it('yeni i18n anahtarları tr ve en için simetriktir', () => {

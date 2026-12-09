@@ -57,8 +57,13 @@ const props = defineProps({
    */
   width: { type: String, default: null },
   maxWidth: { type: String, default: '96vw' },
-  /** Icerik alaninin ust yuksekligi (scroll bu alanda). */
-  contentMaxHeight: { type: String, default: 'min(70vh, 660px)' },
+  /**
+   * Icerik alaninin ust yuksekligi (scroll bu alanda). Varsayilan `none`:
+   * dis `.p-dialog` zaten `max-height: calc(100vh - 48px)` + flex column,
+   * icerik `flex: 1; min-height: 0; overflow-y: auto` (app.css) oldugu icin
+   * kaydirma ve sabit footer kendiliginden calisir. Verilirse gercekten uygulanir.
+   */
+  contentMaxHeight: { type: String, default: 'none' },
   modal: { type: Boolean, default: true },
   closable: { type: Boolean, default: true },
   /** Esc ile kapanma. Formlarda yanlislikla veri kaybini onlemek icin kapatilabilir. */
@@ -84,9 +89,15 @@ const dialogStili = computed(() => ({
 /* ICERIK KAYDIRMASI KRITIK: once yalnizca `max-height` veriliyordu ama
    `overflow` tanimli degildi. PrimeVue `.p-dialog-content` varsayilaninda da
    `overflow` yok; sonuc: yuksekligi asan icerik KAYDIRILAMIYOR, KIRPILIYORDU
-   ("pencere kucuk, sigmiyor" sikayetinin teknik koku). */
-.app-dialog :deep(.p-dialog-content) {
-  max-height: var(--app-dialog-ch, min(70vh, 660px));
+   ("pencere kucuk, sigmiyor" sikayetinin teknik koku).
+
+   NEDEN `:global`: PrimeVue Dialog govdesini teleport eder; `.p-dialog-content`
+   bu bilesenin scope kimligini tasimaz, dolayisiyla `.app-dialog :deep(...)`
+   derlenen `[data-v-*]` secicisi HIC eslesmiyordu (olcum: `max-height: none`).
+   Kural global yazilir; `.app-dialog` sinifi `.p-dialog` kokunde oldugu icin
+   baska diyaloglara sizmaz. `--app-dialog-ch` kokte inline tanimlanir. */
+:global(.app-dialog .p-dialog-content) {
+  max-height: var(--app-dialog-ch, none);
   overflow-y: auto;
   overscroll-behavior: contain;
 }

@@ -182,11 +182,11 @@
       </TabPanel>
     </TabView>
 
-    <Dialog
+    <AppDialog
       v-model:visible="talepDialog"
       :header="t('satinalma.yeniTalepBaslik')"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div class="form-grid">
         <div class="field">
@@ -325,13 +325,13 @@
           @click="talepKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="siparisDialog"
       :header="t('satinalma.yeniSiparisBaslik')"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div class="form-grid">
         <div class="field">
@@ -471,7 +471,7 @@
           @click="siparisKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -483,6 +483,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { satinalmaTalepAPI, satinalmaSiparisAPI, cariHesapAPI } from '../api/index.js'
 import { useStokOnerileri } from '../composables/useStokOnerileri.js'
+import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv } from '../utils/faturaHesapla.js'
 import { useI18n } from 'vue-i18n'

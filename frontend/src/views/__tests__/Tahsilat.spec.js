@@ -131,6 +131,10 @@ const stubs = {
     props: ['visible', 'header'],
     template: '<div class="dialog"><span class="dialog-header">{{ header }}</span><slot /><slot name="footer" /></div>'
   },
+  AppDialog: {
+    props: ['visible', 'header'],
+    template: '<div class="dialog"><span class="dialog-header">{{ header }}</span><slot /><slot name="footer" /></div>'
+  },
   Textarea: true,
   FormField: { props: ['label'], template: '<div><label>{{ label }}</label><slot /></div>' },
   TahsilatGirDialog: {

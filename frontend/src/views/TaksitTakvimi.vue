@@ -490,11 +490,11 @@
       </TabPanel>
     </TabView>
 
-    <Dialog
+    <AppDialog
       v-model:visible="planDialog"
       :header="t('taksitTakvimi.planBaslik')"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div class="plan-form">
         <div class="form-satir">
@@ -587,7 +587,7 @@
           @click="planKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!--
       REDTEAM/Faz1.2: Taksit "Ödendi" işaretleme penceresi.
@@ -600,11 +600,11 @@
       (TahsilatService:275-280). Bu yüzden burada kasa/banka seçilerek GERÇEK
       tahsilat hareketi oluşturuluyor ve taksit onunla bağlanıyor.
     -->
-    <Dialog
+    <AppDialog
       v-model:visible="odemeDialog"
       :header="t('taksitTakvimi.odemeBaslik')"
       :modal="true"
-      :style="{ width: '440px' }"
+      size="xs"
       :breakpoints="{ '640px': '95vw' }"
     >
       <div
@@ -701,7 +701,7 @@
           @click="tahsilatKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <TaksitDetayDrawer
       v-model:visible="detayDrawer"
@@ -734,6 +734,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { taksitAPI, cariHesapAPI, tahsilatAPI, kasaAPI, bankaAPI, excelAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import TaksitDetayDrawer from '../components/TaksitDetayDrawer.vue'
 import TaksitPlanDrawer from '../components/TaksitPlanDrawer.vue'
 import { formatCurrency, formatTarih as formatDate, getLocalDateString } from '../utils/format.js'

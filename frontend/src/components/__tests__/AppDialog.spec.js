@@ -115,6 +115,23 @@ describe('AppDialog', () => {
     expect(kaynak).toMatch(/\.p-dialog-content[\s\S]*?overflow-y:\s*auto/)
   })
 
+  it('contentMaxHeight varsayilani `none`; kural teleport nedeniyle GLOBAL yazilir', () => {
+    // PrimeVue govdeyi teleport eder ve scope kimligi tasimaz; `:deep()` ile
+    // derlenen secici eslesmiyordu (max-height: none). Kural `:global(...)`,
+    // varsayilan `none` olmali; boylece mevcut gorunum degismez, prop verilince uygulanir.
+    const stil = kur().find('.p-dialog').attributes('style') || ''
+    expect(stil).toContain('--app-dialog-ch: none')
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/AppDialog.vue'), 'utf8')
+    expect(kaynak).toMatch(/:global\(\.app-dialog \.p-dialog-content\)/)
+    expect(kaynak).toMatch(/max-height:\s*var\(--app-dialog-ch,\s*none\)/)
+    expect(kaynak).not.toMatch(/:deep\(\.p-dialog-content\)/)
+  })
+
+  it('contentMaxHeight verilirse stil degiskenine yazilir', () => {
+    const stil = kur({ contentMaxHeight: '60vh' }).find('.p-dialog').attributes('style') || ''
+    expect(stil).toContain('--app-dialog-ch: 60vh')
+  })
+
   it('update:visible olayi disari aktarilir', async () => {
     const w = kur()
     w.findComponent(DialogStub).vm.$emit('update:visible', false)

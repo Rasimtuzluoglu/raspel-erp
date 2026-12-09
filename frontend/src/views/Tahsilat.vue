@@ -818,12 +818,11 @@
     />
 
     <!-- Toplu e-posta onay + sonuç -->
-    <Dialog
+    <AppDialog
       v-model:visible="topluDialog"
       :header="t('tahsilat.topluEpostaBaslik')"
       modal
-      :style="{ width: '460px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <template v-if="!topluSonuc">
         <p class="dialog-metin">
@@ -882,15 +881,14 @@
           @click="topluGonder"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- İptal gerekçesi -->
-    <Dialog
+    <AppDialog
       v-model:visible="iptalDialog"
       :header="t('tahsilat.iptalBaslik')"
       modal
-      :style="{ width: '460px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <p class="dialog-metin">
         {{ t('tahsilat.iptalAciklama') }}
@@ -924,15 +922,14 @@
           @click="iptalKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Hedef düzenleme -->
-    <Dialog
+    <AppDialog
       v-model:visible="hedefDialog"
       :header="t('tahsilat.hedefBaslik')"
       modal
-      :style="{ width: '400px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="hedef-form">
         <p class="dialog-ozet">
@@ -962,7 +959,7 @@
           @click="hedefKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -977,6 +974,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import { formatCurrency, formatDate, getLocalDateString } from '../utils/format.js'
 import KpiKart from '../components/KpiKart.vue'
 import FormField from '../components/FormField.vue'
+import AppDialog from '../components/AppDialog.vue'
 import TahsilatGirDialog from '../components/TahsilatGirDialog.vue'
 import TahsilatCariDrawer from '../components/TahsilatCariDrawer.vue'
 
@@ -1998,7 +1996,7 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .dialog-metin {
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -2011,7 +2009,7 @@ onUnmounted(() => {
   color: var(--warning, #f59e0b);
 }
 .dialog-ozet {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);

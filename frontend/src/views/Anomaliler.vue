@@ -731,12 +731,11 @@
       @ertele="erteleAc"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="yokSayDialogAcik"
       :header="yokSayModu === 'toplu' ? t('anomaliler.topluYokSayBaslik') : t('anomaliler.yokSayBaslik')"
       :modal="true"
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
       data-test="anomali-sebep-dialog"
     >
       <div class="anomali-sebep-icerik">
@@ -809,14 +808,13 @@
           @click="yokSayOnayla"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="ataDialogAcik"
       :header="t('anomaliler.ataBaslik')"
       :modal="true"
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
       data-test="anomali-ata-dialog"
     >
       <div class="anomali-ata-icerik">
@@ -881,14 +879,13 @@
           @click="topluAtaOnayla"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="erteleDialogAcik"
       :header="erteleModu === 'toplu' ? t('anomaliler.topluErteleBaslik', { n: erteleTopluIdler.length }) : t('anomaliler.erteleBaslik')"
       :modal="true"
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
       data-test="anomali-ertele-dialog"
     >
       <div class="anomali-ertele-icerik">
@@ -946,7 +943,7 @@
           @click="erteleDialogAcik = false"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <AnomalieKuralAyarlariDialog
       v-if="isAdmin"
@@ -964,6 +961,7 @@ import { anomaliAPI, excelAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import PageHeader from '../components/PageHeader.vue'
+import AppDialog from '../components/AppDialog.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AnomalieDetayCekmecesi from '../components/anomali/AnomalieDetayCekmecesi.vue'
