@@ -131,11 +131,11 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenlenenId ? t('posTerminalleri.posDuzenle') : t('posTerminalleri.yeniPosTerminali')"
       :modal="true"
-      :style="{ width: '440px' }"
+      size="xs"
       :breakpoints="{ '575px': '92vw' }"
     >
       <div class="pos-form">
@@ -194,13 +194,13 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="musteriDialog"
       :header="t('posTerminalleri.musteriDetayi') + ' — ' + (seciliPos?.ad || '')"
       :modal="true"
-      :style="{ width: '480px' }"
+      size="sm"
       :breakpoints="{ '575px': '92vw' }"
     >
       <div class="musteri-arac">
@@ -229,7 +229,7 @@
         <span>{{ m.cariAd }}</span>
         <strong>{{ formatPara(m.toplamTutar) }}</strong>
       </div>
-    </Dialog>
+    </AppDialog>
 
     <PosGunSonuRaporDialog
       v-model:visible="raporDialog"
@@ -248,6 +248,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import KpiKart from '../components/KpiKart.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PosGunSonuRaporDialog from '../components/PosGunSonuRaporDialog.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatPara } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 

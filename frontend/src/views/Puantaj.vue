@@ -228,11 +228,11 @@
         </p>
       </article>
     </div>
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenleme ? t('puantaj.duzenle') : t('puantaj.yeni')"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field">
@@ -284,7 +284,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <PuantajDetayDrawer
       v-model:visible="detayDrawer"
@@ -309,6 +309,7 @@ import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import PuantajDetayDrawer from '../components/PuantajDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useI18n } from 'vue-i18n'
 

@@ -98,11 +98,11 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialogGoster"
       :header="dialogBaslik"
-      :modal="true"
-      style="width: 500px"
+      modal
+      size="sm"
     >
       <FormField
         :label="t('notlar.baslik')"
@@ -162,7 +162,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -172,6 +172,7 @@ import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useNotStore } from '../stores/notStore.js'
 import FormField from '../components/FormField.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime as formatTarih } from '../utils/format.js'
 

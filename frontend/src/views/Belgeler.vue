@@ -85,11 +85,11 @@
       {{ t('belgeler.bos') }}
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="yukleDialog"
       :header="t('belgeler.belgeYukle')"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div class="form-grup">
         <label>{{ t('belgeler.bagliKayitTuru') }}</label>
@@ -129,13 +129,13 @@
           @click="yukle"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="onizleDialog"
       :header="onizleBelge?.dosyaAdi"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div
         v-if="resimMi(onizleBelge?.dosyaAdi)"
@@ -161,13 +161,14 @@
           @click="onizleBelge && indir(onizleBelge)"
         />
       </div>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { belgeAPI } from '../api/index.js'
+import AppDialog from '../components/AppDialog.vue'
 import { formatTarihSaat } from '../utils/format.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'

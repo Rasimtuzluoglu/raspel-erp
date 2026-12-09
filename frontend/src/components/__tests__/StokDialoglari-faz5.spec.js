@@ -10,6 +10,7 @@ import StokRaporDialoglari from '../StokRaporDialoglari.vue'
 
 const stubs = {
   Dialog: { template: '<div class="dlg"><slot name="header" /><slot /><slot name="footer" /></div>' },
+  AppDialog: { template: '<div class="dlg"><slot name="header" /><slot /><slot name="footer" /></div>' },
   Button: { props: ['label'], template: '<button>{{ label }}<slot /></button>' },
   Dropdown: true,
   InputNumber: true,

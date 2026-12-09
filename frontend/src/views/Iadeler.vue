@@ -113,11 +113,11 @@
       </template>
     </AppDataTable>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="dialogHeader"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div class="form-grid">
         <div class="field">
@@ -279,7 +279,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -291,6 +291,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { iadeAPI, stokAPI, cariHesapAPI, faturaAPI, kasaAPI, bankaAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 import { useRouter, useRoute } from 'vue-router'

@@ -203,11 +203,11 @@
       />
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenlenen ? t('kitaplik.duzenle') : t('kitaplik.yeniKayit')"
-      :modal="true"
-      :style="{ width: '600px' }"
+      modal
+      size="md"
     >
       <div class="form-alani">
         <label>{{ t('kitaplik.tur') }}</label>
@@ -347,7 +347,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -360,6 +360,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { usePanoyaKopyala } from '../composables/usePanoyaKopyala.js'
 import { useAuthStore } from '../stores/authStore.js'
 import ListeDurumu from '../components/ListeDurumu.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

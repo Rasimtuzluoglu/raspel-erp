@@ -293,11 +293,11 @@
     </AppDialog>
 
     <!-- Grup Konsolidasyon Modal -->
-    <Dialog
+    <AppDialog
       v-model:visible="konsolideModal"
       :header="konsolideVeri?.anaSirketAdi + ' - ' + t('sirketler.grupKonsolideOzeti')"
       modal
-      :style="{ width: '720px' }"
+      size="md"
     >
       <div
         v-if="konsolideYukleniyor"
@@ -375,7 +375,7 @@
           @click="konsolideModal = false"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 

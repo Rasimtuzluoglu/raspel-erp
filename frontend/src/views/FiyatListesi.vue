@@ -75,11 +75,11 @@
       </Column>
     </AppDataTable>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="dialogHeader"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field">
@@ -148,7 +148,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -161,6 +161,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { fiyatListesiAPI, stokAPI } from '../api/index.js'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
+import AppDialog from '../components/AppDialog.vue'
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()

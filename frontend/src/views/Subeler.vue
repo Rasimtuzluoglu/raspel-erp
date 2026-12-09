@@ -217,12 +217,11 @@
       </article>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="dialogHeader"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field">
@@ -285,7 +284,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <SubeDetayDrawer
       v-model:visible="detayDrawer"
@@ -312,6 +311,7 @@ import EmptyState from '../components/EmptyState.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import SubeDetayDrawer from '../components/SubeDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()

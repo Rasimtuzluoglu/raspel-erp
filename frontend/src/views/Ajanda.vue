@@ -442,11 +442,11 @@
     />
 
     <!-- Görev Ekle Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="gorevDialogAc"
       :header="duzenlenenGorevId ? t('ajanda.gorevDuzenleBaslik') : t('ajanda.gorevEkle')"
       :modal="true"
-      :style="{ width: '440px' }"
+      size="xs"
       :breakpoints="{ '575px': '92vw' }"
       @hide="gorevDialogSifirla"
     >
@@ -500,14 +500,14 @@
           @click="gorevKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Hatırlatıcı Ekle Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="hatirlaticiDialogAc"
       :header="t('ajanda.hatirlaticiEkle')"
       :modal="true"
-      :style="{ width: '440px' }"
+      size="xs"
       :breakpoints="{ '575px': '92vw' }"
     >
       <div class="ajanda-form">
@@ -544,7 +544,7 @@
           @click="hatirlaticiKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -557,6 +557,7 @@ import { ajandaAPI, excelAPI } from '../api/index.js'
 import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import AjandaGorevDetayDrawer from '../components/AjandaGorevDetayDrawer.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatGunAy as formatTarih, getLocalDateString } from '../utils/format.js'
 

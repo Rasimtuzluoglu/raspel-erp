@@ -1,8 +1,8 @@
 <template>
-  <Dialog
+  <AppDialog
     :visible="degerlemeVisible"
     modal
-    :style="{ width: '860px', maxWidth: '96vw' }"
+    size="lg"
     @update:visible="emit('update:degerlemeVisible', $event)"
   >
     <template #header>
@@ -80,12 +80,12 @@
         </template>
       </Column>
     </DataTable>
-  </Dialog>
+  </AppDialog>
 
-  <Dialog
+  <AppDialog
     :visible="oneriVisible"
     modal
-    :style="{ width: '760px', maxWidth: '96vw' }"
+    size="lg"
     @update:visible="emit('update:oneriVisible', $event)"
   >
     <template #header>
@@ -143,13 +143,14 @@
         </template>
       </Column>
     </DataTable>
-  </Dialog>
+  </AppDialog>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 import EmptyState from './EmptyState.vue'
+import AppDialog from './AppDialog.vue'
 
 defineProps({
   degerlemeVisible: { type: Boolean, default: false },
@@ -175,7 +176,8 @@ const { t } = useI18n()
 .degerleme-ozet {
   display: flex;
   gap: 24px;
-  margin-bottom: 12px;
+  /* AppDialog icerik alani `gap: 16px`; margin ile ikinci kez bosluk eklenmesin. */
+  margin-bottom: 0;
   font-size: 14px;
   color: var(--text-secondary);
 }

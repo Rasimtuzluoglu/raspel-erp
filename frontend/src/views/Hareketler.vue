@@ -169,11 +169,11 @@
     </div>
 
     <!-- Hareket Ekleme/Düzenleme Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="showDialog"
       :header="editingId ? t('hareketler.duzenle') : t('hareketler.yeniEkle')"
-      :modal="true"
-      style="width: 500px"
+      modal
+      size="sm"
     >
       <div class="form-group">
         <label for="cariHesapId">{{ t('hareketler.cariHesapZorunlu') }}</label>
@@ -285,7 +285,7 @@
           @click="saveHareket"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <Message
       v-if="error"
@@ -306,6 +306,7 @@ import { hareketAPI, faturaAPI, excelAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import TarihHizliSecim from '../components/TarihHizliSecim.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 

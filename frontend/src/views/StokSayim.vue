@@ -284,10 +284,10 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       modal
-      :style="{ width: '520px', maxWidth: '96vw' }"
+      size="sm"
     >
       <template #header>
         <div class="dialog-baslik">
@@ -374,7 +374,7 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
     <BarcodeScannerModal
       v-model:visible="taramaModu"
       @scan="barkodOkundu"
@@ -404,6 +404,7 @@ import SatirEylemleri from '../components/SatirEylemleri.vue'
 import StokSayimDetayDrawer from '../components/StokSayimDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()

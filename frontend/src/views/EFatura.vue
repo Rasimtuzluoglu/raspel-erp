@@ -125,11 +125,11 @@
       </Column>
     </AppDataTable>
 
-    <Dialog
+    <AppDialog
       v-model:visible="olusturDialog"
       :header="t('efatura.olusturBaslik')"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field">
@@ -175,7 +175,7 @@
           @click="olustur"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -186,6 +186,7 @@ import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { eFaturaAPI, faturaAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, formatTarihKisa as formatDateTime } from '../utils/format.js'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'

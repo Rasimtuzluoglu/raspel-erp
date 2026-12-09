@@ -220,11 +220,11 @@
       </div>
     </Popover>
 
-    <Dialog
+    <AppDialog
       v-model:visible="kayitliFiltreDialog"
       :header="t('denetim.filtreyiKaydet')"
       :modal="true"
-      style="width: 380px"
+      size="xs"
     >
       <FormField
         :label="t('denetim.filtreAdi')"
@@ -250,7 +250,7 @@
           @click="filtreKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <Card v-if="gosterim === 'tablo'">
       <template #content>
@@ -410,11 +410,12 @@
       />
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="detayDialogAcik"
       :header="t('denetim.islemDetayi')"
       :modal="true"
-      :style="{ width: '90%', maxWidth: '640px' }"
+      size="md"
+      max-width="640px"
       :breakpoints="{ '575px': '95vw' }"
     >
       <div class="detay-dialog-icerik">
@@ -489,7 +490,7 @@
           <small class="detay-json-aciklama">{{ t('denetim.detayAciklama') }}</small>
         </div>
       </div>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -503,6 +504,7 @@ import TarihHizliSecim from '../components/TarihHizliSecim.vue'
 import FormField from '../components/FormField.vue'
 import EmptyState from '../components/EmptyState.vue'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { usePanoyaKopyala } from '../composables/usePanoyaKopyala.js'
 import { useI18n } from 'vue-i18n'
 import { formatTarihSaat as formatDate, getLocalDateString } from '../utils/format.js'

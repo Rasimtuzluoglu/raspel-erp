@@ -114,6 +114,10 @@ const stubs = {
   Tag: { props: ['value'], template: '<span class="tag">{{ value }}</span>' },
   Button: { template: '<button><slot /></button>' },
   Dialog: { template: '<div><slot /><slot name="footer" /></div>' },
+  AppDialog: {
+    props: ['visible', 'header', 'size', 'maxWidth', 'modal'],
+    template: '<div class="app-dialog"><slot name="header" /><slot /><slot name="footer" /></div>'
+  },
   InputText: true,
   Textarea: true,
   Dropdown: true,

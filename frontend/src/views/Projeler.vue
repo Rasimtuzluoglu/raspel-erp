@@ -155,11 +155,11 @@
       @action="dialogAc()"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="t('projeler.yeniProje')"
       modal
-      :style="{ width: '520px' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field">
@@ -214,13 +214,13 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="gorevDialog"
       :header="t('projeler.gorevEkle')"
       modal
-      :style="{ width: '440px' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -273,7 +273,7 @@
           @click="gorevKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -285,6 +285,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { projeAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppDialog from '../components/AppDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/authStore.js'
 import { getLocalDateString } from '../utils/format.js'
