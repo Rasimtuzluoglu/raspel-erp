@@ -167,7 +167,7 @@ raspel-erp/
 ├── frontend/                # Vue 3 SPA + Vite + PrimeVue 4
 │   └── src/
 │       ├── views/           # 81 görünüm (lazy-loaded)
-│       ├── components/      # 109 paylaşılan bileşen
+│       ├── components/      # 110 paylaşılan bileşen
 │       ├── stores/          # 15 Pinia store
 │       ├── composables/     # 42 composable
 │       └── locales/         # tr.json / en.json
