@@ -127,8 +127,9 @@ describe('Çek/Senet — Faz 2 (yaşam döngüsü aksiyonları)', () => {
     expect(view).toMatch(/:aria-pressed="sadeceProtesto"/)
     expect(view).toMatch(/:aria-pressed="takvimGorunum === 'grid'"/)
     expect(view).toMatch(/<SkeletonLoader/)
-    const mobil = (view.match(/'575px': '92vw'/g) || []).length
+    const mobil = (view.match(/<AppDialog/g) || []).length
     expect(mobil).toBeGreaterThanOrEqual(5)
+    expect(view).not.toMatch(/<Dialog[\s>]/)
     expect(drawer).toMatch(/'575px': '92vw'/)
     expect(view).toMatch(/prefers-reduced-motion: reduce/)
   })

@@ -149,12 +149,11 @@
       />
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showKasaDialog"
       :header="editingKasaId ? t('kasa.kasaDuzenle') : t('kasa.yeniKasa')"
-      :modal="true"
-      style="width: 400px"
-      :breakpoints="{ '575px': '92vw' }"
+      modal
+      size="xs"
     >
       <div class="form-group">
         <label>{{ t('kasa.kasaAdi') }}</label>
@@ -191,7 +190,7 @@
           @click="saveKasa"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <div
       v-if="seciliKasa"
@@ -321,12 +320,11 @@
       </div>
     </div>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showHareketDialog"
       :header="hareketBaslik"
-      :modal="true"
-      style="width: 500px"
-      :breakpoints="{ '575px': '92vw' }"
+      modal
+      size="sm"
     >
       <div class="form-group">
         <label>{{ t('kasa.tutar') }}</label>
@@ -388,14 +386,13 @@
           @click="saveHareket"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showAktarDialog"
       :header="t('kasa.kasaAktar')"
-      :modal="true"
-      style="width: 480px"
-      :breakpoints="{ '575px': '92vw' }"
+      modal
+      size="sm"
     >
       <div class="form-group">
         <label>{{ t('kasa.kaynakKasa') }}</label>
@@ -473,14 +470,13 @@
           @click="saveAktar"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showBankaAktarDialog"
       :header="t('kasa.kasadanBankaya')"
-      :modal="true"
-      style="width: 480px"
-      :breakpoints="{ '575px': '92vw' }"
+      modal
+      size="sm"
     >
       <div class="form-group">
         <label>{{ t('kasa.kaynakKasa') }}</label>
@@ -554,14 +550,13 @@
           @click="saveBankaAktar"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="showBankadanAktarDialog"
       :header="t('kasa.bankadanKasaya')"
-      :modal="true"
-      style="width: 480px"
-      :breakpoints="{ '575px': '92vw' }"
+      modal
+      size="sm"
     >
       <div class="form-group">
         <label>{{ t('kasa.kaynakBanka') }}</label>
@@ -635,7 +630,7 @@
           @click="saveBankadanAktar"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <KasaGunSonuDialog ref="gunSonuRef" />
   </div>
@@ -650,6 +645,7 @@ import { useKasaStore } from '../stores/kasaStore.js'
 import { useKategoriStore } from '../stores/kategoriStore.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { kasaAPI, excelAPI, bankaAPI } from '../api/index.js'
+import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import KpiKart from '../components/KpiKart.vue'
 import KasaGunSonuDialog from '../components/KasaGunSonuDialog.vue'

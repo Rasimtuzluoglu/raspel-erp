@@ -1103,12 +1103,11 @@
     </TabView>
 
     <!-- Yeni Emir Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="emirDialog"
       :header="t('uretim.yeniUretimEmri')"
+      size="sm"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
     >
       <div class="form">
         <div class="field">
@@ -1200,15 +1199,14 @@
           @click="emirKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Tamamla Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="tamamlaDialog"
       :header="t('uretim.tamamlaBaslik')"
+      size="xs"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
     >
       <div
         v-if="seciliEmir"
@@ -1270,15 +1268,14 @@
           @click="tamamlaKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- İptal Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="iptalDialog"
       :header="t('uretim.iptalEt')"
+      size="xs"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
     >
       <div class="form">
         <p>{{ t('uretim.iptalOnay') }}</p>
@@ -1306,16 +1303,15 @@
           @click="iptalKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Detay / Geçmiş Drawer -->
     <!-- Hat Yönetimi Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="hatDialog"
       :header="hatForm.id ? t('uretim.hatDuzenle') : t('uretim.yeniHat')"
+      size="xs"
       modal
-      :style="{ width: '420px' }"
-      :breakpoints="{ '575px': '92vw' }"
     >
       <div class="form">
         <div class="field">
@@ -1363,15 +1359,14 @@
           @click="hatKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Hat Ata Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="hatAtaDialog"
       :header="t('uretim.hatAta')"
+      size="xs"
       modal
-      :style="{ width: '380px' }"
-      :breakpoints="{ '575px': '92vw' }"
     >
       <p
         v-if="seciliEmir"
@@ -1402,7 +1397,7 @@
           @click="hatAtaKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <UretimEmriDetayDrawer
       v-model:visible="detayDrawer"
@@ -1415,12 +1410,11 @@
     />
 
     <!-- Reçete Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="receteDialog"
       :header="receteForm.id ? t('uretim.duzenle') : t('uretim.yeniRecete')"
+      size="md"
       modal
-      :style="{ width: '720px' }"
-      :breakpoints="{ '575px': '92vw' }"
     >
       <div class="form">
         <div class="field-row">
@@ -1565,7 +1559,7 @@
           @click="receteKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -1574,6 +1568,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { uretimAPI, stokAPI, excelAPI } from '../api/index.js'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import UretimEmriDetayDrawer from '../components/UretimEmriDetayDrawer.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -3238,6 +3233,17 @@ onMounted(() => {
   }
   .field-row {
     flex-direction: column;
+  }
+  /* Mobilde `min-width: auto` yuzunden iki alanli satirlar (baz miktar/birim)
+     dialog icerik genisligini asiyordu; kucultmeye izin ver. */
+  .field-row > .field {
+    min-width: 0;
+  }
+  .baz-satir {
+    flex-wrap: wrap;
+  }
+  .baz-birim {
+    flex: 1 1 120px;
   }
 }
 </style>

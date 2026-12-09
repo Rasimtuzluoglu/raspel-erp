@@ -663,12 +663,11 @@
     />
 
     <!-- Yeni / Düzenle -->
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="duzenlenenId ? t('cekSenet.duzenle') : t('cekSenet.yeniCekSenet')"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
     >
       <div class="form-grid">
         <div class="field-row">
@@ -772,15 +771,14 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Tahsil -->
-    <Dialog
+    <AppDialog
       v-model:visible="tahsilDialog"
       :header="t('cekSenet.tahsilBaslik')"
       modal
-      :style="{ width: '480px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
     >
       <div class="form-grid">
         <p class="modal-aciklama">
@@ -863,15 +861,14 @@
           @click="tahsilEt"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Tahsil iptali -->
-    <Dialog
+    <AppDialog
       v-model:visible="iptalDialog"
       :header="t('cekSenet.tahsilIptalBaslik')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="form-grid">
         <p class="modal-aciklama">
@@ -906,15 +903,14 @@
           @click="iptalKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Ciro -->
-    <Dialog
+    <AppDialog
       v-model:visible="ciroDialog"
       :header="t('cekSenet.ciroBaslik')"
       modal
-      :style="{ width: '460px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="form-grid">
         <p class="modal-aciklama">
@@ -959,15 +955,14 @@
           @click="ciroKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Teminat -->
-    <Dialog
+    <AppDialog
       v-model:visible="teminatDialog"
       :header="t('cekSenet.teminatBaslik')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="form-grid">
         <div class="field">
@@ -994,15 +989,14 @@
           @click="teminatKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Protesto -->
-    <Dialog
+    <AppDialog
       v-model:visible="protestoDialog"
       :header="t('cekSenet.protestoBaslik')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <div class="form-grid">
         <p class="modal-aciklama uyari">
@@ -1033,7 +1027,7 @@
           @click="protestoKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -1046,6 +1040,7 @@ import { cekSenetAPI, cariHesapAPI, kasaAPI, bankaAPI, faturaAPI, excelAPI } fro
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import CekSenetDetayDrawer from '../components/CekSenetDetayDrawer.vue'
 import { formatCurrency, formatTarih, formatTarihSaat, getLocalDateString } from '../utils/format.js'

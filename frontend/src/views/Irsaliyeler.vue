@@ -427,12 +427,11 @@
       @faturaya-donustur="faturayaDonusturAc"
     />
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="dialogHeader"
       modal
-      :style="{ width: '640px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="md"
     >
       <div class="form-grid">
         <h4>{{ t('irsaliyeler.temelBilgiler') }}</h4>
@@ -648,14 +647,13 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="sevkDialog"
       :header="t('irsaliyeler.sevkBaslik')"
       modal
-      :style="{ width: '520px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
     >
       <p
         v-if="sevkHedef"
@@ -751,14 +749,13 @@
           @click="sevkKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="teslimDialog"
       :header="t('irsaliyeler.teslimBaslik')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <p
         v-if="teslimHedef"
@@ -805,14 +802,13 @@
           @click="teslimKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="iptalDialog"
       :header="t('irsaliyeler.iptalBaslik')"
       modal
-      :style="{ width: '440px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="xs"
     >
       <p
         v-if="iptalHedef"
@@ -844,14 +840,13 @@
           @click="iptalKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="sonucDialog"
       :header="t('irsaliyeler.topluSonucBaslik')"
       modal
-      :style="{ width: '560px' }"
-      :breakpoints="{ '575px': '92vw' }"
+      size="sm"
     >
       <p class="dialog-ozet">
         {{ t('irsaliyeler.topluSonucOzet', { basarili: sonuc.basarili?.length || 0, atlanan: sonuc.atlanan?.length || 0 }) }}
@@ -901,7 +896,7 @@
           @click="sonucDialog = false"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <BarcodeScannerModal
       v-model:visible="barkodAcik"
@@ -927,6 +922,7 @@ import {
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import KpiKart from '../components/KpiKart.vue'
+import AppDialog from '../components/AppDialog.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import IrsaliyeDetayDrawer from '../components/IrsaliyeDetayDrawer.vue'
 import BarcodeScannerModal from '../components/BarcodeScannerModal.vue'

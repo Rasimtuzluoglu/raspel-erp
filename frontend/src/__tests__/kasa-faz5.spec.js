@@ -64,9 +64,14 @@ describe('Kasa revizyonu', () => {
     expect(kasa).toMatch(/transfer-etki/)
   })
 
-  it('dialog genişlikleri responsive + formatDate importu tek yerde', () => {
-    const breakpointSayisi = (kasa.match(/:breakpoints="\{ '575px': '92vw' \}"/g) || []).length
-    expect(breakpointSayisi).toBe(5)
+  it('dialog genişlikleri AppDialog ile merkezî + formatDate importu tek yerde', () => {
+    // Genişlik ve kırılma noktası artık AppDialog içinde tanımlı; sayfada ham
+    // <Dialog> ve satır içi breakpoints kalmamalı.
+    const appDialogSayisi = (kasa.match(/<AppDialog/g) || []).length
+    expect(appDialogSayisi).toBe(5)
+    expect(kasa).not.toMatch(/<Dialog[\s>]/)
+    expect(kasa).not.toMatch(/:breakpoints=/)
+    expect(kasa).toMatch(/import AppDialog from '\.\.\/components\/AppDialog\.vue'/)
     // Dosya sonundaki geç import kaldırıldı; üstte tek yerde.
     const importSayisi = (kasa.match(/formatTarih as formatDate/g) || []).length
     expect(importSayisi).toBe(1)

@@ -249,11 +249,11 @@
     </TabView>
 
     <!-- Lead Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="leadDialog"
       :header="leadDuzenleme ? t('crmMerkezi.leadDuzenle') : t('crmMerkezi.yeniLead')"
+      size="sm"
       modal
-      :style="{ width: '520px' }"
     >
       <div class="form-grid">
         <div class="field">
@@ -346,14 +346,14 @@
           @click="leadKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Aktivite Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="aktiviteDialog"
       :header="t('crmMerkezi.yeniAktivite')"
+      size="xs"
       modal
-      :style="{ width: '440px' }"
     >
       <div class="form-grid">
         <div class="field">
@@ -417,14 +417,14 @@
           @click="aktiviteKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Kampanya Dialog -->
-    <Dialog
+    <AppDialog
       v-model:visible="kampanyaDialog"
       :header="kampanyaDuzenleme ? t('crmMerkezi.kampanyaDuzenle') : t('crmMerkezi.yeniKampanya')"
+      size="sm"
       modal
-      :style="{ width: '520px' }"
     >
       <div class="form-grid">
         <div class="field">
@@ -502,14 +502,14 @@
           @click="kampanyaKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
     <!-- Lead -> Cari donusum: cari secimi -->
-    <Dialog
+    <AppDialog
       v-model:visible="donusturDialog"
       :header="t('crmMerkezi.donustur')"
+      size="xs"
       modal
-      :style="{ width: '440px' }"
     >
       <div class="form-group">
         <label>{{ t('crmMerkezi.cariSecin') }}</label>
@@ -536,7 +536,7 @@
           @click="donusturCariSec"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -544,6 +544,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import AppDialog from '../components/AppDialog.vue'
 import { crmAPI, cariHesapAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useI18n } from 'vue-i18n'

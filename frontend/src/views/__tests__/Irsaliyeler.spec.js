@@ -152,6 +152,10 @@ const stubs = {
   InputIcon: true,
   Tag: { props: ['value'], template: '<span class="tag">{{ value }}</span>' },
   Dialog: { template: '<div class="dialog"><slot /><slot name="footer" /></div>' },
+  AppDialog: {
+    props: ['visible', 'header', 'size'],
+    template: '<div class="dialog"><span class="dialog-baslik">{{ header }}</span><slot /><slot name="footer" /></div>'
+  },
   TabView: { template: '<div class="tabs"><slot /></div>' },
   TabPanel: {
     props: ['header'],

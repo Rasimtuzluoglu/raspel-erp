@@ -93,7 +93,7 @@ view'ların scoped bloklarında.
 | Token koruma kapısı | **Tamam** — `design:check` CI'da |
 | Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
 | Çip/segment ortak bileşeni | **Çip tamam** — `AppCip` (durum/filtre/aksiyon); segmentler PrimeVue `SelectButton` |
-| Ham `<Dialog>` → `AppDialog` | Devam ediyor — 16/138 taşındı (Saha, Cari yardımcı, Onaylar, Hızlı Satış, Dönemler) |
+| Ham `<Dialog>` → `AppDialog` | Devam ediyor — 46/138 taşındı (Saha, Cari, Onaylar, Hızlı Satış, Dönemler, Sohbet, Kasa, Çek-Senet, İrsaliye, Üretim, CRM, Maaş) |
 | Ham renk borcunun azaltılması | Sırada (baseline ratchet) |
 
 Sıradaki adımlar:

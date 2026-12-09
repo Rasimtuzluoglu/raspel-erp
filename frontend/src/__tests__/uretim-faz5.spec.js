@@ -53,10 +53,15 @@ describe('Üretim revizyonu', () => {
     expect(drawer).toMatch(/detay-aksiyonlar/)
   })
 
-  it('responsive diyaloglar (breakpoints)', () => {
-    expect(uretim).toMatch(/:breakpoints="\{ '575px': '92vw' \}"/)
-    const adet = (uretim.match(/:breakpoints=/g) || []).length
+  it('responsive diyaloglar (AppDialog + size)', () => {
+    const appDialog = oku('components/AppDialog.vue')
+    // Ham <Dialog> yerine ortak AppDialog kullanılır.
+    expect(uretim).not.toMatch(/<Dialog\b/)
+    const adet = (uretim.match(/<AppDialog\b/g) || []).length
     expect(adet).toBeGreaterThanOrEqual(4)
+    // Mobil genişlik/davranış AppDialog içinde tek yerden yönetilir.
+    expect(appDialog).toMatch(/:breakpoints="\{ '640px': '94vw' \}"/)
+    expect(appDialog).toMatch(/maxWidth/)
   })
 
   it('mobil kart görünümü', () => {

@@ -247,11 +247,11 @@
     </DataTable>
 
     <!-- Bordro ödemesi: kasa seçimi -->
-    <Dialog
+    <AppDialog
       v-model:visible="odemeDialog"
       :header="t('maasBordro.ode')"
+      size="xs"
       modal
-      :style="{ width: '440px' }"
     >
       <div class="form-grid">
         <div class="field">
@@ -283,13 +283,13 @@
           @click="odemeYap"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="dialog"
       :header="dialogHeader"
+      size="md"
       modal
-      :style="{ width: '620px' }"
     >
       <div class="form-grid">
         <div class="field">
@@ -416,13 +416,13 @@
           @click="kaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="ayarDialog"
       :header="t('maasBordro.bordroAyarlari')"
+      size="md"
       modal
-      :style="{ width: '620px' }"
     >
       <div class="form-grid">
         <div class="field-row">
@@ -557,13 +557,13 @@
           @click="ayarKaydet"
         />
       </template>
-    </Dialog>
+    </AppDialog>
 
-    <Dialog
+    <AppDialog
       v-model:visible="topluDialog"
       :header="t('maasBordro.topluUret')"
+      size="md"
       modal
-      :style="{ width: '680px' }"
     >
       <div class="form-grid">
         <div class="field-row">
@@ -656,7 +656,7 @@
           @click="topluUret"
         />
       </template>
-    </Dialog>
+    </AppDialog>
   </div>
 </template>
 
@@ -665,6 +665,7 @@ import { ref, onMounted, computed, watch } from 'vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import AppDialog from '../components/AppDialog.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { maasBordroAPI, personelAPI, kasaAPI } from '../api/index.js'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'

@@ -100,7 +100,9 @@ describe('İrsaliye — Faz 2 (detay + aksiyonlar)', () => {
   })
 
   it('responsive diyaloglar ve PDF', () => {
-    expect(view.match(/:breakpoints="\{ '575px': '92vw' \}"/g)?.length).toBeGreaterThanOrEqual(5)
+    // Diyaloglar AppDialog kullanıyor; genişlik ve kırılma noktası bileşen içinde.
+    expect(view.match(/<AppDialog/g)?.length).toBeGreaterThanOrEqual(5)
+    expect(view).not.toMatch(/<Dialog[\s>]/)
     expect(view).toMatch(/pdfAPI\.irsaliye\(kayit\.id\)/)
     expect(view).toMatch(/excelAPI\.irsaliyeler\(filtreParams\(\)\)/)
   })
