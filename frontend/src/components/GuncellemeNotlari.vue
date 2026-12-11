@@ -59,6 +59,22 @@ const SURUM_100 = '1.0.0'
 const ANAHTAR = 'raspel_gorulen_surum'
 const goster = ref(false)
 
+// localStorage kullanilamazsa (gizli mod/kota) uygulama cokmesin.
+function gorulenSurum() {
+  try {
+    return localStorage.getItem(ANAHTAR)
+  } catch {
+    return null
+  }
+}
+function gorulenSurumuKaydet() {
+  try {
+    localStorage.setItem(ANAHTAR, SURUM)
+  } catch {
+    /* yoksay */
+  }
+}
+
 function listeAl(anahtar) {
   const deger = tm(anahtar)
   return Array.isArray(deger) ? deger : []
@@ -67,7 +83,18 @@ const guncelNotlar = computed(() => listeAl('guncellemeNotlari.guncel'))
 const notlar110 = computed(() => listeAl('guncellemeNotlari.v110'))
 
 onMounted(() => {
-  if (localStorage.getItem(ANAHTAR) !== SURUM) {
+  // 'raspel_gorulen_surum' yalnizca "changelog goruldu" anlamina gelir; main.js
+  // bu anahtara dokunmaz.
+  // - Anahtar yok (ilk kurulum): gosterme, guncel surumu sessizce baseline yaz.
+  //   Boylece kullanici bir sonraki surumde yenilikleri gorur.
+  // - Farkli surum kayitli (donen kullanici + surum atlamasi): goster.
+  // - Ayni surum kayitli: gosterme.
+  const onceki = gorulenSurum()
+  if (onceki === null) {
+    gorulenSurumuKaydet()
+    return
+  }
+  if (onceki !== SURUM) {
     goster.value = true
   }
 })
@@ -75,12 +102,11 @@ onMounted(() => {
 // Pencere X ile veya maske ile kapatılsa bile bir daha gösterilmemesi için
 // görünürlük false olduğunda görülen sürümü kalıcı olarak kaydet.
 watch(goster, (acik) => {
-  if (!acik) localStorage.setItem(ANAHTAR, SURUM)
+  if (!acik) gorulenSurumuKaydet()
 })
 
 const kapat = () => {
   goster.value = false
-  localStorage.setItem(ANAHTAR, SURUM)
 }
 </script>
 

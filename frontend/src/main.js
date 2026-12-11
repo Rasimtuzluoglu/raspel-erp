@@ -61,13 +61,19 @@ const { initTheme } = useTheme()
 initTheme()
 
 // Surum uyusmazligi kontrolu: yeni surum yayinlandiysa eski onbellegi temizle
-// (tek seferlik) ve taze icerik alinmasini sagla. Ayrica sirket disi/cihaza kalan
-// eski is taslaklarini ve sepet/kutu verilerini surum gecisinde gecersiz kil.
+// (surum basina bir kez) ve taze icerik alinmasini sagla. Ayrica sirket disi/
+// cihaza kalan eski is taslaklarini ve sepet/kutu verilerini surum gecisinde
+// gecersiz kil.
+//
+// KRITIK: Bu anahtar YALNIZCA bakim/temizlik icindir. "Guncelleme notlari
+// goruldu" bilgisi ayri anahtarda tutulur ('raspel_gorulen_surum') ve YALNIZCA
+// GuncellemeNotlari bileseni, diyalog kapatildiginda yazar. Onceden ayni anahtar
+// acilista guncel surume isaretlendigi icin changelog hic acilmiyordu.
 ;(function () {
   try {
     const SURUM = __APP_VERSION__
-    const ANAHTAR = 'raspel_gorulen_surum'
-    const onceki = localStorage.getItem(ANAHTAR)
+    const BAKIM_ANAHTAR = 'raspel_bakim_surum'
+    const onceki = localStorage.getItem(BAKIM_ANAHTAR)
     if (onceki && onceki !== SURUM) {
       if (window.caches && caches.keys) {
         caches.keys().then((k) => Promise.all(k.map((x) => caches.delete(x))))
@@ -91,7 +97,7 @@ initTheme()
         /* yoksay */
       }
     }
-    localStorage.setItem(ANAHTAR, SURUM)
+    localStorage.setItem(BAKIM_ANAHTAR, SURUM)
   } catch (e) { /* yoksay */ }
 })()
 

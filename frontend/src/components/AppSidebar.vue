@@ -257,6 +257,14 @@
           </button>
           <button
             class="icon-action-btn"
+            :title="$t('nav.ibanDogrula')"
+            :aria-label="$t('nav.ibanDogrula')"
+            @click="$emit('open-iban')"
+          >
+            <i class="pi pi-credit-card" />
+          </button>
+          <button
+            class="icon-action-btn"
             :title="$t('nav.taksit')"
             @click="$emit('open-taksit')"
           >
