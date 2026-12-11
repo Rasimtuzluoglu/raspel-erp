@@ -1288,6 +1288,38 @@ img {
   border-color: var(--accent) !important;
   color: var(--white) !important;
 }
+/* PrimeVue 4 secili segmenti `p-togglebutton-checked` ile isaretler; yukaridaki
+   `p-highlight` kurali (geriye uyum icin korunuyor) PrimeVue 4'te hic
+   eslesmiyordu, bu yuzden secili segment vurgusuz kaliyordu.
+   Kapsam yalniz `.p-selectbutton`: tekil ToggleButton kullanimi yok, ileride
+   eklenirse kendi gorunumunu korusun.
+   Kontrast (canli olcum, pembe palet): metin/zemin koyu 6.62:1, acik 5.25:1
+   -> AA. `--accent-text` runtime'da secili palet + temaya gore >=5:1 uretilir. */
+.p-selectbutton .p-togglebutton.p-togglebutton-checked {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  color: var(--accent-text) !important;
+}
+/* Hover: metin/zemin kontrasti bozulmadan kenar kalinlasir (odakta degil). */
+.p-selectbutton .p-togglebutton.p-togglebutton-checked:hover:not(:focus-visible):not(:disabled) {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent) !important;
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* Klavye odagi: tema halkasi (#99f6e4 sabit) yerine token halkasi + segment
+   icinde accent cizgisi. */
+.p-selectbutton .p-togglebutton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: var(--focus-ring);
+}
+/* Secili ama pasif: vurgu kalmasin, notr soluk yuzey. */
+.p-selectbutton .p-togglebutton.p-togglebutton-checked:disabled,
+.p-selectbutton .p-togglebutton.p-togglebutton-checked[data-p-disabled='true'] {
+  background: var(--bg-muted) !important;
+  border-color: var(--border) !important;
+  color: var(--text-muted) !important;
+}
 .p-autocomplete {
   background: var(--bg-card) !important;
   border-color: var(--border) !important;

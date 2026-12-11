@@ -11,12 +11,10 @@
         @click="$router.push('/faturalar')"
       />
       <div class="detay-ayarlar no-print">
-        <SelectButton
+        <AppSegment
           v-model="faturaFiyatli"
           :options="fiyatSecenekleri"
-          option-label="label"
-          option-value="value"
-          size="small"
+          :aria-etiketi="t('common.gorunum')"
         />
         <Button
           :label="t('faturalar.onizle')"
@@ -405,7 +403,7 @@ import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useFaturaStore } from '../stores/faturaStore.js'
-import SelectButton from 'primevue/selectbutton'
+import AppSegment from '../components/AppSegment.vue'
 import { useYakinZamanda } from '../composables/useYakinZamanda.js'
 import { belgeAPI, faturaAPI, sirketAPI, pdfAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'

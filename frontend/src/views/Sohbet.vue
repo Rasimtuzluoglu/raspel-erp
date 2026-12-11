@@ -9,22 +9,13 @@
     >
       <template #actions>
         <div class="header-sag">
-          <SelectButton
+          <AppSegment
             v-if="aiErisimVar"
             v-model="aktifMod"
             :options="modSecenekleri"
-            option-value="value"
-            size="small"
+            :aria-etiketi="t('common.mod')"
             class="mod-secici"
-            :allow-empty="false"
-          >
-            <!-- Dar ekranda uzun etiket iki yandan kirpiliyordu: kisa etiket
-                 ayni segmentte durur, kirilma noktasinda CSS ile degisir. -->
-            <template #option="{ option }">
-              <span class="segment-etiket segment-etiket--uzun">{{ option.label }}</span>
-              <span class="segment-etiket segment-etiket--kisa">{{ option.kisa }}</span>
-            </template>
-          </SelectButton>
+          />
           <!-- Durum rozeti: masaustunde metin, mobilde yalnizca renkli nokta.
                Mobilde metin gizlense de erisilebilir ad korunur. -->
           <span
@@ -628,6 +619,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../components/AppDialog.vue'
+import AppSegment from '../components/AppSegment.vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -1631,20 +1623,6 @@ onUnmounted(() => {
 .mod-secici {
   flex-shrink: 0;
 }
-/* Segment etiketleri: genis ekranda tam ad, dar ekranda kisa ad (asagi bakiniz). */
-.segment-etiket {
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.segment-etiket--kisa {
-  display: none;
-}
-.mod-secici :deep(.p-selectbutton) {
-  display: flex;
-}
 .ai-durum {
   display: inline-flex;
   align-items: center;
@@ -1696,21 +1674,6 @@ onUnmounted(() => {
     flex: 1 1 auto;
     min-width: 0;
   }
-  .mod-secici :deep(.p-togglebutton) {
-    flex: 1 1 0;
-    min-width: 0;
-    justify-content: center;
-    min-height: 44px;
-    padding-inline: var(--space-2);
-    font-size: var(--font-xs);
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .mod-secici :deep(.p-togglebutton-label) {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
   .ai-durum {
     flex: 0 0 auto;
     width: 20px;
@@ -1738,15 +1701,6 @@ onUnmounted(() => {
     white-space: nowrap;
     overflow: visible;
     text-overflow: clip;
-  }
-}
-/* Cok dar ekran: segment etiketleri kisa ada duser (320 px'te kirpilma olmasin). */
-@media (max-width: 380px) {
-  .mod-secici .segment-etiket--uzun {
-    display: none;
-  }
-  .mod-secici .segment-etiket--kisa {
-    display: inline;
   }
 }
 /* Hizli sorular: etiket ayri satirda, cipler kendi rayinda. */

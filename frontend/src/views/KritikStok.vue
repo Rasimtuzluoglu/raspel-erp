@@ -3,12 +3,12 @@
     <PageHeader :title="t('kritikStok.title')">
       <template #actions>
         <div class="header-actions">
-          <SelectButton
+          <AppSegment
             v-model="gorunumTipi"
             :options="gorunumSecenekleri"
-            option-label="label"
-            option-value="value"
+            boyut="md"
             class="mr-2"
+            :aria-etiketi="t('common.gorunum')"
           />
           <Button
             icon="pi pi-refresh"
@@ -253,6 +253,7 @@ import { ref, onMounted } from 'vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { stokAPI, satinalmaTalepAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
+import AppSegment from '../components/AppSegment.vue'
 import { useI18n } from 'vue-i18n'
 import { getLocalDateString } from '../utils/format.js'
 
@@ -324,6 +325,8 @@ const talepOlustur = async (data) => {
 .header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 10px;
 }
 .tahmin-ozet-grid {

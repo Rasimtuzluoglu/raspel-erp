@@ -2,11 +2,11 @@
   <div class="crm-container">
     <PageHeader :title="t('crm.title')">
       <template #actions>
-        <SelectButton
+        <AppSegment
           v-model="gorunumTipi"
           :options="gorunumSecenekleri"
-          option-label="label"
-          option-value="value"
+          boyut="md"
+          :aria-etiketi="t('common.gorunum')"
         />
         <Button
           :label="t('crm.yeniFirsat')"
@@ -347,6 +347,7 @@ import { crmAPI, cariHesapAPI, churnAPI } from '../api/index.js'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppSegment from '../components/AppSegment.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'

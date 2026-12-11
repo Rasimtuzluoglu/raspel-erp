@@ -18,13 +18,10 @@
           :placeholder="t('faturaGecmisRapor.bitis')"
           class="tarih-girdi"
         />
-        <SelectButton
+        <AppSegment
           v-model="tur"
           :options="turSecenekleri"
-          option-label="label"
-          option-value="value"
-          :allow-empty="false"
-          size="small"
+          :aria-etiketi="t('common.gorunum')"
           @change="filtrele"
         />
         <Dropdown
@@ -212,6 +209,7 @@ import { useToast } from 'primevue/usetoast'
 import { Bar } from 'vue-chartjs'
 import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale } from 'chart.js'
 import { formatDateTime } from '../utils/format.js'
+import AppSegment from '../components/AppSegment.vue'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
 

@@ -48,11 +48,11 @@
     </div>
 
     <div class="filtre-grup">
-      <SelectButton
+      <AppSegment
         v-model="durumFiltre"
         :options="filtreSecenekleri"
-        option-label="label"
-        option-value="value"
+        boyut="md"
+        :aria-etiketi="t('common.gorunum')"
         @change="filtreDegisti"
       />
     </div>
@@ -285,6 +285,7 @@ import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import IzinDetayDrawer from '../components/IzinDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
+import AppSegment from '../components/AppSegment.vue'
 import { useI18n } from 'vue-i18n'
 import { formatTarih as formatDate, getLocalDateString } from '../utils/format.js'
 

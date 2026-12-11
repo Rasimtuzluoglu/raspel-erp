@@ -92,12 +92,12 @@ view'ların scoped bloklarında.
 | Kompakt KPI / ipucu varyantları | **Tamam** — `KpiKart` `ton`+`compact`, `IlkZiyaretIpuclari` `compact` |
 | Token koruma kapısı | **Tamam** — `design:check` CI'da |
 | Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
-| Çip/segment ortak bileşeni | **Çip tamam** — `AppCip` (durum/filtre/aksiyon); segmentler PrimeVue `SelectButton` |
+| Çip/segment ortak bileşeni | **Tamam** — `AppCip` (durum/filtre/aksiyon) + `AppSegment` (kısa etiket, 44 px mobil, `aria-label`) |
 | Ham `<Dialog>` → `AppDialog` | **Tamam** — 138/138; ham `<Dialog>` yalnız `AppDialog` sarmalayıcısında |
 | Ham renk borcunun azaltılması | Sırada (baseline ratchet) |
 
 Sıradaki adımlar:
 
-1. Ortak **segment** bileşeni: kalan `SelectButton` kullanımlarını (Sohbet modu, Saha sekmeleri) tek bir sözleşmeye bağla.
-2. Ham renkleri semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
+1. Ham renkleri semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
+2. Kalan `SelectButton` kullanımlarını (POS, fatura tasarım, raporlar) `AppSegment`'e taşı.
 3. `contentMaxHeight` ve `size` varyantlarını tüm yeni diyaloglarda tutarlı kullan.

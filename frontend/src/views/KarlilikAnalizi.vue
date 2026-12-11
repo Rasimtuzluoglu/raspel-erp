@@ -3,12 +3,10 @@
     <PageHeader :title="t('karlilik.title')">
       <template #actions>
         <div class="filtreler">
-          <SelectButton
+          <AppSegment
             v-model="grup"
             :options="grupSecenekleri"
-            option-label="label"
-            option-value="value"
-            size="small"
+            :aria-etiketi="t('common.gorunum')"
             @change="yukle"
           />
           <DatePicker
@@ -369,6 +367,7 @@ import { useI18n } from 'vue-i18n'
 import { raporAPI } from '../api/index.js'
 import { useToast } from 'primevue/usetoast'
 import { Line, Bar, Doughnut } from 'vue-chartjs'
+import AppSegment from '../components/AppSegment.vue'
 import {
   Chart as ChartJS,
   Title,
