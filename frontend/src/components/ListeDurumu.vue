@@ -7,6 +7,7 @@
   -->
   <div
     class="liste-durumu"
+    :class="{ 'liste-durumu--yuzey': yuzey }"
     role="status"
     aria-live="polite"
   >
@@ -78,7 +79,9 @@ const props = defineProps({
   iskeletSatir: { type: Number, default: 6 },
   /** Boş durum ikonu (PrimeIcons sınıfı). */
   ikon: { type: String, default: 'pi pi-inbox' },
-  yenidenDene: { type: Function, default: null }
+  yenidenDene: { type: Function, default: null },
+  /** Kart yuzeyi: liste/tablo gorunumunun ustunde satir ici durum karti. */
+  yuzey: { type: Boolean, default: false }
 })
 
 defineEmits(['eylem'])
@@ -128,5 +131,38 @@ const hataMetni = computed(() => hataMesaji(props.hata))
 .liste-durumu__metin span {
   color: var(--text-secondary, #64748b);
   font-size: var(--font-md);
+}
+
+/* Satir ici hata karti: liste yuzeyiyle ayni dil, ama kartin ic boslugu
+   daha kucuk ki tablo basligini asagi itmesin. */
+.liste-durumu--yuzey {
+  margin-bottom: var(--space-5);
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+}
+.liste-durumu--yuzey .liste-durumu__hata,
+.liste-durumu--yuzey .liste-durumu__bos {
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+}
+.liste-durumu--yuzey .liste-durumu__hata .p-button,
+.liste-durumu--yuzey .liste-durumu__bos .p-button {
+  margin-left: auto;
+}
+@media (max-width: 640px) {
+  .liste-durumu--yuzey .liste-durumu__hata,
+  .liste-durumu--yuzey .liste-durumu__bos {
+    flex-wrap: wrap;
+  }
+  .liste-durumu--yuzey .liste-durumu__hata .p-button,
+  .liste-durumu--yuzey .liste-durumu__bos .p-button {
+    margin-left: 0;
+  }
 }
 </style>

@@ -1,5 +1,8 @@
 <template>
-  <div class="empty-state">
+  <div
+    class="empty-state"
+    :class="{ 'empty-state--kompakt': kompakt, 'empty-state--yuzey': yuzey }"
+  >
     <div class="empty-state-icon-wrapper">
       <div
         v-if="!illustrasyon"
@@ -232,7 +235,11 @@ defineProps({
     type: String,
     default: '',
     validator: (deger) => ['', 'liste', 'depo', 'arama', 'rapor'].includes(deger)
-  }
+  },
+  /** Kompakt varyant: sohbet gibi dar panellerde daha kucuk ikon ve bosluk. */
+  kompakt: { type: Boolean, default: false },
+  /** Kart yuzeyi: sayfa govdesinde tek basina duran bos durumlar icin. */
+  yuzey: { type: Boolean, default: false }
 })
 defineEmits(['action'])
 </script>
@@ -290,5 +297,40 @@ defineEmits(['action'])
 }
 .empty-state-action {
   margin-top: var(--space-6);
+}
+
+/* Kompakt varyant: sohbet oda listesi ve mesaj alani gibi dar panelde
+   dikey alani korur; ikon 44px'ten 40px kutuya iner. */
+.empty-state--kompakt {
+  padding: var(--space-5) var(--space-4);
+}
+.empty-state--kompakt .empty-state-icon-wrapper {
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-3);
+}
+.empty-state--kompakt .empty-state-icon {
+  font-size: var(--font-2xl);
+}
+.empty-state--kompakt .empty-state-cizim {
+  width: 40px;
+  height: 40px;
+}
+.empty-state--kompakt .empty-state-text {
+  font-size: var(--font-md);
+}
+.empty-state--kompakt .empty-state-sub {
+  font-size: var(--font-xs);
+}
+.empty-state--kompakt .empty-state-action {
+  margin-top: var(--space-4);
+}
+
+/* Kart yuzeyi: bos durum liste kartlariyla ayni yuzeyde dursun. */
+.empty-state--yuzey {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
 }
 </style>

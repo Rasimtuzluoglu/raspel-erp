@@ -37,7 +37,16 @@
     >
       <!-- HESAP PLANI -->
       <TabPanel :header="t('muhasebe.hesapPlani')">
-        <div class="table-container">
+        <ListeDurumu
+          v-if="hesapHata"
+          yuzey
+          :hata="hesapHata"
+          :yeniden-dene="hesaplariYukle"
+        />
+        <div
+          v-else
+          class="table-container"
+        >
           <AppDataTable
             :value="hesaplar"
             :loading="yukleniyor"
@@ -111,7 +120,14 @@
             @click="fisleriYukle(0)"
           />
         </div>
+        <ListeDurumu
+          v-if="fisHata"
+          yuzey
+          :hata="fisHata"
+          :yeniden-dene="() => fisleriYukle()"
+        />
         <DataTable
+          v-else
           :value="fisler"
           class="tablo-kart"
           lazy
@@ -761,6 +777,8 @@ import { muhasebeAPI, excelAPI } from '../api/index.js'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import AppDialog from '../components/AppDialog.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
+import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { Doughnut, Bar } from 'vue-chartjs'
@@ -778,6 +796,8 @@ const { t } = useI18n()
 const aktifSekme = ref(0)
 const yukleniyor = ref(false)
 const kaydediliyor = ref(false)
+const hesapHata = ref(null)
+const fisHata = ref(null)
 
 // Hesap planı
 const hesaplar = ref([])
@@ -862,11 +882,13 @@ onMounted(() => {
 
 const hesaplariYukle = async () => {
   yukleniyor.value = true
+  hesapHata.value = null
   try {
     const r = await muhasebeAPI.getHesapPlani()
     hesaplar.value = r.data || []
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('muhasebe.hataHesapPlani'))
+    hesapHata.value = err?.response?.data?.message || t('muhasebe.hataHesapPlani')
+    toastBildirim.hata(hesapHata.value)
   }
   yukleniyor.value = false
 }
@@ -939,6 +961,7 @@ const fisleriYukle = async (yeniSayfa = fisSayfa.value, yeniBoyut = fisSayfaBoyu
   if (typeof yeniSayfa !== 'number') yeniSayfa = fisSayfa.value
   if (typeof yeniBoyut !== 'number') yeniBoyut = fisSayfaBoyutu.value
   fisYukleniyor.value = true
+  fisHata.value = null
   try {
     const params = { page: yeniSayfa, size: yeniBoyut }
     if (filtreBaslangic.value) params.baslangic = tarihParam(filtreBaslangic.value)
@@ -949,7 +972,8 @@ const fisleriYukle = async (yeniSayfa = fisSayfa.value, yeniBoyut = fisSayfaBoyu
     fisSayfa.value = yeniSayfa
     fisSayfaBoyutu.value = yeniBoyut
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('muhasebe.hataFisler'))
+    fisHata.value = err?.response?.data?.message || t('muhasebe.hataFisler')
+    toastBildirim.hata(fisHata.value)
   }
   fisYukleniyor.value = false
 }

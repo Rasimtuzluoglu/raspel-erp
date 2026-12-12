@@ -207,6 +207,13 @@
             {{ listeDuyuru }}
           </p>
 
+          <ListeDurumu
+            v-if="listeHata"
+            yuzey
+            :hata="listeHata"
+            :yeniden-dene="listeYukle"
+          />
+
           <div
             v-if="listeIskelet"
             class="tablo-iskelet"
@@ -220,7 +227,7 @@
           </div>
 
           <div
-            v-if="!listeIskelet"
+            v-if="!listeIskelet && !(listeHata && !list.length)"
             class="irsaliye-masa"
           >
             <AppDataTable
@@ -935,6 +942,8 @@ import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import IrsaliyeDetayDrawer from '../components/IrsaliyeDetayDrawer.vue'
 import BarcodeScannerModal from '../components/BarcodeScannerModal.vue'
@@ -988,6 +997,7 @@ const sirala = ref('tarih,desc')
 const list = ref([])
 const toplam = ref(0)
 const yukleniyor = ref(false)
+const listeHata = ref(null)
 const ozet = ref({})
 const ozetYuklendi = ref(false)
 const listeExcelYukleniyor = ref(false)
@@ -1174,6 +1184,7 @@ const filtreParams = () => {
 
 const listeYukle = async () => {
   yukleniyor.value = true
+  listeHata.value = null
   try {
     const r = await irsaliyeAPI.filtreli({
       ...filtreParams(),
@@ -1186,7 +1197,8 @@ const listeYukle = async () => {
   } catch (err) {
     list.value = []
     toplam.value = 0
-    toastBildirim.hata(err?.response?.data?.message || err?.message || t('irsaliyeler.hataYukleme'))
+    listeHata.value = err?.response?.data?.message || t('irsaliyeler.hataYukleme')
+    toastBildirim.hata(listeHata.value)
   } finally {
     yukleniyor.value = false
   }
@@ -1810,9 +1822,9 @@ onMounted(async () => {
 .irsaliye-arac {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-5);
 }
 .irsaliye-arac .arac-secim {
   min-width: 130px;

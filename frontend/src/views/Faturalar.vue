@@ -1267,7 +1267,10 @@ import { formatTarih as formatDate } from '../utils/format.js'
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-top: 10px;
+  /* Rozet satiri ile aksiyonlar arasindaki dikey bosluk 20px -> 14px:
+     kart ici ritim sikilasir, dokunma hedefi (38px) korunur. */
+  margin-top: calc(-1 * var(--space-1));
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 .fatura-kart-eylem-grup {

@@ -137,12 +137,12 @@
             class="okunmamis-rozet"
           >{{ genelOkunmamis }}</span>
         </button>
-        <div
+        <EmptyState
           v-if="!odalar.length"
-          class="oda-bos"
-        >
-          {{ t('sohbet.odaYok') }}
-        </div>
+          kompakt
+          icon="pi pi-hashtag"
+          :message="t('sohbet.odaYok')"
+        />
         <button
           v-for="o in odalar"
           :key="o.id"
@@ -221,22 +221,27 @@
         >
           <div
             v-if="yukleniyor || odaYukleniyor"
-            class="bos"
+            class="mesaj-iskelet"
+            role="status"
+            :aria-label="t('common.loading')"
           >
-            {{ t('common.loading') }}
+            <SkeletonLoader
+              :count="3"
+              height="56px"
+            />
           </div>
-          <div
+          <EmptyState
             v-else-if="seciliOdaId !== null && !seciliOda?.uyeMi"
-            class="bos"
-          >
-            {{ t('sohbet.odayaKatilin') }}
-          </div>
-          <div
+            kompakt
+            icon="pi pi-lock"
+            :message="t('sohbet.odayaKatilin')"
+          />
+          <EmptyState
             v-else-if="!aktifMesajlar.length"
-            class="bos"
-          >
-            {{ t('sohbet.mesajYok') }}
-          </div>
+            kompakt
+            icon="pi pi-comments"
+            :message="t('sohbet.mesajYok')"
+          />
           <div
             v-if="dahaVar"
             class="daha-eski"
@@ -340,14 +345,13 @@
         ref="mesajKutusu"
         class="mesaj-kutusu"
       >
-        <div
+        <EmptyState
           v-if="(!aiMesajlar || !aiMesajlar.length)"
           class="ai-bos-durum"
-        >
-          <i class="pi pi-sparkles ai-ikon-buyuk" />
-          <h2>{{ t('sohbet.aiBaslik') }}</h2>
-          <p>{{ t('sohbet.aiAciklama') }}</p>
-        </div>
+          icon="pi pi-sparkles"
+          :message="t('sohbet.aiBaslik')"
+          :sub-message="t('sohbet.aiAciklama')"
+        />
         <div
           v-for="(m, i) in aiMesajlar"
           :key="i"
@@ -620,6 +624,8 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../components/AppDialog.vue'
 import AppSegment from '../components/AppSegment.vue'
+import EmptyState from '../components/EmptyState.vue'
+import SkeletonLoader from '../components/SkeletonLoader.vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -1893,12 +1899,6 @@ onUnmounted(() => {
   background: var(--accent);
   color: var(--accent-contrast);
 }
-.oda-bos {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
-  padding: var(--space-4);
-  text-align: center;
-}
 .oda-icerik {
   flex: 1 1 auto;
   display: flex;
@@ -1958,34 +1958,28 @@ onUnmounted(() => {
   flex-direction: column;
   gap: var(--space-6);
 }
-.bos {
-  text-align: center;
-  color: var(--text-muted);
-  padding: var(--space-8) 0;
+.mesaj-iskelet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
+/* AI bos durumu EmptyState'i kullanir; baslik hiyerarsisi ve aksan rengi
+   sohbet baglaminda korunur. */
 .ai-bos-durum {
-  text-align: center;
-  padding: var(--space-8) var(--space-6);
-  color: var(--text-muted);
   margin: auto;
   max-width: 420px;
+  color: var(--text-muted);
 }
-.ai-ikon-buyuk {
-  font-size: var(--ikon-hero);
+.ai-bos-durum :deep(.empty-state-icon) {
   color: var(--accent);
-  margin-bottom: var(--space-5);
-  display: block;
 }
-.ai-bos-durum h2 {
-  color: var(--text-primary);
-  margin: 0 0 var(--space-3) 0;
+.ai-bos-durum :deep(.empty-state-text) {
   font-size: var(--font-xl);
   letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
-.ai-bos-durum p {
+.ai-bos-durum :deep(.empty-state-sub) {
   max-width: 100%;
-  margin: 0 auto;
-  font-size: var(--font-md);
   line-height: 1.55;
 }
 .mesaj {

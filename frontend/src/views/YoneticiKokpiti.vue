@@ -191,13 +191,13 @@
             :data="trendVerisi"
             :options="barChartOptions"
           />
-          <div
+          <EmptyState
             v-else
-            class="empty-chart"
-          >
-            <i class="pi pi-chart-bar text-3xl text-muted mb-2 block" />
-            <span>{{ t('yoneticiKokpiti.satisHareketiYok') }}</span>
-          </div>
+            class="kokpit-bos"
+            kompakt
+            icon="pi pi-chart-bar"
+            :message="t('yoneticiKokpiti.satisHareketiYok')"
+          />
         </div>
       </div>
 
@@ -223,13 +223,13 @@
             :data="dagilimVerisi"
             :options="doughnutOptions"
           />
-          <div
+          <EmptyState
             v-else
-            class="empty-chart"
-          >
-            <i class="pi pi-chart-pie text-3xl text-muted mb-2 block" />
-            <span>{{ t('yoneticiKokpiti.dagilimVerisiYok') }}</span>
-          </div>
+            class="kokpit-bos"
+            kompakt
+            icon="pi pi-chart-pie"
+            :message="t('yoneticiKokpiti.dagilimVerisiYok')"
+          />
         </div>
       </div>
     </div>
@@ -299,13 +299,12 @@
             </div>
           </div>
         </div>
-        <div
+        <EmptyState
           v-else
-          class="empty-list"
-        >
-          <i class="pi pi-users text-3xl text-muted mb-2 block" />
-          <span>{{ t('yoneticiKokpiti.musteriVerisiYok') }}</span>
-        </div>
+          kompakt
+          icon="pi pi-users"
+          :message="t('yoneticiKokpiti.musteriVerisiYok')"
+        />
       </div>
 
       <!-- Vadesi Geçen Kritik Alacaklar -->
@@ -352,13 +351,13 @@
             </div>
           </div>
         </div>
-        <div
+        <EmptyState
           v-else
-          class="empty-list metin-basari"
-        >
-          <i class="pi pi-check-circle text-3xl text-success mb-2 block" />
-          <span>{{ t('yoneticiKokpiti.riskliAlacakYok') }}</span>
-        </div>
+          class="kokpit-basari"
+          kompakt
+          icon="pi pi-check-circle"
+          :message="t('yoneticiKokpiti.riskliAlacakYok')"
+        />
       </div>
     </div>
 
@@ -504,6 +503,7 @@ import { yoneticiKokpitAPI } from '../api/index.js'
 import { useToast } from 'primevue/usetoast'
 import AiOzetKarti from '../components/AiOzetKarti.vue'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -1066,16 +1066,13 @@ const hatirlatWhatsApp = (cari) => {
   color: var(--text-primary);
 }
 
-.empty-chart, .empty-list {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+.kokpit-bos {
   height: 100%;
-  padding: 2rem;
-  color: var(--text-secondary);
-  font-size: 0.8rem;
-  text-align: center;
+}
+
+.kokpit-basari :deep(.empty-state-icon),
+.kokpit-basari :deep(.empty-state-text) {
+  color: var(--success-on-soft);
 }
 
 .customer-row {

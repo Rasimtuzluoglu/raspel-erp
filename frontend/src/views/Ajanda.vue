@@ -114,6 +114,12 @@
             height="42px"
           />
         </div>
+        <ListeDurumu
+          v-else-if="hata"
+          yuzey
+          :hata="hata"
+          :yeniden-dene="yukle"
+        />
         <div
           v-else
           class="takvim-grid"
@@ -333,8 +339,14 @@
             </span>
           </div>
 
+          <ListeDurumu
+            v-if="gorevHata"
+            yuzey
+            :hata="gorevHata"
+            :yeniden-dene="gorevleriYukle"
+          />
           <EmptyState
-            v-if="!filtrelenmisGorevler.length"
+            v-else-if="!filtrelenmisGorevler.length"
             icon="pi pi-check-square"
             illustrasyon="liste"
             :message="gorevler.length ? t('ajanda.filtreSonucYok') : t('ajanda.gorevYok')"
@@ -558,6 +570,8 @@ import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import AjandaGorevDetayDrawer from '../components/AjandaGorevDetayDrawer.vue'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatGunAy as formatTarih, getLocalDateString } from '../utils/format.js'
 
@@ -575,6 +589,8 @@ const gorevDialogAc = ref(false)
 const hatirlaticiDialogAc = ref(false)
 const kaydediliyor = ref(false)
 const yukleniyor = ref(false)
+const hata = ref(null)
+const gorevHata = ref(null)
 const ozet = ref({ bugunOlay: 0, buAyVadeToplam: 0, bekleyenGorev: 0, gecikmisGorev: 0 })
 const yaklasanVeri = ref([])
 const yaklasanOlaylar = computed(() =>
@@ -793,11 +809,13 @@ const yukle = async () => {
   const bitis = new Date(yil, ay + 1, 0)
   const fmt = (d) => getLocalDateString(d)
   yukleniyor.value = true
+  hata.value = null
   try {
     const r = await ajandaAPI.olaylar({ baslangic: fmt(baslangic), bitis: fmt(bitis) })
     olaylar.value = r.data || []
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('ajanda.hataAjanda'))
+    hata.value = err?.response?.data?.message || t('ajanda.hataAjanda')
+    toastBildirim.hata(hata.value)
   }
   yukleniyor.value = false
   ozetYukle()
@@ -865,11 +883,13 @@ const olayaGit = (o) => {
 }
 
 const gorevleriYukle = async () => {
+  gorevHata.value = null
   try {
     const r = await ajandaAPI.gorevler()
     gorevler.value = r.data || []
-  } catch {
+  } catch (err) {
     gorevler.value = []
+    gorevHata.value = err?.response?.data?.message || t('ajanda.hataAjanda')
   }
 }
 

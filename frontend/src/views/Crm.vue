@@ -94,12 +94,13 @@
               <i class="pi pi-calendar" /> {{ formatDate(item.tahminiKapanis) }}
             </div>
           </div>
-          <div
+          <EmptyState
             v-if="!firsatlarByDurum(kolon.value).length"
             class="kolon-bos"
-          >
-            {{ t('crm.firsatYok') }}
-          </div>
+            kompakt
+            icon="pi pi-briefcase"
+            :message="t('crm.firsatYok')"
+          />
         </div>
       </div>
     </div>
@@ -198,7 +199,11 @@
           :loading="churnYukleniyor"
         >
           <template #empty>
-            <EmptyState />
+            <EmptyState
+              kompakt
+              icon="pi pi-chart-line"
+              :message="t('crm.churnBos')"
+            />
           </template>
           <Column
             field="cariAd"
@@ -237,12 +242,6 @@
             :header="t('crm.oneri')"
           />
         </DataTable>
-        <div
-          v-if="churnList.length === 0 && !churnYukleniyor"
-          class="churn-bos"
-        >
-          {{ t('crm.churnBos') }}
-        </div>
       </template>
     </Card>
 
@@ -348,6 +347,7 @@ import SatirEylemleri from '../components/SatirEylemleri.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import AppDialog from '../components/AppDialog.vue'
 import AppSegment from '../components/AppSegment.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
@@ -697,12 +697,9 @@ const sil = (data) => {
   gap: 5px;
 }
 .kolon-bos {
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-muted);
-  padding: 20px 0;
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
 }
 .form-grid {
   display: flex;
@@ -752,11 +749,5 @@ const sil = (data) => {
   font-size: 0.85rem;
   color: var(--text-secondary);
   margin-bottom: 12px;
-}
-.churn-bos {
-  padding: 16px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.85rem;
 }
 </style>

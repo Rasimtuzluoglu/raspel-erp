@@ -1,6 +1,6 @@
 <template>
   <div class="depo-liste-paneli">
-    <div class="depo-arac-cubugu">
+    <div class="depo-arac-cubugu filtre-kart">
       <span class="arama-kutu">
         <i class="pi pi-search" />
         <InputText
@@ -293,8 +293,9 @@ defineExpose({ store })
 </script>
 
 <style scoped>
-.depo-liste-paneli { display: flex; flex-direction: column; gap: 10px; }
-.depo-arac-cubugu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.depo-liste-paneli { display: flex; flex-direction: column; gap: var(--space-4); }
+.depo-arac-cubugu { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.depo-arac-cubugu.filtre-kart { margin-bottom: 0; }
 .arama-kutu { display: inline-flex; align-items: center; gap: 6px; }
 .arama-input { min-width: 220px; }
 .kritik-filtre { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }

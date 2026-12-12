@@ -58,12 +58,11 @@
           @click="yukle"
         />
       </div>
-      <div
+      <EmptyState
         v-if="!gecmis.length"
-        class="bos"
-      >
-        {{ t('stokDuzeltmeler.bos') }}
-      </div>
+        icon="pi pi-history"
+        :message="t('stokDuzeltmeler.bos')"
+      />
       <div
         v-for="d in gecmis"
         :key="d.id"
@@ -89,6 +88,7 @@ import { unwrapList } from '../api/utils/unwrap.js'
 import { stokDuzeltmeAPI, stokAPI, depoAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatTarihSaat } from '../utils/format.js'
+import EmptyState from '../components/EmptyState.vue'
 import { useI18n } from 'vue-i18n'
 
 const toastBildirim = useToastBildirim()
@@ -198,10 +198,5 @@ onMounted(yukle)
 .muted {
   font-size: 12px;
   color: var(--text-muted);
-}
-.bos {
-  text-align: center;
-  color: var(--text-muted);
-  padding: 24px;
 }
 </style>

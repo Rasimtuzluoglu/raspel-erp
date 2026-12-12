@@ -11,7 +11,14 @@
             @click="talepDialogAc()"
           />
         </div>
+        <ListeDurumu
+          v-if="talepHata"
+          yuzey
+          :hata="talepHata"
+          :yeniden-dene="talepleriYukle"
+        />
         <DataTable
+          v-else
           :value="talepler"
           class="tablo-kart"
           striped-rows
@@ -93,7 +100,14 @@
             @click="siparisDialogAc()"
           />
         </div>
+        <ListeDurumu
+          v-if="siparisHata"
+          yuzey
+          :hata="siparisHata"
+          :yeniden-dene="siparisleriYukle"
+        />
         <DataTable
+          v-else
           :value="siparisler"
           class="tablo-kart"
           striped-rows
@@ -486,6 +500,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { satinalmaTalepAPI, satinalmaSiparisAPI, cariHesapAPI } from '../api/index.js'
 import { useStokOnerileri } from '../composables/useStokOnerileri.js'
 import AppDialog from '../components/AppDialog.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv } from '../utils/faturaHesapla.js'
 import { useI18n } from 'vue-i18n'
@@ -499,6 +514,8 @@ const siparisler = ref([])
 const cariler = ref([])
 const taleplerYukleniyor = ref(false)
 const siparislerYukleniyor = ref(false)
+const talepHata = ref(null)
+const siparisHata = ref(null)
 const kaydediliyor = ref(false)
 const talepDialog = ref(false)
 const siparisDialog = ref(false)
@@ -545,22 +562,26 @@ const stoklariYukle = async () => {
 
 const talepleriYukle = async () => {
   taleplerYukleniyor.value = true
+  talepHata.value = null
   try {
     const r = await satinalmaTalepAPI.getAll()
     talepler.value = unwrapList(r)
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || err?.message || t('satinalma.hataTalepYukleme'))
+    talepHata.value = err?.response?.data?.message || t('satinalma.hataTalepYukleme')
+    toastBildirim.hata(talepHata.value)
   }
   taleplerYukleniyor.value = false
 }
 
 const siparisleriYukle = async () => {
   siparislerYukleniyor.value = true
+  siparisHata.value = null
   try {
     const r = await satinalmaSiparisAPI.getAll()
     siparisler.value = unwrapList(r)
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || err?.message || t('satinalma.hataSiparisYukleme'))
+    siparisHata.value = err?.response?.data?.message || t('satinalma.hataSiparisYukleme')
+    toastBildirim.hata(siparisHata.value)
   }
   siparislerYukleniyor.value = false
 }

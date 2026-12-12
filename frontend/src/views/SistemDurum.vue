@@ -15,12 +15,15 @@
       </template>
     </PageHeader>
 
-    <div
+    <EmptyState
       v-if="!durum && !yukleniyor"
-      class="bos"
-    >
-      {{ t('sistemDurum.durumAlinamadi') }}
-    </div>
+      yuzey
+      icon="pi pi-server"
+      :message="t('sistemDurum.durumAlinamadi')"
+      :action-label="t('sistemDurum.refresh')"
+      action-icon="pi pi-refresh"
+      @action="yukle"
+    />
 
     <div
       v-else
@@ -167,6 +170,7 @@ import { sistemDurumAPI, backupAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatTarihSaat } from '../utils/format.js'
+import EmptyState from '../components/EmptyState.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
@@ -264,11 +268,6 @@ onMounted(yukle)
 }
 .sayfa-baslik h1 {
   margin: 0;
-}
-.bos {
-  text-align: center;
-  color: var(--text-muted);
-  padding: 40px 0;
 }
 .kart-grid {
   display: grid;

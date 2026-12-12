@@ -41,22 +41,17 @@
       <SkeletonLoader :count="3" />
     </div>
 
-    <div
+    <EmptyState
       v-else-if="store.notlar.length === 0"
-      class="empty-box"
-    >
-      <i class="pi pi-pen-to-square empty-icon" />
-      <h2>{{ t('notlar.emptyTitle') }}</h2>
-      <p style="margin-bottom: 1rem">
-        {{ t('notlar.emptyHint') }}
-      </p>
-      <Button
-        :label="t('notlar.yeniNotEkle')"
-        icon="pi pi-plus"
-        class="p-button-primary"
-        @click="dialogAc"
-      />
-    </div>
+      yuzey
+      class="not-bos"
+      icon="pi pi-pen-to-square"
+      :message="t('notlar.emptyTitle')"
+      :sub-message="t('notlar.emptyHint')"
+      :action-label="t('notlar.yeniNotEkle')"
+      action-icon="pi pi-plus"
+      @action="dialogAc"
+    />
 
     <div
       v-else
@@ -173,6 +168,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useNotStore } from '../stores/notStore.js'
 import FormField from '../components/FormField.vue'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime as formatTarih } from '../utils/format.js'
 
@@ -318,18 +314,8 @@ const geriAl = async () => {
 .geri-al-banner i {
   font-size: 16px;
 }
-.empty-box {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 3rem;
-  text-align: center;
-  margin-top: 1.5rem;
-}
-.empty-icon {
-  font-size: 3.5rem;
-  color: var(--text-muted);
-  margin-bottom: 1rem;
+.not-bos {
+  margin-top: var(--space-6);
 }
 .not-grid {
   display: grid;

@@ -86,7 +86,7 @@
     <TabView v-model:active-index="aktifSekme">
       <!-- 1) PORTFÖY -->
       <TabPanel :header="t('cekSenet.tabPortfoy')">
-        <div class="cs-arac">
+        <div class="cs-arac filtre-kart">
           <IconField class="filtre-arama">
             <InputIcon class="pi pi-search" />
             <InputText
@@ -205,6 +205,13 @@
           />
         </div>
 
+        <ListeDurumu
+          v-if="listeHata"
+          yuzey
+          :hata="listeHata"
+          :yeniden-dene="listeYukle"
+        />
+
         <div
           v-if="listeIskelet"
           class="tablo-iskelet"
@@ -218,7 +225,7 @@
         </div>
 
         <div
-          v-if="!listeIskelet"
+          v-if="!listeIskelet && !(listeHata && !list.length)"
           class="cs-masa"
         >
           <AppDataTable
@@ -536,7 +543,7 @@
 
       <!-- 3) GEÇMİŞ -->
       <TabPanel :header="t('cekSenet.tabGecmis')">
-        <div class="cs-arac">
+        <div class="cs-arac filtre-kart">
           <div
             class="tur-seg"
             role="group"
@@ -1063,6 +1070,8 @@ import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import CekSenetDetayDrawer from '../components/CekSenetDetayDrawer.vue'
 import { formatCurrency, formatTarih, formatTarihSaat, getLocalDateString } from '../utils/format.js'
@@ -1149,6 +1158,7 @@ let aramaZaman = null
 const list = ref([])
 const toplam = ref(0)
 const yukleniyor = ref(false)
+const listeHata = ref(null)
 const ozet = ref({})
 const ozetYuklendi = ref(false)
 const cariler = ref([])
@@ -1286,6 +1296,7 @@ const agingParams = () => {
 // ---- Yükleme ----
 const listeYukle = async () => {
   yukleniyor.value = true
+  listeHata.value = null
   try {
     const r = await cekSenetAPI.filtreli({
       ...filtreParams(),
@@ -1298,7 +1309,8 @@ const listeYukle = async () => {
   } catch (err) {
     list.value = []
     toplam.value = 0
-    toastBildirim.hata(err?.response?.data?.message || err?.message || t('cekSenet.hataYukleme'))
+    listeHata.value = err?.response?.data?.message || t('cekSenet.hataYukleme')
+    toastBildirim.hata(listeHata.value)
   } finally {
     yukleniyor.value = false
   }
@@ -2199,9 +2211,9 @@ onBeforeUnmount(() => {
 .cs-arac {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-5);
 }
 .cs-arac .arac-secim {
   min-width: 130px;

@@ -10,6 +10,13 @@
       </template>
     </PageHeader>
 
+    <ListeDurumu
+      v-if="hata"
+      yuzey
+      :hata="hata"
+      :yeniden-dene="yukle"
+    />
+
     <div
       v-if="yukleniyor && !siparisler.length"
       class="liste-iskelet"
@@ -23,7 +30,7 @@
     </div>
 
     <div
-      v-else
+      v-else-if="!hata"
       class="table-container"
     >
       <AppDataTable
@@ -236,6 +243,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import { siparisAPI, cariHesapAPI, personelAPI, teslimatAPI, uretimAPI, pdfAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 const toastBildirim = useToastBildirim()
@@ -246,12 +254,14 @@ const route = useRoute()
 const siparisler = ref([])
 const cariler = ref([])
 const yukleniyor = ref(false)
+const hata = ref(null)
 const kaydediliyor = ref(false)
 const dialog = ref(false)
 const form = ref({ siparisNo: '', tarih: new Date(), cariHesapId: null, aciklama: '' })
 
-onMounted(async () => {
+const yukle = async () => {
   yukleniyor.value = true
+  hata.value = null
   try {
     const [sR, cR] = await Promise.all([siparisAPI.getAll(), cariHesapAPI.getAll()])
     siparisler.value = unwrapList(sR)
@@ -259,9 +269,14 @@ onMounted(async () => {
     personelleriYukle()
     suruculeriYukle()
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || err?.message || t('siparisler.hataYukleme'))
+    hata.value = err?.response?.data?.message || t('siparisler.hataYukleme')
+    toastBildirim.hata(hata.value)
   }
   yukleniyor.value = false
+}
+
+onMounted(async () => {
+  await yukle()
   if (route?.query?.yeni === '1') dialogAc()
 })
 

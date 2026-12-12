@@ -130,12 +130,18 @@
 
     <div
       v-if="yukleniyor"
-      class="bos"
+      class="takip-iskelet"
+      role="status"
+      :aria-label="t('common.loading')"
     >
-      {{ t('common.loading') }}
+      <SkeletonLoader
+        :count="4"
+        height="88px"
+      />
     </div>
     <EmptyState
       v-else-if="!satirlar.length"
+      yuzey
       icon="pi pi-shopping-cart"
       :message="filtreVar ? t('siparisTakip.filtreBos') : t('siparisTakip.bos')"
     />
@@ -293,6 +299,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import KpiKart from '../components/KpiKart.vue'
 import EmptyState from '../components/EmptyState.vue'
+import SkeletonLoader from '../components/SkeletonLoader.vue'
 import SiparisTakipDetayDrawer from '../components/SiparisTakipDetayDrawer.vue'
 import { useI18n } from 'vue-i18n'
 import { formatTarih } from '../utils/format.js'
@@ -550,10 +557,8 @@ onMounted(() => {
   color: var(--text-muted);
   font-weight: 600;
 }
-.bos {
-  text-align: center;
-  color: var(--text-muted);
-  padding: 32px;
+.takip-iskelet {
+  margin-bottom: var(--space-4);
 }
 .takip-kart {
   background: var(--bg-card);
