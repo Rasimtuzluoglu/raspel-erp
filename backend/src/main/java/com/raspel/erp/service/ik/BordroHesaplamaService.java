@@ -31,6 +31,10 @@ import java.util.Set;
  * Bordro hesaplama motoru. SGK işçi/işsizlik kesintisi, asgari ücret istisnalı gelir
  * vergisi (dilimli), damga vergisi ve işveren maliyeti yıl bazlı {@link BordroAyar}
  * parametreleriyle hesaplanır. Toplu üretim aktif personel için TASLAK bordro oluşturur.
+ *
+ * <p>Asgari ücret istisnası <b>yalnızca hesaplanan gelir vergisinden</b> düşülür; gelir
+ * vergisi matrahından ayrıca düşülmez. Aksi halde (çift istisna) eksik vergi, fazla net
+ * maaş ve düşük kaydedilen matrah nedeniyle yıl boyunca büyüyen kümülatif sapma oluşur.
  */
 @Service
 @RequiredArgsConstructor
@@ -49,10 +53,7 @@ public class BordroHesaplamaService {
     public BordroAyar ayarGetirVeyaOlustur(Long sirketId, Integer yil) {
         int hedefYil = yil != null ? yil : LocalDate.now().getYear();
         return bordroAyarRepository.findBySirketIdAndYil(sirketId, hedefYil)
-                .orElseGet(() -> bordroAyarRepository.save(BordroAyar.builder()
-                        .sirketId(sirketId).yil(hedefYil)
-                        .asgariUcret(BigDecimal.ZERO)
-                        .build()));
+                .orElseGet(() -> bordroAyarRepository.save(BordroAyar.varsayilan(sirketId, hedefYil)));
     }
 
     @Transactional
@@ -84,7 +85,12 @@ public class BordroHesaplamaService {
         return bordroAyarRepository.save(ayar);
     }
 
-    @Transactional
+    /**
+     * Önizleme/tek bordro hesabı. Kaydetme yapmaz: ayar yoksa varsayılan parametrelerle
+     * bellekte hesaplanır; böylece yalnız önizleme yapıldığında {@code bordro_ayar}
+     * tablosuna sıfır değerli satır yazılması önlenir.
+     */
+    @Transactional(readOnly = true)
     public BordroHesaplamaDTO hesapla(BordroHesaplamaDTO istek, Long sirketId) {
         Personel personel = null;
         if (istek.getPersonelId() != null) {
@@ -101,8 +107,14 @@ public class BordroHesaplamaService {
         if (kumulatif == null && personel != null && istek.getAy() != null) {
             kumulatif = maasBordroRepository.kumulatifMatrah(sirketId, personel.getId(), yil, istek.getAy());
         }
-        BordroAyar ayar = ayarGetirVeyaOlustur(sirketId, yil);
+        BordroAyar ayar = ayarBul(sirketId, yil);
         return hesapla(brut, kumulatif, ayar, personel);
+    }
+
+    /** Ayarı okur; tanımlı değilse kaydetmeden varsayılan parametreleri döndürür. */
+    private BordroAyar ayarBul(Long sirketId, Integer yil) {
+        return bordroAyarRepository.findBySirketIdAndYil(sirketId, yil)
+                .orElseGet(() -> BordroAyar.varsayilan(sirketId, yil));
     }
 
     private BordroHesaplamaDTO hesapla(BigDecimal brutGirdi, BigDecimal kumulatifGirdi,
@@ -112,18 +124,26 @@ public class BordroHesaplamaService {
         BigDecimal sgkOran = nz(ayar.getSgkIsciOrani()).add(nz(ayar.getIssizlikIsciOrani()));
         BigDecimal sgkIsci = yuzde(brut, sgkOran);
 
-        BigDecimal au = nz(ayar.getAsgariUcret());
-        BigDecimal auSgk = yuzde(au, sgkOran);
-        // Gelir vergisi matrahı: brüt - SGK - asgari ücretin SGK hariç kısmı (istisna).
-        BigDecimal matrah = brut.subtract(sgkIsci).subtract(au.subtract(auSgk));
+        // Gelir vergisi matrahı: brüt - (SGK işçi + işsizlik işçi).
+        // Asgari ücret matrahtan DÜŞÜLMEZ; istisna yalnızca hesaplanan gelir vergisinden
+        // uygulanır. (Önceden hem matrahtan düşülüyor hem de vergiden indiriliyordu.)
+        BigDecimal matrah = brut.subtract(sgkIsci);
         if (matrah.signum() < 0) matrah = BigDecimal.ZERO;
 
-        // Kümülatif dilimli vergi: bu ayın dilim farkı.
-        BigDecimal gvBrut = dilimVergisi(kumulatif.add(matrah), ayar).subtract(dilimVergisi(kumulatif, ayar));
-        // Asgari ücrete isabet eden gelir vergisi istisnası.
+        // Kümülatif dilimli vergi: cari matrahın, önceki kümülatif matrahın üzerine binen
+        // dilim farkı. Kümülatif matrah istisnasız (gerçek) matrahların toplamıdır.
+        BigDecimal gvBrut = dilimVergisi(kumulatif.add(matrah), ayar)
+                .subtract(dilimVergisi(kumulatif, ayar));
+
+        // Asgari ücret istisnası: asgari ücretin BRÜTÜ üzerinden aynı SGK/işsizlik
+        // oranıyla bulunan matrahın, aynı kümülatif dilim konumundaki gelir vergisi.
+        // Yalnızca hesaplanan gelir vergisinden düşülür.
+        BigDecimal au = nz(ayar.getAsgariUcret());
+        BigDecimal auSgk = yuzde(au, sgkOran);
         BigDecimal auMatrah = au.subtract(auSgk);
         if (auMatrah.signum() < 0) auMatrah = BigDecimal.ZERO;
-        BigDecimal auGv = dilimVergisi(kumulatif.add(auMatrah), ayar).subtract(dilimVergisi(kumulatif, ayar));
+        BigDecimal auGv = dilimVergisi(kumulatif.add(auMatrah), ayar)
+                .subtract(dilimVergisi(kumulatif, ayar));
         BigDecimal gelirVergisi = gvBrut.subtract(auGv);
         if (gelirVergisi.signum() < 0) gelirVergisi = BigDecimal.ZERO;
 
@@ -331,8 +351,7 @@ public class BordroHesaplamaService {
             throw new BusinessException("Yıl ve ay (1-12) zorunludur");
         }
         // Önizleme salt-okunur: ayar yoksa kaydetmeden varsayılan kullan.
-        BordroAyar ayar = bordroAyarRepository.findBySirketIdAndYil(sirketId, yil)
-                .orElse(BordroAyar.builder().sirketId(sirketId).yil(yil).asgariUcret(java.math.BigDecimal.ZERO).build());
+        BordroAyar ayar = ayarBul(sirketId, yil);
         List<Personel> personeller = personelRepository.findBySirketIdAndAktifTrue(sirketId);
         List<com.raspel.erp.dto.ik.BordroOnizlemeDTO> sonuc = new ArrayList<>();
         for (Personel p : personeller) {

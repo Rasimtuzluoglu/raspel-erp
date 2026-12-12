@@ -7,7 +7,8 @@ import java.math.BigDecimal;
 /**
  * Bordro hesaplama isteği/sonucu. İstekte brutMaas verilmezse personelin kayıtlı maaşı
  * kullanılır. kumulatifMatrah, yıl içinde önceki aylarda oluşan gelir vergisi matrahıdır
- * (dilimli vergi hesabı için); verilmezse yalnızca bu ay hesaplanır.
+ * (asgari ücret istisnası düşülmemiş, dilimli vergi hesabı için); verilmezse yalnızca bu
+ * ay hesaplanır.
  */
 @Data
 @NoArgsConstructor
@@ -25,6 +26,7 @@ public class BordroHesaplamaDTO {
     // ---- Hesaplanan değerler ----
     private BigDecimal asgariUcret;
     private BigDecimal sgkIsciKesintisi;
+    /** brüt - SGK işçi; asgari ücret istisnası bu matrahtan düşülmez. */
     private BigDecimal gelirVergisiMatrahi;
     private BigDecimal gelirVergisi;
     private BigDecimal damgaVergisi;

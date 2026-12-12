@@ -58,6 +58,23 @@ public class BordroAyar {
     @Version
     private Long version;
 
+    /**
+     * Kaydedilmemiş varsayılan parametreler. Önizleme/hesaplama gibi yazma yapmayan
+     * yollarda, ayar tanımlı değilken {@code bordro_ayar} tablosuna sıfır satır
+     * yazılmasını önlemek için kullanılır. Oranlar {@link #onCreate()} ile aynıdır.
+     */
+    public static BordroAyar varsayilan(Long sirketId, Integer yil) {
+        return BordroAyar.builder()
+                .sirketId(sirketId).yil(yil)
+                .asgariUcret(BigDecimal.ZERO)
+                .sgkIsciOrani(new BigDecimal("14"))
+                .issizlikIsciOrani(new BigDecimal("1"))
+                .sgkIsverenOrani(new BigDecimal("20.50"))
+                .issizlikIsverenOrani(new BigDecimal("2"))
+                .damgaOrani(new BigDecimal("0.759"))
+                .build();
+    }
+
     @PrePersist
     protected void onCreate() {
         olusturmaTarihi = LocalDateTime.now();
