@@ -154,11 +154,79 @@ class JwtChannelInterceptorTest {
     }
 
     @Test
-    void subscribe_sirketDisiKanallaraDokunulmaz() {
+    void subscribe_bilinmeyenTopicHedefiReddedilir() {
+        // Y4: Default-deny. Tanımlı desenlere uymayan /topic hedefleri geçemez.
         Map<String, Object> attrs = new HashMap<>();
         attrs.put("sirketId", 5L);
         Message<?> mesaj = subscribeMesaji("/topic/genel", attrs);
+        assertThrows(MessageDeliveryException.class, () -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_sohbetBilinmeyenAltYolReddedilir() {
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 5L);
+        Message<?> mesaj = subscribeMesaji("/topic/sohbet/5/bilinmeyen", attrs);
+        assertThrows(MessageDeliveryException.class, () -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_hedefsizMesajReddedilir() {
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 5L);
+        Message<?> mesaj = subscribeMesaji(null, attrs);
+        assertThrows(MessageDeliveryException.class, () -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_kisiselKullaniciKanaliKapsamDisi() {
+        // /user/** kişisel kanallar bu doğrulamanın kapsamı dışındadır.
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 5L);
+        Message<?> mesaj = subscribeMesaji("/user/queue/bildirim", attrs);
         assertDoesNotThrow(() -> interceptor.preSend(mesaj, null));
+    }
+
+    // ------------------------------------------------------------------
+    // Y4: rozet ve oda-sil desenleri şirket doğrulamasına dahil
+    // ------------------------------------------------------------------
+
+    @Test
+    void subscribe_baskaSirketRozetKanalinaReddedilir() {
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 9L);
+        Message<?> mesaj = subscribeMesaji("/topic/sohbet/5/rozet", attrs);
+        assertThrows(MessageDeliveryException.class, () -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_kendiSirketRozetKanalinaIzinVerilir() {
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 5L);
+        Message<?> mesaj = subscribeMesaji("/topic/sohbet/5/rozet", attrs);
+        assertDoesNotThrow(() -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_baskaSirketOdaSilKanalinaReddedilir() {
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 9L);
+        Message<?> mesaj = subscribeMesaji("/topic/sohbet/5/oda-sil", attrs);
+        assertThrows(MessageDeliveryException.class, () -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_kendiSirketOdaSilKanalinaIzinVerilir() {
+        Map<String, Object> attrs = new HashMap<>();
+        attrs.put("sirketId", 5L);
+        Message<?> mesaj = subscribeMesaji("/topic/sohbet/5/oda-sil", attrs);
+        assertDoesNotThrow(() -> interceptor.preSend(mesaj, null));
+    }
+
+    @Test
+    void subscribe_anonimOturumRozetKanalinaReddedilir() {
+        Message<?> mesaj = subscribeMesaji("/topic/sohbet/5/rozet", new HashMap<>());
+        assertThrows(MessageDeliveryException.class, () -> interceptor.preSend(mesaj, null));
     }
 
     @Test

@@ -1,10 +1,18 @@
 package com.raspel.erp.config.security;
 
-import jakarta.servlet.*;
+import jakarta.servlet.Filter;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ReadListener;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -14,45 +22,102 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Brute-force koruması: hem istemci IP'si hem de kullanıcı adı bazında sayaç tutar.
- * Redis varsa paylaşımlı (çoklu instance), yoksa in-memory fallback kullanılır.
- * Kapsam: giriş, 2FA tamamlama ve şifre sıfırlama uçları.
+ * Brute-force koruması: istemci IP'si ve kullanıcı adı sayaçları ayrı ayrı tutulur.
+ *
+ * <p>Y6 — politika:
+ * <ul>
+ *   <li>Pencere 60 sn, eşik 5 başarısız deneme.</li>
+ *   <li>Başarılı istek <b>yalnızca o kullanıcı adının</b> sayacını sıfırlar. IP sayacı
+ *       bilinçli olarak sıfırlanmaz: aksi halde saldırgan araya başarılı bir giriş
+ *       sıkıştırıp IP sayacını temizleyerek 429 korumasını baypas edebiliyordu.</li>
+ *   <li>5+ denemede 1 sn, 10+ denemede 3 sn yapay gecikme uygulanır.</li>
+ *   <li>Pencere sonunda kademeli uzatma: ihlalle kapanan pencere sonrakinin süresini
+ *       ikiye katlar (60 → 120 → 240 → 480 → 900 sn tavan). Temiz geçen pencere
+ *       kademeyi sıfırlar.</li>
+ * </ul>
+ *
+ * <p>Redis varsa sayaçlar paylaşımlıdır (çoklu instance), yoksa instance-içi
+ * {@link ConcurrentHashMap} fallback kullanılır. Redis kesintisinde sayaçlar instance
+ * bazına düşer; bu bilinen ve kabul edilen bir sınırlamadır (fallback mevcut yapıyı korur).
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class LoginRateLimitFilter implements Filter {
 
     private final Map<String, LoginAttempt> attempts = new ConcurrentHashMap<>();
-    private static final int MAX_ATTEMPTS = 5;
-    private static final long WINDOW_MS = 60_000;
     private static final String REDIS_KEY_PREFIX = "login:rate:";
+    private static final String KADEME_EKI = ":k";
     private static final Pattern KULLANICI_ADI = Pattern.compile("\"username\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+    /** Kullanıcı adı çıkarımı için sarılacak azami gövde boyutu. */
+    private static final int MAX_GOVDE_BAYT = 8 * 1024;
+    /** Redis erişilebilirlik kontrolünün önbellek süresi. */
+    private static final long REDIS_KONTROL_ARALIGI_MS = 3_000;
+    /** Gecikme eşikleri (politika: 5+ denemede 1 sn, 10+ denemede 3 sn). */
+    private static final int GECIKME_ESIK_1 = 5;
+    private static final int GECIKME_ESIK_2 = 10;
 
     private final StringRedisTemplate redisTemplate;
+    private final JwtUtil jwtUtil;
+
+    /** Testlerde sahte saat enjekte edilebilmesi için (pencere/kademe hesabı). */
+    private LongSupplier saat = System::currentTimeMillis;
+
+    // --- Politika (yapılandırılabilir; varsayılanlar Y6 politikası) ---
+
+    @Value("${app.security.login-rate-limit.max-attempts:5}")
+    private int maxAttempts = 5;
+
+    @Value("${app.security.login-rate-limit.window-ms:60000}")
+    private long windowMs = 60_000;
+
+    @Value("${app.security.login-rate-limit.max-window-ms:900000}")
+    private long maxWindowMs = 900_000;
+
+    @Value("${app.security.login-rate-limit.max-kademe:4}")
+    private int maxKademe = 4;
+
+    @Value("${app.security.login-rate-limit.kademe-ttl-ms:900000}")
+    private long kademeTtlMs = 900_000;
+
+    @Value("${app.security.login-rate-limit.delay-5-ms:1000}")
+    private long delay5Ms = 1_000;
+
+    @Value("${app.security.login-rate-limit.delay-10-ms:3000}")
+    private long delay10Ms = 3_000;
 
     /**
      * Faz 0.3: X-Forwarded-For yalnizca bu listedeki proxy IP'lerinden gelirse
      * dikkate alinir. Bos ise geriye donuk uyumlu varsayilan (loopback + ozel ag)
      * kullanilir. Ornek: "127.0.0.1,172.18.0.0/16".
      */
-    @org.springframework.beans.factory.annotation.Value("${app.security.trusted-proxies:}")
+    @Value("${app.security.trusted-proxies:}")
     private String trustedProxiesConfig;
 
-    private volatile java.util.Set<String> trustedProxyCache;
+    private volatile Set<String> trustedProxyCache;
 
-    public LoginRateLimitFilter(ObjectProvider<StringRedisTemplate> redisProvider) {
+    /** Redis erişilebilirlik önbelleği (kısa süreli). */
+    private volatile boolean redisDurumu;
+    private volatile long redisKontrolZamani = Long.MIN_VALUE / 2;
+
+    public LoginRateLimitFilter(ObjectProvider<StringRedisTemplate> redisProvider,
+                                ObjectProvider<JwtUtil> jwtUtilProvider) {
         this.redisTemplate = redisProvider.getIfAvailable();
+        this.jwtUtil = jwtUtilProvider != null ? jwtUtilProvider.getIfAvailable() : null;
     }
 
-    /** Sayaç tutulan POST uçları. */
+    /** Sayaç tutulan POST/PUT uçları. */
     private boolean korumaliYol(String uri) {
         if (uri == null) return false;
         return uri.endsWith("/kullanicilar/giris")
@@ -64,13 +129,21 @@ public class LoginRateLimitFilter implements Filter {
                 || uri.endsWith("/kullanicilar/passkey/giris/secenekler")
                 || uri.endsWith("/kullanicilar/qr-oturum")
                 || uri.endsWith("/kullanicilar/giris-qr-tamamla")
+                // Y6: kimlik doğrulama sonrası hassas uçlar da sayılır. Oturum uzatma
+                // token üretir, şifre değiştirme kimlik bilgisi doğrular, 2FA uçları
+                // TOTP kodu doğrular (brute-force hedefi).
+                || uri.endsWith("/kullanicilar/oturum-uzat")
+                || uri.endsWith("/kullanicilar/sifre-degistir")
+                || uri.endsWith("/kullanicilar/enable-2fa")
+                || uri.endsWith("/kullanicilar/disable-2fa")
                 // Ilk kurulum ucu da korunur: anonim erise acik oldugu icin
                 // admin hesabini ilk ele gecirme denemelerini sinirlar.
                 || uri.endsWith("/kurulum/baslat");
     }
 
-    private boolean girisYolu(String uri) {
-        return uri != null && (uri.endsWith("/kullanicilar/giris") || uri.endsWith("/kullanicilar/giris-2fa"));
+    /** Gövde taşıyan metotlar (şifre değiştirme PUT, diğerleri POST). */
+    private boolean yazmaMetoduMu(String method) {
+        return "POST".equalsIgnoreCase(method) || "PUT".equalsIgnoreCase(method);
     }
 
     @Override
@@ -79,49 +152,85 @@ public class LoginRateLimitFilter implements Filter {
         HttpServletRequest req = (HttpServletRequest) request;
         HttpServletResponse res = (HttpServletResponse) response;
 
-        if (korumaliYol(req.getRequestURI()) && "POST".equalsIgnoreCase(req.getMethod())) {
-            String ip = getClientIp(req);
-            String kullaniciAnahtari = null;
-            HttpServletRequest zincirIstegi = req;
-
-            if (girisYolu(req.getRequestURI())) {
-                try {
-                    TekrarOkunabilirIstek sarili = new TekrarOkunabilirIstek(req);
-                    String kullaniciAdi = kullaniciAdiOku(sarili.govde());
-                    if (kullaniciAdi != null) {
-                        kullaniciAnahtari = REDIS_KEY_PREFIX + "u:" + sha256(kullaniciAdi);
-                    }
-                    zincirIstegi = sarili;
-                } catch (Exception ignored) {
-                    /* gövde okunamazsa yalnızca IP bazlı koruma uygulanır */
-                }
-            }
-
-            if (engellendiMi(REDIS_KEY_PREFIX + ip) || (kullaniciAnahtari != null && engellendiMi(kullaniciAnahtari))) {
-                res.setStatus(429);
-                res.setContentType("application/json;charset=UTF-8");
-                res.getWriter().write("{\"message\":\"Çok fazla deneme. Lütfen 60 saniye bekleyin.\"}");
-                return;
-            }
-            denemeKaydet(REDIS_KEY_PREFIX + ip);
-
-            try {
-                chain.doFilter(zincirIstegi, response);
-            } finally {
-                boolean basarili = res.getStatus() >= 200 && res.getStatus() < 300;
-                if (basarili) {
-                    sifirla(REDIS_KEY_PREFIX + ip);
-                    if (kullaniciAnahtari != null) sifirla(kullaniciAnahtari);
-                } else if (kullaniciAnahtari != null) {
-                    // Başarısız denemede kullanıcı adı sayacı artırılır (dağıtık brute-force engeli).
-                    denemeKaydet(kullaniciAnahtari);
-                }
-                temizle();
-            }
+        if (!korumaliYol(req.getRequestURI()) || !yazmaMetoduMu(req.getMethod())) {
+            chain.doFilter(request, response);
             return;
         }
 
-        chain.doFilter(request, response);
+        String ipAnahtari = REDIS_KEY_PREFIX + "ip:" + getClientIp(req);
+
+        // Gövde yalnızca küçük JSON isteklerinde sarılır; kullanıcı adı buradan
+        // (veya oturum JWT'sinden) çıkarılır. Okunamazsa yalnızca IP koruması uygulanır.
+        TekrarOkunabilirIstek sarili = null;
+        long govdeUzunlugu = req.getContentLengthLong();
+        if (govdeUzunlugu > 0 && govdeUzunlugu <= MAX_GOVDE_BAYT) {
+            try {
+                sarili = new TekrarOkunabilirIstek(req);
+            } catch (Exception ignored) {
+                /* gövde okunamazsa yalnızca IP bazlı koruma uygulanır */
+            }
+        }
+        HttpServletRequest zincirIstegi = sarili != null ? sarili : req;
+        String kullaniciAnahtari = kullaniciAnahtari(req, sarili != null ? sarili.govde() : null);
+
+        int ipSayac = sayac(ipAnahtari);
+        int kullaniciSayac = kullaniciAnahtari != null ? sayac(kullaniciAnahtari) : 0;
+        int sonrakiDeneme = Math.max(ipSayac, kullaniciSayac) + 1;
+        boolean engelli = ipSayac >= maxAttempts || kullaniciSayac >= maxAttempts;
+
+        // Artan gecikme: eşiğe yaklaşan istemci yavaşlatılır (saldırı maliyeti artar).
+        uyu(gecikmeMs(sonrakiDeneme));
+
+        if (engelli) {
+            // Engellenen istekler de sayaca yazılır: denemeye devam edildikçe
+            // gecikme kademesi ve pencere uzaması artar.
+            denemeKaydet(ipAnahtari);
+            if (kullaniciAnahtari != null) denemeKaydet(kullaniciAnahtari);
+            reddet(res, ipAnahtari, kullaniciAnahtari);
+            temizle();
+            return;
+        }
+
+        boolean basarili = false;
+        try {
+            chain.doFilter(zincirIstegi, response);
+            int durum = res.getStatus();
+            basarili = durum >= 200 && durum < 300;
+        } finally {
+            if (basarili) {
+                // Y6: Yalnızca bu kullanıcı adının sayacı sıfırlanır. IP sayacı
+                // bilinçli olarak korunur; araya sıkıştırılan başarılı bir giriş
+                // IP korumasını sıfırlayamaz.
+                if (kullaniciAnahtari != null) sifirla(kullaniciAnahtari);
+            } else {
+                denemeKaydet(ipAnahtari);
+                if (kullaniciAnahtari != null) denemeKaydet(kullaniciAnahtari);
+            }
+            temizle();
+        }
+    }
+
+    /** 429 yanıtı: Retry-After + Türkçe mesaj. */
+    private void reddet(HttpServletResponse res, String ipAnahtari, String kullaniciAnahtari) throws IOException {
+        long kalanMs = kalanPencereMs(ipAnahtari);
+        if (kullaniciAnahtari != null) kalanMs = Math.max(kalanMs, kalanPencereMs(kullaniciAnahtari));
+        long kalanSaniye = Math.max(1, kalanMs / 1000);
+        res.setStatus(429);
+        res.setHeader("Retry-After", String.valueOf(kalanSaniye));
+        res.setContentType("application/json;charset=UTF-8");
+        res.getWriter().write("{\"message\":\"Çok fazla deneme. Lütfen " + kalanSaniye + " saniye bekleyin.\"}");
+    }
+
+    /**
+     * Kullanıcı adı anahtarı: önce JSON gövdesindeki {@code username}, yoksa oturum
+     * JWT'sinin sahibi (çerez veya Authorization başlığı). İkisi de yoksa null
+     * (yalnızca IP bazlı koruma).
+     */
+    private String kullaniciAnahtari(HttpServletRequest req, byte[] govde) {
+        String kullaniciAdi = kullaniciAdiOku(govde);
+        if (kullaniciAdi == null) kullaniciAdi = jwtKullaniciAdi(req);
+        if (kullaniciAdi == null) return null;
+        return REDIS_KEY_PREFIX + "u:" + sha256(kullaniciAdi);
     }
 
     /** JSON gövdesinden kullanıcı adını çıkarır (gövde tüketilmez, sarılı istek üzerinden). */
@@ -131,6 +240,33 @@ public class LoginRateLimitFilter implements Filter {
         if (!m.find()) return null;
         String ad = m.group(1).replace("\\\"", "\"").replace("\\\\", "\\");
         return ad.isBlank() ? null : ad.trim().toLowerCase();
+    }
+
+    /** Oturum token'ından kullanıcı adını (best-effort) çıkarır. */
+    private String jwtKullaniciAdi(HttpServletRequest req) {
+        if (jwtUtil == null) return null;
+        String token = null;
+        Cookie[] cerezler = req.getCookies();
+        if (cerezler != null) {
+            for (Cookie c : cerezler) {
+                if ("jwt".equals(c.getName()) && c.getValue() != null && !c.getValue().isBlank()) {
+                    token = c.getValue();
+                    break;
+                }
+            }
+        }
+        if (token == null) {
+            String auth = req.getHeader("Authorization");
+            if (auth != null && auth.startsWith("Bearer ")) token = auth.substring(7).trim();
+        }
+        if (token == null || token.isBlank() || token.length() > 4096) return null;
+        try {
+            String ad = jwtUtil.getUsernameFromToken(token);
+            return ad == null || ad.isBlank() ? null : ad.trim().toLowerCase();
+        } catch (Exception e) {
+            // Geçersiz/süresi dolmuş token: yalnızca IP bazlı koruma uygulanır.
+            return null;
+        }
     }
 
     private static String sha256(String deger) {
@@ -147,51 +283,131 @@ public class LoginRateLimitFilter implements Filter {
 
     private boolean redisKullanilabilir() {
         if (redisTemplate == null) return false;
+        // Erişilebilirlik kontrolü kısa süre önbelleklenir: engelleme yolunda birden
+        // fazla Redis çağrısı yapıldığı için her çağrıda PING atmak (özellikle Redis
+        // düşükken) isteği gereksiz yavaşlatıyordu.
+        long simdi = System.currentTimeMillis();
+        if (simdi - redisKontrolZamani < REDIS_KONTROL_ARALIGI_MS) {
+            return redisDurumu;
+        }
+        boolean ulasilabilir;
         try (org.springframework.data.redis.connection.RedisConnection conn =
                      redisTemplate.getConnectionFactory().getConnection()) {
             conn.ping();
-            return true;
+            ulasilabilir = true;
         } catch (Exception e) {
-            return false;
+            ulasilabilir = false;
         }
+        redisDurumu = ulasilabilir;
+        redisKontrolZamani = simdi;
+        return ulasilabilir;
     }
 
-    private boolean engellendiMi(String anahtar) {
+    /** Anahtarın pencere içindeki deneme sayısı. */
+    private int sayac(String anahtar) {
         if (redisKullanilabilir()) {
             try {
                 String v = redisTemplate.opsForValue().get(anahtar);
-                if (v != null) {
-                    return Integer.parseInt(v) >= MAX_ATTEMPTS;
-                }
-                return false;
+                return v == null ? 0 : Integer.parseInt(v);
             } catch (Exception e) {
                 // Redis hatasında in-memory fallback
             }
         }
         LoginAttempt attempt = attempts.get(anahtar);
-        return attempt != null && attempt.isBlocked();
+        return attempt == null ? 0 : attempt.sayac();
     }
 
     private void denemeKaydet(String anahtar) {
         if (redisKullanilabilir()) {
             try {
-                redisTemplate.opsForValue().increment(anahtar);
-                redisTemplate.expire(anahtar, java.time.Duration.ofMillis(WINDOW_MS));
+                Long yeni = redisTemplate.opsForValue().increment(anahtar);
+                if (yeni == null) return;
+                if (yeni == 1L) {
+                    // Sabit pencere: TTL yalnızca sayaç ilk oluşturulduğunda kurulur,
+                    // böylece pencere sonunda kademe gerçekten ilerleyebilir.
+                    redisTemplate.expire(anahtar, Duration.ofMillis(pencereMs(kademeOku(anahtar))));
+                }
+                if (yeni == maxAttempts) kademeArtir(anahtar);
                 return;
             } catch (Exception e) {
                 // Redis hatasında in-memory fallback
             }
         }
-        attempts.computeIfAbsent(anahtar, k -> new LoginAttempt()).increment();
+        attempts.computeIfAbsent(anahtar, k -> new LoginAttempt()).kaydet();
     }
 
     private void sifirla(String anahtar) {
         if (redisKullanilabilir()) {
             try {
-                redisTemplate.delete(anahtar);
-            } catch (Exception ignored) { }
+                redisTemplate.delete(List.of(anahtar, anahtar + KADEME_EKI));
+            } catch (Exception ignored) {
+                // Redis hatasında in-memory temizliği yine yapılır
+            }
         }
         attempts.remove(anahtar);
+    }
+
+    /** Redis'teki kademe (ardışık ihlal) sayacı. */
+    private int kademeOku(String anahtar) {
+        try {
+            String v = redisTemplate.opsForValue().get(anahtar + KADEME_EKI);
+            if (v == null) return 0;
+            return Math.min(Integer.parseInt(v), maxKademe);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private void kademeArtir(String anahtar) {
+        try {
+            String kademeAnahtari = anahtar + KADEME_EKI;
+            Long yeni = redisTemplate.opsForValue().increment(kademeAnahtari);
+            if (yeni != null && yeni == 1L) {
+                redisTemplate.expire(kademeAnahtari, Duration.ofMillis(kademeTtlMs));
+            }
+        } catch (Exception ignored) {
+            // Redis hatasında kademe bilgisi kaybolur; koruma in-memory sayaca düşer
+        }
+    }
+
+    /** Kademeye göre pencere süresi: 60 → 120 → 240 → 480 → 900 sn (tavan). */
+    private long pencereMs(int kademe) {
+        int k = Math.max(0, Math.min(kademe, maxKademe));
+        long pencere = windowMs;
+        for (int i = 0; i < k; i++) {
+            pencere = pencere * 2 >= maxWindowMs ? maxWindowMs : pencere * 2;
+        }
+        return Math.min(pencere, maxWindowMs);
+    }
+
+    /** Deneme sayısına göre yapay gecikme (5+ → 1 sn, 10+ → 3 sn). */
+    private long gecikmeMs(int sayac) {
+        if (sayac >= GECIKME_ESIK_2) return delay10Ms;
+        if (sayac >= GECIKME_ESIK_1) return delay5Ms;
+        return 0;
+    }
+
+    private void uyu(long ms) {
+        if (ms <= 0) return;
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** 429 yanıtında kullanılacak kalan pencere (ms). */
+    private long kalanPencereMs(String anahtar) {
+        if (redisKullanilabilir()) {
+            try {
+                Long ttl = redisTemplate.getExpire(anahtar, TimeUnit.MILLISECONDS);
+                if (ttl != null && ttl > 0) return ttl;
+            } catch (Exception ignored) {
+                // in-memory hesaba düş
+            }
+        }
+        LoginAttempt attempt = attempts.get(anahtar);
+        return attempt == null ? windowMs : attempt.kalanMs();
     }
 
     private String getClientIp(HttpServletRequest req) {
@@ -211,10 +427,10 @@ public class LoginRateLimitFilter implements Filter {
         return remoteAddr;
     }
 
-    private java.util.Set<String> trustedProxies() {
-        java.util.Set<String> mevcut = trustedProxyCache;
+    private Set<String> trustedProxies() {
+        Set<String> mevcut = trustedProxyCache;
         if (mevcut != null) return mevcut;
-        java.util.Set<String> set = new java.util.HashSet<>();
+        Set<String> set = new java.util.HashSet<>();
         if (trustedProxiesConfig != null) {
             for (String p : trustedProxiesConfig.split(",")) {
                 String t = p.trim();
@@ -227,7 +443,7 @@ public class LoginRateLimitFilter implements Filter {
 
     private boolean guvenilirProxyMu(String addr) {
         if (addr == null) return false;
-        java.util.Set<String> configured = trustedProxies();
+        Set<String> configured = trustedProxies();
         if (!configured.isEmpty()) {
             // Yapılandırılmış liste: yalnızca tam IP veya basit önek (CIDR) eşleşmesi.
             for (String t : configured) {
@@ -278,11 +494,11 @@ public class LoginRateLimitFilter implements Filter {
 
     /** Süresi dolmuş in-memory kayıtları temizler. */
     private void temizle() {
-        long now = System.currentTimeMillis();
+        long now = saat.getAsLong();
         Iterator<Map.Entry<String, LoginAttempt>> it = attempts.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<String, LoginAttempt> e = it.next();
-            if (now - e.getValue().windowStart > WINDOW_MS) {
+            if (e.getValue().suresiDolduMu(now)) {
                 it.remove();
             }
         }
@@ -338,24 +554,50 @@ public class LoginRateLimitFilter implements Filter {
         }
     }
 
-    private static class LoginAttempt {
-        private final AtomicInteger count = new AtomicInteger(0);
-        private volatile long windowStart = System.currentTimeMillis();
+    /**
+     * Pencere bazlı sayaç. Deneme eşiğe ulaştığında kademe artar; pencere
+     * yenilendiğinde süre kademeye göre uzar. Temiz geçen pencere kademeyi sıfırlar.
+     */
+    private class LoginAttempt {
+        private int count = 0;
+        private long windowStart = saat.getAsLong();
+        private long windowMs = pencereMs(0);
+        private int kademe = 0;
 
-        boolean isBlocked() {
-            synchronized (this) {
-                long now = System.currentTimeMillis();
-                if (now - windowStart > WINDOW_MS) {
-                    count.set(0);
-                    windowStart = now;
-                    return false;
-                }
-                return count.get() >= MAX_ATTEMPTS;
+        synchronized int sayac() {
+            pencereyiYenile();
+            return count;
+        }
+
+        synchronized void kaydet() {
+            pencereyiYenile();
+            count++;
+            if (count == maxAttempts) {
+                // Pencere ihlalle kapandı sayılır: sonraki pencere daha uzun olur.
+                kademe = Math.min(kademe + 1, maxKademe);
             }
         }
 
-        void increment() {
-            count.incrementAndGet();
+        synchronized long kalanMs() {
+            long kalan = windowMs - (saat.getAsLong() - windowStart);
+            return Math.max(0, kalan);
+        }
+
+        synchronized boolean suresiDolduMu(long now) {
+            // Kademe bilgisi kademeTtlMs boyunca yaşatılır (yavaş sönümleme).
+            long yasam = Math.max(windowMs, kademeTtlMs);
+            return now - windowStart > yasam;
+        }
+
+        private void pencereyiYenile() {
+            long now = saat.getAsLong();
+            if (now - windowStart <= windowMs) return;
+            if (count < maxAttempts) {
+                kademe = 0; // temiz pencere: uzatma kademesi sıfırlanır
+            }
+            count = 0;
+            windowStart = now;
+            windowMs = pencereMs(kademe);
         }
     }
 }

@@ -28,20 +28,21 @@ public class JwtChannelInterceptor implements ChannelInterceptor {
     private static final Pattern SIRKET_TOPIC_PATTERN =
             Pattern.compile("^/topic/(bildirimler|dashboard)/(\\d+)$");
 
-    /** Genel sohbet kanalı ve silme olayı (Faz 3.1: sil de doğrulanır). */
+    /**
+     * Genel sohbet kanalı: mesaj, silme, rozet ve oda-silme olayları (Y4).
+     * Path'teki şirket id'si oturumun şirketiyle eşleşmek zorundadır.
+     */
     private static final Pattern SOHBET_GENEL_PATTERN =
-            Pattern.compile("^/topic/sohbet/(\\d+)$");
-    private static final Pattern SOHBET_GENEL_SIL_PATTERN =
-            Pattern.compile("^/topic/sohbet/(\\d+)/sil$");
+            Pattern.compile("^/topic/sohbet/(\\d+)(?:/(sil|rozet|oda-sil))?$");
 
+    /**
+     * Oda kanalları: mesaj, silme ve yazıyor. Şirket VE oda üyeliği doğrulanır.
+     */
     private static final Pattern ODA_TOPIC_PATTERN =
-            Pattern.compile("^/topic/sohbet/oda/(\\d+)/(\\d+)$");
+            Pattern.compile("^/topic/sohbet/oda/(\\d+)/(\\d+)(?:/(sil|yaziyor))?$");
 
-    private static final Pattern ODA_SIL_TOPIC_PATTERN =
-            Pattern.compile("^/topic/sohbet/oda/(\\d+)/(\\d+)/sil$");
-
-    private static final Pattern ODA_YAZIYOR_TOPIC_PATTERN =
-            Pattern.compile("^/topic/sohbet/oda/(\\d+)/(\\d+)/yaziyor$");
+    /** Broker yalnızca bu önek altında yayın yapar. */
+    private static final String TOPIC_ONEK = "/topic/";
 
     private final JwtUtil jwtUtil;
     private final KullaniciRepository kullaniciRepository;
@@ -96,45 +97,42 @@ public class JwtChannelInterceptor implements ChannelInterceptor {
         }
         if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             String destination = accessor.getDestination();
-            if (destination == null) {
+            // Y4: Eksik hedef reddedilir; default-allow yerine default-deny uygulanır.
+            if (destination == null || destination.isBlank()) {
+                throw new MessageDeliveryException("Abonelik hedefi belirtilmedi");
+            }
+            // Broker yalnızca /topic üzerinde yayın yapar. /user/** gibi kişisel
+            // Spring kanalları bu doğrulamanın kapsamı dışındadır.
+            if (!destination.startsWith(TOPIC_ONEK)) {
                 return message;
             }
+
             @SuppressWarnings("unchecked")
             Map<String, Object> sessionAttrs = (Map<String, Object>) accessor.getSessionAttributes();
             Long oturumSirketId = sessionAttrs != null ? (Long) sessionAttrs.get("sirketId") : null;
             Long kullaniciId = sessionAttrs != null ? (Long) sessionAttrs.get("kullaniciId") : null;
 
-            Matcher m = SIRKET_TOPIC_PATTERN.matcher(destination);
-            if (m.matches()) {
-                Long aboneSirketId = Long.valueOf(m.group(2));
-                if (oturumSirketId == null || !oturumSirketId.equals(aboneSirketId)) {
-                    throw new MessageDeliveryException("Bu sirkete ait kanala abone olma yetkiniz yok");
-                }
+            Matcher sirketM = SIRKET_TOPIC_PATTERN.matcher(destination);
+            if (sirketM.matches()) {
+                sirketDogrula(oturumSirketId, Long.valueOf(sirketM.group(2)),
+                        "Bu sirkete ait kanala abone olma yetkiniz yok");
                 return message;
             }
 
-            // Genel sohbet kanalı (mesaj + silme olayı). Faz 3.1: /sil de doğrulanır.
-            Matcher genel = SOHBET_GENEL_PATTERN.matcher(destination);
-            Matcher genelSil = SOHBET_GENEL_SIL_PATTERN.matcher(destination);
-            if (genel.matches() || genelSil.matches()) {
-                Long aboneSirketId = Long.valueOf((genel.matches() ? genel : genelSil).group(1));
-                if (oturumSirketId == null || !oturumSirketId.equals(aboneSirketId)) {
-                    throw new MessageDeliveryException("Bu sirkete ait kanala abone olma yetkiniz yok");
-                }
+            // Genel sohbet kanalı (mesaj + silme + rozet + oda-sil).
+            Matcher sohbetM = SOHBET_GENEL_PATTERN.matcher(destination);
+            if (sohbetM.matches()) {
+                sirketDogrula(oturumSirketId, Long.valueOf(sohbetM.group(1)),
+                        "Bu sirkete ait kanala abone olma yetkiniz yok");
                 return message;
             }
 
             // Oda kanalları: mesaj + sil + yazıyor. Şirket VE oda üyeliği doğrulanır.
             Matcher odaM = ODA_TOPIC_PATTERN.matcher(destination);
-            Matcher odaSilM = ODA_SIL_TOPIC_PATTERN.matcher(destination);
-            Matcher yaziyorM = ODA_YAZIYOR_TOPIC_PATTERN.matcher(destination);
-            if (odaM.matches() || odaSilM.matches() || yaziyorM.matches()) {
-                Matcher eslesen = odaM.matches() ? odaM : (odaSilM.matches() ? odaSilM : yaziyorM);
-                Long aboneSirketId = Long.valueOf(eslesen.group(1));
-                Long odaId = Long.valueOf(eslesen.group(2));
-                if (oturumSirketId == null || !oturumSirketId.equals(aboneSirketId)) {
-                    throw new MessageDeliveryException("Bu sohbet odasına abone olma yetkiniz yok");
-                }
+            if (odaM.matches()) {
+                Long odaId = Long.valueOf(odaM.group(2));
+                sirketDogrula(oturumSirketId, Long.valueOf(odaM.group(1)),
+                        "Bu sohbet odasına abone olma yetkiniz yok");
                 // Üyelik zorunlu: aynı şirkette olup odaya üye olmayan biri dinleyemez.
                 if (kullaniciId == null
                         || !sohbetOdaUyeRepository.existsByOdaIdAndKullaniciId(odaId, kullaniciId)) {
@@ -142,7 +140,17 @@ public class JwtChannelInterceptor implements ChannelInterceptor {
                 }
                 return message;
             }
+
+            // Y4: Tanımlı olmayan /topic hedefleri reddedilir (default-deny).
+            throw new MessageDeliveryException("Bu kanala abone olma yetkiniz yok");
         }
         return message;
+    }
+
+    /** Path'teki şirket id'si oturumun şirketiyle eşleşmeli (anonim oturum dahil reddedilir). */
+    private void sirketDogrula(Long oturumSirketId, Long hedefSirketId, String mesaj) {
+        if (oturumSirketId == null || !oturumSirketId.equals(hedefSirketId)) {
+            throw new MessageDeliveryException(mesaj);
+        }
     }
 }
