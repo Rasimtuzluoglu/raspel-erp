@@ -22,10 +22,15 @@
           type="button"
           class="pos-ikon-btn bugunku-btn"
           :title="t('hizliSatis.bugunkuSatislar', { n: gunlukSatislar.length })"
-          :aria-label="t('hizliSatis.bugunkuSatislar', { n: gunlukSatislar.length })"
           @click="bugunkuDialog = true"
         >
-          <i class="pi pi-clock" />
+          <i
+            class="pi pi-clock"
+            aria-hidden="true"
+          />
+          <!-- Erişilebilir ad görünür içeriği (rozet sayısı) kapsamalı;
+               aria-label ile ezildiğinde label-content-name uyuşmuyordu. -->
+          <span class="sr-only">{{ t('hizliSatis.bugunkuSatislar', { n: gunlukSatislar.length }) }}</span>
           <span
             v-if="gunlukSatislar.length > 0"
             class="bugunku-rozet"
@@ -784,10 +789,15 @@
       v-show="!sepetDrawerAcik"
       type="button"
       class="sepet-fab"
-      :aria-label="`${t('hizliSatis.siparisOzeti', { n: sepet.length })} · ${formatCurrency(genelToplam)}`"
       @click="sepetDrawerAcik = true"
     >
-      <i class="pi pi-shopping-cart" />
+      <i
+        class="pi pi-shopping-cart"
+        aria-hidden="true"
+      />
+      <!-- Görünür adet + tutar erişilebilir adın içinde olmalı (axe
+           label-content-name-mismatch). -->
+      <span class="sr-only">{{ t('hizliSatis.siparisOzeti', { n: sepet.length }) }}</span>
       <span
         v-if="sepet.length"
         class="sepet-fab-adet"
