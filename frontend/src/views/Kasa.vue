@@ -88,14 +88,26 @@
     </div>
 
     <div
-      v-if="kasaStore.loading"
-      class="loading"
+      v-if="kasaStore.loading && !kasaStore.kasalar.length"
+      class="kasa-iskelet"
+      role="status"
+      :aria-label="t('common.loading')"
     >
-      <p><i class="pi pi-spin pi-spinner" /> {{ t('common.loading') }}</p>
+      <SkeletonLoader
+        :count="3"
+        height="132px"
+      />
     </div>
 
+    <ListeDurumu
+      v-else-if="kasaStore.error && !kasaStore.kasalar.length"
+      :hata="kasaStore.error"
+      :yeniden-dene="kasaStore.getAllKasalar"
+      class="kasa-hata"
+    />
+
     <div
-      v-if="!kasaStore.loading"
+      v-else
       class="kasa-cards"
     >
       <div
@@ -647,6 +659,8 @@ import { useAuthStore } from '../stores/authStore.js'
 import { kasaAPI, excelAPI, bankaAPI } from '../api/index.js'
 import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
+import SkeletonLoader from '../components/SkeletonLoader.vue'
 import KpiKart from '../components/KpiKart.vue'
 import KasaGunSonuDialog from '../components/KasaGunSonuDialog.vue'
 import { formatCurrency, getLocalDateString, formatTarih as formatDate } from '../utils/format.js'
@@ -1109,66 +1123,85 @@ const excelIndir = async () => {
 }
 h2 {
   color: var(--text-primary);
-  font-size: 20px;
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
   margin: 0;
 }
-.loading {
-  text-align: center;
-  padding: 40px;
-  color: var(--text-muted);
+/* Yükleme: kart ızgarasıyla aynı ritimde iskelet (spinner yerine). */
+.kasa-iskelet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-5);
+  margin-bottom: var(--space-8);
+}
+.kasa-iskelet :deep(.skeleton-item + .skeleton-item) {
+  margin-top: 0;
+}
+.kasa-hata {
+  margin-bottom: var(--space-8);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
 }
 .kasa-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 15px;
-  margin-bottom: 30px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-8);
 }
 .kasa-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-7);
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+  transition:
+    transform var(--dur-base) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard);
+  box-shadow: var(--elev-1);
 }
 .kasa-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
+  box-shadow: var(--elev-2);
   border-color: var(--accent-soft-strong);
 }
 .kasa-card.active {
   border-color: var(--accent);
-  background: rgba(59, 130, 246, 0.08);
+  background: var(--accent-soft);
 }
 .kasa-ust {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 15px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 .kasa-ust i {
-  font-size: 28px;
+  font-size: var(--font-3xl);
   color: var(--accent);
 }
 .kasa-ust h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-xl);
 }
 .secili-ikon {
   margin-left: auto;
   color: var(--accent);
-  font-size: 20px;
+  font-size: var(--font-2xl);
 }
 .kasa-bakiye {
-  font-size: 24px;
-  font-weight: bold;
-  margin: 0 0 15px 0;
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 var(--space-6) 0;
 }
 .kasa-islem {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .positive {
   color: var(--success-on-soft);
@@ -1179,14 +1212,18 @@ h2 {
 .hareket-bolumu {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-7);
+  box-shadow: var(--elev-1);
+}
+.table-container {
+  min-width: 0;
 }
 .hareket-header {
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin-bottom: 20px;
+  gap: var(--space-6);
+  margin-bottom: var(--space-7);
   flex-wrap: wrap;
 }
 .form-group {
@@ -1195,15 +1232,15 @@ h2 {
 .form-group label {
   display: block;
   margin-bottom: 6px;
-  font-weight: bold;
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: bold;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
 }
 .badge.gelir {
   background: var(--success-soft);
@@ -1236,32 +1273,32 @@ h2 {
   min-width: 0;
 }
 .hareket-toplam {
-  font-size: 0.82rem;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .transfer-etki {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  margin-bottom: 16px;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-6);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
 }
 .etki-satir {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 0.85rem;
+  gap: var(--space-4);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .alan-hata {
   display: block;
-  margin-top: 6px;
-  color: var(--danger, #ef4444);
-  font-size: 0.75rem;
+  margin-top: var(--space-2);
+  color: var(--danger-text, #ef4444);
+  font-size: var(--font-xs);
 }
 
 /* Mobil: hareket filtreleri alt alta, kart aksiyonlari sola. */

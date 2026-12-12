@@ -181,6 +181,14 @@
       />
     </div>
 
+    <Message
+      v-if="faturaStore.error"
+      severity="error"
+      class="liste-hata"
+    >
+      {{ faturaStore.error }}
+    </Message>
+
     <div
       v-if="ilkYukleme"
       class="loading-iskelet"
@@ -533,12 +541,6 @@
       </div>
     </div>
 
-
-    <Message
-      v-if="faturaStore.error"
-      severity="error"
-      :text="faturaStore.error"
-    />
 
     <FaturaTasarimModal
       v-model:visible="tasarimModalAcik"
@@ -1201,13 +1203,14 @@ import { formatTarih as formatDate } from '../utils/format.js'
 .fatura-kart {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-4);
   min-width: 0;
-  padding: 14px;
-  margin-bottom: 10px;
+  padding: var(--space-5);
+  margin-bottom: var(--space-4);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
 }
 .fatura-kart-ust {
   display: flex;
@@ -1316,11 +1319,11 @@ h1 {
   margin-bottom: 20px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-7);
 }
 .arama-kutu {
-  margin-left: 12px;
+  margin-left: var(--space-5);
 }
 .arama-input {
   width: 260px;
@@ -1328,8 +1331,21 @@ h1 {
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+/* İlk yükleme iskeleti tablo kartıyla aynı yüzeyde dursun ki liste
+   yer değiştirirken zıplama olmasın. */
+.loading-iskelet {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+.liste-hata {
+  margin-bottom: var(--space-5);
 }
 /* Yatay kaydirmada secim, fatura no ve islem kolonlari gorunur kalsin. */
 .table-container :deep(.fatura-secim-kolon),
@@ -1513,11 +1529,11 @@ h1 {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  margin: 0 0 12px;
-  padding: 7px 10px;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 .arama-kutu {
   flex: 1 1 220px;

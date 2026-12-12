@@ -79,8 +79,8 @@ Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 
 ## 6. Mevcut borç ve sıradaki geçiş
 
-Ölçüm (2026-12, Saha/Sohbet/Cari geçişi sonrası): ~809 ham hex, ~432 `rgb()`,
-~1455 ham `font-size`, ~611 ham `border-radius`. Dağınıklık ağırlıklı olarak eski
+Ölçüm (2026-12, Saha/Sohbet/Cari geçişi sonrası): ~800 ham hex, ~421 `rgb()`,
+~1383 ham `font-size`, ~567 ham `border-radius`. Dağınıklık ağırlıklı olarak eski
 view'ların scoped bloklarında.
 
 ### Geçiş durumu
@@ -94,7 +94,8 @@ view'ların scoped bloklarında.
 | Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
 | Çip/segment ortak bileşeni | **Tamam** — `AppCip` (durum/filtre/aksiyon) + `AppSegment` (kısa etiket, 44 px mobil, `aria-label`) |
 | Ham `<Dialog>` → `AppDialog` | **Tamam** — 138/138; ham `<Dialog>` yalnız `AppDialog` sarmalayıcısında |
-| Ham renk borcunun azaltılması | Sırada (baseline ratchet) |
+| Ham renk borcunun azaltılması | Devam ediyor — hex 800, rgb 421, font 1451→1383, radius 567 (baseline ratchet) |
+| Boş/yükleme/hata durumları | Kısmi — 12 liste ekranı ortak `EmptyState`/`ListeDurumu`'ya taşındı |
 
 Sıradaki adımlar:
 

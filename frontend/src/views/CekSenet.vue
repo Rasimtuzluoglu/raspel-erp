@@ -205,124 +205,132 @@
           />
         </div>
 
-        <SkeletonLoader
+        <div
           v-if="listeIskelet"
           class="tablo-iskelet"
-          :count="6"
-          height="46px"
-        />
-
-        <AppDataTable
-          v-else
-          :value="list"
-          lazy
-          data-key="id"
-          :total-records="toplam"
-          :rows="boyut"
-          :loading="yukleniyor"
-          striped-rows
-          class="cs-masa"
-          gorunum-anahtari="cek-senet-listesi"
-          :empty-message="filtreVar ? t('cekSenet.filtreYok') : t('cekSenet.empty')"
-          @page="sayfaDegisti"
-          @sort="siralaDegisti"
-          @row-click="satirTiklandi"
+          role="status"
+          :aria-label="t('common.loading')"
         >
-          <template #empty>
-            <EmptyState
-              v-if="!yukleniyor"
-              :message="filtreVar ? t('cekSenet.filtreYok') : t('cekSenet.empty')"
-              :sub-message="filtreVar ? null : t('cekSenet.emptyHint')"
-              icon="pi pi-credit-card"
-              :action-label="t('cekSenet.yeniCekSenet')"
-              action-icon="pi pi-plus"
-              @action="dialogAc()"
-            />
-          </template>
-
-          <Column
-            field="tur"
-            :header="t('cekSenet.tur')"
-            style="width: 110px"
-            sortable
-          >
-            <template #body="{ data }">
-              <Tag
-                :value="turAdi(data.tur)"
-                :severity="data.tur === 'CEK' ? 'info' : 'warn'"
-              />
-            </template>
-          </Column>
-          <Column
-            field="cariHesapAdi"
-            :header="t('cekSenet.cariHesap')"
-            sortable
+          <SkeletonLoader
+            :count="6"
+            height="46px"
           />
-          <Column
-            field="cekNo"
-            :header="t('cekSenet.cekNo')"
-            sortable
+        </div>
+
+        <div
+          v-if="!listeIskelet"
+          class="cs-masa"
+        >
+          <AppDataTable
+            :value="list"
+            lazy
+            data-key="id"
+            :total-records="toplam"
+            :rows="boyut"
+            :loading="yukleniyor"
+            striped-rows
+            gorunum-anahtari="cek-senet-listesi"
+            :empty-message="filtreVar ? t('cekSenet.filtreYok') : t('cekSenet.empty')"
+            @page="sayfaDegisti"
+            @sort="siralaDegisti"
+            @row-click="satirTiklandi"
           >
-            <template #body="{ data }">
-              {{ data.cekNo || '-' }}
-            </template>
-          </Column>
-          <Column
-            field="bankaAdi"
-            :header="t('cekSenet.banka')"
-          >
-            <template #body="{ data }">
-              {{ data.bankaAdi || '-' }}
-            </template>
-          </Column>
-          <Column
-            field="vadeTarihi"
-            :header="t('cekSenet.vade')"
-            style="width: 130px"
-            sortable
-          >
-            <template #body="{ data }">
-              {{ formatTarih(data.vadeTarihi) }}
-            </template>
-          </Column>
-          <Column
-            field="tutar"
-            :header="t('common.amount')"
-            style="width: 150px"
-            sortable
-          >
-            <template #body="{ data }">
-              <span class="gizli-veri">{{ formatCurrency(data.tutar) }}</span>
-            </template>
-          </Column>
-          <Column
-            field="durum"
-            :header="t('common.status')"
-            style="width: 130px"
-            sortable
-          >
-            <template #body="{ data }">
-              <Tag
-                :value="durumAdi(data.durum)"
-                :severity="durumSeverity(data.durum)"
+            <template #empty>
+              <EmptyState
+                v-if="!yukleniyor"
+                :message="filtreVar ? t('cekSenet.filtreYok') : t('cekSenet.empty')"
+                :sub-message="filtreVar ? null : t('cekSenet.emptyHint')"
+                icon="pi pi-credit-card"
+                :action-label="t('cekSenet.yeniCekSenet')"
+                action-icon="pi pi-plus"
+                @action="dialogAc()"
               />
             </template>
-          </Column>
-          <Column
-            :header="t('cekSenet.islem')"
-            style="width: 70px"
-          >
-            <template #body="{ data }">
-              <div @click.stop>
-                <SatirEylemleri
-                  :baslik="data.cekNo || data.cariHesapAdi || ''"
-                  :gorunur="{ duzenle: false, cogalt: false, sil: false }"
-                  :items="satirEylemleri(data)"
+
+            <Column
+              field="tur"
+              :header="t('cekSenet.tur')"
+              style="width: 110px"
+              sortable
+            >
+              <template #body="{ data }">
+                <Tag
+                  :value="turAdi(data.tur)"
+                  :severity="data.tur === 'CEK' ? 'info' : 'warn'"
                 />
-              </div>
-            </template>
-          </Column>
-        </AppDataTable>
+              </template>
+            </Column>
+            <Column
+              field="cariHesapAdi"
+              :header="t('cekSenet.cariHesap')"
+              sortable
+            />
+            <Column
+              field="cekNo"
+              :header="t('cekSenet.cekNo')"
+              sortable
+            >
+              <template #body="{ data }">
+                {{ data.cekNo || '-' }}
+              </template>
+            </Column>
+            <Column
+              field="bankaAdi"
+              :header="t('cekSenet.banka')"
+            >
+              <template #body="{ data }">
+                {{ data.bankaAdi || '-' }}
+              </template>
+            </Column>
+            <Column
+              field="vadeTarihi"
+              :header="t('cekSenet.vade')"
+              style="width: 130px"
+              sortable
+            >
+              <template #body="{ data }">
+                {{ formatTarih(data.vadeTarihi) }}
+              </template>
+            </Column>
+            <Column
+              field="tutar"
+              :header="t('common.amount')"
+              style="width: 150px"
+              sortable
+            >
+              <template #body="{ data }">
+                <span class="gizli-veri">{{ formatCurrency(data.tutar) }}</span>
+              </template>
+            </Column>
+            <Column
+              field="durum"
+              :header="t('common.status')"
+              style="width: 130px"
+              sortable
+            >
+              <template #body="{ data }">
+                <Tag
+                  :value="durumAdi(data.durum)"
+                  :severity="durumSeverity(data.durum)"
+                />
+              </template>
+            </Column>
+            <Column
+              :header="t('cekSenet.islem')"
+              style="width: 70px"
+            >
+              <template #body="{ data }">
+                <div @click.stop>
+                  <SatirEylemleri
+                    :baslik="data.cekNo || data.cariHesapAdi || ''"
+                    :gorunur="{ duzenle: false, cogalt: false, sil: false }"
+                    :items="satirEylemleri(data)"
+                  />
+                </div>
+              </template>
+            </Column>
+          </AppDataTable>
+        </div>
 
         <!-- Mobil kart görünümü -->
         <div class="cs-mobil">
@@ -331,15 +339,19 @@
             :count="4"
             height="92px"
           />
-          <EmptyState
+          <div
             v-else-if="!list.length"
-            :message="filtreVar ? t('cekSenet.filtreYok') : t('cekSenet.empty')"
-            :sub-message="filtreVar ? null : t('cekSenet.emptyHint')"
-            icon="pi pi-credit-card"
-            :action-label="t('cekSenet.yeniCekSenet')"
-            action-icon="pi pi-plus"
-            @action="dialogAc()"
-          />
+            class="liste-bos-kart"
+          >
+            <EmptyState
+              :message="filtreVar ? t('cekSenet.filtreYok') : t('cekSenet.empty')"
+              :sub-message="filtreVar ? null : t('cekSenet.emptyHint')"
+              icon="pi pi-credit-card"
+              :action-label="t('cekSenet.yeniCekSenet')"
+              action-icon="pi pi-plus"
+              @action="dialogAc()"
+            />
+          </div>
           <div
             v-for="k in list"
             :key="k.id"
@@ -442,12 +454,17 @@
             </div>
           </div>
 
-          <SkeletonLoader
+          <div
             v-if="takvimIskelet"
             class="tablo-iskelet"
-            :count="6"
-            height="64px"
-          />
+            role="status"
+            :aria-label="t('common.loading')"
+          >
+            <SkeletonLoader
+              :count="6"
+              height="64px"
+            />
+          </div>
 
           <div
             v-else-if="takvimGorunum === 'grid'"
@@ -570,12 +587,17 @@
           />
         </div>
 
-        <SkeletonLoader
+        <div
           v-if="gecmisIskelet"
           class="tablo-iskelet"
-          :count="5"
-          height="46px"
-        />
+          role="status"
+          :aria-label="t('common.loading')"
+        >
+          <SkeletonLoader
+            :count="5"
+            height="46px"
+          />
+        </div>
 
         <template v-else>
           <EmptyState
@@ -2174,9 +2196,6 @@ onBeforeUnmount(() => {
 .kpi-iskelet {
   min-width: 0;
 }
-.tablo-iskelet {
-  padding: 4px 0;
-}
 .cs-arac {
   display: flex;
   align-items: center;
@@ -2267,15 +2286,37 @@ onBeforeUnmount(() => {
 .cs-mobil {
   display: none;
 }
+/* Masaüstü liste kartı: diğer liste ekranlarıyla aynı yüzey. */
+.cs-masa {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+.tablo-iskelet {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+/* Mobil boş liste: masaüstü tablo boş durumuyla aynı kart yüzeyi. */
+.liste-bos-kart {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+}
 .cs-mobil-kart {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-3);
+  padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
-  margin-bottom: 8px;
+  box-shadow: var(--elev-1);
+  margin-bottom: var(--space-3);
 }
 .cm-ust {
   display: flex;
@@ -2284,7 +2325,7 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 .cm-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-lg);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2292,21 +2333,21 @@ onBeforeUnmount(() => {
 .cm-satir {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .cm-alt {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--space-3);
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .cm-alt strong {
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-primary);
 }
 .aging-ust {
@@ -2318,23 +2359,25 @@ onBeforeUnmount(() => {
 }
 .aging-ust h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
 }
 .aging-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 .aging-kart {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   text-align: left;
-  padding: 12px 14px;
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: var(--elev-1);
   cursor: pointer;
   color: inherit;
 }
@@ -2350,13 +2393,13 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 .aging-baslik {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .aging-deger {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 .aging-adet {
@@ -2364,7 +2407,7 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 .aging-yakin .aging-deger {
-  color: #14b8a6;
+  color: var(--accent);
 }
 .aging-gecikmis .aging-deger {
   color: var(--danger-text);
@@ -2380,9 +2423,10 @@ onBeforeUnmount(() => {
 }
 .takvim-kart {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
-  padding: 12px;
+  padding: var(--space-5);
+  box-shadow: var(--elev-1);
 }
 .takvim-ust {
   display: flex;
@@ -2392,7 +2436,8 @@ onBeforeUnmount(() => {
   margin-bottom: 10px;
 }
 .takvim-ay {
-  font-size: 14px;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
   text-transform: capitalize;
 }
 .takvim-grid {
@@ -2478,10 +2523,10 @@ onBeforeUnmount(() => {
 .takvim-liste-satir {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   cursor: pointer;
   color: inherit;
@@ -2492,8 +2537,8 @@ onBeforeUnmount(() => {
 }
 .tl-tarih {
   flex: 1;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
 }
 .gecmis-kaynak {
   display: flex;

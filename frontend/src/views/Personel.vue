@@ -380,7 +380,8 @@
             />
             <span
               v-if="(personelForm.tcKimlik || '').replace(/\D/g, '').length === 11"
-              :style="{ color: tcGecerli ? '#22c55e' : '#ef4444', fontSize: '12px' }"
+              class="tc-dogrulama"
+              :class="tcGecerli ? 'tc-dogrulama--gecerli' : 'tc-dogrulama--gecersiz'"
             >
               {{ tcGecerli ? t('personel.gecerliTC') : t('personel.gecersizTC') }}
             </span>
@@ -1050,11 +1051,12 @@ const izinKaydet = async () => {
 .personel-mobil-kart {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: var(--space-3);
+  padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
+  box-shadow: var(--elev-1);
   transition: border-color var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
 .pmk-ust {
@@ -1066,14 +1068,14 @@ const izinKaydet = async () => {
 .pmk-ad {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-width: 0;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-bold);
   text-align: left;
   cursor: pointer;
 }
@@ -1092,9 +1094,9 @@ const izinKaydet = async () => {
 .pmk-satir {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .pmk-iletisim span {
@@ -1109,7 +1111,7 @@ const izinKaydet = async () => {
   color: var(--text-muted);
 }
 .pmk-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .sr-only {
@@ -1122,6 +1124,15 @@ const izinKaydet = async () => {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+.tc-dogrulama {
+  font-size: var(--font-xs);
+}
+.tc-dogrulama--gecerli {
+  color: var(--success-text);
+}
+.tc-dogrulama--gecersiz {
+  color: var(--danger-text);
 }
 .form-grid {
   display: flex;
@@ -1138,11 +1149,11 @@ const izinKaydet = async () => {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .field label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .w-full {
@@ -1150,9 +1161,9 @@ const izinKaydet = async () => {
 }
 .rol-badge {
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   font-size: var(--font-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   background: var(--accent-soft-strong);
   color: var(--accent-text);
 }

@@ -13,76 +13,92 @@
       </template>
     </PageHeader>
 
-    <DataTable
-      :value="liste"
-      lazy
-      paginator
-      :rows="sayfaBoyutu"
-      :first="sayfa * sayfaBoyutu"
-      :total-records="toplamKayit"
-      :loading="yukleniyor"
-      paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
-      :current-page-report-template="'{totalRecords} ' + $t('common.recordsWord') + ' · {first}-{last}'"
-      striped-rows
-      @page="sayfaDegisti"
-    >
-      <template #empty>
-        <EmptyState />
-      </template>
-      <Column
-        field="dosyaAdi"
-        :header="t('belgeler.dosya')"
-      >
-        <template #body="{ data }">
-          <div class="dosya-ad">
-            <i :class="dosyaIkon(data.dosyaAdi)" />
-            <span>{{ data.dosyaAdi }}</span>
-          </div>
-        </template>
-      </Column>
-      <Column
-        field="entityAdi"
-        :header="t('belgeler.bagliKayit')"
-      />
-      <Column
-        field="olusturmaTarihi"
-        :header="t('common.date')"
-      >
-        <template #body="{ data }">
-          {{ formatTarihSaat(data.olusturmaTarihi, '-') }}
-        </template>
-      </Column>
-      <Column
-        :header="t('belgeler.islem')"
-        style="width: 180px"
-      >
-        <template #body="{ data }">
-          <Button
-            icon="pi pi-eye"
-            class="p-button-rounded p-button-text"
-            :title="t('belgeler.onizle')"
-            @click="onizle(data)"
-          />
-          <Button
-            icon="pi pi-download"
-            class="p-button-rounded p-button-text"
-            :title="t('belgeler.indir')"
-            @click="indir(data)"
-          />
-          <Button
-            icon="pi pi-trash"
-            class="p-button-rounded p-button-text p-button-danger"
-            :title="t('common.delete')"
-            @click="sil(data)"
-          />
-        </template>
-      </Column>
-    </DataTable>
     <div
-      v-if="!yukleniyor && !liste.length"
-      class="bos"
+      v-if="yukleniyor && !liste.length"
+      class="belgeler-iskelet"
+      role="status"
+      :aria-label="t('common.loading')"
     >
-      {{ t('belgeler.bos') }}
+      <SkeletonLoader
+        :count="6"
+        height="44px"
+      />
+    </div>
+
+    <div
+      v-else
+      class="table-container"
+    >
+      <DataTable
+        :value="liste"
+        lazy
+        paginator
+        :rows="sayfaBoyutu"
+        :first="sayfa * sayfaBoyutu"
+        :total-records="toplamKayit"
+        :loading="yukleniyor"
+        paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
+        :current-page-report-template="'{totalRecords} ' + $t('common.recordsWord') + ' · {first}-{last}'"
+        striped-rows
+        @page="sayfaDegisti"
+      >
+        <template #empty>
+          <EmptyState
+            v-if="!yukleniyor"
+            icon="pi pi-folder-open"
+            illustrasyon="liste"
+            :message="t('belgeler.bos')"
+          />
+        </template>
+        <Column
+          field="dosyaAdi"
+          :header="t('belgeler.dosya')"
+        >
+          <template #body="{ data }">
+            <div class="dosya-ad">
+              <i :class="dosyaIkon(data.dosyaAdi)" />
+              <span>{{ data.dosyaAdi }}</span>
+            </div>
+          </template>
+        </Column>
+        <Column
+          field="entityAdi"
+          :header="t('belgeler.bagliKayit')"
+        />
+        <Column
+          field="olusturmaTarihi"
+          :header="t('common.date')"
+        >
+          <template #body="{ data }">
+            {{ formatTarihSaat(data.olusturmaTarihi, '-') }}
+          </template>
+        </Column>
+        <Column
+          :header="t('belgeler.islem')"
+          style="width: 180px"
+        >
+          <template #body="{ data }">
+            <Button
+              icon="pi pi-eye"
+              class="p-button-rounded p-button-text"
+              :title="t('belgeler.onizle')"
+              @click="onizle(data)"
+            />
+            <Button
+              icon="pi pi-download"
+              class="p-button-rounded p-button-text"
+              :title="t('belgeler.indir')"
+              @click="indir(data)"
+            />
+            <Button
+              icon="pi pi-trash"
+              class="p-button-rounded p-button-text p-button-danger"
+              :title="t('common.delete')"
+              @click="sil(data)"
+            />
+          </template>
+        </Column>
+      </DataTable>
     </div>
 
     <AppDialog
@@ -169,6 +185,8 @@
 import { ref, onMounted } from 'vue'
 import { belgeAPI } from '../api/index.js'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
+import SkeletonLoader from '../components/SkeletonLoader.vue'
 import { formatTarihSaat } from '../utils/format.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -292,34 +310,33 @@ onMounted(yukleListe)
 .belgeler-sayfasi {
   padding: 0;
 }
-.sayfa-baslik {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
+.table-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
 }
-.sayfa-baslik h1 {
-  margin: 0;
+.belgeler-iskelet {
+  padding: var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 .dosya-ad {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-.bos {
-  text-align: center;
-  color: var(--text-muted);
-  padding: 40px 0;
+  gap: var(--space-3);
 }
 .form-grup {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-5);
 }
 .form-grup label {
   display: block;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .w-full {
   width: 100%;
@@ -330,11 +347,11 @@ onMounted(yukleListe)
 .onizle-resim img {
   max-width: 100%;
   max-height: 500px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .onizle-yok {
   text-align: center;
-  padding: 40px;
+  padding: var(--space-8);
   color: var(--text-secondary);
 }
 </style>

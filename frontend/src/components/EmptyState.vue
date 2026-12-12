@@ -1,7 +1,10 @@
 <template>
   <div class="empty-state">
     <div class="empty-state-icon-wrapper">
-      <div class="empty-state-glow" />
+      <div
+        v-if="!illustrasyon"
+        class="empty-state-glow"
+      />
       <!-- İllüstrasyon: opsiyonel, ikon yerine çizim gösterir (makyaj katmanı). -->
       <svg
         v-if="illustrasyon"
@@ -198,13 +201,22 @@
     >
       {{ subMessage }}
     </p>
-    <Button
-      v-if="actionLabel"
-      :label="actionLabel"
-      :icon="actionIcon"
-      class="p-button-sm p-button-outlined empty-state-action"
-      @click="$emit('action')"
-    />
+    <!-- Birincil aksiyon: çağıran taraf özel içerik verebilir, verilmezse
+         standart dış çizgili buton gösterilir. -->
+    <div
+      v-if="$slots.action || actionLabel"
+      class="empty-state-action"
+    >
+      <slot name="action">
+        <Button
+          v-if="actionLabel"
+          :label="actionLabel"
+          :icon="actionIcon"
+          class="p-button-sm p-button-outlined"
+          @click="$emit('action')"
+        />
+      </slot>
+    </div>
   </div>
 </template>
 
@@ -231,7 +243,7 @@ defineEmits(['action'])
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 48px 24px;
+  padding: var(--space-8) var(--space-8);
   text-align: center;
 }
 .empty-state-icon-wrapper {
@@ -241,21 +253,20 @@ defineEmits(['action'])
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-6);
 }
 .empty-state-glow {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   background: radial-gradient(circle, var(--accent-soft) 0%, transparent 70%);
-  animation: empty-pulse 2.5s ease-in-out infinite;
+  opacity: 0.9;
 }
 .empty-state-icon {
-  font-size: 40px;
+  font-size: var(--ikon-hero);
   color: var(--text-secondary);
   position: relative;
   z-index: 1;
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 }
 .empty-state-cizim {
   position: relative;
@@ -264,30 +275,20 @@ defineEmits(['action'])
   height: 64px;
   color: var(--text-secondary);
 }
-@keyframes empty-pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  50% {
-    transform: scale(1.08);
-    opacity: 1;
-  }
-}
 .empty-state-text {
-  font-size: 15px;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-medium);
   color: var(--text-secondary, #94a3b8);
   margin: 0;
 }
 .empty-state-sub {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted, #64748b);
-  margin: 6px 0 0;
+  margin: var(--space-2) 0 0;
   max-width: 320px;
   line-height: 1.5;
 }
 .empty-state-action {
-  margin-top: 16px;
+  margin-top: var(--space-6);
 }
 </style>

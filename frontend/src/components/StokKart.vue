@@ -110,26 +110,30 @@ const marj = computed(() => {
 .stok-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-7);
   cursor: pointer;
-  transition: all 0.3s ease;
+  box-shadow: var(--elev-1);
+  transition:
+    transform var(--dur-base) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard),
+    border-color var(--dur-base) var(--ease-standard);
 }
 .stok-kart:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
+  box-shadow: var(--elev-2);
   border-color: var(--accent-soft-strong);
 }
 .stok-kart.dusuk-stok {
-  border-color: rgba(239, 68, 68, 0.3);
+  border-color: var(--danger-border);
 }
 .stok-kart.dusuk-stok:hover {
-  border-color: rgba(239, 68, 68, 0.5);
+  border-color: var(--danger-text);
 }
 .kart-gorsel {
   height: 120px;
-  margin: -6px -4px 12px;
-  border-radius: 10px;
+  margin: -6px -4px var(--space-5);
+  border-radius: var(--radius-md);
   overflow: hidden;
   background: var(--bg-muted, rgba(148, 163, 184, 0.08));
 }
@@ -144,48 +148,48 @@ const marj = computed(() => {
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  font-size: 28px;
+  font-size: var(--font-3xl);
 }
 .kart-ust {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: var(--space-4);
 }
 .stok-kod {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .uyari-eti {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--danger-on-soft);
   background: var(--danger-soft);
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   gap: 3px;
 }
 .grup-eti {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--accent-text);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
-  padding: 2px 8px;
-  border-radius: 6px;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-sm);
   margin-right: auto;
 }
 .kart-alt-bilgi {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: 10px;
-  font-size: 12px;
+  margin-bottom: var(--space-4);
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .marj-eti.negatif {
@@ -203,31 +207,33 @@ const marj = computed(() => {
   max-width: 60%;
 }
 .bilgi-deger.fiyat {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .stok-kart h2 {
-  margin: 0 0 12px;
-  font-size: 15px;
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }
 .kart-bilgi {
   display: flex;
-  gap: 15px;
-  margin-bottom: 14px;
+  gap: var(--space-6);
+  margin-bottom: var(--space-5);
 }
 .bilgi-item {
   flex: 1;
 }
 .bilgi-label {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin-bottom: 3px;
   text-transform: uppercase;
 }
 .bilgi-deger {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
 }
 .bilgi-deger.normal {
   color: var(--success-text);
@@ -237,9 +243,17 @@ const marj = computed(() => {
 }
 .kart-islem {
   display: flex;
-  gap: 8px;
+  gap: var(--space-3);
   justify-content: flex-end;
-  padding-top: 12px;
+  padding-top: var(--space-5);
   border-top: 1px solid var(--border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stok-kart {
+    transition: none;
+  }
+  .stok-kart:hover {
+    transform: none;
+  }
 }
 </style>

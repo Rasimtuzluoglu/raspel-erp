@@ -10,100 +10,116 @@
       </template>
     </PageHeader>
 
-    <AppDataTable
-      :value="siparisler"
-      striped-rows
-      :loading="yukleniyor"
-      :paginator="false"
-      :empty-message="t('siparisler.empty')"
+    <div
+      v-if="yukleniyor && !siparisler.length"
+      class="liste-iskelet"
+      role="status"
+      :aria-label="t('common.loading')"
     >
-      <Column
-        field="siparisNo"
-        :header="t('siparisler.colNo')"
-        sortable
+      <SkeletonLoader
+        :count="6"
+        height="44px"
       />
-      <Column
-        field="tarih"
-        :header="t('common.date')"
-      />
-      <Column
-        field="cariHesapAdi"
-        :header="t('siparisler.colMusteri')"
-      />
-      <Column
-        field="tur"
-        :header="t('siparisler.colTur')"
-      />
-      <Column
-        field="genelToplam"
-        :header="t('common.amount')"
+    </div>
+
+    <div
+      v-else
+      class="table-container"
+    >
+      <AppDataTable
+        :value="siparisler"
+        striped-rows
+        :loading="yukleniyor"
+        :paginator="false"
       >
-        <template #body="{ data }">
-          {{ formatCurrency(data.genelToplam) }}
-        </template>
-      </Column>
-      <Column
-        field="durum"
-        :header="t('common.status')"
-      >
-        <template #body="{ data }">
-          <Tag
-            :value="data.durum"
-            :severity="
-              data.durum === 'SIPARIS'
-                ? 'info'
-                : data.durum === 'FATURA_KESILDI'
-                  ? 'success'
-                  : data.durum === 'IPTAL'
-                    ? 'danger'
-                    : 'warn'
-            "
-          />
-        </template>
-      </Column>
-      <Column
-        :header="t('siparisler.colSofor')"
-        style="width: 190px"
-      >
-        <template #body="{ data }">
-          <Dropdown
-            :model-value="data.driverId"
-            :options="suruculer"
-            option-label="ad"
-            option-value="id"
-            filter
-            :placeholder="t('siparisler.soforAta')"
-            class="w-full"
-            :show-clear="true"
-            @update:model-value="(d) => soforAta(data, d)"
-          />
-        </template>
-      </Column>
-      <Column
-        :header="t('common.actions')"
-        style="width: 70px"
-      >
-        <template #body="{ data }">
-          <div class="satir-islemler">
-            <SatirEylemleri
-              :gorunur="{ duzenle: false, cogalt: false, sil: false }"
-              :items="siparisEylemleri(data)"
-            />
-          </div>
-        </template>
-      </Column>
-      <template #empty>
-        <EmptyState
-          v-if="!yukleniyor && siparisler.length === 0"
-          :message="t('siparisler.empty')"
-          :sub-message="t('siparisler.emptyHint')"
-          icon="pi pi-shopping-cart"
-          :action-label="t('siparisler.newTeklif')"
-          action-icon="pi pi-plus"
-          @action="dialogAc()"
+        <Column
+          field="siparisNo"
+          :header="t('siparisler.colNo')"
+          sortable
         />
-      </template>
-    </AppDataTable>
+        <Column
+          field="tarih"
+          :header="t('common.date')"
+        />
+        <Column
+          field="cariHesapAdi"
+          :header="t('siparisler.colMusteri')"
+        />
+        <Column
+          field="tur"
+          :header="t('siparisler.colTur')"
+        />
+        <Column
+          field="genelToplam"
+          :header="t('common.amount')"
+        >
+          <template #body="{ data }">
+            {{ formatCurrency(data.genelToplam) }}
+          </template>
+        </Column>
+        <Column
+          field="durum"
+          :header="t('common.status')"
+        >
+          <template #body="{ data }">
+            <Tag
+              :value="data.durum"
+              :severity="
+                data.durum === 'SIPARIS'
+                  ? 'info'
+                  : data.durum === 'FATURA_KESILDI'
+                    ? 'success'
+                    : data.durum === 'IPTAL'
+                      ? 'danger'
+                      : 'warn'
+              "
+            />
+          </template>
+        </Column>
+        <Column
+          :header="t('siparisler.colSofor')"
+          style="width: 190px"
+        >
+          <template #body="{ data }">
+            <Dropdown
+              :model-value="data.driverId"
+              :options="suruculer"
+              option-label="ad"
+              option-value="id"
+              filter
+              :placeholder="t('siparisler.soforAta')"
+              class="w-full"
+              :show-clear="true"
+              @update:model-value="(d) => soforAta(data, d)"
+            />
+          </template>
+        </Column>
+        <Column
+          :header="t('common.actions')"
+          style="width: 70px"
+        >
+          <template #body="{ data }">
+            <div class="satir-islemler">
+              <SatirEylemleri
+                :gorunur="{ duzenle: false, cogalt: false, sil: false }"
+                :items="siparisEylemleri(data)"
+              />
+            </div>
+          </template>
+        </Column>
+        <template #empty>
+          <EmptyState
+            v-if="!yukleniyor && siparisler.length === 0"
+            :message="t('siparisler.empty')"
+            :sub-message="t('siparisler.emptyHint')"
+            icon="pi pi-shopping-cart"
+            :action-label="t('siparisler.newTeklif')"
+            action-icon="pi pi-plus"
+            @action="dialogAc()"
+          />
+        </template>
+      </AppDataTable>
+    </div>
 
     <AppDialog
       v-model:visible="dialog"
@@ -443,10 +459,24 @@ const sil = (data) => {
 .siparisler-sayfasi {
   padding: 0;
 }
+.table-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+.liste-iskelet {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
 .satir-islemler {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .sayfa-baslik {
   display: flex;

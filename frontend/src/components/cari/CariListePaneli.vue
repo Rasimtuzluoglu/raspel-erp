@@ -3,7 +3,12 @@
     v-if="!ilkYukleme"
     class="table-container"
   >
+    <ListeDurumu
+      v-if="hata"
+      :hata="hata"
+    />
     <AppDataTable
+      v-else
       :selection="secili"
       :value="cariHesaplar"
       data-key="id"
@@ -249,6 +254,10 @@
       :count="4"
       height="84px"
     />
+    <ListeDurumu
+      v-else-if="hata"
+      :hata="hata"
+    />
     <div
       v-for="c in (cariHesaplar)"
       :key="c.id"
@@ -339,7 +348,7 @@
     </div>
 
     <EmptyState
-      v-if="(cariHesaplar).length === 0"
+      v-if="!hata && (cariHesaplar).length === 0"
       :message="t('cariHesaplar.empty')"
       :sub-message="t('cariHesaplar.emptyHint')"
       illustrasyon="liste"
@@ -377,6 +386,7 @@ defineProps({
   siralama: { type: Object, default: () => ({ field: 'ad', order: 1 }) },
   kolonlar: { type: Array, default: () => [] },
   isAdmin: { type: Boolean, default: false },
+  hata: { type: [String, Error], default: null },
   eylemler: { type: Function, default: () => [] },
   kopyala: { type: Function, default: () => {} }
 })

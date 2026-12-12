@@ -71,14 +71,7 @@
     </div>
 
     <div
-      v-if="loading"
-      class="loading"
-    >
-      <p><i class="pi pi-spin pi-spinner" /> {{ t('common.loading') }}</p>
-    </div>
-
-    <div
-      v-else-if="gosterim === 'tablo'"
+      v-if="gosterim === 'tablo'"
       class="table-container"
     >
       <ListeDurumu
@@ -181,8 +174,15 @@
       v-else
       class="banka-kartlar"
     >
+      <ListeDurumu
+        v-if="loading || yuklemeHatasi"
+        class="banka-kart-durum"
+        :yukleniyor="loading"
+        :hata="yuklemeHatasi"
+        :yeniden-dene="bankalariYukle"
+      />
       <EmptyState
-        v-if="bankaStore.bankalar.length === 0"
+        v-else-if="bankaStore.bankalar.length === 0"
         :message="t('bankalar.empty')"
         :sub-message="t('bankalar.emptyHint')"
         icon="pi pi-building"
@@ -706,30 +706,26 @@ const excelIndir = async () => {
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
-}
-.loading {
-  text-align: center;
-  padding: 40px;
-  color: var(--text-muted);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
 }
 .form-group {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-7);
 }
 .form-group label {
   display: block;
-  margin-bottom: 8px;
-  font-weight: bold;
+  margin-bottom: var(--space-3);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .positive {
   color: var(--success-text);
-  font-weight: bold;
+  font-weight: var(--weight-semibold);
 }
 .negative {
   color: var(--danger-text);
-  font-weight: bold;
+  font-weight: var(--weight-semibold);
 }
 .kopyalanabilir {
   cursor: pointer;
@@ -745,16 +741,16 @@ const excelIndir = async () => {
 .detay-bilgi {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 .detay-kutu {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 .detay-kutu span {
@@ -791,16 +787,20 @@ const excelIndir = async () => {
 .banka-kartlar {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-  gap: 12px;
+  gap: var(--space-5);
+}
+.banka-kart-durum {
+  grid-column: 1 / -1;
 }
 .banka-kart {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px;
+  gap: var(--space-3);
+  padding: var(--space-5);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
 }
 .banka-kart-ust {
   display: flex;
@@ -809,44 +809,44 @@ const excelIndir = async () => {
   gap: 8px;
 }
 .banka-kart-ust strong {
-  font-size: 1rem;
+  font-size: var(--font-lg);
   color: var(--text-primary);
   min-width: 0;
 }
 .banka-kart-satir {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
+  gap: var(--space-2);
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .banka-kart-iban {
-  font-size: 0.82rem;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .banka-kart-bakiye {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-3);
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 .detay-ozet {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 .detay-ozet-kutu {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 .detay-ozet-kutu span {
@@ -856,13 +856,13 @@ const excelIndir = async () => {
   color: var(--text-muted);
 }
 .detay-ozet-kutu strong {
-  font-size: 1rem;
+  font-size: var(--font-lg);
 }
 .detay-filtre {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
   flex-wrap: wrap;
 }
 .detay-filtre-alan {
@@ -871,9 +871,9 @@ const excelIndir = async () => {
 }
 .alan-hata {
   display: block;
-  margin-top: 6px;
-  color: var(--danger, #ef4444);
-  font-size: 0.75rem;
+  margin-top: var(--space-2);
+  color: var(--danger-text, #ef4444);
+  font-size: var(--font-xs);
 }
 
 /* Mobil: detay ozeti ve filtreler tek kolona iner. */

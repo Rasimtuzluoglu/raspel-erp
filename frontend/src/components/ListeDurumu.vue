@@ -45,8 +45,8 @@
       class="liste-durumu__bos"
     >
       <i
-        class="pi pi-inbox"
-        :style="{ fontSize: '2.5rem', color: 'var(--text-color-secondary, #94a3b8)' }"
+        :class="ikon"
+        class="liste-durumu__ikon"
       />
       <div class="liste-durumu__metin">
         <strong>{{ bosMesaj }}</strong>
@@ -76,6 +76,8 @@ const props = defineProps({
   bosIpucu: { type: String, default: '' },
   eylemEtiketi: { type: String, default: '' },
   iskeletSatir: { type: Number, default: 6 },
+  /** Boş durum ikonu (PrimeIcons sınıfı). */
+  ikon: { type: String, default: 'pi pi-inbox' },
   yenidenDene: { type: Function, default: null }
 })
 
@@ -94,7 +96,7 @@ const hataMetni = computed(() => hataMesaji(props.hata))
 .liste-durumu {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-3);
 }
 
 .liste-durumu__bos,
@@ -103,23 +105,28 @@ const hataMetni = computed(() => hataMesaji(props.hata))
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 32px 16px;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-6);
   text-align: center;
 }
 
 .liste-durumu__hata {
-  color: var(--red-500, #ef4444);
+  color: var(--danger-text, #ef4444);
+}
+
+.liste-durumu__ikon {
+  font-size: var(--ikon-hero);
+  color: var(--text-muted, #94a3b8);
 }
 
 .liste-durumu__metin {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .liste-durumu__metin span {
   color: var(--text-secondary, #64748b);
-  font-size: 0.875rem;
+  font-size: var(--font-md);
 }
 </style>

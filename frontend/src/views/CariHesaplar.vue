@@ -80,6 +80,14 @@
       @bakiye-filtre="kpiBakiyeFiltre"
     />
 
+    <Message
+      v-if="cariHesapStore.error"
+      severity="error"
+      class="liste-hata"
+    >
+      {{ cariHesapStore.error }}
+    </Message>
+
     <CariListePaneli
       :cari-hesaplar="cariHesapStore?.cariHesaplar || []"
       :toplam-kayit="cariHesapStore.toplamKayit"
@@ -92,6 +100,7 @@
       :siralama="siralama"
       :kolonlar="kolonlar"
       :is-admin="isAdmin"
+      :hata="cariHesapStore.error"
       :eylemler="cariEylemleri"
       :kopyala="kopyala"
       @update:secili="selectedCariHesaplar = $event"
@@ -163,12 +172,6 @@
     <CariFaturaDetayDialog
       v-model:visible="faturaDetayDialog"
       :fatura="seciliFatura"
-    />
-
-    <Message
-      v-if="cariHesapStore.error"
-      severity="error"
-      :text="cariHesapStore.error"
     />
 
     <CariKart360Dialog
@@ -1373,11 +1376,11 @@ h3 {
 }
 
 .toolbar {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-7);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 18px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-7);
 }
 
 
@@ -1389,7 +1392,12 @@ h3 {
 
 
 .table-container :deep(thead .cari-secim-kolon),
-.table-container :deep(thead .cari-ad-kolon),
+.table-container :deep(thead .cari-ad-kolon) {
+  position: sticky;
+  z-index: 2;
+  background: var(--bg-card);
+  text-align: left;
+}
 
 /* SeÃ§im kutusu: gÃ¶rsel kutu 20 px, dokunma alanÄ± 40Ã—40 px (telefon hedefi). */
 
@@ -1397,11 +1405,17 @@ h3 {
 
 
 
-.loading {
-  text-align: center;
-  padding: 40px;
-  color: var(--text-muted);
-  font-size: 16px;
+.liste-hata {
+  margin-bottom: var(--space-5);
+}
+
+.loading-iskelet {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+  margin-bottom: var(--space-5);
 }
 
 

@@ -352,13 +352,13 @@ watch(() => props.islemYapabilir, (v) => { if (v) stoklariYukle() }, { immediate
 <style scoped>
 .depo-stok-paneli { display: flex; flex-direction: column; gap: 12px; }
 .depo-basligi { display: flex; align-items: center; gap: 8px; }
-.stok-islem-form { border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-.form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stok-islem-form { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); background: var(--bg-card); }
+.form-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .form-row :deep(.p-dropdown) { min-width: 240px; }
 .w-full { width: 100%; }
-.stok-tablo-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.arama-kutu { display: inline-flex; align-items: center; gap: 6px; }
-.filtre { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.stok-tablo-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.arama-kutu { display: inline-flex; align-items: center; gap: var(--space-2); }
+.filtre { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--font-md); }
 .mevcut-stok-bilgi { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
 .text-danger { color: var(--danger-text); }
 

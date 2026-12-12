@@ -1071,10 +1071,11 @@ onMounted(() => {
   margin-bottom: 12px;
 }
 .liste-kart {
-  padding: 16px 20px;
-  border-radius: 12px;
+  padding: var(--space-6) var(--space-7);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border);
+  box-shadow: var(--elev-1);
 }
 .yaklasan-arac {
   display: flex;
@@ -1104,18 +1105,19 @@ onMounted(() => {
 .takvim-grid {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
   overflow: hidden;
 }
 .takvim-satir {
   display: contents;
 }
 .takvim-yukleniyor {
-  padding: 16px;
+  padding: var(--space-6);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  margin-bottom: 12px;
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-5);
 }
 .sr-only {
   position: absolute;
@@ -1134,10 +1136,10 @@ onMounted(() => {
   background: var(--bg-primary);
 }
 .gun-baslik {
-  padding: 8px;
+  padding: var(--space-3);
   text-align: center;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .gun-hucreleri {
@@ -1151,18 +1153,18 @@ onMounted(() => {
   cursor: pointer;
 }
 .gun-hucre.bos {
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--bg-muted);
   cursor: default;
 }
 .gun-hucre.bugun {
-  background: rgba(59, 130, 246, 0.08);
+  background: var(--accent-soft);
 }
 .gun-hucre.secili {
   outline: 2px solid var(--accent);
 }
 .gun-no {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .olay-noktalar {
@@ -1182,20 +1184,23 @@ onMounted(() => {
   background: var(--accent);
 }
 .gun-detay {
-  margin-top: 16px;
+  margin-top: var(--space-6);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
   color: var(--text-primary);
+  box-shadow: var(--elev-1);
 }
 .gun-detay h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
   text-transform: capitalize;
 }
 .bos {
   color: var(--text-muted);
-  padding: 12px 0;
+  padding: var(--space-5) 0;
 }
 .olay-karti {
   display: flex;
@@ -1222,7 +1227,7 @@ onMounted(() => {
 }
 .olay-icerik p {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   word-break: break-word;
 }
@@ -1235,15 +1240,15 @@ onMounted(() => {
 .tip-cip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   cursor: pointer;
-  transition: opacity 0.15s ease, border-color 0.15s ease;
+  transition: opacity var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
 }
 .tip-cip:hover {
   border-color: var(--accent);
@@ -1290,9 +1295,10 @@ onMounted(() => {
 .gorev-ozet {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+  margin-bottom: var(--space-6);
+  box-shadow: var(--elev-1);
 }
 .gorev-arac {
   display: flex;
@@ -1307,18 +1313,18 @@ onMounted(() => {
 .arac-arama {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   min-width: 200px;
   max-width: 320px;
   flex: 1;
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 8px;
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-3);
 }
 .arac-arama > i {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .arac-arama .arama-input {
   border: none;
@@ -1329,7 +1335,7 @@ onMounted(() => {
   min-width: 160px;
 }
 .gorev-sayac {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -1487,8 +1493,7 @@ onMounted(() => {
     gap: 8px;
   }
   .liste-kart {
-    padding: 12px;
-    border-radius: 10px;
+    padding: var(--space-5);
   }
   .yaklasan-arac,
   .gorev-arac {
@@ -1524,12 +1529,13 @@ onMounted(() => {
       'sec rozet rozet'
       'sec tarih tarih';
     align-items: center;
-    gap: 6px 10px;
-    padding: 10px 12px;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-4) var(--space-5);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    margin-bottom: 8px;
-    font-size: 13px;
+    border-radius: var(--radius-md);
+    background: var(--bg-card);
+    margin-bottom: var(--space-3);
+    font-size: var(--font-md);
   }
   .gorev-satir:last-child {
     margin-bottom: 0;
@@ -1571,10 +1577,10 @@ onMounted(() => {
     padding: 4px;
   }
   .gun-no {
-    font-size: 12px;
+    font-size: var(--font-xs);
   }
   .ay-etiket {
-    font-size: 14px;
+    font-size: var(--font-lg);
   }
 }
 

@@ -13,6 +13,7 @@
         </div>
         <DataTable
           :value="talepler"
+          class="tablo-kart"
           striped-rows
           :loading="taleplerYukleniyor"
         >
@@ -94,6 +95,7 @@
         </div>
         <DataTable
           :value="siparisler"
+          class="tablo-kart"
           striped-rows
           :loading="siparislerYukleniyor"
         >
@@ -759,21 +761,29 @@ const siparisSil = (data) => {
 .panel-baslik {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-5);
+}
+/* Talep/sipariş tabloları diğer liste ekranlarıyla aynı kart yüzeyinde. */
+.tablo-kart {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
 }
 .form-grid {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-6);
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .field label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .w-full {
@@ -792,9 +802,9 @@ const siparisSil = (data) => {
 .siparis-toplam {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 15px;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  font-size: var(--font-lg);
   color: var(--text-secondary);
 }
 .siparis-toplam strong {

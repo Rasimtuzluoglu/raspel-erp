@@ -59,26 +59,19 @@
       </div>
     </div>
 
-    <div
+    <ListeDurumu
       v-if="store.hata"
-      class="depo-hata"
-      role="alert"
-      aria-live="assertive"
-    >
-      <i class="pi pi-exclamation-triangle" /> {{ store.hata }}
-      <Button
-        :label="t('common.retry')"
-        text
-        size="small"
-        @click="store.yukle()"
-      />
-    </div>
+      class="depo-durum"
+      :hata="store.hata"
+      :yeniden-dene="() => store.yukle()"
+    />
 
     <DataTable
-      v-if="gosterim === 'tablo'"
+      v-else-if="gosterim === 'tablo'"
       :value="store.liste"
       striped-rows
       :loading="store.yukleniyor"
+      class="tablo-kart"
       data-test="depo-tablo"
     >
       <template #empty>
@@ -173,6 +166,16 @@
       v-else
       class="depo-kartlar"
     >
+      <EmptyState
+        v-if="!store.liste.length"
+        class="depo-bos"
+        :message="t('depolar.empty')"
+        :sub-message="t('depolar.emptyHint')"
+        icon="pi pi-warehouse"
+        :action-label="adminMi ? t('depolar.yeniDepo') : ''"
+        action-icon="pi pi-plus"
+        @action="$emit('yeni')"
+      />
       <div
         v-for="d in store.liste"
         :key="d.id"
@@ -296,15 +299,24 @@ defineExpose({ store })
 .arama-input { min-width: 220px; }
 .kritik-filtre { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .arac-sag { margin-left: auto; display: flex; gap: 4px; }
-.depo-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.depo-kart { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--bg-card); display: flex; flex-direction: column; gap: 8px; }
-.depo-kart-ust, .depo-kart-metrik { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.depo-kart-alt { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; bottom: 0; background: var(--bg-card); }
-.depo-kart-satir { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
-.depo-kart-metrik { font-size: 12px; color: var(--text-muted); }
-.doluluk-cubuk { height: 6px; border-radius: 999px; background: var(--bg-secondary); overflow: hidden; }
+.depo-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-5); }
+.depo-kart { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); background: var(--bg-card); box-shadow: var(--elev-1); display: flex; flex-direction: column; gap: var(--space-3); }
+.depo-kart-ust, .depo-kart-metrik { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.depo-kart-alt { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); position: sticky; bottom: 0; background: var(--bg-card); }
+.depo-kart-satir { display: flex; align-items: center; gap: var(--space-2); font-size: var(--font-md); color: var(--text-secondary); }
+.depo-kart-metrik { font-size: var(--font-xs); color: var(--text-muted); }
+.doluluk-cubuk { height: 6px; border-radius: var(--radius-pill); background: var(--bg-secondary); overflow: hidden; }
 .doluluk-cubuk span { display: block; height: 100%; background: var(--accent); }
 .depo-hata { display: flex; align-items: center; gap: 8px; color: var(--danger-text); }
+.depo-durum { margin-bottom: var(--space-5); }
+.tablo-kart {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+.depo-bos { grid-column: 1 / -1; }
 
 /* Dar ekran: arama tam satir, aksiyonlar sagda. */
 @media (max-width: 640px) {

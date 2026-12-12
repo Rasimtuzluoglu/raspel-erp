@@ -46,7 +46,7 @@ const kartlar = computed(() => [
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-6);
 }
 .kpi-tikla {
   display: flex;
@@ -56,7 +56,7 @@ const kartlar = computed(() => [
   padding: 0;
   text-align: left;
   cursor: pointer;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 .kpi-tikla :deep(.kpi-kart) {
   width: 100%;

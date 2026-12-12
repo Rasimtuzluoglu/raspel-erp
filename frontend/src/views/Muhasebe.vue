@@ -37,56 +37,58 @@
     >
       <!-- HESAP PLANI -->
       <TabPanel :header="t('muhasebe.hesapPlani')">
-        <AppDataTable
-          :value="hesaplar"
-          :loading="yukleniyor"
-          arama-aktif
-          :arama-placeholder="t('muhasebe.aramaPlaceholder')"
-          gorunum-anahtari="muhasebe_hesap_plani"
-        >
-          <Column
-            field="kod"
-            :header="t('muhasebe.kod')"
-            sortable
-            style="width: 110px"
-          />
-          <Column
-            field="ad"
-            :header="t('muhasebe.hesapAdi')"
-            sortable
-            style="width: 40%"
-          />
-          <Column
-            field="tip"
-            :header="t('muhasebe.tip')"
-            style="width: 130px"
+        <div class="table-container">
+          <AppDataTable
+            :value="hesaplar"
+            :loading="yukleniyor"
+            arama-aktif
+            :arama-placeholder="t('muhasebe.aramaPlaceholder')"
+            gorunum-anahtari="muhasebe_hesap_plani"
           >
-            <template #body="{ data }">
-              <Tag
-                :value="tipEtiketi(data.tip)"
-                :severity="tipSeverity(data.tip)"
-              />
-            </template>
-          </Column>
-          <Column
-            field="grup"
-            :header="t('muhasebe.grup')"
-            style="width: 160px"
-          />
-          <Column
-            :header="t('muhasebe.islem')"
-            style="width: 60px"
-          >
-            <template #body="{ data }">
-              <SatirEylemleri
-                :gorunur="{ duzenle: true, cogalt: true, sil: true }"
-                @duzenle="hesapDialogAc(data)"
-                @cogalt="hesapCogalt(data)"
-                @sil="hesapSil(data)"
-              />
-            </template>
-          </Column>
-        </AppDataTable>
+            <Column
+              field="kod"
+              :header="t('muhasebe.kod')"
+              sortable
+              style="width: 110px"
+            />
+            <Column
+              field="ad"
+              :header="t('muhasebe.hesapAdi')"
+              sortable
+              style="width: 40%"
+            />
+            <Column
+              field="tip"
+              :header="t('muhasebe.tip')"
+              style="width: 130px"
+            >
+              <template #body="{ data }">
+                <Tag
+                  :value="tipEtiketi(data.tip)"
+                  :severity="tipSeverity(data.tip)"
+                />
+              </template>
+            </Column>
+            <Column
+              field="grup"
+              :header="t('muhasebe.grup')"
+              style="width: 160px"
+            />
+            <Column
+              :header="t('muhasebe.islem')"
+              style="width: 60px"
+            >
+              <template #body="{ data }">
+                <SatirEylemleri
+                  :gorunur="{ duzenle: true, cogalt: true, sil: true }"
+                  @duzenle="hesapDialogAc(data)"
+                  @cogalt="hesapCogalt(data)"
+                  @sil="hesapSil(data)"
+                />
+              </template>
+            </Column>
+          </AppDataTable>
+        </div>
       </TabPanel>
 
       <!-- YEVMIYE FİŞLERİ -->
@@ -111,6 +113,7 @@
         </div>
         <DataTable
           :value="fisler"
+          class="tablo-kart"
           lazy
           paginator
           :rows="fisSayfaBoyutu"
@@ -220,6 +223,7 @@
         </div>
         <DataTable
           :value="mizan"
+          class="tablo-kart"
           striped-rows
           :loading="mizanYukleniyor"
         >
@@ -302,6 +306,7 @@
         </div>
         <DataTable
           :value="kebir"
+          class="tablo-kart"
           striped-rows
           :loading="kebirYukleniyor"
         >
@@ -1152,9 +1157,24 @@ const karZararExcelIndir = async () => {
 .filtre-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
   flex-wrap: wrap;
+}
+/* Tam genişlik tablolar (fişler/mizan/kebir) liste kartı yüzeyinde dursun. */
+.table-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+.tablo-kart {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+  overflow: hidden;
 }
 .form-grid {
   display: flex;
@@ -1167,8 +1187,8 @@ const karZararExcelIndir = async () => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .w-full {
@@ -1180,7 +1200,7 @@ const karZararExcelIndir = async () => {
 }
 .hata-mesaj {
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 :deep(.p-invalid) {
   border-color: var(--danger-text) !important;
@@ -1199,23 +1219,23 @@ const karZararExcelIndir = async () => {
   align-items: center;
 }
 .fis-kalem-baslik span {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }
 .fis-toplam {
   margin-top: 0;
-  padding: 10px 14px;
-  background: rgba(59, 130, 246, 0.08);
-  border-radius: 8px;
-  font-size: 13px;
+  padding: var(--space-4) var(--space-5);
+  background: var(--accent-soft);
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
 }
 .fis-detay-baslik {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-4);
   margin-bottom: 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .fis-detay-aciklama {
   color: var(--text-secondary);
@@ -1235,30 +1255,36 @@ const karZararExcelIndir = async () => {
 .finansal-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-6);
 }
 .finansal-kolon {
   min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--elev-1);
 }
 .finansal-baslik {
-  font-size: 1rem;
-  font-weight: 700;
-  margin: 0 0 8px;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  margin: 0 0 var(--space-3);
   color: var(--text-primary);
 }
 .finansal-toplam {
-  margin-top: 8px;
-  font-size: 0.9rem;
+  margin-top: var(--space-3);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .net-kar-kutusu {
-  margin-top: 16px;
-  padding: 12px 16px;
-  border-radius: 8px;
+  margin-top: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  font-size: 1rem;
+  font-size: var(--font-lg);
   color: var(--text-primary);
+  box-shadow: var(--elev-1);
 }
 .net-kar-kutusu .kar {
   color: var(--success-text);
@@ -1267,11 +1293,12 @@ const karZararExcelIndir = async () => {
   color: var(--danger-text);
 }
 .grafik-kutu {
-  margin-top: 16px;
-  padding: 16px;
-  border-radius: 8px;
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border);
+  box-shadow: var(--elev-1);
 }
 @media (max-width: 768px) {
   .finansal-grid {
