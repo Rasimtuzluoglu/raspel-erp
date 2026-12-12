@@ -709,16 +709,10 @@ public class FaturaService {
                     displayName));
         }
 
-        // Tahsilat yapılmışsa seçili hesaba giriş işle (kasa öncelikli).
+        // Tahsilat/ödeme yapılmışsa seçili hesaba işle (kasa öncelikli).
+        // Satışta tahsilat hesaba GİRİŞ, alışta tedarikçiye ödeme ÇIKIŞ olarak yazılır.
         if (odenenTutar.compareTo(BigDecimal.ZERO) > 0) {
-            if (kaydedilen.getKasaId() != null) {
-                kasaGirisi(kaydedilen, odenenTutar);
-            } else if (kaydedilen.getBankaId() != null && kaydedilen.getPosTerminaliId() == null) {
-                // HAVALE ve (POS gün sonu dışı) KART tahsilatı banka hesabına aktarılır.
-                // POS terminaline bağlı kart satışı bekler: tutar POS gün sonunda komisyon
-                // düşülerek bankaya aktarılır; burada bankaya yazılırsa çift giriş olur.
-                bankaGirisi(kaydedilen, odenenTutar);
-            }
+            hesabaYaz(kaydedilen, odenenTutar, tahsilatGirisiMi(kaydedilen));
         }
 
         // TAKSİT satışı: kalan tutar için taksit planı oluştur (nakit/banka hareketi yoktur).
@@ -744,119 +738,173 @@ public class FaturaService {
     }
 
     /**
-     * Tahsil edilen tutarı seçili kasaya giriş olarak işler.
-     * Hata durumunda sessizce yutulmaz: kasa seçilip tahsilat yapıldıysa
-     * kasa hareketi kaydedilmezse fatura oluşturma işlemi geri alınır.
+     * Peşin ödemenin kasa/banka yönünü belirler: satışta tahsilat (GİRİŞ), alışta
+     * tedarikçiye ödeme (ÇIKIŞ). Fatura türü ALIS değilse satış kabul edilir.
      */
+    private boolean tahsilatGirisiMi(Fatura fatura) {
+        return fatura.getTur() != Fatura.FaturaTur.ALIS;
+    }
+
     /**
-     * Tahsil edilen tutarı seçili banka hesabına alacak olarak işler (KART doğrudan aktarım).
-     * Kasa ile aynı yaklaşımla idempotent değildir; yalnızca fatura oluşturmada bir kez çağrılır.
+     * Faturaya bağlı peşin tahsilat/ödemeyi seçili hesaba (kasa öncelikli) yazar.
+     * Tutar fatura para birimindedir; kasa/banka TL tutulduğu için kayıt kuruyla
+     * TL karşılığına çevrilir (cari bakiyedeki çevrimle aynı kur).
+     *
+     * @param giris true ise hesaba para girer (tahsilat), false ise çıkar (ödeme)
      */
-    private void bankaGirisi(Fatura fatura, BigDecimal tutar) {
-        com.raspel.erp.entity.finans.Banka banka = bankaRepository.findByIdForUpdate(fatura.getBankaId())
-                .orElseThrow(() -> new BusinessException("Banka bulunamadı: " + fatura.getBankaId()));
+    private void hesabaYaz(Fatura fatura, BigDecimal tutar, boolean giris) {
+        if (tutar == null || tutar.signum() <= 0) return;
+        BigDecimal tlTutar = tlKarsiliginaCevir(fatura, tutar);
+        if (tlTutar == null || tlTutar.signum() <= 0) return;
+        // Kasa/banka bakiyesi 2 haneli TL tutulur; döviz çevrimi kuruş hassasiyetinde yuvarlanır.
+        tlTutar = tlTutar.setScale(2, RoundingMode.HALF_UP);
+        if (fatura.getKasaId() != null) {
+            kasaHareketiYaz(fatura, fatura.getKasaId(), tlTutar, giris,
+                    "FATURA", hesapAciklamasi(fatura, giris));
+        } else if (fatura.getBankaId() != null && fatura.getPosTerminaliId() == null) {
+            // HAVALE ve (POS gün sonu dışı) KART tahsilatı banka hesabına aktarılır.
+            // POS terminaline bağlı kart satışı bekler: tutar POS gün sonunda komisyon
+            // düşülerek bankaya aktarılır; burada bankaya yazılırsa çift giriş olur.
+            bankaHareketiYaz(fatura, fatura.getBankaId(), tlTutar, giris,
+                    "FATURA", hesapAciklamasi(fatura, giris));
+        }
+    }
+
+    private String hesapAciklamasi(Fatura fatura, boolean giris) {
+        return (giris ? "Satış: " : "Alış ödemesi: ") + fatura.getFaturaNumarasi();
+    }
+
+    /**
+     * Kasa hareketi yazar: kilitleme + tenant kontrolü + bakiye düzeltmesi.
+     * Tutar TL'dir (döviz çevrimi çağıran katmanda yapılır).
+     */
+    private void kasaHareketiYaz(Fatura fatura, Long kasaId, BigDecimal tlTutar, boolean giris,
+                                 String kaynakTip, String aciklama) {
+        Kasa kasa = kasaRepository.findByIdForUpdate(kasaId)
+                .orElseThrow(() -> new BusinessException("Kasa bulunamadı: " + kasaId));
+        tenantChecker.check(kasa.getSirketId(), "Kasa");
+        BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
+        kasa.setBakiye(giris ? mevcut.add(tlTutar) : mevcut.subtract(tlTutar));
+        kasaRepository.save(kasa);
+        kasaHareketRepository.save(KasaHareket.builder()
+                .kasa(kasa)
+                .tur(giris ? "GELIR" : "GIDER")
+                .tutar(tlTutar)
+                .hareketTarihi(fatura.getTarih() != null ? fatura.getTarih() : LocalDate.now())
+                .aciklama(aciklama)
+                .faturaId(fatura.getId())
+                .kaynakTip(kaynakTip)
+                .build());
+    }
+
+    /**
+     * Banka hareketi yazar: kilitleme + tenant kontrolü + bakiye düzeltmesi.
+     * Tutar TL'dir; giriş alacak, çıkış borç tarafına yazılır.
+     */
+    private void bankaHareketiYaz(Fatura fatura, Long bankaId, BigDecimal tlTutar, boolean giris,
+                                  String kaynakTip, String aciklama) {
+        com.raspel.erp.entity.finans.Banka banka = bankaRepository.findByIdForUpdate(bankaId)
+                .orElseThrow(() -> new BusinessException("Banka bulunamadı: " + bankaId));
         tenantChecker.check(banka.getSirketId(), "Banka");
-        banka.setBakiye(banka.getBakiye() != null ? banka.getBakiye().add(tutar) : tutar);
+        BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+        banka.setBakiye(giris ? mevcut.add(tlTutar) : mevcut.subtract(tlTutar));
         bankaRepository.save(banka);
         bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()
                 .bankaId(banka.getId())
                 .tarih(fatura.getTarih() != null ? fatura.getTarih() : LocalDate.now())
-                .aciklama("Satış (KART): " + fatura.getFaturaNumarasi())
-                .borc(BigDecimal.ZERO)
-                .alacak(tutar)
+                .aciklama(aciklama)
+                .borc(giris ? BigDecimal.ZERO : tlTutar)
+                .alacak(giris ? tlTutar : BigDecimal.ZERO)
                 .bakiye(banka.getBakiye())
                 .eslestirildi(false)
                 .sirketId(fatura.getSirketId())
                 .kaynakFaturaId(fatura.getId())
-                .kaynakTip("FATURA")
-                .build());
-    }
-
-    private void kasaGirisi(Fatura fatura, BigDecimal tutar) {
-        Kasa kasa = kasaRepository.findByIdForUpdate(fatura.getKasaId())
-                .orElseThrow(() -> new BusinessException("Kasa bulunamadı: " + fatura.getKasaId()));
-        tenantChecker.check(kasa.getSirketId(), "Kasa");
-        kasa.setBakiye(kasa.getBakiye().add(tutar));
-        kasaRepository.save(kasa);
-        kasaHareketRepository.save(KasaHareket.builder()
-                .kasa(kasa).tur("GELIR").tutar(tutar)
-                .hareketTarihi(fatura.getTarih())
-                .aciklama("Satış: " + fatura.getFaturaNumarasi())
-                .faturaId(fatura.getId())
-                .kaynakTip("FATURA")
+                .kaynakTip(kaynakTip)
                 .build());
     }
 
     /**
-     * Faturaya ait peşin tahsilat (odenenTutar) için kasa/banka girişini bir kez kaydeder.
-     * Zaten bağlı hareket varsa (idempotent) tekrar yazmaz.
+     * Faturaya ait peşin tahsilat/ödeme (odenenTutar) için kasa/banka hareketini bir kez
+     * kaydeder. İptal ters kayıtları da aynı faturaya bağlı olduğu için "kayıt var mı"
+     * yerine NET etki kontrol edilir: net sıfırdan farklıysa (satışta artı, alışta eksi)
+     * hareket zaten vardır. Böylece iptalden geri alınan faturada peşin tahsilat
+     * yeniden kaydedilir, mükerrer kayıt oluşmaz.
      */
     private void tahsilatKaydetGerekirse(Fatura fatura) {
         BigDecimal odenen = fatura.getOdenenTutar() != null ? fatura.getOdenenTutar() : BigDecimal.ZERO;
         if (odenen.signum() <= 0 || fatura.getId() == null) return;
-        // Net kasa/banka etkisi: iptal ters kayitlari da ayni faturaya bagli oldugu icin
-        // "kayit var mi" yerine NET tutar kontrol edilir; boylece iptalden geri alinan
-        // faturada pesin tahsilat yeniden kaydedilir, mukerrer kayit olusmaz.
-        BigDecimal kasaNet = BigDecimal.ZERO;
+        if (kasaNetEtkisi(fatura).signum() != 0 || bankaNetEtkisi(fatura).signum() != 0) return;
+        hesabaYaz(fatura, odenen, tahsilatGirisiMi(fatura));
+    }
+
+    /** Faturaya bağlı kasa hareketlerinin net etkisi (GELIR artı, GIDER eksi). */
+    private BigDecimal kasaNetEtkisi(Fatura fatura) {
+        BigDecimal net = BigDecimal.ZERO;
         for (KasaHareket kh : kasaHareketRepository.findByFaturaId(fatura.getId())) {
             BigDecimal t = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
-            kasaNet = kasaNet.add("GELIR".equals(kh.getTur()) ? t : t.negate());
+            if ("GELIR".equals(kh.getTur())) {
+                net = net.add(t);
+            } else if ("GIDER".equals(kh.getTur())) {
+                net = net.subtract(t);
+            }
         }
-        BigDecimal bankaNet = BigDecimal.ZERO;
+        return net;
+    }
+
+    /** Faturaya bağlı banka hareketlerinin net etkisi (alacak artı, borç eksi). */
+    private BigDecimal bankaNetEtkisi(Fatura fatura) {
+        BigDecimal net = BigDecimal.ZERO;
         for (com.raspel.erp.entity.finans.BankaHareketi bh : bankaHareketiRepository.findByKaynakFaturaId(fatura.getId())) {
             BigDecimal alacak = bh.getAlacak() != null ? bh.getAlacak() : BigDecimal.ZERO;
             BigDecimal borc = bh.getBorc() != null ? bh.getBorc() : BigDecimal.ZERO;
-            bankaNet = bankaNet.add(alacak.subtract(borc));
+            net = net.add(alacak.subtract(borc));
         }
-        if (kasaNet.signum() > 0 || bankaNet.signum() > 0) return;
-        if (fatura.getKasaId() != null) {
-            kasaGirisi(fatura, odenen);
-        } else if (fatura.getBankaId() != null) {
-            bankaGirisi(fatura, odenen);
-        }
+        return net;
     }
 
     /**
-     * Fatura oluşturulurken kasaya/bankaya giren tahsilatı geri alır (iptal/geri alma).
-     * Kaynak faturaya bağlı hareketler bulunur; kasa/banka bakiyesi düşülür ve iz için
-     * ters yönlü hareket yazılır. Bağlı hareket yoksa sessizce geçer (idempotent).
+     * Fatura oluşturulurken kasaya/bankaya yazılan tahsilat veya ödemeyi geri alır
+     * (iptal/geri alma). Hesap bazında net etki ters çevrilir: satışta (net giriş)
+     * ters GIDER/borç, alışta (net çıkış) ters GELIR/alacak yazılır ve bakiye
+     * düzeltilir. Net etki sıfırsa (zaten geri alınmış) kayıt üretilmez (idempotent).
      */
     private void kasaBankaTersKayit(Fatura fatura) {
         if (fatura.getId() == null) return;
-        // Kasa girişleri (GELIR) -> ters GIDER
+
+        Map<Long, BigDecimal> kasaNetleri = new java.util.LinkedHashMap<>();
         for (KasaHareket kh : kasaHareketRepository.findByFaturaId(fatura.getId())) {
-            if (!"GELIR".equals(kh.getTur())) continue;
-            Kasa kasa = kasaRepository.findByIdForUpdate(kh.getKasa().getId()).orElse(null);
-            if (kasa == null) continue;
-            BigDecimal tutar = kh.getTutar();
-            kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
-            kasaRepository.save(kasa);
-            kasaHareketRepository.save(KasaHareket.builder()
-                    .kasa(kasa).tur("GIDER").tutar(tutar)
-                    .hareketTarihi(fatura.getTarih() != null ? fatura.getTarih() : LocalDate.now())
-                    .aciklama("Fatura iptal: " + fatura.getFaturaNumarasi())
-                    .faturaId(fatura.getId()).kaynakTip("FATURA_IPTAL")
-                    .build());
+            if (kh.getKasa() == null || kh.getKasa().getId() == null) continue;
+            BigDecimal t = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
+            BigDecimal yonlu;
+            if ("GELIR".equals(kh.getTur())) {
+                yonlu = t;
+            } else if ("GIDER".equals(kh.getTur())) {
+                yonlu = t.negate();
+            } else {
+                continue;
+            }
+            kasaNetleri.merge(kh.getKasa().getId(), yonlu, BigDecimal::add);
         }
-        // Banka alacak hareketleri -> ters borç
+        kasaNetleri.forEach((kasaId, net) -> {
+            if (net.signum() == 0) return;
+            // Net giriş varsa çıkışla, net çıkış varsa girişle ters çevrilir.
+            kasaHareketiYaz(fatura, kasaId, net.abs(), net.signum() < 0,
+                    "FATURA_IPTAL", "Fatura iptal: " + fatura.getFaturaNumarasi());
+        });
+
+        Map<Long, BigDecimal> bankaNetleri = new java.util.LinkedHashMap<>();
         for (com.raspel.erp.entity.finans.BankaHareketi bh : bankaHareketiRepository.findByKaynakFaturaId(fatura.getId())) {
-            if (bh.getAlacak() == null || bh.getAlacak().signum() <= 0) continue;
-            com.raspel.erp.entity.finans.Banka banka = bankaRepository.findByIdForUpdate(bh.getBankaId()).orElse(null);
-            if (banka == null) continue;
-            BigDecimal tutar = bh.getAlacak();
-            banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
-            bankaRepository.save(banka);
-            bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()
-                    .bankaId(banka.getId())
-                    .tarih(LocalDate.now())
-                    .aciklama("Fatura iptal: " + fatura.getFaturaNumarasi())
-                    .borc(tutar).alacak(BigDecimal.ZERO)
-                    .bakiye(banka.getBakiye())
-                    .eslestirildi(false)
-                    .sirketId(fatura.getSirketId())
-                    .kaynakFaturaId(fatura.getId()).kaynakTip("FATURA_IPTAL")
-                    .build());
+            if (bh.getBankaId() == null) continue;
+            BigDecimal alacak = bh.getAlacak() != null ? bh.getAlacak() : BigDecimal.ZERO;
+            BigDecimal borc = bh.getBorc() != null ? bh.getBorc() : BigDecimal.ZERO;
+            bankaNetleri.merge(bh.getBankaId(), alacak.subtract(borc), BigDecimal::add);
         }
+        bankaNetleri.forEach((bankaId, net) -> {
+            if (net.signum() == 0) return;
+            // Net alacak varsa borçla, net borç varsa alacakla ters çevrilir.
+            bankaHareketiYaz(fatura, bankaId, net.abs(), net.signum() < 0,
+                    "FATURA_IPTAL", "Fatura iptal: " + fatura.getFaturaNumarasi());
+        });
     }
 
     /** Fatura PDF'ini cari hesabın e-posta adresine gönderir. Gönderilemezse hata fırlatır. */

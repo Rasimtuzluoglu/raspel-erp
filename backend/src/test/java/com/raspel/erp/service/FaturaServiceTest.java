@@ -27,7 +27,11 @@ import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.config.CacheYardimci;
 import com.raspel.erp.service.sistem.BildirimService;
 import com.raspel.erp.service.sistem.DashboardYayinService;
+import com.raspel.erp.entity.finans.Banka;
+import com.raspel.erp.entity.finans.BankaHareketi;
 import com.raspel.erp.entity.finans.CariHesap;
+import com.raspel.erp.entity.finans.Kasa;
+import com.raspel.erp.entity.finans.KasaHareket;
 import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.service.finans.CariHesapService;
 import com.raspel.erp.service.sistem.EmailService;
@@ -657,6 +661,261 @@ class FaturaServiceTest {
         // Peşin tahsilat kasaya girmişti; iptalde kasadan düşülür (500 - 120 = 380).
         assertEquals(0, kasa.getBakiye().compareTo(BigDecimal.valueOf(380)));
         verify(kasaHareketRepository).save(any(com.raspel.erp.entity.finans.KasaHareket.class));
+    }
+
+    private Kasa kasaHazirla(Long id, String bakiye) {
+        return Kasa.builder().id(id).ad("Merkez Kasa").bakiye(new BigDecimal(bakiye)).sirketId(1L).build();
+    }
+
+    private Banka bankaHazirla(Long id, String bakiye) {
+        return Banka.builder().id(id).ad("Ziraat").bakiye(new BigDecimal(bakiye)).sirketId(1L).build();
+    }
+
+    // --- Kasa/banka yönü: satışta tahsilat GİRİŞ, alışta tedarikçi ödemesi ÇIKIŞ ---
+
+    @Test
+    void faturaOlustur_satisDovizliPesinTahsilat_kasayaTLKarsiligiGirer() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            return f;
+        });
+
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Danışmanlık").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("100")).kdvOrani(BigDecimal.ZERO).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).kasaId(5L)
+                .paraBirimi("USD").kur(new BigDecimal("30"))
+                .odenenTutar(new BigDecimal("100"))
+                .kalemler(List.of(kalem)).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        // 100 USD @30 = 3.000 TL kasaya girer (cari bakiyeyle aynı kayıt kuru).
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("4000.00")),
+                "Dövizli tahsilat kasa bakiyesine TL karşılığı yazılmalı");
+        ArgumentCaptor<KasaHareket> captor = ArgumentCaptor.forClass(KasaHareket.class);
+        verify(kasaHareketRepository).save(captor.capture());
+        assertEquals("GELIR", captor.getValue().getTur());
+        assertEquals(0, captor.getValue().getTutar().compareTo(new BigDecimal("3000.00")),
+                "Kasa hareketi döviz değil TL tutarı taşımalı");
+    }
+
+    @Test
+    void faturaOlustur_alisPesinOdenen_kasadanCikarVeCariBorcunuKapatir() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            return f;
+        });
+
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Hammadde").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("500")).kdvOrani(BigDecimal.ZERO).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("ALIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).kasaId(5L).odenenTutar(new BigDecimal("500"))
+                .kalemler(List.of(kalem)).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        // Alışta tedarikçiye ödeme kasadan çıkar (1000 - 500).
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("500.00")),
+                "Alış ödemesi kasa bakiyesini azaltmalı");
+        ArgumentCaptor<KasaHareket> captor = ArgumentCaptor.forClass(KasaHareket.class);
+        verify(kasaHareketRepository).save(captor.capture());
+        assertEquals("GIDER", captor.getValue().getTur());
+        assertEquals(0, captor.getValue().getTutar().compareTo(new BigDecimal("500")));
+        assertTrue(captor.getValue().getAciklama().startsWith("Alış ödemesi"),
+                "Alış ödemesi açıklaması ayırt edilebilir olmalı: " + captor.getValue().getAciklama());
+
+        // Peşin ödenen 500 tedarikçi borcunu kapatır; cariye kalan borç 0 yazılır.
+        verify(cariHesapService).bakiyeGuncelle(eq(1L),
+                argThat(t -> t.compareTo(BigDecimal.ZERO) == 0));
+    }
+
+    @Test
+    void faturaOlustur_alisDovizliPesinOdenen_kasadanTLKarsiligiCikar() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        Kasa kasa = kasaHazirla(5L, "5000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            return f;
+        });
+
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("İthal ürün").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("100")).kdvOrani(BigDecimal.ZERO).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("ALIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).kasaId(5L)
+                .paraBirimi("USD").kur(new BigDecimal("30"))
+                .odenenTutar(new BigDecimal("100"))
+                .kalemler(List.of(kalem)).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("2000.00")),
+                "Dövizli alış ödemesi kasadan TL karşılığı (3.000) çıkmalı");
+        ArgumentCaptor<KasaHareket> captor = ArgumentCaptor.forClass(KasaHareket.class);
+        verify(kasaHareketRepository).save(captor.capture());
+        assertEquals("GIDER", captor.getValue().getTur());
+        assertEquals(0, captor.getValue().getTutar().compareTo(new BigDecimal("3000.00")));
+    }
+
+    @Test
+    void faturaOlustur_alisBankaPesinOdenen_bankaBorcuOlarakYazilir() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        Banka banka = bankaHazirla(7L, "2000.00");
+        when(bankaRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(banka));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            return f;
+        });
+
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Hammadde").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("500")).kdvOrani(BigDecimal.ZERO).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("ALIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).bankaId(7L).odenenTutar(new BigDecimal("500"))
+                .kalemler(List.of(kalem)).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        assertEquals(0, banka.getBakiye().compareTo(new BigDecimal("1500.00")));
+        ArgumentCaptor<BankaHareketi> captor = ArgumentCaptor.forClass(BankaHareketi.class);
+        verify(bankaHareketiRepository).save(captor.capture());
+        assertEquals(0, captor.getValue().getBorc().compareTo(new BigDecimal("500")));
+        assertEquals(0, captor.getValue().getAlacak().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
+    void faturaDurumGuncelle_alisIptali_kasaOdemesiniGeriEkler() {
+        Fatura fatura = createFatura(1L);
+        fatura.setTur(Fatura.FaturaTur.ALIS);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        fatura.setKasaId(5L);
+        fatura.setOdenenTutar(new BigDecimal("500"));
+        fatura.setKalanTutar(BigDecimal.ZERO);
+        fatura.setGenelToplam(new BigDecimal("500"));
+
+        // Alış ödemesi kasadan çıkmıştı: başlangıç 1000 -> 500.
+        Kasa kasa = kasaHazirla(5L, "500.00");
+        KasaHareket odeme = KasaHareket.builder().id(9L).kasa(kasa).tur("GIDER")
+                .tutar(new BigDecimal("500")).faturaId(1L).build();
+
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(hareketRepository.countByFaturaId(1L)).thenReturn(0L);
+        when(kasaHareketRepository.findByFaturaId(1L)).thenReturn(List.of(odeme));
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            return f;
+        });
+
+        faturaService.faturaDurumGuncelle(1L, "IPTAL");
+
+        // GIDER tersi GELIR ile geri eklenir; bakiye başlangıca (1000) döner.
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("1000.00")),
+                "Alış ödemesi iptalinde kasa bakiyesi geri eklenmeli");
+        ArgumentCaptor<KasaHareket> captor = ArgumentCaptor.forClass(KasaHareket.class);
+        verify(kasaHareketRepository).save(captor.capture());
+        assertEquals("GELIR", captor.getValue().getTur());
+        assertEquals(0, captor.getValue().getTutar().compareTo(new BigDecimal("500")));
+        assertEquals("FATURA_IPTAL", captor.getValue().getKaynakTip());
+    }
+
+    @Test
+    void tahsilatKaydetGerekirse_satisIkinciKezHareketYazmaz() {
+        Fatura fatura = createFatura(1L);
+        fatura.setKasaId(5L);
+        fatura.setOdenenTutar(new BigDecimal("100"));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        List<KasaHareket> yazilanlar = new ArrayList<>();
+        when(kasaHareketRepository.save(any(KasaHareket.class))).thenAnswer(inv -> {
+            KasaHareket kh = inv.getArgument(0);
+            yazilanlar.add(kh);
+            return kh;
+        });
+        when(kasaHareketRepository.findByFaturaId(1L)).thenAnswer(inv -> new ArrayList<>(yazilanlar));
+
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                faturaService, "tahsilatKaydetGerekirse", fatura);
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                faturaService, "tahsilatKaydetGerekirse", fatura);
+
+        assertEquals(1, yazilanlar.size(), "Satış tahsilatı mükerrer yazılmamalı");
+        assertEquals("GELIR", yazilanlar.get(0).getTur());
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("1100.00")));
+    }
+
+    @Test
+    void tahsilatKaydetGerekirse_alisIkinciKezHareketYazmaz() {
+        Fatura fatura = createFatura(1L);
+        fatura.setTur(Fatura.FaturaTur.ALIS);
+        fatura.setKasaId(5L);
+        fatura.setOdenenTutar(new BigDecimal("100"));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        List<KasaHareket> yazilanlar = new ArrayList<>();
+        when(kasaHareketRepository.save(any(KasaHareket.class))).thenAnswer(inv -> {
+            KasaHareket kh = inv.getArgument(0);
+            yazilanlar.add(kh);
+            return kh;
+        });
+        when(kasaHareketRepository.findByFaturaId(1L)).thenAnswer(inv -> new ArrayList<>(yazilanlar));
+
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                faturaService, "tahsilatKaydetGerekirse", fatura);
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                faturaService, "tahsilatKaydetGerekirse", fatura);
+
+        // Alışta net etki negatif (çıkış); eski >0 kontrolü bunu kaçırıp ikinci kez yazardı.
+        assertEquals(1, yazilanlar.size(), "Alış ödemesi mükerrer yazılmamalı");
+        assertEquals("GIDER", yazilanlar.get(0).getTur());
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("900.00")));
+    }
+
+    @Test
+    void tahsilatKaydetGerekirse_iptalSonrasiYenidenKesmedeTekHareketOlusur() {
+        // KESILDI -> TASLAK (ters kayıt) -> KESILDI (yeniden kayıt): net sıfırken
+        // tahsilat yeniden yazılır, ters kayıt sonrası mükerrer hareket oluşmaz.
+        Fatura fatura = createFatura(1L);
+        fatura.setKasaId(5L);
+        fatura.setOdenenTutar(new BigDecimal("100"));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        List<KasaHareket> yazilanlar = new ArrayList<>();
+        when(kasaHareketRepository.save(any(KasaHareket.class))).thenAnswer(inv -> {
+            KasaHareket kh = inv.getArgument(0);
+            yazilanlar.add(kh);
+            return kh;
+        });
+        when(kasaHareketRepository.findByFaturaId(1L)).thenAnswer(inv -> new ArrayList<>(yazilanlar));
+
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                faturaService, "tahsilatKaydetGerekirse", fatura);
+        // İptal ters kaydı (GELIR -> GIDER) simüle edilir: kayıt ve bakiye eski haline döner.
+        yazilanlar.add(KasaHareket.builder().kasa(kasa).tur("GIDER")
+                .tutar(new BigDecimal("100")).faturaId(1L).build());
+        kasa.setBakiye(new BigDecimal("1000.00"));
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                faturaService, "tahsilatKaydetGerekirse", fatura);
+
+        assertEquals(3, yazilanlar.size(), "Yeniden kesmede tahsilat bir kez yeniden yazılmalı");
+        assertEquals("GELIR", yazilanlar.get(2).getTur());
+        // 1000 + 100 (ilk) - 100 (ters) + 100 (yeniden) = 1100
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("1100.00")));
     }
 
     @Test
