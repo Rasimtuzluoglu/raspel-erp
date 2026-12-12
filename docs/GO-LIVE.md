@@ -1,4 +1,4 @@
-﻿# RasPel ERP - Production Go-Live Checklist
+# RasPel ERP - Production Go-Live Checklist
 
 > Bu liste, sistemi canliya almadan once kontrol edilmesi gereken maddeleri icerir.
 > Her madde gecildikten sonra isaretleyin.
@@ -45,9 +45,9 @@
 
 ## Test
 
-- [ ] Backend testleri gecti (`mvn -B clean verify` -> 2449 test, JaCoCo gate dahil)
-- [ ] Frontend build alindi (`npm run build`) ve lint/test temiz (3236 test, coverage gate dahil)
-- [ ] Cypress E2E suite CI'da gecti (25 spec / 211+ senaryo, axe a11y dahil)
+- [ ] Backend testleri gecti (`mvn -B clean verify` -> 2534 test, JaCoCo gate dahil)
+- [ ] Frontend build alindi (`npm run build`) ve lint/test temiz (3326 test, coverage gate dahil)
+- [ ] Cypress E2E suite CI'da gecti (25 spec / 222 senaryo, axe a11y dahil)
 - [ ] `npm run i18n:strict` temiz (eksik/cop anahtar ve baglanmamis Turkce metin yok)
 - [ ] Farkli sirket kullanicilariyla tenant izolasyonu test edildi (negatif senaryolar dahil)
 - [ ] Login/logout/2FA akisi test edildi

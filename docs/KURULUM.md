@@ -1,4 +1,4 @@
-﻿# RasPel ERP — Kurulum Kılavuzu
+# RasPel ERP — Kurulum Kılavuzu
 
 ## Gereksinimler
 - Docker + Docker Compose (v2)
@@ -170,10 +170,10 @@ docker-compose up -d --build
 ## 5. Testler
 
 ```bash
-# Backend (2449 test)
+# Backend (2534 test)
 cd backend && mvn test
 
-# Frontend (3236 test)
+# Frontend (3326 test)
 cd frontend && npm run test
 
 # Uçtan uca iş akışı (backend çalışırken)
