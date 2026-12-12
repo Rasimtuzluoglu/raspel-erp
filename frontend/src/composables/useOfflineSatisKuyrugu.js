@@ -1,15 +1,10 @@
 import { ref } from 'vue'
+import { idempotencyAnahtari } from '../api/idempotency.js'
 
 const KUYRUK_KEY = 'raspel_offline_satis_kuyrugu'
 
-function anahtarUret() {
-  try {
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
-  } catch {
-    /* yoksay */
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2)}`
-}
+/** Kuyruk yaziminin basarisiz oldugunu cagirana kesin olarak bildiren isaret. */
+export const KUYRUK_YAZMA_HATASI = 'KUYRUK_YAZMA_HATASI'
 
 function kuyruguOku() {
   try {
@@ -19,8 +14,21 @@ function kuyruguOku() {
   }
 }
 
+/**
+ * Kuyrugu yazar. Depolama yazilamazsa (kota dolu, gizli/sandbox mod, kurumsal
+ * politika) SESSIZCE yutMAZ: firlatir. Once `localStorage.setItem` try/catch
+ * disindaydi; hata `catch` blogunun ICINDEN kaciyor, ne sunucuya ne kuyruga
+ * yazilan satis kayboluyordu (Y6).
+ */
 function kuyruguYaz(kuyruk) {
-  localStorage.setItem(KUYRUK_KEY, JSON.stringify(kuyruk))
+  try {
+    localStorage.setItem(KUYRUK_KEY, JSON.stringify(kuyruk))
+  } catch (neden) {
+    const hata = new Error('offline-queue-write-failed')
+    hata.kod = KUYRUK_YAZMA_HATASI
+    hata.neden = neden
+    throw hata
+  }
   bekleyen.value = kuyruk.length
 }
 
@@ -34,23 +42,33 @@ export function useOfflineSatisKuyrugu() {
   }
 
   /**
-   * Satisi kuyruga ekler. Idempotency anahtari BURADA uretilir ve kayitla birlikte
-   * saklanir; boylece her yeniden deneme ayni anahtarla gider ve sunucu mükerrer
-   * fatura olusturmaz (ag tekrari/timeout sonrasi cift kayit engellenir).
+   * Satisi kuyruga ekler.
+   *
+   * `anahtar` (idempotency anahtari) ARTIK DISARIDAN verilebilir ve verilmesi
+   * beklenir: anahtar satis BASLARKEN uretilir, ilk POST'ta da ayni anahtar
+   * gonderilir. Boylece sunucu kaydi olusturup yanit kaybolursa kuyruk AYNI
+   * anahtarla gider ve mukerrer fatura/stok cikisi olusmaz (Y5). Verilmezse
+   * geriye uyumluluk icin burada uretilir.
+   *
    * `meta` (opsiyonel): fatura olustuktan sonra acilacak teslimat bilgileri
    * (driverId, teslimatAdresi, notlar, durum).
+   *
+   * Yazma basarisiz olursa firlatir (`kod === KUYRUK_YAZMA_HATASI`); cagiran
+   * taraf sepeti koruyup kullaniciya bloklayici hata gostermelidir.
+   * @returns {{id: string, anahtar: string, satis: object, meta: object|null, olusturma: number}}
    */
-  function ekle(satis, meta = null) {
-    const kuyruk = kuyruguOku()
-    kuyruk.push({
-      id: anahtarUret(),
-      anahtar: anahtarUret(),
+  function ekle(satis, meta = null, anahtar = null) {
+    const kayit = {
+      id: idempotencyAnahtari(),
+      anahtar: anahtar || idempotencyAnahtari(),
       satis,
       meta,
       olusturma: Date.now()
-    })
+    }
+    const kuyruk = kuyruguOku()
+    kuyruk.push(kayit)
     kuyruguYaz(kuyruk)
-    bekleyen.value = kuyruk.length
+    return kayit
   }
 
   function hepsi() {

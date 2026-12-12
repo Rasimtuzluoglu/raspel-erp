@@ -12,6 +12,7 @@ import { unwrapList } from '../api/utils/unwrap.js'
 import { satisPayloadUret } from '../utils/satisPayload.js'
 import { kalemNetTutar, kalemKdv, kdvOrani } from '../utils/faturaHesapla.js'
 import { getLocalDateString } from '../utils/format.js'
+import { krediLimitiHatasiMi, hataMesaji } from '../utils/hataKodu.js'
 
 // Tek ekran fatura formunun durumu ve is akisi. Liste ekranindan bagimsizdir;
 // FaturaKalemleri bileseninin props/emit sozlesmesi degismeden kullanilir.
@@ -606,10 +607,11 @@ export function useFaturaForm() {
       }
       return true
     } catch (err) {
-      const msg = err?.response?.data?.message || t('faturalar.islemBasarisiz')
+      const msg = hataMesaji(err) || t('faturalar.islemBasarisiz')
       // Kredi limiti asimi: yalnizca KESILDI kaydetmede olusur. Kullanici acik
-      // onay verirse bayrakla tekrar denenir.
-      if (!krediOnayli && durum === 'KESILDI' && msg.includes('Kredi limiti') && confirm?.require) {
+      // onay verirse bayrakla tekrar denenir. Kontrol KOD oncelikli
+      // (`krediLimitiHatasiMi`); Turkce metin yalnizca geri uyumluluk icin.
+      if (!krediOnayli && durum === 'KESILDI' && krediLimitiHatasiMi(err) && confirm?.require) {
         confirm.require({
           message: msg + ' ' + t('faturalar.krediLimitiDevam'),
           header: t('faturalar.krediLimitiBaslik'),

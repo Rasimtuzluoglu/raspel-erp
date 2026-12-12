@@ -919,6 +919,37 @@
       </template>
     </AppDialog>
 
+    <!-- Bloklayıcı hata: çevrimdışı kuyruğa YAZILAMADI (kota/gizli mod).
+         Sepet korunur; "kuyruğa alındı" mesajı verilmez. -->
+    <AppDialog
+      v-model:visible="kuyrukHatasiDialog"
+      :header="t('common.error')"
+      :modal="true"
+      :closable="false"
+      :close-on-escape="false"
+      size="xs"
+    >
+      <div class="satis-onay">
+        <i class="pi pi-exclamation-triangle satis-onay-ikon" />
+        <p class="satis-onay-metin">
+          {{ t('hizliSatis.satisBasarisiz') }}
+        </p>
+      </div>
+      <template #footer>
+        <Button
+          :label="t('common.close')"
+          severity="secondary"
+          text
+          @click="kuyrukHatasiKapat"
+        />
+        <Button
+          :label="t('common.tekrarDene')"
+          icon="pi pi-refresh"
+          @click="kuyrukHatasiTekrarDene"
+        />
+      </template>
+    </AppDialog>
+
     <PosBugunkuSatislarDialog
       :visible="bugunkuDialog"
       :satislar="gunlukSatislar"
@@ -1015,6 +1046,7 @@ import PosMusteriPaneli from '../components/PosMusteriPaneli.vue'
 import { useCariOnerileri, cariHesapCoz } from '../composables/useCariOnerileri.js'
 import { faturaAPI, cariHesapAPI, stokAPI, sirketAPI, teslimatAPI } from '../api/index.js'
 import { useOfflineSatisKuyrugu } from '../composables/useOfflineSatisKuyrugu.js'
+import { idempotencyAnahtari } from '../api/idempotency.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import { usePosTercih } from '../composables/usePosTercih.js'
 import { usePosKisayollar } from '../composables/usePosKisayollar.js'
@@ -1028,6 +1060,7 @@ import { formatCurrency, formatDateTime, getLocalDateString } from '../utils/for
 import { escPosFisiUret, escPosYazdir } from '../utils/escpos.js'
 import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
 import { satisPayloadUret } from '../utils/satisPayload.js'
+import { krediLimitiHatasiMi, hataMesaji } from '../utils/hataKodu.js'
 import { posFisHtml } from '../utils/posFis.js'
 import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
@@ -1037,6 +1070,10 @@ const toastBildirim = useToastBildirim()
 const authStore = useAuthStore()
 const stokStore = useStokStore()
 const offlineKuyruk = useOfflineSatisKuyrugu()
+// `online` olayi hem App.vue hem bu ekran tarafindan dinleniyor; ayni sekme
+// iki kez senkronlamasin (mukerrer istek trafigi). Anahtar sabit oldugu icin
+// sunucuda mukerrer fatura olusmaz, ama gereksiz ikinci POST atilir.
+const kuyrukSenkronizeEdiliyor = ref(false)
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -1047,6 +1084,8 @@ const degisimIadeId = ref(null)
 const { sirketLogosu } = useMarka()
 
 const offlineKuyruguSenkronizeEt = async () => {
+  if (kuyrukSenkronizeEdiliyor.value) return
+  kuyrukSenkronizeEdiliyor.value = true
   try {
     const gonderilen = await offlineKuyruk.senkronizeEt(
       (s, anahtar) => faturaAPI.create(s, anahtar),
@@ -1057,6 +1096,8 @@ const offlineKuyruguSenkronizeEt = async () => {
     }
   } catch {
     /* empty */
+  } finally {
+    kuyrukSenkronizeEdiliyor.value = false
   }
 }
 
@@ -1246,6 +1287,48 @@ const detayAclicDegistir = () => tercihDegistir('detayAcik')
 
 const onayDialog = ref(false)
 const onayBekleyenSatis = ref(false)
+
+// Çevrimdışı kuyruğa YAZILAMAYAN satış: sepet korunur, bloklayıcı hata gösterilir.
+// (Kota dolu / gizli mod: satış ne sunucuda ne kuyrukta; sessiz kayıp önlenir.)
+const kuyrukHatasiDialog = ref(false)
+const bekleyenKuyrukKaydi = ref(null)
+
+const kuyrukHatasiAc = (satis, anahtar) => {
+  bekleyenKuyrukKaydi.value = { satis, anahtar }
+  kuyrukHatasiDialog.value = true
+}
+
+const kuyrukHatasiKapat = () => {
+  kuyrukHatasiDialog.value = false
+  bekleyenKuyrukKaydi.value = null
+}
+
+const kuyrukHatasiTekrarDene = () => {
+  const kayit = bekleyenKuyrukKaydi.value
+  if (!kayit) {
+    kuyrukHatasiDialog.value = false
+    return
+  }
+  try {
+    offlineKuyruk.ekle(kayit.satis, teslimatMetaUret(), kayit.anahtar)
+  } catch {
+    return // hâlâ yazılamıyor; diyalog açık kalır, sepet korunur
+  }
+  kuyrukHatasiDialog.value = false
+  bekleyenKuyrukKaydi.value = null
+  toast.add({
+    severity: 'warn',
+    summary: t('hizliSatis.cevrimdisiKuyruk'),
+    detail: t('hizliSatis.baglantiGelince'),
+    life: 4000
+  })
+  try {
+    fisiYazdir()
+  } catch {
+    /* empty */
+  }
+  sepetiTemizle()
+}
 
 onMounted(() => {
   window.addEventListener('online', offlineKuyruguSenkronizeEt)
@@ -2598,6 +2681,11 @@ const satisiTamamlaOnaysiz = async () => {
     return
   }
   kaydediliyor.value = true
+  // Idempotency anahtari satis BASLARKEN uretilir: hem ilk POST'a hem de ag
+  // kopmasinda kuyruk kaydina AYNI anahtar gider. Once yalnizca kuyruga
+  // eklenirken uretiliyordu; sunucu kaydi olusturup yanit kaybolursa kuyruk
+  // YENI anahtarla tekrar gonderiliyor, iki fatura + iki stok cikisi olusuyordu.
+  const satisAnahtari = idempotencyAnahtari()
   const satisVerisi = satisPayloadUret({
     cariHesapId: anlikMusteri.value ? null : seciliMusteri.value.id,
     cariHesapAdi: anlikMusteri.value ? t('hizliSatis.perakendeMusteri') : seciliMusteri.value.ad,
@@ -2629,43 +2717,81 @@ const satisiTamamlaOnaysiz = async () => {
     }
   })
   try {
-    const yanit = await faturaAPI.create(satisVerisi)
+    const yanit = await faturaAPI.create(satisVerisi, satisAnahtari)
     satisBasarili(yanit)
   } catch (e) {
     // Ağ yoksa satışı kuyruğa al (offline satış). Şoför ataması da kuyrukla
     // taşınır; bağlantı gelince fatura oluşup teslimat kaydı otomatik açılır.
+    // Kuyruk kaydı ILK POST'un anahtarını taşır (mükerrer fatura yok).
     if (!e?.response) {
-      offlineKuyruk.ekle(satisVerisi, teslimatMetaUret())
-      toast.add({
-        severity: 'warn',
-        summary: t('hizliSatis.cevrimdisiKuyruk'),
-        detail: t('hizliSatis.baglantiGelince'),
-        life: 4000
-      })
+      // Once KUYRUĞA YAZ; ancak yazım başarılıysa kullanıcıya bildir ve sepeti
+      // temizle. Böylece "kuyruğa alındı" mesajı yazılamamış bir satış için
+      // gösterilmez (Y6).
+      let kuyruklandi = false
       try {
-        fisiYazdir()
+        offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)
+        kuyruklandi = true
       } catch {
-        /* empty */
+        // Depolama yazılamadı (kota dolu / gizli mod): satış ne sunucuda ne
+        // kuyrukta. Sepet KORUNUR, "kuyruğa alındı" denmez; bloklayıcı hata.
+        kuyrukHatasiAc(satisVerisi, satisAnahtari)
       }
-      sepetiTemizle()
-    } else if ((e?.response?.data?.message || '').includes('Kredi limiti')) {
-      // Kredi limiti sunucu tarafında engellendi; açık onayla bayrak gönderilerek tekrar denenir.
+      if (kuyruklandi) {
+        toast.add({
+          severity: 'warn',
+          summary: t('hizliSatis.cevrimdisiKuyruk'),
+          detail: t('hizliSatis.baglantiGelince'),
+          life: 4000
+        })
+        try {
+          fisiYazdir()
+        } catch {
+          /* empty */
+        }
+        sepetiTemizle()
+      }
+    } else if (krediLimitiHatasiMi(e)) {
+      // Kredi limiti sunucu tarafında engellendi; açık onayla bayrak gönderilerek
+      // tekrar denenir. Onayli deneme AYRI anahtar kullanir: sunucu ilk anahtarin
+      // reddini de cache'liyorsa tekrar ayni reddi alirdik (ilk denemede kayit
+      // olusmadigi icin yeni anahtar mukerrer fatura uretmez).
+      const krediOnayAnahtari = `${satisAnahtari}-kredi`
       confirm.require({
-        message: e.response.data.message + ' ' + t('faturalar.krediLimitiDevam'),
+        message: (hataMesaji(e) || t('hizliSatis.satisBasarisiz')) + ' ' + t('faturalar.krediLimitiDevam'),
         header: t('faturalar.krediLimitiBaslik'),
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: t('faturalar.krediLimitiOnayla'),
         rejectLabel: t('common.vazgec'),
         accept: async () => {
+          const krediVerisi = { ...satisVerisi, krediLimitiGormezdenGel: true }
           try {
-            satisBasarili(await faturaAPI.create({ ...satisVerisi, krediLimitiGormezdenGel: true }))
+            satisBasarili(await faturaAPI.create(krediVerisi, krediOnayAnahtari))
           } catch (e2) {
-            toastBildirim.hata(e2?.response?.data?.message || t('hizliSatis.satisBasarisiz'))
+            if (!e2?.response) {
+              let kuyruklandi = false
+              try {
+                offlineKuyruk.ekle(krediVerisi, teslimatMetaUret(), krediOnayAnahtari)
+                kuyruklandi = true
+              } catch {
+                kuyrukHatasiAc(krediVerisi, krediOnayAnahtari)
+              }
+              if (kuyruklandi) {
+                toast.add({
+                  severity: 'warn',
+                  summary: t('hizliSatis.cevrimdisiKuyruk'),
+                  detail: t('hizliSatis.baglantiGelince'),
+                  life: 4000
+                })
+                sepetiTemizle()
+              }
+            } else {
+              toastBildirim.hata(hataMesaji(e2) || t('hizliSatis.satisBasarisiz'))
+            }
           }
         }
       })
     } else {
-      toastBildirim.hata(e?.response?.data?.message || t('hizliSatis.satisBasarisiz'))
+      toastBildirim.hata(hataMesaji(e) || t('hizliSatis.satisBasarisiz'))
     }
   }
   kaydediliyor.value = false
@@ -2775,6 +2901,7 @@ const overlayAcik = computed(
     scannerAcik.value ||
     satisOzetDialog.value ||
     onayDialog.value ||
+    kuyrukHatasiDialog.value ||
     bugunkuDialog.value ||
     hizliUrunDialog.value
 )
