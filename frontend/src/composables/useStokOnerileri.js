@@ -51,7 +51,10 @@ export function useStokOnerileri({
   // PrimeVue `Dropdown`'un `@filter` olayı `{ filter }`, AutoComplete'ın
   // `@complete` olayı `{ query }` taşır; ikisi de desteklenir.
   const ara = (event) => {
-    const q = (event?.filter ?? event?.query ?? event ?? '').toString().trim()
+    // PrimeVue 4 `Select` @filter olayı `{ originalEvent, value }` yayar;
+    // `Dropdown` `{ filter }`, AutoComplete `{ query }`. Üçü de desteklenir.
+    // (Yalnız `{filter}` beklenirken `q=[object Object]` gidiyordu.)
+    const q = (event?.filter ?? event?.query ?? event?.value ?? event ?? '').toString().trim()
     if (zamanlayici) clearTimeout(zamanlayici)
     zamanlayici = setTimeout(() => sorguyuYukle(q), gecikmeMs)
   }

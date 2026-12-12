@@ -396,7 +396,9 @@
       <!-- 2) VADE TAKVİMİ -->
       <TabPanel :header="t('cekSenet.tabTakvim')">
         <div class="aging-ust">
-          <h3>{{ t('cekSenet.agingBaslik') }}</h3>
+          <h2 class="aging-baslik-metin">
+            {{ t('cekSenet.agingBaslik') }}
+          </h2>
           <small class="muted">{{ t('cekSenet.agingIpucu') }}</small>
         </div>
 
@@ -479,38 +481,52 @@
             role="grid"
             :aria-label="ayAdi"
           >
+            <!-- ARIA grid: satırlar `role="row"` olmak zorunda; başlıklar ve
+                 gün hücreleri doğrudan grid'in çocuğu olamaz (axe). -->
             <div
-              v-for="gun in gunBasliklari"
-              :key="gun"
-              class="gun-baslik"
-              role="columnheader"
+              class="takvim-satir takvim-baslik-satiri"
+              role="row"
             >
-              {{ gun }}
+              <div
+                v-for="gun in gunBasliklari"
+                :key="gun"
+                class="gun-baslik"
+                role="columnheader"
+              >
+                {{ gun }}
+              </div>
             </div>
             <div
-              v-for="hucre in takvimHucreleri"
-              :key="hucre.key"
-              class="gun-hucre"
-              :class="{ bugun: hucre.bugun, bos: !hucre.gun, dolu: hucre.adet > 0 }"
-              role="gridcell"
+              v-for="(hafta, haftaIndeks) in takvimHaftalari"
+              :key="`hafta-${haftaIndeks}`"
+              class="takvim-satir"
+              role="row"
             >
-              <template v-if="hucre.gun">
-                <button
-                  v-if="hucre.adet > 0"
-                  type="button"
-                  class="gun-buton"
-                  :aria-label="`${formatTarih(hucre.tarih)} · ${t('cekSenet.kpiKayitSayisi', { n: hucre.adet })}`"
-                  @click="gunSec(hucre)"
-                >
-                  <span class="gun-no">{{ hucre.gun }}</span>
-                  <span class="gun-adet">{{ t('cekSenet.kpiKayitSayisi', { n: hucre.adet }) }}</span>
-                  <span class="gun-tutar gizli-veri">{{ formatCurrency(hucre.tutar) }}</span>
-                </button>
-                <span
-                  v-else
-                  class="gun-no"
-                >{{ hucre.gun }}</span>
-              </template>
+              <div
+                v-for="hucre in hafta"
+                :key="hucre.key"
+                class="gun-hucre"
+                :class="{ bugun: hucre.bugun, bos: !hucre.gun, dolu: hucre.adet > 0 }"
+                role="gridcell"
+              >
+                <template v-if="hucre.gun">
+                  <button
+                    v-if="hucre.adet > 0"
+                    type="button"
+                    class="gun-buton"
+                    :aria-label="`${formatTarih(hucre.tarih)} · ${t('cekSenet.kpiKayitSayisi', { n: hucre.adet })}`"
+                    @click="gunSec(hucre)"
+                  >
+                    <span class="gun-no">{{ hucre.gun }}</span>
+                    <span class="gun-adet">{{ t('cekSenet.kpiKayitSayisi', { n: hucre.adet }) }}</span>
+                    <span class="gun-tutar gizli-veri">{{ formatCurrency(hucre.tutar) }}</span>
+                  </button>
+                  <span
+                    v-else
+                    class="gun-no"
+                  >{{ hucre.gun }}</span>
+                </template>
+              </div>
             </div>
           </div>
 
@@ -1067,6 +1083,7 @@ import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
 import { cekSenetAPI, cariHesapAPI, kasaAPI, bankaAPI, faturaAPI, excelAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
+import { sayfaliGetir } from '../api/utils/sayfaliGetir.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
@@ -1306,6 +1323,15 @@ const listeYukle = async () => {
     })
     list.value = r.data?.content || []
     toplam.value = r.data?.totalElements ?? list.value.length
+    // Sunucu `size` isteğini tavanına (spring ...max-page-size=200) kırparsa
+    // liste sessizce eksik kalmasın.
+    const sunucuBoyut = Number(r.data?.size)
+    if (sunucuBoyut > 0 && sunucuBoyut < boyut.value) {
+      console.warn(
+        `[CekSenet] Sunucu sayfa boyutunu ${boyut.value} -> ${sunucuBoyut} kirpti; ` +
+          'liste eksik olabilir.'
+      )
+    }
   } catch (err) {
     list.value = []
     toplam.value = 0
@@ -1315,6 +1341,20 @@ const listeYukle = async () => {
     yukleniyor.value = false
   }
 }
+
+/**
+ * Yaşlandırma kovaları ve portföy KPI'ları TÜM kayıtlardan hesaplanır.
+ *
+ * Önceden `size: 500` isteniyordu; backend tavanı 200 olduğu için sunucu bunu
+ * sessizce kırpıyor ve kovalar yalnız ilk 200 kayıtla hesaplanıyordu (200+
+ * kayıtta KPI'lar eksik). `sayfaliGetir` sayfaları `totalElements` tamamlanana
+ * kadar sırayla çeker; yalnız bu hesap için, listenin görünür sayfalaması aynı.
+ */
+const agingKayitlariniGetir = () =>
+  sayfaliGetir(cekSenetAPI.filtreli, {
+    parametreler: { ...agingParams(), sort: 'vadeTarihi,asc' },
+    uyari: 'cek/senet yaslandirma'
+  })
 
 const ozetYukle = async () => {
   try {
@@ -1433,14 +1473,12 @@ const ayAraligi = () => {
 const takvimYukle = async () => {
   takvimYukleniyor.value = true
   try {
-    const [takvimRes, agingRes] = await Promise.all([
+    const [takvimRes, agingKayitlar] = await Promise.all([
       cekSenetAPI.takvim(ayAraligi()),
-      cekSenetAPI
-        .filtreli({ ...agingParams(), page: 0, size: 500, sort: 'vadeTarihi,asc' })
-        .catch(() => null)
+      agingKayitlariniGetir().catch(() => [])
     ])
     takvimVerisi.value = takvimRes.data || []
-    agingKayitlari.value = agingRes?.data?.content || []
+    agingKayitlari.value = agingKayitlar
     takvimYuklendi.value = true
   } catch (err) {
     takvimVerisi.value = []
@@ -1524,6 +1562,17 @@ const doluGunler = computed(() =>
     .filter((g) => g?.tarih && Number(g.adet) > 0)
     .sort((a, b) => String(a.tarih).localeCompare(String(b.tarih)))
 )
+
+// ARIA grid yapısı haftalık satır ister (`role="row"`); hücreler 7'lik
+// gruplara bölünür, görsel yerleşim satır grid'inde korunur.
+const takvimHaftalari = computed(() => {
+  const haftalar = []
+  const hucreler = takvimHucreleri.value
+  for (let i = 0; i < hucreler.length; i += 7) {
+    haftalar.push(hucreler.slice(i, i + 7))
+  }
+  return haftalar
+})
 
 const takvimIskelet = computed(() => takvimYukleniyor.value && !takvimVerisi.value.length)
 
@@ -2165,11 +2214,13 @@ onMounted(async () => {
   if (aktifSekme.value === 2) gecmisYukle()
   try {
     const [c, k, b] = await Promise.all([
-      cariHesapAPI.getAll({ size: 500 }),
+      // Cari seçicisi tüm carileri göstermeli: `size: 500` sunucuda 200'e
+      // kırpılıyordu (200'den sonraki cariler seçilemiyordu).
+      sayfaliGetir(cariHesapAPI.getAll, { uyari: 'cari listesi' }).catch(() => []),
       kasaAPI.getAll().catch(() => ({ data: [] })),
       bankaAPI.getAll().catch(() => ({ data: [] }))
     ])
-    cariler.value = unwrapList(c)
+    cariler.value = Array.isArray(c) ? c : unwrapList(c)
     kasalar.value = unwrapList(k)
     bankalar.value = unwrapList(b)
   } catch {
@@ -2369,7 +2420,8 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
-.aging-ust h3 {
+/* Başlık h2: sayfa h1'inin altında hiyerarşi atlanmasın (heading-order). */
+.aging-ust .aging-baslik-metin {
   margin: 0;
   font-size: var(--font-lg);
   font-weight: var(--weight-semibold);
@@ -2453,6 +2505,11 @@ onBeforeUnmount(() => {
   text-transform: capitalize;
 }
 .takvim-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.takvim-satir {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;

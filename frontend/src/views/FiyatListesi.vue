@@ -18,40 +18,40 @@
       :empty-message="t('fiyatListesi.empty')"
     >
       <Column
-        field="stokAd"
+        field="stokAdi"
         :header="t('fiyatListesi.urun')"
         sortable
       />
       <Column
-        field="alisFiyati"
+        field="alisFiyat"
         :header="t('fiyatListesi.alisFiyati')"
       >
         <template #body="{ data }">
-          <span class="gizli-veri">{{ formatCurrency(data.alisFiyati) }}</span>
+          <span class="gizli-veri">{{ formatCurrency(data.alisFiyat) }}</span>
         </template>
       </Column>
       <Column
-        field="satisFiyati"
+        field="satisFiyat"
         :header="t('fiyatListesi.satisFiyati')"
       >
         <template #body="{ data }">
-          {{ formatCurrency(data.satisFiyati) }}
+          {{ formatCurrency(data.satisFiyat) }}
         </template>
       </Column>
       <Column
-        field="gecerlilikBaslangic"
+        field="gecerliBaslangic"
         :header="t('fiyatListesi.baslangic')"
       >
         <template #body="{ data }">
-          {{ formatDate(data.gecerlilikBaslangic) }}
+          {{ formatDate(data.gecerliBaslangic) }}
         </template>
       </Column>
       <Column
-        field="gecerlilikBitis"
+        field="gecerliBitis"
         :header="t('fiyatListesi.bitis')"
       >
         <template #body="{ data }">
-          {{ formatDate(data.gecerlilikBitis) }}
+          {{ formatDate(data.gecerliBitis) }}
         </template>
       </Column>
       <Column
@@ -86,17 +86,20 @@
           <label>{{ t('fiyatListesi.urunZorunlu') }}</label>
           <Dropdown
             v-model="form.stokId"
-            :options="stokListesi"
+            :options="stokSecenekleri"
             option-label="ad"
             option-value="id"
             :placeholder="t('fiyatListesi.urunSec')"
             class="w-full"
             filter
+            filter-by="ad,stokKodu,barkod"
+            @filter="stokFiltrele"
+            @update:model-value="stokSecildi"
           />
         </div>
         <div class="field">
           <label>{{ t('fiyatListesi.alisFiyati') }}</label><InputNumber
-            v-model="form.alisFiyati"
+            v-model="form.alisFiyat"
             mode="currency"
             currency="TRY"
             class="w-full"
@@ -104,7 +107,7 @@
         </div>
         <div class="field">
           <label>{{ t('fiyatListesi.satisFiyatiZorunlu') }}</label><InputNumber
-            v-model="form.satisFiyati"
+            v-model="form.satisFiyat"
             mode="currency"
             currency="TRY"
             class="w-full"
@@ -113,14 +116,14 @@
         <div class="field-row">
           <div class="field">
             <label>{{ t('fiyatListesi.gecerlilikBaslangic') }}</label><DatePicker
-              v-model="form.gecerlilikBaslangic"
+              v-model="form.gecerliBaslangic"
               date-format="dd.mm.yy"
               class="w-full"
             />
           </div>
           <div class="field">
             <label>{{ t('fiyatListesi.gecerlilikBitis') }}</label><DatePicker
-              v-model="form.gecerlilikBitis"
+              v-model="form.gecerliBitis"
               date-format="dd.mm.yy"
               class="w-full"
             />
@@ -158,7 +161,8 @@ import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
-import { fiyatListesiAPI, stokAPI } from '../api/index.js'
+import { fiyatListesiAPI } from '../api/index.js'
+import { useStokOnerileri } from '../composables/useStokOnerileri.js'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../components/AppDialog.vue'
@@ -168,19 +172,54 @@ const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()
 const list = ref([])
-const stokListesi = ref([])
+// Ürün seçici sunucu aramalıdır. Önceden `stokAPI.getAll()` ile tek istekte
+// yalnız ilk 50 stok geliyordu; 50. stoktan sonrası hiç seçilemiyordu. Arama
+// tüm katalogda çalışır; açılır liste okunabilirlik için 100 sonuçla sınırlı.
+const { oneriler: stokOnerileri, ara: stokAra, hemenAra: stokOnerileriYukle } = useStokOnerileri({
+  boyut: 100
+})
 const yukleniyor = ref(false)
 const kaydediliyor = ref(false)
 const dialog = ref(false)
 const duzenleme = ref(false)
 const form = ref({
   stokId: null,
-  alisFiyati: 0,
-  satisFiyati: 0,
-  gecerlilikBaslangic: new Date(),
-  gecerlilikBitis: null,
+  alisFiyat: 0,
+  satisFiyat: 0,
+  gecerliBaslangic: new Date(),
+  gecerliBitis: null,
   aciklama: ''
 })
+
+// Seçili ürün arama sonuçlarında yoksa (düzenlemede veya yeni aramadan sonra)
+// etiketiyle görünmeye devam eder; aksi halde kutu boş görünüp kullanıcı
+// seçimini kaybettiğini sanıyor.
+const seciliStok = ref(null)
+
+const stokSecenekleri = computed(() => {
+  const mevcut = seciliStok.value
+  if (mevcut && !stokOnerileri.value.some((s) => s.id === mevcut.id)) {
+    return [mevcut, ...stokOnerileri.value]
+  }
+  return stokOnerileri.value
+})
+
+const stokSecildi = (id) => {
+  if (id == null) {
+    seciliStok.value = null
+    return
+  }
+  const bulunan = stokOnerileri.value.find((s) => s.id === id)
+  if (bulunan) seciliStok.value = { id: bulunan.id, ad: bulunan.ad }
+}
+
+// PrimeVue 4 Select/Dropdown `filter` olayı `{ originalEvent, value }` yayar
+// (eski `{ filter }` biçimi değil). Composable'a düz metin verilmezse sorgu
+// "[object Object]" olarak gidiyor ve sunucu araması boş dönüyordu.
+const stokFiltrele = (olay) => {
+  const sorgu = typeof olay === 'string' ? olay : (olay?.value ?? olay?.filter ?? '')
+  stokAra(sorgu)
+}
 
 const dialogHeader = computed(() => (duzenleme.value ? t('fiyatListesi.duzenle') : t('fiyatListesi.yeniFiyat')))
 
@@ -188,10 +227,19 @@ import { formatTarih as formatDate, getLocalDateString } from '../utils/format.j
 
 onMounted(async () => {
   yukleniyor.value = true
+  // Ürün seçici ilk açılışta boş görünmesin (sunucu araması debounce'lu).
+  stokOnerileriYukle()
   try {
-    const [fR, sR] = await Promise.all([fiyatListesiAPI.getAll(), stokAPI.getAll()])
+    const fR = await fiyatListesiAPI.getAll()
     list.value = unwrapList(fR)
-    stokListesi.value = sR.data.content || sR.data
+    // Uç varsayılan sayfa boyutuyla döner; liste sessizce kırpılmasın.
+    const toplam = Number(fR?.data?.totalElements)
+    if (Number.isFinite(toplam) && toplam > list.value.length) {
+      console.warn(
+        `[FiyatListesi] ${list.value.length}/${toplam} fiyat kaydi gosteriliyor ` +
+          '(varsayilan sayfa boyutu).'
+      )
+    }
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('fiyatListesi.hataYukleme'))
   }
@@ -200,18 +248,19 @@ onMounted(async () => {
 
 const dialogAc = (data) => {
   duzenleme.value = !!data
+  seciliStok.value = data?.stokId ? { id: data.stokId, ad: data.stokAdi || '' } : null
   form.value = data
     ? {
         ...data,
-        gecerlilikBaslangic: data.gecerlilikBaslangic ? new Date(data.gecerlilikBaslangic) : new Date(),
-        gecerlilikBitis: data.gecerlilikBitis ? new Date(data.gecerlilikBitis) : null
+        gecerliBaslangic: data.gecerliBaslangic ? new Date(data.gecerliBaslangic) : new Date(),
+        gecerliBitis: data.gecerliBitis ? new Date(data.gecerliBitis) : null
       }
     : {
         stokId: null,
-        alisFiyati: 0,
-        satisFiyati: 0,
-        gecerlilikBaslangic: new Date(),
-        gecerlilikBitis: null,
+        alisFiyat: 0,
+        satisFiyat: 0,
+        gecerliBaslangic: new Date(),
+        gecerliBitis: null,
         aciklama: ''
       }
   dialog.value = true
@@ -222,10 +271,17 @@ const formatDateForApi = (d) => (d ? getLocalDateString(d) : d)
 const kaydet = async () => {
   kaydediliyor.value = true
   try {
+    // Alan adlari backend `FiyatListesiDTO` ile birebir ayni olmali:
+    // stokAdi / alisFiyat / satisFiyat / gecerliBaslangic / gecerliBitis.
+    // Eskiden `satisFiyati` gonderiliyordu; DTO alani `satisFiyat` oldugu icin
+    // "Satis fiyati zorunludur" 400'u aliniyor ve kayit hic olusmuyordu.
     const payload = {
-      ...form.value,
-      gecerlilikBaslangic: formatDateForApi(form.value.gecerlilikBaslangic),
-      gecerlilikBitis: formatDateForApi(form.value.gecerlilikBitis)
+      stokId: form.value.stokId,
+      alisFiyat: form.value.alisFiyat,
+      satisFiyat: form.value.satisFiyat,
+      gecerliBaslangic: formatDateForApi(form.value.gecerliBaslangic),
+      gecerliBitis: formatDateForApi(form.value.gecerliBitis),
+      aciklama: form.value.aciklama
     }
     if (duzenleme.value) {
       await fiyatListesiAPI.update(form.value.id, payload)
@@ -238,13 +294,19 @@ const kaydet = async () => {
     const r = await fiyatListesiAPI.getAll()
     list.value = unwrapList(r)
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('fiyatListesi.islemBasarisiz'))
+    // Global hata bildirimiyle ayni metni goster: alan detayi (`errors`) varsa
+    // "Doğrulama hatası" yerine hangi alanin hatali oldugu gorunur.
+    const alanHatalari = err?.response?.data?.errors
+    const mesaj = alanHatalari
+      ? Object.values(alanHatalari).join(' ')
+      : err?.response?.data?.message || t('fiyatListesi.islemBasarisiz')
+    toastBildirim.hata(mesaj)
   }
   kaydediliyor.value = false
 }
 
 const sil = (data) => {
-  const urunAd = data.stokAd || data.id
+  const urunAd = data.stokAdi || data.id
   confirm.require({
     message: t('fiyatListesi.silOnayMesaj', { ad: urunAd }),
     header: t('common.silmeOnayi'),

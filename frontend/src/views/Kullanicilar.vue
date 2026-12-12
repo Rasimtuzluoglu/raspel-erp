@@ -206,8 +206,9 @@
         />
       </div>
       <div class="form-grup">
-        <label>{{ t('kullanicilar.yetkiliFirmalar') }}</label>
+        <label for="kullanici-sirketler">{{ t('kullanicilar.yetkiliFirmalar') }}</label>
         <MultiSelect
+          id="kullanici-sirketler"
           v-model="form.sirketIds"
           :options="sirketListesi"
           option-label="ad"
@@ -215,7 +216,17 @@
           :placeholder="t('kullanicilar.firmaSeciniz')"
           class="w-full"
           display="chip"
+          :invalid="!!alanHatalari.sirketIds"
+          :aria-invalid="!!alanHatalari.sirketIds"
+          aria-describedby="kullanici-sirketler-hata"
+          @update:model-value="sirketHatasiTemizle"
         />
+        <small
+          v-if="alanHatalari.sirketIds"
+          id="kullanici-sirketler-hata"
+          class="form-error"
+          role="alert"
+        >{{ alanHatalari.sirketIds }}</small>
       </div>
       <div class="form-row">
         <div class="form-grup">
@@ -320,7 +331,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { unwrapList } from '../api/utils/unwrap.js'
+import { sayfaliGetir } from '../api/utils/sayfaliGetir.js'
 import { resimDogrula } from '../utils/dosyaDogrula.js'
 import { useI18n } from 'vue-i18n'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -355,6 +366,14 @@ const form = ref({
   sahaKullanici: false
 })
 
+// Alan altı doğrulama mesajları (şu an yalnız şirket zorunluluğu).
+const alanHatalari = ref({})
+
+const sirketHatasiTemizle = () => {
+  if (!alanHatalari.value.sirketIds) return
+  if (form.value.sirketIds?.length) alanHatalari.value = { ...alanHatalari.value, sirketIds: '' }
+}
+
 const avatarInput = ref(null)
 const avatarDosyaAdi = ref('')
 const avatarDosya = ref(null)
@@ -377,8 +396,13 @@ const avatarDosyaSec = (e) => {
 onMounted(async () => {
   loading.value = true
   try {
-    const [r, sR] = await Promise.all([kullaniciAPI.getAll({ size: 500 }), sirketAPI.getAktif()])
-    kullanicilar.value = unwrapList(r)
+    // Sayfalı uç: `size: 500` sunucuda 200'e kırpılıyordu ve 200'den sonraki
+    // kullanıcılar listede hiç görünmüyordu. Tüm sayfalar çekilir.
+    const [kullanicilarListesi, sR] = await Promise.all([
+      sayfaliGetir(kullaniciAPI.getAll, { uyari: 'kullanici listesi' }),
+      sirketAPI.getAktif()
+    ])
+    kullanicilar.value = kullanicilarListesi
     sirketListesi.value = sR.data || []
   } catch {
     toastBildirim.hata(t('kullanicilar.yuklemeHatasi'))
@@ -445,6 +469,18 @@ const avatarYukle = async () => {
   }
 }
 
+/**
+ * Form doğrulaması. Şirket seçilmeden kullanıcı oluşturulabiliyordu; sonuçta
+ * hiçbir şirkete bağlı olmayan, her ekranı boş gelen kullanıcı kalıyordu.
+ * Backend boş listede aktif şirkete düşürse de istemci tarafında engellenir.
+ */
+const formDogrula = () => {
+  const hatalar = {}
+  if (!form.value.sirketIds?.length) hatalar.sirketIds = t('kullanicilar.sirketZorunlu')
+  alanHatalari.value = hatalar
+  return !Object.keys(hatalar).length
+}
+
 const save = async () => {
   if (!form.value.displayName.trim()) {
     toastBildirim.uyari(t('kullanicilar.gorunenAdGiriniz'))
@@ -454,6 +490,7 @@ const save = async () => {
     toastBildirim.uyari(t('kullanicilar.kullaniciAdiGiriniz'))
     return
   }
+  if (!formDogrula()) return
   saving.value = true
   try {
     if (avatarDosya.value) await avatarYukle()
@@ -470,8 +507,7 @@ const save = async () => {
       toastBildirim.basarili(t('kullanicilar.olusturuldu'))
     }
     closeDialog()
-    const r = await kullaniciAPI.getAll({ size: 500 })
-    kullanicilar.value = unwrapList(r)
+    kullanicilar.value = await sayfaliGetir(kullaniciAPI.getAll, { uyari: 'kullanici listesi' })
   } catch (err) {
     const alanHatalari = err?.response?.data?.errors
     const mesaj = alanHatalari

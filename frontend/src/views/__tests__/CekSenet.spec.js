@@ -4,6 +4,7 @@ import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
 import { cekSenetAPI, excelAPI } from '../../api/index.js'
+import { __varsayilanFiltreli } from '../../api/index.js'
 import CekSenet from '../CekSenet.vue'
 
 const gunStr = (fark = 0) => {
@@ -65,53 +66,61 @@ const detay = (id) => {
   }
 }
 
-vi.mock('../../api/index.js', () => ({
-  cekSenetAPI: {
-    getAll: vi.fn(() => Promise.resolve({ data: { content: [] } })),
-    filtreli: vi.fn((params = {}) => {
-      const veri = params.size === 500 ? agingKayitlar : liste
-      return Promise.resolve({ data: { content: veri, totalElements: veri.length } })
-    }),
-    ozet: vi.fn(() =>
-      Promise.resolve({
-        data: {
-          portfoy: 12,
-          teminatta: 3,
-          vadesiGecen: 2,
-          buAyVadesiGelen: 4,
-          protesto: 1,
-          toplamTutar: 250000
-        }
-      })
-    ),
-    takvim: vi.fn(() =>
-      Promise.resolve({
-        data: [{ tarih: gunStr(0), adet: 2, tutar: 5000, kayitlar: [] }]
-      })
-    ),
-    getById: vi.fn((id) => Promise.resolve({ data: detay(id) })),
-    create: vi.fn(() => Promise.resolve({ data: {} })),
-    update: vi.fn(() => Promise.resolve({ data: {} })),
-    durumGuncelle: vi.fn(() => Promise.resolve({ data: {} })),
-    tahsilIptal: vi.fn(() => Promise.resolve({ data: {} })),
-    ciro: vi.fn(() => Promise.resolve({ data: {} })),
-    ciroIade: vi.fn(() => Promise.resolve({ data: {} })),
-    iadeAl: vi.fn(() => Promise.resolve({ data: {} })),
-    teminat: vi.fn(() => Promise.resolve({ data: {} })),
-    teminatIade: vi.fn(() => Promise.resolve({ data: {} })),
-    protesto: vi.fn(() => Promise.resolve({ data: {} })),
-    delete: vi.fn(() => Promise.resolve({ data: {} }))
-  },
-  cariHesapAPI: {
-    getAll: vi.fn(() => Promise.resolve({ data: { content: [{ id: 7, ad: 'Acme Ltd.' }, { id: 8, ad: 'Beta A.Ş.' }] } }))
-  },
-  kasaAPI: { getAll: vi.fn(() => Promise.resolve({ data: [{ id: 9, ad: 'Merkez Kasa' }] })) },
-  bankaAPI: { getAll: vi.fn(() => Promise.resolve({ data: [{ id: 5, ad: 'Ziraat Vadesiz' }] })) },
-  faturaAPI: {
-    getAll: vi.fn(() => Promise.resolve({ data: { content: [{ id: 55, faturaNo: 'FTR-2026-001' }] } }))
-  },
-  excelAPI: { cekSenet: vi.fn(() => Promise.resolve({ data: new Blob() })) }
-}))
+vi.mock('../../api/index.js', () => {
+  // Testler arasi varsayilan davranis; bazi testler gecici olarak ezer.
+  const varsayilanFiltreli = (params = {}) => {
+    // Yaslandirma icin `size=200` (backend tavani) sayfa sayfa cekilir.
+    const veri = params.size === 200 ? agingKayitlar : liste
+    return Promise.resolve({ data: { content: veri, totalElements: veri.length, size: params.size } })
+  }
+  return {
+    __varsayilanFiltreli: varsayilanFiltreli,
+    cekSenetAPI: {
+      getAll: vi.fn(() => Promise.resolve({ data: { content: [] } })),
+      filtreli: vi.fn(varsayilanFiltreli),
+      ozet: vi.fn(() =>
+        Promise.resolve({
+          data: {
+            portfoy: 12,
+            teminatta: 3,
+            vadesiGecen: 2,
+            buAyVadesiGelen: 4,
+            protesto: 1,
+            toplamTutar: 250000
+          }
+        })
+      ),
+      takvim: vi.fn(() =>
+        Promise.resolve({
+          data: [{ tarih: gunStr(0), adet: 2, tutar: 5000, kayitlar: [] }]
+        })
+      ),
+      getById: vi.fn((id) => Promise.resolve({ data: detay(id) })),
+      create: vi.fn(() => Promise.resolve({ data: {} })),
+      update: vi.fn(() => Promise.resolve({ data: {} })),
+      durumGuncelle: vi.fn(() => Promise.resolve({ data: {} })),
+      tahsilIptal: vi.fn(() => Promise.resolve({ data: {} })),
+      ciro: vi.fn(() => Promise.resolve({ data: {} })),
+      ciroIade: vi.fn(() => Promise.resolve({ data: {} })),
+      iadeAl: vi.fn(() => Promise.resolve({ data: {} })),
+      teminat: vi.fn(() => Promise.resolve({ data: {} })),
+      teminatIade: vi.fn(() => Promise.resolve({ data: {} })),
+      protesto: vi.fn(() => Promise.resolve({ data: {} })),
+      delete: vi.fn(() => Promise.resolve({ data: {} }))
+    },
+    cariHesapAPI: {
+      getAll: vi.fn(() =>
+        Promise.resolve({ data: { content: [{ id: 7, ad: 'Acme Ltd.' }, { id: 8, ad: 'Beta A.Ş.' }] } })
+      )
+    },
+    kasaAPI: { getAll: vi.fn(() => Promise.resolve({ data: [{ id: 9, ad: 'Merkez Kasa' }] })) },
+    bankaAPI: { getAll: vi.fn(() => Promise.resolve({ data: [{ id: 5, ad: 'Ziraat Vadesiz' }] })) },
+    faturaAPI: {
+      getAll: vi.fn(() => Promise.resolve({ data: { content: [{ id: 55, faturaNo: 'FTR-2026-001' }] } }))
+    },
+    excelAPI: { cekSenet: vi.fn(() => Promise.resolve({ data: new Blob() })) }
+  }
+})
 
 const stubs = {
   PageHeader: {
@@ -160,6 +169,8 @@ const kur = () =>
 describe('CekSenet.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Onceki testin gecici mock'unu varsayilana dondur.
+    cekSenetAPI.filtreli.mockImplementation(__varsayilanFiltreli)
     localStorage.clear()
     window.URL.createObjectURL = vi.fn(() => 'blob:cek-senet')
     window.URL.revokeObjectURL = vi.fn()
@@ -424,6 +435,46 @@ describe('CekSenet.vue', () => {
     expect(cekSenetAPI.filtreli).toHaveBeenCalledWith(
       expect.objectContaining({ baslangic: gunStr(0), bitis: gunStr(0), page: 0 })
     )
+  })
+
+  // Backend sayfalama tavani 200. `size: 500` istegi kirpiliyor ve yaslandirma
+  // kovalari yalniz ilk 200 kayittan hesaplaniyordu (KPI'lar eksik).
+  it('yaşlandırma 200+ kayıtta tüm sayfaları çeker, KPI eksik kalmaz', async () => {
+    const tumKayitlar = Array.from({ length: 450 }, (_, i) => ({
+      id: 1000 + i,
+      tur: 'CEK',
+      cariHesapAdi: `Cari ${i}`,
+      vadeTarihi: gunStr(-100),
+      tutar: 1,
+      durum: 'PORTFOY'
+    }))
+    cekSenetAPI.filtreli.mockImplementation((params = {}) => {
+      if (params.size !== 200) {
+        return Promise.resolve({ data: { content: liste, totalElements: liste.length, size: params.size } })
+      }
+      const boyut = params.size
+      const bas = (params.page || 0) * boyut
+      return Promise.resolve({
+        data: {
+          content: tumKayitlar.slice(bas, bas + boyut),
+          totalElements: tumKayitlar.length,
+          size: boyut
+        }
+      })
+    })
+
+    const w = kur()
+    await flushPromises()
+    w.vm.aktifSekme = 1
+    await flushPromises()
+    await flushPromises()
+
+    expect(w.vm.agingKayitlari).toHaveLength(450)
+    expect(w.vm.yaslandirma.g90.adet).toBe(450)
+    // 450 kayıt / 200 -> 3 sayfa (tamamı çekilir, 200'de durmaz)
+    const agingCagrilari = cekSenetAPI.filtreli.mock.calls.filter(([p]) => p?.size === 200)
+    expect(agingCagrilari).toHaveLength(3)
+    expect(agingCagrilari.map(([p]) => p.page)).toEqual([0, 1, 2])
   })
 
   it('yaşlandırma kartına tıklayınca ilgili vade aralığı filtrelenir', async () => {
