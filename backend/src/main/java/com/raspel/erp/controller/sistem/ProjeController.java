@@ -43,7 +43,12 @@ public class ProjeController {
 
     @PostMapping
     @Operation(summary = "Yeni proje oluştur", description = "Yeni bir proje oluşturur")
-    public ResponseEntity<ProjeDTO> olustur(@Valid @RequestBody ProjeDTO dto) {
+    public ResponseEntity<ProjeDTO> olustur(jakarta.servlet.http.HttpServletRequest request, @Valid @RequestBody ProjeDTO dto) {
+        // Tenant baglamindan doldurulmazsa proje sirket_id = NULL ile olusup
+        // listede gorunmuyor, detay/guncelle/sil 404 donuyordu.
+        if (dto.getSirketId() == null) {
+            dto.setSirketId((Long) request.getAttribute("sirketId"));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(projeService.olustur(dto));
     }
 

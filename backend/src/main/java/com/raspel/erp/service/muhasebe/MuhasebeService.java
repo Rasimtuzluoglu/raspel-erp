@@ -49,6 +49,11 @@ public class MuhasebeService {
     }
 
     public HesapPlaniDTO hesapOlustur(HesapPlaniDTO dto) {
+        // Fail-closed: HTTP isteginde tenant baglami varken sirketId bos olamaz;
+        // aksi halde kayit sirket_id = NULL ile olusup gorunmez olur.
+        if (dto.getSirketId() == null && tenantChecker.hasRequestContext()) {
+            throw new BusinessException("sirketId zorunlu");
+        }
         tenantChecker.checkSirketId(dto.getSirketId(), "Hesap Planı");
         hesapPlaniRepository.findBySirketIdAndKod(dto.getSirketId(), dto.getKod()).ifPresent(h -> {
             throw new DuplicateResourceException("Bu hesap kodu zaten tanımlı: " + dto.getKod());

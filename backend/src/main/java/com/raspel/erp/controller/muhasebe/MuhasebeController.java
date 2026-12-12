@@ -57,7 +57,12 @@ public class MuhasebeController {
     @PostMapping("/hesap-plani")
     @Operation(summary = "Yeni hesap ekle", description = "Hesap planına yeni hesap ekler")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<HesapPlaniDTO> hesapOlustur(@Valid @RequestBody HesapPlaniDTO dto) {
+    public ResponseEntity<HesapPlaniDTO> hesapOlustur(HttpServletRequest request, @Valid @RequestBody HesapPlaniDTO dto) {
+        // sirketId istemciden gelmiyor; tenant baglamindan doldurulmazsa kayit
+        // sirket_id = NULL ile olusup hicbir listede gorunmuyordu.
+        if (dto.getSirketId() == null) {
+            dto.setSirketId(sirketId(request));
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(muhasebeService.hesapOlustur(dto));
     }
 

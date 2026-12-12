@@ -64,7 +64,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleBusinessException(BusinessException e) {
         log.warn("Business exception: {}", e.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(buildBody(e.getMessage(), HttpStatus.BAD_REQUEST));
+                .body(buildBody(e.getMessage(), HttpStatus.BAD_REQUEST, e.getKod()));
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
@@ -255,10 +255,34 @@ public class GlobalExceptionHandler {
     }
 
     private Map<String, Object> buildBody(String message, HttpStatus status) {
+        return buildBody(message, status, null);
+    }
+
+    /**
+     * Standart hata gövdesi. {@code path} ve {@code correlationId} destek
+     * ekiplerinin ekran görüntüsünden isteği bulmasını kolaylaştırır;
+     * {@code kod} varsa istemci metne bağımlı kalmadan hatayı ayırt eder.
+     */
+    private Map<String, Object> buildBody(String message, HttpStatus status, String kod) {
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now().toString());
         body.put("message", message);
         body.put("status", status.value());
+        if (kod != null && !kod.isBlank()) {
+            body.put("kod", kod);
+        }
+        String correlationId = org.slf4j.MDC.get("correlationId");
+        if (correlationId != null && !correlationId.isBlank()) {
+            body.put("correlationId", correlationId);
+        }
+        try {
+            org.springframework.web.context.request.ServletRequestAttributes attrs =
+                    (org.springframework.web.context.request.ServletRequestAttributes)
+                            org.springframework.web.context.request.RequestContextHolder.currentRequestAttributes();
+            body.put("path", attrs.getRequest().getRequestURI());
+        } catch (Exception ignored) {
+            // İstek bağlamı yoksa (iç çağrı/test) path eklenmez.
+        }
         return body;
     }
 }

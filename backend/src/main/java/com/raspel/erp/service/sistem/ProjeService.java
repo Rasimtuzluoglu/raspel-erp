@@ -38,6 +38,10 @@ public class ProjeService {
     }
 
     public ProjeDTO olustur(ProjeDTO dto) {
+        // Fail-closed: istek baglaminda tenant varken sirketId bos olamaz.
+        if (dto.getSirketId() == null && tenantChecker.hasRequestContext()) {
+            throw new com.raspel.erp.exception.BusinessException("sirketId zorunlu");
+        }
         tenantChecker.checkSirketId(dto.getSirketId(), "Proje");
         Proje p = Proje.builder().ad(dto.getAd()).aciklama(dto.getAciklama())
                 .baslangic(dto.getBaslangic()).bitis(dto.getBitis())
