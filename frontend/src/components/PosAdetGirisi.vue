@@ -19,6 +19,7 @@
       class="adet-girdi"
       type="number"
       inputmode="decimal"
+      enterkeyhint="done"
       :min="min"
       :max="enFazla"
       :step="adim"
@@ -201,5 +202,18 @@ defineExpose({ sec })
 .adet-uyari .adet-girdi {
   border-color: var(--danger, #dc2626);
   background: color-mix(in srgb, var(--danger, #dc2626) 8%, transparent);
+}
+
+/* DOKUNMA HEDEFI: adet +/- ve adet kutusu 34-36px idi; kasa tabletinde
+   parmakla iskalaniyordu. Masaustu (fare) olculeri degismez. */
+@media (pointer: coarse) {
+  .adet-grup .adet-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .adet-grup .adet-girdi {
+    width: 56px;
+    height: 44px;
+  }
 }
 </style>

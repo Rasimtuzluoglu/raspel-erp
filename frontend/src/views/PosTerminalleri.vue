@@ -594,4 +594,11 @@ onMounted(() => {
     gap: 4px;
   }
 }
+/* Mobil: POS kartindaki satir eylemleri (⋮) 40px genisligindeydi. */
+@media (pointer: coarse) {
+  .pos-kart :deep(.satir-eylemler .p-button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 </style>

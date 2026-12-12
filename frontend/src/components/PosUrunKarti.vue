@@ -211,6 +211,11 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Sepette rozeti (sag ust) uzun urun adinin son harflerinin uzerine
+   biniyordu; rozet varken ada sagdan yer birakilir. */
+.product-card.sepette .product-name {
+  padding-right: var(--space-6);
+}
 .product-kod {
   font-size: var(--font-xs);
   font-weight: 600;
@@ -247,6 +252,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   align-items: baseline;
   justify-content: space-between;
   gap: 6px;
+  flex-wrap: wrap;
   margin-top: auto;
 }
 .product-price {
@@ -259,6 +265,9 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 .kdv-not {
   font-size: var(--font-xs);
   color: var(--text-muted);
+  /* "KDV %20 dahil" dar kartta kelime ortasindan bolunuyordu ("dahil"
+     alt satira dusuyordu); metin bir butun olarak sarar. */
+  white-space: nowrap;
 }
 .product-cari-fiyat {
   display: inline-flex;

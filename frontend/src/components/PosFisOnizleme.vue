@@ -140,7 +140,9 @@ defineProps({
 
 <style scoped>
 .fis-onizleme {
-  width: 80mm;
+  /* 80mm termal fis genisligi; kapsayici daha darsa (320px telefon) fis
+     yatay tasmasin, kapsayiciya sigsin. Yazdirma stili (print) 80mm kalir. */
+  width: min(80mm, 100%);
   margin: 0 auto;
   padding: 12px 8px;
   background: white;
@@ -186,20 +188,28 @@ defineProps({
 .fis-kalem {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: 2px 0;
 }
+.fis-kalem-ad {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .fis-kalem-tutar {
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 .fis-toplam {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: 3px 0;
   font-size: 12px;
 }
 .fis-indirim {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: 2px 0;
   color: #c00;
   font-size: 11px;
@@ -207,6 +217,7 @@ defineProps({
 .fis-genel-toplam {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: 4px 0;
   border-top: 2px solid #000;
   font-weight: 700;
@@ -218,6 +229,7 @@ defineProps({
 .fis-odeme-satir {
   display: flex;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: 2px 0;
   font-size: 10px;
 }

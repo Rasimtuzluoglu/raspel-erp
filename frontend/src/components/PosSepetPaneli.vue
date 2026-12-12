@@ -117,7 +117,11 @@
             :title="t('hizliSatis.uruniDegistir')"
             @click.stop="$emit('urun-degistir-ac', idx)"
           >
-            {{ item.ad }}<i class="pi pi-pencil urun-degistir-ikon" />
+            <!-- Metin ayri bir <span> icinde: satir sayisi siniri
+                 (-webkit-line-clamp) <button> uzerinde calismiyordu, bu yuzden
+                 uzun urun adlari satir yuksekligini sinirsiz buyutuyordu. -->
+            <span class="sepet-ad-metin">{{ item.ad }}</span>
+            <i class="pi pi-pencil urun-degistir-ikon" />
           </button>
           <span class="sepet-tutar">{{ formatCurrency(item.miktar * item.fiyat) }}</span>
           <!-- Satır eylemleri (Düzenle / Çoğalt / Sil). `SatirEylemleri`
@@ -218,9 +222,12 @@
           <input
             v-model.number="item.fiyat"
             type="number"
+            inputmode="decimal"
+            enterkeyhint="done"
             step="0.01"
             class="fiyat-giris-input"
             :title="t('hizliSatis.birimFiyati')"
+            @keydown.enter.prevent="$event.target.blur()"
           >
         </div>
         <div
@@ -356,3 +363,105 @@ defineExpose({ listeRef })
 
 onMounted(() => nextTick(() => {}))
 </script>
+
+<style scoped>
+/* Urun adi: 3 satir siniri <span> uzerinde uygulanir. `-webkit-line-clamp`
+   <button> elemaninda calismiyordu (hesaplanan display `flow-root`), bu yuzden
+   uzun adlar satir yuksekligini sinirsiz buyutuyordu. */
+.sepet-ad-metin {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Ad + degistirme kalemi AYNI satirda kalsin: <span> blok kutusu oldugu icin
+   kalem ikonu ikinci satira dusuyordu. */
+.sepet-ust .sepet-ad-degistir {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.sepet-ust .sepet-ad-metin {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sepet-ust .urun-degistir-ikon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+/* Fiyat tipi secimi satirda en son sikisan oge; 59px'e inince "Perakende"
+   etiketi kirpiliyordu. Asgari 92px verilir, yer kalmzsa barkod rozeti
+   (zaten ellipsis'li) kisalir. */
+.sepet-kontroller .fiyat-tip-select {
+  flex: 0 0 92px;
+  min-width: 92px;
+}
+
+/* ------------------------------------------------------- DAR EKRAN SATIRI ---
+   OLCUM (320px, cekmece 294px): ust satirda sabit genislikli parcalar
+   (tutamac 22 + tutar 62 + menu 40 + sil 44 + 4 bosluk = 200px) satirin
+   neredeyse tamamini aliyor, urun adina ~18px kaliyor ve ad GORUNMEZ hale
+   geliyordu. Artik ad kendi satirinda tam genislikte; tutar + eylemler alt
+   satirda. Dar ekranda baslik satiri da sarar (3 satirlik dikey yigilma
+   yerine 1 satir baslik + dugme satiri). */
+@media (max-width: 520px) {
+  .sepet-item .sepet-ust {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'tutamac ad ad ad'
+      'tutamac tutar eylem sil';
+    align-items: center;
+    gap: var(--space-2);
+    row-gap: var(--space-3);
+  }
+  .sepet-ust .sepet-tutamac {
+    grid-area: tutamac;
+    align-self: stretch;
+    height: auto;
+  }
+  .sepet-ust .sepet-ad {
+    grid-area: ad;
+  }
+  .sepet-ust .sepet-tutar {
+    grid-area: tutar;
+    min-width: 0;
+    font-size: var(--font-sm);
+  }
+  .sepet-ust :deep(.satir-eylemler) {
+    grid-area: eylem;
+  }
+  .sepet-ust .sepet-sil {
+    grid-area: sil;
+    margin-top: 0;
+  }
+  .sepet-bolum .sepet-baslik {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .sepet-baslik .sepet-baslik-toggle {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Dokunma hedefleri (kasa tableti / telefon). */
+@media (pointer: coarse) {
+  .sepet-baslik-toggle {
+    min-height: 44px;
+  }
+  .ozet-detay-btn {
+    min-height: 44px;
+  }
+  .ozet-indirim :deep(.p-selectbutton .p-togglebutton) {
+    min-height: 44px;
+  }
+}
+</style>

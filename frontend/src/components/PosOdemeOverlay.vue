@@ -90,7 +90,18 @@
             {{ t('hizliSatis.nakitEksikUyari') }}
           </small>
 
+          <!-- HIZLI NAKIT: kasiyerin en sik dokundugu alan. "Tam" (tam tutar)
+               her zaman ILK sirada durur; boylece dar ekranda yatay kaydirma
+               yapmadan erisilir. Kalan cipler ayni seritte kaydirilir. -->
           <div class="hizli-nakit">
+            <button
+              type="button"
+              class="hizli-nakit-btn tam"
+              @click="nakitAyarla(genelToplam)"
+            >
+              <span class="hizli-nakit-tam-etiket">{{ t('hizliSatis.nakitTam') }}</span>
+              <strong class="hizli-nakit-tam-tutar">{{ formatCurrency(genelToplam) }}</strong>
+            </button>
             <button
               v-for="n in hizliNakit"
               :key="n"
@@ -99,14 +110,6 @@
               @click="nakitEkle(n)"
             >
               ₺{{ n }}
-            </button>
-            <button
-              type="button"
-              class="hizli-nakit-btn tam"
-              @click="nakitAyarla(genelToplam)"
-            >
-              <span class="hizli-nakit-tam-etiket">{{ t('hizliSatis.nakitTam') }}</span>
-              <strong class="hizli-nakit-tam-tutar">{{ formatCurrency(genelToplam) }}</strong>
             </button>
           </div>
         </div>
@@ -294,6 +297,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  /* Dialog basligi flex satiri: baslik alani kendi payina kadar KUCULMEZSE
+     uzun tutarlarda kapatma dugmesinin altina tasiyordu (320px'te 19px). */
+  flex: 1 1 auto;
+  min-width: 0;
   width: 100%;
 }
 .odeme-baslik-metin {
@@ -310,7 +317,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: 16px;
@@ -328,7 +335,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   letter-spacing: 0.5px;
 }
 .odeme-baslik-tutar strong {
-  font-size: 22px;
+  font-size: var(--font-2xl);
   font-weight: 800;
   line-height: 1.1;
   color: var(--accent);
@@ -391,7 +398,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   flex-direction: column;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary);
 }
 /* Iki kart ayni yukseklige esitlenir; panel icerigi kart boyunca dagitilir. */
@@ -410,8 +417,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary);
+  min-width: 0;
 }
 .keypad-grid {
   display: grid;
@@ -421,7 +429,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
 .keypad-tus {
   min-height: 50px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-primary);
   font-size: 19px;
@@ -452,7 +460,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
 }
 .keypad-tus-tam {
   grid-column: 1 / -1;
-  min-height: 42px;
+  min-height: 44px;
 }
 
 /* Keypad icine tasinan hizli nakit kisayollari (daha dar kolon: 3 sutun). */
@@ -461,6 +469,60 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
 }
 .odeme-keypad .hizli-nakit-btn.tam {
   grid-column: span 2;
+}
+
+/* -------------------------------------- HIZLI NAKIT CIPLERI (DOKUNMA) ---
+   KUSUR (olculdu, 320px): "Tam ₺3.924,44" cipi 3 sutunlu izgarada 149px'e
+   sikisiyor, tutar buyudukce ("₺1.234.567,89") icerik cipin disina tasiyordu.
+   Ayrica cip yuksekligi 42px idi (WCAG 2.5.5 onerisi: 44px).
+   COZUM: cip yuksekligi her yerde >= 44px; dar ekranda (<=700px, tek sutun)
+   cipler TEK satirda, yatay kaydirilabilen + scroll-snap'li bir seride durur.
+   Seri asla sikismaz/kirpilmaz; "Tam" cipi ilk sirada oldugu icin en sik
+   kullanilan aksiyon kaydirma gerektirmez. */
+.odeme-keypad .hizli-nakit-btn {
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+.odeme-keypad .hizli-nakit-btn.tam {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.odeme-keypad .hizli-nakit-tam-tutar {
+  flex: 0 0 auto;
+}
+@media (max-width: 700px) {
+  .odeme-keypad .hizli-nakit {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+    /* Kaydirma cubugu son cipin uzerine binmesin. */
+    padding-bottom: var(--space-2);
+    scroll-padding-inline: var(--space-1);
+  }
+  .odeme-keypad .hizli-nakit-btn {
+    flex: 0 0 auto;
+    min-width: 76px;
+    scroll-snap-align: start;
+  }
+  .odeme-keypad .hizli-nakit-btn.tam {
+    grid-column: auto;
+    padding-inline: var(--space-5);
+  }
+  /* Dar ekranda cip seridi yatay kaydirilir; dikey sayfa kaydirmasi
+     (dialog icerigi) etkilenmez. */
+  .odeme-keypad .hizli-nakit::-webkit-scrollbar {
+    height: 4px;
+  }
 }
 
 /* ----------------------------------------------------------------- FOOTER */
@@ -479,12 +541,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
+  min-width: 0;
 }
 .odeme-footer-kalan strong {
-  color: var(--danger, #ef4444);
-  font-size: 16px;
+  color: var(--danger);
+  font-size: var(--font-lg);
   font-variant-numeric: tabular-nums;
 }
 .odeme-footer-btnler {
@@ -503,9 +566,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   margin-top: 8px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--warning-soft, rgba(245, 158, 11, 0.12));
-  color: var(--warning, #f59e0b);
-  font-size: 12px;
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 
@@ -513,6 +576,44 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
 @media (max-width: 700px) {
   .odeme-grid-nakit {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Dar ekran (<=520px): baslik iki satira ayrilir. Onceden tek satirda
+   "GENEL TOPLAM ₺1.234.567,89" 22px puntoda 4 haneli tutarlarda kapatma
+   dugmesinin ALTINA tasiyordu (olcum: 320px'te baslik 269px / 267px).
+   Para ASLA kirpilmaz; gerekirse etiket once kisalir. */
+@media (max-width: 520px) {
+  .odeme-baslik {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+  }
+  .odeme-baslik-tutar {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .odeme-baslik-tutar span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .odeme-baslik-tutar strong {
+    flex: 0 0 auto;
+    font-size: var(--font-xl);
+    white-space: nowrap;
+  }
+  /* Footer: iki dugme tek satiri doldurur, birincil aksiyon esner. */
+  .odeme-footer-btnler {
+    width: 100%;
+  }
+  .odeme-tamamla-btn {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 }
 

@@ -279,3 +279,33 @@ defineEmits([
 
 const { t } = useI18n()
 </script>
+
+<style scoped>
+/* DOKUNMA HEDEFLERI: odeme turu (Tam / Yarim / Yok) ve taksit adedi gibi
+   PrimeVue kontrolleri varsayilan olarak 42px yuksekliginde kaliyordu.
+   Parmakla kullanimda (kasa tableti) 44px'e cikarilir. */
+@media (pointer: coarse) {
+  .odeme-icerik :deep(.p-selectbutton .p-togglebutton) {
+    min-height: 44px;
+  }
+  .odeme-icerik :deep(.p-inputnumber-input),
+  .odeme-icerik :deep(.p-select),
+  .odeme-icerik :deep(.p-inputtext) {
+    min-height: 44px;
+  }
+}
+/* Hizli nakit cipleri: tutar etiketi asla kirpilmaz; dar panelde alt satira
+   sarar. (Overlay nakit modunda kendi seridini kullanir.) */
+.hizli-nakit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.hizli-nakit-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+</style>

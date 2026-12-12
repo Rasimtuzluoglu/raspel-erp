@@ -2,6 +2,22 @@
 // Tum API'ler mock'lanir (backend gerekmez). Ortak giris akisi tek komutta toplanmistir.
 import 'cypress-axe'
 
+// Changelog diyalogu E2E'yi kilitlemesin. Spec'ler (ve girisYap) eski bir surum
+// anahtari (`raspel_gorulen_surum: '1.1.0'`) tohumlayabiliyor; uygulama bunu
+// "yeni surum" sanip modal acinca tum etkilesimler bloklanir. Her ziyaretten
+// sonra anahtari temizle: uygulama ilk kurulum gibi davranip sessizce baseline
+// yazar, modal acilmaz. Surumden bagimsiz ve tek noktadan cozum.
+Cypress.Commands.overwrite('visit', (orijinalVisit, url, secenekler = {}) => {
+  const oncekiOnBeforeLoad = secenekler.onBeforeLoad
+  return orijinalVisit(url, {
+    ...secenekler,
+    onBeforeLoad(win) {
+      if (typeof oncekiOnBeforeLoad === 'function') oncekiOnBeforeLoad(win)
+      win.localStorage.removeItem('raspel_gorulen_surum')
+    }
+  })
+})
+
 Cypress.Commands.add('apiMocklariKur', () => {
   // Genel yakalayici EN BASA tanimlanir. Cypress aynı isteğe birden fazla
   // intercept uygulandığında EN SON tanımlananı seçer (tanımlama sırasının

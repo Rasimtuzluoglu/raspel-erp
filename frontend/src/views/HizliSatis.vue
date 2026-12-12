@@ -286,8 +286,11 @@
           </button>
         </div>
 
+        <!-- Cok satanlar. Veri gelene kadar blok ISKELET ile yer ayirir:
+             once blok tamamen yokken sonradan eklendigi icin altindaki urun
+             izgarasi ~92px asagi kayiyordu (mobil Lighthouse CLS 0.12). -->
         <div
-          v-if="cokSatanlar.length > 0"
+          v-if="cokSatanlar.length > 0 || !cokSatanlarYuklendi"
           class="cok-satanlar-section"
         >
           <div class="cok-satanlar-baslik">
@@ -306,6 +309,11 @@
               <span class="cok-satan-ad">{{ u.ad }}</span>
               <span class="cok-satan-fiyat">{{ formatCurrency(satisFiyati(u)) }}</span>
             </button>
+            <span
+              v-if="!cokSatanlar.length"
+              class="cok-satan-iskelet"
+              aria-hidden="true"
+            />
           </div>
         </div>
 
@@ -645,42 +653,47 @@
               @tamamla="satisiTamamla"
             />
 
+            <!-- FAZ E: coklu sepet (park/askiya al). Sabit (sticky) aksiyon
+                 alaninin DISINDA: sticky alan yalnizca toplam + tek birincil
+                 aksiyonu tasir. Once park/fis-modu da sticky bloktaydi; 320px'te
+                 sabit alan 205px'e cikip sepet satirlarinin ustune biniyordu
+                 (olcum: ilk satir y=342, sticky blok y=335..541). -->
+            <div class="sepet-park-satir">
+              <button
+                type="button"
+                class="park-btn"
+                :disabled="sepet.length === 0 || parklarDolu"
+                :title="t('hizliSatis.parkEt')"
+                :aria-label="t('hizliSatis.parkEt')"
+                @click="sepetiParkEt"
+              >
+                <i class="pi pi-bookmark" /> {{ t('hizliSatis.parkEt') }}
+              </button>
+              <button
+                v-for="p in sepetParklari"
+                :key="p.id"
+                type="button"
+                class="park-chip"
+                :title="p.baslik"
+                :aria-label="p.baslik || t('hizliSatis.parkBaslik')"
+                @click="sepetParkDevam(p.id)"
+              >
+                <i class="pi pi-undo" /> {{ p.baslik || t('hizliSatis.parkBaslik') }}
+              </button>
+            </div>
+            <div class="fis-modu-satir">
+              <span class="fis-modu-etiket"><i class="pi pi-print" /> {{ t('hizliSatis.fisModu') }}</span>
+              <SelectButton
+                v-model="fisFiyatliGecici"
+                :options="fisModuSecenekleri"
+                option-label="label"
+                option-value="value"
+                size="small"
+                :allow-empty="false"
+              />
+            </div>
+
             <div class="sticky-tamamla">
-              <!-- FAZ E: coklu sepet (park/askiya al). -->
-              <div class="sepet-park-satir">
-                <button
-                  type="button"
-                  class="park-btn"
-                  :disabled="sepet.length === 0 || parklarDolu"
-                  :title="t('hizliSatis.parkEt')"
-                  :aria-label="t('hizliSatis.parkEt')"
-                  @click="sepetiParkEt"
-                >
-                  <i class="pi pi-bookmark" /> {{ t('hizliSatis.parkEt') }}
-                </button>
-                <button
-                  v-for="p in sepetParklari"
-                  :key="p.id"
-                  type="button"
-                  class="park-chip"
-                  :title="p.baslik"
-                  :aria-label="p.baslik || t('hizliSatis.parkBaslik')"
-                  @click="sepetParkDevam(p.id)"
-                >
-                  <i class="pi pi-undo" /> {{ p.baslik || t('hizliSatis.parkBaslik') }}
-                </button>
-              </div>
-              <div class="fis-modu-satir">
-                <span class="fis-modu-etiket"><i class="pi pi-print" /> {{ t('hizliSatis.fisModu') }}</span>
-                <SelectButton
-                  v-model="fisFiyatliGecici"
-                  :options="fisModuSecenekleri"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
-                  :allow-empty="false"
-                />
-              </div>
               <div class="sticky-tutar">
                 <span>{{ t('hizliSatis.genelToplam') }}</span>
                 <strong>{{ formatCurrency(genelToplam) }}</strong>
@@ -787,199 +800,197 @@
       class="sepet-drawer-perde"
       @click="sepetDrawerAcik = false"
     />
-  </div>
+    <AppDialog
+      v-model:visible="yeniMusteriDialog"
+      :header="t('hizliSatis.yeniCari')"
+      :modal="true"
+      size="sm"
+    >
+      <div class="ym-form-grid">
+        <div class="field full-width">
+          <label for="ym-ad">{{ t('hizliSatis.adFirma') }} <span class="required">*</span></label>
+          <InputText
+            id="ym-ad"
+            v-model="yeniMusteri.ad"
+            :placeholder="t('hizliSatis.adFirmaPlaceholder')"
+            class="w-full"
+          />
+        </div>
+        <div class="field">
+          <label for="ym-telefon">{{ t('hizliSatis.telefon') }}</label>
+          <InputText
+            id="ym-telefon"
+            v-model="yeniMusteri.telefon"
+            placeholder="05XX XXX XX XX"
+            class="w-full"
+          />
+        </div>
+        <div class="field">
+          <label for="ym-email">{{ t('hizliSatis.eposta') }}</label>
+          <InputText
+            id="ym-email"
+            v-model="yeniMusteri.email"
+            placeholder="ornek@domain.com"
+            class="w-full"
+          />
+        </div>
+        <div class="field">
+          <label for="ym-vergi">{{ t('hizliSatis.vergiNo') }}</label>
+          <InputText
+            id="ym-vergi"
+            v-model="yeniMusteri.vergiNo"
+            :placeholder="t('hizliSatis.vergiPlaceholder')"
+            class="w-full"
+          />
+        </div>
+        <div class="field">
+          <label for="ym-tur">{{ t('hizliSatis.cariTuru') }}</label>
+          <Dropdown
+            id="ym-tur"
+            v-model="yeniMusteri.tur"
+            :options="cariTurSecenekleri"
+            option-label="label"
+            option-value="value"
+            :placeholder="$t('hizliSatis.musteriPlaceholder')"
+            class="w-full"
+          />
+        </div>
+        <div class="field full-width">
+          <label for="ym-adres">{{ t('hizliSatis.adres') }}</label>
+          <Textarea
+            id="ym-adres"
+            v-model="yeniMusteri.adres"
+            rows="2"
+            :placeholder="t('hizliSatis.adresPlaceholder')"
+            class="w-full"
+          />
+        </div>
+      </div>
+      <template #footer>
+        <div class="dialog-footer-btns">
+          <Button
+            :label="t('common.cancel')"
+            icon="pi pi-times"
+            class="p-button-text"
+            @click="yeniMusteriDialog = false"
+          />
+          <Button
+            :label="t('hizliSatis.kaydetSec')"
+            icon="pi pi-check"
+            class="p-button-primary"
+            :loading="musteriKaydediliyor"
+            @click="musteriKaydet"
+          />
+        </div>
+      </template>
+    </AppDialog>
 
+    <BarcodeScannerModal
+      v-model:visible="scannerAcik"
+      @scan="barkodTarandi"
+    />
 
-  <AppDialog
-    v-model:visible="yeniMusteriDialog"
-    :header="t('hizliSatis.yeniCari')"
-    :modal="true"
-    size="sm"
-  >
-    <div class="ym-form-grid">
-      <div class="field full-width">
-        <label for="ym-ad">{{ t('hizliSatis.adFirma') }} <span class="required">*</span></label>
+    <AppDialog
+      v-model:visible="onayDialog"
+      :header="t('hizliSatis.onayBaslik')"
+      :modal="true"
+      size="xs"
+    >
+      <div class="satis-onay">
+        <i class="pi pi-question-circle satis-onay-ikon" />
+        <p class="satis-onay-metin">
+          {{ t('hizliSatis.onayMetin') }}
+        </p>
+        <p class="satis-onay-tutar">
+          {{ t('hizliSatis.toplam') }}: <strong>{{ formatCurrency(genelToplam) }}</strong>
+        </p>
+      </div>
+      <template #footer>
+        <Button
+          :label="t('hizliSatis.onayIptal')"
+          severity="secondary"
+          text
+          @click="satisOnayIptal"
+        />
+        <Button
+          :label="t('hizliSatis.onayOnayla')"
+          icon="pi pi-check"
+          @click="satisOnayla"
+        />
+      </template>
+    </AppDialog>
+
+    <PosBugunkuSatislarDialog
+      :visible="bugunkuDialog"
+      :satislar="gunlukSatislar"
+      @update:visible="bugunkuDialog = $event"
+      @yenile="gunlukSatislariYukle"
+      @goruntule="bugunkuSatisGoruntule"
+    />
+
+    <PosSatisOzetDialog
+      :visible="satisOzetDialog"
+      :satis-ozet="satisOzet"
+      @update:visible="satisOzetDialog = $event"
+      @yeni-satis="yeniSatisaBasla"
+    />
+
+    <AppDialog
+      v-model:visible="hizliUrunDialog"
+      :header="t('hizliSatis.hizliUrunBaslik')"
+      :modal="true"
+      size="xs"
+    >
+      <div class="form-grup">
+        <label>{{ t('stoklar.barkod') }}</label>
         <InputText
-          id="ym-ad"
-          v-model="yeniMusteri.ad"
-          :placeholder="t('hizliSatis.adFirmaPlaceholder')"
+          v-model="hizliUrun.barkod"
           class="w-full"
         />
       </div>
-      <div class="field">
-        <label for="ym-telefon">{{ t('hizliSatis.telefon') }}</label>
+      <div class="form-grup">
+        <label>{{ t('hizliSatis.urunAdi') }}</label>
         <InputText
-          id="ym-telefon"
-          v-model="yeniMusteri.telefon"
-          placeholder="05XX XXX XX XX"
+          v-model="hizliUrun.ad"
           class="w-full"
+          autofocus
         />
       </div>
-      <div class="field">
-        <label for="ym-email">{{ t('hizliSatis.eposta') }}</label>
-        <InputText
-          id="ym-email"
-          v-model="yeniMusteri.email"
-          placeholder="ornek@domain.com"
-          class="w-full"
-        />
+      <div class="kurulum-iki-kolon">
+        <div class="form-grup">
+          <label>{{ t('stoklar.satisFiyati') }}</label>
+          <InputNumber
+            v-model="hizliUrun.fiyat"
+            mode="currency"
+            currency="TRY"
+            locale="tr-TR"
+            class="w-full"
+          />
+        </div>
+        <div class="form-grup">
+          <label>{{ t('hizliSatis.miktar') }}</label>
+          <InputNumber
+            v-model="hizliUrun.miktar"
+            :min="0"
+            class="w-full"
+          />
+        </div>
       </div>
-      <div class="field">
-        <label for="ym-vergi">{{ t('hizliSatis.vergiNo') }}</label>
-        <InputText
-          id="ym-vergi"
-          v-model="yeniMusteri.vergiNo"
-          :placeholder="t('hizliSatis.vergiPlaceholder')"
-          class="w-full"
-        />
-      </div>
-      <div class="field">
-        <label for="ym-tur">{{ t('hizliSatis.cariTuru') }}</label>
-        <Dropdown
-          id="ym-tur"
-          v-model="yeniMusteri.tur"
-          :options="cariTurSecenekleri"
-          option-label="label"
-          option-value="value"
-          :placeholder="$t('hizliSatis.musteriPlaceholder')"
-          class="w-full"
-        />
-      </div>
-      <div class="field full-width">
-        <label for="ym-adres">{{ t('hizliSatis.adres') }}</label>
-        <Textarea
-          id="ym-adres"
-          v-model="yeniMusteri.adres"
-          rows="2"
-          :placeholder="t('hizliSatis.adresPlaceholder')"
-          class="w-full"
-        />
-      </div>
-    </div>
-    <template #footer>
-      <div class="dialog-footer-btns">
+      <template #footer>
         <Button
           :label="t('common.cancel')"
-          icon="pi pi-times"
           class="p-button-text"
-          @click="yeniMusteriDialog = false"
+          @click="hizliUrunDialog = false"
         />
         <Button
           :label="t('hizliSatis.kaydetSec')"
           icon="pi pi-check"
-          class="p-button-primary"
-          :loading="musteriKaydediliyor"
-          @click="musteriKaydet"
+          :loading="hizliUrunKaydediliyor"
+          @click="hizliUrunKaydet"
         />
-      </div>
-    </template>
-  </AppDialog>
-
-  <BarcodeScannerModal
-    v-model:visible="scannerAcik"
-    @scan="barkodTarandi"
-  />
-
-  <AppDialog
-    v-model:visible="onayDialog"
-    :header="t('hizliSatis.onayBaslik')"
-    :modal="true"
-    size="xs"
-  >
-    <div class="satis-onay">
-      <i class="pi pi-question-circle satis-onay-ikon" />
-      <p class="satis-onay-metin">
-        {{ t('hizliSatis.onayMetin') }}
-      </p>
-      <p class="satis-onay-tutar">
-        {{ t('hizliSatis.toplam') }}: <strong>{{ formatCurrency(genelToplam) }}</strong>
-      </p>
-    </div>
-    <template #footer>
-      <Button
-        :label="t('hizliSatis.onayIptal')"
-        severity="secondary"
-        text
-        @click="satisOnayIptal"
-      />
-      <Button
-        :label="t('hizliSatis.onayOnayla')"
-        icon="pi pi-check"
-        @click="satisOnayla"
-      />
-    </template>
-  </AppDialog>
-
-  <PosBugunkuSatislarDialog
-    :visible="bugunkuDialog"
-    :satislar="gunlukSatislar"
-    @update:visible="bugunkuDialog = $event"
-    @yenile="gunlukSatislariYukle"
-    @goruntule="bugunkuSatisGoruntule"
-  />
-
-  <PosSatisOzetDialog
-    :visible="satisOzetDialog"
-    :satis-ozet="satisOzet"
-    @update:visible="satisOzetDialog = $event"
-    @yeni-satis="yeniSatisaBasla"
-  />
-
-  <AppDialog
-    v-model:visible="hizliUrunDialog"
-    :header="t('hizliSatis.hizliUrunBaslik')"
-    :modal="true"
-    size="xs"
-  >
-    <div class="form-grup">
-      <label>{{ t('stoklar.barkod') }}</label>
-      <InputText
-        v-model="hizliUrun.barkod"
-        class="w-full"
-      />
-    </div>
-    <div class="form-grup">
-      <label>{{ t('hizliSatis.urunAdi') }}</label>
-      <InputText
-        v-model="hizliUrun.ad"
-        class="w-full"
-        autofocus
-      />
-    </div>
-    <div class="kurulum-iki-kolon">
-      <div class="form-grup">
-        <label>{{ t('stoklar.satisFiyati') }}</label>
-        <InputNumber
-          v-model="hizliUrun.fiyat"
-          mode="currency"
-          currency="TRY"
-          locale="tr-TR"
-          class="w-full"
-        />
-      </div>
-      <div class="form-grup">
-        <label>{{ t('hizliSatis.miktar') }}</label>
-        <InputNumber
-          v-model="hizliUrun.miktar"
-          :min="0"
-          class="w-full"
-        />
-      </div>
-    </div>
-    <template #footer>
-      <Button
-        :label="t('common.cancel')"
-        class="p-button-text"
-        @click="hizliUrunDialog = false"
-      />
-      <Button
-        :label="t('hizliSatis.kaydetSec')"
-        icon="pi pi-check"
-        :loading="hizliUrunKaydediliyor"
-        @click="hizliUrunKaydet"
-      />
-    </template>
-  </AppDialog>
+      </template>
+    </AppDialog>
+  </div>
 </template>
 
 <script setup>
@@ -1493,6 +1504,8 @@ const stokGruplari = computed(() =>
   stokGrubuDagilimi.value.map((k) => k.deger).filter(Boolean)
 )
 const cokSatanlar = ref([])
+/** "Cok satanlar" ucu bir kez cevap verdiginde true (CLS: yer ayirma). */
+const cokSatanlarYuklendi = ref(false)
 
 // Ürün başına çoklu fiyat listesi (stok fiyatları endpoint'inden)
 const urunFiyatlari = ref({})
@@ -1547,6 +1560,11 @@ const cokSatanlariYukle = async () => {
     urunFiyatlariniYukle(cokSatanlar.value)
   } catch {
     cokSatanlar.value = []
+  } finally {
+    // "Cok satanlar" blogu veri gelince eklendiginde altindaki urun izgarasi
+    // ~92px asagi kayiyordu (olculen CLS 0.12). Blok, veri gelene kadar
+    // iskelet ile yer ayirir; `yuklendi` bayragi iskeleti kaldirir.
+    cokSatanlarYuklendi.value = true
   }
 }
 
@@ -2807,6 +2825,146 @@ usePosKisayollar(
 
 <style scoped>
 @import '../assets/pos-hizli-satis.css';
+
+/* =========================================================================
+   MOBIL POS DUZENI (<=640px)
+   -------------------------------------------------------------------------
+   OLCUM (390px): baslik 103px + arac cubugu 120px = 223px sabit ust alan;
+   844px yuksekliginde urun izgarasina yalnizca ~2 satir kaliyordu.
+   Arac cubugu, filtre dugmesi alt satira dustugu icin 120px'ti.
+   Degisiklikler yalnizca duzen/olcu: hicbir aksiyon kaldirilmaz.
+   ========================================================================= */
+@media (max-width: 640px) {
+  /* Uygulama breadcrumb'i sayfa adini ("Hizli Satis") zaten gosteriyor;
+     POS basligindaki buyuk tekrar mobilde dikey alani yiyordu. */
+  .pos-marka-metin strong {
+    display: none;
+  }
+  /* Arama kutusu + kamera + filtre TEK satirda kalir (once filtre alt satira
+     dusuyordu: 120px). */
+  .pos-arac-cubugu {
+    flex-wrap: nowrap;
+  }
+  .komut-kutu-girdi {
+    height: 44px;
+    min-width: 0;
+    padding-right: 5.75rem;
+  }
+  .komut-kutu-kamera {
+    width: 44px;
+    height: 44px;
+  }
+  .komut-kutu-temizle {
+    right: 3.25rem;
+    width: 32px;
+    height: 32px;
+  }
+  .filtre-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding-block: 0;
+  }
+  /* Sabit "sepet" FAB'i (<=1280px) son urun kartlarinin uzerine biniyordu;
+     izgaraya nefes payi birakilir. */
+  .product-grid {
+    padding-bottom: 84px;
+  }
+}
+
+@media (max-width: 520px) {
+  .filtre-btn {
+    width: 44px;
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+  /* Fis onizleme basligi: "Fis Onizleme" etiketi 2 satira sikisip Yazdir
+     dugmesinin altinda kaliyordu (olcum: etikete ~33px kaliyordu). */
+  .fis-baslik-satir {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .fis-detay-ozet {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .fis-ayarlar {
+    margin-left: auto;
+  }
+}
+
+/* Tablet araliginda (540-900px) izgara TEK sutuna dusuyordu: app.css'teki
+   genel kart-izgarasi kurali `grid-template-columns: 1fr !important` ile
+   eziyor (768px'te 744px genisliginde tek kart). POS izgarasi kendi olcusunu
+   korur: 768'de 3, 560'ta 2 sutun. */
+@media (min-width: 540px) and (max-width: 900px) {
+  .product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Kullanici adi + marka + 3 ikon 320px'te 2 satira tasiyordu (103px).
+     Kullanici kimligi kenar cubugu/hesap menusunde mevcut. */
+  .user-info {
+    display: none;
+  }
+}
+
+/* Cok satanlar iskeleti: veri gelene kadar cip satirinin yuksekligini tutar
+   (olculen cip yuksekligi 49px). Boylece blok eklendiginde altindaki urun
+   izgarasi asagi kaymaz. */
+.cok-satan-iskelet {
+  flex: 0 0 auto;
+  width: 132px;
+  height: 49px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  opacity: 0.6;
+}
+
+/* ------------------------------------------------------------------------
+   DOKUNMA HEDEFLERI (kasa tableti / telefon): 44x44 CSS px.
+   Masaustu olculeri (fare) DEGISMEZ.
+   ------------------------------------------------------------------------ */
+@media (pointer: coarse) {
+  .pos-ikon-btn,
+  .pos-tercih-btn,
+  .pos-ipucu-btn,
+  .kart-modu-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .kategori-cipler {
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  .kategori-cip {
+    min-height: 44px;
+    padding-inline: var(--space-5);
+    scroll-snap-align: start;
+  }
+  .cok-satanlar-grid {
+    scroll-snap-type: x proximity;
+  }
+  .cok-satan-chip {
+    min-height: 44px;
+    scroll-snap-align: start;
+  }
+  .park-btn,
+  .park-chip {
+    min-height: 44px;
+  }
+  .fis-modu-satir :deep(.p-selectbutton .p-button) {
+    min-height: 44px;
+  }
+  .adet-popover .adet-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 </style>
 
 <style>

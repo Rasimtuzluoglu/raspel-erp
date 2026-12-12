@@ -251,3 +251,27 @@ const { t } = useI18n()
 const musteriAutoRef = ref(null)
 defineExpose({ musteriAutoRef })
 </script>
+
+<style scoped>
+/* DOKUNMA HEDEFLERI: katlanir basliklar 40px, mod/teslim secimleri 42px
+   yuksekligindeydi. Kasa tabletinde 44px'e cikarilir; masaustu degismez. */
+@media (pointer: coarse) {
+  .pos-bolum .katlanir-baslik {
+    min-height: 44px;
+  }
+  .customer-field :deep(.p-selectbutton .p-togglebutton),
+  .teslim-durum-secim :deep(.p-togglebutton) {
+    min-height: 44px;
+  }
+  .customer-field :deep(.p-autocomplete-input),
+  .teslim-eden-alan :deep(.p-inputtext),
+  .teslim-eden-alan :deep(.p-select) {
+    min-height: 44px;
+  }
+  .secili-musteri-sil,
+  .degisim-kapat {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+</style>
