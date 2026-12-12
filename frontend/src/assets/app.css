@@ -2046,15 +2046,12 @@ img {
   .pos-body {
     flex-direction: column !important;
   }
-  .pos-sag {
-    width: 100% !important;
-  }
-  .pos-sepet-item {
-    flex-wrap: wrap !important;
-  }
-  .pos-taramakutusu input {
-    font-size: 16px !important;
-  }
+  /* NOT: Buradaki `.pos-sag`, `.pos-sepet-item` ve `.pos-taramakutusu`
+     kurallari ESKI POS yerlesiminden kalmisti; uc sinif da hicbir bilesende
+     kullanilmiyor (guncel karsiliklari: `.pos-right`, `.sepet-item`,
+     `.komut-kutu-girdi`). Olu kural olarak kaldirildi; tasma/olcek
+     davranisi guncel dosyalarda (pos-hizli-satis.css / pos-panels.css)
+     tanimli. */
   .giris-form {
     padding: 20px !important;
   }
@@ -2669,6 +2666,23 @@ label .required,
   }
   .roles-sidebar {
     width: 100% !important;
+  }
+}
+
+/* ===== POS URUN IZGARASI: genel mobil "tek sutun" kuralindan MUAF =====
+   Yukaridaki mobil blok tum kart izgaralarini `.product-grid` dahil
+   `grid-template-columns: 1fr !important` ile tek sutuna dusuruyor. Kasa
+   ekraninda bu yanlistir: 768px'lik bir tablette 744px genisliginde TEK
+   urun karti kalir (kasier 3-4 kart yerine 1 kart gorur, satis sirasinda
+   gereksiz kaydirma yapar).
+   Genel kural SILINMEDI (diger kart izgaralari mobilde tek sutunda kalmali);
+   yalnizca POS'a ozgu, ozgullugu daha yuksek bir kural eklendi
+   (`.pos-container .product-grid` = 0,2,0 > `.product-grid` = 0,1,0), bu
+   yuzden kaynaga/!important sirasina bakmadan kazanir. Olcu pos-hizli-satis.css
+   ile ayni: 190px taban -> 390'da 1, 540'ta 2, 768'de 3 sutun. */
+@media (max-width: 900px) {
+  .pos-container .product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)) !important;
   }
 }
 

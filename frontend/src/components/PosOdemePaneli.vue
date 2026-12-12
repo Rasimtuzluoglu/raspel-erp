@@ -20,11 +20,17 @@
       v-show="acik"
       class="odeme-icerik"
     >
+      <!-- `allow-empty` KAPALI: secili segmente tekrar tiklamak secimi
+           temizliyordu. `odemeDurumu` bos kalinca `odemeAktif` (durum !== 'yok')
+           yine true oldugu icin yontem/kasa alanlari gorunur kaliyor, ama
+           turetilen durum "ODENMEDI" sayiliyordu — belirsiz ve yanlis kayit
+           riski tasiyan bir ara durum. Tekrar tiklama artik secimi bozmaz;
+           "Odeme Yok" zaten ayri bir secenek. -->
       <AppSegment
         :model-value="odemeDurumu"
         :options="odemeTipleri"
         boyut="md"
-        allow-empty
+        :allow-empty="false"
         class="w-full"
         :aria-etiketi="t('hizliSatis.odeme')"
         @update:model-value="$emit('update:odemeDurumu', $event)"

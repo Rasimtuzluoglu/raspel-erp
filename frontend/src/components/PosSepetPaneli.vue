@@ -263,11 +263,15 @@
       <div class="ozet-satir ozet-indirim-satir">
         <span>{{ t('hizliSatis.indirim') }}</span>
         <div class="ozet-indirim">
+          <!-- `allow-empty` KAPALI: aktif segmente (₺/% ) tekrar tiklamak
+               secimi temizliyor, geriye ne simge ne yuzde secili kaliyordu;
+               hesaplama sessizce "tutar" varsayimina dusuyordu. Secim artik
+               her zaman dolu (kullanici icin de, ekran okuyucu icin de). -->
           <AppSegment
             :model-value="indirimTipi"
             :options="indirimTipleri"
             boyut="md"
-            allow-empty
+            :allow-empty="false"
             :aria-etiketi="t('hizliSatis.indirim')"
             @update:model-value="$emit('update:indirimTipi', $event)"
           />
@@ -454,15 +458,38 @@ onMounted(() => nextTick(() => {}))
   }
 }
 
-/* Dokunma hedefleri (kasa tableti / telefon). */
+/* Dokunma hedefleri (kasa tableti / telefon).
+   NOT: `.ozet-detay-btn` burada AYNI dosyada `min-height: 44px` aliyordu ama
+   global `pos-panels.css` icindeki `.pos-container .ozet-detay-btn`
+   (min-height: 34px, ozgulluk 0,2,0) scoped kurali (0,2,0) ezebiliyordu —
+   olcum: 390px'te 34px. Onceki seciciye kapsayici eklendi (0,3,0), boylece
+   dosya sirasindan bagimsiz kazaniyor. Indirim segmentinin tek secenekleri
+   (`₺` / `%`) 28-33px genislikteydi; 44px'e cikarildi. */
 @media (pointer: coarse) {
-  .sepet-baslik-toggle {
-    min-height: 44px;
-  }
-  .ozet-detay-btn {
+  .sepet-bolum .sepet-baslik .sepet-baslik-toggle,
+  .sepet-bolum .ozet-detay-btn {
     min-height: 44px;
   }
   .ozet-indirim :deep(.p-selectbutton .p-togglebutton) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .ozet-indirim :deep(.p-inputnumber-input) {
+    min-height: 44px;
+  }
+  /* Satir ici kucuk kontroller (olcum, 390px cekmece):
+     "Sepeti Kaydet" 36x44, satir menu (⋮) 40x44, urun adi/degistir 242x21,
+     birim fiyat kutusu 76x40. Hepsi 44px hedefe cikarilir. */
+  .sepet-baslik-btnler :deep(.p-button),
+  .sepet-ust :deep(.satir-eylemler .p-button) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .sepet-ust .sepet-ad-degistir {
+    min-height: 44px;
+    align-items: center;
+  }
+  .sepet-kontroller .fiyat-giris-input {
     min-height: 44px;
   }
 }

@@ -30,32 +30,35 @@
     </PageHeader>
 
     <!-- KPI ozeti -->
+    <!-- KPI renkleri: ham hex yerine KpiKart'in semantik `ton` API'si
+         (bilgi/basari/uyari/tehlike) ya da tema jetonu. Boylece acik/koyu
+         temada renkler otomatik dogru kontrasta gelir. -->
     <div class="kpi-grid">
       <KpiKart
         :baslik="t('posTerminalleri.kpiToplamPos')"
         :deger="kpi.toplamPos"
         ikon="pi pi-credit-card"
         :para-birimi="false"
-        renk="#3b82f6"
+        ton="bilgi"
       />
       <KpiKart
         :baslik="t('posTerminalleri.kpiAktifPos')"
         :deger="kpi.aktifPos"
         ikon="pi pi-check-circle"
         :para-birimi="false"
-        renk="#10b981"
+        ton="basari"
       />
       <KpiKart
         :baslik="t('posTerminalleri.kpiBugunCiro')"
         :deger="kpi.bugunCiro"
         ikon="pi pi-money-bill"
-        renk="#8b5cf6"
+        renk="var(--accent-text)"
       />
       <KpiKart
         :baslik="t('posTerminalleri.kpiBugunKomisyon')"
         :deger="kpi.bugunKomisyon"
         ikon="pi pi-percentage"
-        renk="#f59e0b"
+        ton="uyari"
       />
     </div>
 

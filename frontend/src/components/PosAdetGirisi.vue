@@ -179,7 +179,9 @@ defineExpose({ sec })
 }
 .adet-btn:hover:not(:disabled) {
   background: var(--accent);
-  color: #fff;
+  /* Aksan zeminli metin rengi tema jetonundan gelir (koyu aksanda beyaz
+     varsayimi kontrasti bozabiliyordu). */
+  color: var(--accent-contrast, #fff);
   border-color: var(--accent);
 }
 .adet-btn:disabled {

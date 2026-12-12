@@ -2526,6 +2526,16 @@ const odemeAc = () => {
     toast.add({ severity: 'warn', summary: t('hizliSatis.sepetBos'), detail: t('hizliSatis.onceUrunEkleyin'), life: 2500 })
     return
   }
+  // Odeme ekrani HER ZAMAN gecerli bir tur/yontemle acilir. Segmente tekrar
+  // tiklamak artik secimi temizlemiyor (allow-empty=false), ancak eski bir
+  // bos durum (ornegin onceki bir hatadan kalan null) varsa burada varsayilana
+  // donulur: tur -> "Tam Odeme", yontem -> "Nakit".
+  if (!odemeDurumu.value || !odemeTipleri.value.some((s) => s.value === odemeDurumu.value)) {
+    odemeDurumu.value = 'tam'
+  }
+  if (!odemeYontemleri.value.some((y) => y.value === odemeYontemi.value)) {
+    odemeYontemi.value = 'NAKIT'
+  }
   odemeOverlayAcik.value = true
 }
 
@@ -2893,15 +2903,12 @@ usePosKisayollar(
   }
 }
 
-/* Tablet araliginda (540-900px) izgara TEK sutuna dusuyordu: app.css'teki
+/* Tablet araliginda (540-900px) izgara tek sutuna dusuyordu: app.css'teki
    genel kart-izgarasi kurali `grid-template-columns: 1fr !important` ile
-   eziyor (768px'te 744px genisliginde tek kart). POS izgarasi kendi olcusunu
-   korur: 768'de 3, 560'ta 2 sutun. */
-@media (min-width: 540px) and (max-width: 900px) {
-  .product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)) !important;
-  }
-}
+   eziyordu (768px'te 744px genisliginde tek kart). Cozum artik app.css'te
+   POS'a ozgu TEK yerde: `.pos-container .product-grid` (daha yuksek
+   ozgulluk, genel kural kaldirilmadan). Burada tekrar `!important` yazmak
+   iki kurali yaris halinde birakiyordu; kaldirildi. */
 
 @media (max-width: 480px) {
   /* Kullanici adi + marka + 3 ikon 320px'te 2 satira tasiyordu (103px).
