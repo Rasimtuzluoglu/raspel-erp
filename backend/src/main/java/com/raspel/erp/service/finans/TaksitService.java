@@ -5,10 +5,12 @@ import com.raspel.erp.dto.finans.TaksitDTO;
 import com.raspel.erp.dto.finans.TaksitOdeDTO;
 import com.raspel.erp.dto.finans.TaksitPlanDTO;
 import com.raspel.erp.entity.finans.CariHesap;
+import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.entity.finans.Taksit;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.finans.CariHesapRepository;
+import com.raspel.erp.repository.finans.HareketRepository;
 import com.raspel.erp.repository.finans.TaksitRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class TaksitService {
 
     private final TaksitRepository taksitRepository;
     private final CariHesapRepository cariHesapRepository;
+    private final HareketRepository hareketRepository;
     private final TenantChecker tenantChecker;
 
     public static final String DURUM_BEKLEMEDE = "BEKLEMEDE";
@@ -216,20 +219,86 @@ public class TaksitService {
         if (DURUM_ODENDI.equals(taksit.getOdemeDurumu())) {
             throw new BusinessException("Bu taksit zaten odendi");
         }
+        // REDTEAM/O7: "Odendi" işareti tek başına bir para hareketi değildir.
+        // Doğrudan bu uç çağrıldığında taksit ödenmiş görünüyor, kasa/banka ve
+        // cari harekette hiçbir kayıt oluşmuyordu (hayalet tahsilat). Artık
+        // hareket bağı ZORUNLU; yoksa işlem reddedilir.
+        Long hareketId = dto != null ? dto.getHareketId() : null;
+        if (hareketId == null) {
+            throw new BusinessException("Taksit yalnızca gerçek bir tahsilat hareketine bağlanarak "
+                    + "ödenmiş işaretlenebilir. Önce tahsilatı girin (hareketId zorunludur).");
+        }
+        tahsilatHareketiDogrula(taksit, hareketId, sirketId);
+
         taksit.setOdemeDurumu(DURUM_ODENDI);
         taksit.setOdemeTarihi(dto != null && dto.getOdemeTarihi() != null
                 ? dto.getOdemeTarihi() : LocalDate.now());
-        if (dto != null) {
-            if (dto.getHareketId() != null) {
-                taksit.setHareketId(dto.getHareketId());
-            }
-            if (dto.getAciklama() != null && !dto.getAciklama().isBlank()) {
-                taksit.setAciklama(dto.getAciklama());
-            }
+        taksit.setHareketId(hareketId);
+        if (dto.getAciklama() != null && !dto.getAciklama().isBlank()) {
+            taksit.setAciklama(dto.getAciklama());
         }
         Taksit kaydedilen = taksitRepository.save(taksit);
-        log.info("Taksit odendi -> id: {}, tutar: {}", kaydedilen.getId(), kaydedilen.getTutar());
+        log.info("Taksit odendi -> id: {}, tutar: {}, hareketId: {}",
+                kaydedilen.getId(), kaydedilen.getTutar(), hareketId);
         return toDTO(kaydedilen);
+    }
+
+    /**
+     * Taksiti kapatan hareketin var, aynı tenant'a ait, TAHSILAT türünde, aynı
+     * cariye yazılmış ve başka bir taksite bağlanmamış olduğunu doğrular.
+     */
+    private void tahsilatHareketiDogrula(Taksit taksit, Long hareketId, Long sirketId) {
+        Hareket hareket = hareketRepository.findById(hareketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hareket", hareketId));
+        tenantChecker.check(hareket.getSirketId(), "Hareket");
+        if (sirketId != null && hareket.getSirketId() != null && !sirketId.equals(hareket.getSirketId())) {
+            throw new BusinessException("Tahsilat hareketi bu şirkete ait değil");
+        }
+        if (hareket.getTur() != Hareket.HareketTuru.TAHSILAT) {
+            throw new BusinessException("Taksit yalnızca TAHSILAT hareketiyle ödenmiş işaretlenebilir "
+                    + "(hareket türü: " + hareket.getTur() + ")");
+        }
+        if (taksit.getCariHesap() != null && hareket.getCariHesap() != null
+                && !taksit.getCariHesap().getId().equals(hareket.getCariHesap().getId())) {
+            throw new BusinessException("Tahsilat hareketi bu taksitin carisine ait değil");
+        }
+        if (taksit.getId() != null && taksitRepository.existsByHareketIdAndIdNot(hareketId, taksit.getId())) {
+            throw new BusinessException("Bu tahsilat hareketi başka bir taksite bağlı (hareketId="
+                    + hareketId + "); çift ödeme engellendi.");
+        }
+    }
+
+    /**
+     * Bir faturaya bağlı <b>tahsil edilmemiş</b> taksit kalemlerini siler.
+     *
+     * <p>Fatura iptali / tam iade sonrası planda kalan kalemler "hayalet taksit"
+     * olarak takvimde ve gecikmiş alacak KPI'larında görünmeye devam ediyordu.
+     * Ödenmiş ya da bir tahsilat hareketine bağlı kalemler denetim izi nedeniyle
+     * <b>korunur</b>; yalnızca bekleyen ve hareketsiz kalemler temizlenir.
+     *
+     * @return silinen kalem sayısı
+     */
+    @Transactional
+    public int faturaTaksitleriniTemizle(Long faturaId, Long sirketId) {
+        if (faturaId == null) return 0;
+        List<Taksit> kalemler = sirketId != null
+                ? taksitRepository.findBySirketIdAndFaturaId(sirketId, faturaId)
+                : taksitRepository.findByFaturaId(faturaId);
+        int silinen = 0;
+        int korunan = 0;
+        for (Taksit t : kalemler) {
+            if (DURUM_ODENDI.equals(t.getOdemeDurumu()) || t.getHareketId() != null) {
+                korunan++;
+                continue;
+            }
+            taksitRepository.delete(t);
+            silinen++;
+        }
+        if (silinen > 0 || korunan > 0) {
+            log.info("Fatura #{} taksit temizliği -> silinen: {}, korunan (ödemiş/hareketli): {}",
+                    faturaId, silinen, korunan);
+        }
+        return silinen;
     }
 
     @Transactional

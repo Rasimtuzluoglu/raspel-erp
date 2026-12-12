@@ -24,6 +24,7 @@ import com.raspel.erp.repository.finans.KasaHareketRepository;
 import com.raspel.erp.repository.finans.KasaRepository;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
 import com.raspel.erp.service.finans.CekSenetService;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -144,6 +145,7 @@ class CekSenetServiceTest {
     void olustur_createsAndLogs() {
         CekSenetDTO dto = CekSenetDTO.builder().tur("SENET").cariHesapId(1L)
                 .vadeTarihi(LocalDate.now().plusMonths(2)).tutar(BigDecimal.valueOf(5000)).sirketId(1L).build();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari(1L, "Musteri", 1L)));
         CekSenet saved = createCekSenet(1L);
         saved.setTur("SENET");
         when(cekSenetRepository.save(any(CekSenet.class))).thenReturn(saved);
@@ -164,7 +166,7 @@ class CekSenetServiceTest {
     @Test
     void durumGuncelle_tahsilHareketIdleriKaydedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         when(hareketService.hareketOlustur(any(com.raspel.erp.dto.finans.HareketDTO.class), eq(1L)))
                 .thenReturn(HareketDTO.builder().id(501L).build());
@@ -194,7 +196,7 @@ class CekSenetServiceTest {
     @Test
     void durumGuncelle_tahsilBankaHareketiBagi() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         when(hareketService.hareketOlustur(any(com.raspel.erp.dto.finans.HareketDTO.class), eq(1L)))
                 .thenReturn(HareketDTO.builder().id(502L).build());
@@ -220,7 +222,7 @@ class CekSenetServiceTest {
     @Test
     void durumGuncelle_tahsilKasaVeBankaBirlikteReddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         var ex = assertThrows(BusinessException.class,
                 () -> cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI", 10L, 20L));
@@ -233,7 +235,7 @@ class CekSenetServiceTest {
     @Test
     void durumGuncelle_tahsilFaturaBaskaCariyeAitOlamaz() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         Fatura fatura = Fatura.builder().id(77L).sirketId(1L)
                 .cariHesap(cari(2L, "Baska Cari", 1L)).build();
         when(faturaRepository.findById(77L)).thenReturn(Optional.of(fatura));
@@ -248,7 +250,7 @@ class CekSenetServiceTest {
     @Test
     void durumGuncelle_tahsilFaturaCariyeAitseHareketeBaglanir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         Fatura fatura = Fatura.builder().id(77L).sirketId(1L)
                 .cariHesap(cari(1L, "Musteri", 1L)).build();
@@ -266,7 +268,7 @@ class CekSenetServiceTest {
     void durumGuncelle_tahsilKayitliFaturayiKullanir() {
         CekSenet cs = createCekSenet(1L);
         cs.setFaturaId(77L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         Fatura fatura = Fatura.builder().id(77L).sirketId(1L)
                 .cariHesap(cari(1L, "Musteri", 1L)).build();
@@ -283,7 +285,7 @@ class CekSenetServiceTest {
     void durumGuncelle_tahsilEdilmisGeriAlinamaz() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         assertThrows(BusinessException.class, () -> cekSenetService.durumGuncelle(1L, "PORTFOY"));
         verifyNoInteractions(hareketService);
@@ -293,7 +295,7 @@ class CekSenetServiceTest {
     void durumGuncelle_gecersizGecisReddedilir() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("PROTESTO");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         var ex = assertThrows(BusinessException.class,
                 () -> cekSenetService.durumGuncelle(1L, "PORTFOY"));
@@ -303,7 +305,7 @@ class CekSenetServiceTest {
 
     @Test
     void durumGuncelle_throwsWhenNotFound() {
-        when(cekSenetRepository.findById(99L)).thenReturn(Optional.empty());
+        when(cekSenetRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
         assertThrows(ResourceNotFoundException.class,
                 () -> cekSenetService.durumGuncelle(99L, "TAHSIL_EDILDI"));
     }
@@ -311,7 +313,7 @@ class CekSenetServiceTest {
     @Test
     void durumGuncelle_kilitliDonem_reddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         doThrow(new BusinessException("Bu tarih kilitli"))
                 .when(donemService).kilitKontrol(any(), any(), anyString());
 
@@ -330,12 +332,13 @@ class CekSenetServiceTest {
         cs.setDurum("TAHSIL_EDILDI");
         cs.setTahsilatHareketId(501L);
         cs.setKasaHareketId(601L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         Kasa kasa = Kasa.builder().id(10L).ad("Merkez").bakiye(BigDecimal.valueOf(11000)).sirketId(1L).build();
         KasaHareket kh = KasaHareket.builder().id(601L).kasa(kasa).tur("GELIR")
                 .tutar(BigDecimal.valueOf(10000)).build();
         when(kasaHareketRepository.findById(601L)).thenReturn(Optional.of(kh));
+        when(kasaRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(kasa));
 
         var result = cekSenetService.tahsilIptal(1L, "Hatalı tahsil");
 
@@ -344,7 +347,11 @@ class CekSenetServiceTest {
         assertNull(cs.getKasaHareketId());
         assertEquals(0, BigDecimal.valueOf(1000).compareTo(kasa.getBakiye()));
         verify(hareketService).hareketIptal(501L);
-        verify(kasaHareketRepository).delete(kh);
+        // REDTEAM/D4: kasa hareketi silinmez; ters yönlü GIDER kaydı yazılır.
+        verify(kasaHareketRepository, never()).delete(any(KasaHareket.class));
+        verify(kasaHareketRepository).save(argThat(yeni -> "GIDER".equals(yeni.getTur())
+                && "CEK_SENET_IPTAL".equals(yeni.getKaynakTip())
+                && yeni.getTutar().compareTo(BigDecimal.valueOf(10000)) == 0));
         verify(cekSenetDurumLogRepository).save(argThat(l -> "TAHSIL_IPTAL".equals(l.getIslem())
                 && "Hatalı tahsil".equals(l.getAciklama())));
     }
@@ -354,17 +361,21 @@ class CekSenetServiceTest {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
         cs.setBankaHareketiId(701L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         Banka banka = Banka.builder().id(20L).ad("Ziraat").bakiye(BigDecimal.valueOf(15000)).sirketId(1L).build();
         BankaHareketi bh = BankaHareketi.builder().id(701L).bankaId(20L).alacak(BigDecimal.valueOf(5000)).build();
         when(bankaHareketiRepository.findById(701L)).thenReturn(Optional.of(bh));
-        when(bankaRepository.findById(20L)).thenReturn(Optional.of(banka));
+        when(bankaRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(banka));
 
         cekSenetService.tahsilIptal(1L, "Banka iadesi");
 
         assertEquals(0, BigDecimal.valueOf(10000).compareTo(banka.getBakiye()));
-        verify(bankaHareketiRepository).delete(bh);
+        // REDTEAM/D4: banka hareketi silinmez; ters borç kaydı yazılır.
+        verify(bankaHareketiRepository, never()).delete(any(BankaHareketi.class));
+        verify(bankaHareketiRepository).save(argThat(yeni -> "CEK_SENET_IPTAL".equals(yeni.getKaynakTip())
+                && yeni.getBorc().compareTo(BigDecimal.valueOf(5000)) == 0
+                && yeni.getAlacak().signum() == 0));
         verify(hareketService, never()).hareketIptal(any());
     }
 
@@ -372,7 +383,7 @@ class CekSenetServiceTest {
     void tahsilIptal_gerekceZorunlu() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         assertThrows(BusinessException.class, () -> cekSenetService.tahsilIptal(1L, null));
         assertThrows(BusinessException.class, () -> cekSenetService.tahsilIptal(1L, "ab"));
@@ -384,7 +395,7 @@ class CekSenetServiceTest {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
         cs.setTahsilatHareketId(501L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
 
         cekSenetService.tahsilIptal(1L, "İlk iptal");
@@ -396,7 +407,7 @@ class CekSenetServiceTest {
     void tahsilIptal_hareketBagiYoksaReddedilir() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         var ex = assertThrows(BusinessException.class,
                 () -> cekSenetService.tahsilIptal(1L, "Eski kayıt iptali"));
@@ -410,7 +421,7 @@ class CekSenetServiceTest {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
         cs.setTahsilatHareketId(501L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         when(hareketService.hareketIptal(501L)).thenThrow(new ResourceNotFoundException("Hareket", 501L));
 
@@ -422,7 +433,7 @@ class CekSenetServiceTest {
     @Test
     void tahsilIptal_tahsilEdilmemisKayitReddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         assertThrows(BusinessException.class, () -> cekSenetService.tahsilIptal(1L, "Geçersiz"));
     }
@@ -431,7 +442,7 @@ class CekSenetServiceTest {
     void tahsilIptal_kilitliDonemReddedilir() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         doThrow(new BusinessException("Bu tarih kilitli"))
                 .when(donemService).kilitKontrol(any(), any(), anyString());
 
@@ -446,7 +457,7 @@ class CekSenetServiceTest {
     @Test
     void ciroEt_cariyeCiroEderFinansalHareketYok() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
         when(cariHesapRepository.findById(5L)).thenReturn(Optional.of(cari(5L, "Tedarikci", 1L)));
 
@@ -464,7 +475,7 @@ class CekSenetServiceTest {
     @Test
     void ciroEt_cariYoksaReddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         assertThrows(BusinessException.class, () -> cekSenetService.ciroEt(1L, null, null));
     }
@@ -472,7 +483,7 @@ class CekSenetServiceTest {
     @Test
     void ciroEt_baskaSirketinCarisiReddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         when(cariHesapRepository.findById(6L)).thenReturn(Optional.of(cari(6L, "Yabanci", 2L)));
 
         assertThrows(BusinessException.class, () -> cekSenetService.ciroEt(1L, 6L, null));
@@ -482,7 +493,7 @@ class CekSenetServiceTest {
     void ciroEt_portfoyDisiReddedilir() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TEMINATTA");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         assertThrows(BusinessException.class, () -> cekSenetService.ciroEt(1L, 5L, null));
     }
@@ -492,7 +503,7 @@ class CekSenetServiceTest {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("CIRO_EDILDI");
         cs.setCiroCariId(5L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
 
         assertEquals("IADE", cekSenetService.ciroIade(1L).getDurum());
@@ -505,7 +516,7 @@ class CekSenetServiceTest {
     @Test
     void ciroIade_portfoydekiKayittaReddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
 
         assertThrows(BusinessException.class, () -> cekSenetService.ciroIade(1L));
     }
@@ -513,7 +524,7 @@ class CekSenetServiceTest {
     @Test
     void teminatVer_ve_teminatIade() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
 
         var teminatta = cekSenetService.teminatVer(1L, "Banka teminat mektubu");
@@ -533,7 +544,7 @@ class CekSenetServiceTest {
     @Test
     void protesto_terminalDurumdur() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
 
         var result = cekSenetService.protesto(1L, "Karşılıksız");
@@ -549,7 +560,7 @@ class CekSenetServiceTest {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TEMINATTA");
         cs.setTeminatTarihi(LocalDateTime.now());
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         kaydetDonusu();
 
         assertEquals("PROTESTO", cekSenetService.protesto(1L, null).getDurum());
@@ -658,7 +669,8 @@ class CekSenetServiceTest {
     @Test
     void guncelle_ayniDurumdaGuncellerVeLogYazar() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari(1L, "Musteri", 1L)));
         kaydetDonusu();
         CekSenetDTO dto = CekSenetDTO.builder().tur("CEK").cariHesapId(1L)
                 .vadeTarihi(cs.getVadeTarihi()).tutar(BigDecimal.valueOf(12000)).durum("PORTFOY").build();
@@ -672,7 +684,7 @@ class CekSenetServiceTest {
     @Test
     void guncelle_durumTahsilEdildiyeCevrilemez() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         CekSenetDTO dto = CekSenetDTO.builder().tur("CEK")
                 .vadeTarihi(cs.getVadeTarihi()).tutar(cs.getTutar()).durum("TAHSIL_EDILDI").build();
 
@@ -683,7 +695,7 @@ class CekSenetServiceTest {
     @Test
     void guncelle_gecersizDurumGecisiReddedilir() {
         CekSenet cs = createCekSenet(1L);
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         CekSenetDTO dto = CekSenetDTO.builder().tur("CEK")
                 .vadeTarihi(cs.getVadeTarihi()).tutar(cs.getTutar()).durum("IADE").build();
 
@@ -696,7 +708,7 @@ class CekSenetServiceTest {
 
     @Test
     void sil_deletes() {
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(createCekSenet(1L)));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(createCekSenet(1L)));
         cekSenetService.sil(1L);
         verify(cekSenetRepository).deleteById(1L);
     }
@@ -705,7 +717,7 @@ class CekSenetServiceTest {
     void sil_throwsWhenTahsilEdildi() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("TAHSIL_EDILDI");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         assertThrows(BusinessException.class, () -> cekSenetService.sil(1L));
     }
 
@@ -713,7 +725,175 @@ class CekSenetServiceTest {
     void sil_legacyOdendiSilinemez() {
         CekSenet cs = createCekSenet(1L);
         cs.setDurum("ODENDI");
-        when(cekSenetRepository.findById(1L)).thenReturn(Optional.of(cs));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
         assertThrows(BusinessException.class, () -> cekSenetService.sil(1L));
+    }
+
+    // ------------------------------------------------------------------
+    // REDTEAM/Y12 + O13 + D4 regresyonları
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Y12: durum geçişleri satır kilidiyle okur (findByIdForUpdate)")
+    void durumGuncelle_satirKilidiKullanir() {
+        CekSenet cs = createCekSenet(1L);
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+        kaydetDonusu();
+        when(hareketService.hareketOlustur(any(HareketDTO.class), eq(1L)))
+                .thenReturn(HareketDTO.builder().id(900L).build());
+
+        cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI");
+
+        verify(cekSenetRepository).findByIdForUpdate(1L);
+        verify(cekSenetRepository, never()).findById(any());
+    }
+
+    @Test
+    @DisplayName("Y12: ikinci tahsil idempotenttir; çift hareket üretilmez")
+    void durumGuncelle_ikinciTahsilIdempotent() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setDurum("TAHSIL_EDILDI");
+        cs.setTahsilatHareketId(501L);
+        cs.setKasaHareketId(601L);
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+
+        var result = cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI", 10L, null);
+
+        assertEquals("TAHSIL_EDILDI", result.getDurum());
+        verifyNoInteractions(hareketService);
+        verify(kasaHareketRepository, never()).save(any());
+        verify(cekSenetRepository, never()).save(any());
+        verify(cekSenetDurumLogRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y12: sıralı iki tahsil çağrısı tek hareket üretir")
+    void tahsilArdisikCagri_tekHareket() {
+        CekSenet cs = createCekSenet(1L);
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+        kaydetDonusu();
+        when(hareketService.hareketOlustur(any(HareketDTO.class), eq(1L)))
+                .thenReturn(HareketDTO.builder().id(501L).build());
+
+        cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI", null, null);
+        // İkinci çağrı aynı satırı TAHSIL_EDILDI olarak görür -> idempotent.
+        cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI", null, null);
+
+        verify(hareketService, times(1)).hareketOlustur(any(HareketDTO.class), eq(1L));
+        verify(cekSenetDurumLogRepository, times(1)).save(any(CekSenetDurumLog.class));
+    }
+
+    @Test
+    @DisplayName("Y12: tahsilat hareketi zaten bağlıysa ikinci hareket yazılmaz")
+    void durumGuncelle_hareketBagliysaTekrarYazmaz() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setTahsilatHareketId(501L);
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+
+        cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI");
+
+        verifyNoInteractions(hareketService);
+        verify(cekSenetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y12: ciro aynı cariye tekrar edilirse idempotent, farklı cariye reddedilir")
+    void ciroEt_tekrarIdempotent() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setDurum("CIRO_EDILDI");
+        cs.setCiroCariId(5L);
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+
+        assertEquals("CIRO_EDILDI", cekSenetService.ciroEt(1L, 5L, "tekrar").getDurum());
+        verify(cekSenetRepository, never()).save(any());
+        assertThrows(BusinessException.class, () -> cekSenetService.ciroEt(1L, 9L, null));
+    }
+
+    @Test
+    @DisplayName("Y12: protesto tekrarı idempotent (terminal durum)")
+    void protesto_tekrarIdempotent() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setDurum("PROTESTO");
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+
+        assertEquals("PROTESTO", cekSenetService.protesto(1L, "tekrar").getDurum());
+        verify(cekSenetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y12: teminat ve iadesi tekrar edilirse idempotent")
+    void teminat_tekrarIdempotent() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setDurum("TEMINATTA");
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+        assertEquals("TEMINATTA", cekSenetService.teminatVer(1L, "tekrar").getDurum());
+        cs.setDurum("PORTFOY");
+        assertEquals("PORTFOY", cekSenetService.teminatIade(1L).getDurum());
+        verify(cekSenetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y12: cari/kasa/banka bağı olmayan tahsil reddedilir (muhasebesiz durum)")
+    void durumGuncelle_hareketsizTahsilReddedilir() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setCariHesapId(null);
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+
+        var ex = assertThrows(BusinessException.class,
+                () -> cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI"));
+
+        assertTrue(ex.getMessage().contains("cari hesap veya kasa/banka"));
+        verifyNoInteractions(hareketService);
+    }
+
+    @Test
+    @DisplayName("O13: vade tarihi kilitli olsa da tahsilat bugüne göre yapılır")
+    void durumGuncelle_vadeGecmisOlsaDaKilitBuguneUygulanir() {
+        CekSenet cs = createCekSenet(1L);
+        cs.setVadeTarihi(LocalDate.now().minusMonths(3));
+        when(cekSenetRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(cs));
+        kaydetDonusu();
+        when(hareketService.hareketOlustur(any(HareketDTO.class), eq(1L)))
+                .thenReturn(HareketDTO.builder().id(501L).build());
+
+        cekSenetService.durumGuncelle(1L, "TAHSIL_EDILDI", null, null);
+
+        verify(donemService).kilitKontrol(eq(1L), eq(LocalDate.now()), anyString());
+    }
+
+    @Test
+    @DisplayName("O13: oluşturmada dönem kilidi uygulanır")
+    void olustur_kilitliDonemReddedilir() {
+        doThrow(new BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(any(), any(), anyString());
+        CekSenetDTO dto = CekSenetDTO.builder().tur("CEK").cariHesapId(1L)
+                .vadeTarihi(LocalDate.now()).tutar(BigDecimal.TEN).sirketId(1L).build();
+
+        assertThrows(BusinessException.class, () -> cekSenetService.olustur(dto));
+        verify(cekSenetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("O13: oluşturmada başka şirketin carisi reddedilir")
+    void olustur_baskaSirketinCarisiReddedilir() {
+        when(cariHesapRepository.findById(6L)).thenReturn(Optional.of(cari(6L, "Yabanci", 2L)));
+        CekSenetDTO dto = CekSenetDTO.builder().tur("CEK").cariHesapId(6L)
+                .vadeTarihi(LocalDate.now()).tutar(BigDecimal.TEN).sirketId(1L).build();
+
+        assertThrows(BusinessException.class, () -> cekSenetService.olustur(dto));
+        verify(cekSenetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("O13: oluşturmada fatura başka cariye aitse reddedilir")
+    void olustur_faturaBaskaCariyeAitseReddedilir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari(1L, "Musteri", 1L)));
+        when(faturaRepository.findById(77L)).thenReturn(Optional.of(Fatura.builder().id(77L).sirketId(1L)
+                .cariHesap(cari(2L, "Baska", 1L)).build()));
+        CekSenetDTO dto = CekSenetDTO.builder().tur("CEK").cariHesapId(1L).faturaId(77L)
+                .vadeTarihi(LocalDate.now()).tutar(BigDecimal.TEN).sirketId(1L).build();
+
+        assertThrows(BusinessException.class, () -> cekSenetService.olustur(dto));
+        verify(cekSenetRepository, never()).save(any());
     }
 }

@@ -1,9 +1,11 @@
 package com.raspel.erp.repository.finans;
 
 import com.raspel.erp.entity.finans.CekSenet;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -11,10 +13,24 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface CekSenetRepository extends JpaRepository<CekSenet, Long> {
     Page<CekSenet> findBySirketIdOrderByVadeTarihiAsc(Long sirketId, Pageable pageable);
+
+    /**
+     * Durum geçişlerinde satır kilidi.
+     *
+     * <p>REDTEAM/Y12: {@code findById} ile okunan kayıt üzerinde iki paralel
+     * {@code tahsilEt} çağrısı birbirini görmeden ilerleyip <b>çift tahsilat</b>
+     * (iki cari hareket + iki kasa hareketi) üretiyordu. Kalıcı yazma kilidi
+     * altında okuyunca ikinci işlem birincinin commit ettiği durumu görür ve
+     * idempotent döner.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM CekSenet c WHERE c.id = :id")
+    Optional<CekSenet> findByIdForUpdate(@Param("id") Long id);
 
     long countByCariHesapId(Long cariHesapId);
 

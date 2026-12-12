@@ -34,6 +34,7 @@ class TaksitServiceTest {
 
     @Mock private TaksitRepository taksitRepository;
     @Mock private CariHesapRepository cariHesapRepository;
+    @Mock private com.raspel.erp.repository.finans.HareketRepository hareketRepository;
     @Mock private TenantChecker tenantChecker;
     @InjectMocks private TaksitService taksitService;
 
@@ -48,6 +49,16 @@ class TaksitServiceTest {
                 .planNo("TKS-1").taksitNo(1).taksitSayisi(3)
                 .vadeTarihi(vade).tutar(new BigDecimal(tutar))
                 .odemeDurumu(durum)
+                .build();
+    }
+
+    private com.raspel.erp.entity.finans.Hareket tahsilatHareketi(Long id, Long cariId, String tutar) {
+        return com.raspel.erp.entity.finans.Hareket.builder()
+                .id(id).sirketId(1L)
+                .tur(com.raspel.erp.entity.finans.Hareket.HareketTuru.TAHSILAT)
+                .tutar(new BigDecimal(tutar))
+                .hareketTarihi(LocalDate.now())
+                .cariHesap(cari(cariId, 1L))
                 .build();
     }
 
@@ -160,6 +171,7 @@ class TaksitServiceTest {
         CariHesap c = cari(1L, 1L);
         Taksit t = kalem(5L, c, LocalDate.now().minusDays(1), "100", "BEKLEMEDE");
         when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+        when(hareketRepository.findById(77L)).thenReturn(Optional.of(tahsilatHareketi(77L, 1L, "100")));
         when(taksitRepository.save(any(Taksit.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TaksitDTO sonuc = taksitService.ode(5L, TaksitOdeDTO.builder().hareketId(77L).build(), 1L);
@@ -282,6 +294,7 @@ class TaksitServiceTest {
         CariHesap c = cari(1L, 1L);
         Taksit t = kalem(5L, c, LocalDate.now(), "100", "BEKLEMEDE");
         when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+        when(hareketRepository.findById(4242L)).thenReturn(Optional.of(tahsilatHareketi(4242L, 1L, "100")));
         when(taksitRepository.save(any(Taksit.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TaksitDTO sonuc = taksitService.ode(5L,
@@ -295,6 +308,113 @@ class TaksitServiceTest {
         verify(taksitRepository).save(captor.capture());
         assertEquals(4242L, captor.getValue().getHareketId(),
                 "Tahsilat hareketi taksite baglanmali (denetim izi)");
+    }
+
+    // ------------------------------------------------------------------
+    // REDTEAM/O7: taksit "ödendi" işareti para hareketi olmadan yapılamaz
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("O7: hareketId yoksa taksit ödenmiş işaretlenemez")
+    void ode_hareketYoksaReddedilir() {
+        CariHesap c = cari(1L, 1L);
+        Taksit t = kalem(5L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+
+        BusinessException hata = assertThrows(BusinessException.class,
+                () -> taksitService.ode(5L, TaksitOdeDTO.builder().build(), 1L));
+        assertTrue(hata.getMessage().contains("hareket"),
+                "Hata hareket zorunluluğunu belirtmeli: " + hata.getMessage());
+        assertNull(t.getHareketId());
+        assertEquals("BEKLEMEDE", t.getOdemeDurumu());
+        verify(taksitRepository, never()).save(any(Taksit.class));
+        verifyNoInteractions(hareketRepository);
+    }
+
+    @Test
+    @DisplayName("O7: var olmayan hareketle taksit ödenemez")
+    void ode_hareketBulunamazsaReddedilir() {
+        CariHesap c = cari(1L, 1L);
+        Taksit t = kalem(5L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+        when(hareketRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> taksitService.ode(5L, TaksitOdeDTO.builder().hareketId(99L).build(), 1L));
+        verify(taksitRepository, never()).save(any(Taksit.class));
+    }
+
+    @Test
+    @DisplayName("O7: TAHSILAT dışı hareket taksiti kapatamaz")
+    void ode_tahsilatDisiHareketReddedilir() {
+        CariHesap c = cari(1L, 1L);
+        Taksit t = kalem(5L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+        com.raspel.erp.entity.finans.Hareket odeme = tahsilatHareketi(31L, 1L, "100");
+        odeme.setTur(com.raspel.erp.entity.finans.Hareket.HareketTuru.ODEME);
+        when(hareketRepository.findById(31L)).thenReturn(Optional.of(odeme));
+
+        assertThrows(BusinessException.class,
+                () -> taksitService.ode(5L, TaksitOdeDTO.builder().hareketId(31L).build(), 1L));
+        verify(taksitRepository, never()).save(any(Taksit.class));
+    }
+
+    @Test
+    @DisplayName("O7: başka carinin hareketi taksiti kapatamaz")
+    void ode_baskaCariHareketyleReddedilir() {
+        CariHesap c = cari(1L, 1L);
+        Taksit t = kalem(5L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+        when(hareketRepository.findById(41L)).thenReturn(Optional.of(tahsilatHareketi(41L, 2L, "100")));
+
+        BusinessException hata = assertThrows(BusinessException.class,
+                () -> taksitService.ode(5L, TaksitOdeDTO.builder().hareketId(41L).build(), 1L));
+        assertTrue(hata.getMessage().contains("cari"));
+        verify(taksitRepository, never()).save(any(Taksit.class));
+    }
+
+    @Test
+    @DisplayName("O7: aynı hareket iki taksite bağlanamaz (çift tahsilat)")
+    void ode_hareketBaskaTaksiteBagliysaReddedilir() {
+        CariHesap c = cari(1L, 1L);
+        Taksit t = kalem(5L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        when(taksitRepository.findByIdAndSirketId(5L, 1L)).thenReturn(Optional.of(t));
+        when(hareketRepository.findById(51L)).thenReturn(Optional.of(tahsilatHareketi(51L, 1L, "100")));
+        when(taksitRepository.existsByHareketIdAndIdNot(51L, 5L)).thenReturn(true);
+
+        BusinessException hata = assertThrows(BusinessException.class,
+                () -> taksitService.ode(5L, TaksitOdeDTO.builder().hareketId(51L).build(), 1L));
+        assertTrue(hata.getMessage().contains("başka bir taksite"));
+        verify(taksitRepository, never()).save(any(Taksit.class));
+    }
+
+    @Test
+    @DisplayName("O6: fatura taksit temizliği yalnızca bekleyen/hareketsiz kalemleri siler")
+    void faturaTaksitleriniTemizle_odenenleriKorur() {
+        CariHesap c = cari(1L, 1L);
+        Taksit bekleyen = kalem(1L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        bekleyen.setFaturaId(8L);
+        Taksit odenmis = kalem(2L, c, LocalDate.now(), "100", "ODENDI");
+        odenmis.setFaturaId(8L);
+        Taksit hareketli = kalem(3L, c, LocalDate.now(), "100", "BEKLEMEDE");
+        hareketli.setFaturaId(8L);
+        hareketli.setHareketId(77L);
+        when(taksitRepository.findBySirketIdAndFaturaId(1L, 8L))
+                .thenReturn(List.of(bekleyen, odenmis, hareketli));
+
+        int silinen = taksitService.faturaTaksitleriniTemizle(8L, 1L);
+
+        assertEquals(1, silinen);
+        verify(taksitRepository).delete(bekleyen);
+        verify(taksitRepository, never()).delete(odenmis);
+        verify(taksitRepository, never()).delete(hareketli);
+    }
+
+    @Test
+    @DisplayName("O6: faturaId null ise temizlik yapılmaz")
+    void faturaTaksitleriniTemizle_faturaIdNull() {
+        assertEquals(0, taksitService.faturaTaksitleriniTemizle(null, 1L));
+        verifyNoInteractions(taksitRepository);
     }
 
     @Test

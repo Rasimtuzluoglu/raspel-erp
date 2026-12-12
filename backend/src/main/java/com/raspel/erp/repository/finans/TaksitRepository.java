@@ -58,6 +58,17 @@ public interface TaksitRepository extends JpaRepository<Taksit, Long>, JpaSpecif
 
     void deleteByPlanNoAndSirketId(String planNo, Long sirketId);
 
+    /** Bir faturaya bağlı taksit kalemleri (fatura iptali / tam iade temizliği). */
+    List<Taksit> findBySirketIdAndFaturaId(Long sirketId, Long faturaId);
+
+    List<Taksit> findByFaturaId(Long faturaId);
+
+    /**
+     * REDTEAM/O7: Aynı tahsilat hareketi iki taksite bağlanamaz; aksi halde tek
+     * para hareketi iki borcu kapatmış gibi görünür (çift tahsilat).
+     */
+    boolean existsByHareketIdAndIdNot(Long hareketId, Long id);
+
     long countByCariHesap_Id(Long cariHesapId);
 
     /**

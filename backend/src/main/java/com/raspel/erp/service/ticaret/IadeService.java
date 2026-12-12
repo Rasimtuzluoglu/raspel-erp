@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -55,6 +56,7 @@ public class IadeService {
     private final com.raspel.erp.repository.finans.BankaRepository bankaRepository;
     private final com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
     private final com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
+    private final com.raspel.erp.service.finans.TaksitService taksitService;
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
     private BigDecimal varsayilanKdvOrani;
@@ -105,7 +107,7 @@ public class IadeService {
             throw new BusinessException("Geçersiz iade türü: " + dto.getTur());
         }
         dto.setTur(tur);
-        iadeSiniriDogrula(dto);
+        iadeSiniriDogrula(dto, null);
         BigDecimal toplamTutar = BigDecimal.ZERO;
         if (dto.getKalemler() != null && !dto.getKalemler().isEmpty()) {
             for (IadeKalemDTO k : dto.getKalemler()) {
@@ -160,8 +162,16 @@ public class IadeService {
      * İade, bağlı faturayı aşamaz: kalem bazında iade miktarı fatura kalem miktarını,
      * toplam iade tutarı da (önceki iadeler dahil) fatura genel toplamını geçemez.
      * Faturasız iadeler için yalnızca pozitiflik kontrolü yapılır.
+     *
+     * <p>REDTEAM/Y7: İade yalnızca <b>KESILDI</b> durumundaki faturaya bağlanabilir
+     * (iptal edilmiş/teklif/taslak faturaya iade, ters yönlü finansal etki üretir).
+     * Ayrıca iade türü fatura türüyle zorunlu olarak eşleşir.
+     *
+     * @param haricIadeId güncelleme sırasında kaydın kendisinin önceki iade
+     *                    toplamına iki kez sayılmaması için hariç tutulacak id
+     *                    (oluşturmada {@code null})
      */
-    private void iadeSiniriDogrula(IadeDTO dto) {
+    private void iadeSiniriDogrula(IadeDTO dto, Long haricIadeId) {
         if (dto.getFaturaId() == null) return;
         Fatura fatura = faturaRepository.findById(dto.getFaturaId()).orElse(null);
         if (fatura == null) {
@@ -169,10 +179,24 @@ public class IadeService {
         }
         tenantChecker.check(fatura.getSirketId(), "Fatura");
 
+        // Y7-a: yalnızca kesilmiş fatura iade alabilir. İptal edilmiş fatura için
+        // stok/cari/kasa etkileri zaten ters kayıtla geri alınmıştır; ikinci kez
+        // iade işlemek bakiyeyi iki kez bozar.
+        if (fatura.getDurum() != Fatura.FaturaDurum.KESILDI) {
+            throw new BusinessException("Yalnızca kesilmiş faturaya iade oluşturulabilir. Fatura #"
+                    + fatura.getFaturaNumarasi() + " durumu: " + fatura.getDurum());
+        }
+
+        // Y7-b: iade türü fatura türüyle eşleşmeli.
+        iadeTuruDogrula(dto.getTur(), fatura);
+
         // Bu faturaya bağlı, iptal edilmemiş önceki iadeler (miktar ve tutar sınırı için).
         List<Iade> oncekiIadeListesi = iadeRepository
                 .findByFaturaIdInAndSirketId(List.of(fatura.getId()), fatura.getSirketId())
-                .stream().filter(i -> !"IPTAL".equals(i.getDurum())).collect(Collectors.toList());
+                .stream()
+                .filter(i -> !"IPTAL".equals(i.getDurum()))
+                .filter(i -> haricIadeId == null || !haricIadeId.equals(i.getId()))
+                .collect(Collectors.toList());
 
         // Kalem bazlı üst sınır: (önceki iadeler + bu iade) ilgili fatura kalem miktarını aşamaz.
         if (dto.getKalemler() != null && !dto.getKalemler().isEmpty()) {
@@ -224,6 +248,34 @@ public class IadeService {
         }
     }
 
+    /**
+     * İade türü ile fatura türü eşleşmesi.
+     *
+     * <ul>
+     *   <li>SATIS faturası  -> SATIS veya DEGISIM iadesi (değişim, satış iadesi
+     *       yönündedir: stok geri girer, yeni satış ayrıca yapılır)</li>
+     *   <li>ALIS faturası   -> yalnızca ALIS iadesi. ALIS faturasına SATIS/DEGISIM
+     *       iadesi işlenirse stok ve cari ters yönde etkilenir.</li>
+     * </ul>
+     *
+     * <p>Fatura türü belirtilmemiş legacy kayıtlarda kısıt uygulanmaz.
+     */
+    private void iadeTuruDogrula(String iadeTuru, Fatura fatura) {
+        if (fatura == null || fatura.getTur() == null) return;
+        String tur = iadeTuru != null ? iadeTuru.trim().toUpperCase(Locale.ROOT) : "SATIS";
+        if (fatura.getTur() == Fatura.FaturaTur.ALIS) {
+            if (!"ALIS".equals(tur)) {
+                throw new BusinessException("Alış faturasına yalnızca ALIS iadesi yapılabilir (istenen: "
+                        + tur + "). Değişim yalnızca satış faturasında geçerlidir.");
+            }
+        } else if (fatura.getTur() == Fatura.FaturaTur.SATIS) {
+            if (!"SATIS".equals(tur) && !"DEGISIM".equals(tur)) {
+                throw new BusinessException("Satış faturasına yalnızca SATIS veya DEGISIM iadesi yapılabilir (istenen: "
+                        + tur + ")");
+            }
+        }
+    }
+
     public IadeDTO guncelle(Long id, IadeDTO dto) {
         Iade iade = iadeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Iade", id));
@@ -235,17 +287,34 @@ public class IadeService {
         String eskiDurum = iade.getDurum();
 
         if ("TAMAMLANDI".equals(eskiDurum)) {
-            if (dto.getKalemler() != null && !dto.getKalemler().isEmpty()) {
-                throw new BusinessException("Tamamlanmış iadenin kalemleri değiştirilemez. Önce iadeyi iptal edin.");
-            }
-            if (dto.getTutar() != null && dto.getTutar().compareTo(iade.getTutar()) != 0) {
-                throw new BusinessException("Tamamlanmış iadenin tutarı değiştirilemez. Önce iadeyi iptal edin.");
-            }
-            if ("TASLAK".equals(dto.getDurum())) {
-                throw new BusinessException("Tamamlanmış iade TASLAK'a alınamaz. Yalnızca IPTAL edilebilir.");
-            }
+            tamamlanmisIadeFinansalAlanKontrol(iade, dto);
         }
 
+        // Y7-c: güncelleme de fatura sınırı/tür eşleşmesi kurallarına tabidir.
+        // Etkin (kayıt + istek birleşimi) değerler üzerinden doğrulanır; kaydın
+        // kendisi "önceki iade" toplamına iki kez sayılmaz.
+        String etkinTur = dto.getTur() != null ? dto.getTur().trim().toUpperCase(Locale.ROOT) : iade.getTur();
+        Long etkinFaturaId = dto.getFaturaId() != null ? dto.getFaturaId() : iade.getFaturaId();
+        if (etkinTur != null && !List.of("SATIS", "ALIS", "DEGISIM").contains(etkinTur)) {
+            throw new BusinessException("Geçersiz iade türü: " + dto.getTur());
+        }
+        boolean finansalDegisiklik = dto.getFaturaId() != null || dto.getTur() != null
+                || dto.getTutar() != null
+                || (dto.getKalemler() != null && !dto.getKalemler().isEmpty());
+        // Tamamlanmış iadede finansal alanlar zaten donduruldu; yeniden doğrulama
+        // yapılmaz (fatura sonradan iptal edilmiş olsa bile açıklama düzenlenebilir).
+        if (finansalDegisiklik && !"TAMAMLANDI".equals(eskiDurum)) {
+            iadeSiniriDogrula(IadeDTO.builder()
+                    .id(iade.getId())
+                    .faturaId(etkinFaturaId)
+                    .tur(etkinTur)
+                    .tarih(dto.getTarih() != null ? dto.getTarih() : iade.getTarih())
+                    .tutar(dto.getTutar() != null ? dto.getTutar() : iade.getTutar())
+                    .kalemler(dto.getKalemler())
+                    .build(), iade.getId());
+        }
+
+        if (dto.getTur() != null) iade.setTur(etkinTur);
         if (dto.getFaturaId() != null) iade.setFaturaId(dto.getFaturaId());
         if (dto.getTarih() != null) iade.setTarih(dto.getTarih());
         if (dto.getAciklama() != null) iade.setAciklama(dto.getAciklama());
@@ -287,6 +356,51 @@ public class IadeService {
         }
 
         return entityToDTO(iadeRepository.save(iade));
+    }
+
+    /**
+     * Tamamlanmış iadede tüm finansal alanlar dondurulur.
+     *
+     * <p>REDTEAM/Y7: Daha önce yalnızca {@code kalemler}/{@code tutar}/{@code durum}
+     * korunuyordu; {@code faturaId} ve {@code tarih} serbestçe değiştirilebiliyordu.
+     * Fatura bağı değişince cari/kasa/stok etkisi yeni faturaya kaymış gibi
+     * görünüyor, tarih değişince iade başka bir döneme taşınıyordu (kilitli dönem
+     * atlatma vektörü). Düzeltme tek yolludur: önce iade iptal edilir, sonra
+     * yeni iade oluşturulur.
+     */
+    private void tamamlanmisIadeFinansalAlanKontrol(Iade iade, IadeDTO dto) {
+        if (dto.getKalemler() != null && !dto.getKalemler().isEmpty()) {
+            throw new BusinessException("Tamamlanmış iadenin kalemleri değiştirilemez. Önce iadeyi iptal edin.");
+        }
+        if (dto.getTutar() != null && (iade.getTutar() == null || dto.getTutar().compareTo(iade.getTutar()) != 0)) {
+            throw new BusinessException("Tamamlanmış iadenin tutarı değiştirilemez. Önce iadeyi iptal edin.");
+        }
+        if (dto.getFaturaId() != null && !Objects.equals(dto.getFaturaId(), iade.getFaturaId())) {
+            throw new BusinessException("Tamamlanmış iadenin fatura bağlantısı değiştirilemez. "
+                    + "Önce iadeyi iptal edin.");
+        }
+        if (dto.getTarih() != null && !Objects.equals(dto.getTarih(), iade.getTarih())) {
+            throw new BusinessException("Tamamlanmış iadenin tarihi değiştirilemez. Önce iadeyi iptal edin.");
+        }
+        if (dto.getTur() != null && (iade.getTur() == null
+                || !dto.getTur().trim().equalsIgnoreCase(iade.getTur()))) {
+            throw new BusinessException("Tamamlanmış iadenin türü değiştirilemez. Önce iadeyi iptal edin.");
+        }
+        if (dto.getCariHesapId() != null && !Objects.equals(dto.getCariHesapId(), iade.getCariHesapId())) {
+            throw new BusinessException("Tamamlanmış iadenin cari hesabı değiştirilemez. "
+                    + "Önce iadeyi iptal edin.");
+        }
+        if (dto.getKasaId() != null && !Objects.equals(dto.getKasaId(), iade.getKasaId())) {
+            throw new BusinessException("Tamamlanmış iadenin iade kasası değiştirilemez. "
+                    + "Önce iadeyi iptal edin.");
+        }
+        if (dto.getBankaId() != null && !Objects.equals(dto.getBankaId(), iade.getBankaId())) {
+            throw new BusinessException("Tamamlanmış iadenin iade bankası değiştirilemez. "
+                    + "Önce iadeyi iptal edin.");
+        }
+        if ("TASLAK".equals(dto.getDurum())) {
+            throw new BusinessException("Tamamlanmış iade TASLAK'a alınamaz. Yalnızca IPTAL edilebilir.");
+        }
     }
 
     public void sil(Long id) {
@@ -575,6 +689,21 @@ public class IadeService {
         fatura.setOdemeDurumu(kalan.signum() <= 0 ? "ODENDI"
                 : odenen.signum() > 0 ? "KISMI_ODENDI" : "ODENMEDI");
         faturaRepository.save(fatura);
+
+        // REDTEAM/O5: iade faturayı (kalan tutar/ödeme durumu) değiştirdiği için
+        // `faturalar` cache'i commit sonrası temizlenmeli; aksi halde listede
+        // bayat "kalan tutar" görünür.
+        cacheYardimci.commitSonrasiTemizle("faturalar");
+
+        // REDTEAM/O6: fatura tamamen kapandıysa (tam iade / tam ödeme) bağlı
+        // taksit planının bekleyen kalemleri hayalet taksit olarak kalmamalı.
+        // Ödenmiş/hareketli kalemler denetim izi için korunur.
+        if (kalan.signum() <= 0 && fatura.getId() != null) {
+            int silinen = taksitService.faturaTaksitleriniTemizle(fatura.getId(), fatura.getSirketId());
+            if (silinen > 0) {
+                log.info("Fatura #{} kapandı; {} bekleyen taksit kalemi temizlendi", fatura.getId(), silinen);
+            }
+        }
     }
 
     private IadeDTO entityToDTO(Iade i) {

@@ -48,6 +48,7 @@ class IadeServiceTest {
     @Mock private com.raspel.erp.service.envanter.MaliyetService maliyetService;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
+    @Mock private com.raspel.erp.service.finans.TaksitService taksitService;
     @InjectMocks private IadeService iadeService;
 
     private void hazirla() {
@@ -59,6 +60,17 @@ class IadeServiceTest {
                 .id(id).faturaId(1L).tarih(LocalDate.now())
                 .tutar(new BigDecimal("1200")).durum("TASLAK")
                 .sirketId(1L).build();
+    }
+
+    /** İade alınabilecek (KESILDI) fatura. */
+    private com.raspel.erp.entity.ticaret.Fatura kesilmisFatura(Long id, String genelToplam, String tur) {
+        return com.raspel.erp.entity.ticaret.Fatura.builder()
+                .id(id).sirketId(1L).faturaNumarasi("FTR-" + id)
+                .durum(com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI)
+                .tur(com.raspel.erp.entity.ticaret.Fatura.FaturaTur.valueOf(tur))
+                .genelToplam(new BigDecimal(genelToplam))
+                .kalanTutar(new BigDecimal(genelToplam))
+                .build();
     }
 
 @Test
@@ -364,10 +376,7 @@ class IadeServiceTest {
     @Test
     void olustur_iadeMiktariFaturayiAsarsa_reddedilir() {
         hazirla();
-        com.raspel.erp.entity.ticaret.Fatura fatura = new com.raspel.erp.entity.ticaret.Fatura();
-        fatura.setId(1L);
-        fatura.setSirketId(1L);
-        fatura.setGenelToplam(new BigDecimal("1000"));
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "1000", "SATIS");
         com.raspel.erp.entity.ticaret.FaturaKalem fk = com.raspel.erp.entity.ticaret.FaturaKalem.builder()
                 .stokId(2L).adet(new BigDecimal("5")).build();
         when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
@@ -386,10 +395,7 @@ class IadeServiceTest {
     @Test
     void olustur_kumulatifIadeMiktariAsarsa_reddedilir() {
         hazirla();
-        com.raspel.erp.entity.ticaret.Fatura fatura = new com.raspel.erp.entity.ticaret.Fatura();
-        fatura.setId(1L);
-        fatura.setSirketId(1L);
-        fatura.setGenelToplam(new BigDecimal("1000"));
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "1000", "SATIS");
         com.raspel.erp.entity.ticaret.FaturaKalem fk = com.raspel.erp.entity.ticaret.FaturaKalem.builder()
                 .stokId(2L).adet(new BigDecimal("5")).build();
         when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
@@ -533,5 +539,238 @@ class IadeServiceTest {
         var sonuc = iadeService.durumGuncelle(1L, "IPTAL");
 
         assertEquals("IPTAL", sonuc.getDurum());
+    }
+
+    // ------------------------------------------------------------------
+    // REDTEAM/Y7 + O5 + O6 regresyonları
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("Y7: iptal edilmiş faturaya iade reddedilir")
+    void olustur_iptalFaturayaIadeReddedilir() {
+        hazirla();
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "1000", "SATIS");
+        fatura.setDurum(com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.IPTAL);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tur("SATIS").tarih(LocalDate.now())
+                .tutar(new BigDecimal("100")).build();
+
+        var ex = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        assertTrue(ex.getMessage().contains("kesilmiş"),
+                "Hata fatura durumunu belirtmeli: " + ex.getMessage());
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: taslak faturaya iade reddedilir")
+    void olustur_taslakFaturayaIadeReddedilir() {
+        hazirla();
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "1000", "SATIS");
+        fatura.setDurum(com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.TASLAK);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tur("SATIS").tarih(LocalDate.now())
+                .tutar(new BigDecimal("100")).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: ALIS faturasına SATIS iadesi reddedilir (ters etki)")
+    void olustur_alisFaturasinaSatisIadesiReddedilir() {
+        hazirla();
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(kesilmisFatura(1L, "1000", "ALIS")));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tur("SATIS").tarih(LocalDate.now())
+                .tutar(new BigDecimal("100")).build();
+
+        var ex = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        assertTrue(ex.getMessage().contains("ALIS"), "Hata doğru türü söylemeli: " + ex.getMessage());
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: SATIS faturasına ALIS iadesi reddedilir")
+    void olustur_satisFaturasinaAlisIadesiReddedilir() {
+        hazirla();
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(kesilmisFatura(1L, "1000", "SATIS")));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tur("ALIS").tarih(LocalDate.now())
+                .tutar(new BigDecimal("100")).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: ALIS faturasına DEGISIM reddedilir (değişim yalnızca satışta)")
+    void olustur_alisFaturasinaDegisimReddedilir() {
+        hazirla();
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(kesilmisFatura(1L, "1000", "ALIS")));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tur("DEGISIM").tarih(LocalDate.now())
+                .tutar(new BigDecimal("100")).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: SATIS faturasına DEGISIM iadesi kabul edilir")
+    void olustur_satisFaturasinaDegisimKabulEdilir() {
+        hazirla();
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(kesilmisFatura(1L, "1000", "SATIS")));
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> {
+            Iade i = inv.getArgument(0);
+            i.setId(1L);
+            return i;
+        });
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tur("DEGISIM").tarih(LocalDate.now())
+                .durum("TASLAK").tutar(new BigDecimal("100")).build();
+
+        var sonuc = iadeService.olustur(dto, 1L);
+
+        assertEquals("DEGISIM", sonuc.getTur());
+        assertEquals(0, sonuc.getTutar().compareTo(new BigDecimal("100")));
+    }
+
+    @Test
+    @DisplayName("Y7: tamamlanmış iadenin fatura bağlantısı değiştirilemez")
+    void guncelle_tamamlanmisIadeninFaturasiDegistirilemez() {
+        Iade i = ornekIade(1L);
+        i.setDurum("TAMAMLANDI");
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(i));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(99L).build();
+
+        var ex = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.guncelle(1L, dto));
+        assertTrue(ex.getMessage().contains("fatura bağlantısı"), ex.getMessage());
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: tamamlanmış iadenin tarihi değiştirilemez")
+    void guncelle_tamamlanmisIadeninTarihiDegistirilemez() {
+        Iade i = ornekIade(1L);
+        i.setDurum("TAMAMLANDI");
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(i));
+
+        IadeDTO dto = IadeDTO.builder().tarih(i.getTarih().minusDays(30)).build();
+
+        var ex = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.guncelle(1L, dto));
+        assertTrue(ex.getMessage().contains("tarihi"), ex.getMessage());
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: tamamlanmış iadenin türü değiştirilemez")
+    void guncelle_tamamlanmisIadeninTuruDegistirilemez() {
+        Iade i = ornekIade(1L);
+        i.setDurum("TAMAMLANDI");
+        i.setTur("SATIS");
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(i));
+
+        IadeDTO dto = IadeDTO.builder().tur("ALIS").build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.guncelle(1L, dto));
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Y7: tamamlanmış iadenin aynı değerlerle güncellenmesi serbesttir")
+    void guncelle_tamamlanmisIadeAyniDegerlerleGuncellenebilir() {
+        hazirla();
+        Iade i = ornekIade(1L);
+        i.setDurum("TAMAMLANDI");
+        i.setTur("SATIS");
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(i));
+        when(iadeKalemRepository.findByIadeId(1L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        IadeDTO dto = IadeDTO.builder().faturaId(1L).tarih(i.getTarih()).tur("SATIS")
+                .tutar(i.getTutar()).aciklama("not güncellendi").build();
+
+        var sonuc = iadeService.guncelle(1L, dto);
+
+        assertEquals("TAMAMLANDI", sonuc.getDurum());
+        assertEquals("not güncellendi", sonuc.getAciklama());
+    }
+
+    @Test
+    @DisplayName("O5: iade faturayı değiştirince faturalar cache'i commit sonrası temizlenir")
+    void durumGuncelle_faturalarCacheTemizlenir() {
+        hazirla();
+        Iade iade = Iade.builder().id(1L).faturaId(1L).tur("SATIS")
+                .tutar(new BigDecimal("240")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "240", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(1L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        iadeService.durumGuncelle(1L, "TAMAMLANDI");
+
+        verify(cacheYardimci).commitSonrasiTemizle("faturalar");
+    }
+
+    @Test
+    @DisplayName("O6: tam iadede fatura kapanınca bağlı taksitler temizlenir")
+    void durumGuncelle_tamIadedeTaksitlerTemizlenir() {
+        hazirla();
+        Iade iade = Iade.builder().id(1L).faturaId(1L).tur("SATIS")
+                .tutar(new BigDecimal("240")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "240", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(1L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(taksitService.faturaTaksitleriniTemizle(1L, 1L)).thenReturn(3);
+
+        iadeService.durumGuncelle(1L, "TAMAMLANDI");
+
+        verify(taksitService).faturaTaksitleriniTemizle(1L, 1L);
+    }
+
+    @Test
+    @DisplayName("O6: kısmi iadede taksit planına dokunulmaz")
+    void durumGuncelle_kismiIadedeTaksitPlaninaDokunulmaz() {
+        hazirla();
+        Iade iade = Iade.builder().id(1L).faturaId(1L).tur("SATIS")
+                .tutar(new BigDecimal("100")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "240", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+
+        when(iadeRepository.findById(1L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(1L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        iadeService.durumGuncelle(1L, "TAMAMLANDI");
+
+        verify(taksitService, never()).faturaTaksitleriniTemizle(any(), any());
     }
 }

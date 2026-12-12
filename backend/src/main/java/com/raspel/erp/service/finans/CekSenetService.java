@@ -84,6 +84,9 @@ public class CekSenetService {
     /** Kasa/banka hareketlerinde kaynak belge tipi. */
     public static final String KAYNAK_TIP_CEK_SENET = "CEK_SENET";
 
+    /** Tahsil iptalinde yazılan ters kaydın belge tipi (hard delete yerine iz). */
+    public static final String KAYNAK_TIP_CEK_SENET_IPTAL = "CEK_SENET_IPTAL";
+
     /** Vade takvimi en fazla 62 günlük aralık döndürür. */
     public static final int TAKVIM_MAKS_GUN = 62;
 
@@ -146,7 +149,8 @@ public class CekSenetService {
 
     @Transactional(readOnly = true)
     public CekSenetDTO getir(Long id) {
-        return detay(bul(id));
+        // Okuma yolu kilit istemez (read-only transaction'da FOR UPDATE çalışmaz).
+        return detay(bulOku(id));
     }
 
     /** Detay DTO'su: zenginleştirilmiş alanlar + durum geçmişi. */
@@ -230,6 +234,14 @@ public class CekSenetService {
 
     public CekSenetDTO olustur(CekSenetDTO dto) {
         tenantChecker.checkSirketId(dto.getSirketId(), "Çek/Senet");
+        // REDTEAM/O13: oluşturma da bir dönem hareketidir; belge tarihi (vade)
+        // kilitli döneme düşüyorsa reddedilir.
+        donemService.kilitKontrol(dto.getSirketId(),
+                dto.getVadeTarihi() != null ? dto.getVadeTarihi() : LocalDate.now(),
+                "çek/senet oluşturma");
+        // REDTEAM/O13: cari/fatura bağları tenant ve karşılıklı sahiplik
+        // açısından doğrulanmadan yazılıyordu (başka şirketin carisi seçilebiliyordu).
+        cariDogrula(dto.getCariHesapId(), dto.getSirketId());
         CekSenet cs = CekSenet.builder()
                 .tur(dto.getTur()).cariHesapId(dto.getCariHesapId())
                 .faturaId(dto.getFaturaId())
@@ -238,9 +250,23 @@ public class CekSenetService {
                 .vadeTarihi(dto.getVadeTarihi()).tutar(dto.getTutar())
                 .durum(DURUM_PORTFOY).aciklama(dto.getAciklama())
                 .sirketId(dto.getSirketId()).build();
+        if (cs.getFaturaId() != null) {
+            faturaDogrula(cs, cs.getFaturaId());
+        }
         CekSenet kaydedilen = cekSenetRepository.save(cs);
         kaydetLog(kaydedilen, null, DURUM_PORTFOY, ISLEM_OLUSTUR, null);
         return entityToDTO(kaydedilen);
+    }
+
+    /** Çek/senede bağlanan carinin aynı tenant'a ait olduğunu doğrular. */
+    private void cariDogrula(Long cariId, Long sirketId) {
+        if (cariId == null) return;
+        CariHesap cari = cariHesapRepository.findById(cariId)
+                .orElseThrow(() -> new BusinessException("Cari hesap bulunamadı: " + cariId));
+        tenantChecker.check(cari.getSirketId(), "Cari Hesap");
+        if (sirketId != null && !Objects.equals(cari.getSirketId(), sirketId)) {
+            throw new BusinessException("Cari hesap aynı şirkete ait olmalıdır");
+        }
     }
 
     public CekSenetDTO guncelle(Long id, CekSenetDTO dto) {
@@ -249,6 +275,13 @@ public class CekSenetService {
         String mevcut = durumNormalize(cs.getDurum());
         if (DURUM_TAHSIL_EDILDI.equals(mevcut)) {
             throw new BusinessException("Tahsil edilmiş çek/senet kaydı doğrudan düzenlenemez");
+        }
+        cariDogrula(dto.getCariHesapId(), cs.getSirketId());
+        if (dto.getFaturaId() != null) {
+            CekSenet kontrol = CekSenet.builder()
+                    .cariHesapId(dto.getCariHesapId() != null ? dto.getCariHesapId() : cs.getCariHesapId())
+                    .sirketId(cs.getSirketId()).build();
+            faturaDogrula(kontrol, dto.getFaturaId());
         }
         cs.setTur(dto.getTur());
         cs.setCariHesapId(dto.getCariHesapId());
@@ -297,12 +330,20 @@ public class CekSenetService {
         }
         String hedef = durumNormalize(durum);
         String mevcut = durumNormalize(cs.getDurum());
+
+        // REDTEAM/Y12: satır kilidi altında okunduğu için buraya gelen ikinci
+        // paralel istek birincinin durumunu görür. Aynı hedefe tekrar geçiş
+        // idempotenttir: yeni hareket/log üretilmez (çift tahsilat imkânsız).
+        if (hedef.equals(mevcut)) {
+            return entityToDTO(cs);
+        }
+
         kilitKontrol(cs, "çek/senet durum güncelleme");
 
-        if (DURUM_TAHSIL_EDILDI.equals(hedef) && !DURUM_TAHSIL_EDILDI.equals(mevcut)) {
+        if (DURUM_TAHSIL_EDILDI.equals(hedef)) {
             return tahsilEt(cs, mevcut, kasaId, bankaId, faturaId);
         }
-        if (DURUM_TAHSIL_EDILDI.equals(mevcut) && !DURUM_TAHSIL_EDILDI.equals(hedef)) {
+        if (DURUM_TAHSIL_EDILDI.equals(mevcut)) {
             throw new BusinessException("Tahsil edilmiş çek/senet yalnızca tahsil iptali ile geri alınabilir");
         }
         if (GECISLER.containsKey(hedef)) {
@@ -320,12 +361,25 @@ public class CekSenetService {
      * yazılır (tahsil iptalinde ters kayıt için).
      */
     private CekSenetDTO tahsilEt(CekSenet cs, String mevcut, Long kasaId, Long bankaId, Long faturaId) {
+        // REDTEAM/Y12: Kayda bir tahsilat hareketi bağlanmışsa idempotent dön.
+        // Satır kilidi altında okunduğu için paralel ikinci istek buraya ancak
+        // birincinin commit'inden sonra gelir; yeni cari/kasa hareketi üretilmez.
+        if (cs.getTahsilatHareketId() != null) {
+            log.warn("Çek/senet #{} için tahsilat hareketi zaten bağlı ({}); tekrar tahsilat yazılmadı",
+                    cs.getId(), cs.getTahsilatHareketId());
+            return entityToDTO(cs);
+        }
         if (kasaId != null && bankaId != null) {
             throw new BusinessException("Aynı tahsilat hem kasaya hem bankaya işlenemez; tek hesap seçin");
         }
         if (!DURUM_PORTFOY.equals(mevcut) && !DURUM_TEMINATTA.equals(mevcut)) {
             throw new BusinessException("Yalnızca portföy veya teminattaki çek/senet tahsil edilebilir (mevcut: "
                     + mevcut + ")");
+        }
+        if (cs.getCariHesapId() == null && kasaId == null && bankaId == null) {
+            // Üç bağ da yoksa hiçbir para hareketi yazılamaz; "tahsil edildi" demek
+            // muhasebesiz bir durum yaratır (REDTEAM/Y12 - durum/hareket tekilliği).
+            throw new BusinessException("Tahsilat için cari hesap veya kasa/banka hesabı seçilmelidir");
         }
         // İstekte fatura verilmezse kayda bağlı fatura kullanılır (mevcut davranış).
         Long etkinFaturaId = faturaId != null ? faturaId : cs.getFaturaId();
@@ -484,44 +538,72 @@ public class CekSenetService {
     }
 
     /**
-     * Tahsilde oluşturulan kasa/banka hareketlerini siler ve bakiyeleri düzeltir.
-     * Kaynak bağı ({@code CEK_SENET} / çek-senet id) yedek olarak kullanılır.
+     * Tahsilde oluşturulan kasa/banka hareketlerini <b>ters kayıt</b> ile geri alır.
+     *
+     * <p>REDTEAM/D4: Önceden hareket satırı <b>hard delete</b> ediliyordu; para
+     * hareketinin denetim izi yok oluyordu (kim, ne zaman, hangi çek için).
+     * Artık FaturaService'teki desen uygulanır: bakiye düzeltilir ve ters yönlü
+     * yeni bir hareket yazılır ({@code kaynakTip=CEK_SENET_IPTAL}).
      */
     private void kasaBankaTersKaydet(CekSenet cs) {
         if (cs.getKasaHareketId() != null) {
-            kasaHareketRepository.findById(cs.getKasaHareketId()).ifPresent(this::kasaHareketTers);
+            kasaHareketRepository.findById(cs.getKasaHareketId())
+                    .ifPresent(kh -> kasaHareketTers(cs, kh));
         }
         if (cs.getBankaHareketiId() != null) {
-            bankaHareketiRepository.findById(cs.getBankaHareketiId()).ifPresent(this::bankaHareketTers);
+            bankaHareketiRepository.findById(cs.getBankaHareketiId())
+                    .ifPresent(bh -> bankaHareketTers(cs, bh));
         }
     }
 
-    private void kasaHareketTers(KasaHareket kh) {
-        Kasa kasa = kh.getKasa();
-        if (kasa != null) {
-            BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
-            kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
-            kasaRepository.save(kasa);
-        }
-        kasaHareketRepository.delete(kh);
+    private void kasaHareketTers(CekSenet cs, KasaHareket kh) {
+        if (kh.getKasa() == null || kh.getKasa().getId() == null) return;
+        Kasa kasa = kasaRepository.findByIdForUpdate(kh.getKasa().getId()).orElse(null);
+        if (kasa == null) return;
+        BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
+        kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
+        kasaRepository.save(kasa);
+        kasaHareketRepository.save(KasaHareket.builder()
+                .kasa(kasa).tur("GIDER").tutar(tutar)
+                .hareketTarihi(LocalDate.now())
+                .aciklama("Çek/Senet tahsil iptali" + (cs.getCekNo() != null ? " #" + cs.getCekNo() : ""))
+                .kaynakTip(KAYNAK_TIP_CEK_SENET_IPTAL)
+                .kaynakId(cs.getId())
+                .build());
     }
 
-    private void bankaHareketTers(BankaHareketi bh) {
+    private void bankaHareketTers(CekSenet cs, BankaHareketi bh) {
         BigDecimal tutar = bh.getAlacak() != null ? bh.getAlacak() : BigDecimal.ZERO;
-        if (bh.getBankaId() != null) {
-            bankaRepository.findById(bh.getBankaId()).ifPresent(banka -> {
-                banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
-                bankaRepository.save(banka);
-            });
-        }
-        bankaHareketiRepository.delete(bh);
+        if (bh.getBankaId() == null) return;
+        Banka banka = bankaRepository.findByIdForUpdate(bh.getBankaId()).orElse(null);
+        if (banka == null) return;
+        banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
+        bankaRepository.save(banka);
+        bankaHareketiRepository.save(BankaHareketi.builder()
+                .bankaId(banka.getId())
+                .tarih(LocalDate.now())
+                .aciklama("Çek/Senet tahsil iptali" + (cs.getCekNo() != null ? " #" + cs.getCekNo() : ""))
+                .borc(tutar).alacak(BigDecimal.ZERO)
+                .bakiye(banka.getBakiye())
+                .eslestirildi(false)
+                .sirketId(cs.getSirketId())
+                .kaynakTip(KAYNAK_TIP_CEK_SENET_IPTAL)
+                .kaynakId(cs.getId())
+                .build());
     }
 
     /** Ciro: portföydeki çek/senedi belge olarak bir cariye devreder (finansal hareket yok). */
     public CekSenetDTO ciroEt(Long id, Long cariId, String not) {
         CekSenet cs = bul(id);
-        kilitKontrol(cs, "çek/senet ciro");
         String mevcut = durumNormalize(cs.getDurum());
+        if (DURUM_CIRO_EDILDI.equals(mevcut)) {
+            // Aynı cariye tekrar ciro = idempotent tekrar (yeni log/hareket yok).
+            if (cariId != null && Objects.equals(cariId, cs.getCiroCariId())) {
+                return entityToDTO(cs);
+            }
+            throw new BusinessException("Çek/senet zaten ciro edilmiş (cari: " + cs.getCiroCariId() + ")");
+        }
+        kilitKontrol(cs, "çek/senet ciro");
         if (!DURUM_PORTFOY.equals(mevcut)) {
             throw new BusinessException("Yalnızca portföydeki çek/senet ciro edilebilir (mevcut: " + mevcut + ")");
         }
@@ -547,8 +629,11 @@ public class CekSenetService {
 
     public CekSenetDTO ciroIade(Long id) {
         CekSenet cs = bul(id);
-        kilitKontrol(cs, "ciro iadesi");
         String mevcut = durumNormalize(cs.getDurum());
+        if (DURUM_IADE.equals(mevcut)) {
+            return entityToDTO(cs);
+        }
+        kilitKontrol(cs, "ciro iadesi");
         gecisDogrula(mevcut, DURUM_IADE);
         cs.setDurum(DURUM_IADE);
         CekSenet kaydedilen = cekSenetRepository.save(cs);
@@ -558,8 +643,11 @@ public class CekSenetService {
 
     public CekSenetDTO iadeAl(Long id) {
         CekSenet cs = bul(id);
-        kilitKontrol(cs, "portföye geri alma");
         String mevcut = durumNormalize(cs.getDurum());
+        if (DURUM_PORTFOY.equals(mevcut)) {
+            return entityToDTO(cs);
+        }
+        kilitKontrol(cs, "portföye geri alma");
         gecisDogrula(mevcut, DURUM_PORTFOY);
         cs.setDurum(DURUM_PORTFOY);
         cs.setCiroCariId(null);
@@ -572,8 +660,11 @@ public class CekSenetService {
 
     public CekSenetDTO teminatVer(Long id, String aciklama) {
         CekSenet cs = bul(id);
-        kilitKontrol(cs, "çek/senet teminat");
         String mevcut = durumNormalize(cs.getDurum());
+        if (DURUM_TEMINATTA.equals(mevcut)) {
+            return entityToDTO(cs);
+        }
+        kilitKontrol(cs, "çek/senet teminat");
         gecisDogrula(mevcut, DURUM_TEMINATTA);
         cs.setDurum(DURUM_TEMINATTA);
         cs.setTeminatTarihi(LocalDateTime.now());
@@ -585,8 +676,11 @@ public class CekSenetService {
 
     public CekSenetDTO teminatIade(Long id) {
         CekSenet cs = bul(id);
-        kilitKontrol(cs, "teminat iadesi");
         String mevcut = durumNormalize(cs.getDurum());
+        if (DURUM_PORTFOY.equals(mevcut)) {
+            return entityToDTO(cs);
+        }
+        kilitKontrol(cs, "teminat iadesi");
         gecisDogrula(mevcut, DURUM_PORTFOY);
         cs.setDurum(DURUM_PORTFOY);
         cs.setTeminatTarihi(null);
@@ -599,8 +693,11 @@ public class CekSenetService {
     /** Protesto terminal durumdur; bu kayıt için başka geçiş yapılamaz. */
     public CekSenetDTO protesto(Long id, String aciklama) {
         CekSenet cs = bul(id);
-        kilitKontrol(cs, "çek/senet protesto");
         String mevcut = durumNormalize(cs.getDurum());
+        if (DURUM_PROTESTO.equals(mevcut)) {
+            return entityToDTO(cs);
+        }
+        kilitKontrol(cs, "çek/senet protesto");
         gecisDogrula(mevcut, DURUM_PROTESTO);
         cs.setDurum(DURUM_PROTESTO);
         cs.setProtestoTarihi(LocalDateTime.now());
@@ -643,16 +740,36 @@ public class CekSenetService {
         }
     }
 
+    /**
+     * Yazma yollarında kullanılan kilitli okuma. Aynı satır üzerinde paralel
+     * durum geçişleri serileşir (REDTEAM/Y12: çift tahsilat).
+     */
     private CekSenet bul(Long id) {
+        CekSenet cs = cekSenetRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Cek/Senet", id));
+        tenantChecker.check(cs.getSirketId(), "Cek/Senet");
+        return cs;
+    }
+
+    /** Salt okunur yollar için kilitsiz okuma. */
+    private CekSenet bulOku(Long id) {
         CekSenet cs = cekSenetRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Cek/Senet", id));
         tenantChecker.check(cs.getSirketId(), "Cek/Senet");
         return cs;
     }
 
+    /**
+     * Dönem kilidi <b>bugüne</b> göre uygulanır.
+     *
+     * <p>REDTEAM/O13: Önceden {@code vadeTarihi} kontrol ediliyordu. Vadesi
+     * kilitli döneme düşen bir çek (ör. geçen yılın son günü vadeli çek) hiç
+     * tahsil edilemiyordu; oysa tahsilat bugünün tarihiyle yapılır ve bugünkü
+     * dönem açıktır. Tüm durum geçişleri bugün gerçekleştiği için kilit de
+     * bugüne göre uygulanır.
+     */
     private void kilitKontrol(CekSenet cs, String islem) {
-        donemService.kilitKontrol(cs.getSirketId(),
-                cs.getVadeTarihi() != null ? cs.getVadeTarihi() : LocalDate.now(), islem);
+        donemService.kilitKontrol(cs.getSirketId(), LocalDate.now(), islem);
     }
 
     private void kaydetLog(CekSenet cs, String eskiDurum, String yeniDurum, String islem, String aciklama) {

@@ -101,7 +101,7 @@ public class TaksitController {
     }
 
     @PostMapping("/{id}/ode")
-    @Operation(summary = "Taksit ode", description = "Taksit kalemini odendi olarak isaretler")
+    @Operation(summary = "Taksit ode", description = "Taksit kalemini, var olan bir tahsilat hareketine bağlayarak odendi olarak isaretler (hareketId zorunlu)")
     @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE')")
     public ResponseEntity<TaksitDTO> ode(
             @PathVariable Long id,
