@@ -14,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,6 +30,7 @@ class StokDuzeltmeServiceTest {
     @Mock private com.raspel.erp.service.sube.DepoStokService depoStokService;
     @Mock private com.raspel.erp.service.envanter.MaliyetService maliyetService;
     @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
+    @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @InjectMocks private StokDuzeltmeService duzeltmeService;
 
     @Test
@@ -52,6 +54,21 @@ class StokDuzeltmeServiceTest {
         assertEquals(new BigDecimal("10"), sonuc.getEskiMiktar());
         assertEquals(new BigDecimal("7"), sonuc.getYeniMiktar());
         verify(stokHareketRepository).save(any());
+        // Belge tarihi olmadığı için kilit bugüne göre uygulanır.
+        verify(donemService).kilitKontrol(eq(1L), eq(LocalDate.now()), anyString());
+    }
+
+    @Test
+    void duzelt_kilitliDonemdeReddedilir() {
+        doThrow(new BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(eq(1L), any(LocalDate.class), anyString());
+
+        assertThrows(BusinessException.class, () -> duzeltmeService.duzelt(
+                StokDuzeltmeDTO.builder().stokId(1L).yeniMiktar(new BigDecimal("7")).neden("Sayım farkı").build(),
+                1L, 99L));
+
+        verify(stokRepository, never()).findByIdForUpdate(any());
+        verify(stokHareketRepository, never()).save(any());
     }
 
     @Test

@@ -164,13 +164,18 @@ public class IrsaliyeController {
 
     @PostMapping("/{id}/faturaya-donustur")
     @Operation(summary = "İrsaliyeyi faturaya dönüştür",
-            description = "Kesilmiş irsaliyeyi faturaya çevirir; stok tekrar düşülmez (irsaliyeId bağı).")
+            description = "İrsaliyeyi faturaya çevirir. Fatura tarihi varsayılan olarak irsaliye "
+                    + "tarihidir; isteğe bağlı 'tarih' parametresiyle açıkça farklı tarih verilebilir. "
+                    + "Birim fiyatlar irsaliye kalemindeki anlık görüntüden taşınır; stok tekrar düşülmez.")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'IRSALIYE_WRITE')")
-    public ResponseEntity<IrsaliyeDTO> faturayaDonustur(@PathVariable Long id,
-                                                        jakarta.servlet.http.HttpServletRequest request) {
+    public ResponseEntity<IrsaliyeDTO> faturayaDonustur(
+            @PathVariable Long id,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate tarih,
+            jakarta.servlet.http.HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
-        return ResponseEntity.ok(irsaliyeService.faturayaDonustur(id, sirketId, kullaniciId));
+        return ResponseEntity.ok(irsaliyeService.faturayaDonustur(id, sirketId, kullaniciId, tarih));
     }
 
     @DeleteMapping("/{id}")

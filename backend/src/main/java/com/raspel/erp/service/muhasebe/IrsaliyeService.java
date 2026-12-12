@@ -159,14 +159,50 @@ public class IrsaliyeService {
         i = irsaliyeRepository.save(i);
         if (dto.getKalemler() != null) {
             for (IrsaliyeKalemDTO k : dto.getKalemler()) {
-                kalemRepository.save(IrsaliyeKalem.builder()
-                        .irsaliyeId(i.getId()).stokId(k.getStokId())
-                        .aciklama(k.getAciklama()).miktar(k.getMiktar())
-                        .birim(k.getBirim()).build());
+                kalemRepository.save(kalemEntity(i.getId(), k));
             }
         }
         logYaz(i, null, i.getDurum(), "OLUSTUR", null, "İrsaliye oluşturuldu");
         return entityToDTO(i);
+    }
+
+    /**
+     * İrsaliye kalemini fiyat/KDV anlık görüntüsüyle üretir. Kalemde fiyat
+     * gönderilmediyse değer <b>belge oluşturma anında</b> stok kartından alınır ve
+     * saklanır; faturaya dönüşümde güncel stok fiyatı okunmaz.
+     */
+    private IrsaliyeKalem kalemEntity(Long irsaliyeId, IrsaliyeKalemDTO k) {
+        return kalemEntity(irsaliyeId, k, null);
+    }
+
+    /**
+     * İrsaliye kalemini fiyat/KDV anlık görüntüsüyle üretir. Kalemde fiyat
+     * gönderilmediyse değer <b>belge oluşturma anında</b> stok kartından alınır ve
+     * saklanır; faturaya dönüşümde güncel stok fiyatı okunmaz. Düzenlemede kalem
+     * aynı satırsa (id eşleşiyorsa) önceden saklanan fiyat korunur.
+     */
+    private IrsaliyeKalem kalemEntity(Long irsaliyeId, IrsaliyeKalemDTO k, IrsaliyeKalem mevcut) {
+        BigDecimal birimFiyat = k.getBirimFiyat();
+        BigDecimal kdvOrani = k.getKdvOrani();
+        if (birimFiyat == null && mevcut != null) birimFiyat = mevcut.getBirimFiyat();
+        if (kdvOrani == null && mevcut != null) kdvOrani = mevcut.getKdvOrani();
+        if ((birimFiyat == null || kdvOrani == null) && k.getStokId() != null) {
+            Stok stok = stokRepository.findById(k.getStokId()).orElse(null);
+            if (stok != null) {
+                if (birimFiyat == null) {
+                    birimFiyat = stok.getSatisFiyati() != null ? stok.getSatisFiyati() : stok.getFiyat();
+                }
+                if (kdvOrani == null) {
+                    kdvOrani = stok.getKdvOrani();
+                }
+            }
+        }
+        return IrsaliyeKalem.builder()
+                .irsaliyeId(irsaliyeId).stokId(k.getStokId())
+                .aciklama(k.getAciklama()).miktar(k.getMiktar())
+                .birim(k.getBirim())
+                .birimFiyat(birimFiyat).kdvOrani(kdvOrani)
+                .build();
     }
 
     /**
@@ -181,11 +217,32 @@ public class IrsaliyeService {
      */
     @Transactional
     public IrsaliyeDTO faturayaDonustur(Long id, Long sirketId) {
-        return faturayaDonustur(id, sirketId, null);
+        return faturayaDonustur(id, sirketId, null, null);
     }
 
     @Transactional
     public IrsaliyeDTO faturayaDonustur(Long id, Long sirketId, Long kullaniciId) {
+        return faturayaDonustur(id, sirketId, kullaniciId, null);
+    }
+
+    /**
+     * İrsaliyeyi faturaya dönüştürür.
+     *
+     * <p>Fatura tarihi, açıkça farklı bir tarih verilmediyse <b>irsaliye tarihidir</b>
+     * (belge tarihi); bugünün tarihi değildir. Birim fiyat ve KDV oranı irsaliye
+     * kalemindeki anlık görüntüden taşınır, stok kartının güncel fiyatı okunmaz.
+     *
+     * <p>İptal dışındaki her durumda fatura kesilebilir. {@code TASLAK}/{@code HAZIRLANDI}
+     * bir irsaliye için önce aynı transaction içinde otomatik sevk çalıştırılır
+     * (şoför/adres yoksa anlaşılır hata döner; stok hareketi bu durumda hiç
+     * başlamaz). İrsaliye stoğu sevk anında işlendiği için faturaya
+     * {@code irsaliyeId} bağlanır ve fatura kesilirken stok tekrar düşülmez
+     * (çift düşüm önlenir).
+     *
+     * @param faturaTarihi açıkça istenen fatura tarihi; null ise irsaliye tarihi kullanılır
+     */
+    @Transactional
+    public IrsaliyeDTO faturayaDonustur(Long id, Long sirketId, Long kullaniciId, LocalDate faturaTarihi) {
         Irsaliye i = kilitliGetir(id);
         if (IPTAL.equals(i.getDurum())) {
             throw new BusinessException("İptal edilmiş irsaliye faturaya dönüştürülemez.");
@@ -208,24 +265,28 @@ public class IrsaliyeService {
         List<IrsaliyeKalem> kalemler = kalemRepository.findByIrsaliyeId(i.getId());
         List<com.raspel.erp.dto.ticaret.FaturaKalemDTO> faturaKalemler = new java.util.ArrayList<>();
         for (IrsaliyeKalem k : kalemler) {
-            // İrsaliye kaleminde fiyat/KDV yok; stok kartından satış fiyatı ve KDV oranı çözülür.
-            java.math.BigDecimal birimFiyat = java.math.BigDecimal.ZERO;
-            java.math.BigDecimal kdv = new java.math.BigDecimal("20");
-            if (k.getStokId() != null) {
-                var stok = stokRepository.findById(k.getStokId()).orElse(null);
-                if (stok != null) {
-                    birimFiyat = stok.getSatisFiyati() != null ? stok.getSatisFiyati()
-                            : (stok.getFiyat() != null ? stok.getFiyat() : java.math.BigDecimal.ZERO);
-                    if (stok.getKdvOrani() != null) kdv = stok.getKdvOrani();
-                }
+            // Birim fiyat/KDV irsaliye kalemindeki belge anı snapshot'ından alınır.
+            // Snapshot yoksa (migration öncesi eski satır) stok kartının güncel fiyatına
+            // DÜŞÜLMEZ; yalnızca hiç fiyat bilgisi olmayan satır 0 olarak taşınır.
+            java.math.BigDecimal birimFiyat = k.getBirimFiyat() != null
+                    ? k.getBirimFiyat() : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal kdv = k.getKdvOrani() != null
+                    ? k.getKdvOrani() : new java.math.BigDecimal("20");
+            if (k.getBirimFiyat() == null && k.getStokId() != null) {
+                log.warn("İrsaliye #{} kalem {} için fiyat anlık görüntüsü yok; 0 taşınıyor",
+                        i.getIrsaliyeNo(), k.getId());
             }
             faturaKalemler.add(com.raspel.erp.dto.ticaret.FaturaKalemDTO.builder()
                     .aciklama(k.getAciklama() != null ? k.getAciklama() : "")
                     .adet(k.getMiktar() != null ? k.getMiktar() : java.math.BigDecimal.ONE)
                     .birimFiyat(birimFiyat).kdvOrani(kdv).stokId(k.getStokId()).build());
         }
+        // Fatura tarihi belge tarihidir (irsaliye tarihi); kullanıcı açıkça farklı tarih
+        // verdiyse o kullanılır.
+        LocalDate belgeTarihi = faturaTarihi != null ? faturaTarihi
+                : (i.getTarih() != null ? i.getTarih() : LocalDate.now());
         com.raspel.erp.dto.ticaret.FaturaDTO faturaDTO = com.raspel.erp.dto.ticaret.FaturaDTO.builder()
-                .tarih(java.time.LocalDate.now())
+                .tarih(belgeTarihi)
                 .tur("SATIS").durum(Fatura.FaturaDurum.KESILDI.name())
                 .cariHesapId(i.getCariHesapId())
                 .irsaliyeId(i.getId())
@@ -234,7 +295,7 @@ public class IrsaliyeService {
                 .aciklama("İrsaliye #" + i.getIrsaliyeNo() + " dönüşümü")
                 .kalemler(faturaKalemler)
                 .build();
-        var olusan = faturaService.faturaOlustur(faturaDTO, i.getSirketId(), kullaniciId, null);
+        var olusan = faturaService.faturaOlusturBelgeden(faturaDTO, i.getSirketId(), kullaniciId, null);
         i.setFaturaId(olusan.getId());
         i = irsaliyeRepository.save(i);
         teslimatService.faturaBaglaByIrsaliye(i.getId(), olusan.getId(), olusan.getFaturaNumarasi());
@@ -363,12 +424,14 @@ public class IrsaliyeService {
         i.setAciklama(dto.getAciklama());
         i = irsaliyeRepository.save(i);
         if (dto.getKalemler() != null && !stokIslenmis) {
+            // Aynı satır (id eşleşmesi) yeniden gönderildiyse fiyat anlık görüntüsü korunur.
+            Map<Long, IrsaliyeKalem> oncekiKalemler = kalemRepository.findByIrsaliyeId(i.getId()).stream()
+                    .filter(k -> k.getId() != null)
+                    .collect(Collectors.toMap(IrsaliyeKalem::getId, k -> k, (a, b) -> a));
             kalemRepository.deleteByIrsaliyeId(i.getId());
             for (IrsaliyeKalemDTO k : dto.getKalemler()) {
-                kalemRepository.save(IrsaliyeKalem.builder()
-                        .irsaliyeId(i.getId()).stokId(k.getStokId())
-                        .aciklama(k.getAciklama()).miktar(k.getMiktar())
-                        .birim(k.getBirim()).build());
+                kalemRepository.save(kalemEntity(i.getId(), k,
+                        k.getId() != null ? oncekiKalemler.get(k.getId()) : null));
             }
         }
         return entityToDTO(i);
@@ -837,7 +900,8 @@ public class IrsaliyeService {
                 .map(k -> IrsaliyeKalemDTO.builder().id(k.getId())
                         .stokId(k.getStokId())
                         .stokAdi(k.getStokId() != null ? stokAdlari.get(k.getStokId()) : null)
-                        .aciklama(k.getAciklama()).miktar(k.getMiktar()).birim(k.getBirim()).build())
+                        .aciklama(k.getAciklama()).miktar(k.getMiktar()).birim(k.getBirim())
+                        .birimFiyat(k.getBirimFiyat()).kdvOrani(k.getKdvOrani()).build())
                 .collect(Collectors.toList());
         return IrsaliyeDTO.builder().id(i.getId()).irsaliyeNo(i.getIrsaliyeNo()).tarih(i.getTarih())
                 .cariHesapId(i.getCariHesapId())

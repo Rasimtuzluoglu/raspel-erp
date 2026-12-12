@@ -174,7 +174,7 @@ class SiparisServiceTest {
                 com.raspel.erp.entity.ticaret.SiparisKalem.builder().id(1L).siparisId(1L).stokId(10L)
                         .miktar(BigDecimal.ONE).birimFiyat(BigDecimal.valueOf(100))
                         .kdvOrani(BigDecimal.valueOf(20)).tutar(BigDecimal.valueOf(120)).build()));
-        when(faturaService.faturaOlustur(any(), eq(1L), any(), any()))
+        when(faturaService.faturaOlusturBelgeden(any(), eq(1L), any(), any()))
                 .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder()
                         .id(50L).faturaNumarasi("FTR-50").build());
         when(irsaliyeRepository.findById(9L)).thenReturn(Optional.of(irsaliye));
@@ -188,7 +188,7 @@ class SiparisServiceTest {
         assertEquals(50L, irsaliye.getFaturaId());
         org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> captor =
                 org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
-        verify(faturaService).faturaOlustur(captor.capture(), eq(1L), any(), any());
+        verify(faturaService).faturaOlusturBelgeden(captor.capture(), eq(1L), any(), any());
         assertEquals(9L, captor.getValue().getIrsaliyeId());
     }
 
@@ -260,5 +260,38 @@ class SiparisServiceTest {
         assertEquals("İş Emri: " + s.getSiparisNo(), gorev.getAd());
         assertEquals("YAPILACAK", gorev.getDurum());
         verify(gorevRepository).save(any(com.raspel.erp.entity.sistem.Gorev.class));
+    }
+
+    // ------------------------------------------------------------------
+    // Fatura tarihi = sipariş tarihi, fiyat = sipariş kalemindeki fiyat
+    // ------------------------------------------------------------------
+
+    @Test
+    void durumGuncelle_faturaTarihiVeFiyatiSiparistenAlinir() {
+        LocalDate siparisTarihi = LocalDate.now().minusDays(10);
+        Siparis siparis = createSiparis(1L);
+        siparis.setTarih(siparisTarihi);
+        siparis.setDurum("SIPARIS");
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+        when(faturaRepository.findBySiparisId(1L)).thenReturn(List.of());
+        when(irsaliyeRepository.findBySirketIdAndSiparisId(1L, 1L)).thenReturn(List.of());
+        when(kalemRepository.findBySiparisId(1L)).thenReturn(List.of(
+                com.raspel.erp.entity.ticaret.SiparisKalem.builder().id(1L).siparisId(1L).stokId(10L)
+                        .miktar(BigDecimal.ONE).birimFiyat(BigDecimal.valueOf(100))
+                        .kdvOrani(BigDecimal.valueOf(20)).tutar(BigDecimal.valueOf(120)).build()));
+        when(faturaService.faturaOlusturBelgeden(any(), eq(1L), any(), any()))
+                .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder()
+                        .id(50L).faturaNumarasi("FTR-50").build());
+        when(siparisRepository.save(any(Siparis.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        siparisService.durumGuncelle(1L, "FATURA_KESILDI");
+
+        org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> captor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
+        verify(faturaService).faturaOlusturBelgeden(captor.capture(), eq(1L), any(), any());
+        assertEquals(siparisTarihi, captor.getValue().getTarih(),
+                "Fatura tarihi bugün değil sipariş tarihi olmalı");
+        assertEquals(0, captor.getValue().getKalemler().get(0).getBirimFiyat()
+                .compareTo(BigDecimal.valueOf(100)), "Fiyat sipariş kaleminden taşınmalı");
     }
 }

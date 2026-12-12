@@ -874,6 +874,18 @@ class CekSenetServiceTest {
     }
 
     @Test
+    @DisplayName("O13: oluşturmada kilit vadeye değil oluşturma gününe uygulanır")
+    void olustur_kilitOlusturmaGununeUygulanir() {
+        CekSenetDTO dto = CekSenetDTO.builder().tur("CEK").cekNo("C-9")
+                .vadeTarihi(LocalDate.now().minusYears(2)).tutar(BigDecimal.TEN).sirketId(1L).build();
+        when(cekSenetRepository.save(any(CekSenet.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        cekSenetService.olustur(dto);
+
+        verify(donemService).kilitKontrol(eq(1L), eq(LocalDate.now()), anyString());
+    }
+
+    @Test
     @DisplayName("O13: oluşturmada başka şirketin carisi reddedilir")
     void olustur_baskaSirketinCarisiReddedilir() {
         when(cariHesapRepository.findById(6L)).thenReturn(Optional.of(cari(6L, "Yabanci", 2L)));

@@ -26,7 +26,9 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -42,6 +44,7 @@ class StokSayimServiceTest {
     @Mock private BildirimService bildirimService;
     @Mock private com.raspel.erp.service.sube.DepoStokService depoStokService;
     @Mock private com.raspel.erp.service.envanter.MaliyetService maliyetService;
+    @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @InjectMocks private StokSayimService stokSayimService;
 
     @Test
@@ -138,5 +141,69 @@ class StokSayimServiceTest {
         var sonuc = stokSayimService.tara("123", BigDecimal.ONE, 1L);
 
         assertEquals(0, sonuc.getSayilanMiktar().compareTo(BigDecimal.valueOf(2)));
+    }
+
+    // ------------------------------------------------------------------
+    // Dönem kilidi + stok hareketi belge tarihi
+    // ------------------------------------------------------------------
+
+    @Test
+    void olustur_kilitliDonemdeReddedilir() {
+        doThrow(new BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(eq(1L), any(LocalDate.class), anyString());
+
+        StokSayimDTO dto = StokSayimDTO.builder()
+                .tarih(LocalDate.of(2026, 10, 1)).stokId(10L)
+                .sayilanMiktar(BigDecimal.ONE).build();
+
+        assertThrows(BusinessException.class, () -> stokSayimService.olustur(dto, 1L));
+        verify(stokSayimRepository, never()).save(any());
+    }
+
+    @Test
+    void sil_kilitliDonemdeReddedilir() {
+        StokSayim sayim = StokSayim.builder().id(1L).sirketId(1L).durum("TASLAK")
+                .tarih(LocalDate.of(2026, 10, 1)).build();
+        when(stokSayimRepository.findById(1L)).thenReturn(Optional.of(sayim));
+        doThrow(new BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(eq(1L), any(LocalDate.class), anyString());
+
+        assertThrows(BusinessException.class, () -> stokSayimService.sil(1L));
+        verify(stokSayimRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void durumGuncelle_kilitliDonemdeReddedilir() {
+        StokSayim sayim = StokSayim.builder().id(1L).sirketId(1L).durum("TASLAK")
+                .tarih(LocalDate.of(2026, 10, 1)).build();
+        when(stokSayimRepository.findById(1L)).thenReturn(Optional.of(sayim));
+        doThrow(new BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(eq(1L), any(LocalDate.class), anyString());
+
+        assertThrows(BusinessException.class, () -> stokSayimService.durumGuncelle(1L, "TAMAMLANDI"));
+        verify(stokRepository, never()).findByIdForUpdate(any());
+        verify(stokSayimRepository, never()).save(any());
+    }
+
+    @Test
+    void durumGuncelle_stokHareketiBelgeTarihiyleYazilir() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.TEN).build();
+        LocalDate belgeTarihi = LocalDate.of(2026, 10, 1);
+        StokSayim sayim = StokSayim.builder().id(1L).stok(stok).sirketId(1L)
+                .tarih(belgeTarihi)
+                .beklenenMiktar(BigDecimal.TEN).sayilanMiktar(BigDecimal.valueOf(7))
+                .durum("TASLAK").build();
+        when(stokSayimRepository.findById(1L)).thenReturn(Optional.of(sayim));
+        when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(stok));
+        when(depoStokService.coz(null, 1L)).thenReturn(2L);
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        stokSayimService.durumGuncelle(1L, "TAMAMLANDI");
+
+        org.mockito.ArgumentCaptor<com.raspel.erp.entity.envanter.StokHareket> captor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.entity.envanter.StokHareket.class);
+        verify(stokHareketRepository).save(captor.capture());
+        assertEquals(belgeTarihi, captor.getValue().getHareketTarihi(),
+                "Sayım hareketi bugün değil sayım tarihiyle yazılmalı");
     }
 }

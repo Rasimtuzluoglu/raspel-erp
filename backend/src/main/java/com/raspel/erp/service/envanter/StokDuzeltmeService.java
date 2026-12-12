@@ -30,6 +30,7 @@ public class StokDuzeltmeService {
     private final com.raspel.erp.service.sube.DepoStokService depoStokService;
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
     private final com.raspel.erp.config.TenantChecker tenantChecker;
+    private final com.raspel.erp.service.sistem.DonemService donemService;
 
     @Transactional
     public StokDuzeltmeDTO duzelt(StokDuzeltmeDTO dto, Long sirketId, Long kullaniciId) {
@@ -39,6 +40,10 @@ public class StokDuzeltmeService {
         if (dto.getYeniMiktar() == null || dto.getYeniMiktar().compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessException("Yeni miktar negatif olamaz");
         }
+        // Düzeltmenin ayrı bir belge tarihi yok; hareket bugün yazıldığı için kilit
+        // kontrolü de bugüne göre yapılır.
+        LocalDate duzeltmeTarihi = LocalDate.now();
+        donemService.kilitKontrol(sirketId, duzeltmeTarihi, "stok düzeltme");
         Stok stok = stokRepository.findByIdForUpdate(dto.getStokId())
                 .orElseThrow(() -> new ResourceNotFoundException("Stok", dto.getStokId()));
         tenantChecker.check(stok.getSirketId(), "Stok");
@@ -71,7 +76,7 @@ public class StokDuzeltmeService {
                     .stok(stok)
                     .tur(fark.compareTo(BigDecimal.ZERO) > 0 ? "GIRIS" : "CIKIS")
                     .miktar(fark.abs())
-                    .hareketTarihi(LocalDate.now())
+                    .hareketTarihi(duzeltmeTarihi)
                     .aciklama("Stok düzeltme: " + (dto.getNeden() != null ? dto.getNeden() : "-"))
                     .depoId(depoId)
                     .kaynakTip("DUZELTME")

@@ -48,6 +48,7 @@ class UretimServiceTest {
     @Mock private com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     @Mock private com.raspel.erp.service.envanter.MaliyetService maliyetService;
     @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
+    @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @InjectMocks private UretimService uretimService;
 
     private Stok stok(Long id, String ad, String miktar) {
@@ -129,8 +130,7 @@ class UretimServiceTest {
      * ait olsa bile mamul stoğu yabancıysa tamamlama reddedilir.
      */
     @Test
-    void emirTamamla_baskaSirketMamuluReddedilir() {
-        UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
+    void emirTamamla_baskaSirketMamuluReddedilir() {        UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
                 .miktar(BigDecimal.ONE).durum("URETIMDE").build();
         Recete recete = Recete.builder().id(5L).sirketId(1L).ad("Masa").urunId(10L).build();
         ReceteKalem kalem = ReceteKalem.builder().id(1L).receteId(5L)
@@ -531,5 +531,25 @@ class UretimServiceTest {
 
         assertTrue(uretimService.takvim(1L, bugun, bugun.minusDays(5)).isEmpty());
         verify(uretimEmriRepository).takvimAralikta(1L, bugun.minusDays(5), bugun);
+    }
+
+    // ------------------------------------------------------------------
+    // Dönem kilidi: emir tamamlama emir tarihine göre kilitlenir
+    // ------------------------------------------------------------------
+
+    @Test
+    void emirTamamla_kilitliDonemdeReddedilir() {
+        LocalDate emirTarihi = LocalDate.of(2025, 12, 31);
+        UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
+                .miktar(BigDecimal.ONE).durum("URETIMDE")
+                .olusturmaTarihi(emirTarihi.atTime(10, 0)).build();
+        when(uretimEmriRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(emri));
+        doThrow(new BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(eq(1L), eq(emirTarihi), anyString());
+
+        assertThrows(BusinessException.class, () -> uretimService.emirTamamla(1L, 1L, null, null));
+
+        verify(stokRepository, never()).findByIdForUpdate(any());
+        verify(uretimEmriRepository, never()).save(any());
     }
 }

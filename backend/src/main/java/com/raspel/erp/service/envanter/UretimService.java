@@ -57,6 +57,7 @@ public class UretimService {
     private final com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
     private final com.raspel.erp.config.TenantChecker tenantChecker;
+    private final com.raspel.erp.service.sistem.DonemService donemService;
 
     private static final BigDecimal YUZ = BigDecimal.valueOf(100);
 
@@ -305,6 +306,12 @@ public class UretimService {
             throw new BusinessException("Bu üretim emri tamamlanamaz (durum: " + e.getDurum() + ")");
         }
 
+        // Emir tarihi (oluşturma günü) kilitli döneme düşüyorsa stok/maliyet yazımı
+        // yapılamaz; hareketler de bu tarihle yazılır.
+        LocalDate emirTarihi = e.getOlusturmaTarihi() != null
+                ? e.getOlusturmaTarihi().toLocalDate() : LocalDate.now();
+        donemService.kilitKontrol(sirketId, emirTarihi, "üretim emri tamamlama");
+
         BigDecimal plan = e.getMiktar();
         BigDecimal uretilen = istek != null && istek.getUretilenMiktar() != null ? istek.getUretilenMiktar() : plan;
         if (uretilen == null || uretilen.compareTo(BigDecimal.ZERO) <= 0) {
@@ -358,7 +365,7 @@ public class UretimService {
             Long uretimSeriId = uretimSerileri.size() == 1 ? uretimSerileri.get(0) : null;
             stokHareketRepository.save(StokHareket.builder()
                     .stok(hammadde).tur("CIKIS").miktar(gereken)
-                    .hareketTarihi(LocalDate.now()).aciklama("Üretim: " + recete.getAd())
+                    .hareketTarihi(emirTarihi).aciklama("Üretim: " + recete.getAd())
                     .depoId(depoId)
                     .seriId(uretimSeriId)
                     .kaynakTip("URETIM").kaynakId(e.getId())
@@ -387,7 +394,7 @@ public class UretimService {
                 e.getSirketId(), "URETIM", e.getId());
         stokHareketRepository.save(StokHareket.builder()
                 .stok(mamul).tur("GIRIS").miktar(uretilen)
-                .hareketTarihi(LocalDate.now()).aciklama("Üretim: " + recete.getAd())
+                .hareketTarihi(emirTarihi).aciklama("Üretim: " + recete.getAd())
                 .depoId(depoId)
                 .kaynakTip("URETIM").kaynakId(e.getId())
                 .build());

@@ -422,7 +422,7 @@ public class FaturaService {
     }
 
     public FaturaDTO faturaOlustur(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName) {
-        return faturaOlustur(dto, sirketId, kullaniciId, displayName, false);
+        return faturaOlustur(dto, sirketId, kullaniciId, displayName, false, false);
     }
 
     /**
@@ -431,11 +431,21 @@ public class FaturaService {
      * tetikleyemez; HTTP sözleşmesinde böyle bir bayrak yoktur.
      */
     public FaturaDTO faturaOlusturStokIslendi(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName) {
-        return faturaOlustur(dto, sirketId, kullaniciId, displayName, true);
+        return faturaOlustur(dto, sirketId, kullaniciId, displayName, true, false);
+    }
+
+    /**
+     * Belge (irsaliye/sipariş) dönüşümü: kalem birim fiyatı belgede saklı anlık
+     * görüntüdür ve <b>aynen</b> taşınır. Fiyat alanı boş/0 olsa bile stok kartının
+     * güncel satış fiyatına düşülmez; aksi halde geçmiş tarihli belge bugünkü
+     * fiyatla faturalanırdı. Yalnızca sunucu içi dönüşüm yolları kullanır.
+     */
+    public FaturaDTO faturaOlusturBelgeden(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName) {
+        return faturaOlustur(dto, sirketId, kullaniciId, displayName, false, true);
     }
 
     private FaturaDTO faturaOlustur(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName,
-                                    boolean stokZatenIslendi) {
+                                    boolean stokZatenIslendi, boolean belgeFiyatiKoru) {
         log.info("Fatura oluşturuluyor - Tür: {}, sirketId: {}", dto.getTur(), sirketId);
 
         // Kilitli döneme ait tarihli belge oluşturulamaz.
@@ -498,8 +508,10 @@ public class FaturaService {
             BigDecimal kdvOrani = k.getKdvOrani() != null ? k.getKdvOrani()
                     : (kalemStok != null && kalemStok.getKdvOrani() != null ? kalemStok.getKdvOrani() : varsayilanKdvOrani);
             // Birim fiyat verilmediyse/sıfırsa stok satış fiyatı, o da yoksa stok alış fiyatı kullanılır.
+            // Belge dönüşümünde (faturaOlusturBelgeden) bu yedek KAPALIDIR: fiyat belgede
+            // saklı anlık görüntüdür ve 0 olsa bile güncel stok fiyatıyla değiştirilmez.
             BigDecimal birimFiyat = k.getBirimFiyat();
-            if ((birimFiyat == null || birimFiyat.signum() == 0) && kalemStok != null) {
+            if (!belgeFiyatiKoru && (birimFiyat == null || birimFiyat.signum() == 0) && kalemStok != null) {
                 if (kalemStok.getSatisFiyati() != null) {
                     birimFiyat = kalemStok.getSatisFiyati();
                 } else if (kalemStok.getFiyat() != null) {
@@ -1441,6 +1453,10 @@ public class FaturaService {
         Fatura fatura = faturaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fatura", id));
         tenantChecker.check(fatura.getSirketId(), "Fatura");
+        // Kilit kontrolü bugüne değil, belgenin kendi tarihine göre yapılır: kilitli
+        // döneme ait eski bir fişin bugün silinmesi dönem kapanışını bozar.
+        donemService.kilitKontrol(fatura.getSirketId(),
+                fatura.getTarih() != null ? fatura.getTarih() : LocalDate.now(), "fatura silme");
         if (fatura.getDurum() == Fatura.FaturaDurum.KESILDI) {
             throw new BusinessException("Kesilmiş fatura silinemez");
         }

@@ -294,7 +294,8 @@ public class SiparisService {
             }
 
             FaturaDTO faturaDTO = FaturaDTO.builder()
-                    .tarih(java.time.LocalDate.now())
+                    // Fatura tarihi siparişin belge tarihidir; bugünün tarihi değil.
+                    .tarih(s.getTarih() != null ? s.getTarih() : java.time.LocalDate.now())
                     .tur("SATIS")
                     .durum(Fatura.FaturaDurum.KESILDI.name())
                     .cariHesapId(s.getCariHesapId())
@@ -310,7 +311,9 @@ public class SiparisService {
                     .kalemler(faturaKalemler)
                     .build();
 
-            FaturaDTO olusanFatura = faturaService.faturaOlustur(faturaDTO, s.getSirketId(), null, null);
+            // Belge fiyatları korunur: sipariş kalemindeki birim fiyat (0 olsa bile)
+            // faturaya aynen taşınır, stok kartının güncel fiyatı okunmaz.
+            FaturaDTO olusanFatura = faturaService.faturaOlusturBelgeden(faturaDTO, s.getSirketId(), null, null);
             if (bagliIrsaliyeId != null) {
                 // İrsaliyeye oluşan fatura bağlanır; irsaliye→fatura dönüşümüyle aynı iz.
                 irsaliyeRepository.findById(bagliIrsaliyeId).ifPresent(ir -> {

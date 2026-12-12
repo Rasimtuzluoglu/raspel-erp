@@ -33,8 +33,9 @@ public class StokSayimService {
     private final TenantChecker tenantChecker;
     private final CacheYardimci cacheYardimci;
     private final BildirimService bildirimService;
-        private final com.raspel.erp.service.sube.DepoStokService depoStokService;
+    private final com.raspel.erp.service.sube.DepoStokService depoStokService;
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
+    private final com.raspel.erp.service.sistem.DonemService donemService;
 
     @Transactional(readOnly = true)
     public Page<StokSayimDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -89,6 +90,8 @@ public class StokSayimService {
         if (dto.getTarih() == null) {
             throw new BusinessException("Sayım tarihi zorunludur");
         }
+        // Sayım bir dönem hareketidir: belge tarihi kilitli döneme düşemez.
+        donemService.kilitKontrol(sirketId, dto.getTarih(), "stok sayımı oluşturma");
         Stok stok = stokRepository.findById(dto.getStokId())
                 .orElseThrow(() -> new ResourceNotFoundException("Stok", dto.getStokId()));
         tenantChecker.check(stok.getSirketId(), "Stok");
@@ -122,6 +125,12 @@ public class StokSayimService {
         StokSayim sayim = stokSayimRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("StokSayim", id));
         tenantChecker.check(sayim.getSirketId(), "StokSayim");
+        // Hem mevcut hem yeni belge tarihi kilitli dönemde olmamalı.
+        donemService.kilitKontrol(sayim.getSirketId(),
+                sayim.getTarih() != null ? sayim.getTarih() : java.time.LocalDate.now(), "stok sayımı düzenleme");
+        if (dto.getTarih() != null) {
+            donemService.kilitKontrol(sayim.getSirketId(), dto.getTarih(), "stok sayımı düzenleme");
+        }
         // Tamamlanmış/iptal sayım düzenlenemez: stok etkisi yeniden uygulanmadığı
         // için tutarsız fark oluşur. Önce durum TASLAK'a alınmalıdır.
         if (!"TASLAK".equals(sayim.getDurum())) {
@@ -154,6 +163,8 @@ public class StokSayimService {
         StokSayim s = stokSayimRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("StokSayim", id));
         tenantChecker.check(s.getSirketId(), "StokSayim");
+        donemService.kilitKontrol(s.getSirketId(),
+                s.getTarih() != null ? s.getTarih() : java.time.LocalDate.now(), "stok sayımı silme");
         if ("TAMAMLANDI".equals(s.getDurum())) {
             throw new BusinessException("Tamamlanmış sayım doğrudan silinemez; önce iptal edin (stok geri alınır).");
         }
@@ -164,6 +175,10 @@ public class StokSayimService {
         StokSayim sayim = stokSayimRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("StokSayim", id));
         tenantChecker.check(sayim.getSirketId(), "StokSayim");
+        // Stok etkisi yaratan durum geçişleri de belge tarihine göre kilitlidir.
+        donemService.kilitKontrol(sayim.getSirketId(),
+                sayim.getTarih() != null ? sayim.getTarih() : java.time.LocalDate.now(),
+                "stok sayımı durum güncelleme");
         if (yeniDurum == null || !java.util.List.of("TASLAK", "TAMAMLANDI", "IPTAL").contains(yeniDurum)) {
             throw new com.raspel.erp.exception.BusinessException("Geçersiz durum: " + yeniDurum);
         }
@@ -196,7 +211,7 @@ public class StokSayimService {
                         .stok(stok)
                         .tur(uygulananFark.signum() > 0 ? "GIRIS" : "CIKIS")
                         .miktar(uygulananFark.abs())
-                        .hareketTarihi(java.time.LocalDate.now())
+                        .hareketTarihi(sayimHareketTarihi(sayim))
                         .aciklama("Stok sayımı #" + sayim.getId() + " farkı")
                         .depoId(depoId)
                         .kaynakTip("SAYIM")
@@ -225,7 +240,7 @@ public class StokSayimService {
                         .stok(stok)
                         .tur(uygulananFark.signum() > 0 ? "CIKIS" : "GIRIS")
                         .miktar(uygulananFark.abs())
-                        .hareketTarihi(java.time.LocalDate.now())
+                        .hareketTarihi(sayimHareketTarihi(sayim))
                         .aciklama("Stok sayımı #" + sayim.getId() + " geri alındı")
                         .depoId(depoId)
                         .kaynakTip("SAYIM_IPTAL")
@@ -257,6 +272,11 @@ public class StokSayimService {
         return v != null ? v : BigDecimal.ZERO;
     }
 
+    /** Sayım hareketi belge tarihiyle yazılır; tarih yoksa bugün. */
+    private static java.time.LocalDate sayimHareketTarihi(StokSayim sayim) {
+        return sayim.getTarih() != null ? sayim.getTarih() : java.time.LocalDate.now();
+    }
+
     /**
      * Barkod/stok kodu taraması: aynı gün için TASLAK bir sayım varsa sayılan miktarı artırır,
      * yoksa beklenen miktar stok mevcudu olacak şekilde yeni bir TASLAK sayım başlatır.
@@ -275,6 +295,7 @@ public class StokSayimService {
         }
         BigDecimal miktar = (adet != null && adet.compareTo(BigDecimal.ZERO) > 0) ? adet : BigDecimal.ONE;
         java.time.LocalDate bugun = java.time.LocalDate.now();
+        donemService.kilitKontrol(sirketId, bugun, "stok sayımı tarama");
         // Yalnızca BUGÜNKÜ TASLAK sayıma eklenir; dünkü taslak sessizce büyümez.
         StokSayim sayim = stokSayimRepository
                 .findFirstBySirketIdAndStokIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(

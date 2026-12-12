@@ -234,11 +234,10 @@ public class CekSenetService {
 
     public CekSenetDTO olustur(CekSenetDTO dto) {
         tenantChecker.checkSirketId(dto.getSirketId(), "Çek/Senet");
-        // REDTEAM/O13: oluşturma da bir dönem hareketidir; belge tarihi (vade)
-        // kilitli döneme düşüyorsa reddedilir.
-        donemService.kilitKontrol(dto.getSirketId(),
-                dto.getVadeTarihi() != null ? dto.getVadeTarihi() : LocalDate.now(),
-                "çek/senet oluşturma");
+        // REDTEAM/O13: oluşturma da bir dönem hareketidir; kayıt BUGÜN oluşturulur.
+        // Kilit vade tarihine değil oluşturma gününe göre uygulanır (vadesi geçmiş
+        // bir çek bugün portföye kaydedilebilir).
+        donemService.kilitKontrol(dto.getSirketId(), LocalDate.now(), "çek/senet oluşturma");
         // REDTEAM/O13: cari/fatura bağları tenant ve karşılıklı sahiplik
         // açısından doğrulanmadan yazılıyordu (başka şirketin carisi seçilebiliyordu).
         cariDogrula(dto.getCariHesapId(), dto.getSirketId());

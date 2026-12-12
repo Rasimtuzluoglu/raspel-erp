@@ -1201,6 +1201,63 @@ class FaturaServiceTest {
     }
 
     @Test
+    void faturaSil_kilitliDonemdeReddedilir() {
+        Fatura fatura = createFatura(1L);
+        fatura.setSirketId(1L);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        doThrow(new com.raspel.erp.exception.BusinessException("Bu tarih kilitli"))
+                .when(donemService).kilitKontrol(eq(1L), any(LocalDate.class), anyString());
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaSil(1L));
+
+        verify(faturaRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void faturaSil_kilitKontroluFaturaTarihineGoreYapilir() {
+        Fatura fatura = createFatura(1L);
+        fatura.setSirketId(1L);
+        LocalDate belgeTarihi = LocalDate.now().minusDays(40);
+        fatura.setTarih(belgeTarihi);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(kasaHareketRepository.findByFaturaId(1L)).thenReturn(List.of());
+        when(bankaHareketiRepository.findByKaynakFaturaId(1L)).thenReturn(List.of());
+        when(hareketRepository.countByFaturaId(1L)).thenReturn(0L);
+
+        faturaService.faturaSil(1L);
+
+        verify(donemService).kilitKontrol(eq(1L), eq(belgeTarihi), anyString());
+        verify(faturaRepository).deleteById(1L);
+    }
+
+    @Test
+    void faturaOlusturBelgeden_sifirFiyatiStokFiyatiylaDegistirmez() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        Stok stok = createStok();
+        stok.setSatisFiyati(BigDecimal.valueOf(500));
+        when(stokRepository.findAllById(anyList())).thenReturn(List.of(stok));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(BigDecimal.ONE)
+                .birimFiyat(BigDecimal.ZERO).kdvOrani(BigDecimal.valueOf(20)).stokId(1L).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("TASLAK").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem)).build();
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura kayit = inv.getArgument(0);
+            kayit.setId(1L);
+            return kayit;
+        });
+
+        faturaService.faturaOlusturBelgeden(dto, 1L, null, null);
+
+        ArgumentCaptor<Fatura> captor = ArgumentCaptor.forClass(Fatura.class);
+        verify(faturaRepository).save(captor.capture());
+        // Belge fiyatı 0 ise güncel stok fiyatı (500) devreye girmemeli.
+        assertEquals(0, captor.getValue().getKalemler().get(0).getBirimFiyat()
+                .compareTo(BigDecimal.ZERO));
+        assertEquals(0, captor.getValue().getGenelToplam().compareTo(BigDecimal.ZERO));
+    }
+
+    @Test
     void cariFaturalari_listeler() {
         Fatura f = createFatura(1L);
         when(faturaRepository.findByCariHesapIdAndSirketIdOrderByTarihDesc(eq(1L), eq(1L), any(Pageable.class)))

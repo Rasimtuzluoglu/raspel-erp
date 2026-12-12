@@ -578,11 +578,10 @@ class IrsaliyeServiceTest {
         when(irsaliyeRepository.findById(1L)).thenReturn(Optional.of(i));
         when(kalemRepository.findByIrsaliyeId(1L)).thenReturn(List.of(kalem(10L, "2")));
         when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(stok));
-        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok));
         when(teslimatService.irsaliyedenOlustur(any()))
                 .thenReturn(com.raspel.erp.dto.ticaret.TeslimatDTO.builder().id(55L).durum("YOLDA").build());
         when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(faturaService.faturaOlustur(any(), any(), any(), any()))
+        when(faturaService.faturaOlusturBelgeden(any(), any(), any(), any()))
                 .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder()
                         .id(88L).faturaNumarasi("FTR-88").build());
 
@@ -593,7 +592,7 @@ class IrsaliyeServiceTest {
         assertEquals(0, stok.getMiktar().compareTo(new java.math.BigDecimal("8")));
         org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> faturaCaptor =
                 org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
-        verify(faturaService).faturaOlustur(faturaCaptor.capture(), eq(1L), eq(7L), any());
+        verify(faturaService).faturaOlusturBelgeden(faturaCaptor.capture(), eq(1L), eq(7L), any());
         // K1: faturaya irsaliye bağı geçirilmezse stok ikinci kez düşer.
         assertEquals(1L, faturaCaptor.getValue().getIrsaliyeId());
         assertEquals("KESILDI", faturaCaptor.getValue().getDurum());
@@ -612,7 +611,7 @@ class IrsaliyeServiceTest {
 
         assertTrue(hata.getMessage().contains("şoför"), "Anlaşılır şoför hatası beklenir: " + hata.getMessage());
         verify(stokRepository, never()).findByIdForUpdate(any());
-        verify(faturaService, never()).faturaOlustur(any(), any(), any(), any());
+        verify(faturaService, never()).faturaOlusturBelgeden(any(), any(), any(), any());
     }
 
     @Test
@@ -628,7 +627,7 @@ class IrsaliyeServiceTest {
 
         assertThrows(com.raspel.erp.exception.BusinessException.class,
                 () -> irsaliyeService.faturayaDonustur(1L, 1L, 7L));
-        verify(faturaService, never()).faturaOlustur(any(), any(), any(), any());
+        verify(faturaService, never()).faturaOlusturBelgeden(any(), any(), any(), any());
     }
 
     @Test
@@ -644,7 +643,7 @@ class IrsaliyeServiceTest {
         assertThrows(com.raspel.erp.exception.BusinessException.class,
                 () -> irsaliyeService.topluFatura(List.of(1L, 2L), 1L, 7L));
 
-        verify(faturaService, never()).faturaOlustur(any(), any(), any(), any());
+        verify(faturaService, never()).faturaOlusturBelgeden(any(), any(), any(), any());
     }
 
     @Test
@@ -659,7 +658,7 @@ class IrsaliyeServiceTest {
         when(irsaliyeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(i1));
         when(irsaliyeRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(i2));
         when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(faturaService.faturaOlustur(any(), any(), any(), any()))
+        when(faturaService.faturaOlusturBelgeden(any(), any(), any(), any()))
                 .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder().id(101L).faturaNumarasi("F-101").build())
                 .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder().id(102L).faturaNumarasi("F-102").build());
 
@@ -669,7 +668,7 @@ class IrsaliyeServiceTest {
         assertTrue(sonuc.getAtlanan().isEmpty());
         assertEquals(101L, sonuc.getBasarili().get(0).getFaturaId());
         assertEquals(102L, sonuc.getBasarili().get(1).getFaturaId());
-        verify(faturaService, times(2)).faturaOlustur(any(), any(), any(), any());
+        verify(faturaService, times(2)).faturaOlusturBelgeden(any(), any(), any(), any());
     }
 
     @Test
@@ -690,7 +689,7 @@ class IrsaliyeServiceTest {
 
         assertTrue(sonuc.getBasarili().isEmpty());
         assertEquals(2, sonuc.getAtlanan().size());
-        verify(faturaService, never()).faturaOlustur(any(), any(), any(), any());
+        verify(faturaService, never()).faturaOlusturBelgeden(any(), any(), any(), any());
     }
 
     @Test
@@ -788,5 +787,92 @@ class IrsaliyeServiceTest {
         assertEquals("SEVK_EDILDI", sonuc.getDurum());
         verify(irsaliyeRepository, never()).save(any());
         verify(stokRepository, never()).findByIdForUpdate(any());
+    }
+
+    // ------------------------------------------------------------------
+    // Fatura tarihi = belge tarihi, fiyat = kalemde saklı anlık görüntü
+    // ------------------------------------------------------------------
+
+    @Test
+    @DisplayName("İrsaliyeden kesilen faturanın tarihi sevk tarihi, fiyatı irsaliye fiyatıdır")
+    void faturayaDonustur_belgeTarihiniVeKalemFiyatiniKullanir() {
+        LocalDate sevkGunu = LocalDate.now().minusDays(10);
+        Irsaliye i = createIrsaliye(1L);
+        i.setTarih(sevkGunu);
+        i.setDurum("SEVK_EDILDI");
+        IrsaliyeKalem kalem = IrsaliyeKalem.builder().id(1L).irsaliyeId(1L).stokId(10L)
+                .miktar(new java.math.BigDecimal("2"))
+                .birimFiyat(new java.math.BigDecimal("100"))
+                .kdvOrani(new java.math.BigDecimal("10")).build();
+        when(irsaliyeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(i));
+        when(kalemRepository.findByIrsaliyeId(1L)).thenReturn(List.of(kalem));
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaService.faturaOlusturBelgeden(any(), any(), any(), any()))
+                .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder()
+                        .id(88L).faturaNumarasi("FTR-88").build());
+
+        irsaliyeService.faturayaDonustur(1L, 1L, 7L);
+
+        org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> captor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
+        verify(faturaService).faturaOlusturBelgeden(captor.capture(), eq(1L), eq(7L), any());
+        assertEquals(sevkGunu, captor.getValue().getTarih(),
+                "Fatura tarihi bugün değil irsaliye (sevk) tarihi olmalı");
+        assertEquals(0, captor.getValue().getKalemler().get(0).getBirimFiyat()
+                .compareTo(new java.math.BigDecimal("100")), "Fiyat irsaliye kaleminden taşınmalı");
+        assertEquals(0, captor.getValue().getKalemler().get(0).getKdvOrani()
+                .compareTo(new java.math.BigDecimal("10")));
+        // Stok kartının güncel fiyatı hiç okunmamalı (fiyat anlık görüntüden gelir).
+        verify(stokRepository, never()).findById(10L);
+    }
+
+    @Test
+    @DisplayName("Dönüşümde açıkça verilen fatura tarihi belge tarihini ezer")
+    void faturayaDonustur_acikTarihVerilirseOnuKullanir() {
+        Irsaliye i = createIrsaliye(1L);
+        i.setTarih(LocalDate.now().minusDays(10));
+        i.setDurum("SEVK_EDILDI");
+        when(irsaliyeRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(i));
+        when(kalemRepository.findByIrsaliyeId(1L)).thenReturn(List.of());
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaService.faturaOlusturBelgeden(any(), any(), any(), any()))
+                .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder()
+                        .id(88L).faturaNumarasi("FTR-88").build());
+        LocalDate istenen = LocalDate.of(2026, 11, 5);
+
+        irsaliyeService.faturayaDonustur(1L, 1L, 7L, istenen);
+
+        org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> captor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
+        verify(faturaService).faturaOlusturBelgeden(captor.capture(), eq(1L), eq(7L), any());
+        assertEquals(istenen, captor.getValue().getTarih());
+    }
+
+    @Test
+    @DisplayName("İrsaliye oluşturulurken kalem fiyatı belge anında saklanır")
+    void olustur_kalemFiyatiniBelgeAnindaSaklar() {
+        com.raspel.erp.entity.envanter.Stok stok = com.raspel.erp.entity.envanter.Stok.builder()
+                .id(10L).ad("Masa").sirketId(1L)
+                .satisFiyati(new java.math.BigDecimal("250"))
+                .kdvOrani(new java.math.BigDecimal("10")).build();
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok));
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> {
+            Irsaliye kayit = inv.getArgument(0);
+            kayit.setId(1L);
+            return kayit;
+        });
+        IrsaliyeKalemDTO kalem = IrsaliyeKalemDTO.builder().stokId(10L)
+                .miktar(java.math.BigDecimal.ONE).birim("Adet").build();
+        IrsaliyeDTO dto = IrsaliyeDTO.builder().irsaliyeNo("IRS-500").tarih(LocalDate.now())
+                .cariHesapId(1L).tur("SATIS").sirketId(1L).kalemler(List.of(kalem)).build();
+
+        irsaliyeService.olustur(dto, 1L);
+
+        org.mockito.ArgumentCaptor<IrsaliyeKalem> captor =
+                org.mockito.ArgumentCaptor.forClass(IrsaliyeKalem.class);
+        verify(kalemRepository).save(captor.capture());
+        assertEquals(0, captor.getValue().getBirimFiyat()
+                .compareTo(new java.math.BigDecimal("250")), "Fiyat oluşturma anında dondurulmalı");
+        assertEquals(0, captor.getValue().getKdvOrani().compareTo(new java.math.BigDecimal("10")));
     }
 }

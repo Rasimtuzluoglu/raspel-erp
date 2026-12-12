@@ -32,6 +32,18 @@ public class IrsaliyeKalem {
     @Column(length = 20)
     private String birim;
 
+    /**
+     * Belge anındaki birim fiyat anlık görüntüsü (KDV dahil kabul edilir).
+     * İrsaliye faturaya dönüştürülürken stok kartının <b>güncel</b> fiyatı değil bu
+     * değer kullanılır; böylece belge tarihi ile tutarlı fatura kesilir.
+     */
+    @Column(name = "birim_fiyat", precision = 19, scale = 4)
+    private BigDecimal birimFiyat;
+
+    /** Belge anındaki KDV oranı (%) anlık görüntüsü. */
+    @Column(name = "kdv_orani", precision = 5, scale = 2)
+    private BigDecimal kdvOrani;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 
