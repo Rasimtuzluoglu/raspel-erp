@@ -107,6 +107,76 @@ class SatinalmaSiparisServiceTest {
     }
 
     @Test
+    void durumGuncelle_taslaktanTeslimAlindiyaAtlanamaz() {
+        SatinalmaSiparis siparis = createSiparis(1L);
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+
+        var hata = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> satinalmaSiparisService.durumGuncelle(1L, "TESLIM_ALINDI"));
+
+        assertTrue(hata.getMessage().contains("Geçersiz durum geçişi"));
+        verify(stokService, never()).hareketEkle(any(), any(), any());
+    }
+
+    @Test
+    void durumGuncelle_faturalandiElleYazilamaz() {
+        SatinalmaSiparis siparis = createSiparis(1L);
+        siparis.setDurum("TESLIM_ALINDI");
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> satinalmaSiparisService.durumGuncelle(1L, "FATURALANDI"));
+    }
+
+    @Test
+    void durumGuncelle_kilitliDonemdeReddedilir() {
+        SatinalmaSiparis siparis = createSiparis(1L);
+        siparis.setDurum("SIPARIS_VERILDI");
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+        doThrow(new com.raspel.erp.exception.BusinessException("Bu tarih kilitli bir döneme ait olduğu için yapılamaz."))
+                .when(donemService).kilitKontrol(any(), any(), anyString());
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> satinalmaSiparisService.durumGuncelle(1L, "TESLIM_ALINDI"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void durumGuncelle_teslimAlmadaBirimFiyatVeDepoyuStokHareketeGecirir() {
+        SatinalmaSiparis siparis = createSiparis(1L);
+        siparis.setDurum("SIPARIS_VERILDI");
+        siparis.setDepoId(77L);
+        siparis.setParaBirimi("TRY");
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+        when(kalemRepository.findBySiparisId(1L)).thenReturn(List.of(
+                com.raspel.erp.entity.ticaret.SatinalmaSiparisKalem.builder()
+                        .id(11L).siparisId(1L).stokId(5L).miktar(BigDecimal.valueOf(10))
+                        .birimFiyat(BigDecimal.valueOf(100)).teslimAlinanMiktar(BigDecimal.ZERO).build()));
+        when(siparisRepository.save(any(SatinalmaSiparis.class))).thenReturn(siparis);
+
+        satinalmaSiparisService.durumGuncelle(1L, "TESLIM_ALINDI");
+
+        verify(stokService).hareketEkle(
+                argThat((com.raspel.erp.dto.envanter.StokHareketDTO d) ->
+                        "GIRIS".equals(d.getTur())
+                                && BigDecimal.valueOf(10).compareTo(d.getMiktar()) == 0
+                                && Long.valueOf(77L).equals(d.getDepoId())),
+                eq(BigDecimal.valueOf(100)), eq("TRY"));
+    }
+
+    @Test
+    void guncelle_durumDegistiremez() {
+        SatinalmaSiparis siparis = createSiparis(1L);
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+        SatinalmaSiparisDTO dto = SatinalmaSiparisDTO.builder()
+                .siparisNo("SSP-1").tarih(LocalDate.now()).cariHesapId(1L)
+                .durum("SIPARIS_VERILDI").build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> satinalmaSiparisService.guncelle(1L, dto));
+    }
+
+    @Test
     void sil_deletes() {
         when(siparisRepository.findById(1L)).thenReturn(Optional.of(createSiparis(1L)));
         satinalmaSiparisService.sil(1L);

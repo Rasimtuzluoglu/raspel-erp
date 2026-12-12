@@ -52,6 +52,7 @@ class IrsaliyeServiceTest {
     @Mock private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
     @Mock private com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     @Mock private org.springframework.transaction.PlatformTransactionManager transactionManager;
+    @Mock private com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     @InjectMocks private IrsaliyeService irsaliyeService;
 
     private Irsaliye createIrsaliye(Long id) {
@@ -201,9 +202,111 @@ class IrsaliyeServiceTest {
         assertEquals("Guncellendi mi", sonuc.getAciklama());
     }
 
+    // ------------------------------------------------------------------
+    // K4: sevk/teslim sonrası irsaliye kalemleri kilitli
+    // ------------------------------------------------------------------
+
     @Test
-    void olustur_taslakDurumundaIlkLoguYazar() {
-        IrsaliyeDTO dto = IrsaliyeDTO.builder().irsaliyeNo("IRS-100").tarih(LocalDate.now())
+    @DisplayName("K4: SEVK_EDILDI irsaliyede miktar değişikliği reddedilir")
+    void guncelle_sevkEdilmisIrsaliyedeMiktarDegisikligiReddedilir() {
+        Irsaliye i = createIrsaliye(1L);
+        i.setDurum("SEVK_EDILDI");
+        when(irsaliyeRepository.findById(1L)).thenReturn(Optional.of(i));
+        when(irsaliyeStokDurumu.stokIslenmis(i)).thenReturn(true);
+        when(kalemRepository.findByIrsaliyeId(1L)).thenReturn(List.of(
+                IrsaliyeKalem.builder().id(1L).irsaliyeId(1L).stokId(10L)
+                        .miktar(new java.math.BigDecimal("5")).birim("ADET").build()));
+
+        IrsaliyeDTO dto = new IrsaliyeDTO();
+        dto.setKalemler(List.of(IrsaliyeKalemDTO.builder().stokId(10L)
+                .miktar(new java.math.BigDecimal("4")).birim("ADET").build()));
+
+        var hata = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> irsaliyeService.guncelle(1L, dto));
+
+        assertTrue(hata.getMessage().contains("sevk"), "Açıklayıcı mesaj beklenir: " + hata.getMessage());
+        verify(kalemRepository, never()).deleteByIrsaliyeId(any());
+        verify(kalemRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("K4: sevk edilmiş irsaliyede aynen gönderilen kalemler yazılmaz")
+    void guncelle_sevkEdilmisIrsaliyedeAyniKalemlerKabulEdilir() {
+        Irsaliye i = createIrsaliye(1L);
+        i.setDurum("SEVK_EDILDI");
+        when(irsaliyeRepository.findById(1L)).thenReturn(Optional.of(i));
+        when(irsaliyeStokDurumu.stokIslenmis(i)).thenReturn(true);
+        when(kalemRepository.findByIrsaliyeId(1L)).thenReturn(List.of(
+                IrsaliyeKalem.builder().id(1L).irsaliyeId(1L).stokId(10L)
+                        .miktar(new java.math.BigDecimal("5")).birim("ADET").build()));
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        IrsaliyeDTO dto = new IrsaliyeDTO();
+        dto.setAciklama("Not güncellendi");
+        dto.setKalemler(List.of(IrsaliyeKalemDTO.builder().stokId(10L)
+                .miktar(new java.math.BigDecimal("5.00")).birim("adet").build()));
+
+        var sonuc = irsaliyeService.guncelle(1L, dto);
+
+        assertEquals("Not güncellendi", sonuc.getAciklama());
+        verify(kalemRepository, never()).deleteByIrsaliyeId(any());
+    }
+
+    @Test
+    @DisplayName("K4: sevk edilmiş irsaliyede cari değişikliği reddedilir")
+    void guncelle_sevkEdilmisIrsaliyedeCariDegisikligiReddedilir() {
+        Irsaliye i = createIrsaliye(1L);
+        i.setDurum("TESLIM_EDILDI");
+        when(irsaliyeRepository.findById(1L)).thenReturn(Optional.of(i));
+        when(irsaliyeStokDurumu.stokIslenmis(i)).thenReturn(true);
+
+        IrsaliyeDTO dto = new IrsaliyeDTO();
+        dto.setCariHesapId(2L);
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> irsaliyeService.guncelle(1L, dto));
+        verify(irsaliyeRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("K4: TASLAK irsaliyede kalem düzenlemesi serbest")
+    void guncelle_taslakIrsaliyedeKalemlerSerbestceYazilir() {        Irsaliye i = createIrsaliye(1L);
+        i.setDurum("TASLAK");
+        when(irsaliyeRepository.findById(1L)).thenReturn(Optional.of(i));
+        when(irsaliyeStokDurumu.stokIslenmis(i)).thenReturn(false);
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        IrsaliyeDTO dto = new IrsaliyeDTO();
+        dto.setKalemler(List.of(IrsaliyeKalemDTO.builder().stokId(10L)
+                .miktar(new java.math.BigDecimal("3")).birim("ADET").build()));
+
+        irsaliyeService.guncelle(1L, dto);
+
+        verify(kalemRepository).deleteByIrsaliyeId(1L);
+        verify(kalemRepository).save(any(IrsaliyeKalem.class));
+    }
+
+    @Test
+    @DisplayName("K4: fatura bağı istemciden kurulamaz/koparılamaz")
+    void guncelle_faturaBagiIstemcidenYazilmaz() {
+        Irsaliye i = createIrsaliye(1L);
+        i.setDurum("SEVK_EDILDI");
+        i.setFaturaId(77L);
+        when(irsaliyeRepository.findById(1L)).thenReturn(Optional.of(i));
+        when(irsaliyeStokDurumu.stokIslenmis(i)).thenReturn(true);
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        IrsaliyeDTO dto = new IrsaliyeDTO();
+        dto.setAciklama("Not");
+        dto.setFaturaId(null);
+
+        irsaliyeService.guncelle(1L, dto);
+
+        assertEquals(77L, i.getFaturaId(), "Mevcut fatura bağı PUT ile koparılmamalı");
+    }
+
+    @Test
+    void olustur_taslakDurumundaIlkLoguYazar() {        IrsaliyeDTO dto = IrsaliyeDTO.builder().irsaliyeNo("IRS-100").tarih(LocalDate.now())
                 .cariHesapId(1L).tur("SATIS").kalemler(List.of()).build();
         Irsaliye saved = createIrsaliye(1L);
         when(irsaliyeRepository.save(any(Irsaliye.class))).thenReturn(saved);
@@ -488,7 +591,12 @@ class IrsaliyeServiceTest {
         assertEquals("SEVK_EDILDI", sonuc.getDurum());
         assertEquals(88L, sonuc.getFaturaId());
         assertEquals(0, stok.getMiktar().compareTo(new java.math.BigDecimal("8")));
-        verify(faturaService).faturaOlustur(any(), eq(1L), eq(7L), any());
+        org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> faturaCaptor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
+        verify(faturaService).faturaOlustur(faturaCaptor.capture(), eq(1L), eq(7L), any());
+        // K1: faturaya irsaliye bağı geçirilmezse stok ikinci kez düşer.
+        assertEquals(1L, faturaCaptor.getValue().getIrsaliyeId());
+        assertEquals("KESILDI", faturaCaptor.getValue().getDurum());
         verify(teslimatService).faturaBaglaByIrsaliye(1L, 88L, "FTR-88");
         verify(irsaliyeDurumLogRepository).save(argThat(l -> "FATURA".equals(l.getIslem())));
     }

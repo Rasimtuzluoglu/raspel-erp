@@ -75,6 +75,7 @@ public class IrsaliyeService {
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     private final com.raspel.erp.service.ticaret.FaturaService faturaService;
     private final com.raspel.erp.service.ticaret.TeslimatService teslimatService;
+    private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     private final PlatformTransactionManager transactionManager;
 
     private static final String TASLAK = "TASLAK";
@@ -82,8 +83,6 @@ public class IrsaliyeService {
     private static final String SEVK_EDILDI = "SEVK_EDILDI";
     private static final String TESLIM_EDILDI = "TESLIM_EDILDI";
     private static final String IPTAL = "IPTAL";
-    /** Eski istemcilerin gönderdiği durum adı; yeni modelde SEVK_EDILDI. */
-    private static final String KESILDI = "KESILDI";
 
     @Transactional(readOnly = true)
     public Page<IrsaliyeDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -227,7 +226,7 @@ public class IrsaliyeService {
         }
         com.raspel.erp.dto.ticaret.FaturaDTO faturaDTO = com.raspel.erp.dto.ticaret.FaturaDTO.builder()
                 .tarih(java.time.LocalDate.now())
-                .tur("SATIS").durum("KESILDI")
+                .tur("SATIS").durum(Fatura.FaturaDurum.KESILDI.name())
                 .cariHesapId(i.getCariHesapId())
                 .irsaliyeId(i.getId())
                 .siparisId(i.getSiparisId())
@@ -328,10 +327,23 @@ public class IrsaliyeService {
         if (dto.getTarih() != null) {
             donemService.kilitKontrol(i.getSirketId(), dto.getTarih(), "irsaliye düzenleme");
         }
+        boolean stokIslenmis = irsaliyeStokDurumu.stokIslenmis(i);
+        if (stokIslenmis && dto.getKalemler() != null) {
+            // Sevk/teslim sonrası kalem değişikliği stok ve teslimat izini bozar:
+            // iptalde yeni (küçük) miktar geri eklenir, stok kalıcı olarak kayar.
+            // Kalemler aynen gönderilmişse (istemci formu tüm nesneyi yollar) yazma yapılmaz.
+            kalemDegisikliginiReddet(i, dto.getKalemler());
+        }
+        if (stokIslenmis) {
+            // Sevk/teslim sonrası tarih/cari/depo değişikliği stok ve maliyet izini bozar.
+            finansalAlanDegisikliginiReddet(i, dto);
+        }
         i.setIrsaliyeNo(dto.getIrsaliyeNo());
         i.setTarih(dto.getTarih());
         i.setCariHesapId(dto.getCariHesapId());
-        i.setFaturaId(dto.getFaturaId());
+        // Not: faturaId bu uçtan yazılmaz. Fatura bağı yalnızca sunucu içi dönüşüm
+        // akışında (irsaliye -> fatura / sipariş -> fatura) kurulur; aksi halde
+        // istemci bağı kopararak canlı fatura kontrolünü atlatabilir.
         if (dto.getSiparisId() != null) i.setSiparisId(dto.getSiparisId());
         if (dto.getTur() != null) i.setTur(dto.getTur());
         if (dto.getDepoId() != null) i.setDepoId(dto.getDepoId());
@@ -350,7 +362,7 @@ public class IrsaliyeService {
 
         i.setAciklama(dto.getAciklama());
         i = irsaliyeRepository.save(i);
-        if (dto.getKalemler() != null) {
+        if (dto.getKalemler() != null && !stokIslenmis) {
             kalemRepository.deleteByIrsaliyeId(i.getId());
             for (IrsaliyeKalemDTO k : dto.getKalemler()) {
                 kalemRepository.save(IrsaliyeKalem.builder()
@@ -360,6 +372,57 @@ public class IrsaliyeService {
             }
         }
         return entityToDTO(i);
+    }
+
+    /**
+     * Stok hareketi üretilmiş (sevk/teslim edilmiş) irsaliyenin kalemleri yalnızca
+     * aynen gönderilebilir; ürün/miktar/birim değişikliği reddedilir. Finansal
+     * olmayan alanlar (açıklama, adres, taşıyıcı bilgileri) güncellenebilir.
+     */
+    private void kalemDegisikliginiReddet(Irsaliye i, List<IrsaliyeKalemDTO> gelen) {
+        List<IrsaliyeKalem> mevcut = kalemRepository.findByIrsaliyeId(i.getId());
+        if (mevcut.size() == gelen.size() && kalemKumesiAyni(mevcut, gelen)) {
+            return;
+        }
+        throw new BusinessException("İrsaliye sevk edildikten sonra kalem (ürün/miktar/birim) "
+                + "değiştirilemez. Stok ve teslimat bu kalemlere göre işlendi; düzeltme için "
+                + "önce sevki geri alın.");
+    }
+
+    /**
+     * Sevk/teslim sonrası yalnızca finansal olmayan alanlar güncellenebilir.
+     * Tarih, cari ve depo değişikliği stok hareketi/maliyet/teslimat izini bozar.
+     */
+    private void finansalAlanDegisikliginiReddet(Irsaliye i, IrsaliyeDTO dto) {
+        if (dto.getTarih() != null && !Objects.equals(dto.getTarih(), i.getTarih())) {
+            throw new BusinessException("Sevk edilmiş irsaliyenin tarihi değiştirilemez.");
+        }
+        if (dto.getCariHesapId() != null && !Objects.equals(dto.getCariHesapId(), i.getCariHesapId())) {
+            throw new BusinessException("Sevk edilmiş irsaliyenin cari hesabı değiştirilemez.");
+        }
+        if (dto.getDepoId() != null && !Objects.equals(dto.getDepoId(), i.getDepoId())) {
+            throw new BusinessException("Sevk edilmiş irsaliyenin deposu değiştirilemez; "
+                    + "önce sevki geri alın.");
+        }
+        if (dto.getTur() != null && !Objects.equals(dto.getTur(), i.getTur())) {
+            throw new BusinessException("Sevk edilmiş irsaliyenin türü (satış/alış) değiştirilemez.");
+        }
+    }
+
+    /** Kalem listelerini ürün + miktar + birim çoklu kümesi olarak karşılaştırır. */
+    private boolean kalemKumesiAyni(List<IrsaliyeKalem> mevcut, List<IrsaliyeKalemDTO> gelen) {
+        Map<String, Long> mevcutAnahtarlar = mevcut.stream()
+                .collect(Collectors.groupingBy(k -> kalemAnahtari(k.getStokId(), k.getMiktar(), k.getBirim()),
+                        Collectors.counting()));
+        Map<String, Long> gelenAnahtarlar = gelen.stream()
+                .collect(Collectors.groupingBy(k -> kalemAnahtari(k.getStokId(), k.getMiktar(), k.getBirim()),
+                        Collectors.counting()));
+        return mevcutAnahtarlar.equals(gelenAnahtarlar);
+    }
+
+    private String kalemAnahtari(Long stokId, BigDecimal miktar, String birim) {
+        String m = miktar != null ? miktar.stripTrailingZeros().toPlainString() : "";
+        return stokId + "|" + m + "|" + (birim != null ? birim.trim().toUpperCase(Locale.ROOT) : "");
     }
 
     /**
@@ -376,7 +439,7 @@ public class IrsaliyeService {
             throw new BusinessException("İrsaliye durumu belirtilmedi.");
         }
         return switch (durum) {
-            case KESILDI -> legacySevkEt(i);
+            case IrsaliyeStokDurumu.ESKI_KESILDI -> legacySevkEt(i);
             case SEVK_EDILDI -> legacySevkEt(i);
             case TESLIM_EDILDI -> teslim(id, IrsaliyeTeslimIstek.builder().build(), null);
             case IPTAL -> iptal(id, null, null);
@@ -627,8 +690,7 @@ public class IrsaliyeService {
                 .orElseThrow(() -> new ResourceNotFoundException("İrsaliye", id));
         tenantChecker.check(i.getSirketId(), "İrsaliye");
         donemService.kilitKontrol(i.getSirketId(), i.getTarih(), "irsaliye silme");
-        if (KESILDI.equals(i.getDurum()) || SEVK_EDILDI.equals(i.getDurum())
-                || TESLIM_EDILDI.equals(i.getDurum())) {
+        if (IrsaliyeStokDurumu.stokIslenenDurum(i.getDurum())) {
             throw new BusinessException("Sevk edilmiş irsaliye doğrudan silinemez, önce iptal edilmelidir");
         }
         kalemRepository.deleteByIrsaliyeId(id);

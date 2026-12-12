@@ -41,9 +41,21 @@ public class SatinalmaSiparisKalem {
     @Column(precision = 19, scale = 2)
     private BigDecimal tutar;
 
+    /** Şu ana kadar fiilen teslim alınan (stoğa giren) miktar. */
+    @Column(name = "teslim_alinan_miktar", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal teslimAlinanMiktar = BigDecimal.ZERO;
+
+    /** Kalemin teslim alındığı depo; boşsa siparişin deposu kullanılır. */
+    @Column(name = "depo_id")
+    private Long depoId;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 
     @PrePersist
-    protected void onCreate() { olusturmaTarihi = LocalDateTime.now(); }
+    protected void onCreate() {
+        olusturmaTarihi = LocalDateTime.now();
+        if (teslimAlinanMiktar == null) teslimAlinanMiktar = BigDecimal.ZERO;
+    }
 }

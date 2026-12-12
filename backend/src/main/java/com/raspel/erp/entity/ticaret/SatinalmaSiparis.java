@@ -53,6 +53,15 @@ public class SatinalmaSiparis {
     @Builder.Default
     private Boolean stokIslendi = false;
 
+    /** Malın teslim alınacağı depo; boşsa varsayılan aktif depo kullanılır. */
+    @Column(name = "depo_id")
+    private Long depoId;
+
+    /** Sipariş para birimi; kalem fiyatları bu birimdedir (maliyet TL'ye çevrilir). */
+    @Column(name = "para_birimi", length = 3)
+    @Builder.Default
+    private String paraBirimi = "TRY";
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 
@@ -60,5 +69,7 @@ public class SatinalmaSiparis {
     protected void onCreate() {
         olusturmaTarihi = LocalDateTime.now();
         if (durum == null) durum = "TASLAK";
+        if (paraBirimi == null || paraBirimi.isBlank()) paraBirimi = "TRY";
+        if (stokIslendi == null) stokIslendi = false;
     }
 }

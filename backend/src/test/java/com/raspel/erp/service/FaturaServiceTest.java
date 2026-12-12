@@ -78,6 +78,7 @@ class FaturaServiceTest {
     @Mock private com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
     @Mock private com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
+    @Mock private com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     @Mock private jakarta.persistence.EntityManager entityManager;
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     @Mock private DashboardYayinService dashboardYayinService;
@@ -403,6 +404,7 @@ class FaturaServiceTest {
         irsaliye.setDurum("KESILDI");
         irsaliye.setSirketId(1L);
         when(irsaliyeRepository.findById(7L)).thenReturn(Optional.of(irsaliye));
+        when(irsaliyeStokDurumu.stokIslenmis(7L)).thenReturn(true);
         FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(java.math.BigDecimal.valueOf(2))
                 .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20)).stokId(1L).build();
         FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
@@ -415,6 +417,77 @@ class FaturaServiceTest {
         // İrsaliye zaten stok işlediği için faturada stok hareketi oluşmamalı.
         verify(stokHareketRepository, never()).saveAll(any());
         verify(stokRepository, never()).save(any());
+    }
+
+    @Test
+    void faturaOlustur_sevkEdilmisIrsaliyedeStokTekrarDusulmez() {
+        // K1: yeni yaşam döngüsü SEVK_EDILDI. Stok sevk anında düşmüştür.
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        com.raspel.erp.entity.muhasebe.Irsaliye irsaliye = new com.raspel.erp.entity.muhasebe.Irsaliye();
+        irsaliye.setId(7L);
+        irsaliye.setDurum("SEVK_EDILDI");
+        irsaliye.setSirketId(1L);
+        when(irsaliyeRepository.findById(7L)).thenReturn(Optional.of(irsaliye));
+        when(irsaliyeStokDurumu.stokIslenmis(7L)).thenReturn(true);
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(BigDecimal.valueOf(2))
+                .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20)).stokId(1L).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).irsaliyeId(7L).kalemler(List.of(kalem)).build();
+        Fatura saved = createFatura(1L);
+        saved.setDurum(Fatura.FaturaDurum.KESILDI);
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(saved);
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        verify(stokHareketRepository, never()).saveAll(any());
+        verify(stokRepository, never()).save(any());
+    }
+
+    @Test
+    void faturaOlustur_stokHerZamanDuser() {
+        // K3: istemciden stok atlama bayrağı gelemez; normal akışta stok düşer.
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        Stok stok = createStok();
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(stok));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(BigDecimal.valueOf(2))
+                .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20)).stokId(1L).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem)).build();
+        Fatura saved = createFatura(1L);
+        saved.setDurum(Fatura.FaturaDurum.KESILDI);
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(saved);
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(98)));
+        verify(stokHareketRepository).saveAll(any());
+    }
+
+    @Test
+    void faturaOlusturStokIslendi_sunucuIciAkimdaStokIslenmez() {
+        // K3: satınalma teslimi stoğu işlediğinde kullanılan sunucu içi metot.
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(BigDecimal.valueOf(2))
+                .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20)).stokId(1L).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("ALIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem)).build();
+        Fatura saved = createFatura(1L);
+        saved.setTur(Fatura.FaturaTur.ALIS);
+        saved.setDurum(Fatura.FaturaDurum.KESILDI);
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(saved);
+
+        faturaService.faturaOlusturStokIslendi(dto, 1L, null, null);
+
+        verify(stokHareketRepository, never()).saveAll(any());
+        verify(stokRepository, never()).save(any());
+    }
+
+    @Test
+    void faturaDTO_stokAtlamaBayragiSozlesmedeYok() {
+        // K3: API sözleşmesinden çıkarıldı; istemci stok düşümünü atlayamaz.
+        assertTrue(java.util.Arrays.stream(FaturaDTO.class.getDeclaredFields())
+                        .noneMatch(f -> f.getName().equals("stokIslemeAtla")),
+                "FaturaDTO'da istemci kaynaklı stok atlama alanı olmamalı");
     }
 
     @Test
@@ -587,6 +660,81 @@ class FaturaServiceTest {
     }
 
     @Test
+    void faturaDurumGuncelle_kesildidenTeklifeGecisReddedilir() {
+        // K2: KESILDI'den TEKLIF'e geçiş ters kayıt üretmediği için ikinci kesmede
+        // finansal etkiyi çift uyguluyordu; geçiş açıkça reddedilir.
+        Fatura fatura = createFatura(1L);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        var hata = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaDurumGuncelle(1L, "TEKLIF"));
+
+        assertTrue(hata.getMessage().contains("iptal"), "Mesaj iptal yolunu göstermeli: " + hata.getMessage());
+        verify(faturaRepository, never()).save(any(Fatura.class));
+        verify(cariHesapService, never()).bakiyeGuncelle(anyLong(), any());
+    }
+
+    @Test
+    void faturaDurumGuncelle_irsaliyeyeBagliFaturaIptaliStoguIadeEtmez() {
+        // K1/K2: stok irsaliyede düşmüştü; fatura iptali ikinci kez stok eklememeli.
+        Fatura fatura = createFatura(1L);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        fatura.setIrsaliyeId(7L);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(irsaliyeStokDurumu.stokIslenmis(7L)).thenReturn(true);
+        when(hareketRepository.countByFaturaId(1L)).thenReturn(0L);
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);
+
+        var sonuc = faturaService.faturaDurumGuncelle(1L, "IPTAL");
+
+        assertEquals("IPTAL", sonuc.getDurum());
+        verify(stokRepository, never()).save(any());
+        verify(stokHareketRepository, never()).saveAll(any());
+        // Cari bakiyesi ters kayıtla başlangıca döner (satış: -120 -> +120).
+        verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("120"));
+    }
+
+    @Test
+    void faturaDurumGuncelle_geriAlipYenidenKesmekEtkiyiCiftUygulamaz() {
+        Fatura fatura = createFatura(1L);
+        Stok stok = createStok();
+        FaturaKalem kalem = FaturaKalem.builder().id(1L).fatura(fatura).aciklama("K")
+                .adet(java.math.BigDecimal.valueOf(2)).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).tutar(BigDecimal.valueOf(240)).stokId(1L).build();
+        fatura.getKalemler().add(kalem);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(stok));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        faturaService.faturaDurumGuncelle(1L, "KESILDI");
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(98)));
+
+        faturaService.faturaDurumGuncelle(1L, "TASLAK");
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(100)));
+
+        faturaService.faturaDurumGuncelle(1L, "KESILDI");
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(98)),
+                "Yeniden kesme stok etkisini yalnızca bir kez uygulamalı");
+
+        verify(cariHesapService, times(2)).bakiyeGuncelle(1L, new BigDecimal("-120"));
+        verify(cariHesapService, times(1)).bakiyeGuncelle(1L, new BigDecimal("120"));
+    }
+
+    @Test
+    void faturaDurumGuncelle_ayniDurumIdempotent() {
+        Fatura fatura = createFatura(1L);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        var sonuc = faturaService.faturaDurumGuncelle(1L, "KESILDI");
+
+        assertEquals("KESILDI", sonuc.getDurum());
+        verify(cariHesapService, never()).bakiyeGuncelle(anyLong(), any());
+        verify(stokRepository, never()).save(any());
+    }
+
+    @Test
     void faturaDurumGuncelle_bagliHareketVarsaIptalReddedilir() {
         Fatura fatura = createFatura(1L);
         fatura.setDurum(Fatura.FaturaDurum.KESILDI);
@@ -622,11 +770,37 @@ class FaturaServiceTest {
     }
 
     @Test
-    void faturaDurumGuncelle_throwsWhenIptalFatura() {
+    void faturaDurumGuncelle_iptalFaturadanTaslakGecisiReddedilir() {
         Fatura fatura = createFatura(1L);
         fatura.setDurum(Fatura.FaturaDurum.IPTAL);
         when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
-        assertThrows(RuntimeException.class, () -> faturaService.faturaDurumGuncelle(1L, "KESILDI"));
+
+        var hata = assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaDurumGuncelle(1L, "TASLAK"));
+        assertTrue(hata.getMessage().contains("İptali Geri Al"),
+                "Kullanıcı doğru yola yönlendirilmeli: " + hata.getMessage());
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaDurumGuncelle_iptalFaturayiYenidenKeser() {
+        Fatura fatura = createFatura(1L);
+        fatura.setDurum(Fatura.FaturaDurum.IPTAL);
+        Stok stok = createStok();
+        FaturaKalem kalem = FaturaKalem.builder().id(1L).fatura(fatura).aciklama("K")
+                .adet(java.math.BigDecimal.valueOf(2)).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).tutar(BigDecimal.valueOf(240)).stokId(1L).build();
+        fatura.getKalemler().add(kalem);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(stok));
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);
+
+        var sonuc = faturaService.faturaDurumGuncelle(1L, "KESILDI");
+
+        assertEquals("KESILDI", sonuc.getDurum());
+        // İptali geri alma stoğu yeniden düşer ve cariye yeniden borç yazar.
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(98)));
+        verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("-120"));
     }
 
     @Test

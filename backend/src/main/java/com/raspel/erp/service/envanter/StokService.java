@@ -61,6 +61,7 @@ public class StokService {
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
     private final BarkodUretService barkodUretService;
     private final com.raspel.erp.service.sistem.KategoriService kategoriService;
+    private final com.raspel.erp.service.sistem.TcmbKurService tcmbKurService;
 
     // ---------- OZET (KPI) ----------
 
@@ -594,6 +595,17 @@ public class StokService {
     }
 
     public StokHareketDTO hareketEkle(StokHareketDTO dto) {
+        return hareketEkle(dto, null, null);
+    }
+
+    /**
+     * Stok hareketi ekler; girişlerde isteğe bağlı birim maliyet ve para birimi
+     * kabul eder. Y5: satınalma teslim alması sipariş kaleminin birim fiyatını
+     * geçirmezse ağırlıklı ortalama maliyet mevcut ortalama/liste fiyatında
+     * kalıyordu. Para birimi TRY dışındaysa tutar TCMB satış kuru ile TL'ye
+     * çevrilir.
+     */
+    public StokHareketDTO hareketEkle(StokHareketDTO dto, BigDecimal birimFiyat, String paraBirimi) {
         Stok stok = stokRepository.findByIdForUpdate(dto.getStokId())
                 .orElseThrow(() -> new ResourceNotFoundException("Stok", dto.getStokId()));
         tenantChecker.check(stok.getSirketId(), "Stok");
@@ -613,6 +625,7 @@ public class StokService {
             throw new BusinessException("Geçersiz hareket türü: " + dto.getTur());
         }
 
+        BigDecimal maliyetFiyati = tlBirimFiyat(birimFiyat, paraBirimi);
         if ("CIKIS".equals(dto.getTur())) {
             if (stok.getMiktar().compareTo(miktar) < 0)
                 throw new BusinessException("Yetersiz stok! Mevcut: " + stok.getMiktar() + ", Çıkış: " + miktar);
@@ -620,7 +633,7 @@ public class StokService {
             maliyetService.cikisIsle(stok, miktar, stok.getMiktar(), stok.getSirketId(), "MANUEL", null);
         } else {
             stok.setMiktar(stok.getMiktar().add(miktar));
-            maliyetService.girisIsle(stok, eskiMiktar, miktar, null, stok.getSirketId(), "MANUEL", null);
+            maliyetService.girisIsle(stok, eskiMiktar, miktar, maliyetFiyati, stok.getSirketId(), "MANUEL", null);
         }
 
         CariHesap cari = null;
@@ -648,6 +661,22 @@ public class StokService {
         dashboardYayinService.yayinla(stok.getSirketId(), "STOK",
                 "Stok hareketi: " + stok.getAd() + " " + dto.getTur() + " " + miktar);
         return sonuc;
+    }
+
+    /**
+     * Maliyet için birim fiyatı TL'ye çevirir. Boş/sıfır fiyat {@code null}
+     * döner ve maliyet motoru mevcut ortalamayı kullanır.
+     */
+    private BigDecimal tlBirimFiyat(BigDecimal birimFiyat, String paraBirimi) {
+        if (birimFiyat == null || birimFiyat.signum() <= 0) {
+            return null;
+        }
+        String kod = paraBirimi == null || paraBirimi.isBlank() ? "TRY" : paraBirimi.trim();
+        if ("TRY".equalsIgnoreCase(kod) || "TL".equalsIgnoreCase(kod)) {
+            return birimFiyat;
+        }
+        return tcmbKurService.cevir(birimFiyat, kod, "TRY")
+                .setScale(4, java.math.RoundingMode.HALF_UP);
     }
 
     private void kritikStokBildirimiGonder(Stok stok) {

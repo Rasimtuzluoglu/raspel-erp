@@ -63,6 +63,7 @@ public class SiparisService {
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     private final com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
+    private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     private final com.raspel.erp.service.sistem.DonemService donemService;
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
@@ -264,17 +265,18 @@ public class SiparisService {
                         "Bu sipariş için zaten fatura kesilmiş. Önce mevcut faturayı iptal edin.");
             }
 
-            // Siparişe bağlı kesilmiş irsaliye varsa fatura ona bağlanır; böylece stok
-            // ikinci kez düşülmez (irsaliye stoğu zaten işledi). Birden fazla kesilmiş
+            // Siparişe bağlı stok hareketi üretmiş (sevk/teslim edilmiş) irsaliye varsa fatura
+            // ona bağlanır; böylece stok ikinci kez düşülmez. Durum kontrolü tek doğruluk
+            // kaynağından yapılır (SEVK_EDILDI/TESLIM_EDILDI + hareket kanıtı). Birden fazla
             // irsaliye varsa hangisinin faturalanacağı belirsizdir; kullanıcı irsaliyeden
             // fatura kesmelidir.
             var kesilmisIrsaliyeler = irsaliyeRepository
                     .findBySirketIdAndSiparisId(s.getSirketId(), s.getId()).stream()
-                    .filter(x -> "KESILDI".equals(x.getDurum()))
+                    .filter(irsaliyeStokDurumu::stokIslenmis)
                     .collect(java.util.stream.Collectors.toList());
             if (kesilmisIrsaliyeler.size() > 1) {
                 throw new com.raspel.erp.exception.BusinessException(
-                        "Bu siparişe ait birden fazla kesilmiş irsaliye var; fatura irsaliye ekranından kesilmelidir.");
+                        "Bu siparişe ait birden fazla sevk edilmiş irsaliye var; fatura irsaliye ekranından kesilmelidir.");
             }
             Long bagliIrsaliyeId = kesilmisIrsaliyeler.isEmpty() ? null : kesilmisIrsaliyeler.get(0).getId();
 
@@ -294,7 +296,7 @@ public class SiparisService {
             FaturaDTO faturaDTO = FaturaDTO.builder()
                     .tarih(java.time.LocalDate.now())
                     .tur("SATIS")
-                    .durum("KESILDI")
+                    .durum(Fatura.FaturaDurum.KESILDI.name())
                     .cariHesapId(s.getCariHesapId())
                     .siparisId(s.getId())
                     .irsaliyeId(bagliIrsaliyeId)

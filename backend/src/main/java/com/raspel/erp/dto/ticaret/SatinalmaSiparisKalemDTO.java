@@ -19,5 +19,9 @@ public class SatinalmaSiparisKalemDTO {
     private BigDecimal birimFiyat;
     private BigDecimal kdvOrani;
     private BigDecimal tutar;
+    /** Şu ana kadar teslim alınan miktar (kısmi kabul takibi). */
+    private BigDecimal teslimAlinanMiktar;
+    /** Kalemin teslim alındığı depo. */
+    private Long depoId;
     private LocalDateTime olusturmaTarihi;
 }

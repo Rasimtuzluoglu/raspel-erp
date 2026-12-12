@@ -25,14 +25,37 @@ import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import com.raspel.erp.repository.ticaret.SiparisRepository;
+import com.raspel.erp.dto.ticaret.TeslimAlinanKalemDTO;
 
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class SatinalmaSiparisService {
+
+    private static final String TASLAK = "TASLAK";
+    private static final String SIPARIS_VERILDI = "SIPARIS_VERILDI";
+    private static final String KISMI_TESLIM_ALINDI = "KISMI_TESLIM_ALINDI";
+    private static final String TESLIM_ALINDI = "TESLIM_ALINDI";
+    private static final String FATURALANDI = "FATURALANDI";
+    private static final String IPTAL = "IPTAL";
+
+    /**
+     * Y6: açık durum geçiş matrisi. FATURALANDI ve IPTAL terminaldir;
+     * FATURALANDI yalnızca faturaya dönüştürme servisiyle oluşur.
+     */
+    private static final Map<String, Set<String>> GECIS_MATRISI = Map.of(
+            TASLAK, Set.of(SIPARIS_VERILDI, IPTAL),
+            SIPARIS_VERILDI, Set.of(TASLAK, TESLIM_ALINDI, IPTAL),
+            KISMI_TESLIM_ALINDI, Set.of(SIPARIS_VERILDI, TESLIM_ALINDI, IPTAL),
+            TESLIM_ALINDI, Set.of(SIPARIS_VERILDI, IPTAL),
+            FATURALANDI, Set.of(),
+            IPTAL, Set.of()
+    );
 
     private final SatinalmaSiparisRepository siparisRepository;
     private final SatinalmaSiparisKalemRepository kalemRepository;
@@ -108,9 +131,11 @@ public class SatinalmaSiparisService {
                 .tarih(dto.getTarih())
                 .cariHesapId(dto.getCariHesapId())
                 .talepId(dto.getTalepId())
-                .durum("TASLAK")
+                .durum(TASLAK)
                 .aciklama(dto.getAciklama())
                 .sirketId(dto.getSirketId())
+                .depoId(dto.getDepoId())
+                .paraBirimi(paraBirimiVeyaTry(dto.getParaBirimi()))
                 .build();
         // Toplamlar kalemlerden KDV-dahil kanonik modelle hesaplanir (fatura ile uyumlu).
         toplamlariHesapla(s, dto.getKalemler());
@@ -124,6 +149,8 @@ public class SatinalmaSiparisService {
                         .aciklama(k.getAciklama()).miktar(k.getMiktar())
                         .birim(k.getBirim()).birimFiyat(k.getBirimFiyat())
                         .kdvOrani(k.getKdvOrani()).tutar(k.getTutar())
+                        .teslimAlinanMiktar(BigDecimal.ZERO)
+                        .depoId(k.getDepoId())
                         .build());
             }
         }
@@ -138,15 +165,28 @@ public class SatinalmaSiparisService {
         SatinalmaSiparis s = siparisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş", id));
         tenantChecker.check(s.getSirketId(), "Sipariş");
-        if ("FATURALANDI".equals(s.getDurum())) {
+        if (FATURALANDI.equals(s.getDurum())) {
             throw new BusinessException("Faturası oluşturulmuş satınalma siparişi doğrudan düzenlenemez");
         }
+        if (Boolean.TRUE.equals(s.getStokIslendi()) && dto.getKalemler() != null) {
+            throw new BusinessException(
+                    "Stok girişi işlenmiş satınalma siparişinin kalemleri düzenlenemez; teslim almayı geri alın.");
+        }
         donemService.kilitKontrol(s.getSirketId(), s.getTarih() != null ? s.getTarih() : LocalDate.now(), "satınalma siparişi güncelleme");
+        // Y6: durum guncelle uzerinden dogrulamasiz atlanamaz. Yalnizca ayni durum
+        // kabul edilir; gecisler durumGuncelle() ile matrise tabidir.
+        if (dto.getDurum() != null && !dto.getDurum().equals(s.getDurum())) {
+            durumGecisDogrula(s.getDurum(), dto.getDurum());
+            throw new BusinessException(
+                    "Sipariş durumu yalnızca durum güncelleme işlemiyle değiştirilebilir: "
+                            + s.getDurum() + " -> " + dto.getDurum());
+        }
         s.setSiparisNo(dto.getSiparisNo());
         s.setTarih(dto.getTarih());
         s.setCariHesapId(dto.getCariHesapId());
         s.setTalepId(dto.getTalepId());
-        if (dto.getDurum() != null) s.setDurum(dto.getDurum());
+        if (dto.getDepoId() != null) s.setDepoId(dto.getDepoId());
+        if (dto.getParaBirimi() != null) s.setParaBirimi(paraBirimiVeyaTry(dto.getParaBirimi()));
         s.setAciklama(dto.getAciklama());
         if (dto.getKalemler() != null) {
             // Kalemler verildiyse toplamlar sunucuda yeniden hesaplanir (istemciye guvenilmez).
@@ -161,6 +201,8 @@ public class SatinalmaSiparisService {
                         .aciklama(k.getAciklama()).miktar(k.getMiktar())
                         .birim(k.getBirim()).birimFiyat(k.getBirimFiyat())
                         .kdvOrani(k.getKdvOrani()).tutar(k.getTutar())
+                        .teslimAlinanMiktar(BigDecimal.ZERO)
+                        .depoId(k.getDepoId())
                         .build());
             }
         }
@@ -198,12 +240,30 @@ public class SatinalmaSiparisService {
         SatinalmaSiparis s = siparisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş", id));
         tenantChecker.check(s.getSirketId(), "Sipariş");
-        if ("FATURALANDI".equals(s.getDurum()) && !"FATURALANDI".equals(durum)) {
+        if (durum == null || durum.isBlank()) {
+            throw new BusinessException("Sipariş durumu boş olamaz");
+        }
+        if (durum.equals(s.getDurum())) {
+            return entityToDTO(s);
+        }
+        if (FATURALANDI.equals(s.getDurum())) {
             throw new BusinessException(
                     "Faturası oluşturulmuş satınalma siparişi geri alınamaz; önce alış faturasını iptal edin.");
         }
-        if ("TESLIM_ALINDI".equals(durum)) {
-            teslimAlStokGirisi(s);
+        if (FATURALANDI.equals(durum)) {
+            throw new BusinessException(
+                    "Sipariş yalnızca alış faturasına dönüştürme işlemiyle FATURALANDI durumuna geçebilir.");
+        }
+        if (KISMI_TESLIM_ALINDI.equals(durum)) {
+            throw new BusinessException(
+                    "Kısmi teslim için teslim-al işlemi kullanılmalıdır (kalem miktarları zorunludur).");
+        }
+        durumGecisDogrula(s.getDurum(), durum);
+        donemService.kilitKontrol(s.getSirketId(),
+                s.getTarih() != null ? s.getTarih() : LocalDate.now(), "satınalma siparişi durum güncelleme");
+
+        if (TESLIM_ALINDI.equals(durum)) {
+            tamTeslimAl(s);
         } else if (Boolean.TRUE.equals(s.getStokIslendi())) {
             // Stok girişi işlenmiş sipariş geri alınırsa stok ters kaydedilir; böylece
             // yanlış "Teslim Al" tıklaması kalıcı stok şişmesi bırakmaz.
@@ -214,57 +274,207 @@ public class SatinalmaSiparisService {
     }
 
     /**
-     * "Teslim Al" ile işlenen stok girişini tersine çevirir. Stok yetersizse
-     * (mal satılmış/tüketilmişse) geri alma engellenir; kullanıcı alış faturası/iade
-     * akışını kullanmalıdır.
+     * Kısmi mal kabul: yalnızca verilen kalem miktarları stoğa alınır ve kalem
+     * bazında {@code teslimAlinanMiktar} birikir. Tüm kalemler tamamlanınca
+     * sipariş {@code TESLIM_ALINDI}, aksi halde {@code KISMI_TESLIM_ALINDI} olur.
+     *
+     * @param gelenler boş/null ise tüm kalemlerin kalan miktarı kabul edilir
+     */
+    public SatinalmaSiparisDTO teslimAl(Long id, List<TeslimAlinanKalemDTO> gelenler) {
+        SatinalmaSiparis s = siparisRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Sipariş", id));
+        tenantChecker.check(s.getSirketId(), "Sipariş");
+        if (!SIPARIS_VERILDI.equals(s.getDurum()) && !KISMI_TESLIM_ALINDI.equals(s.getDurum())) {
+            throw new BusinessException(
+                    "Yalnızca sipariş verilmiş veya kısmi teslim alınmış siparişte mal kabul yapılabilir (durum: "
+                            + s.getDurum() + ").");
+        }
+        // O10: stok girişi siparişin/kabulün deposuna yazılır; dönem kilidi de kontrol edilir.
+        donemService.kilitKontrol(s.getSirketId(), LocalDate.now(), "satın alma teslim alma");
+
+        List<SatinalmaSiparisKalem> kalemler = kalemRepository.findBySiparisId(s.getId());
+        if (kalemler.isEmpty()) {
+            throw new BusinessException("Teslim alınacak sipariş kalemi yok");
+        }
+        Map<Long, TeslimAlinanKalemDTO> istekMap = new java.util.LinkedHashMap<>();
+        if (gelenler != null) {
+            for (TeslimAlinanKalemDTO istek : gelenler) {
+                if (istek == null || istek.getKalemId() == null) {
+                    throw new BusinessException("Teslim alınan kalem için kalemId zorunludur");
+                }
+                if (istekMap.put(istek.getKalemId(), istek) != null) {
+                    throw new BusinessException("Aynı kalem birden fazla kez gönderilemez: " + istek.getKalemId());
+                }
+            }
+        }
+        Set<Long> siparisKalemIdleri = kalemler.stream()
+                .map(SatinalmaSiparisKalem::getId).collect(Collectors.toSet());
+        for (Long kalemId : istekMap.keySet()) {
+            if (!siparisKalemIdleri.contains(kalemId)) {
+                throw new BusinessException("Kalem bu siparişe ait değil: " + kalemId);
+            }
+        }
+
+        BigDecimal toplamKabul = BigDecimal.ZERO;
+        for (SatinalmaSiparisKalem k : kalemler) {
+            BigDecimal kalan = kalanMiktar(k);
+            TeslimAlinanKalemDTO istek = istekMap.get(k.getId());
+            BigDecimal kabul;
+            if (gelenler == null || gelenler.isEmpty()) {
+                kabul = kalan;
+            } else if (istek == null) {
+                kabul = BigDecimal.ZERO;
+            } else {
+                kabul = istek.getMiktar() != null ? istek.getMiktar() : kalan;
+                if (kabul.signum() < 0) {
+                    throw new BusinessException("Teslim alınan miktar negatif olamaz");
+                }
+                if (kabul.compareTo(kalan) > 0) {
+                    throw new BusinessException("Teslim alınan miktar kalan miktarı aşamaz (kalan: " + kalan + ")");
+                }
+            }
+            if (kabul.signum() <= 0) {
+                continue;
+            }
+            if (k.getStokId() == null) {
+                // Stok kartı olmayan hizmet kalemi: miktar takip edilir, stok hareketi yazılmaz.
+                k.setTeslimAlinanMiktar(teslimAlinanVeyaSifir(k).add(kabul));
+                kalemRepository.save(k);
+                toplamKabul = toplamKabul.add(kabul);
+                continue;
+            }
+            Long depoId = istek != null && istek.getDepoId() != null
+                    ? istek.getDepoId()
+                    : (k.getDepoId() != null ? k.getDepoId() : s.getDepoId());
+            stokService.hareketEkle(girisHareketi(s, k, kabul, depoId, "Satınalma teslim: "),
+                    k.getBirimFiyat(), s.getParaBirimi());
+            k.setTeslimAlinanMiktar(teslimAlinanVeyaSifir(k).add(kabul));
+            if (k.getDepoId() == null && depoId != null) k.setDepoId(depoId);
+            kalemRepository.save(k);
+            toplamKabul = toplamKabul.add(kabul);
+        }
+
+        if (toplamKabul.signum() <= 0 && !tamamenTeslimAlindi(kalemler)) {
+            throw new BusinessException("En az bir kalem için teslim alınan miktar girilmelidir");
+        }
+        s.setDurum(tamamenTeslimAlindi(kalemler) ? TESLIM_ALINDI : KISMI_TESLIM_ALINDI);
+        if (toplamKabul.signum() > 0) s.setStokIslendi(true);
+        return entityToDTO(siparisRepository.save(s));
+    }
+
+    /** Durum geçiş matrisini uygular; tanımsız geçiş 400 (BusinessException) üretir. */
+    private void durumGecisDogrula(String mevcut, String hedef) {
+        Set<String> izinli = GECIS_MATRISI.get(mevcut);
+        if (izinli == null) {
+            throw new BusinessException("Bilinmeyen sipariş durumu: " + mevcut);
+        }
+        if (!izinli.contains(hedef)) {
+            throw new BusinessException("Geçersiz durum geçişi: " + mevcut + " -> " + hedef);
+        }
+    }
+
+    /** Tüm kalemlerin kalan miktarı sıfırsa sipariş tamamen teslim alınmıştır. */
+    private boolean tamamenTeslimAlindi(List<SatinalmaSiparisKalem> kalemler) {
+        return kalemler.stream().allMatch(k -> kalanMiktar(k).signum() <= 0);
+    }
+
+    private BigDecimal kalanMiktar(SatinalmaSiparisKalem k) {
+        BigDecimal kalan = miktarVeyaSifir(k).subtract(teslimAlinanVeyaSifir(k));
+        return kalan.signum() > 0 ? kalan : BigDecimal.ZERO;
+    }
+
+    private BigDecimal miktarVeyaSifir(SatinalmaSiparisKalem k) {
+        return k.getMiktar() != null ? k.getMiktar() : BigDecimal.ZERO;
+    }
+
+    private BigDecimal teslimAlinanVeyaSifir(SatinalmaSiparisKalem k) {
+        return k.getTeslimAlinanMiktar() != null ? k.getTeslimAlinanMiktar() : BigDecimal.ZERO;
+    }
+
+    /**
+     * Y5/O10: teslim alma stoğa girişi; kalemin birim fiyatı maliyet motoruna
+     * geçirilir ve hareket siparişin/kabulün deposuna yazılır.
+     */
+    private StokHareketDTO girisHareketi(SatinalmaSiparis s, SatinalmaSiparisKalem k,
+                                         BigDecimal miktar, Long depoId, String aciklama) {
+        return StokHareketDTO.builder()
+                .stokId(k.getStokId())
+                .tur("GIRIS")
+                .miktar(miktar)
+                .hareketTarihi(LocalDate.now())
+                .cariHesapId(s.getCariHesapId())
+                .depoId(depoId)
+                .aciklama(aciklama + s.getSiparisNo())
+                .kaynakTip("SATINALMA")
+                .kaynakId(s.getId())
+                .build();
+    }
+
+    /**
+     * Tüm kalan miktarları teslim alır (tekil "Teslim Al" ve kısmi kabulün
+     * tamamlanması). Daha önce kısmi kabul edilen miktarlar korunur.
+     */
+    private void tamTeslimAl(SatinalmaSiparis s) {
+        List<SatinalmaSiparisKalem> kalemler = kalemRepository.findBySiparisId(s.getId());
+        boolean hareketVar = false;
+        for (SatinalmaSiparisKalem k : kalemler) {
+            BigDecimal kalan = kalanMiktar(k);
+            if (k.getStokId() == null || kalan.signum() <= 0) {
+                if (k.getStokId() == null && kalan.signum() > 0) {
+                    k.setTeslimAlinanMiktar(miktarVeyaSifir(k));
+                    kalemRepository.save(k);
+                }
+                continue;
+            }
+            Long depoId = k.getDepoId() != null ? k.getDepoId() : s.getDepoId();
+            stokService.hareketEkle(girisHareketi(s, k, kalan, depoId, "Satınalma teslim: "),
+                    k.getBirimFiyat(), s.getParaBirimi());
+            k.setTeslimAlinanMiktar(miktarVeyaSifir(k));
+            if (k.getDepoId() == null && depoId != null) k.setDepoId(depoId);
+            kalemRepository.save(k);
+            hareketVar = true;
+        }
+        if (hareketVar) s.setStokIslendi(true);
+    }
+
+    /**
+     * "Teslim Al" ile işlenen stok girişini tersine çevirir. Yalnızca fiilen
+     * kabul edilen miktar düşülür (legacy kayıtlarda kabul miktarı yoksa sipariş
+     * miktarı kullanılır). Stok yetersizse geri alma engellenir; kullanıcı alış
+     * faturası/iade akışını kullanmalıdır.
      */
     private void teslimAlStokTersKayit(SatinalmaSiparis s) {
         List<SatinalmaSiparisKalem> kalemler = kalemRepository.findBySiparisId(s.getId());
         for (SatinalmaSiparisKalem k : kalemler) {
-            if (k.getStokId() == null || k.getMiktar() == null
-                    || k.getMiktar().compareTo(BigDecimal.ZERO) <= 0) {
+            BigDecimal alinan = k.getTeslimAlinanMiktar() != null ? k.getTeslimAlinanMiktar() : BigDecimal.ZERO;
+            // Legacy: stok_islendi=true iken kabul miktarı hiç yazılmamış olabilir.
+            BigDecimal iade = alinan.signum() > 0 ? alinan : miktarVeyaSifir(k);
+            if (k.getStokId() == null || iade.signum() <= 0) {
+                k.setTeslimAlinanMiktar(BigDecimal.ZERO);
+                kalemRepository.save(k);
                 continue;
             }
+            Long depoId = k.getDepoId() != null ? k.getDepoId() : s.getDepoId();
             stokService.hareketEkle(StokHareketDTO.builder()
                     .stokId(k.getStokId())
                     .tur("CIKIS")
-                    .miktar(k.getMiktar())
+                    .miktar(iade)
                     .hareketTarihi(LocalDate.now())
                     .cariHesapId(s.getCariHesapId())
+                    .depoId(depoId)
                     .aciklama("Satınalma teslim geri alındı: " + s.getSiparisNo())
                     .kaynakTip("SATINALMA_IPTAL")
                     .kaynakId(s.getId())
                     .build());
+            k.setTeslimAlinanMiktar(BigDecimal.ZERO);
+            kalemRepository.save(k);
         }
         s.setStokIslendi(false);
     }
 
-    /**
-     * "Teslim Al" adımında satış/alış siparişinin kalemlerini gerçek stok girişi olarak işler.
-     * Aynı sipariş için tekrar çalışmaz (stokIslendi bayrağı). Faturaya dönüşümde çift giriş önlenir.
-     */
-    private void teslimAlStokGirisi(SatinalmaSiparis s) {
-        if (Boolean.TRUE.equals(s.getStokIslendi())) {
-            return;
-        }
-        List<SatinalmaSiparisKalem> kalemler = kalemRepository.findBySiparisId(s.getId());
-        for (SatinalmaSiparisKalem k : kalemler) {
-            if (k.getStokId() == null || k.getMiktar() == null
-                    || k.getMiktar().compareTo(BigDecimal.ZERO) <= 0) {
-                continue;
-            }
-            stokService.hareketEkle(StokHareketDTO.builder()
-                    .stokId(k.getStokId())
-                    .tur("GIRIS")
-                    .miktar(k.getMiktar())
-                    .hareketTarihi(LocalDate.now())
-                    .cariHesapId(s.getCariHesapId())
-                    .aciklama("Satınalma teslim: " + s.getSiparisNo())
-                    .kaynakTip("SATINALMA")
-                    .kaynakId(s.getId())
-                    .build());
-        }
-        s.setStokIslendi(true);
+    private String paraBirimiVeyaTry(String paraBirimi) {
+        return paraBirimi == null || paraBirimi.isBlank()
+                ? "TRY" : paraBirimi.trim().toUpperCase(Locale.ROOT);
     }
 
     /**
@@ -276,8 +486,12 @@ public class SatinalmaSiparisService {
         SatinalmaSiparis s = siparisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş", id));
         tenantChecker.check(s.getSirketId(), "Sipariş");
-        if ("FATURALANDI".equals(s.getDurum())) {
+        if (FATURALANDI.equals(s.getDurum())) {
             throw new BusinessException("Bu sipariş zaten faturaya dönüştürülmüş");
+        }
+        if (KISMI_TESLIM_ALINDI.equals(s.getDurum())) {
+            throw new BusinessException(
+                    "Kısmi teslim alınmış sipariş faturaya dönüştürülemez; önce kalan malları teslim alın.");
         }
 
         List<SatinalmaSiparisKalem> kalemler = kalemRepository.findBySiparisId(id);
@@ -304,15 +518,19 @@ public class SatinalmaSiparisService {
                 .durum("KESILDI")
                 .tarih(LocalDate.now())
                 .cariHesapId(s.getCariHesapId())
+                .depoId(s.getDepoId())
+                .paraBirimi(s.getParaBirimi())
                 .aciklama(s.getAciklama() != null ? s.getAciklama() : "Sipariş: " + s.getSiparisNo())
                 .kalemler(faturaKalemleri)
-                // Teslim alınmışsa stok girişi orada işlendi; fatura tekrar giriş yapmasın.
-                .stokIslemeAtla(Boolean.TRUE.equals(s.getStokIslendi()))
                 .build();
 
-        FaturaDTO olusturulan = faturaService.faturaOlustur(faturaDTO, s.getSirketId(), kullaniciId, displayName);
+        // Teslim alınmışsa stok girişi orada işlendi; fatura tekrar giriş yapmasın.
+        // Bu davranış istemciye açık bir bayrak değildir (ayrı sunucu içi metot).
+        FaturaDTO olusturulan = Boolean.TRUE.equals(s.getStokIslendi())
+                ? faturaService.faturaOlusturStokIslendi(faturaDTO, s.getSirketId(), kullaniciId, displayName)
+                : faturaService.faturaOlustur(faturaDTO, s.getSirketId(), kullaniciId, displayName);
 
-        s.setDurum("FATURALANDI");
+        s.setDurum(FATURALANDI);
         siparisRepository.save(s);
 
         return olusturulan;
@@ -327,8 +545,12 @@ public class SatinalmaSiparisService {
         SatinalmaSiparis s = siparisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş", id));
         tenantChecker.check(s.getSirketId(), "Sipariş");
-        if ("FATURALANDI".equals(s.getDurum())) {
+        if (FATURALANDI.equals(s.getDurum())) {
             throw new BusinessException("Faturası oluşturulmuş satınalma siparişi silinemez");
+        }
+        if (Boolean.TRUE.equals(s.getStokIslendi())) {
+            throw new BusinessException(
+                    "Stok girişi işlenmiş satınalma siparişi silinemez; önce teslim almayı geri alın.");
         }
         kalemRepository.deleteBySiparisId(id);
         siparisRepository.deleteById(id);
@@ -368,6 +590,8 @@ public class SatinalmaSiparisService {
                             .aciklama(k.getAciklama()).miktar(k.getMiktar())
                             .birim(k.getBirim()).birimFiyat(k.getBirimFiyat())
                             .kdvOrani(k.getKdvOrani()).tutar(k.getTutar())
+                            .teslimAlinanMiktar(k.getTeslimAlinanMiktar())
+                            .depoId(k.getDepoId())
                             .olusturmaTarihi(k.getOlusturmaTarihi()).build();
                 })
                 .collect(Collectors.toList());
@@ -381,6 +605,7 @@ public class SatinalmaSiparisService {
                 .araToplam(s.getAraToplam()).kdv(s.getKdv()).genelToplam(s.getGenelToplam())
                 .aciklama(s.getAciklama()).sirketId(s.getSirketId())
                 .stokIslendi(s.getStokIslendi())
+                .depoId(s.getDepoId()).paraBirimi(s.getParaBirimi())
                 .olusturmaTarihi(s.getOlusturmaTarihi()).kalemler(kalemlerDto).build();
     }
 }

@@ -54,6 +54,14 @@ public class SatinalmaSiparisController {
         return ResponseEntity.ok(satinalmaSiparisService.guncelle(id, dto));
     }
 
+    @PostMapping("/{id}/teslim-al")
+    @Operation(summary = "Mal kabul (kısmi)", description = "Kalem bazında teslim alınan miktarları stoğa işler")
+    @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'SATINALMA_WRITE')")
+    public ResponseEntity<SatinalmaSiparisDTO> teslimAl(@PathVariable Long id,
+            @RequestBody(required = false) java.util.List<com.raspel.erp.dto.ticaret.TeslimAlinanKalemDTO> kalemler) {
+        return ResponseEntity.ok(satinalmaSiparisService.teslimAl(id, kalemler));
+    }
+
     @PutMapping("/{id}/durum")
     @Operation(summary = "Satın alma siparişi durum güncelle", description = "Satın alma siparişi durumunu günceller")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'SATINALMA_WRITE')")

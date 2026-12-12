@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import jakarta.persistence.LockModeType;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +51,16 @@ public interface StokHareketRepository extends JpaRepository<StokHareket, Long> 
 
     /** Bir stok hareketi bu seriye bağlı mı? (silme koruması) */
     boolean existsBySeriId(Long seriId);
+
+    /**
+     * Bir kaynak belgeye (örn. irsaliye) bağlı hareketlerin net miktarı:
+     * GIRIS - CIKIS. Sevk hareketi ile iptal ters kaydı birbirini götürür; sıfırdan
+     * farklı değer belgenin stok etkisinin hâlâ geçerli olduğunu gösterir.
+     * Kayıt yoksa {@code null} döner.
+     */
+    @Query("SELECT SUM(CASE WHEN h.tur = 'GIRIS' THEN h.miktar ELSE -h.miktar END) " +
+            "FROM StokHareket h WHERE h.kaynakTip = :kaynakTip AND h.kaynakId = :kaynakId")
+    BigDecimal netMiktarByKaynak(@Param("kaynakTip") String kaynakTip, @Param("kaynakId") Long kaynakId);
 
     @Query("SELECT new map(h.stok.ad as stokAd, h.stok.stokKodu as stokKodu, SUM(h.miktar) as satisMiktari) FROM StokHareket h WHERE h.tur = 'CIKIS' AND h.stok.sirketId = :sirketId GROUP BY h.stok.ad, h.stok.stokKodu ORDER BY SUM(h.miktar) DESC")
     List<Map<String, Object>> enCokSatanlar();

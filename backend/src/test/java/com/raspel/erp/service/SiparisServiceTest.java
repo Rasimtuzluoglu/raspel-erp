@@ -49,9 +49,11 @@ class SiparisServiceTest {
     @Mock private com.raspel.erp.config.CacheYardimci cacheYardimci;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
+    @Mock private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
     @Mock private com.raspel.erp.service.ticaret.TeslimatService teslimatService;
     @Mock private DashboardYayinService dashboardYayinService;
+    @Mock private com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     @InjectMocks private SiparisService siparisService;
 
     private Siparis createSiparis(Long id) {
@@ -152,6 +154,42 @@ class SiparisServiceTest {
     void durumGuncelle_throwsWhenNotFound() {
         when(siparisRepository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class, () -> siparisService.durumGuncelle(99L, "SIPARIS"));
+    }
+
+    @Test
+    void durumGuncelle_faturaKesilirkenSevkEdilmisIrsaliyeFaturayaBaglanir() {
+        // K1: irsaliye durumu SEVK_EDILDI olsa da fatura bulunup bağlanmalı; böylece
+        // fatura stok düşümünü tekrar yapmaz.
+        Siparis siparis = createSiparis(1L);
+        siparis.setDurum("SIPARIS");
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+        when(faturaRepository.findBySiparisId(1L)).thenReturn(List.of());
+        com.raspel.erp.entity.muhasebe.Irsaliye irsaliye = new com.raspel.erp.entity.muhasebe.Irsaliye();
+        irsaliye.setId(9L);
+        irsaliye.setDurum("SEVK_EDILDI");
+        irsaliye.setSirketId(1L);
+        when(irsaliyeRepository.findBySirketIdAndSiparisId(1L, 1L)).thenReturn(List.of(irsaliye));
+        when(irsaliyeStokDurumu.stokIslenmis(irsaliye)).thenReturn(true);
+        when(kalemRepository.findBySiparisId(1L)).thenReturn(List.of(
+                com.raspel.erp.entity.ticaret.SiparisKalem.builder().id(1L).siparisId(1L).stokId(10L)
+                        .miktar(BigDecimal.ONE).birimFiyat(BigDecimal.valueOf(100))
+                        .kdvOrani(BigDecimal.valueOf(20)).tutar(BigDecimal.valueOf(120)).build()));
+        when(faturaService.faturaOlustur(any(), eq(1L), any(), any()))
+                .thenReturn(com.raspel.erp.dto.ticaret.FaturaDTO.builder()
+                        .id(50L).faturaNumarasi("FTR-50").build());
+        when(irsaliyeRepository.findById(9L)).thenReturn(Optional.of(irsaliye));
+        when(irsaliyeRepository.save(any(com.raspel.erp.entity.muhasebe.Irsaliye.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+        when(siparisRepository.save(any(Siparis.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var sonuc = siparisService.durumGuncelle(1L, "FATURA_KESILDI");
+
+        assertEquals("FATURA_KESILDI", sonuc.getDurum());
+        assertEquals(50L, irsaliye.getFaturaId());
+        org.mockito.ArgumentCaptor<com.raspel.erp.dto.ticaret.FaturaDTO> captor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.dto.ticaret.FaturaDTO.class);
+        verify(faturaService).faturaOlustur(captor.capture(), eq(1L), any(), any());
+        assertEquals(9L, captor.getValue().getIrsaliyeId());
     }
 
     // soforAta icindeki teslimat kaydi ayni @Transactional'a katilir. Beklenmeyen

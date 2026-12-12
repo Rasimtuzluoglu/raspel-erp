@@ -152,6 +152,32 @@ class FaturaControllerTest {
     }
 
     @Test
+    void shouldIgnoreClientStockSkipFlagOnCreate() throws Exception {
+        // K3: API sözleşmesinde stok atlama alanı yok; eski istemci gönderse bile yok sayılır.
+        var kalem = FaturaKalemDTO.builder().aciklama("Ürün").adet(BigDecimal.valueOf(1))
+                .birimFiyat(BigDecimal.valueOf(100)).build();
+        String govde = "{\"tarih\":\"" + LocalDate.now() + "\",\"tur\":\"SATIS\",\"durum\":\"KESILDI\","
+                + "\"cariHesapId\":1,\"stokIslemeAtla\":true,"
+                + "\"kalemler\":[" + objectMapper.writeValueAsString(kalem) + "]}";
+        var olusan = FaturaDTO.builder().id(1L).faturaNumarasi("FTR-001").tarih(LocalDate.now())
+                .tur("SATIS").kalemler(List.of(kalem)).build();
+        when(faturaService.faturaOlustur(any(FaturaDTO.class), eq(1L), any(), any())).thenReturn(olusan);
+
+        mockMvc.perform(post("/api/faturalar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(govde)
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isCreated());
+
+        org.mockito.ArgumentCaptor<FaturaDTO> captor = org.mockito.ArgumentCaptor.forClass(FaturaDTO.class);
+        verify(faturaService).faturaOlustur(captor.capture(), eq(1L), any(), any());
+        org.junit.jupiter.api.Assertions.assertTrue(
+                java.util.Arrays.stream(FaturaDTO.class.getDeclaredFields())
+                        .noneMatch(f -> f.getName().equals("stokIslemeAtla")),
+                "FaturaDTO'da istemci kaynaklı stok atlama alanı olmamalı");
+    }
+
+    @Test
     void shouldReturnExistingFaturaWhenIdempotencyKeyRepeated() throws Exception {
         var kalem = FaturaKalemDTO.builder().aciklama("Ürün").adet(java.math.BigDecimal.valueOf(1)).birimFiyat(BigDecimal.valueOf(100)).build();
         var dto = FaturaDTO.builder().id(7L).faturaNumarasi("FTR-007").tarih(LocalDate.now()).tur("SATIS").kalemler(List.of(kalem)).build();

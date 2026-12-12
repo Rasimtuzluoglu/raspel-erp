@@ -93,9 +93,6 @@ public class FaturaDTO {
     /** Faturanın oluştuğu sipariş. */
     private Long siparisId;
 
-    /** true ise stok hareketi işlenmez (stok başka bir adımda —örn. satınalma teslimi— yapılmışsa). */
-    private Boolean stokIslemeAtla;
-
     /** Müşteriye fatura e-postası gönderilsin mi? null = evet (yalnızca KESİLDİ faturada). */
     private Boolean emailGonder;
 

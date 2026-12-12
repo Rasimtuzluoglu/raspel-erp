@@ -110,6 +110,7 @@ public class FaturaService {
     private final com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
     private final com.raspel.erp.repository.finans.PosTerminaliRepository posTerminaliRepository;
+    private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
 
     /** Toplu islemlerde bellek yukunu sinirlamak icin persistence context temizligi. */
     @jakarta.persistence.PersistenceContext
@@ -421,6 +422,20 @@ public class FaturaService {
     }
 
     public FaturaDTO faturaOlustur(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName) {
+        return faturaOlustur(dto, sirketId, kullaniciId, displayName, false);
+    }
+
+    /**
+     * Sunucu içi akış: stok hareketi başka bir adımda işlenmiş fatura oluşturur
+     * (örn. satınalma teslimi stoğu zaten girmiştir). İstemci bu davranışı
+     * tetikleyemez; HTTP sözleşmesinde böyle bir bayrak yoktur.
+     */
+    public FaturaDTO faturaOlusturStokIslendi(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName) {
+        return faturaOlustur(dto, sirketId, kullaniciId, displayName, true);
+    }
+
+    private FaturaDTO faturaOlustur(FaturaDTO dto, Long sirketId, Long kullaniciId, String displayName,
+                                    boolean stokZatenIslendi) {
         log.info("Fatura oluşturuluyor - Tür: {}, sirketId: {}", dto.getTur(), sirketId);
 
         // Kilitli döneme ait tarihli belge oluşturulamaz.
@@ -619,7 +634,7 @@ public class FaturaService {
                 if (borc.compareTo(cariHesap.getKrediLimiti()) > 0) {
                     BigDecimal mevcutBorc = mevcutBakiye.signum() < 0
                             ? mevcutBakiye.negate() : BigDecimal.ZERO;
-                    throw new BusinessException("Kredi limiti aşıldı: " + cariHesap.getAd()
+                    throw new BusinessException("KREDI_LIMITI", "Kredi limiti aşıldı: " + cariHesap.getAd()
                             + " - Mevcut borç: " + mevcutBorc
                             + " TL, bu fatura ile: " + borc
                             + " TL, limit: " + cariHesap.getKrediLimiti()
@@ -636,9 +651,9 @@ public class FaturaService {
 
         if (faturaDurum == Fatura.FaturaDurum.KESILDI) {
             // İrsaliye zaten stok çıkışı yaptıysa fatura tekrar düşmemeli (çift düşüm önlenir).
-            if (Boolean.TRUE.equals(dto.getStokIslemeAtla())) {
-                log.info("Fatura #{} stok işleme atlandı (stok başka adımda işlendi)", fatura.getFaturaNumarasi());
-            } else if (!irsaliyeStokIslenmisMi(dto.getIrsaliyeId())) {
+            if (stokZatenIslendi) {
+                log.info("Fatura #{} için stok işlenmedi (stok başka adımda işlendi)", fatura.getFaturaNumarasi());
+            } else if (!irsaliyeStokDurumu.stokIslenmis(dto.getIrsaliyeId())) {
                 List<Long> kritik = stokHareketleriIsle(fatura, stokYonu(tur), "Fatura #" + fatura.getFaturaNumarasi());
                 if (tur == Fatura.FaturaTur.SATIS) {
                     kritikStokUyarisiGonder(kritik, sirketId);
@@ -876,6 +891,35 @@ public class FaturaService {
         }
     }
 
+    /**
+     * Fatura durum geçiş matrisi. Finansal etki (stok + cari + kasa/banka + yevmiye)
+     * {@code KESILDI} durumuna girişte uygulanır, {@code KESILDI} durumundan
+     * <b>her</b> çıkışta ters kayıtla geri alınır. {@code KESILDI -> TEKLIF}
+     * bilinçli olarak reddedilir: teklif, finansal etkisi geri alınmış bir belge
+     * değildir; ters kayıt yalnızca iptal/geri alma yollarında üretilir.
+     */
+    private static final Map<Fatura.FaturaDurum, Set<Fatura.FaturaDurum>> FATURA_GECIS_MATRISI = Map.of(
+            Fatura.FaturaDurum.TASLAK, Set.of(Fatura.FaturaDurum.TASLAK, Fatura.FaturaDurum.TEKLIF,
+                    Fatura.FaturaDurum.KESILDI, Fatura.FaturaDurum.IPTAL),
+            Fatura.FaturaDurum.TEKLIF, Set.of(Fatura.FaturaDurum.TEKLIF, Fatura.FaturaDurum.TASLAK,
+                    Fatura.FaturaDurum.KESILDI, Fatura.FaturaDurum.IPTAL),
+            Fatura.FaturaDurum.KESILDI, Set.of(Fatura.FaturaDurum.KESILDI, Fatura.FaturaDurum.TASLAK,
+                    Fatura.FaturaDurum.IPTAL),
+            Fatura.FaturaDurum.IPTAL, Set.of(Fatura.FaturaDurum.IPTAL, Fatura.FaturaDurum.KESILDI)
+    );
+
+    /** Reddedilen geçiş için kullanıcıya ne yapması gerektiğini söyleyen mesaj. */
+    private String gecisRedMesaji(Fatura.FaturaDurum eski, Fatura.FaturaDurum yeni) {
+        if (eski == Fatura.FaturaDurum.IPTAL) {
+            return "İptal edilmiş fatura yalnızca 'İptali Geri Al' (yeniden kes) işlemiyle değiştirilebilir";
+        }
+        if (eski == Fatura.FaturaDurum.KESILDI && yeni == Fatura.FaturaDurum.TEKLIF) {
+            return "Kesilmiş fatura teklife dönüştürülemez. Stok, cari, kasa/banka ve yevmiye etkisi "
+                    + "yalnızca iptal ile ters kayıt üretilerek geri alınır; düzeltme için faturayı iptal edin.";
+        }
+        return "Geçersiz fatura durum geçişi: " + eski + " → " + yeni;
+    }
+
     @CacheEvict(value = "faturalar", allEntries = true)
     public FaturaDTO faturaDurumGuncelle(Long id, String yeniDurum) {
         Fatura fatura = faturaRepository.findById(id)
@@ -890,17 +934,25 @@ public class FaturaService {
             throw new BusinessException("Geçersiz durum: " + yeniDurum);
         }
 
+        Fatura.FaturaDurum eskiDurumEnum = fatura.getDurum() != null
+                ? fatura.getDurum() : Fatura.FaturaDurum.TASLAK;
+        if (!FATURA_GECIS_MATRISI.getOrDefault(eskiDurumEnum, Set.of()).contains(durum)) {
+            throw new BusinessException(gecisRedMesaji(eskiDurumEnum, durum));
+        }
+        // Aynı duruma geçiş etkisizdir (idempotent): ters/yeniden kayıt üretilmez.
+        if (eskiDurumEnum == durum) {
+            return entityDTOyeCevir(fatura);
+        }
+
         String eskiDurum = fatura.getDurum() != null ? fatura.getDurum().name() : null;
         String durumOncekiSnapshot = faturaGecmisService.snapshot(fatura);
 
-        if (fatura.getDurum() == Fatura.FaturaDurum.IPTAL && durum != Fatura.FaturaDurum.KESILDI) {
-            throw new BusinessException(
-                    "İptal edilmiş fatura yalnızca 'İptali Geri Al' (yeniden kes) işlemiyle değiştirilebilir");
-        }
-
-        // Kesilmiş faturadan geri donus (TASLAK/IPTAL): stok ve cari etkisi geri alinir.
-        boolean geriAliniyor = fatura.getDurum() == Fatura.FaturaDurum.KESILDI
-                && (durum == Fatura.FaturaDurum.TASLAK || durum == Fatura.FaturaDurum.IPTAL);
+        // KESILDI'dan her cikis (TASLAK/IPTAL): stok, cari, kasa/banka ve yevmiye
+        // etkisi ters kayitla geri alinir.
+        boolean geriAliniyor = eskiDurumEnum == Fatura.FaturaDurum.KESILDI;
+        // İrsaliye stoğu zaten işlediyse bu fatura stoğu hiç düşürmemiştir; ters kayıt
+        // da üretilmemelidir (aksi halde stok bir kez daha şişer).
+        boolean stokFaturadaIslendi = !irsaliyeStokDurumu.stokIslenmis(fatura.getIrsaliyeId());
 
         // Faturaya bağlı tahsilat/ödeme hareketleri varsa önce onlar silinmelidir;
         // aksi halde cari ve kasa/banka ters kaydı tutarsız olur. Fatura oluşturulurken
@@ -909,13 +961,16 @@ public class FaturaService {
             throw new BusinessException("Faturaya bağlı tahsilat/ödeme hareketleri var. Önce onları silin.");
         }
 
-        if (durum == Fatura.FaturaDurum.KESILDI && fatura.getDurum() != Fatura.FaturaDurum.KESILDI) {
+        if (durum == Fatura.FaturaDurum.KESILDI) {
             // İrsaliye zaten stok işlediyse fatura tekrar düşmemeli (çift düşüm önlenir).
-            if (!irsaliyeStokIslenmisMi(fatura.getIrsaliyeId())) {
+            if (stokFaturadaIslendi) {
                 List<Long> kritik = stokHareketleriIsle(fatura, stokYonu(fatura.getTur()), "Fatura #" + fatura.getFaturaNumarasi());
                 if (fatura.getTur() == Fatura.FaturaTur.SATIS) {
                     kritikStokUyarisiGonder(kritik, fatura.getSirketId());
                 }
+            } else {
+                log.info("Fatura #{} irsaliye üzerinden oluşturuldu; stok tekrar işlenmedi",
+                        fatura.getFaturaNumarasi());
             }
             cariBakiyeGuncelle(fatura, false);
             // Peşin tahsilat varsa kasa/banka girişini (idempotent) kaydet.
@@ -928,9 +983,9 @@ public class FaturaService {
                 }
             }
         } else if (geriAliniyor) {
-            // İrsaliye stoğu zaten işlediyse ve bu fatura irsaliyeye bağlıysa ters kayıt yapma
-            // (irsaliye iptalinde stok geri eklenir; burada tekrar eklenirse şişer).
-            if (!irsaliyeStokIslenmisMi(fatura.getIrsaliyeId())) {
+            // İrsaliye stoğu zaten işlediyse bu fatura irsaliyeye bağlıdır ve ters kayıt
+            // yapılmaz (irsaliye iptalinde stok geri eklenir; burada tekrar eklenirse şişer).
+            if (stokFaturadaIslendi) {
                 stokHareketleriIsle(fatura, tersStokYonu(fatura.getTur()), "Fatura geri alındı #" + fatura.getFaturaNumarasi());
             }
             cariBakiyeGuncelle(fatura, true);
@@ -948,6 +1003,11 @@ public class FaturaService {
 
         fatura.setDurum(durum);
         Fatura guncellenen = faturaRepository.save(fatura);
+        // İptal edilen faturanın bekleyen taksitleri kalırsa tahsilat ekranında
+        // hayalet satır oluşur; yalnız ödenmemiş/hareketsiz kalemler temizlenir.
+        if (durum == Fatura.FaturaDurum.IPTAL && eskiDurumEnum != Fatura.FaturaDurum.IPTAL) {
+            taksitService.faturaTaksitleriniTemizle(fatura.getId(), fatura.getSirketId());
+        }
         log.info("Fatura durumu güncellendi - ID: {}, Durum: {}", id, durum);
         faturaGecmisService.kaydet(guncellenen, FaturaGecmisService.DURUM,
                 "Durum: " + eskiDurum + " → " + durum,
@@ -1304,7 +1364,7 @@ public class FaturaService {
                 yeniMiktarlar.merge(k.getStokId(), (k.getAdet() != null ? k.getAdet() : BigDecimal.ZERO), BigDecimal::add);
             }
             // Irsaliye stogu zaten islediyse revizyonda da tekrar dusulmez.
-            if (irsaliyeStokIslenmisMi(fatura.getIrsaliyeId())) {
+            if (irsaliyeStokDurumu.stokIslenmis(fatura.getIrsaliyeId())) {
                 log.info("Fatura #{} revizesinde stok farki islenmedi; stok irsaliyede islenmis",
                         fatura.getFaturaNumarasi());
             } else {
@@ -1384,17 +1444,6 @@ public class FaturaService {
                 throw new BusinessException("Sipariş carisi fatura carisiyle uyuşmuyor");
             }
         }
-    }
-
-    /**
-     * Verilen irsaliye kesilmiş (stok etkisi işlenmiş) ise true döner. Bu durumda aynı
-     * kalemlerden fatura kesilirken stok ikinci kez düşülmez.
-     */
-    private boolean irsaliyeStokIslenmisMi(Long irsaliyeId) {
-        if (irsaliyeId == null) return false;
-        return irsaliyeRepository.findById(irsaliyeId)
-                .map(i -> "KESILDI".equals(i.getDurum()))
-                .orElse(false);
     }
 
     private String stokYonu(Fatura.FaturaTur tur) {
