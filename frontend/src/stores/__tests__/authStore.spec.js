@@ -70,6 +70,23 @@ describe('authStore', () => {
     expect(yeniStore.isLoggedIn).toBe(true)
   })
 
+  it('init bos/bozuk /ben yanitinda oturumu dusurmez', async () => {
+    const authData = {
+      kullanici: { id: 1, username: 'test', role: 'ADMIN' },
+      sirketId: 1,
+      sirketAdi: 'Sirket',
+      tokenExpiresAt: 9999999999999
+    }
+    localStorage.setItem('raspel_erp_auth', JSON.stringify(authData))
+    // Araya giren yanlış mock / proxy `[]` döndürürse kullanıcı silinmemeli.
+    kullaniciAPI.ben.mockResolvedValue({ data: [] })
+    setActivePinia(createPinia())
+    const yeniStore = useAuthStore()
+    await yeniStore.init()
+    expect(yeniStore.kullanici).toMatchObject(authData.kullanici)
+    expect(yeniStore.isLoggedIn).toBe(true)
+  })
+
   it('oturumKur tokeni depoya yazmaz (beni hatirla yoksa sessionStorage)', async () => {
     kullaniciAPI.girisSirket.mockResolvedValue({ data: { ...mockUser, tokenExpiresAt: 1234567890123 } })
     await store.girisSirket('pending-token', 1)

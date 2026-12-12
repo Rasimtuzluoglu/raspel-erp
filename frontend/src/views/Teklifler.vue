@@ -95,6 +95,10 @@
                   filter
                   class="w-full p-inputtext-sm"
                 />
+                <IkincilListeHatasi
+                  :hata="cariListeHatasi"
+                  @tekrar="cariHesaplariGetir"
+                />
               </div>
               <div class="grid grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
@@ -188,6 +192,11 @@
               @click="kalemEkle"
             />
           </div>
+
+          <IkincilListeHatasi
+            :hata="stokListeHatasi"
+            @tekrar="stoklariGetir"
+          />
 
           <CariUrunFiyatPaneli
             v-if="sonSeciliKalem && (fiyatSecenekleri.length || (cariUrunFiyati && cariUrunFiyati.sonFiyat != null))"
@@ -563,6 +572,7 @@ import { useI18n } from 'vue-i18n'
 import CariUrunFiyatPaneli from '../components/CariUrunFiyatPaneli.vue'
 import TeklifListesi from '../components/TeklifListesi.vue'
 import AppDialog from '../components/AppDialog.vue'
+import IkincilListeHatasi from '../components/IkincilListeHatasi.vue'
 import { useUrunFiyatlari } from '../composables/useUrunFiyatlari.js'
 
 const toast = useToast()
@@ -572,6 +582,8 @@ const { t } = useI18n()
 const teklifler = ref([])
 const cariHesaplar = ref([])
 const stoklar = ref([])
+const cariListeHatasi = ref(false)
+const stokListeHatasi = ref(false)
 const sirket = ref(null)
 const yukleniyor = ref(false)
 // Yukleme hatasi ayri tutulur; eskiden yalniz toast gosteriliyordu.
@@ -639,8 +651,10 @@ const cariHesaplariGetir = async () => {
   try {
     const res = await cariHesapAPI.getAll({ size: 500 })
     cariHesaplar.value = unwrapList(res)
+    cariListeHatasi.value = false
   } catch {
-    /* empty */
+    cariHesaplar.value = []
+    cariListeHatasi.value = true
   }
 }
 
@@ -648,8 +662,10 @@ const stoklariGetir = async () => {
   try {
     const res = await stokAPI.getAll({ size: 500 })
     stoklar.value = unwrapList(res)
+    stokListeHatasi.value = false
   } catch {
-    /* empty */
+    stoklar.value = []
+    stokListeHatasi.value = true
   }
 }
 

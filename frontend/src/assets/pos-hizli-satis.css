@@ -27,7 +27,7 @@
   padding: 11px 15px;
 }
 /* Bolum basliklari */
-.pos-buyuk .product-header h3 {
+.pos-container.pos-buyuk .product-header .product-baslik {
   font-size: 18px;
 }
 /* NOT: Sepet / musteri / odeme panelinin buyuk yazi olcekleri
@@ -725,7 +725,7 @@
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
-.product-header h3 {
+.pos-container .product-header .product-baslik {
   font-size: 14px;
   font-weight: 600;
   margin: 0;
@@ -734,7 +734,7 @@
   align-items: center;
   gap: 6px;
 }
-.product-header h3 i {
+.pos-container .product-header .product-baslik i {
   color: var(--accent);
 }
 .product-header-sag {

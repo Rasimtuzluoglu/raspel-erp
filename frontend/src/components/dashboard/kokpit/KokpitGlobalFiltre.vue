@@ -54,7 +54,7 @@
         class="kokpit-canli"
         :class="{ 'kokpit-canli--kapali': !canli }"
         :aria-pressed="canli"
-        :aria-label="canli ? t('dashboard.kokpitCanli') : t('dashboard.kokpitCanliKapali')"
+        :aria-label="canli ? t('dashboard.kokpitCanli') : `${t('dashboard.kokpitCanli')} — ${t('dashboard.kokpitCanliKapali')}`"
         :title="canli ? t('dashboard.kokpitCanli') : t('dashboard.kokpitCanliKapali')"
         data-test="canli-durum"
         @click="emit('canli-degistir')"

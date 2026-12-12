@@ -230,6 +230,12 @@ const apiHazirla = (rol = 'ADMIN', anomaliListesi = anomaliler()) => {
     statusCode: 200,
     body: oturum(rol).kullanici
   }).as('ben')
+  // Guard artik yetkileri sunucudan bekliyor; rol tanimi mock'lanmazsa
+  // MUHASEBE gibi roller RAPOR_READ iznini alamayip /yetki-reddi'ne duser.
+  cy.intercept('GET', '**/api/yetkiler/roller', {
+    statusCode: 200,
+    body: [{ ad: rol, yetkiler: (oturum(rol).yetkiler || []).map((kod) => ({ kod })) }]
+  }).as('roller')
   cy.intercept('GET', '**/api/anomaliler/sorumlular', {
     statusCode: 200,
     body: kullanicilar()

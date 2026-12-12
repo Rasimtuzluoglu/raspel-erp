@@ -643,6 +643,14 @@ export async function rotaKorumasi(to) {
   if (to.meta.requiresAuth !== false && !authStore.isLoggedIn) {
     return { name: 'Giris', query: { redirect: to.fullPath } }
   }
+  // Suresi dolmus token ile isLoggedIn true kalabiliyor (kullanici bilgisi
+  // localStorage'dan geri yuklenir). Korumali sayfaya girmeden once oturumu
+  // kapat; redirect parametresi korunur ki tekrar giris sonrasi hedef acilsin.
+  const suresiDoldu = authStore.tokenExpiresAt && Number(authStore.tokenExpiresAt) <= Date.now()
+  if (suresiDoldu && to.meta.requiresAuth !== false) {
+    authStore.cikisYap({ temizle: false })
+    return { name: 'Giris', query: { redirect: to.fullPath } }
+  }
   if (to.path === '/giris' && authStore.isLoggedIn && to.name === 'Giris') return '/'
 
   // Y2: izin gerektiren rotalarda oturum geri yüklemesi ve rol yetkileri

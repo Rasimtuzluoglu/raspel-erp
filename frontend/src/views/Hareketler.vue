@@ -54,6 +54,11 @@
       />
     </div>
 
+    <TarihAraligiUyarisi
+      :baslangic="filtreBaslangic"
+      :bitis="filtreBitis"
+    />
+
     <div
       v-if="loading"
       class="loading"

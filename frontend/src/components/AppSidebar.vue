@@ -388,6 +388,28 @@ const sirketDegistirAc = async () => {
   sirketDialogAcik.value = true
 }
 
+// Sirket degisiminde API okuma onbellegi eski sirketin listelerini kisa sure
+// gosterebiliyor (SW NetworkFirst, 5 dk). Tam yenilemeden ONCE SW'ye temizlik
+// mesaji gonderilir ve yanit beklenir; boylece yeni sirket verisi ile eski
+// yanit karismaz.
+const apiOnbellegiTemizle = () =>
+  new Promise((coz) => {
+    if (typeof navigator === 'undefined' || !navigator.serviceWorker?.controller) {
+      coz()
+      return
+    }
+    const kanal = new MessageChannel()
+    const bitir = () => coz()
+    kanal.port1.onmessage = bitir
+    try {
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_API_CACHE' }, [kanal.port2])
+    } catch {
+      bitir()
+    }
+    // SW yanit vermezse yenilemeyi kilitleme.
+    setTimeout(bitir, 800)
+  })
+
 const sirketDegistir = async (sirket) => {
   if (sirket.id === authStore.sirketId) {
     sirketDialogAcik.value = false
@@ -397,6 +419,7 @@ const sirketDegistir = async (sirket) => {
   try {
     await authStore.sirketDegistir(sirket.id)
     sirketDialogAcik.value = false
+    await apiOnbellegiTemizle()
     // Aktif şirket değişti; verilerin tazelenmesi için tam yenileme
     window.location.reload()
   } catch (err) {

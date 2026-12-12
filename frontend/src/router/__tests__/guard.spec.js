@@ -113,6 +113,25 @@ describe('router guard', () => {
       await expect(rotaKorumasi(hedef('/kullanicilar'))).resolves.toBe(true)
       await expect(rotaKorumasi(hedef('/onay-ayarlari'))).resolves.toBe(true)
     })
+
+    it('süresi dolmuş token korumalı rotada girişe yönlendirir', async () => {
+      const auth = oturumKur({ id: 1, role: 'ADMIN' }, [])
+      await auth.init()
+      auth.tokenExpiresAt = Date.now() - 1000
+      await expect(rotaKorumasi(hedef('/faturalar'))).resolves.toEqual({
+        name: 'Giris',
+        query: { redirect: '/faturalar' }
+      })
+      // Oturum kapatılır; kullanıcı artık giriş yapmış sayılmaz.
+      expect(auth.isLoggedIn).toBe(false)
+    })
+
+    it('geçerli token korumalı rotadan geçer', async () => {
+      const auth = oturumKur({ id: 1, role: 'ADMIN' }, [])
+      await auth.init()
+      auth.tokenExpiresAt = Date.now() + 60000
+      await expect(rotaKorumasi(hedef('/faturalar'))).resolves.toBe(true)
+    })
   })
 
   describe('Y3 — saha/şoför beyaz listesi izinden önce', () => {

@@ -241,7 +241,7 @@ describe('Depolar — USER rolü', () => {
       statusCode: 200,
       body: { id: 7, username: 'user', displayName: 'User', role: 'USER', sirketId: 1, companyName: 'Test' }
     }).as('ben')
-    cy.intercept('GET', '/api/yetkiler/roller', ['USER']).as('roller')
+    cy.intercept('GET', '/api/yetkiler/roller', [{ ad: 'USER', yetkiler: [{ kod: 'STOK_READ' }] }]).as('roller')
     cy.intercept('GET', '/api/yetkiler/moduller', ['STOK']).as('moduller')
     cy.intercept('GET', '/api/yetkiler', ['STOK_READ']).as('yetkiler')
     cy.intercept({ method: 'GET', pathname: '/api/depolar' }, (req) => {

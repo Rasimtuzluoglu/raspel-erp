@@ -78,6 +78,10 @@
         class="arac-secim"
         @change="filtreDegisti"
       />
+      <IkincilListeHatasi
+        :hata="personelListeHatasi"
+        @tekrar="personelleriYukle"
+      />
       <DatePicker
         v-model="tarihAraligi"
         selection-mode="range"
@@ -288,6 +292,7 @@ import SkeletonLoader from '../components/SkeletonLoader.vue'
 import AppSegment from '../components/AppSegment.vue'
 import { useI18n } from 'vue-i18n'
 import { formatTarih as formatDate, getLocalDateString } from '../utils/format.js'
+import IkincilListeHatasi from '../components/IkincilListeHatasi.vue'
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()
@@ -304,6 +309,7 @@ const durumFiltre = ref('TUMU')
 const arama = ref('')
 const personelFiltre = ref(null)
 const personelListesi = ref([])
+const personelListeHatasi = ref(false)
 const tarihAraligi = ref(null)
 const toplam = ref(0)
 const sayfa = ref(0)
@@ -384,8 +390,10 @@ const personelleriYukle = async () => {
       ...p,
       displayName: p.ad && p.soyad ? `${p.ad} ${p.soyad}` : p.ad || String(p.id)
     }))
+    personelListeHatasi.value = false
   } catch {
     personelListesi.value = []
+    personelListeHatasi.value = true
   }
 }
 

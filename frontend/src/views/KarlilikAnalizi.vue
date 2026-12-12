@@ -33,6 +33,11 @@
       </template>
     </PageHeader>
 
+    <TarihAraligiUyarisi
+      :baslangic="baslangic"
+      :bitis="bitis"
+    />
+
     <div
       v-if="yukleniyor && !veri"
       class="yukleniyor"

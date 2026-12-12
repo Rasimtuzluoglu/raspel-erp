@@ -2625,7 +2625,7 @@ label .required,
   }
   .page-title,
   .page-header-heading,
-  h1 {
+  h1:not(.product-baslik) {
     font-size: 20px !important;
     word-break: break-word;
   }

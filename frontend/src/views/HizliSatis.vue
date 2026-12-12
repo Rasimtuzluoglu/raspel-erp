@@ -319,7 +319,7 @@
 
         <div class="product-section">
           <div class="product-header">
-            <h3>
+            <h1 class="product-baslik">
               <i class="pi pi-box" />
               {{ t('hizliSatis.mevcutUrunler') }}
               <!--
@@ -337,7 +337,7 @@
               <span class="urun-sayaci">{{
                 katalogSonucOzeti != null ? katalogSonucOzeti : katalogToplam
               }}</span>
-            </h3>
+            </h1>
             <div class="product-header-sag">
               <button
                 type="button"

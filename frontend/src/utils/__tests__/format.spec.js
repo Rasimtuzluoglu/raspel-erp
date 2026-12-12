@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
+import i18n from '../../i18n.js'
 import {
   formatCurrency,
   formatPara,
@@ -10,10 +11,28 @@ import {
 } from '../format.js'
 
 describe('format.js', () => {
+  afterEach(() => {
+    i18n.global.locale.value = 'tr'
+  })
+
   it('formatCurrency handles null/undefined/NaN', () => {
     expect(formatCurrency(null)).toBe('0,00 ₺')
     expect(formatCurrency(undefined)).toBe('0,00 ₺')
     expect(formatCurrency(NaN)).toBe('0,00 ₺')
+  })
+
+  it('formatCurrency aktif dile gore bicimlenir (TR/EN)', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatCurrency(1234.5)).toBe('1.234,50 ₺')
+    i18n.global.locale.value = 'en'
+    expect(formatCurrency(1234.5)).toBe('₺1,234.50')
+  })
+
+  it('formatDate aktif dile gore bicimlenir (TR/EN)', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatDate('2026-12-13')).toBe('13.12.2026')
+    i18n.global.locale.value = 'en'
+    expect(formatDate('2026-12-13')).toBe('13/12/2026')
   })
 
   it('formatCurrency formats valid number', () => {

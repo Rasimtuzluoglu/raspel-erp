@@ -37,6 +37,7 @@ import ConfirmationService from 'primevue/confirmationservice'
 import PageHeader from './components/PageHeader.vue'
 import EmptyState from './components/EmptyState.vue'
 import SkeletonLoader from './components/SkeletonLoader.vue'
+import TarihAraligiUyarisi from './components/TarihAraligiUyarisi.vue'
 
 // Agir global bilesenler tembel yuklenir; boylece entry chunk'i (ilk yuk) kuculur.
 // Ilk kullanimda indirilir (oturum acildiktan sonra), login ekranini etkilemez.
@@ -148,6 +149,7 @@ app.component('AppDataTable', AppDataTable)
 app.component('PageHeader', PageHeader)
 app.component('EmptyState', EmptyState)
 app.component('SkeletonLoader', SkeletonLoader)
+app.component('TarihAraligiUyarisi', TarihAraligiUyarisi)
 app.component('GecmisZamanCizelgesi', GecmisZamanCizelgesi)
 app.component('FaturaGecmisDialog', FaturaGecmisDialog)
 app.component('SatirEylemleri', SatirEylemleri)
@@ -308,12 +310,12 @@ function guncellemeBildir() {
   __guncellemeBannerVar = true
   const b = document.createElement('div')
   b.setAttribute('role', 'status')
-  b.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--accent,#14b8a6);color:#fff;font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);'
+  b.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:2147483000;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--accent);color:var(--accent-contrast);font:600 13px/1.2 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);'
   const span = document.createElement('span')
-  span.textContent = 'Yeni sürüm hazır'
+  span.textContent = i18n.global.t('app.yeniSurum')
   const btn = document.createElement('button')
-  btn.textContent = 'Yenile'
-  btn.style.cssText = 'background:#fff;color:#0f766e;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:700;'
+  btn.textContent = i18n.global.t('app.yenile')
+  btn.style.cssText = 'background:var(--bg-card);color:var(--accent-text);border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:700;'
   btn.onclick = () => window.location.reload()
   b.appendChild(span)
   b.appendChild(btn)

@@ -20,6 +20,11 @@
       </template>
     </PageHeader>
 
+    <TarihAraligiUyarisi
+      :baslangic="tarihAraligi?.[0]"
+      :bitis="tarihAraligi?.[1]"
+    />
+
     <IlkZiyaretIpuclari
       anahtar="faturalar"
       :baslik="t('faturalar.ipucuBaslik')"

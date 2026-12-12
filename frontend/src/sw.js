@@ -33,6 +33,20 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       caches.keys().then((anahtarlar) => Promise.all(anahtarlar.map((k) => caches.delete(k))))
     )
+  } else if (tip === 'CLEAR_API_CACHE') {
+    // Sirket degisiminde yalniz API okuma onbellegi (api-read-*) temizlenir;
+    // uygulama kabugu ve statik varliklar korunur (gereksiz tam indirme yok).
+    event.waitUntil(
+      caches.keys()
+        .then((anahtarlar) => Promise.all(
+          anahtarlar.filter((k) => k.startsWith('api-read-')).map((k) => caches.delete(k))
+        ))
+        .catch(() => undefined)
+        .then(() => {
+          const port = event.ports && event.ports[0]
+          if (port) port.postMessage({ ok: true })
+        })
+    )
   }
 })
 

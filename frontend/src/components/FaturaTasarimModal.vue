@@ -417,10 +417,10 @@
                     <span v-if="sirket?.webSite"><strong>{{ $t('faturaTasarim.webEtiket') }}</strong> {{ sirket.webSite }}</span>
                   </div>
                   <div
-                    v-if="ayarlar.firmaMersisGoster"
+                    v-if="ayarlar.firmaMersisGoster && sirket?.mersisNo"
                     class="firma-alt-bilgi"
                   >
-                    <span><strong>{{ $t('faturaTasarim.mersisTicSicilEtiket') }}</strong> 012345678900001</span>
+                    <span><strong>{{ $t('faturaTasarim.mersisTicSicilEtiket') }}</strong> {{ sirket.mersisNo }}</span>
                   </div>
                 </div>
               </div>
@@ -439,7 +439,7 @@
                 <div class="belge-meta-tablo">
                   <div class="meta-satir">
                     <span class="meta-label">{{ $t('faturaTasarim.faturaNoEtiket') }}</span>
-                    <span class="meta-deger">{{ aktifFatura?.faturaNumarasi || 'FTR-2026-0001' }}</span>
+                    <span class="meta-deger">{{ aktifFatura?.faturaNumarasi || (onizleme ? 'FTR-2026-0001' : '—') }}</span>
                   </div>
                   <div class="meta-satir">
                     <span class="meta-label">{{ $t('faturaTasarim.duzenlemeTarihi') }}</span>
@@ -474,18 +474,18 @@
               <div class="cari-kutu-icerik">
                 <div class="cari-sol">
                   <h3 class="cari-unvan">
-                    {{ aktifFatura?.cariHesapAd || $t('faturaTasarim.ornekCariAd') }}
+                    {{ aktifFatura?.cariHesapAd || (onizleme ? $t('faturaTasarim.ornekCariAd') : '—') }}
                   </h3>
                   <p class="cari-adres">
-                    {{ aktifFatura?.cariAdres || $t('faturaTasarim.ornekCariAdres') }}
+                    {{ aktifFatura?.cariAdres || (onizleme ? $t('faturaTasarim.ornekCariAdres') : '—') }}
                   </p>
                 </div>
                 <div class="cari-sag">
                   <div class="cari-meta-satir">
-                    <span><strong>{{ $t('faturaTasarim.vergiDairesiEtiket') }}</strong> {{ aktifFatura?.cariVergiDairesi || 'Kadıköy' }}</span>
+                    <span><strong>{{ $t('faturaTasarim.vergiDairesiEtiket') }}</strong> {{ aktifFatura?.cariVergiDairesi || '—' }}</span>
                   </div>
                   <div class="cari-meta-satir">
-                    <span><strong>{{ $t('faturaTasarim.vergiTcNoEtiket') }}</strong> {{ aktifFatura?.cariVergiNo || '1234567890' }}</span>
+                    <span><strong>{{ $t('faturaTasarim.vergiTcNoEtiket') }}</strong> {{ aktifFatura?.cariVergiNo || '—' }}</span>
                   </div>
                   <div
                     v-if="aktifFatura?.cariTelefon"
@@ -509,15 +509,19 @@
               <div class="alt-sol-alani">
                 <!-- Banka & IBAN Kutusu -->
                 <div
-                  v-if="ayarlar.bankaGoster"
+                  v-if="ayarlar.bankaGoster && (ayarlar.bankaAdi || ayarlar.ibanNo || ayarlar.hesapSahibi)"
                   class="banka-bilgi-karti"
                 >
                   <div class="banka-kart-baslik">
                     <i class="pi pi-credit-card" /> <span>{{ $t('faturaTasarim.odemeBankaBilgileri') }}</span>
                   </div>
                   <div class="banka-kart-govde">
-                    <p><strong>{{ $t('faturaTasarim.bankaEtiket') }}</strong> {{ ayarlar.bankaAdi || 'Ziraat Bankası - Ticari Şube' }}</p>
-                    <p><strong>IBAN:</strong> <span class="iban-metin">{{ ayarlar.ibanNo || 'TR12 0001 0090 1234 5678 5001' }}</span></p>
+                    <p v-if="ayarlar.bankaAdi">
+                      <strong>{{ $t('faturaTasarim.bankaEtiket') }}</strong> {{ ayarlar.bankaAdi }}
+                    </p>
+                    <p v-if="ayarlar.ibanNo">
+                      <strong>IBAN:</strong> <span class="iban-metin">{{ ayarlar.ibanNo }}</span>
+                    </p>
                     <p v-if="ayarlar.hesapSahibi">
                       <strong>{{ $t('faturaTasarim.hesapSahibiEtiket') }}</strong> {{ ayarlar.hesapSahibi }}
                     </p>
@@ -640,6 +644,9 @@ const zoomOrani = ref(0.9)
 const sirket = ref(null)
 const sirketLogo = ref('')
 const aktifFatura = ref(props.faturaData || null)
+// Fatura yokken (tasarim onizlemesi) ornek metinler gosterilebilir; gercek
+// faturada alan bossa uydurma musteri/vergi/banka bilgisi basilamaz.
+const onizleme = computed(() => !aktifFatura.value)
 
 // Varsayılan Şablon Ayarları
 const varsayilanAyarlar = {

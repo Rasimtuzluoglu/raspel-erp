@@ -194,6 +194,10 @@
             />
           </div>
         </div>
+        <TarihAraligiUyarisi
+          :baslangic="filtre.tarihAraligi?.[0]"
+          :bitis="filtre.tarihAraligi?.[1]"
+        />
         <div class="filtre-popover-aksiyon">
           <Button
             :label="t('denetim.filtreKaydet')"

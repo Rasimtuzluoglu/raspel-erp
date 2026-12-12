@@ -1,6 +1,22 @@
+import i18n from '../i18n.js'
+
+// Aktif arayuz dili. vue-i18n locale'i bir ref'tir; bu deger render sirasinda
+// okundugunda bilesen locale degisimine baglanir ve para/tarih bicimi aninda
+// yenilenir. EN icin en-GB kullanilir (gun/ay/yil ve 1.234,50 -> 1,234.50).
+const aktifDil = () => {
+  const locale = i18n?.global?.locale
+  const deger = locale && typeof locale === 'object' && 'value' in locale ? locale.value : locale
+  return deger === 'en' ? 'en' : 'tr'
+}
+const yerel = () => (aktifDil() === 'en' ? 'en-GB' : 'tr-TR')
+
 export const formatCurrency = (value) => {
-  if (value === null || value === undefined || isNaN(value)) return '0,00 ₺'
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(value)
+  const sayi = new Intl.NumberFormat(yerel(), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(value === null || value === undefined || isNaN(value) ? 0 : value)
+  // Para birimi simgesi korunur. TR'de "1.234,50 ₺", EN'de "₺1,234.50".
+  return aktifDil() === 'en' ? `₺${sayi}` : `${sayi} ₺`
 }
 
 // Para birimine duyarli bicimlendirme. Kayit para birimi TRY disinda ise dogru
@@ -11,7 +27,7 @@ export const formatPara = (value, paraBirimi = 'TRY') => {
   const v = value === null || value === undefined || isNaN(value) ? 0 : value
   const birim = (paraBirimi || 'TRY').toUpperCase()
   const sembol = PARA_SEMBOL[birim] || ` ${birim}`
-  const formatted = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
+  const formatted = new Intl.NumberFormat(yerel(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
   return birim === 'GAU' ? `${formatted}${sembol}` : `${formatted} ${sembol}`
 }
 
@@ -28,13 +44,13 @@ const parseDate = (value) => {
 export const formatDate = (date, bos = '') => {
   const d = parseDate(date)
   if (!d) return bos
-  return d.toLocaleDateString('tr-TR')
+  return d.toLocaleDateString(yerel())
 }
 
 export const formatDateTime = (date, bos = '') => {
   const d = parseDate(date)
   if (!d) return bos
-  return d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleDateString(yerel()) + ' ' + d.toLocaleTimeString(yerel(), { hour: '2-digit', minute: '2-digit' })
 }
 
 export const formatTarih = (date) => formatDate(date) || '-'
@@ -57,25 +73,25 @@ export const getLocalDateString = (date = new Date()) => {
 export const formatTarihSaat = (date, bos = '-') => {
   const d = parseDate(date)
   if (!d) return bos
-  return d.toLocaleString('tr-TR')
+  return d.toLocaleString(yerel())
 }
 
 export const formatTarihKisa = (date, bos = '') => {
   const d = parseDate(date)
   if (!d) return bos
-  return new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(d)
+  return new Intl.DateTimeFormat(yerel(), { dateStyle: 'short', timeStyle: 'short' }).format(d)
 }
 
 export const formatGunAy = (date) => {
   const d = parseDate(date)
   if (!d) return ''
-  return d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit' })
+  return d.toLocaleDateString(yerel(), { day: '2-digit', month: '2-digit' })
 }
 
 export const formatGunSaat = (date) => {
   const d = parseDate(date)
   if (!d) return ''
-  return d.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return d.toLocaleString(yerel(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
 const DURUM_KEYS = {

@@ -110,6 +110,30 @@ describe('FaturaTasarimModal.vue', () => {
     printSpy.mockRestore()
   })
 
+  it('müşteri vergi/banka bilgisi boşsa uydurma veri basmaz', () => {
+    const wrapper = mount(FaturaTasarimModal, {
+      props: {
+        visible: true,
+        faturaData: {
+          id: 2,
+          faturaNumarasi: 'FTR-2026-EMPTY',
+          cariHesapAd: 'Boş Alan Testi',
+          kalemler: []
+        }
+      },
+      global: {
+        plugins: [PrimeVue, ToastService, i18n],
+        stubs: commonStubs
+      }
+    })
+
+    const metin = wrapper.text()
+    expect(metin).not.toContain('Kadıköy')
+    expect(metin).not.toContain('Ziraat Bankası')
+    expect(metin).not.toContain('TR12 0001')
+    expect(metin).not.toContain('1234567890')
+  })
+
   it('applies paper format and orientation classes correctly', async () => {
     const wrapper = mount(FaturaTasarimModal, {
       props: {

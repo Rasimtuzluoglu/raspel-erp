@@ -98,8 +98,8 @@ describe('posFisHtml — fiyatli ozet', () => {
   it('indirim degeri pozitifse indirim satiri yazilir', () => {
     const html = posFisHtml({ ...temel, indirimDegeri: 5, indirimTipi: 'tutar', indirimTutari: 5 })
     expect(html).toContain('[hizliSatis.indirim]')
-    // Indirim eksi isaretli gosterilir: `-` + formatCurrency(5) = `-₺5,00`
-    expect(html).toContain('-₺5,00')
+    // Indirim eksi isaretli gosterilir: `-` + formatCurrency(5) = `-5,00 ₺`
+    expect(html).toContain('-5,00 ₺')
   })
 
   it('yuzde indirimde yuzde isareti yazilir', () => {

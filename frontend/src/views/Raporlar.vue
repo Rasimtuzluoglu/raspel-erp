@@ -20,6 +20,11 @@
       </template>
     </PageHeader>
 
+    <TarihAraligiUyarisi
+      :baslangic="tarihAraligi?.[0]"
+      :bitis="tarihAraligi?.[1]"
+    />
+
     <div
       v-if="favoriRaporlar && favoriRaporlar.length"
       class="favori-raporlar"
@@ -146,6 +151,10 @@
                 @click="getCariEkstre"
               />
             </div>
+            <TarihAraligiUyarisi
+              :baslangic="ekstreBas"
+              :bitis="ekstreBit"
+            />
           </div>
 
           <div
@@ -340,6 +349,10 @@
                 @click="getGelirGider"
               />
             </div>
+            <TarihAraligiUyarisi
+              :baslangic="ggBas"
+              :bitis="ggBit"
+            />
           </div>
 
           <div
@@ -450,6 +463,10 @@
                 @click="getKdv"
               />
             </div>
+            <TarihAraligiUyarisi
+              :baslangic="kdvBas"
+              :bitis="kdvBit"
+            />
           </div>
 
           <div
@@ -674,6 +691,10 @@
                 @click="getCariKarlilik"
               />
             </div>
+            <TarihAraligiUyarisi
+              :baslangic="ckBas"
+              :bitis="ckBit"
+            />
           </div>
 
           <div

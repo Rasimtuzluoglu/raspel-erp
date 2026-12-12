@@ -189,6 +189,11 @@
           />
         </div>
 
+        <TarihAraligiUyarisi
+          :baslangic="vadeAraligi?.[0]"
+          :bitis="vadeAraligi?.[1]"
+        />
+
         <div
           v-if="vadeAralik"
           class="aktif-filtre"

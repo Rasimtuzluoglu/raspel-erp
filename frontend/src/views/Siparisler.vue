@@ -10,6 +10,11 @@
       </template>
     </PageHeader>
 
+    <IkincilListeHatasi
+      :hata="surucuListeHatasi"
+      @tekrar="suruculeriYukle"
+    />
+
     <ListeDurumu
       v-if="hata"
       yuzey
@@ -206,6 +211,10 @@
           filter
           class="w-full"
         />
+        <IkincilListeHatasi
+          :hata="personelListeHatasi"
+          @tekrar="personelleriYukle"
+        />
       </div>
       <div class="form-group">
         <label>{{ t('common.description') }}</label>
@@ -245,6 +254,7 @@ import { siparisAPI, cariHesapAPI, personelAPI, teslimatAPI, uretimAPI, pdfAPI }
 import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import AppDialog from '../components/AppDialog.vue'
+import IkincilListeHatasi from '../components/IkincilListeHatasi.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
@@ -282,6 +292,8 @@ onMounted(async () => {
 
 const personeller = ref([])
 const suruculer = ref([])
+const personelListeHatasi = ref(false)
+const surucuListeHatasi = ref(false)
 const isEmriDialog = ref(false)
 const isEmriSiparis = ref(null)
 const isEmriPersonelId = ref(null)
@@ -292,8 +304,10 @@ const suruculeriYukle = async () => {
   try {
     const r = await teslimatAPI.suruculer()
     suruculer.value = r.data || []
+    surucuListeHatasi.value = false
   } catch {
     suruculer.value = []
+    surucuListeHatasi.value = true
   }
 }
 
@@ -314,8 +328,10 @@ const personelleriYukle = async () => {
     const r = await personelAPI.getAll({ size: 500 })
     const list = unwrapList(r)
     personeller.value = list.map((p) => ({ label: `${p.ad || ''} ${p.soyad || ''}`.trim(), value: p.id }))
+    personelListeHatasi.value = false
   } catch {
     personeller.value = []
+    personelListeHatasi.value = true
   }
 }
 

@@ -119,6 +119,10 @@
             class="p-button-sm p-button-text"
             @click="fisleriYukle(0)"
           />
+          <TarihAraligiUyarisi
+            :baslangic="filtreBaslangic"
+            :bitis="filtreBitis"
+          />
         </div>
         <ListeDurumu
           v-if="fisHata"
@@ -236,6 +240,10 @@
             class="p-button-sm"
             @click="mizanYukle"
           />
+          <TarihAraligiUyarisi
+            :baslangic="mizanBaslangic"
+            :bitis="mizanBitis"
+          />
         </div>
         <DataTable
           :value="mizan"
@@ -318,6 +326,10 @@
             :label="t('muhasebe.listele')"
             class="p-button-sm"
             @click="kebirYukle"
+          />
+          <TarihAraligiUyarisi
+            :baslangic="kebirBaslangic"
+            :bitis="kebirBitis"
           />
         </div>
         <DataTable
@@ -485,6 +497,10 @@
             :label="t('muhasebe.excel')"
             class="p-button-sm p-button-outlined"
             @click="karZararExcelIndir"
+          />
+          <TarihAraligiUyarisi
+            :baslangic="karZararBaslangic"
+            :bitis="karZararBitis"
           />
         </div>
         <div class="finansal-grid">

@@ -315,6 +315,10 @@ export const useAuthStore = defineStore('auth', () => {
     if (!kullanici.value?.id) return
     try {
       const r = await kullaniciAPI.ben()
+      // Boş/bozuk yanıt (ör. araya giren yanlış mock veya proxy) oturumu
+      // düşürmemeli: geçerli kullanıcı kimliği yoksa mevcut oturum korunur.
+      // Gerçek oturum kaybı 401/403 ile aşağıdaki catch'te ele alınır.
+      if (!r?.data || !r.data.id) return
       const oncekiPersonelId = kullanici.value?.personelId ?? null
       kullanici.value = { ...r.data, personelId: r.data?.personelId ?? oncekiPersonelId }
       companyName.value = r.data.companyName || companyName.value

@@ -65,9 +65,9 @@
         </div>
       </div>
 
-      <h2 class="gk-baslik">
+      <h1 class="gk-baslik">
         {{ baslik }}
-      </h2>
+      </h1>
       <p class="gk-alt">
         {{ altBaslik }}
       </p>

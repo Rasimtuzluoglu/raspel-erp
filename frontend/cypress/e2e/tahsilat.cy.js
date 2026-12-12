@@ -37,6 +37,9 @@ describe('Tahsilat Merkezi', () => {
   }
 
   beforeEach(() => {
+    // Catch-all EN BASTA tanimlanir: sonradan tanimlanan ozel mock'lar kazanir.
+    // (Sonda tanimlaninca /kullanicilar/ben gibi mock'lari golgeliyordu.)
+    cy.intercept('GET', '/api/**', { statusCode: 200, body: [] }).as('catchAll')
     cy.intercept('POST', '/api/kullanicilar/giris', {
       statusCode: 200,
       body: { id: 1, username: 'admin', displayName: 'Admin', role: 'ADMIN', token: 'test-token', twoFactorGerekli: false, sirketler: [{ id: 1, ad: 'Test Şirketi' }], sirketId: 1, sirketAdi: 'Test Şirketi' }
@@ -58,7 +61,6 @@ describe('Tahsilat Merkezi', () => {
       statusCode: 200,
       body: { toplamCariSayisi: 0, toplamBakiye: 0, toplamFatura: 0, toplamStok: 0, sonHareketler: [], enCokSatanlar: [] }
     }).as('dashboard')
-    cy.intercept('GET', '/api/**', { statusCode: 200, body: [] }).as('catchAll')
     cy.intercept('GET', '/api/tahsilat', { statusCode: 200, body: ozetMock }).as('tahsilatOzet')
 
     cy.window().then((win) => {

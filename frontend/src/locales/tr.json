@@ -9,7 +9,9 @@
     "simdiGonder": "Şimdi Gönder",
     "bekleyenSatisGonderildi": "{sayi} bekleyen satış başarıyla gönderildi.",
     "bekleyenSatisGonderilemedi": "Bekleyen satışlar gönderilemedi; bağlantıyı kontrol edip tekrar deneyin.",
-    "cevrimdisiSonVeriler": "Çevrimdışısınız – son veriler gösteriliyor"
+    "cevrimdisiSonVeriler": "Çevrimdışısınız – son veriler gösteriliyor",
+    "yeniSurum": "Yeni sürüm hazır",
+    "yenile": "Yenile"
   },
   "marjHesap": {
     "baslik": "Kâr Marjı Hesaplayıcı",
@@ -319,6 +321,8 @@
     "failed": "Kurulum başlatılamadı"
   },
   "common": {
+    "tarihAraligiGecersiz": "Başlangıç tarihi bitiş tarihinden sonra olamaz.",
+    "kaydedilmemisDegisiklik": "Kaydedilmemiş değişiklikler var. Sayfadan ayrılmak istiyor musunuz?",
     "save": "Kaydet",
     "durumTaslak": "Taslak",
     "durumTeklif": "Teklif",
