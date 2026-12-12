@@ -59,6 +59,10 @@ public class PersonelMasrafTalepService {
     }
 
     public PersonelMasrafTalepDTO talepOlustur(PersonelMasrafTalepDTO dto, Long sirketId, Long kullaniciId) {
+        // Y3: Personel kaydı tenant doğrulaması. personelId istemciden gelir;
+        // doğrulanmazsa başka şirketin personeli için talep açılıp ad/departman
+        // bilgisi sızdırılabiliyordu.
+        personelDogrula(dto.getPersonelId(), sirketId);
         donemService.kilitKontrol(sirketId, dto.getTarih() != null ? dto.getTarih() : LocalDate.now(), "masraf talebi oluşturma");
         PersonelMasrafTalep talep = PersonelMasrafTalep.builder()
                 .personelId(dto.getPersonelId())
@@ -109,6 +113,8 @@ public class PersonelMasrafTalepService {
         String personelAd = "";
         if (talep.getPersonelId() != null) {
             personelAd = personelRepository.findById(talep.getPersonelId())
+                    // Y3: yabancı personelin adı açıklamaya sızmasın.
+                    .filter(p -> ayniSirket(p.getSirketId(), talep.getSirketId()))
                     .map(p -> " (" + p.getAd() + " " + p.getSoyad() + ")")
                     .orElse("");
         }
@@ -174,12 +180,35 @@ public class PersonelMasrafTalepService {
         talepRepository.delete(talep);
     }
 
+    /**
+     * Y3: personelId istemciden geldiği için kaydın talep şirketine ait olduğu
+     * doğrulanır. tenantChecker HTTP bağlamında fail-closed çalışır; sirketId
+     * eşitliği ise servis çağrısındaki tenant değeriyle her koşulda uygulanır.
+     */
+    private Personel personelDogrula(Long personelId, Long sirketId) {
+        if (personelId == null) return null;
+        Personel p = personelRepository.findById(personelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Personel", personelId));
+        tenantChecker.check(p.getSirketId(), "Personel");
+        if (sirketId != null && p.getSirketId() != null && !sirketId.equals(p.getSirketId())) {
+            throw new ResourceNotFoundException("Personel", personelId);
+        }
+        return p;
+    }
+
+    /** İki şirket kimliği çakışıyor mu? null (eski kayıt/tenant'sız) toleranslıdır. */
+    private static boolean ayniSirket(Long a, Long b) {
+        return a == null || b == null || a.equals(b);
+    }
+
     private PersonelMasrafTalepDTO entityToDTO(PersonelMasrafTalep t) {
         String personelAd = null;
         String departman = null;
         if (t.getPersonelId() != null) {
             Optional<Personel> pOpt = personelRepository.findById(t.getPersonelId());
-            if (pOpt.isPresent()) {
+            // Y3: personel kaydı talebin şirketine ait değilse ad/departman
+            // bilgisi DTO'ya konmaz (cross-tenant veri sızıntısı engellenir).
+            if (pOpt.isPresent() && ayniSirket(pOpt.get().getSirketId(), t.getSirketId())) {
                 Personel p = pOpt.get();
                 personelAd = p.getAd() + " " + p.getSoyad();
                 departman = p.getDepartman();

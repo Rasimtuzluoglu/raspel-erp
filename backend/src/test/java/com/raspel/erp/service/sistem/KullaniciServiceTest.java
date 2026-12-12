@@ -68,9 +68,19 @@ class KullaniciServiceTest {
     @InjectMocks
     private KullaniciService kullaniciService;
 
+    /**
+     * Mockito, sarmalayıcı (Long) dönüşlerde null yerine 0 döner. Tenant
+     * bağlamının yokluğu testlerde null ile temsil edildiği için varsayılan
+     * "request bağlamı yok" kabul edilir; tenant gerektiren testler kendi
+     * değerini stub'lar.
+     */
+    @org.junit.jupiter.api.BeforeEach
+    void varsayilanTenantYok() {
+        lenient().when(tenantChecker.getCurrentSirketId()).thenReturn(null);
+    }
+
     private Kullanici createKullanici(Long id) {
-        Kullanici k = new Kullanici();
-        k.setId(id);
+        Kullanici k = new Kullanici();        k.setId(id);
         k.setUsername("testuser" + id);
         k.setPassword("encoded");
         k.setDisplayName("Test User");
@@ -411,6 +421,90 @@ class KullaniciServiceTest {
     void sil_throwsWhenNotFound() {
         when(kullaniciRepository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class, () -> kullaniciService.sil(99L));
+    }
+
+    // ------------------------------------------------------------------
+    // K3: ADMIN muafiyeti kaldırıldı — kullanıcı işlemleri tenant'a bağlı
+    // ------------------------------------------------------------------
+
+    /**
+     * K3: B şirketinin ADMIN'i, aktif tenant A iken B'nin başka bir ADMIN'ini
+     * (veya kullanıcısını) güncelleyemez. Önceden `ADMIN` rolü tenant
+     * kontrolünü atlıyordu; iki şirketli senaryoda tenant'lar arası yazma vardı.
+     */
+    @Test
+    void guncelle_baskaSirketinAdmininiReddeder() {
+        Kullanici hedef = createKullanici(7L);
+        hedef.setSirketId(2L);
+        hedef.setRole("ADMIN");
+        hedef.setSirketler(java.util.Set.of());
+        when(kullaniciRepository.findById(7L)).thenReturn(Optional.of(hedef));
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> kullaniciService.guncelle(7L, KullaniciDTO.builder().displayName("Ele gecirildi").build()));
+        verify(kullaniciRepository, never()).save(any(Kullanici.class));
+    }
+
+    /** K3: B şirketinin ADMIN'i, A bağlamında silinemez. */
+    @Test
+    void sil_baskaSirketinAdmininiReddeder() {
+        Kullanici hedef = createKullanici(7L);
+        hedef.setSirketId(2L);
+        hedef.setRole("ADMIN");
+        hedef.setSirketler(java.util.Set.of());
+        when(kullaniciRepository.findById(7L)).thenReturn(Optional.of(hedef));
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> kullaniciService.sil(7L));
+        verify(kullaniciRepository, never()).delete(any(Kullanici.class));
+    }
+
+    /** K3: oluşturmada dto.getSirketId() aktif tenant ile eşleşmeli. */
+    @Test
+    void olustur_baskaSirketeKullaniciReddedilir() {
+        KullaniciDTO dto = KullaniciDTO.builder()
+                .username("yeni").displayName("Yeni").password("Password123!")
+                .sirketId(2L).role("ADMIN").build();
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> kullaniciService.olustur(dto));
+        verify(kullaniciRepository, never()).save(any(Kullanici.class));
+    }
+
+    /** K3: dto'da şirket yoksa yeni kullanıcı aktif tenant'a bağlanır. */
+    @Test
+    void olustur_sirketYoksaAktifTenantaBaglar() {
+        KullaniciDTO dto = KullaniciDTO.builder()
+                .username("yeni").displayName("Yeni").password("Password123!").build();
+        when(kullaniciRepository.findByUsername("yeni")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("Password123!")).thenReturn("encoded");
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+        when(kullaniciRepository.save(any(Kullanici.class))).thenAnswer(inv -> {
+            Kullanici k = inv.getArgument(0);
+            k.setId(50L);
+            return k;
+        });
+
+        KullaniciDTO sonuc = kullaniciService.olustur(dto);
+
+        assertEquals(Long.valueOf(1L), sonuc.getSirketId(),
+                "Tenant bağlamında oluşturulan kullanıcı aktif şirkete bağlanmalı");
+    }
+
+    /** K3: kullanıcı başka şirkete taşınamaz (sirketId değişimi aynı tenant olmalı). */
+    @Test
+    void guncelle_baskaSirketeTasimaReddedilir() {
+        Kullanici hedef = createKullanici(3L);
+        hedef.setSirketId(1L);
+        when(kullaniciRepository.findById(3L)).thenReturn(Optional.of(hedef));
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> kullaniciService.guncelle(3L, KullaniciDTO.builder().sirketId(2L).build()));
+        verify(kullaniciRepository, never()).save(any(Kullanici.class));
     }
 
     @Test

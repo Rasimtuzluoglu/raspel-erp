@@ -20,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -123,5 +124,43 @@ class PersonelMasrafTalepServiceTest {
 
         assertEquals("ONAYLANDI", result.getDurum());
         verify(masrafService).olustur(any(MasrafDTO.class), eq(1L));
+    }
+
+    // ------------------------------------------------------------------
+    // Y3: personelId tenant doğrulaması (cross-tenant personel sızıntısı)
+    // ------------------------------------------------------------------
+
+    /** Y3: A bağlamında B şirketinin personeli için talep açılamaz. */
+    @Test
+    void talepOlustur_baskaSirketPersoneliReddedilir() {
+        com.raspel.erp.entity.ik.Personel yabanci = com.raspel.erp.entity.ik.Personel.builder()
+                .id(5L).ad("B").soyad("Personel").departman("Satış").sirketId(2L).build();
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(yabanci));
+
+        PersonelMasrafTalepDTO dto = PersonelMasrafTalepDTO.builder()
+                .personelId(5L).tutar(BigDecimal.TEN).build();
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> talepService.talepOlustur(dto, 1L, 2L));
+        verify(talepRepository, never()).save(any(PersonelMasrafTalep.class));
+    }
+
+    /** Y3: talebin personeli başka şirkete aitse ad/departman DTO'ya konmaz. */
+    @Test
+    void entityToDTO_yabanciPersonelinAdiniSizdirmaz() {
+        PersonelMasrafTalep talep = PersonelMasrafTalep.builder()
+                .id(1L).sirketId(1L).personelId(5L).tutar(BigDecimal.TEN)
+                .tur("MASRAF").durum("BEKLEMEDE").tarih(LocalDate.now())
+                .build();
+        com.raspel.erp.entity.ik.Personel yabanci = com.raspel.erp.entity.ik.Personel.builder()
+                .id(5L).ad("B").soyad("Personel").departman("Satış").sirketId(2L).build();
+        when(talepRepository.findBySirketIdAndDurumOrderByTarihDesc(1L, "BEKLEMEDE"))
+                .thenReturn(List.of(talep));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(yabanci));
+
+        PersonelMasrafTalepDTO dto = talepService.bekleyenleriGetir(1L).get(0);
+
+        assertNull(dto.getPersonelAdi(), "Yabancı personelin adı sızmamalı");
+        assertNull(dto.getDepartman(), "Yabancı personelin departmanı sızmamalı");
     }
 }

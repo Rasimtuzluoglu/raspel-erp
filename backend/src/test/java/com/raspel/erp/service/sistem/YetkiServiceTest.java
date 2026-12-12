@@ -28,6 +28,9 @@ class YetkiServiceTest {
     @Mock
     private YetkiRepository yetkiRepository;
 
+    @Mock
+    private KullaniciService kullaniciService;
+
     @InjectMocks
     private YetkiService yetkiService;
 
@@ -53,6 +56,8 @@ class YetkiServiceTest {
 
     @Test
     void testRolYetkileriniGuncelle_Basarili() {
+        // Y1: rol-yetki matrisi global olduğu için işlem platform yöneticisi ile sınırlı.
+        when(kullaniciService.platformYoneticisiMi()).thenReturn(true);
         when(rolRepository.findById(1L)).thenReturn(Optional.of(mockRol));
         when(yetkiRepository.findAllById(Set.of(1L))).thenReturn(List.of(mockYetki));
         when(rolRepository.save(any(Rol.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -62,6 +67,22 @@ class YetkiServiceTest {
         assertNotNull(result);
         assertEquals(1, result.getYetkiler().size());
         verify(rolRepository, times(1)).save(mockRol);
+    }
+
+    /**
+     * Y1: `sistem.rol` tenant'sız (global) olduğundan bir şirketin ADMIN'i
+     * rol yetkilerini değiştirerek TÜM kiracıların yetkilerini etkileyebiliyordu.
+     * Stopgap: platform yöneticisi olmayan aktör 403 (AccessDeniedException) alır.
+     */
+    @Test
+    void testRolYetkileriniGuncelle_platformYoneticisiDegilseReddedilir() {
+        when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+                () -> yetkiService.rolYetkileriniGuncelle(1L, Set.of(1L)));
+
+        verify(rolRepository, never()).save(any(Rol.class));
+        verify(yetkiRepository, never()).findAllById(any());
     }
 
     /** Yetki kodu üretir (kayıtta id atanmadığı için findById yerine findAll kullanılır). */

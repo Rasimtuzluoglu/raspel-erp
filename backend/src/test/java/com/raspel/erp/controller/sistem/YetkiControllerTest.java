@@ -72,4 +72,20 @@ class YetkiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.ad").value("ADMIN"));
     }
+
+    /**
+     * Y1: `sistem.rol` tenant'sız olduğundan rol yetkilerini yalnızca platform
+     * yöneticisi güncelleyebilir; şirket ADMIN'i 403 alır
+     * (AccessDeniedException -> GlobalExceptionHandler -> 403).
+     */
+    @Test
+    void rolYetkiGuncelle_platformYoneticisiDegilse403() throws Exception {
+        when(yetkiService.rolYetkileriniGuncelle(eq(1L), any(Set.class)))
+                .thenThrow(new org.springframework.security.access.AccessDeniedException("yetkisiz"));
+
+        mockMvc.perform(put("/api/yetkiler/roller/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("[1,2,3]"))
+                .andExpect(status().isForbidden());
+    }
 }

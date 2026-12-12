@@ -100,6 +100,9 @@ public class UretimService {
         if (dto.getUrunId() == null) {
             throw new BusinessException("Üretilecek ürün (mamul) seçilmelidir");
         }
+        // K1: mamul (urunId) başka şirketin stoğu olamaz; aksi halde reçete ve
+        // dolayısıyla üretim girişi yabancı bir stoğa bağlanabilirdi.
+        stokTenantDogrula(dto.getUrunId(), sirketId, "Ürün");
         Recete r = receteRepository.save(Recete.builder()
                 .sirketId(sirketId)
                 .ad(dto.getAd().trim())
@@ -112,7 +115,7 @@ public class UretimService {
                 .bazBirim(dto.getBazBirim())
                 .notlar(dto.getNotlar())
                 .build());
-        kalemleriKaydet(r.getId(), dto.getKalemler());
+        kalemleriKaydet(r.getId(), dto.getKalemler(), sirketId);
         return receteDTO(r);
     }
 
@@ -122,7 +125,12 @@ public class UretimService {
                 .orElseThrow(() -> new ResourceNotFoundException("Reçete", id));
         sirketKontrol(r.getSirketId(), sirketId);
         if (dto.getAd() != null && !dto.getAd().isBlank()) r.setAd(dto.getAd().trim());
-        if (dto.getUrunId() != null) r.setUrunId(dto.getUrunId());
+        if (dto.getUrunId() != null) {
+            // K1: reçete güncellemesinde mamul değiştiriliyorsa yeni mamul de
+            // aktif şirkete ait olmalıdır.
+            stokTenantDogrula(dto.getUrunId(), sirketId, "Ürün");
+            r.setUrunId(dto.getUrunId());
+        }
         r.setAciklama(dto.getAciklama());
         if (dto.getAktif() != null) r.setAktif(dto.getAktif());
         if (dto.getFireOrani() != null) r.setFireOrani(dto.getFireOrani());
@@ -133,12 +141,12 @@ public class UretimService {
         receteRepository.save(r);
         if (dto.getKalemler() != null) {
             receteKalemRepository.deleteByReceteId(id);
-            kalemleriKaydet(id, dto.getKalemler());
+            kalemleriKaydet(id, dto.getKalemler(), sirketId);
         }
         return receteDTO(r);
     }
 
-    private void kalemleriKaydet(Long receteId, List<ReceteKalemDTO> kalemler) {
+    private void kalemleriKaydet(Long receteId, List<ReceteKalemDTO> kalemler, Long sirketId) {
         if (kalemler == null) return;
         for (ReceteKalemDTO k : kalemler) {
             if (k.getHammaddeId() == null) continue;
@@ -153,6 +161,9 @@ public class UretimService {
                 throw new com.raspel.erp.exception.BusinessException(
                         "Reçete kalemi fire oranı negatif olamaz. Hammadde: " + k.getHammaddeId());
             }
+            // K1: reçeteye başka şirketin hammaddesi bağlanamaz (üretim
+            // tamamlandığında yabancı stok tüketimine yol açardı).
+            stokTenantDogrula(k.getHammaddeId(), sirketId, "Hammadde");
             receteKalemRepository.save(ReceteKalem.builder()
                     .receteId(receteId)
                     .hammaddeId(k.getHammaddeId())
@@ -208,6 +219,11 @@ public class UretimService {
         if (dto.getMiktar() == null || dto.getMiktar().compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("Üretim miktarı 0'dan büyük olmalıdır");
         }
+        // K1: mamul ve depo referansları aktif şirkete ait olmalı. Bu kontrol
+        // yokken A şirketi bağlamında B şirketinin stoğuna üretim emri açılabiliyor,
+        // emir tamamlandığında da B stoğuna giriş yazılabiliyordu.
+        stokTenantDogrula(dto.getUrunId(), sirketId, "Ürün");
+        Long depoId = depoDogrula(dto.getDepoId(), sirketId);
         UretimEmri e = uretimEmriRepository.save(UretimEmri.builder()
                 .sirketId(sirketId)
                 .siparisId(dto.getSiparisId())
@@ -218,7 +234,7 @@ public class UretimService {
                 .planlananBaslangic(dto.getPlanlananBaslangic())
                 .planlananBitis(dto.getPlanlananBitis())
                 .sorumluPersonelId(dto.getSorumluPersonelId())
-                .depoId(dto.getDepoId())
+                .depoId(depoId)
                 .hatId(hatDogrula(dto.getHatId(), sirketId))
                 .aciklama(dto.getAciklama())
                 .notlar(dto.getNotlar())
@@ -356,6 +372,11 @@ public class UretimService {
 
         Stok mamul = stokRepository.findByIdForUpdate(e.getUrunId())
                 .orElseThrow(() -> new ResourceNotFoundException("Ürün", e.getUrunId()));
+        // K1: mamulün (üretim girişinin yazılacağı stoğun) aktif şirkete ait
+        // olduğu doğrulanır. Tenant kontrolü olmadığında A bağlamında B stoğuna
+        // mamul girişi yazılabiliyordu. Kontrol stok yazımından ÖNCE yapılır;
+        // hata durumunda @Transactional tüm tüketimleri geri alır.
+        stokTenantDogrula(mamul, sirketId, "Ürün");
         BigDecimal eskiMamulMiktar = mamul.getMiktar() != null ? mamul.getMiktar() : BigDecimal.ZERO;
         mamul.setMiktar(eskiMamulMiktar.add(uretilen));
         stokRepository.save(mamul);
@@ -697,6 +718,35 @@ public class UretimService {
         if (sirketId != null && kayitSirketId != null && !sirketId.equals(kayitSirketId)) {
             throw new BusinessException("Bu kayda erişim yetkiniz yok");
         }
+    }
+
+    /**
+     * K1: Stok referansının (mamul/hammadde) aktif şirkete ait olduğunu doğrular.
+     * Kontrol, stok yüklenirken yapılır ve kayıt bulunamazsa da 404 döner
+     * (yabancı bir ID'nin varlığı sızdırılmaz).
+     */
+    private void stokTenantDogrula(Long stokId, Long sirketId, String etiket) {
+        if (stokId == null) return;
+        Stok s = stokRepository.findById(stokId)
+                .orElseThrow(() -> new ResourceNotFoundException(etiket, stokId));
+        stokTenantDogrula(s, sirketId, etiket);
+    }
+
+    private void stokTenantDogrula(Stok stok, Long sirketId, String etiket) {
+        // tenantChecker HTTP bağlamında fail-closed çalışır; sirketId eşitliği
+        // ise servise JWT'den gelen değerle her koşulda uygulanır.
+        tenantChecker.check(stok.getSirketId(), etiket);
+        if (sirketId != null && stok.getSirketId() != null && !sirketId.equals(stok.getSirketId())) {
+            throw new ResourceNotFoundException(etiket + " bu şirkete ait değil");
+        }
+    }
+
+    /** K1: Emre atanan depo (varsa) aktif şirkete ait olmalıdır. */
+    private Long depoDogrula(Long depoId, Long sirketId) {
+        if (depoId == null) return null;
+        // coz(), deponun aynı şirkete ait olduğunu doğrular (bkz. DepoStokService).
+        depoStokService.coz(depoId, sirketId);
+        return depoId;
     }
 
     private void logYaz(Long emriId, String onceki, String yeni, Long kullaniciId, String aciklama) {

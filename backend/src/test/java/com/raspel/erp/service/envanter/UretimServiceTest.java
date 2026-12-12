@@ -1,6 +1,7 @@
 package com.raspel.erp.service.envanter;
 
 import com.raspel.erp.dto.envanter.ReceteDTO;
+import com.raspel.erp.dto.envanter.ReceteKalemDTO;
 import com.raspel.erp.dto.envanter.UretimEmriDTO;
 import com.raspel.erp.dto.envanter.UretimIhtiyacDTO;
 import com.raspel.erp.dto.envanter.UretimTamamlaIstek;
@@ -55,6 +56,104 @@ class UretimServiceTest {
         s.setAd(ad);
         s.setMiktar(new BigDecimal(miktar));
         return s;
+    }
+
+    private Stok stok(Long id, String ad, String miktar, Long sirketId) {
+        Stok s = stok(id, ad, miktar);
+        s.setSirketId(sirketId);
+        return s;
+    }
+
+    // ------------------------------------------------------------------
+    // K1: mamul/hammadde/depo referanslarında tenant doğrulaması
+    // ------------------------------------------------------------------
+
+    /** K1: A bağlamında B şirketinin mamulü ile reçete oluşturulamaz. */
+    @Test
+    void receteOlustur_baskaSirketMamuluReddedilir() {
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok(10L, "Masa", "0", 2L)));
+
+        assertThrows(ResourceNotFoundException.class, () -> uretimService.receteOlustur(
+                ReceteDTO.builder().ad("Reçete").urunId(10L).build(), 1L));
+
+        verify(receteRepository, never()).save(any());
+        verify(receteKalemRepository, never()).save(any());
+    }
+
+    /** K1: reçete kalemine B şirketinin hammaddesi bağlanamaz. */
+    @Test
+    void receteOlustur_baskaSirketHammaddesiReddedilir() {
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok(10L, "Masa", "0", 1L)));
+        when(stokRepository.findById(1L)).thenReturn(Optional.of(stok(1L, "MDF", "10", 2L)));
+        when(receteRepository.save(any())).thenAnswer(inv -> {
+            Recete r = inv.getArgument(0);
+            r.setId(5L);
+            return r;
+        });
+
+        ReceteDTO dto = ReceteDTO.builder().ad("Reçete").urunId(10L)
+                .kalemler(List.of(ReceteKalemDTO.builder()
+                        .hammaddeId(1L).miktar(BigDecimal.ONE).build()))
+                .build();
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> uretimService.receteOlustur(dto, 1L));
+        verify(receteKalemRepository, never()).save(any());
+    }
+
+    /** K1: A bağlamında B şirketinin mamulü için üretim emri açılamaz. */
+    @Test
+    void uretimEmriOlustur_baskaSirketMamuluReddedilir() {
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok(10L, "Masa", "0", 2L)));
+
+        assertThrows(ResourceNotFoundException.class, () -> uretimService.uretimEmriOlustur(
+                UretimEmriDTO.builder().urunId(10L).miktar(BigDecimal.ONE).build(), 1L));
+
+        verify(uretimEmriRepository, never()).save(any());
+    }
+
+    /** K1: emre başka şirketin deposu atanamaz. */
+    @Test
+    void uretimEmriOlustur_baskaSirketDeposuReddedilir() {
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok(10L, "Masa", "0", 1L)));
+        when(depoStokService.coz(7L, 1L)).thenThrow(new ResourceNotFoundException("Depo", 7L));
+
+        assertThrows(ResourceNotFoundException.class, () -> uretimService.uretimEmriOlustur(
+                UretimEmriDTO.builder().urunId(10L).miktar(BigDecimal.ONE).depoId(7L).build(), 1L));
+
+        verify(uretimEmriRepository, never()).save(any());
+    }
+
+    /**
+     * K1: A bağlamında B şirketinin stoğuna mamul girişi yazılamaz. Emir A'ya
+     * ait olsa bile mamul stoğu yabancıysa tamamlama reddedilir.
+     */
+    @Test
+    void emirTamamla_baskaSirketMamuluReddedilir() {
+        UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
+                .miktar(BigDecimal.ONE).durum("URETIMDE").build();
+        Recete recete = Recete.builder().id(5L).sirketId(1L).ad("Masa").urunId(10L).build();
+        ReceteKalem kalem = ReceteKalem.builder().id(1L).receteId(5L)
+                .hammaddeId(1L).miktar(BigDecimal.ONE).build();
+        Stok hammadde = stok(1L, "MDF", "10", 1L);
+        Stok yabanciMamul = stok(10L, "Masa", "0", 2L);
+
+        when(uretimEmriRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(emri));
+        when(receteRepository.findFirstBySirketIdAndUrunIdAndAktifTrueOrderByRevizyonDesc(1L, 10L))
+                .thenReturn(Optional.of(recete));
+        when(receteKalemRepository.findByReceteId(5L)).thenReturn(List.of(kalem));
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(hammadde));
+        when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(yabanciMamul));
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> uretimService.emirTamamla(1L, 1L, null, null));
+
+        // Yabancı stoğa mamul GİRİŞİ yazılmamalı; yabancı mamul miktarı artmamalı
+        // ve emir tamamlanmış sayılmamalı (hammadde çıkışı @Transactional ile geri alınır).
+        verify(stokHareketRepository, never()).save(
+                org.mockito.ArgumentMatchers.argThat(h -> "GIRIS".equals(h.getTur())));
+        assertEquals(0, yabanciMamul.getMiktar().compareTo(BigDecimal.ZERO));
+        assertEquals("URETIMDE", emri.getDurum());
     }
 
     @Test

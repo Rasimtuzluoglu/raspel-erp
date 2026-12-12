@@ -226,7 +226,14 @@ public class KullaniciService {
     /**
      * Kaydın, oturumdaki aktif şirket bağlamında erişilebilir olup olmadığını doğrular.
      * Aktif şirket kaydın home şirketi değilse, kullanıcının o şirkete gerçekten
-     * atanmış olması (veya ADMIN olması) gerekir.
+     * atanmış olması gerekir.
+     *
+     * <p><b>K3:</b> Burada daha önce {@code ADMIN} rolü için erken dönüş vardı;
+     * bu yüzden B şirketinin ADMIN'i A şirketinin kullanıcılarını okuyup
+     * güncelleyebiliyor/silebiliyordu. Rol muafiyeti kaldırıldı: hedef kaydın
+     * {@code sirketId}'si aktif tenant ile eşleşmeli veya kullanıcı o şirkete
+     * atanmış olmalıdır. Platform yöneticisi de işlem yapacağı şirkete
+     * {@code sirketDegistir} ile geçer.
      */
     private void tenantErisimiDogrula(Kullanici k) {
         Long aktifSirketId = tenantChecker.getCurrentSirketId();
@@ -236,15 +243,35 @@ public class KullaniciService {
         if (aktifSirketId.equals(k.getSirketId())) {
             return;
         }
-        if ("ADMIN".equals(k.getRole())) {
-            return;
-        }
         Set<Sirket> sirketler = k.getSirketler();
         boolean atanmis = sirketler != null && sirketler.stream()
                 .anyMatch(s -> aktifSirketId.equals(s.getId()));
         if (!atanmis) {
             throw new ResourceNotFoundException("Kullanıcı bu sirkete ait degil");
         }
+    }
+
+    /**
+     * K3: Kullanıcı oluşturma/güncellemede hedef şirket atamasının aktif tenant
+     * ile uyumlu olmasını zorunlu kılar. Roller {@code sistem.rol} içinde global
+     * tanımlı olduğundan rol atamasının tenant sınırı bu kontrolle sağlanır:
+     * bir ADMIN yalnızca kendi şirketinde kullanıcı (ve rol) atayabilir.
+     * Platform yöneticisi (beyaz liste) şirketler arası atama yapabilir.
+     *
+     * <p>Tenant bağlamı yoksa (dahili çağrı / test) kontrol uygulanmaz.
+     */
+    private void sirketAtamaDogrula(Long hedefSirketId) {
+        Long aktifSirketId = tenantChecker.getCurrentSirketId();
+        if (aktifSirketId == null || hedefSirketId == null) {
+            return;
+        }
+        if (aktifSirketId.equals(hedefSirketId)) {
+            return;
+        }
+        if (platformYoneticisiMi()) {
+            return;
+        }
+        throw new ResourceNotFoundException("Kullanıcı bu sirkete ait degil");
     }
 
     /**
@@ -335,6 +362,20 @@ public class KullaniciService {
         if (kullaniciRepository.findByUsername(dto.getUsername()).isPresent()) {
             throw new DuplicateResourceException("Bu kullanıcı adı zaten kullanılıyor: " + dto.getUsername());
         }
+        // K3: Tenant bağlamı varsa hedef şirket aktif şirket olmalı; dto'da
+        // şirket verilmemişse yeni kullanıcı aktif tenant'a bağlanır (şirketsiz
+        // kullanıcı hiçbir ADMIN tarafından yönetilemez hale geliyordu).
+        Long hedefSirketId = dto.getSirketId();
+        Long aktifSirketId = tenantChecker.getCurrentSirketId();
+        if (hedefSirketId == null) {
+            hedefSirketId = aktifSirketId;
+        }
+        sirketAtamaDogrula(hedefSirketId);
+        // setSirketler, üyelik listesi verildiğinde birincil şirketi listenin ilk
+        // elemanı yapar; ilk eleman da aktif tenant ile uyumlu olmalıdır.
+        if (dto.getSirketIds() != null && !dto.getSirketIds().isEmpty()) {
+            sirketAtamaDogrula(dto.getSirketIds().get(0));
+        }
         Kullanici k = Kullanici.builder()
                 .username(dto.getUsername())
                 .password(passwordEncoder.encode(dto.getPassword()))
@@ -342,21 +383,30 @@ public class KullaniciService {
                 .avatarUrl(dto.getAvatarUrl())
                 .companyName(dto.getCompanyName())
                 .email(dto.getEmail())
-                .sirketId(dto.getSirketId())
+                .sirketId(hedefSirketId)
                 .role(dto.getRole() != null ? dto.getRole() : "USER")
                 .sahaKullanici(dto.getSahaKullanici() != null && dto.getSahaKullanici())
                 .active(true)
                 .build();
-        setSirketler(k, dto.getSirketIds(), dto.getSirketId());
+        setSirketler(k, dto.getSirketIds(), hedefSirketId);
         return entityToDTO(kullaniciRepository.save(k));
     }
 
     public KullaniciDTO guncelle(Long id, KullaniciDTO dto) {
         Kullanici k = kullaniciRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", id));
-        // getir() ile aynı esnek kontrol: aktif şirket home'dan farklı olsa da ADMIN/
-        // atanmış kullanıcı düzenleyebilir (self-lock ve gereksiz 404 önlenir).
+        // getir() ile aynı esnek kontrol: aktif şirket home'dan farklı olsa da
+        // ADMIN/atanmış kullanıcı düzenleyebilir (self-lock ve gereksiz 404 önlenir).
         tenantErisimiDogrula(k);
+        // K3: hedef şirket değiştiriliyorsa yeni şirket aktif tenant'a ait olmalı
+        // (aksi halde bir ADMIN kullanıcıyı başka kiracıya taşıyabilirdi).
+        if (dto.getSirketId() != null) {
+            sirketAtamaDogrula(dto.getSirketId());
+        }
+        if (dto.getSirketIds() != null && !dto.getSirketIds().isEmpty()) {
+            // setSirketler birincil şirketi listenin ilk elemanı yapar.
+            sirketAtamaDogrula(dto.getSirketIds().get(0));
+        }
         // Kullanıcı adı yalnızca ADMIN tarafından ve benzersizlik kontrolüyle değiştirilebilir.
         if (dto.getUsername() != null && !dto.getUsername().isBlank()
                 && !dto.getUsername().equals(k.getUsername())) {

@@ -37,6 +37,8 @@ public class SirketService {
     private final com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     private final DosyaDepolamaService dosyaDepolamaService;
+    private final KullaniciService kullaniciService;
+    private final com.raspel.erp.config.TenantChecker tenantChecker;
 
     public Page<SirketDTO> tumunuGetir(Pageable pageable) {
         return sirketRepository.findAll(pageable).map(this::entityToDTO);
@@ -67,6 +69,9 @@ public class SirketService {
 
     @CacheEvict(value = "lookup", allEntries = true)
     public SirketDTO olustur(SirketDTO dto) {
+        // K3: Şirket oluşturma platform geneli bir işlemdir; şirket ADMIN'i yeni
+        // bir kiracı açamamalıdır (mevcut platform yöneticisi beyaz listesi deseni).
+        kullaniciService.platformYoneticisiGerekir("şirket oluşturma");
         Sirket s = Sirket.builder()
                 .ad(dto.getAd())
                 .kod(kodHazirla(dto.getKod(), dto.getAd(), null))
@@ -90,6 +95,10 @@ public class SirketService {
     public SirketDTO guncelle(Long id, SirketDTO dto) {
         Sirket s = sirketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Şirket", id));
+        // K3: Şirket kaydını ya platform yöneticisi ya da yalnızca kendi
+        // şirketinin ADMIN'i güncelleyebilir. Önceden "ADMIN" rolü olan herkes
+        // (ör. B şirketinin ADMIN'i) başka şirketleri güncelleyebiliyordu.
+        sirketDegisikligiDogrula(s);
         boolean adDegisiyor = dto.getAd() != null && !dto.getAd().equals(s.getAd());
         if (adDegisiyor) {
             if (s.getSonAdGuncellemeTarihi() != null &&
@@ -130,6 +139,9 @@ public class SirketService {
 
     @CacheEvict(value = "lookup", allEntries = true)
     public void sil(Long id) {
+        // K3: Şirket silme geri dönüşsüz ve tüm kiracının verisini etkiler;
+        // yalnızca platform yöneticisi yapabilir.
+        kullaniciService.platformYoneticisiGerekir("şirket silme");
         if (!sirketRepository.existsById(id)) throw new ResourceNotFoundException("Şirket", id);
         sirketRepository.deleteById(id);
     }
@@ -290,6 +302,20 @@ public class SirketService {
         if (uye) return;
         if (k.getSirketId() != null && k.getSirketId().equals(s.getId())) return;
         throw new ResourceNotFoundException("Şirket", s.getId());
+    }
+
+    /**
+     * K3: Şirket kaydı üzerinde yazma yetkisi. Platform yöneticisi her şirketi
+     * yönetebilir; diğer kullanıcılar yalnızca aktif tenant'ları olan şirketi
+     * güncelleyebilir. Tenant bağlamı yoksa (dahili çağrı / test) kontrol atlanır.
+     */
+    private void sirketDegisikligiDogrula(Sirket s) {
+        if (kullaniciService.platformYoneticisiMi()) return;
+        Long aktifSirketId = tenantChecker.getCurrentSirketId();
+        if (aktifSirketId == null) return;
+        if (!aktifSirketId.equals(s.getId())) {
+            throw new ResourceNotFoundException("Şirket", s.getId());
+        }
     }
 
     private Long mevcutKullaniciId() {

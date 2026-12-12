@@ -21,6 +21,7 @@ public class YetkiService {
 
     private final RolRepository rolRepository;
     private final YetkiRepository yetkiRepository;
+    private final KullaniciService kullaniciService;
 
     /**
      * Kullanıcı tablosunda rol olarak kullanılabilen ancak `sistem.rol`
@@ -186,6 +187,18 @@ public List<Yetki> tumYetkileriGetir() {
     }
 
     public Rol rolYetkileriniGuncelle(Long rolId, Set<Long> yetkiIdleri) {
+        // Y1 GÜVENLİ STOPGAP: `sistem.rol` tablosu tenant'sızdır; rol tanımları
+        // tüm kiracılar için ortaktır. Bu nedenle bir şirketin ADMIN'i
+        // PUT /api/yetkiler/roller/{id} ile diğer kiracıların yetkilerini de
+        // değiştirebiliyordu. Kalıcı çözüm rol tablosuna `sirket_id` eklemektir
+        // (büyük migration); o zamana kadar rol-yetki güncellemesi yalnızca
+        // platform yöneticisine açıktır (fail-closed). Şirket ADMIN'i işlemi
+        // reddedilir (403).
+        if (!kullaniciService.platformYoneticisiMi()) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Rol yetkileri tüm kiracıları etkilediği için bu işlem yalnızca platform yöneticisi "
+                            + "tarafından gerçekleştirilebilir");
+        }
         Rol rol = rolRepository.findById(rolId)
                 .orElseThrow(() -> new ResourceNotFoundException("Rol", rolId));
 

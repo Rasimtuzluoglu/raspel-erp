@@ -3,6 +3,7 @@ package com.raspel.erp.service;
 import com.raspel.erp.dto.sistem.SirketDTO;
 import com.raspel.erp.entity.sistem.Sirket;
 import com.raspel.erp.repository.sistem.SirketRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -28,10 +29,22 @@ import com.raspel.erp.service.sistem.SirketService;
 class SirketServiceTest {
 
     @Mock private SirketRepository sirketRepository;
+    @Mock private com.raspel.erp.service.sistem.KullaniciService kullaniciService;
+    @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
     @InjectMocks private SirketService sirketService;
 
-    private Sirket createSirket(Long id) {
-        Sirket s = new Sirket();
+    /**
+     * Mockito sarmalayıcı (Long) dönüşlerde null değil 0 döner. Tenant
+     * bağlamının yokluğu testlerde null ile temsil edilir; varsayılan olarak
+     * "request bağlamı yok" kabul edilir. Tenant gerektiren testler kendi
+     * değerini stub'lar.
+     */
+    @BeforeEach
+    void varsayilanTenantYok() {
+        lenient().when(tenantChecker.getCurrentSirketId()).thenReturn(null);
+    }
+
+    private Sirket createSirket(Long id) {        Sirket s = new Sirket();
         s.setId(id);
         s.setAd("Sirket " + id);
         s.setVergiNo("1234567890");
@@ -190,5 +203,56 @@ class SirketServiceTest {
 
         assertThrows(BusinessException.class,
                 () -> sirketService.guncelle(1L, SirketDTO.builder().kod("baskasinin").build()));
+    }
+
+    // ------------------------------------------------------------------
+    // K3: şirket oluşturma/güncelleme/silme tenant sınırı
+    // ------------------------------------------------------------------
+
+    /** K3: şirket oluşturma platform yöneticisi işidir; normal ADMIN reddedilir. */
+    @Test
+    void olustur_platformYoneticisiDegilseReddedilir() {
+        doThrow(new BusinessException("Bu işlem yalnızca platform yöneticisi tarafından gerçekleştirilebilir"))
+                .when(kullaniciService).platformYoneticisiGerekir("şirket oluşturma");
+
+        assertThrows(BusinessException.class,
+                () -> sirketService.olustur(SirketDTO.builder().ad("Yeni Şirket").build()));
+        verify(sirketRepository, never()).save(any(Sirket.class));
+    }
+
+    /** K3: şirket silme yalnızca platform yöneticisindedir; A admin'i B'yi silemez. */
+    @Test
+    void sil_platformYoneticisiDegilseReddedilir() {
+        doThrow(new BusinessException("Bu işlem yalnızca platform yöneticisi tarafından gerçekleştirilebilir"))
+                .when(kullaniciService).platformYoneticisiGerekir("şirket silme");
+
+        assertThrows(BusinessException.class, () -> sirketService.sil(2L));
+        verify(sirketRepository, never()).deleteById(any());
+    }
+
+    /** K3: platform yöneticisi olmayan aktör başka şirketi güncelleyemez (A admin'i -> B şirketi). */
+    @Test
+    void guncelle_baskaSirketiReddeder() {
+        when(sirketRepository.findById(2L)).thenReturn(Optional.of(createSirket(2L)));
+        when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> sirketService.guncelle(2L, SirketDTO.builder().telefon("555").build()));
+        verify(sirketRepository, never()).save(any(Sirket.class));
+    }
+
+    /** K3: kendi şirketini güncellemek meşru akıştır (bozulmamalı). */
+    @Test
+    void guncelle_kendiSirketindeIzinVerilir() {
+        Sirket existing = createSirket(1L);
+        when(sirketRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+        when(tenantChecker.getCurrentSirketId()).thenReturn(1L);
+        when(sirketRepository.save(any(Sirket.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        SirketDTO sonuc = sirketService.guncelle(1L, SirketDTO.builder().telefon("5551112233").build());
+
+        assertEquals("5551112233", sonuc.getTelefon());
     }
 }
