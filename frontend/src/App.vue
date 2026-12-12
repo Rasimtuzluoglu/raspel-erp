@@ -448,9 +448,6 @@ watch(
   color: #7dd3fc;
   border-bottom-color: rgba(14, 165, 233, 0.3);
 }
-.bekleyen-satis-banner .offline-tekrar-dene {
-  background: #0ea5e9;
-}
 .bekleyen-satis-banner .offline-tekrar-dene:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -471,10 +468,12 @@ watch(
 .offline-tekrar-dene {
   margin-left: auto;
   flex-shrink: 0;
-  background: #f59e0b;
-  color: white;
-  border: none;
-  border-radius: 6px;
+  /* Turuncu zemin uzerinde beyaz metin 2.14:1 kaliyordu (WCAG AA alti).
+     Kart yuzeyi + metin token'i her iki temada da yeterli kontrast verir. */
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   padding: 6px 14px;
   font-size: 13px;
   font-weight: 600;
@@ -484,7 +483,8 @@ watch(
   gap: 6px;
 }
 .offline-tekrar-dene:hover {
-  background: #d97706;
+  background: var(--bg-muted);
+  border-color: var(--accent-border);
 }
 @media (max-width: 900px) {
   /* Mobilde ust bar sabit konumda; cevrimdisi banner onun altinda kalsin */
