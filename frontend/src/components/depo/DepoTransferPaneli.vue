@@ -1,12 +1,12 @@
 <template>
   <div class="depo-transfer-paneli">
     <div class="transfer-arac">
-      <SelectButton
+      <AppSegment
         v-model="durum"
         :options="durumSecenekleri"
-        option-label="label"
-        option-value="value"
+        boyut="md"
         :allow-empty="false"
+        :aria-etiketi="t('common.gorunum')"
         @update:model-value="filtreDegisti"
       />
       <Dropdown
@@ -178,6 +178,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppSegment from '../AppSegment.vue'
 import { depoTransferAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 

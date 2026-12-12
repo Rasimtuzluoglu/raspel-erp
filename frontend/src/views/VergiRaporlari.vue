@@ -140,14 +140,15 @@
         />
       </h2>
       <div class="ba-bs-secim">
-        <SelectButton
+        <AppSegment
           v-model="aktifBs"
           :options="[
             { label: t('vergiRaporlari.bsSatis'), value: true },
             { label: t('vergiRaporlari.baAlis'), value: false }
           ]"
-          option-label="label"
-          option-value="value"
+          boyut="md"
+          allow-empty
+          :aria-etiketi="t('vergiRaporlari.baBsForm')"
         />
       </div>
       <DataTable
@@ -218,7 +219,7 @@ import { ref, onMounted } from 'vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { raporAPI, excelAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
-import SelectButton from 'primevue/selectbutton'
+import AppSegment from '../components/AppSegment.vue'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 

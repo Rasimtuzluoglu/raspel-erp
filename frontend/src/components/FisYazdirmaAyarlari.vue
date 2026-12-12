@@ -19,20 +19,22 @@
       </div>
       <div class="fis-ayar-satir">
         <label>{{ t('hesapAyarlari.fisteFiyatGoster') }}</label>
-        <SelectButton
+        <AppSegment
           v-model="fisFiyatli"
           :options="fisSecenekleri"
-          option-label="label"
-          option-value="value"
+          boyut="md"
+          allow-empty
+          :aria-etiketi="t('hesapAyarlari.fisteFiyatGoster')"
         />
       </div>
       <div class="fis-ayar-satir">
         <label>{{ t('hesapAyarlari.fisGenisligi') }}</label>
-        <SelectButton
+        <AppSegment
           v-model="fisGenislik"
           :options="fisGenislikSecenekleri"
-          option-label="label"
-          option-value="value"
+          boyut="md"
+          allow-empty
+          :aria-etiketi="t('hesapAyarlari.fisGenisligi')"
         />
       </div>
     </template>
@@ -42,6 +44,7 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppSegment from './AppSegment.vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { sirketAPI } from '../api/index.js'
 

@@ -263,11 +263,12 @@
       <div class="ozet-satir ozet-indirim-satir">
         <span>{{ t('hizliSatis.indirim') }}</span>
         <div class="ozet-indirim">
-          <SelectButton
+          <AppSegment
             :model-value="indirimTipi"
             :options="indirimTipleri"
-            option-label="label"
-            option-value="value"
+            boyut="md"
+            allow-empty
+            :aria-etiketi="t('hizliSatis.indirim')"
             @update:model-value="$emit('update:indirimTipi', $event)"
           />
           <InputNumber
@@ -300,6 +301,7 @@ import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import SatirEylemleri from './SatirEylemleri.vue'
 import PosAdetGirisi from './PosAdetGirisi.vue'
+import AppSegment from './AppSegment.vue'
 
 // REDTEAM/Faz2.2: SABIT referans; her render'da yeni obje olusturmak panelin
 // genisliginin ilk tuşta ziplamasına yol açıyordu (bkz. HizliSatis.vue).

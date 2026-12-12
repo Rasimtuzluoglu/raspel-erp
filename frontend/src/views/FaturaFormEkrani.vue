@@ -582,12 +582,12 @@
     >
       <div class="form-alan">
         <label class="form-etiket">{{ t('faturalar.kaynakTuru') }}</label>
-        <SelectButton
+        <AppSegment
           v-model="kaynakTuru"
           :options="kaynakTurleri"
-          option-label="label"
-          option-value="value"
+          boyut="md"
           :allow-empty="false"
+          :aria-etiketi="t('faturalar.kaynakTuru')"
           @change="kaynakTurDegisti"
         />
       </div>
@@ -654,6 +654,7 @@ import { useFaturaForm } from '../composables/useFaturaForm.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import FaturaKalemleri from '../components/FaturaKalemleri.vue'
 import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
+import AppSegment from '../components/AppSegment.vue'
 import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()

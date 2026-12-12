@@ -63,25 +63,25 @@
               class="form-satir mt-2"
             >
               <label class="alt-etiket">{{ $t('faturaTasarim.sayfaYonu') }}</label>
-              <SelectButton
+              <AppSegment
                 v-model="ayarlar.sayfaYonu"
                 :options="sayfaYonuSecenekleri"
-                option-label="label"
-                option-value="value"
-                size="small"
+                boyut="sm"
+                allow-empty
                 class="w-full"
+                :aria-etiketi="$t('faturaTasarim.sayfaYonu')"
               />
             </div>
 
             <div class="form-satir mt-2">
               <label class="alt-etiket">{{ $t('faturaTasarim.kenarBoslugu') }}</label>
-              <SelectButton
+              <AppSegment
                 v-model="ayarlar.kenarBoslugu"
                 :options="kenarBoslukSecenekleri"
-                option-label="label"
-                option-value="value"
-                size="small"
+                boyut="sm"
+                allow-empty
                 class="w-full"
+                :aria-etiketi="$t('faturaTasarim.kenarBoslugu')"
               />
             </div>
           </div>
@@ -150,22 +150,22 @@
             >
               <div class="form-satir">
                 <label class="alt-etiket">{{ $t('faturaTasarim.logoBoyutu') }}</label>
-                <SelectButton
+                <AppSegment
                   v-model="ayarlar.logoBoyutu"
                   :options="logoBoyutSecenekleri"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
+                  boyut="sm"
+                  allow-empty
+                  :aria-etiketi="$t('faturaTasarim.logoBoyutu')"
                 />
               </div>
               <div class="form-satir mt-2">
                 <label class="alt-etiket">{{ $t('faturaTasarim.logoKonumu') }}</label>
-                <SelectButton
+                <AppSegment
                   v-model="ayarlar.logoKonumu"
                   :options="logoKonumSecenekleri"
-                  option-label="label"
-                  option-value="value"
-                  size="small"
+                  boyut="sm"
+                  allow-empty
+                  :aria-etiketi="$t('faturaTasarim.logoKonumu')"
                 />
               </div>
             </div>
@@ -620,6 +620,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import { faturaAPI, sirketAPI } from '../api/index.js'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import AppDialog from './AppDialog.vue'
+import AppSegment from './AppSegment.vue'
 import FaturaKalemTablosu from './FaturaKalemTablosu.vue'
 import { useToast } from 'primevue/usetoast'
 import { useI18n } from 'vue-i18n'
@@ -951,7 +952,9 @@ const yazdir = async () => {
 
 /* Sol Sidebar */
 .tasarim-sidebar {
-  width: 380px;
+  /* 380px'te "Kenar Boşluğu" segmentinin 3 seçeneği (Dar/Normal/Geniş)
+     sığmıyor ve etiketler kırpılıyordu; panel içeriği 331px istiyor. */
+  width: 440px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 16px;

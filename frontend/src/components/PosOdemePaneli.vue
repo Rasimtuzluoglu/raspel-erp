@@ -20,12 +20,13 @@
       v-show="acik"
       class="odeme-icerik"
     >
-      <SelectButton
+      <AppSegment
         :model-value="odemeDurumu"
         :options="odemeTipleri"
-        option-label="label"
-        option-value="value"
+        boyut="md"
+        allow-empty
         class="w-full"
+        :aria-etiketi="t('hizliSatis.odeme')"
         @update:model-value="$emit('update:odemeDurumu', $event)"
       />
       <div
@@ -223,6 +224,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
+import AppSegment from './AppSegment.vue'
 
 const props = defineProps({
   acik: { type: Boolean, default: true },

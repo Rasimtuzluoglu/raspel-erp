@@ -506,13 +506,13 @@
           <div class="form-grid-2">
             <div class="form-group">
               <label>{{ t('hizliSatis.odeme') }}</label>
-              <SelectButton
+              <AppSegment
                 v-model="odemeDurumu"
                 :options="odemeDurumSecenekleri"
-                option-label="label"
-                option-value="value"
+                boyut="md"
                 :allow-empty="false"
                 class="w-full"
+                :aria-etiketi="t('hizliSatis.odeme')"
               />
             </div>
             <div class="form-group">
@@ -736,6 +736,7 @@ import FaturaKalemleri from '../components/FaturaKalemleri.vue'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
 import AppCip from '../components/AppCip.vue'
+import AppSegment from '../components/AppSegment.vue'
 import { formatCurrency, formatPara, getLocalDateString, durumLabel as durumLabelUtil } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla.js'
 import { satisPayloadUret, normalizeKalem } from '../utils/satisPayload.js'

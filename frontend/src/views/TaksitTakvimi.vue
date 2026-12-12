@@ -633,12 +633,12 @@
 
       <div class="odeme-form">
         <label :for="odemeYontemiId">{{ t('taksitTakvimi.odemeYontemi') }}</label>
-        <SelectButton
+        <AppSegment
           v-model="odemeForm.odemeYontemi"
           :options="odemeYontemleri"
-          option-label="label"
-          option-value="value"
+          boyut="md"
           :allow-empty="false"
+          :aria-etiketi="t('taksitTakvimi.odemeYontemi')"
         />
 
         <label
@@ -735,6 +735,7 @@ import { taksitAPI, cariHesapAPI, tahsilatAPI, kasaAPI, bankaAPI, excelAPI } fro
 import { useAuthStore } from '../stores/authStore.js'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppSegment from '../components/AppSegment.vue'
 import TaksitDetayDrawer from '../components/TaksitDetayDrawer.vue'
 import TaksitPlanDrawer from '../components/TaksitPlanDrawer.vue'
 import { formatCurrency, formatTarih as formatDate, getLocalDateString } from '../utils/format.js'

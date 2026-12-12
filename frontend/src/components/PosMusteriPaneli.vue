@@ -21,13 +21,14 @@
         v-show="musteriAcik"
         class="customer-field"
       >
-        <SelectButton
+        <AppSegment
           :model-value="musteriModu"
           :options="musteriModlari"
-          option-label="label"
-          option-value="value"
+          boyut="md"
+          tam-genislik
           :allow-empty="false"
-          class="w-full musteri-modu"
+          class="musteri-modu"
+          :aria-etiketi="t('common.mod')"
           @update:model-value="$emit('update:musteriModu', $event)"
         />
         <template v-if="musteriModu === 'musteri'">
@@ -189,13 +190,14 @@
           class="teslim-eden-alan"
         >
           <label>{{ t('hizliSatis.teslimDurumu') }}</label>
-          <SelectButton
+          <AppSegment
             :model-value="teslimDurumu"
             :options="teslimDurumSecenekleri"
-            option-label="label"
-            option-value="value"
+            boyut="md"
+            tam-genislik
             :allow-empty="false"
-            class="w-full teslim-durum-secim"
+            class="teslim-durum-secim"
+            :aria-etiketi="t('hizliSatis.teslimDurumu')"
             @update:model-value="$emit('update:teslimDurumu', $event)"
           />
         </div>
@@ -218,6 +220,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppSegment from './AppSegment.vue'
 
 defineProps({
   musteriAcik: { type: Boolean, default: true },

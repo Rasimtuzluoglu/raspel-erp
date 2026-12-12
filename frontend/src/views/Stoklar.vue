@@ -1004,13 +1004,13 @@
       </p>
       <div class="form-grup">
         <label>{{ t('stoklar.etiketTipi') }}</label>
-        <SelectButton
+        <AppSegment
           v-model="topluEtiketTip"
           :options="etiketTipSecenekleri"
-          option-label="etiket"
-          option-value="value"
+          boyut="md"
+          tam-genislik
           :allow-empty="false"
-          class="w-full"
+          :aria-etiketi="t('stoklar.etiketTipi')"
         />
       </div>
       <div class="form-grup">
@@ -1059,6 +1059,7 @@ import { useCariOnerileri } from '../composables/useCariOnerileri.js'
 import { stokAPI, excelAPI, uploadAPI, depoAPI, raporAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import EmptyState from '../components/EmptyState.vue'
+import AppSegment from '../components/AppSegment.vue'
 import AppDialog from '../components/AppDialog.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
@@ -1220,8 +1221,8 @@ const topluEtiketTip = ref('BARKOD')
 const topluEtiketAdet = ref(1)
 const topluEtiketYukleniyor = ref(false)
 const etiketTipSecenekleri = computed(() => [
-  { etiket: t('stoklar.etiketBarkod'), value: 'BARKOD' },
-  { etiket: t('stoklar.etiketQr'), value: 'QR' }
+  { label: t('stoklar.etiketBarkod'), value: 'BARKOD' },
+  { label: t('stoklar.etiketQr'), value: 'QR' }
 ])
 
 const topluEtiketIndir = async () => {

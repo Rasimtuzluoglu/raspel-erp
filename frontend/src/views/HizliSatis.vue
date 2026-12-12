@@ -683,13 +683,12 @@
             </div>
             <div class="fis-modu-satir">
               <span class="fis-modu-etiket"><i class="pi pi-print" /> {{ t('hizliSatis.fisModu') }}</span>
-              <SelectButton
+              <AppSegment
                 v-model="fisFiyatliGecici"
                 :options="fisModuSecenekleri"
-                option-label="label"
-                option-value="value"
-                size="small"
+                boyut="sm"
                 :allow-empty="false"
+                :aria-etiketi="t('hizliSatis.fisModu')"
               />
             </div>
 
@@ -1004,6 +1003,7 @@ import { useMarka } from '../composables/useMarka.js'
 import { useI18n } from 'vue-i18n'
 import BarcodeScannerModal from '../components/BarcodeScannerModal.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppSegment from '../components/AppSegment.vue'
 
 import PosFisOnizleme from '../components/PosFisOnizleme.vue'
 import PosSatisOzetDialog from '../components/PosSatisOzetDialog.vue'
@@ -1015,7 +1015,6 @@ import PosMusteriPaneli from '../components/PosMusteriPaneli.vue'
 import { useCariOnerileri, cariHesapCoz } from '../composables/useCariOnerileri.js'
 import { faturaAPI, cariHesapAPI, stokAPI, sirketAPI, teslimatAPI } from '../api/index.js'
 import { useOfflineSatisKuyrugu } from '../composables/useOfflineSatisKuyrugu.js'
-import SelectButton from 'primevue/selectbutton'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import { usePosTercih } from '../composables/usePosTercih.js'
 import { usePosKisayollar } from '../composables/usePosKisayollar.js'

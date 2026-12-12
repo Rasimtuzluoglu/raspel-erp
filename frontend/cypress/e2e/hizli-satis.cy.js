@@ -507,7 +507,10 @@ describe('Hızlı Satış (POS)', () => {
   it('sepet satırında Enter adet girdisine odaklanır', () => {
     cy.get('input.komut-kutu-girdi').type('1234567890{enter}')
     cy.get('.sepet-item').should('have.length', 1)
-    cy.get('.sepet-item').first().click()
+    // Satir merkezine tiklamak artik urun adi butonuna denk geliyor
+    // (`.sepet-ad-degistir`, `@click.stop` ile urun degistirme acar). Secim
+    // icin etkilesimsiz tutar alanina tikla; davranis ayni.
+    cy.get('.sepet-item').first().find('.sepet-tutar').click()
     cy.get('input.komut-kutu-girdi').focus().blur()
     tusGonder('Enter')
     cy.focused().should('have.class', 'adet-girdi')

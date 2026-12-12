@@ -99,5 +99,5 @@ view'ların scoped bloklarında.
 Sıradaki adımlar:
 
 1. Ham renkleri semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
-2. Kalan `SelectButton` kullanımlarını (POS, fatura tasarım, raporlar) `AppSegment`'e taşı.
-3. `contentMaxHeight` ve `size` varyantlarını tüm yeni diyaloglarda tutarlı kullan.
+2. POS ödeme türündeki `allowEmpty` tutarsızlığını ve 390 px POS yerleşimini düzelt.
+3. `contentMaxHeight` ve `size` varyantlarını yeni diyaloglarda tutarlı kullan.
