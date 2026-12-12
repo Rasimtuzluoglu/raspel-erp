@@ -59,6 +59,7 @@ describe('satisPayload.js', () => {
   it('opsiyonel alanlari yalnizca verilince ekler', () => {
     const yok = satisPayloadUret({ kalemler: [] })
     expect('cariHesapAdi' in yok).toBe(false)
+    expect('cariHesapAd' in yok).toBe(false)
     expect('indirim' in yok).toBe(false)
     expect('genelIskontoTutari' in yok).toBe(false)
 
@@ -66,6 +67,20 @@ describe('satisPayload.js', () => {
     expect(var_.cariHesapAdi).toBe('Perakende')
     expect(var_.indirim).toBe(5)
     expect(var_.genelIskontoTutari).toBe(0)
+  })
+
+  // ALAN KAYMASI: DTO alani `cariHesapAd`, ekranlar `cariHesapAdi` gonderiyordu;
+  // cari adi backend'de sessizce dusuyordu. Gecis doneminde iki anahtar da gider.
+  it('cariHesapAdi gonderildiginde DTO alani cariHesapAd da doldurulur', () => {
+    const payload = satisPayloadUret({ cariHesapAdi: 'Acme Ltd.', kalemler: [] })
+    expect(payload.cariHesapAdi).toBe('Acme Ltd.')
+    expect(payload.cariHesapAd).toBe('Acme Ltd.')
+  })
+
+  it('cagiran cariHesapAd verdiyse o deger korunur', () => {
+    const payload = satisPayloadUret({ cariHesapAdi: 'Eski Ad', cariHesapAd: 'Doğru Ad', kalemler: [] })
+    expect(payload.cariHesapAd).toBe('Doğru Ad')
+    expect(payload.cariHesapAdi).toBe('Eski Ad')
   })
 
   it('ekstra alanlari payload ile birlestirir', () => {

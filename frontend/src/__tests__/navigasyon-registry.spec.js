@@ -23,7 +23,10 @@ const SIDEBAR_SAYISI = 73
 const GORUNUR_SAYISI = 72
 const ADVANCED_SAYISI = 40
 const ADMIN_SAYISI = 9
-const PERMISSION_SAYISI = 46
+// K2 + Y4: hassas ekranlar (/onay-ayarlari, /masraflar, /kritik-stok) ve
+// router'da izin isteyen menü öğeleri (/crm, /crm-merkezi, /adres-defteri,
+// /e-fatura, /teslimatlar) registry'ye eklendi: 46 -> 54.
+const PERMISSION_SAYISI = 54
 
 describe('Navigasyon registry', () => {
   it('73 kayit / 72 gorunur menu ve bayrak sayilarini korur', () => {
@@ -64,6 +67,30 @@ describe('Navigasyon registry', () => {
       if (metaPermission && oge.permission) {
         expect(oge.permission, oge.path).toBe(metaPermission)
       }
+    }
+  })
+
+  it('Y4: menü ↔ router izin paritesi tam (permission + admin + roller)', () => {
+    for (const oge of NAV_OGELERI) {
+      const rota = router.getRoutes().find((r) => r.path === oge.path)
+      expect(rota, `${oge.path} routerda yok`).toBeTruthy()
+      // İzin: menüde olan rota meta'sında da olmalı, olmayan menüde yok.
+      expect(rota.meta?.permission ?? null, `${oge.path} permission`).toBe(oge.permission ?? null)
+      // Admin kısıtı: menü `admin` bayrağı router `requiresAdmin` ile eşleşir.
+      expect(rota.meta?.requiresAdmin === true, `${oge.path} requiresAdmin`).toBe(oge.admin === true)
+      // Rol kısıtı: menü `roller` listesi route meta'sıyla aynı.
+      expect(rota.meta?.roller ?? null, `${oge.path} roller`).toEqual(oge.roller ?? null)
+    }
+  })
+
+  it('Y4: menü izin isteyen hiçbir rota izinsiz kalmaz', () => {
+    // Router izin istiyor ama menü istemiyor (ya da tersi) durumunu yakalar.
+    const menudeIzin = new Map(NAV_OGELERI.filter((o) => o.permission).map((o) => [o.path, o.permission]))
+    for (const rota of router.getRoutes()) {
+      const izin = rota.meta?.permission
+      if (!izin) continue
+      if (!menudeIzin.has(rota.path)) continue // menü dışı detay rotaları hariç
+      expect(menudeIzin.get(rota.path), rota.path).toBe(izin)
     }
   })
 

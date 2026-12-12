@@ -250,7 +250,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import { useAuthStore } from '../stores/authStore.js'
 import { stokAPI, satinalmaTalepAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import AppSegment from '../components/AppSegment.vue'
@@ -258,6 +260,8 @@ import { useI18n } from 'vue-i18n'
 import { getLocalDateString } from '../utils/format.js'
 
 const toastBildirim = useToastBildirim()
+const router = useRouter()
+const authStore = useAuthStore()
 const { t } = useI18n()
 const list = ref([])
 const tahminList = ref([])
@@ -271,7 +275,18 @@ const gorunumSecenekleri = [
 
 onMounted(yukle)
 
+/**
+ * Sayfa yetkisi (K2): router guard'ına ek savunma. Yetki listesi henüz
+ * yüklenmediyse yanlış yönlendirme yapmamak için `yetkiYuklendi` beklenir.
+ */
+function sayfaYetkisiVar() {
+  if (!authStore.yetkiYuklendi || authStore.hasPermission('STOK_READ')) return true
+  router.replace('/yetki-reddi')
+  return false
+}
+
 async function yukle() {
+  if (!sayfaYetkisiVar()) return
   yukleniyor.value = true
   try {
     const [kritikRes, tahminRes] = await Promise.all([

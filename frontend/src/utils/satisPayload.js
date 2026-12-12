@@ -49,7 +49,15 @@ export function satisPayloadUret({
   ...cekirdek
 } = {}) {
   const payload = { ...cekirdek }
-  if (cariHesapAdi != null) payload.cariHesapAdi = cariHesapAdi
+  if (cariHesapAdi != null) {
+    // ALAN KAYMASI: backend `FaturaDTO` alanı `cariHesapAd`; ekranlar ise
+    // `cariHesapAdi` gönderiyor. Yalnız `cariHesapAdi` gönderildiğinde cari adı
+    // sessizce düşüyordu (fatura üzerinde cari adı boş kalıyor). Geçiş dönemi
+    // boyunca iki anahtar birlikte taşınır; çağıran `cariHesapAd` verdiyse o
+    // değer korunur. DTO eşlemesi backend'de netleşince `cariHesapAdi` kaldırılır.
+    payload.cariHesapAdi = cariHesapAdi
+    if (payload.cariHesapAd == null) payload.cariHesapAd = cariHesapAdi
+  }
   if (genelIskontoTutari !== undefined) payload.genelIskontoTutari = genelIskontoTutari
   if (indirim !== undefined) payload.indirim = indirim
   payload.kalemler = kalemler.map(normalizeKalem)

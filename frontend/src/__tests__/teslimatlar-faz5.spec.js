@@ -58,9 +58,16 @@ describe('Teslimatlar board revizyonu', () => {
   })
 
   it('DRIVER /teslimatlar yerine Saha Portali\'ne yonlendirilir', () => {
-    expect(router).toContain("authStore.isDriver && to.path === '/teslimatlar'")
-    expect(router).toContain("next('/saha-portali')")
+    // Y3: rotaya özel yama genel beyaz liste kuralına taşındı; şoför için
+    // `/teslimatlar` haritası portal hedefini verir.
+    expect(router).toContain("SOFOR_YONLENDIRME = { '/': '/saha-portali', '/teslimatlar': '/saha-portali' }")
+    expect(router).toContain('const hedef = sofor ? SOFOR_YONLENDIRME[to.path] : null')
     expect(router).not.toContain("next('/teslimatlar')")
+    // Beyaz liste izin kontrolünden ÖNCE değerlendirilir.
+    const whitelistIdx = router.indexOf('authStore.isSaha || authStore.isDriver')
+    const izinIdx = router.indexOf('to.meta.permission && !authStore.hasPermission')
+    expect(whitelistIdx).toBeGreaterThan(-1)
+    expect(izinIdx).toBeGreaterThan(whitelistIdx)
   })
 
   it('eski KPI karti, sofor rayi, rehber ve satir menusu kaldirildi', () => {

@@ -1,6 +1,7 @@
 import axios from 'axios'
 import axiosRetry from 'axios-retry'
 import { reactive } from 'vue'
+import i18n from '../i18n.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 
@@ -148,6 +149,73 @@ const hataYayinla = (status, url, sunucuMesaji, anahtar) => {
 
 const zamanAsimiMi = (error) => error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT'
 
+/**
+ * Alan adını okunur etikete çevirir.
+ *
+ * Önce `common.alan.<alan>` çevirisine bakar (tr/en). Çeviri yoksa camelCase
+ * anahtarı boşluklu metne indirger; böylece yeni bir DTO alanı eklendiğinde
+ * kullanıcı ham `cariHesapId` yerine yine okunur bir şey görür.
+ */
+const alanEtiketi = (alan) => {
+  const anahtar = `common.alan.${alan}`
+  try {
+    if (i18n.global.te(anahtar)) return i18n.global.t(anahtar)
+  } catch {
+    /* i18n henüz yüklenmemiş olabilir */
+  }
+  return String(alan)
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_\-.]+/g, ' ')
+    .trim()
+}
+
+/**
+ * Karşılaştırma için metni sadeleştirir: küçük harf + aksan/noktalama farkı yok.
+ * "Satis Fiyat" ile "Satış fiyatı zorunludur" aynı alanı anlattığı için etiket
+ * gereksiz yere tekrarlanmasın.
+ */
+const etiketNormalize = (metin) =>
+  String(metin)
+    .toLocaleLowerCase('tr')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .trim()
+
+/**
+ * Backend'in alan bazlı doğrulama hatalarını (`{ alan: mesaj }`) tek okunur
+ * satıra çevirir: ilk `enFazla` alan gösterilir, kalanı "… (+n)" ile özetlenir.
+ * Sunucu mesajı zaten alan adıyla başlıyorsa etiket tekrarlanmaz.
+ *
+ * @param {unknown} errors
+ * @param {number} [enFazla]
+ * @returns {string} Hata yoksa boş string.
+ */
+export const dogrulamaMesaji = (errors, enFazla = 3) => {
+  if (!errors || typeof errors !== 'object' || Array.isArray(errors)) return ''
+  const satirlar = []
+  for (const [alan, mesaj] of Object.entries(errors)) {
+    if (mesaj == null || mesaj === '') continue
+    const metin = String(mesaj)
+    const etiket = alanEtiketi(alan)
+    const zatenEtiketli =
+      !!etiket && etiketNormalize(metin).startsWith(etiketNormalize(etiket))
+    satirlar.push(zatenEtiketli ? metin : `${etiket}: ${metin}`)
+  }
+  if (!satirlar.length) return ''
+  if (satirlar.length <= enFazla) return satirlar.join(' • ')
+  const kalan = satirlar.length - enFazla
+  let fazlasi = `… (+${kalan})`
+  try {
+    if (i18n.global.te('common.alanFazlasi')) {
+      fazlasi = i18n.global.t('common.alanFazlasi', { n: kalan })
+    }
+  } catch {
+    /* i18n henüz yüklenmemiş olabilir */
+  }
+  return `${satirlar.slice(0, enFazla).join(' • ')} ${fazlasi}`
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     handleNProgress(false)
@@ -197,7 +265,12 @@ apiClient.interceptors.response.use(
     // Traefik/nginx'in 502/503/504 HTML govdesi veya bos govdeli 500'de ekranda
     // hicbir sey gorunmuyordu.
     if (status >= 400 && status !== 401 && !error.config?.meta?.sessiz) {
-      const errorMsg = data?.message || data?.error
+      // 400/422 doğrulama hatalarında backend `{message, errors:{alan:mesaj}}`
+      // döner. Yalnız "Doğrulama hatası" göstermek kullanıcıya hangi alanın
+      // hatalı olduğunu söylemiyordu; alan detayı varsa mesaja eklenir.
+      // Diğer durum kodlarında davranış değişmez.
+      const alanDetayi = status === 400 || status === 422 ? dogrulamaMesaji(data?.errors) : ''
+      const errorMsg = alanDetayi || data?.message || data?.error
       if (errorMsg) {
         hataYayinla(status, error.config?.url, errorMsg, null)
       } else if (status >= 500) {
@@ -210,7 +283,8 @@ apiClient.interceptors.response.use(
       redirectKorumasi = true
       try {
         const authStore = useAuthStore()
-        authStore.cikisYap()
+        // K1: oturum süresi doldu; cihazdaki iş verileri (POS sepeti, taslaklar) silinmez.
+        authStore.cikisYap({ temizle: false })
       } catch {
         /* empty */
       }
@@ -230,7 +304,8 @@ apiClient.interceptors.response.use(
         redirectKorumasi = true
         try {
           const authStore = useAuthStore()
-          authStore.cikisYap()
+          // K1: token süresi dolduğunda yerel iş verileri korunur.
+          authStore.cikisYap({ temizle: false })
         } catch {
           /* empty */
         }

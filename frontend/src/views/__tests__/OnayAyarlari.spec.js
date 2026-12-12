@@ -1,21 +1,24 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { setActivePinia, createPinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import i18n from '../../i18n.js'
 import { onayAyariAPI } from '../../api/index.js'
+import { useAuthStore } from '../../stores/authStore.js'
 import OnayAyarlari from '../OnayAyarlari.vue'
 
-const { AYARLAR, confirmRequire, routerPush } = vi.hoisted(() => ({
+const { AYARLAR, confirmRequire, routerPush, routerReplace } = vi.hoisted(() => ({
   AYARLAR: [
     { id: 1, modul: 'MASRAF', esikTutar: 2500, otomatikOnay: false },
     { id: 2, modul: 'SATINALMA', esikTutar: 10000, otomatikOnay: true }
   ],
   confirmRequire: vi.fn(),
-  routerPush: vi.fn()
+  routerPush: vi.fn(),
+  routerReplace: vi.fn()
 }))
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: routerPush })
+  useRouter: () => ({ push: routerPush, replace: routerReplace })
 }))
 
 vi.mock('primevue/useconfirm', () => ({
@@ -23,6 +26,16 @@ vi.mock('primevue/useconfirm', () => ({
 }))
 
 vi.mock('../../api/index.js', () => ({
+  apiClient: { get: vi.fn(() => Promise.resolve({ data: [] })), post: vi.fn(), put: vi.fn() },
+  sirketAPI: { getById: vi.fn(() => Promise.resolve({ data: {} })) },
+  kullaniciAPI: {
+    giris: vi.fn(),
+    girisSirket: vi.fn(),
+    giris2fa: vi.fn(),
+    ben: vi.fn(() => Promise.resolve({ data: {} })),
+    cikis: vi.fn(() => Promise.resolve()),
+    oturumUzat: vi.fn()
+  },
   onayAyariAPI: {
     listele: vi.fn(() => Promise.resolve({ data: AYARLAR })),
     kaydet: vi.fn(() => Promise.resolve({ data: {} }))
@@ -64,6 +77,24 @@ describe('OnayAyarlari.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     onayAyariAPI.listele.mockResolvedValue({ data: AYARLAR })
+    setActivePinia(createPinia())
+    const authStore = useAuthStore()
+    // Sayfa yetkisi (K2) ADMIN için her zaman geçer.
+    authStore.kullanici = { id: 1, username: 'admin', role: 'ADMIN' }
+    authStore.yetkiYuklendi = true
+  })
+
+  it('yetkisiz kullanıcıyı /yetki-reddi\'ne yönlendirir ve veri çekmez (K2)', async () => {
+    const authStore = useAuthStore()
+    authStore.kullanici = { id: 2, username: 'user', role: 'USER' }
+    authStore.yetkiler = ['FATURA_READ']
+    authStore.yetkiYuklendi = true
+
+    kur()
+    await flushPromises()
+
+    expect(routerReplace).toHaveBeenCalledWith('/yetki-reddi')
+    expect(onayAyariAPI.listele).not.toHaveBeenCalled()
   })
 
   it('ayar listesini yükler ve başlığı gösterir', async () => {

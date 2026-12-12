@@ -394,7 +394,7 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -414,6 +414,7 @@ import { useI18n } from 'vue-i18n'
 const toast = useToast()
 const toastBildirim = useToastBildirim()
 const route = useRoute()
+const router = useRouter()
 const confirm = useConfirm()
 const authStore = useAuthStore()
 const { t } = useI18n()
@@ -536,7 +537,18 @@ const hataMesaji = (err, yedek) => {
   return err?.response?.data?.message || yedek
 }
 
+/**
+ * Sayfa yetkisi (K2): router guard'ına ek savunma. Yetki listesi henüz
+ * yüklenmediyse yanlış yönlendirme yapmamak için `yetkiYuklendi` beklenir.
+ */
+const sayfaYetkisiVar = () => {
+  if (!authStore.yetkiYuklendi || authStore.hasPermission('FINANS_READ')) return true
+  router.replace('/yetki-reddi')
+  return false
+}
+
 const yukle = async () => {
+  if (!sayfaYetkisiVar()) return
   yukleniyor.value = true
   try {
     const r = await masrafAPI.filtreli(filtreParams())

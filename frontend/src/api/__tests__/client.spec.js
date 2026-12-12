@@ -191,6 +191,86 @@ describe('api/client.js interceptors', () => {
     window.removeEventListener('api-error', dinleyici)
   })
 
+  // Backend dogrulama hatasi `{ message, errors: { alan: mesaj } }` doner.
+  // Eskiden yalniz `data.message` gosteriliyordu ("Dogrulama hatasi"); kullanici
+  // hangi alanin hatali oldugunu goremiyordu.
+  it('yanit: 400 alan hatalarini tek mesajda birlestirir', async () => {
+    const dinleyici = vi.fn()
+    window.addEventListener('api-error', dinleyici)
+    const error = {
+      config: { url: '/kullanicilar' },
+      response: {
+        status: 400,
+        data: {
+          message: 'Doğrulama hatası',
+          errors: { username: 'Kullanıcı adı boş olamaz', email: 'Geçerli bir e-posta giriniz' }
+        }
+      }
+    }
+
+    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+
+    const mesaj = dinleyici.mock.calls[0][0].detail.message
+    expect(mesaj).toContain('Kullanıcı adı boş olamaz')
+    expect(mesaj).toContain('Geçerli bir e-posta giriniz')
+    expect(mesaj).not.toBe('Doğrulama hatası')
+    window.removeEventListener('api-error', dinleyici)
+  })
+
+  it('yanit: 422 alan hatalarinda ilk 3 alan gosterilir, kalani ozetlenir', async () => {
+    const dinleyici = vi.fn()
+    window.addEventListener('api-error', dinleyici)
+    const error = {
+      config: { url: '/cari-hesaplar' },
+      response: {
+        status: 422,
+        data: {
+          message: 'Doğrulama hatası',
+          errors: { ad: 'Ad zorunlu', telefon: 'Telefon zorunlu', adres: 'Adres zorunlu', email: 'E-posta hatalı' }
+        }
+      }
+    }
+
+    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+
+    const mesaj = dinleyici.mock.calls[0][0].detail.message
+    expect(mesaj).toContain('Ad zorunlu')
+    expect(mesaj).toContain('Telefon zorunlu')
+    expect(mesaj).toContain('Adres zorunlu')
+    expect(mesaj).not.toContain('E-posta hatalı')
+    expect(mesaj).toContain('…')
+    window.removeEventListener('api-error', dinleyici)
+  })
+
+  it('yanit: 400 disindaki durumlarda alan birlestirmesi uygulanmaz', async () => {
+    const dinleyici = vi.fn()
+    window.addEventListener('api-error', dinleyici)
+    const error = {
+      config: { url: '/faturalar' },
+      response: { status: 409, data: { message: 'Çakışma', errors: { ad: 'Ad zorunlu' } } }
+    }
+
+    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+
+    expect(dinleyici.mock.calls[0][0].detail.message).toBe('Çakışma')
+    window.removeEventListener('api-error', dinleyici)
+  })
+
+  it('dogrulamaMesaji alan etiketlerini i18n cevirisinden cozer', async () => {
+    const { default: i18n } = await import('../../i18n.js')
+    i18n.global.setLocaleMessage('tr', {
+      common: { alan: { cariHesapId: 'Cari hesap' }, alanFazlasi: '… ve {n} alan daha' }
+    })
+
+    expect(client.dogrulamaMesaji({ cariHesapId: 'zorunlu' })).toBe('Cari hesap: zorunlu')
+    // Sunucu mesaji etiketle basliyorsa etiket tekrarlanmaz (aksansiz yazim da eslesir).
+    expect(client.dogrulamaMesaji({ cariHesapId: 'Cari hesap zorunludur' })).toBe('Cari hesap zorunludur')
+    expect(client.dogrulamaMesaji({ satisFiyat: 'Satış fiyatı zorunludur' })).toBe('Satış fiyatı zorunludur')
+    // Alan yoksa bos doner (mevcut davranis korunur).
+    expect(client.dogrulamaMesaji(null)).toBe('')
+    expect(client.dogrulamaMesaji({})).toBe('')
+  })
+
   it('yanit: ayni URL icin tekrar eden hatalarda tek api-error yayilir', async () => {
     const dinleyici = vi.fn()
     window.addEventListener('api-error', dinleyici)

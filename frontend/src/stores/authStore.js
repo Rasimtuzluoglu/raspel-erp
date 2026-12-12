@@ -34,34 +34,47 @@ export const useAuthStore = defineStore('auth', () => {
     return yetkiler.value.includes(permissionCode)
   }
 
-  const yetkileriYukle = async () => {
-    if (!kullanici.value?.role) {
-      yetkiYuklendi.value = true
-      return
-    }
-    if (kullanici.value.role === 'ADMIN') {
-      yetkiler.value = ['*']
-      yetkiYuklendi.value = true
-      return
-    }
-    try {
-      const res = await apiClient.get('/yetkiler/roller')
-      const roller = res.data || []
-      // Rol eşleşmesi önce `role` alanı, olmazsa `ad` üzerinden yapılır;
-      // backend roller için `ad` döner, `role` eşleşmesi ileri uyumludur.
-      const userRol = roller.find((r) => r.ad === kullanici.value.role || r.role === kullanici.value.role)
-      if (userRol?.yetkiler) {
-        yetkiler.value = userRol.yetkiler.map((y) => (typeof y === 'string' ? y : y.kod)).filter(Boolean)
-      } else {
-        // Rol tanımı yoksa: rol satırı eksik demektir. Saha/şoför akışları
-        // bu durumda kırılmasın diye yetkisiz sayılır, menü koruması uygulanır.
-        yetkiler.value = []
+  // Aynı anda birden fazla çağrı (store kurulumu + router guard'ı) tek istekte
+  // birleşir; guard'ın `await` ettiği söz, uçuştaki yüklemenin kendisidir.
+  let yetkiSozu = null
+
+  const yetkileriYukle = () => {
+    if (yetkiSozu) return yetkiSozu
+    yetkiSozu = (async () => {
+      if (!kullanici.value?.role) {
+        yetkiYuklendi.value = true
+        return
       }
-    } catch {
-      yetkiler.value = []
-    } finally {
-      yetkiYuklendi.value = true
-    }
+      if (kullanici.value.role === 'ADMIN') {
+        yetkiler.value = ['*']
+        yetkiYuklendi.value = true
+        return
+      }
+      try {
+        const res = await apiClient.get('/yetkiler/roller')
+        const roller = res.data || []
+        // Rol eşleşmesi önce `role` alanı, olmazsa `ad` üzerinden yapılır;
+        // backend roller için `ad` döner, `role` eşleşmesi ileri uyumludur.
+        const userRol = roller.find((r) => r.ad === kullanici.value.role || r.role === kullanici.value.role)
+        if (userRol?.yetkiler) {
+          yetkiler.value = userRol.yetkiler.map((y) => (typeof y === 'string' ? y : y.kod)).filter(Boolean)
+        } else {
+          // Rol tanımı yoksa: rol satırı eksik demektir. Saha/şoför akışları
+          // bu durumda kırılmasın diye yetkisiz sayılır, menü koruması uygulanır.
+          yetkiler.value = []
+        }
+      } catch {
+        // Ağ/5xx hatasında son bilinen yetkiler KORUNUR: çevrimdışı (PWA)
+        // kullanıcının çalışan yetkileri bir hata yüzünden silinmesin.
+        // Hiç yetki yoksa sonuç zaten [] kalır (fail-closed).
+      } finally {
+        yetkiYuklendi.value = true
+      }
+    })().finally(() => {
+      // Yükleme bitince kilit açılır: sonraki tazeleme yeni istek atar.
+      yetkiSozu = null
+    })
+    return yetkiSozu
   }
 
   const AUTH_ANAHTAR = 'raspel_erp_auth'
@@ -89,30 +102,39 @@ export const useAuthStore = defineStore('auth', () => {
    * Oturum geri yükleme. JWT yalnızca httpOnly cookie'de saklanır; tarayıcı
    * deposunda yalnızca kullanıcı bilgisi tutulur. "Beni hatırla" seçilmediyse
    * kayıt sessionStorage'da tutulur ve sekme kapanınca cookie ile birlikte kaybolur.
+   *
+   * Dönen söz TEKİLLEŞTİRİLMİŞTİR: store kurulurken başlatılan geri yükleme ile
+   * router guard'ının `await authStore.init()` çağrısı aynı iştir. Guard bu sözü
+   * beklediği için sert yenilemede (F5) yetkiler yüklenmeden rota kararı verilmez.
    */
-  const init = async () => {
-    try {
-      const stored = authOku()
-      if (stored) {
-        const data = JSON.parse(stored)
-        kullanici.value = data.kullanici
-        token.value = '' // token asla depodan geri yüklenmez (httpOnly cookie)
-        companyName.value = data.companyName || ''
-        sirketId.value = data.sirketId || null
-        sirketAdi.value = data.sirketAdi || ''
-        sirketLogo.value = data.sirketLogo || ''
-        yetkiler.value = data.yetkiler || []
-        tokenExpiresAt.value = data.tokenExpiresAt || null
-        if (kullanici.value) {
-          // Rol yetkileri sunucudan her oturumda tazelenir: yönetici bir rolden
-          // yetki kaldırdığında açık oturumlar da bir sonraki istekte güncellenir.
-          await yetkileriYukle()
-          await kullaniciGuncelle()
+  let initSozu = null
+  const init = () => {
+    if (initSozu) return initSozu
+    initSozu = (async () => {
+      try {
+        const stored = authOku()
+        if (stored) {
+          const data = JSON.parse(stored)
+          kullanici.value = data.kullanici
+          token.value = '' // token asla depodan geri yüklenmez (httpOnly cookie)
+          companyName.value = data.companyName || ''
+          sirketId.value = data.sirketId || null
+          sirketAdi.value = data.sirketAdi || ''
+          sirketLogo.value = data.sirketLogo || ''
+          yetkiler.value = data.yetkiler || []
+          tokenExpiresAt.value = data.tokenExpiresAt || null
+          if (kullanici.value) {
+            // Rol yetkileri sunucudan her oturumda tazelenir: yönetici bir rolden
+            // yetki kaldırdığında açık oturumlar da bir sonraki istekte güncellenir.
+            await yetkileriYukle()
+            await kullaniciGuncelle()
+          }
         }
+      } catch {
+        authTemizle()
       }
-    } catch {
-      authTemizle()
-    }
+    })()
+    return initSozu
   }
 
   const girisYap = async (username, password, rememberMe, sirketKodu) => {
@@ -128,7 +150,8 @@ export const useAuthStore = defineStore('auth', () => {
       })
       return res.data
     } catch (err) {
-      cikisYap()
+      // K1: kimlik doğrulama hatası cihazdaki iş verilerini silmez.
+      cikisYap({ temizle: false })
       throw err
     } finally {
       loading.value = false
@@ -142,7 +165,8 @@ export const useAuthStore = defineStore('auth', () => {
       oturumKur(res.data, rememberMe === true)
       return res.data
     } catch (err) {
-      cikisYap()
+      // K1: kimlik doğrulama hatası cihazdaki iş verilerini silmez.
+      cikisYap({ temizle: false })
       throw err
     } finally {
       loading.value = false
@@ -179,7 +203,8 @@ export const useAuthStore = defineStore('auth', () => {
       const res = await kullaniciAPI.giris2fa({ girisToken, code, rememberMe: rememberMe === true })
       return res.data
     } catch (err) {
-      cikisYap()
+      // K1: kimlik doğrulama hatası cihazdaki iş verilerini silmez.
+      cikisYap({ temizle: false })
       throw err
     } finally {
       loading.value = false
@@ -225,7 +250,18 @@ export const useAuthStore = defineStore('auth', () => {
     sirketLogo.value = url || ''
   }
 
-  const cikisYap = () => {
+  /**
+   * Oturumu kapatır.
+   *
+   * @param {{ temizle?: boolean }} [secenekler]
+   *   `temizle: false` → cihazdaki iş verileri (canlı POS sepeti,
+   *   `raspel_taslak_*` fatura/teklif taslakları) ve servis çalışan önbelleği
+   *   KORUNUR. Kimlik doğrulama HATALARINDA ve oturum süresi dolduğunda
+   *   kullanılır: yanlış parola yazan kullanıcı henüz girilmemiş sepetini
+   *   kaybetmemelidir.
+   *   Varsayılan (`temizle: true`) kullanıcının kendi "Çıkış" eylemidir.
+   */
+  const cikisYap = ({ temizle = true } = {}) => {
     // Sunucu tarafında cookie'yi temizle ve oturumu iptal et (hata olsa da yerel temizlik yapılır).
     try {
       kullaniciAPI.cikis().catch(() => {})
@@ -242,7 +278,7 @@ export const useAuthStore = defineStore('auth', () => {
     yetkiYuklendi.value = false
     tokenExpiresAt.value = null
     authTemizle()
-    hassasYerelVerileriTemizle()
+    if (temizle) hassasYerelVerileriTemizle()
   }
 
   /** Çıkışta cihazda kalan hassas iş verilerini ve servis çalışan önbelleğini temizler. */
@@ -251,9 +287,15 @@ export const useAuthStore = defineStore('auth', () => {
       // Cevrimdisi SATIS KUYRUGU is verisidir; cikista silinmez (senkronize edilmemis
       // satislar kaybolmasin). Kuyruk, terminalde tekrar giris yapildiginda gonderilir.
       localStorage.removeItem('raspel_kayitli_sepet')
-      Object.keys(localStorage)
-        .filter((k) => k.startsWith('raspel_taslak_'))
-        .forEach((k) => localStorage.removeItem(k))
+      // Anahtarlar `key(i)` ile toplanir: `Object.keys(localStorage)` bazi
+      // ortamlarda (or. test kosucusu yer tutucusu) bos doner ve taslaklar
+      // sessizce kalirdi. Once liste alinir, sonra silinir.
+      const taslaklar = []
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const anahtar = localStorage.key(i)
+        if (anahtar && anahtar.startsWith('raspel_taslak_')) taslaklar.push(anahtar)
+      }
+      taslaklar.forEach((anahtar) => localStorage.removeItem(anahtar))
     } catch {
       /* yoksay */
     }
@@ -280,8 +322,9 @@ export const useAuthStore = defineStore('auth', () => {
       authKaydet(localStorage.getItem(AUTH_ANAHTAR) != null)
     } catch (err) {
       // Oturum geçersizse (401/403) sessizce çıkış yap; geçici sunucu hatalarında (5xx) dokunma.
+      // K1: oturum süresi dolduğunda da cihazdaki iş verileri korunur.
       if (err?.response?.status === 401 || err?.response?.status === 403) {
-        cikisYap()
+        cikisYap({ temizle: false })
       }
     }
   }

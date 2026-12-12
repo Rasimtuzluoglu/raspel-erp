@@ -172,11 +172,13 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { onayAyariAPI } from '../api/index.js'
+import { useAuthStore } from '../stores/authStore.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import AppDialog from '../components/AppDialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
+const authStore = useAuthStore()
 const confirm = useConfirm()
 const toastBildirim = useToastBildirim()
 
@@ -204,7 +206,18 @@ const modulSecenekleri = computed(() =>
   TUM_MODULLER.map((modul) => ({ value: modul, label: modulAdi(modul) }))
 )
 
+/**
+ * Sayfa yetkisi (K2): router guard'ına ek savunma. Yetki listesi henüz
+ * yüklenmediyse yanlış yönlendirme yapmamak için `yetkiYuklendi` beklenir.
+ */
+const sayfaYetkisiVar = () => {
+  if (!authStore.yetkiYuklendi || authStore.hasPermission('SISTEM_READ')) return true
+  router.replace('/yetki-reddi')
+  return false
+}
+
 const yukle = async () => {
+  if (!sayfaYetkisiVar()) return
   yukleniyor.value = true
   try {
     const r = await onayAyariAPI.listele()

@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '../stores/authStore.js'
 import i18n from '../i18n.js'
-import { rotaBasligi } from '../config/navigasyon.js'
+import { rotaBasligi, NAV_OGELERI } from '../config/navigasyon.js'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 
@@ -334,7 +334,7 @@ const routes = [
     path: '/masraflar',
     name: 'Masraflar',
     component: () => import('../views/Masraflar.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'FINANS_READ' }
   },
   {
     path: '/fiyat-listesi',
@@ -388,7 +388,7 @@ const routes = [
     path: '/maas-bordro',
     name: 'MaasBordro',
     component: () => import('../views/MaasBordro.vue'),
-    meta: { requiresAuth: true, roller: ['ADMIN', 'MUHASEBE'] }
+    meta: { requiresAuth: true, permission: 'IK_READ', roller: ['ADMIN', 'MUHASEBE'] }
   },
   {
     path: '/vardiyalar',
@@ -480,7 +480,7 @@ const routes = [
     path: '/kritik-stok',
     name: 'KritikStok',
     component: () => import('../views/KritikStok.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'STOK_READ' }
   },
   {
     path: '/hesap-ayarlari',
@@ -532,7 +532,7 @@ const routes = [
     path: '/onay-ayarlari',
     name: 'OnayAyarlari',
     component: () => import('../views/OnayAyarlari.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, permission: 'SISTEM_READ' }
   },
   {
     path: '/belgeler',
@@ -562,6 +562,26 @@ for (const route of routes) {
   }
 }
 
+/**
+ * Y4 — Menü ↔ router izin paritesi: Menü registry'si TEK KAYNAK'tır.
+ *
+ * Menüde `permission`/`roller`/`admin` ile kısıtlanan bir öğe, router'da daha
+ * gevşek kalamaz: menü kaydındaki kısıtlar route meta'sında eksikse tamamlanır.
+ * Böylece "menü gösteriyor ama rota izin istiyor" (tersi de) sapması oluşmaz;
+ * registry ile route tablosu arasındaki fark `navigasyon-registry.spec.js`
+ * parite testiyle de yakalanır.
+ */
+const MENU_KAYITLARI = new Map(NAV_OGELERI.map((oge) => [oge.path, oge]))
+for (const route of routes) {
+  const menu = MENU_KAYITLARI.get(route.path)
+  if (!menu) continue
+  const meta = { ...(route.meta || {}) }
+  if (menu.permission && !meta.permission) meta.permission = menu.permission
+  if (menu.roller && !meta.roller) meta.roller = menu.roller
+  if (menu.admin && !meta.requiresAdmin) meta.requiresAdmin = true
+  route.meta = meta
+}
+
 const router = createRouter({
   history: createWebHistory(),
   routes,
@@ -571,78 +591,97 @@ const router = createRouter({
   }
 })
 
-router.beforeEach((to, from, next) => {
-  NProgress.start()
-  nprogressRolDuzelt()
-  requestAnimationFrame(nprogressRolDuzelt)
+/**
+ * Saha ve şoför beyaz listeleri (Y3).
+ *
+ * Bu rollerin yetkileri kısıtlıdır (ör. şoförde `SIPARIS_READ` yoktur) ama
+ * kendi ekranlarına girebilmelidir. Bu yüzden beyaz liste izin kontrolünden
+ * ÖNCE değerlendirilir; izin kontrolü ofis kullanıcılarına uygulanır.
+ * `/teslimatlar` ofis sevk board'udur: şoför buradan kendi portalına
+ * yönlendirilir. Eski rotaya özel yama artık bu genel kuralın bir satırıdır.
+ */
+const SAHA_IZINLI = new Set([
+  '/', // Dashboard; kendi içinde portale yönlendirir
+  '/saha-portali',
+  '/stoklar',
+  '/sohbet',
+  '/ajanda',
+  '/belgeler',
+  '/notlar',
+  '/hesap-ayarlari',
+  '/durum',
+  '/yasal'
+])
+const SOFOR_IZINLI = new Set([
+  '/saha-portali',
+  '/sohbet',
+  '/notlar',
+  '/belgeler',
+  '/hesap-ayarlari',
+  '/durum',
+  '/yasal'
+])
+/** Şoförün erişemeyeceği ama yönlendirildiği yollar. */
+const SOFOR_YONLENDIRME = { '/': '/saha-portali', '/teslimatlar': '/saha-portali' }
+
+/** Saha/şoför için her zaman açık önekler (profil alias'ı, QR onay). */
+const serbestYol = (path) => path.startsWith('/profil') || path.startsWith('/qr-onay')
+
+/**
+ * Rota koruması (test edilebilir saf karar fonksiyonu).
+ * Dönen değer vue-router guard sözleşmesidir: `true` (izin), `string` (redirect)
+ * veya `{ name, query }` (adlandırılmış yönlendirme).
+ */
+export async function rotaKorumasi(to) {
   // Pinia kurulmadan (or. birim testinde router dogrudan import edilirse)
   // store cagirmak unhandled rejection uretiyordu. Uygulamada main.js pinia'yi
   // router'dan once kurar; bu dal yalnizca test/bootstrap disi kullanim icindir.
   const pinia = getActivePinia()
-  if (!pinia) {
-    next()
-    return
-  }
+  if (!pinia) return true
   const authStore = useAuthStore(pinia)
+
   if (to.meta.requiresAuth !== false && !authStore.isLoggedIn) {
-    next({ name: 'Giris', query: { redirect: to.fullPath } })
-  } else if (to.path === '/giris' && authStore.isLoggedIn && to.name === 'Giris') {
-    next('/')
-  } else if (to.meta.requiresAdmin && !authStore.isAdmin) {
-    next('/yetki-reddi')
-  } else if (to.meta.roller && !to.meta.roller.includes(authStore?.kullanici?.role)) {
-    // Rolla sınırlı sayfalar (ör. bordro: ADMIN veya MUHASEBE).
-    next('/yetki-reddi')
-  } else if (authStore.isDriver && to.path === '/teslimatlar') {
-    // Teslimatlar ofis sevk board'udur; saha kullanıcısı kendi portalına gider.
-    // Yetki kontrolünden ÖNCE çalışır: şoför rolünde SIPARIS_READ olmasa bile
-    // akış portalda devam eder.
-    next('/saha-portali')
-  } else if (to.meta.permission && !authStore.hasPermission(to.meta.permission)) {
-    // Modül yetkisi yoksa erişim reddedilir. Saha/şoför rolleri kendi
-    // akışlarına (beyaz listeye göre) devam eder.
-    next('/yetki-reddi')
-  } else if (authStore.isSaha && to.path !== '/yetki-reddi') {
-    const sahaIzinli = [
-      '/', // Yönlendirme dashboard'a gidecek oradan da portale düşecek
-      '/saha-portali',
-      '/stoklar',
-      '/sohbet',
-      '/ajanda',
-      '/belgeler',
-      '/notlar',
-      '/hesap-ayarlari',
-      '/durum',
-      '/yasal'
-    ]
-    if (!sahaIzinli.includes(to.path) && !to.path.startsWith('/profil')
-        && !to.path.startsWith('/qr-onay')) {
-      next('/yetki-reddi')
-    } else {
-      next()
-    }
-  } else if (authStore.isDriver && to.path !== '/yetki-reddi') {
-    const driverIzinli = [
-      '/',
-      '/saha-portali',
-      '/sohbet',
-      '/notlar',
-      '/belgeler',
-      '/hesap-ayarlari',
-      '/durum',
-      '/yasal'
-    ]
-    if (!driverIzinli.includes(to.path) && !to.path.startsWith('/profil')
-        && !to.path.startsWith('/qr-onay')) {
-      next('/yetki-reddi')
-    } else if (to.path === '/') {
-      next('/saha-portali')
-    } else {
-      next()
-    }
-  } else {
-    next()
+    return { name: 'Giris', query: { redirect: to.fullPath } }
   }
+  if (to.path === '/giris' && authStore.isLoggedIn && to.name === 'Giris') return '/'
+
+  // Y2: izin gerektiren rotalarda oturum geri yüklemesi ve rol yetkileri
+  // tamamlanmadan karar verilmez. Aksi halde `yetkiYuklendi === false` iken
+  // `hasPermission` true döner ve sert yenilemede (F5) yetkisiz sayfa render edilir.
+  if (authStore.isLoggedIn && (to.meta.permission || to.meta.requiresAdmin || to.meta.roller)) {
+    await authStore.init()
+    if (!authStore.isLoggedIn) {
+      // Geri yükleme sırasında oturum geçersiz çıktı (401/403).
+      return { name: 'Giris', query: { redirect: to.fullPath } }
+    }
+    if (!authStore.yetkiYuklendi) await authStore.yetkileriYukle()
+  }
+
+  // Y3: saha/şoför beyaz listesi izin kontrolünden ÖNCE.
+  if (authStore.isSaha || authStore.isDriver) {
+    if (to.path === '/yetki-reddi') return true
+    const sofor = authStore.isDriver
+    const hedef = sofor ? SOFOR_YONLENDIRME[to.path] : null
+    if (hedef) return hedef
+    const izinli = sofor ? SOFOR_IZINLI : SAHA_IZINLI
+    if (izinli.has(to.path) || serbestYol(to.path)) return true
+    return '/yetki-reddi'
+  }
+
+  // Ofis kullanıcıları: rol ve modül izinleri.
+  if (to.meta.requiresAdmin && !authStore.isAdmin) return '/yetki-reddi'
+  // Rolla sınırlı sayfalar (ör. bordro: ADMIN veya MUHASEBE).
+  if (to.meta.roller && !to.meta.roller.includes(authStore?.kullanici?.role)) return '/yetki-reddi'
+  // Modül yetkisi yoksa erişim reddedilir.
+  if (to.meta.permission && !authStore.hasPermission(to.meta.permission)) return '/yetki-reddi'
+  return true
+}
+
+router.beforeEach((to) => {
+  NProgress.start()
+  nprogressRolDuzelt()
+  requestAnimationFrame(nprogressRolDuzelt)
+  return rotaKorumasi(to)
 })
 
 // Sekme basligi registry'den yerellestirilir; eslesme yoksa yol parcasindan

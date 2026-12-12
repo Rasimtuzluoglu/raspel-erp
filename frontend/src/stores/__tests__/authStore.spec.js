@@ -5,13 +5,16 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 
 vi.mock('../../api/index.js', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
+  sirketAPI: { getById: vi.fn() },
   kullaniciAPI: {
     giris: vi.fn(),
     girisSirket: vi.fn(),
     giris2fa: vi.fn(),
+    ben: vi.fn(),
     getAll: vi.fn(),
     getById: vi.fn(),
-    cikis: vi.fn()
+    cikis: vi.fn(),
+    oturumUzat: vi.fn()
   }
 }))
 
@@ -35,6 +38,8 @@ describe('authStore', () => {
     localStorage.clear()
     sessionStorage.clear()
     apiClient.get.mockReset()
+    kullaniciAPI.ben.mockReset()
+    kullaniciAPI.ben.mockResolvedValue({ data: { id: 1, username: 'test', role: 'ADMIN' } })
     store = useAuthStore()
   })
 
@@ -45,7 +50,7 @@ describe('authStore', () => {
     expect(store.isLoggedIn).toBe(false)
   })
 
-  it('restores auth from localStorage (token haric — httpOnly cookie)', () => {
+  it('restores auth from localStorage (token haric — httpOnly cookie)', async () => {
     const authData = {
       kullanici: { id: 1, username: 'test' },
       token: 'xyz',
@@ -55,11 +60,14 @@ describe('authStore', () => {
       tokenExpiresAt: 9999999999999
     }
     localStorage.setItem('raspel_erp_auth', JSON.stringify(authData))
-    store.init()
-    expect(store.kullanici).toEqual(authData.kullanici)
-    expect(store.token).toBe('') // token localStorage'dan geri yüklenmez (XSS koruması)
-    expect(store.tokenExpiresAt).toBe(9999999999999)
-    expect(store.isLoggedIn).toBe(true)
+    kullaniciAPI.ben.mockResolvedValue({ data: { id: 1, username: 'test', role: 'USER' } })
+    setActivePinia(createPinia())
+    const yeniStore = useAuthStore()
+    await yeniStore.init()
+    expect(yeniStore.kullanici).toMatchObject(authData.kullanici)
+    expect(yeniStore.token).toBe('') // token localStorage'dan geri yüklenmez (XSS koruması)
+    expect(yeniStore.tokenExpiresAt).toBe(9999999999999)
+    expect(yeniStore.isLoggedIn).toBe(true)
   })
 
   it('oturumKur tokeni depoya yazmaz (beni hatirla yoksa sessionStorage)', async () => {
@@ -122,6 +130,92 @@ describe('authStore', () => {
     expect(store.token).toBe('')
     expect(store.isLoggedIn).toBe(false)
     expect(localStorage.getItem('raspel_erp_auth')).toBeNull()
+  })
+
+  describe('K1 — başarısız giriş yerel iş verilerini silmez', () => {
+    const SEPET = 'raspel_kayitli_sepet'
+    const TASLAK = 'raspel_taslak_fatura'
+
+    beforeEach(() => {
+      localStorage.setItem(SEPET, JSON.stringify([{ stokId: 7, adet: 2 }]))
+      localStorage.setItem(TASLAK, JSON.stringify({ cariId: 3 }))
+    })
+
+    it('yanlış parola sonrası canlı POS sepeti ve taslak korunur', async () => {
+      kullaniciAPI.giris.mockRejectedValue({ response: { status: 401 } })
+      await expect(store.girisYap('test', 'wrong')).rejects.toBeTruthy()
+      expect(localStorage.getItem(SEPET)).not.toBeNull()
+      expect(localStorage.getItem(TASLAK)).not.toBeNull()
+      expect(store.isLoggedIn).toBe(false)
+    })
+
+    it('girisSirket hata yolunda da yerel veriler korunur', async () => {
+      kullaniciAPI.girisSirket.mockRejectedValue({ response: { status: 400 } })
+      await expect(store.girisSirket('pending', 1)).rejects.toBeTruthy()
+      expect(localStorage.getItem(SEPET)).not.toBeNull()
+      expect(localStorage.getItem(TASLAK)).not.toBeNull()
+    })
+
+    it('giris2fa hata yolunda da yerel veriler korunur', async () => {
+      kullaniciAPI.giris2fa.mockRejectedValue({ response: { status: 401 } })
+      await expect(store.giris2fa('pending', '000000')).rejects.toBeTruthy()
+      expect(localStorage.getItem(SEPET)).not.toBeNull()
+    })
+
+    it('oturum süresi dolduğunda (401) yerel veriler korunur', async () => {
+      store.kullanici = { id: 2, role: 'USER' }
+      kullaniciAPI.ben.mockRejectedValue({ response: { status: 401 } })
+      await store.kullaniciGuncelle()
+      expect(store.isLoggedIn).toBe(false)
+      expect(localStorage.getItem(SEPET)).not.toBeNull()
+    })
+
+    it('kullanıcının kendi "Çıkış" eylemi yerel verileri siler', () => {
+      store.cikisYap()
+      expect(localStorage.getItem(SEPET)).toBeNull()
+      expect(localStorage.getItem(TASLAK)).toBeNull()
+    })
+
+    it('açık temizle:false kimlik verisini siler, iş verisine dokunmaz', async () => {
+      localStorage.setItem('raspel_erp_auth', JSON.stringify({ kullanici: { id: 1, role: 'ADMIN' } }))
+      setActivePinia(createPinia())
+      const yeniStore = useAuthStore()
+      await yeniStore.init()
+      expect(yeniStore.isLoggedIn).toBe(true)
+      yeniStore.cikisYap({ temizle: false })
+      expect(localStorage.getItem('raspel_erp_auth')).toBeNull()
+      expect(yeniStore.kullanici).toBeNull()
+      expect(localStorage.getItem(SEPET)).not.toBeNull()
+      expect(localStorage.getItem(TASLAK)).not.toBeNull()
+    })
+  })
+
+  describe('Y2 — init tekilleştirilmiş söz', () => {
+    it('eşzamanlı init çağrıları tek geri yükleme işi paylaşır', async () => {
+      localStorage.setItem('raspel_erp_auth', JSON.stringify({ kullanici: { id: 9, role: 'USER' } }))
+      kullaniciAPI.ben.mockResolvedValue({ data: { id: 9, username: 'u', role: 'USER' } })
+      apiClient.get.mockResolvedValue({ data: [{ ad: 'USER', yetkiler: ['STOK_READ'] }] })
+      setActivePinia(createPinia())
+      const yeniStore = useAuthStore()
+      await Promise.all([yeniStore.init(), yeniStore.init(), yeniStore.init()])
+      // `/ben` yalnızca bir kez çağrılır: uçuştaki geri yükleme paylaşıldı.
+      expect(kullaniciAPI.ben).toHaveBeenCalledTimes(1)
+      expect(yeniStore.yetkiYuklendi).toBe(true)
+      expect(yeniStore.hasPermission('STOK_READ')).toBe(true)
+      expect(yeniStore.hasPermission('FATURA_READ')).toBe(false)
+    })
+
+    it('init sırasında yetkiler yüklenir, yetkiYuklendi true olur', async () => {
+      localStorage.setItem('raspel_erp_auth', JSON.stringify({ kullanici: { id: 9, role: 'USER' } }))
+      kullaniciAPI.ben.mockResolvedValue({ data: { id: 9, username: 'u', role: 'USER' } })
+      apiClient.get.mockResolvedValue({ data: [{ ad: 'USER', yetkiler: ['STOK_READ'] }] })
+      setActivePinia(createPinia())
+      const yeniStore = useAuthStore()
+      await yeniStore.init()
+      expect(yeniStore.yetkiYuklendi).toBe(true)
+      expect(yeniStore.hasPermission('STOK_READ')).toBe(true)
+      expect(yeniStore.hasPermission('FATURA_READ')).toBe(false)
+    })
   })
 
   describe('hasPermission', () => {
