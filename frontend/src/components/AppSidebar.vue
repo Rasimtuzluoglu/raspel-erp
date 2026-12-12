@@ -98,7 +98,7 @@
           :class="{ 'menu-grup-toggle': !!m.group }"
           @click="toggleGrup(m.group)"
         >
-          {{ $t(grupEtiketi(m.group)) }}
+          {{ grupBasligi(m.group) }}
           <i
             v-if="m.group"
             class="pi menu-grup-ok"
@@ -480,6 +480,13 @@ const favoriMenuler = computed(() =>
 const sidebarMenuEl = ref(null)
 const kapaliGruplar = ref(safeGet('raspel_erp_kapali_gruplar', []))
 const grupKapali = (k) => !!k && kapaliGruplar.value.includes(k)
+// Grupsuz menu ogeleri icin grup anahtari yoktur; bos anahtarla t('')
+// cagirmak vue-i18n'in "Not found '' key" uyarisini basiyordu. Bos baslik
+// dondurerek uyariyi onler, DOM yapisini (bos .menu-grup ayirici) koruruz.
+const grupBasligi = (grup) => {
+  const anahtar = grupEtiketi(grup)
+  return anahtar ? t(anahtar) : ''
+}
 const toggleGrup = (k) => {
   if (!k) return
   const idx = kapaliGruplar.value.indexOf(k)

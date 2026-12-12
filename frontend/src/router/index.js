@@ -18,11 +18,24 @@ NProgress.configure({
 // NProgress `.bar` elementi `role="bar"` (gecersiz ARIA) ile olusturulur.
 // Lighthouse erisilebilirlik denetimini dusurmemesi icin baslatildiktan sonra
 // gecerli `progressbar` rolune cevrilir.
-const nprogressRolDuzelt = () => {
+//
+// NOT: Dil dosyalari tembel yuklenir (bkz. i18n.js). Ilk gezinme, ceviriler
+// hazir olmadan baslar; bu anda `t('common.loading')` cagirmak vue-i18n'in
+// "Not found 'common.loading' key" uyarisini basar ve aria-label anahtar
+// metniyle ("common.loading") kalir. Bu yuzden etiket yalnizca ceviri hazirsa
+// yazilir; main.js dil dosyalari yuklendikten sonra bu fonksiyonu bir kez daha
+// cagirarak ilk ilerleme cubugunun etiketini tamamlar.
+const nprogressEtiketi = () => {
+  const { t, te } = i18n.global
+  return te('common.loading') ? t('common.loading') : ''
+}
+
+export const nprogressRolDuzelt = () => {
   const bar = document.querySelector('#nprogress .bar')
   if (!bar) return
   bar.setAttribute('role', 'progressbar')
-  bar.setAttribute('aria-label', i18n.global.t('common.loading'))
+  const etiket = nprogressEtiketi()
+  if (etiket) bar.setAttribute('aria-label', etiket)
   bar.setAttribute('aria-valuemin', '0')
   bar.setAttribute('aria-valuemax', '100')
 }

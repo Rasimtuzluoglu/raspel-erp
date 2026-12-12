@@ -3,7 +3,7 @@
     <Button
       icon="pi pi-filter"
       class="p-button-sm p-button-text"
-      :badge="gizliKolonSayisi"
+      :badge="badgeDegeri"
       badge-class="p-badge-warning"
       :title="$t('common.columnSettings')"
       @click="panelAcik = !panelAcik"
@@ -81,6 +81,13 @@ watch(
 )
 
 const gizliKolonSayisi = computed(() => localKolonlar.value.filter((k) => k.visible === false).length)
+
+// PrimeVue Button `badge` prop'u String bekler (Number gecince Vue prop tip
+// uyarisi basiyordu). Gorunumu korumak icin 0'da badge hic render edilmez:
+// null doneriz; aksi halde sayiyi stringe ceviririz.
+const badgeDegeri = computed(() =>
+  gizliKolonSayisi.value > 0 ? String(gizliKolonSayisi.value) : null
+)
 
 const localStorageAnahtari = () => `raspel_tablo_${props.tabloKey}`
 

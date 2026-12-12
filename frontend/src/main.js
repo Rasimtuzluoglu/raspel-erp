@@ -26,7 +26,7 @@ const RaspelPreset = definePreset(Lara, {
   }
 })
 import App from './App.vue'
-import router from './router/index.js'
+import router, { nprogressRolDuzelt } from './router/index.js'
 import i18n, { dilleriYukle } from './i18n.js'
 import { unloadDinleyicileriniKapat } from './utils/unloadUyumlulugu.js'
 import { hataRaporlamayiBaslat } from './utils/hataRaporlama.js'
@@ -238,6 +238,10 @@ dilleriYukle()
     console.error('[RasPel] Dil dosyalari yuklenemedi:', hata)
   })
   .then(() => {
+    // Ilk gezinmede ceviriler henuz yuklenmemisken NProgress cubugunun
+    // aria-label'i bos kalmisti; dil dosyalari hazir oldugu icin simdi
+    // gercek ceviriyle tamamla (konsolda "missing key" uyarisi basmaz).
+    nprogressRolDuzelt()
     app.mount('#app')
   })
 
@@ -320,6 +324,17 @@ function guncellemeBildir() {
 // beyaz ekrana yol acabiliyor. Surum degistiginde eski kayit kaldirilir.
 (function () {
   if (!('serviceWorker' in navigator)) return
+  // Dev sunucusu `/sw.js` URETMEZ (vite-plugin-pwa devOptions.enabled=false).
+  // Bu durumda Vite SPA fallback'i index.html'i `text/html` MIME'i ile
+  // donduruyor ve kayit "The script has an unsupported MIME type
+  // ('text/html')" konsol hatasi basiyordu (Lighthouse errors-in-console).
+  // Dev'de kayit yapma; varsa eski bir kayit kalintisini temizle.
+  if (!import.meta.env.PROD) {
+    navigator.serviceWorker.getRegistrations()
+      .then((kayitlar) => kayitlar.forEach((r) => r.unregister()))
+      .catch(() => {})
+    return
+  }
   const BEKLENEN = '/sw.js?v=' + __APP_VERSION__
   // Eski (surumsuz VEYA farkli surumlu) SW kaydini dusur. Farkli surumlu SW
   // takili kalirsa tarayici eski arayuzu onbellekten servis edebiliyor; bu
