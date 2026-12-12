@@ -104,44 +104,70 @@
         :required="true"
         :error="gonderildi && !form.baslik?.trim() ? t('notlar.baslikZorunlu') : ''"
       >
-        <InputText
-          v-model="form.baslik"
-          :placeholder="t('notlar.baslikPlaceholder')"
-          class="w-full"
-          :class="{ 'p-invalid': gonderildi && !form.baslik?.trim() }"
-        />
+        <template #default="{ id, hataId, hatali }">
+          <InputText
+            :id="id"
+            v-model="form.baslik"
+            :placeholder="t('notlar.baslikPlaceholder')"
+            class="w-full"
+            :class="{ 'p-invalid': gonderildi && !form.baslik?.trim() }"
+            :invalid="hatali"
+            :aria-invalid="hatali ? 'true' : undefined"
+            :aria-describedby="hatali ? hataId : undefined"
+          />
+        </template>
       </FormField>
       <FormField :label="t('notlar.icerik')">
-        <Textarea
-          v-model="form.icerik"
-          :placeholder="t('notlar.icerikPlaceholder')"
-          rows="5"
-          class="w-full"
-        />
+        <template #default="{ id }">
+          <Textarea
+            :id="id"
+            v-model="form.icerik"
+            :placeholder="t('notlar.icerikPlaceholder')"
+            rows="5"
+            class="w-full"
+          />
+        </template>
       </FormField>
       <FormField :label="t('notlar.onemDerecesi')">
-        <Dropdown
-          v-model="form.onemDerecesi"
-          :options="onemSecenek"
-          option-label="label"
-          option-value="value"
-          :placeholder="t('faturalar.seciniz')"
-          class="w-full"
-        />
-      </FormField>
-      <FormField :label="t('notlar.renk')">
-        <div class="renk-secici">
-          <button
-            v-for="r in renkSecenekler"
-            :key="r.deger"
-            type="button"
-            class="renk-nokta"
-            :class="{ secili: form.renk === r.deger }"
-            :style="{ background: r.renk }"
-            :title="r.etiket"
-            @click="form.renk = r.deger"
+        <template #default="{ id, hataId, hatali, etiketId }">
+          <Dropdown
+            v-model="form.onemDerecesi"
+            :input-id="id"
+            :aria-labelledby="etiketId"
+            :options="onemSecenek"
+            option-label="label"
+            option-value="value"
+            :placeholder="t('faturalar.seciniz')"
+            class="w-full"
+            :invalid="hatali"
+            :aria-describedby="hatali ? hataId : undefined"
           />
-        </div>
+        </template>
+      </FormField>
+      <FormField
+        :label="t('notlar.renk')"
+        group
+      >
+        <template #default="{ etiketId }">
+          <div
+            class="renk-secici"
+            role="group"
+            :aria-labelledby="etiketId"
+          >
+            <button
+              v-for="r in renkSecenekler"
+              :key="r.deger"
+              type="button"
+              class="renk-nokta"
+              :class="{ secili: form.renk === r.deger }"
+              :style="{ background: r.renk }"
+              :title="r.etiket"
+              :aria-label="r.etiket"
+              :aria-pressed="form.renk === r.deger ? 'true' : 'false'"
+              @click="form.renk = r.deger"
+            />
+          </div>
+        </template>
       </FormField>
       <template #footer>
         <Button

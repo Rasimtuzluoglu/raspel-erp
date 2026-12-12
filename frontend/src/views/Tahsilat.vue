@@ -900,12 +900,15 @@
         {{ iptalHedef.cariAd }} · {{ formatDate(iptalHedef.tarih) }} · {{ formatCurrency(iptalHedef.tutar) }}
       </p>
       <FormField :label="t('tahsilat.iptalGerekce')">
-        <Textarea
-          v-model="iptalGerekce"
-          rows="3"
-          class="w-full"
-          :placeholder="t('tahsilat.iptalGerekcePlaceholder')"
-        />
+        <template #default="{ id }">
+          <Textarea
+            :id="id"
+            v-model="iptalGerekce"
+            rows="3"
+            class="w-full"
+            :placeholder="t('tahsilat.iptalGerekcePlaceholder')"
+          />
+        </template>
       </FormField>
       <template #footer>
         <Button
@@ -936,13 +939,16 @@
           {{ ayAdi(perfAy) }} {{ perfYil }}
         </p>
         <FormField :label="t('tahsilat.hedefTutar')">
-          <InputNumber
-            v-model="hedefTutar"
-            mode="currency"
-            currency="TRY"
-            :min="0"
-            class="w-full"
-          />
+          <template #default="{ id }">
+            <InputNumber
+              v-model="hedefTutar"
+              :input-id="id"
+              mode="currency"
+              currency="TRY"
+              :min="0"
+              class="w-full"
+            />
+          </template>
         </FormField>
       </div>
       <template #footer>

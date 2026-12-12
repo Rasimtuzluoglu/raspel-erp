@@ -3,12 +3,16 @@
     v-if="gorunur"
     class="oturum-sayaci"
     :class="{ kritik }"
-    role="timer"
-    aria-live="polite"
-    :title="$t('auth.sessionTimer')"
   >
-    <i class="pi pi-clock" />
-    <span class="oturum-sure">{{ kalanMetin }}</span>
+    <i
+      class="pi pi-clock"
+      aria-hidden="true"
+    />
+    <span
+      class="oturum-sure"
+      :aria-label="`${$t('auth.sessionTimer')}: ${kalanMetin}`"
+      :title="$t('auth.sessionTimer')"
+    >{{ kalanMetin }}</span>
     <button
       v-if="kritik"
       type="button"
@@ -18,16 +22,29 @@
       :aria-label="`${$t('auth.extend30')} — ${$t('auth.extendTooltip')}`"
       @click="uzat"
     >
-      <i class="pi pi-plus" />
+      <i
+        class="pi pi-plus"
+        aria-hidden="true"
+      />
       {{ $t('auth.extend30') }}
     </button>
+    <!--
+      Ekran okuyucu her saniye konusmasin: gorunen sayac artik canli bolge
+      DEGIL. Yalnizca 10/5/1 dakika esiklerinde tek seferlik duyuru yapilir.
+    -->
+    <span
+      class="sr-only"
+      role="status"
+    >{{ duyuru }}</span>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/authStore.js'
 
+const { t } = useI18n()
 const authStore = useAuthStore()
 
 const simdi = ref(Date.now())
@@ -50,6 +67,28 @@ const kalanMetin = computed(() => {
   return sa > 0 ? `${sa}:${iki(d)}:${iki(s)}` : `${iki(d)}:${iki(s)}`
 })
 
+// --- Esik duyurulari -------------------------------------------------------
+// Kucukten buyuge; her esik yalnizca bir kez duyurulur. Daha kucuk bir esik
+// atlanmissa (or. sayfa 4 dk kala acildi) yalnizca o esik duyurulur, ustundeki
+// esikler "gecmis" sayilir.
+const ESIKLER = [60, 300, 600]
+const duyurulanEsik = new Set()
+const duyuru = ref('')
+
+const esikDuyur = () => {
+  const kalanSn = Math.ceil(kalanMs.value / 1000)
+  if (kalanSn <= 0) return
+  const esik = ESIKLER.find((e) => kalanSn <= e && !duyurulanEsik.has(e))
+  if (!esik) return
+  ESIKLER.filter((e) => e >= esik).forEach((e) => duyurulanEsik.add(e))
+  duyuru.value = t('auth.sessionExpiringIn', { n: Math.round(esik / 60) })
+}
+
+const duyurulariSifirla = () => {
+  duyurulanEsik.clear()
+  duyuru.value = ''
+}
+
 const uzat = async () => {
   if (yukleniyor.value) return
   yukleniyor.value = true
@@ -57,6 +96,7 @@ const uzat = async () => {
     await authStore.oturumUzat()
     simdi.value = Date.now()
     cikisYapildi = false
+    duyurulariSifirla()
   } catch {
     /* hata global toast ile bildirilir */
   } finally {
@@ -70,8 +110,13 @@ const tik = () => {
     cikisYapildi = true
     authStore.cikisYap()
     if (!window.location.pathname.startsWith('/giris')) window.location.href = '/giris'
+    return
   }
+  esikDuyur()
 }
+
+// Oturum uzatildiginda/yeniden girildiginde esikler bastan sayilir.
+watch(bitis, duyurulariSifirla)
 
 onMounted(() => {
   interval = setInterval(tik, 1000)
@@ -87,23 +132,24 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--bg-secondary, rgba(148, 163, 184, 0.12));
-  color: var(--text-secondary, #64748b);
-  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .oturum-sayaci .pi-clock {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .oturum-sure {
   font-weight: 600;
   letter-spacing: 0.3px;
 }
 .oturum-sayaci.kritik {
-  color: var(--danger-on-soft, #b91c1c);
-  background: rgba(220, 38, 38, 0.12);
+  color: var(--danger-on-soft);
+  background: var(--danger-soft);
 }
 .oturum-uzat-btn {
   display: inline-flex;
@@ -112,18 +158,25 @@ onUnmounted(() => {
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 1px 6px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
   line-height: 1.6;
 }
 .oturum-uzat-btn:hover:not(:disabled) {
-  background: rgba(148, 163, 184, 0.18);
+  background: var(--bg-muted);
 }
 .oturum-uzat-btn:disabled {
   opacity: 0.5;
   cursor: default;
+}
+/* Dokunma hedefi: sayac mobilde alta indigi icin uzat butonu en az 44px. */
+@media (max-width: 900px) {
+  .oturum-uzat-btn {
+    min-height: 44px;
+    padding: 0 12px;
+  }
 }
 </style>

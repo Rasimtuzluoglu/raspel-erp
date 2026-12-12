@@ -3,12 +3,13 @@
     <div class="not-found-content">
       <h1>404</h1>
       <p>{{ t('notFound.bulunamadi') }}</p>
-      <router-link to="/">
-        <Button
-          :label="t('notFound.anaSayfa')"
-          icon="pi pi-home"
-        />
-      </router-link>
+      <!-- Tek etkilesimli oge: ic ice link+button yerine buton gorunumlu link. -->
+      <Button
+        as="router-link"
+        to="/"
+        :label="t('notFound.anaSayfa')"
+        icon="pi pi-home"
+      />
     </div>
   </div>
 </template>

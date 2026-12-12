@@ -317,6 +317,15 @@ const handleApiError = (e) => {
   }, 0)
 }
 
+// Form alaninda yazarken global F2/F4 gezinmesi tetiklenmesin: kullanici
+// tutar/tarih/aciklama yazarken sayfa degisirse girdi kaybolur.
+const girdiAlanindaMi = (e) => {
+  const hedef = e?.target
+  if (!hedef || hedef.nodeType !== 1) return false
+  const etiket = hedef.tagName
+  return etiket === 'INPUT' || etiket === 'TEXTAREA' || etiket === 'SELECT' || hedef.isContentEditable === true
+}
+
 const handleGlobalShortcuts = (e) => {
   if (!authStore.isLoggedIn) return
   // Sunum (musteri) modu: Ctrl/⌘ + Shift + H
@@ -325,8 +334,8 @@ const handleGlobalShortcuts = (e) => {
     sunumDegistir()
     return
   }
-  // Sayfa ozel kisayol (useKisayollar) islediyse global fallback'i tetikleme
-  if (e.defaultPrevented) return
+  // Form alaninda yazarken (veya sayfa ozel kisayolu islediyse) fallback'i tetikleme
+  if (e.defaultPrevented || girdiAlanindaMi(e)) return
   if (e.key === 'F2') {
     e.preventDefault()
     router.push({ name: 'HizliSatis' })

@@ -97,14 +97,17 @@
       </div>
       <div class="gun-sonu-sayim">
         <FormField :label="t('kasa.sayilanNakit')">
-          <InputNumber
-            v-model="sayilanNakit[k.kasaId]"
-            mode="currency"
-            currency="TRY"
-            locale="tr-TR"
-            :min="0"
-            class="w-full"
-          />
+          <template #default="{ id }">
+            <InputNumber
+              v-model="sayilanNakit[k.kasaId]"
+              :input-id="id"
+              mode="currency"
+              currency="TRY"
+              locale="tr-TR"
+              :min="0"
+              class="w-full"
+            />
+          </template>
         </FormField>
         <div
           v-if="gunSonuFark(k) !== null"

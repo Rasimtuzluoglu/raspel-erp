@@ -1059,9 +1059,10 @@ const tumAdimlariSifirla = () => {
 }
 
 @media (max-width: 520px) {
+  /* Dokunma hedefi >= 44px (WCAG 2.5.5): mobilde ikon-only buton kalir. */
   .gk-tema-btn {
-    width: 30px;
-    min-height: 28px;
+    width: 44px;
+    min-height: 44px;
     padding: 0;
   }
 

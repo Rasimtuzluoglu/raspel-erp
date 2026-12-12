@@ -7,6 +7,38 @@ const VARSAYILAN_RENK = '#0f766e'
 const ESKI_VARSAYILAN = '#10b981'
 
 /**
+ * localStorage korumali erisim.
+ *
+ * Bu modul import edilirken (uygulama acilmadan) localStorage'a dokunuluyor.
+ * Gizli mod, "site verilerini engelle" ayari veya kumelenmis iframe gibi
+ * durumlarda `getItem` SecurityError firlatir; korumasiz cagri modulu patlatir
+ * ve uygulama hic acilmaz (beyaz ekran). Hata yutulur, varsayilan kullanilir.
+ */
+function depoOku(anahtar) {
+  try {
+    return localStorage.getItem(anahtar)
+  } catch {
+    return null
+  }
+}
+
+function depoYaz(anahtar, deger) {
+  try {
+    localStorage.setItem(anahtar, deger)
+  } catch {
+    /* depo kullanilamiyor: tema bu oturumda calisir, kalici olmaz */
+  }
+}
+
+function depoSil(anahtar) {
+  try {
+    localStorage.removeItem(anahtar)
+  } catch {
+    /* depo kullanilamiyor */
+  }
+}
+
+/**
  * Sirket paletleri (mevcut 6 palet; backend alani yok).
  * Sirket id'si sayisal ise `id % 6`, degilse 0. palet kullanilir.
  * Her palet `accentTokenlariniUygula` ile iki temada AA kontrasta islenir.
@@ -22,24 +54,24 @@ export const SIRKET_PALETLERI = [
   { accent: '#06b6d4', accentHover: '#0891b2' }
 ]
 
-const mode = ref(localStorage.getItem(MODE_KEY) || 'dark')
+const mode = ref(depoOku(MODE_KEY) || 'dark')
 
 // Eski varsayılan renk kayıtlıysa (kullanıcı seçimi yoksa) yeni varsayılana taşı.
-let kayitliRenk = localStorage.getItem(COLOR_KEY)
+let kayitliRenk = depoOku(COLOR_KEY)
 if (kayitliRenk && kayitliRenk.toLowerCase() === ESKI_VARSAYILAN) {
   kayitliRenk = VARSAYILAN_RENK
-  localStorage.setItem(COLOR_KEY, kayitliRenk)
+  depoYaz(COLOR_KEY, kayitliRenk)
 }
 // Eski surumler initTheme icinde varsayilani COLOR_KEY'e yaziyordu; bu,
 // App.vue'nun sirket paletini hep bloke etmesine yol aciyordu. Explicit
 // isaret yoksa varsayilan degeri override sayma; ozel rengi ise kullanici
 // secimi olarak migrate et.
-if (kayitliRenk && localStorage.getItem(EXPLICIT_KEY) !== '1') {
+if (kayitliRenk && depoOku(EXPLICIT_KEY) !== '1') {
   if (kayitliRenk.toLowerCase() === VARSAYILAN_RENK) {
-    localStorage.removeItem(COLOR_KEY)
+    depoSil(COLOR_KEY)
     kayitliRenk = null
   } else {
-    localStorage.setItem(EXPLICIT_KEY, '1')
+    depoYaz(EXPLICIT_KEY, '1')
   }
 }
 const accentColor = ref(kayitliRenk || VARSAYILAN_RENK)
@@ -71,7 +103,7 @@ function applyMode(m) {
   root.setAttribute('data-theme', etkin)
   root.classList.toggle('p-dark', etkin === 'dark')
   root.style.colorScheme = etkin === 'dark' ? 'dark' : 'light'
-  localStorage.setItem(MODE_KEY, mode.value)
+  depoYaz(MODE_KEY, mode.value)
   temaRengiSenkron(etkin)
   // Tema değişince aksan metni yeniden hesaplanır (inline token güncel kalır).
   // Tema degisince accent token'lari yeniden hesaplanir; yalniz
@@ -258,9 +290,9 @@ function accentTokenlariniUygula(hex, { hover = null, kalici = false } = {}) {
 
   if (kalici) {
     accentColor.value = hex
-    localStorage.setItem(COLOR_KEY, hex)
+    depoYaz(COLOR_KEY, hex)
     // Bu isaret, initTheme'in yazdigi varsayilan ile kullanici secimini ayirir.
-    localStorage.setItem(EXPLICIT_KEY, '1')
+    depoYaz(EXPLICIT_KEY, '1')
   }
   return true
 }

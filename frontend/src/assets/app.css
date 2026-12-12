@@ -1616,6 +1616,19 @@ img {
   right: 16px;
   z-index: var(--z-sticky);
 }
+/* Sabit sayac viewport'a bagli oldugu icin PageHeader aksiyonlariyla
+   ("Yeni Fatura", "Disa Aktar") ayni bantta cakisiyordu. Aksiyon satirina
+   sagdan sayac genisligi kadar bosluk rezerve edilir; boylece butonlar
+   sayacin altina girmeden sola kayar. Kritik durumda "+30 dk" butonu
+   gorunur ve kapsul genisler. */
+@media (min-width: 901px) {
+  .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .page-header-actions {
+    padding-right: 112px;
+  }
+  .app-container:has(> .oturum-sayaci-sabit.kritik) .page-header-actions {
+    padding-right: 184px;
+  }
+}
 @media (max-width: 900px) {
   /* Mobilde oturum sayaci yalniz son 10 dakikada gorunur; aksi halde sabit
      rozet icerigin (ozellikle kritik serit) uzerine biniyordu. */

@@ -35,18 +35,22 @@
                `getAll({ size: 1000 })` ile 1000 cari çekiyordu; 1000. cari
                sonrası seçilemiyordu. Gelen `cariler` (faturalı, tutarlı) listenin
                üstüne arama sonuçları birleştirilir; aynı cari iki kez görünmez. -->
-          <Select
-            v-model="form.cariId"
-            :options="efektifCariler"
-            option-label="ad"
-            option-value="cariId"
-            :filter="true"
-            :disabled="!!props.cari"
-            :placeholder="$t('tahsilat.cariSecin')"
-            class="w-full"
-            @filter="cariOnerileriAra"
-            @change="cariDegisti"
-          />
+          <template #default="{ id, etiketId }">
+            <Select
+              v-model="form.cariId"
+              :input-id="id"
+              :aria-labelledby="etiketId"
+              :options="efektifCariler"
+              option-label="ad"
+              option-value="cariId"
+              :filter="true"
+              :disabled="!!props.cari"
+              :placeholder="$t('tahsilat.cariSecin')"
+              class="w-full"
+              @filter="cariOnerileriAra"
+              @change="cariDegisti"
+            />
+          </template>
         </FormField>
       </div>
 
@@ -56,40 +60,56 @@
         </div>
         <div class="form-grid-2">
           <FormField :label="$t('tahsilat.alinanTutar')">
-            <InputNumber
-              v-model="form.tutar"
-              :min="0"
-              :min-fraction-digits="2"
-              :max-fraction-digits="2"
-              :disabled="!form.cariId"
-              :placeholder="$t('common.amount')"
-              class="w-full"
-            />
+            <template #default="{ id }">
+              <InputNumber
+                v-model="form.tutar"
+                :input-id="id"
+                :min="0"
+                :min-fraction-digits="2"
+                :max-fraction-digits="2"
+                :disabled="!form.cariId"
+                :placeholder="$t('common.amount')"
+                class="w-full"
+              />
+            </template>
           </FormField>
           <FormField :label="$t('tahsilat.tahsilatTarihi')">
-            <DatePicker
-              v-model="form.hareketTarihi"
-              show-icon
-              date-format="dd.mm.yy"
-              class="w-full"
-            />
+            <template #default="{ id }">
+              <DatePicker
+                v-model="form.hareketTarihi"
+                :input-id="id"
+                show-icon
+                date-format="dd.mm.yy"
+                class="w-full"
+              />
+            </template>
           </FormField>
         </div>
 
-        <FormField :label="$t('tahsilat.odemeYontemi')">
-          <div class="yontem-btns">
-            <button
-              v-for="y in yontemler"
-              :key="y.value"
-              type="button"
-              class="yontem-btn"
-              :class="{ aktif: form.odemeYontemi === y.value }"
-              @click="form.odemeYontemi = y.value"
+        <FormField
+          :label="$t('tahsilat.odemeYontemi')"
+          group
+        >
+          <template #default="{ etiketId }">
+            <div
+              class="yontem-btns"
+              role="group"
+              :aria-labelledby="etiketId"
             >
-              <i :class="y.icon" />
-              {{ y.label }}
-            </button>
-          </div>
+              <button
+                v-for="y in yontemler"
+                :key="y.value"
+                type="button"
+                class="yontem-btn"
+                :class="{ aktif: form.odemeYontemi === y.value }"
+                :aria-pressed="form.odemeYontemi === y.value ? 'true' : 'false'"
+                @click="form.odemeYontemi = y.value"
+              >
+                <i :class="y.icon" />
+                {{ y.label }}
+              </button>
+            </div>
+          </template>
         </FormField>
 
         <div
@@ -98,26 +118,33 @@
         >
           <div class="form-grid-2">
             <FormField :label="$t('tahsilat.taksitKurum')">
-              <Select
-                v-model="form.taksitKurum"
-                :options="kurumlar"
-                :filter="true"
-                editable
-                :placeholder="$t('tahsilat.kurumPlaceholder')"
-                option-label="ad"
-                option-value="ad"
-                class="w-full"
-              />
+              <template #default="{ id, etiketId }">
+                <Select
+                  v-model="form.taksitKurum"
+                  :input-id="id"
+                  :aria-labelledby="etiketId"
+                  :options="kurumlar"
+                  :filter="true"
+                  editable
+                  :placeholder="$t('tahsilat.kurumPlaceholder')"
+                  option-label="ad"
+                  option-value="ad"
+                  class="w-full"
+                />
+              </template>
             </FormField>
             <FormField :label="$t('tahsilat.taksitTutari')">
-              <InputNumber
-                v-model="form.taksitTutar"
-                :min="0"
-                :min-fraction-digits="2"
-                :max-fraction-digits="2"
-                :placeholder="$t('tahsilat.taksitTutariPlaceholder')"
-                class="w-full"
-              />
+              <template #default="{ id }">
+                <InputNumber
+                  v-model="form.taksitTutar"
+                  :input-id="id"
+                  :min="0"
+                  :min-fraction-digits="2"
+                  :max-fraction-digits="2"
+                  :placeholder="$t('tahsilat.taksitTutariPlaceholder')"
+                  class="w-full"
+                />
+              </template>
             </FormField>
           </div>
         </div>
@@ -127,15 +154,19 @@
           class="taksit-panel"
         >
           <FormField :label="$t('tahsilat.kasa')">
-            <Select
-              v-model="form.kasaId"
-              :options="kasaSecenekleri"
-              option-label="ad"
-              option-value="id"
-              :filter="true"
-              :placeholder="$t('tahsilat.kasaSecin')"
-              class="w-full"
-            />
+            <template #default="{ id, etiketId }">
+              <Select
+                v-model="form.kasaId"
+                :input-id="id"
+                :aria-labelledby="etiketId"
+                :options="kasaSecenekleri"
+                option-label="ad"
+                option-value="id"
+                :filter="true"
+                :placeholder="$t('tahsilat.kasaSecin')"
+                class="w-full"
+              />
+            </template>
           </FormField>
         </div>
 
@@ -144,15 +175,19 @@
           class="taksit-panel"
         >
           <FormField :label="$t('tahsilat.banka')">
-            <Select
-              v-model="form.bankaId"
-              :options="bankaSecenekleri"
-              option-label="ad"
-              option-value="id"
-              :filter="true"
-              :placeholder="$t('tahsilat.bankaSecin')"
-              class="w-full"
-            />
+            <template #default="{ id, etiketId }">
+              <Select
+                v-model="form.bankaId"
+                :input-id="id"
+                :aria-labelledby="etiketId"
+                :options="bankaSecenekleri"
+                option-label="ad"
+                option-value="id"
+                :filter="true"
+                :placeholder="$t('tahsilat.bankaSecin')"
+                class="w-full"
+              />
+            </template>
           </FormField>
         </div>
 
@@ -162,45 +197,58 @@
         >
           <div class="form-grid-2">
             <FormField :label="$t('tahsilat.posTerminali')">
-              <Select
-                v-model="form.posTerminaliId"
-                :options="posSecenekleri"
-                option-label="ad"
-                option-value="id"
-                :filter="true"
-                :placeholder="$t('tahsilat.posSecin')"
-                class="w-full"
-                @change="posSecildi"
-              />
+              <template #default="{ id, etiketId }">
+                <Select
+                  v-model="form.posTerminaliId"
+                  :input-id="id"
+                  :aria-labelledby="etiketId"
+                  :options="posSecenekleri"
+                  option-label="ad"
+                  option-value="id"
+                  :filter="true"
+                  :placeholder="$t('tahsilat.posSecin')"
+                  class="w-full"
+                  @change="posSecildi"
+                />
+              </template>
             </FormField>
             <FormField :label="$t('tahsilat.komisyonTutar')">
-              <InputNumber
-                v-model="form.komisyonTutar"
-                :min="0"
-                :min-fraction-digits="2"
-                :max-fraction-digits="2"
-                :placeholder="$t('tahsilat.komisyonPlaceholder')"
-                class="w-full"
-              />
+              <template #default="{ id }">
+                <InputNumber
+                  v-model="form.komisyonTutar"
+                  :input-id="id"
+                  :min="0"
+                  :min-fraction-digits="2"
+                  :max-fraction-digits="2"
+                  :placeholder="$t('tahsilat.komisyonPlaceholder')"
+                  class="w-full"
+                />
+              </template>
             </FormField>
           </div>
           <FormField :label="$t('tahsilat.valorTarihi')">
-            <DatePicker
-              v-model="form.valorTarihi"
-              show-icon
-              date-format="dd.mm.yy"
-              class="w-full"
-            />
+            <template #default="{ id }">
+              <DatePicker
+                v-model="form.valorTarihi"
+                :input-id="id"
+                show-icon
+                date-format="dd.mm.yy"
+                class="w-full"
+              />
+            </template>
           </FormField>
         </div>
 
         <FormField :label="$t('common.description')">
-          <Textarea
-            v-model="form.aciklama"
-            rows="2"
-            :placeholder="$t('tahsilat.notPlaceholder')"
-            class="w-full"
-          />
+          <template #default="{ id }">
+            <Textarea
+              :id="id"
+              v-model="form.aciklama"
+              rows="2"
+              :placeholder="$t('tahsilat.notPlaceholder')"
+              class="w-full"
+            />
+          </template>
         </FormField>
       </div>
 
@@ -632,7 +680,9 @@ const kaydet = async () => {
 .yontem-btn.aktif {
   background: var(--accent-soft);
   border-color: var(--accent-text);
-  color: var(--accent);
+  /* --accent (marka tonu) 13px metinde AA vermiyordu (or. pembe palet 3.4:1);
+     --accent-text tema tarafindan >=5:1 olacak sekilde turetilir. */
+  color: var(--accent-text);
 }
 .taksit-panel {
   background: rgba(139, 92, 246, 0.08);

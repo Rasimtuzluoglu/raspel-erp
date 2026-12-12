@@ -230,11 +230,14 @@
         :label="t('denetim.filtreAdi')"
         :required="true"
       >
-        <InputText
-          v-model="yeniFiltreAdi"
-          :placeholder="t('denetim.filtreAdiPlaceholder')"
-          class="w-full"
-        />
+        <template #default="{ id }">
+          <InputText
+            :id="id"
+            v-model="yeniFiltreAdi"
+            :placeholder="t('denetim.filtreAdiPlaceholder')"
+            class="w-full"
+          />
+        </template>
       </FormField>
       <template #footer>
         <Button

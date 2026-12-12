@@ -31,16 +31,20 @@
           <i class="pi pi-user" /> {{ $t('cariHesaplar.cari') }}
         </div>
         <FormField :label="$t('cariHesaplar.cari')">
-          <Select
-            v-model="form.cariHesapId"
-            :options="efektifCariler"
-            option-label="ad"
-            option-value="id"
-            :filter="true"
-            :disabled="!!props.cari"
-            :placeholder="$t('cariHesaplar.cariSecin')"
-            class="w-full"
-          />
+          <template #default="{ id, etiketId }">
+            <Select
+              v-model="form.cariHesapId"
+              :input-id="id"
+              :aria-labelledby="etiketId"
+              :options="efektifCariler"
+              option-label="ad"
+              option-value="id"
+              :filter="true"
+              :disabled="!!props.cari"
+              :placeholder="$t('cariHesaplar.cariSecin')"
+              class="w-full"
+            />
+          </template>
         </FormField>
       </div>
 
@@ -50,32 +54,41 @@
         </div>
         <div class="form-grid-2">
           <FormField :label="$t('cariHesaplar.borcTutari')">
-            <InputNumber
-              v-model="form.tutar"
-              :min="0"
-              :min-fraction-digits="2"
-              :max-fraction-digits="2"
-              :disabled="!form.cariHesapId"
-              :placeholder="$t('common.amount')"
-              class="w-full"
-            />
+            <template #default="{ id }">
+              <InputNumber
+                v-model="form.tutar"
+                :input-id="id"
+                :min="0"
+                :min-fraction-digits="2"
+                :max-fraction-digits="2"
+                :disabled="!form.cariHesapId"
+                :placeholder="$t('common.amount')"
+                class="w-full"
+              />
+            </template>
           </FormField>
           <FormField :label="$t('cariHesaplar.borcTarihi')">
-            <DatePicker
-              v-model="form.hareketTarihi"
-              show-icon
-              date-format="dd.mm.yy"
-              class="w-full"
-            />
+            <template #default="{ id }">
+              <DatePicker
+                v-model="form.hareketTarihi"
+                :input-id="id"
+                show-icon
+                date-format="dd.mm.yy"
+                class="w-full"
+              />
+            </template>
           </FormField>
         </div>
         <FormField :label="$t('common.description')">
-          <Textarea
-            v-model="form.aciklama"
-            rows="2"
-            :placeholder="$t('cariHesaplar.borclandirmaNotPlaceholder')"
-            class="w-full"
-          />
+          <template #default="{ id }">
+            <Textarea
+              :id="id"
+              v-model="form.aciklama"
+              rows="2"
+              :placeholder="$t('cariHesaplar.borclandirmaNotPlaceholder')"
+              class="w-full"
+            />
+          </template>
         </FormField>
         <Message
           severity="info"

@@ -33,6 +33,7 @@
       <InputText
         v-model="aramaTerimi"
         :placeholder="aramaPlaceholder || $t('common.searchPlaceholder')"
+        :aria-label="$t('common.searchAction')"
         class="arama-input"
       />
       <Button
@@ -123,7 +124,8 @@ const props = defineProps({
   gorunumAnahtari: { type: String, default: '' },
   /** Arama kutusunu gösterir */
   aramaAktif: { type: Boolean, default: false },
-  aramaPlaceholder: { type: String, default: 'Ara...' }
+  /** Bos birakilirsa i18n'deki `common.searchPlaceholder` kullanilir. */
+  aramaPlaceholder: { type: String, default: '' }
 })
 
 defineEmits(['page', 'sort', 'update:selection'])
