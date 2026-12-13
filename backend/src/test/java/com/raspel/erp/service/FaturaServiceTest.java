@@ -683,6 +683,8 @@ class FaturaServiceTest {
         assertEquals(99L, stok.getTedarikciId());
         // Cari borcu geri alindi (ters kayit +120)
         verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("120"));
+        // Satış iptalinde FEFO ile tüketilen seriler de geri yüklenir.
+        verify(stokSeriService).tuketimleriGeriYukle("FATURA", 1L);
     }
 
     @Test

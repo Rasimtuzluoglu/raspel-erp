@@ -825,11 +825,12 @@ public class IrsaliyeService {
             }
             stokRepository.save(stok);
             Long seriId = null;
+            java.util.List<com.raspel.erp.service.envanter.StokSeriService.TuketimDetay> seriler = java.util.List.of();
             if ("SATIS".equals(i.getTur())) {
-                var seriler = stokSeriService.fefoTuket(stok.getId(), depoId, adet);
-                if (seriler.size() == 1) seriId = seriler.get(0);
+                seriler = stokSeriService.fefoTuketDetay(stok.getId(), depoId, adet);
+                if (seriler.size() == 1) seriId = seriler.get(0).seriId();
             }
-            stokHareketRepository.save(StokHareket.builder()
+            var kaydedilenHareket = stokHareketRepository.save(StokHareket.builder()
                     .stok(stok)
                     .tur("SATIS".equals(i.getTur()) ? "CIKIS" : "GIRIS")
                     .miktar(adet)
@@ -839,6 +840,9 @@ public class IrsaliyeService {
                     .seriId(seriId)
                     .kaynakTip("IRSALIYE").kaynakId(i.getId())
                     .build());
+            if (!seriler.isEmpty()) {
+                stokSeriService.tuketimKaydet(kaydedilenHareket.getId(), seriler, i.getSirketId());
+            }
             depoStokService.guncelle(depoId, stok.getId(),
                     "SATIS".equals(i.getTur()) ? adet.negate() : adet);
         }
@@ -878,6 +882,10 @@ public class IrsaliyeService {
                     .build());
             depoStokService.guncelle(depoId, stok.getId(),
                     "SATIS".equals(i.getTur()) ? miktar : miktar.negate());
+        }
+        // Sevk iptali/geri alınmasında FEFO tüketimi de geri yüklenir.
+        if ("SATIS".equals(i.getTur())) {
+            stokSeriService.tuketimleriGeriYukle("IRSALIYE", i.getId());
         }
     }
 

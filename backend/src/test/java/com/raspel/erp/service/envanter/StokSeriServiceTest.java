@@ -34,6 +34,8 @@ class StokSeriServiceTest {
     @Mock
     private com.raspel.erp.repository.envanter.StokHareketRepository stokHareketRepository;
     @Mock
+    private com.raspel.erp.repository.envanter.SeriTuketimRepository seriTuketimRepository;
+    @Mock
     private TenantChecker tenantChecker;
 
     @InjectMocks
@@ -45,8 +47,52 @@ class StokSeriServiceTest {
     }
 
     @Test
-    void tumunuGetir_nullSirketIdBosSayfaDoner() {
-        Page<StokSeriDTO> sonuc = stokSeriService.tumunuGetir(null, Pageable.unpaged());
+    void fefoTuketDetay_seriVeMiktarKirilimiDoner() {
+        StokSeri a = seri(1L, 10L);
+        a.setMiktar(java.math.BigDecimal.valueOf(5));
+        a.setKalanMiktar(java.math.BigDecimal.valueOf(5));
+        StokSeri b = seri(2L, 10L);
+        b.setMiktar(java.math.BigDecimal.valueOf(5));
+        b.setKalanMiktar(java.math.BigDecimal.valueOf(5));
+        when(stokSeriRepository.fefoUygun(10L, 1L)).thenReturn(List.of(a, b));
+
+        var sonuc = stokSeriService.fefoTuketDetay(10L, 1L, java.math.BigDecimal.valueOf(7));
+
+        assertEquals(2, sonuc.size());
+        assertEquals(1L, sonuc.get(0).seriId());
+        assertEquals(0, sonuc.get(0).miktar().compareTo(java.math.BigDecimal.valueOf(5)));
+        assertEquals(2L, sonuc.get(1).seriId());
+        assertEquals(0, sonuc.get(1).miktar().compareTo(java.math.BigDecimal.valueOf(2)));
+        assertEquals(0, a.getKalanMiktar().compareTo(java.math.BigDecimal.ZERO));
+        assertEquals("TUKETILDI", a.getDurum());
+        assertEquals(0, b.getKalanMiktar().compareTo(java.math.BigDecimal.valueOf(3)));
+    }
+
+    @Test
+    void tuketimleriGeriYukle_seriKalaniniArtirirVeTuketimiSiler() {
+        StokSeri s = seri(1L, 10L);
+        s.setMiktar(java.math.BigDecimal.valueOf(5));
+        s.setKalanMiktar(java.math.BigDecimal.valueOf(3));
+        s.setDurum("STOKTA");
+        com.raspel.erp.entity.envanter.SeriTuketim t =
+                com.raspel.erp.entity.envanter.SeriTuketim.builder()
+                        .id(9L).seriId(1L).stokHareketId(100L)
+                        .miktar(java.math.BigDecimal.valueOf(2)).build();
+        when(stokHareketRepository.findCikisHareketIdleriByKaynak("FATURA", 55L))
+                .thenReturn(List.of(100L));
+        when(seriTuketimRepository.findByStokHareketIdIn(List.of(100L))).thenReturn(List.of(t));
+        when(stokSeriRepository.findById(1L)).thenReturn(Optional.of(s));
+
+        var geri = stokSeriService.tuketimleriGeriYukle("FATURA", 55L);
+
+        assertEquals(0, geri.compareTo(java.math.BigDecimal.valueOf(2)));
+        assertEquals(0, s.getKalanMiktar().compareTo(java.math.BigDecimal.valueOf(5)));
+        assertEquals("STOKTA", s.getDurum());
+        verify(seriTuketimRepository).deleteAll(List.of(t));
+    }
+
+    @Test
+    void tumunuGetir_nullSirketIdBosSayfaDoner() {        Page<StokSeriDTO> sonuc = stokSeriService.tumunuGetir(null, Pageable.unpaged());
         assertTrue(sonuc.isEmpty());
     }
 

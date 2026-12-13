@@ -1053,6 +1053,11 @@ public class FaturaService {
             // yapılmaz (irsaliye iptalinde stok geri eklenir; burada tekrar eklenirse şişer).
             if (stokFaturadaIslendi) {
                 stokHareketleriIsle(fatura, tersStokYonu(fatura.getTur()), "Fatura geri alındı #" + fatura.getFaturaNumarasi());
+                // Stok geri eklendi; FEFO ile tüketilen seri kalan miktarları da
+                // geri yüklenir (aksi halde seri defteri stoktan kopar).
+                if (fatura.getTur() == Fatura.FaturaTur.SATIS) {
+                    stokSeriService.tuketimleriGeriYukle("FATURA", fatura.getId());
+                }
             }
             cariBakiyeGuncelle(fatura, true);
             // Peşin tahsilat kasa/banka hareketini de geri al.
@@ -1816,6 +1821,10 @@ public class FaturaService {
     private List<Long> stokHareketleriIsle(Fatura fatura, String tur, String aciklama, java.time.LocalDate hareketTarihi) {
         List<Long> kritikStokIds = new ArrayList<>();
         List<StokHareket> hareketler = new ArrayList<>();
+        // Hareket indeksi -> FEFO tüketim kırılımı. saveAll sonrası hareket id'si
+        // oluşunca tüketim defterine bağlanır (iptalde geri yüklemek için).
+        java.util.Map<Integer, List<com.raspel.erp.service.envanter.StokSeriService.TuketimDetay>> seriTuketimleri =
+                new java.util.HashMap<>();
         // Depo bazli senkron: faturada depo secilmisse o, yoksa varsayilan aktif depo.
         Long depoId = depoStokService.coz(fatura.getDepoId(), fatura.getSirketId());
         for (FaturaKalem k : fatura.getKalemler()) {
@@ -1841,8 +1850,11 @@ public class FaturaService {
                 }
                 stok.setMiktar(stok.getMiktar().subtract(adet));
                 // FEFO seri/lot tüketimi (seri takibi varsa)
-                var tuketilenSeriler = stokSeriService.fefoTuket(k.getStokId(), depoId, adet);
-                if (tuketilenSeriler.size() == 1) seriId = tuketilenSeriler.get(0);
+                var tuketilenSeriler = stokSeriService.fefoTuketDetay(k.getStokId(), depoId, adet);
+                if (tuketilenSeriler.size() == 1) seriId = tuketilenSeriler.get(0).seriId();
+                if (!tuketilenSeriler.isEmpty()) {
+                    seriTuketimleri.put(hareketler.size(), tuketilenSeriler);
+                }
                 // COGS anlık görüntüsü: satış anındaki ağırlıklı ortalama birim maliyet
                 BigDecimal birimMaliyet = maliyetService.cikisIsle(stok, adet, stok.getMiktar(),
                         fatura.getSirketId(), "FATURA", fatura.getId());
@@ -1918,6 +1930,13 @@ public class FaturaService {
         // Hareketleri tek batch'te kaydet (kalem başına ayrı INSERT yerine)
         if (!hareketler.isEmpty()) {
             stokHareketRepository.saveAll(hareketler);
+        }
+        // FEFO tüketimlerini kaydedilen hareketlere bağla (iptalde geri yüklenir).
+        if (!seriTuketimleri.isEmpty()) {
+            seriTuketimleri.forEach((indeks, tuketimler) -> {
+                Long hareketId = hareketler.get(indeks).getId();
+                stokSeriService.tuketimKaydet(hareketId, tuketimler, fatura.getSirketId());
+            });
         }
         cacheYardimci.commitSonrasiTemizle("stoklar", "dashboard");
         return kritikStokIds;

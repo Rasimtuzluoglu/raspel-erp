@@ -5,7 +5,9 @@ import com.raspel.erp.dto.envanter.StokSeriDTO;
 import com.raspel.erp.entity.envanter.Stok;
 import com.raspel.erp.entity.envanter.StokHareket;
 import com.raspel.erp.entity.envanter.StokSeri;
+import com.raspel.erp.entity.envanter.SeriTuketim;
 import com.raspel.erp.exception.ResourceNotFoundException;
+import com.raspel.erp.repository.envanter.SeriTuketimRepository;
 import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.envanter.StokHareketRepository;
 import com.raspel.erp.repository.envanter.StokSeriRepository;
@@ -28,6 +30,7 @@ public class StokSeriService {
     private final StokSeriRepository stokSeriRepository;
     private final StokRepository stokRepository;
     private final StokHareketRepository stokHareketRepository;
+    private final SeriTuketimRepository seriTuketimRepository;
     private final TenantChecker tenantChecker;
 
     @Transactional(readOnly = true)
@@ -141,7 +144,14 @@ public class StokSeriService {
      * kalan serisiz dusulur ve uyari loglanir (is akisini bloklamaz).
      */
     public java.util.List<Long> fefoTuket(Long stokId, Long depoId, java.math.BigDecimal miktar) {
-        java.util.List<Long> tuketilen = new java.util.ArrayList<>();
+        return fefoTuketDetay(stokId, depoId, miktar).stream()
+                .map(TuketimDetay::seriId)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    /** FEFO tuketiminin seri + miktar kirilimi (tuketim defterine yazilir). */
+    public java.util.List<TuketimDetay> fefoTuketDetay(Long stokId, Long depoId, java.math.BigDecimal miktar) {
+        java.util.List<TuketimDetay> tuketilen = new java.util.ArrayList<>();
         if (stokId == null || miktar == null || miktar.signum() <= 0) return tuketilen;
         java.math.BigDecimal kalan = miktar;
         for (StokSeri s : stokSeriRepository.fefoUygun(stokId, depoId)) {
@@ -153,7 +163,7 @@ public class StokSeriService {
             s.setKalanMiktar(yeni);
             if (yeni.signum() == 0) s.setDurum("TUKETILDI");
             stokSeriRepository.save(s);
-            tuketilen.add(s.getId());
+            tuketilen.add(new TuketimDetay(s.getId(), al));
             kalan = kalan.subtract(al);
             if (s.getSonKullanmaTarihi() != null && s.getSonKullanmaTarihi().isBefore(java.time.LocalDate.now())) {
                 log.warn("SKT gecmis seri tuketildi: {} (SKT: {})", s.getSeriNo(), s.getSonKullanmaTarihi());
@@ -164,6 +174,54 @@ public class StokSeriService {
                     stokId, depoId, kalan);
         }
         return tuketilen;
+    }
+
+    /** Tuketim kirilimini stok hareketine baglar (anahtar: hareket id). */
+    public void tuketimKaydet(Long stokHareketId, java.util.List<TuketimDetay> tuketimler, Long sirketId) {
+        if (stokHareketId == null || tuketimler == null || tuketimler.isEmpty()) return;
+        for (TuketimDetay t : tuketimler) {
+            seriTuketimRepository.save(SeriTuketim.builder()
+                    .sirketId(sirketId)
+                    .seriId(t.seriId())
+                    .stokHareketId(stokHareketId)
+                    .miktar(t.miktar())
+                    .build());
+        }
+    }
+
+    /**
+     * Bir kaynak belgenin (fatura/irsaliye) tuketimlerini serilere geri yukler.
+     * Belge iptalinde stok geri eklendigi icin seri kalan miktari da artmalidir;
+     * aksi halde seri defteri stoktan kopar. Tuketim satirlari silinir; belge
+     * yeniden kesilirse FEFO yeniden tuketir.
+     *
+     * @return geri yuklenen toplam miktar
+     */
+    public java.math.BigDecimal tuketimleriGeriYukle(String kaynakTip, Long kaynakId) {
+        if (kaynakTip == null || kaynakId == null) return java.math.BigDecimal.ZERO;
+        java.util.List<Long> hareketIdleri =
+                stokHareketRepository.findCikisHareketIdleriByKaynak(kaynakTip, kaynakId);
+        if (hareketIdleri.isEmpty()) return java.math.BigDecimal.ZERO;
+        java.util.List<SeriTuketim> tuketimler = seriTuketimRepository.findByStokHareketIdIn(hareketIdleri);
+        java.math.BigDecimal toplam = java.math.BigDecimal.ZERO;
+        for (SeriTuketim t : tuketimler) {
+            StokSeri seri = stokSeriRepository.findById(t.getSeriId()).orElse(null);
+            if (seri == null) continue;
+            java.math.BigDecimal mevcut = seri.getKalanMiktar() != null
+                    ? seri.getKalanMiktar() : java.math.BigDecimal.ZERO;
+            java.math.BigDecimal ust = seri.getMiktar() != null ? seri.getMiktar() : mevcut.add(t.getMiktar());
+            java.math.BigDecimal yeni = mevcut.add(t.getMiktar()).min(ust);
+            seri.setKalanMiktar(yeni);
+            if (yeni.signum() > 0) seri.setDurum("STOKTA");
+            stokSeriRepository.save(seri);
+            toplam = toplam.add(yeni.subtract(mevcut));
+        }
+        if (!tuketimler.isEmpty()) seriTuketimRepository.deleteAll(tuketimler);
+        return toplam;
+    }
+
+    /** FEFO tuketim kirilimi. */
+    public record TuketimDetay(Long seriId, java.math.BigDecimal miktar) {
     }
 
     /**

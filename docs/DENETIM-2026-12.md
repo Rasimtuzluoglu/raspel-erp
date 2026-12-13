@@ -105,7 +105,8 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Alış iadesinde kasa yönü tersti | Tamamlandı | ALIS iadesi kasa/banka **girişi** (GELIR/alacak); ters kayıt yön duyarlı |
 | Satınalma faturasına sipariş bağı yazılmıyordu | Tamamlandı | V193 `fatura.satinalma_siparis_id` (satış `siparis_id` ile karışmaz); iptalde sipariş durumu geri döner |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
-| Seri/lot iptal ve iade geri yüklemesi | Backlog | Satış faturası/irsaliye iptali stoğu geri ekliyor ama seri `kalanMiktar` düşük kalıyor (tüketim defteri gerekli; canlıda 2 adet drift) |
+| Seri/lot iptal geri yüklemesi (fatura/irsaliye) | Tamamlandı | V194 `stok.seri_tuketim` defteri; iptalde seri `kalanMiktar` geri yükleniyor (canlı: 3→5) |
+| Satış iadesinde (kısmi) seri eşlemesi | Backlog | İade stoğu geri ekliyor; hangi serinin döndüğü bilinmediği için seri geri yüklemesi yapılmıyor |
 | Depo transferi hareketlerinde kaynak bağı | Backlog | Transfer onayı iki `MANUEL` stok hareketi yazıyor; `kaynakTip=TRANSFER/kaynakId` taşınmıyor |
 | Stok sayımının depo bazlı olmaması | Backlog | Sayım farkı varsayılan depoya yazılıyor; çok depolu kurulumda kırılım bozulabilir |
 | Yıllık izin hakkı/bakiye takibi | Backlog | İzin kaydı ve onay akışı var; hak ediş/düşüm (entitlement) hesabı yok |

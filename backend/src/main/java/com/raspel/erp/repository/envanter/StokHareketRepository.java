@@ -24,6 +24,12 @@ public interface StokHareketRepository extends JpaRepository<StokHareket, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT h FROM StokHareket h WHERE h.id = :id")
     Optional<StokHareket> findByIdForUpdate(@Param("id") Long id);
+
+    /** Kaynak belgeye ait çıkış hareketleri (seri tüketimini geri yüklemek için). */
+    @Query("SELECT h.id FROM StokHareket h WHERE h.kaynakTip = :kaynakTip " +
+            "AND h.kaynakId = :kaynakId AND h.tur = 'CIKIS'")
+    List<Long> findCikisHareketIdleriByKaynak(@Param("kaynakTip") String kaynakTip,
+                                              @Param("kaynakId") Long kaynakId);
     @EntityGraph(attributePaths = {"stok", "cariHesap"})
     List<StokHareket> findByStokIdOrderByHareketTarihiDesc(Long stokId);
 

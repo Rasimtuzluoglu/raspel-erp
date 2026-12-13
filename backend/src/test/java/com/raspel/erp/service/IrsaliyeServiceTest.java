@@ -405,7 +405,7 @@ class IrsaliyeServiceTest {
         when(kalemRepository.findByIrsaliyeId(1L)).thenReturn(List.of(kalem));
         when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(stok));
         when(depoStokService.coz(any(), any())).thenReturn(1L);
-        when(stokSeriService.fefoTuket(eq(10L), eq(1L), any())).thenReturn(List.of());
+        when(stokSeriService.fefoTuketDetay(eq(10L), eq(1L), any())).thenReturn(List.of());
         when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(
                 com.raspel.erp.entity.finans.CariHesap.builder().id(1L).ad("Müşteri").adres("Adres").build()));
         when(teslimatService.irsaliyedenOlustur(any()))
