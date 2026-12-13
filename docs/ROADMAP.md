@@ -4,7 +4,7 @@
 
 ## Güncel Durum (v1.37.2)
 
-- Testler: **2576 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3346 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2577 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3346 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V188** uygulanıyor.
 - E2E: **25 Cypress spec / 222 senaryo** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
