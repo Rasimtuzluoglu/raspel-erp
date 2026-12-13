@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import { useAuthStore } from '../../stores/authStore.js'
+import { kullaniciAPI } from '../../api/index.js'
 import i18n from '../../i18n.js'
 import Card from 'primevue/card'
 
@@ -131,5 +132,50 @@ describe('HesapAyarlari.vue', () => {
     await wrapper.vm.$nextTick()
     expect(wrapper.find('.token-liste').exists()).toBe(true)
     expect(wrapper.find('.token-bos').exists()).toBe(true)
+  })
+
+  it('bolum degisince ust baslik ve aciklama guncellenir', async () => {
+    const HesapAyarlari = (await import('../HesapAyarlari.vue')).default
+    const wrapper = mount(HesapAyarlari, {
+      global: { stubs, plugins: [createPinia(), ToastService, ConfirmationService, i18n] }
+    })
+    await flushPromises()
+    expect(wrapper.find('.bolum-baslik').text()).toBe(i18n.global.t('hesapAyarlari.profil'))
+
+    wrapper.vm.aktifBolum = 2
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.bolum-baslik').text()).toBe(i18n.global.t('hesapAyarlari.gorunum'))
+    expect(wrapper.find('.bolum-aciklama').text()).toBe(
+      i18n.global.t('hesapAyarlari.bolumAcinlamalari.gorunumMetni')
+    )
+  })
+
+  it('bolum aksiyon cubugundaki kaydet mevcut profilKaydet akisini tetikler', async () => {
+    const HesapAyarlari = (await import('../HesapAyarlari.vue')).default
+    // data-test ile bulunabilmesi icin Button'i tiklanabilir bir stub ile degistir.
+    const buttonStub = {
+      name: 'Button',
+      props: ['label'],
+      emits: ['click'],
+      template: '<button type="button" @click="$emit(\'click\')"><slot /></button>'
+    }
+    const wrapper = mount(HesapAyarlari, {
+      global: {
+        stubs: { ...stubs, Button: buttonStub },
+        plugins: [createPinia(), ToastService, ConfirmationService, i18n]
+      }
+    })
+    await flushPromises()
+
+    const spy = vi.spyOn(kullaniciAPI, 'beniGuncelle').mockResolvedValue({ data: {} })
+    const kaydet = wrapper.find('[data-test="bolum-kaydet"]')
+    expect(kaydet.exists()).toBe(true)
+
+    await kaydet.trigger('click')
+    await flushPromises()
+    expect(spy).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
   })
 })

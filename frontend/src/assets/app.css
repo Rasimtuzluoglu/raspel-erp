@@ -429,12 +429,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip: yatay tasmayi keser ama kaydirma kutusu olusturmaz; boylece
+     position: sticky (ayarlar nav/cubuk) viewport'a gore calisir. */
+  overflow-x: clip;
 }
 
 #app {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 img {
@@ -483,7 +485,7 @@ img {
   min-height: 100dvh;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .sidebar {
@@ -898,7 +900,7 @@ img {
   padding: 12px 16px 20px;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 .main-content.giris-sayfasi {
   max-width: 100%;

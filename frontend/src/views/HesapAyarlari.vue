@@ -29,488 +29,585 @@
             type="button"
             class="ayarlar-nav-oge"
             :class="{ aktif: aktifBolum === b.index }"
-            @click="aktifBolum = b.index"
+            :aria-current="aktifBolum === b.index ? 'page' : undefined"
+            @click="bolumSec(b.index)"
           >
-            <i :class="b.ikon" />
+            <i
+              :class="b.ikon"
+              aria-hidden="true"
+            />
             <span>{{ b.label }}</span>
           </button>
         </template>
       </nav>
 
-      <TabView
-        v-model:active-index="aktifBolum"
-        class="ayar-icerik"
-        :pt="{ root: { role: 'presentation' } }"
-      >
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[0].ikon" /> {{ bolumler[0].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <div class="ayarlar-grid">
-              <Card class="ayar-kart">
-                <template #title>
-                  <i class="pi pi-user" />{{ t('hesapAyarlari.profilBilgileri') }}
-                </template>
-                <template #content>
-                  <div class="form-grid">
-                    <div class="field">
-                      <label for="profil-kullanici-adi">{{ t('hesapAyarlari.kullaniciAdi') }}</label>
-                      <InputText
-                        id="profil-kullanici-adi"
-                        :model-value="kullanici?.username"
-                        disabled
-                        class="w-full"
-                      />
-                    </div>
-                    <div class="field">
-                      <label for="profil-gorunen-ad">{{ t('hesapAyarlari.gorunenAd') }}</label>
-                      <InputText
-                        id="profil-gorunen-ad"
-                        v-model="profilForm.displayName"
-                        class="w-full"
-                      />
-                    </div>
-                    <div class="field">
-                      <label for="profil-firma-adi">{{ t('hesapAyarlari.firmaAdi') }}</label>
-                      <InputText
-                        id="profil-firma-adi"
-                        v-model="profilForm.companyName"
-                        class="w-full"
-                      />
-                    </div>
-                    <div class="field">
-                      <label>{{ t('hesapAyarlari.avatar') }}</label>
-                      <div class="avatar-satir">
-                        <img
-                          v-if="profilForm.avatarUrl"
-                          :src="profilForm.avatarUrl"
-                          class="avatar-onizleme"
-                          alt=""
-                        >
-                        <span
-                          v-else
-                          class="avatar-bos"
-                        ><i class="pi pi-user" /></span>
-                        <Button
-                          :label="t('hesapAyarlari.avatarYukle')"
-                          icon="pi pi-upload"
-                          size="small"
-                          class="p-button-outlined"
-                          :loading="avatarYukleniyor"
-                          @click="avatarInput?.click()"
-                        />
-                        <input
-                          ref="avatarInput"
-                          type="file"
-                          accept="image/*"
-                          class="gizli-input"
-                          @change="avatarSec"
-                        >
-                      </div>
-                      <InputText
-                        v-model="profilForm.avatarUrl"
-                        class="w-full"
-                        :placeholder="t('hesapAyarlari.avatarUrl')"
-                      />
-                    </div>
-                  </div>
-                  <div class="kart-aksiyon">
-                    <Button
-                      :label="t('hesapAyarlari.profiliKaydet')"
-                      icon="pi pi-check"
-                      :loading="kaydediliyor"
-                      @click="profilKaydet"
-                    />
-                  </div>
-                </template>
-              </Card>
+      <div class="ayar-icerik">
+        <div class="bolum-secici">
+          <label
+            class="bolum-secici-etiket"
+            for="bolum-secici"
+          >{{ t('hesapAyarlari.bolumSec') }}</label>
+          <select
+            id="bolum-secici"
+            v-model.number="aktifBolum"
+            class="bolum-secici-input"
+            data-test="bolum-secici"
+          >
+            <option
+              v-for="b in bolumler"
+              :key="b.key"
+              :value="b.index"
+            >
+              {{ b.label }}
+            </option>
+          </select>
+        </div>
 
-              <Card class="ayar-kart">
-                <template #title>
-                  <i class="pi pi-lock" />{{ t('hesapAyarlari.sifreDegistir') }}
-                </template>
-                <template #content>
-                  <p class="ai-aciklama">
-                    {{ t('hesapAyarlari.sifreDegistirAciklama') }}
-                  </p>
-                  <!-- Tek kaynak: ayni modal kenar cubugundan da acilir. -->
-                  <Button
-                    :label="t('hesapAyarlari.sifreDegistirBtn')"
-                    icon="pi pi-key"
-                    @click="sifreModalAcik = true"
-                  />
-                </template>
-              </Card>
-            </div>
+        <div
+          ref="icerikUst"
+          class="bolum-ust"
+        >
+          <div class="bolum-ust-metin">
+            <h2
+              ref="bolumBasligi"
+              class="bolum-baslik"
+              tabindex="-1"
+            >
+              <i
+                :class="aktifBolumBilgi.ikon"
+                aria-hidden="true"
+              />{{ aktifBolumBilgi.label }}
+            </h2>
+            <p class="bolum-aciklama">
+              {{ aktifBolumBilgi.aciklama }}
+            </p>
           </div>
-        </TabPanel>
+          <div class="bolum-ust-sag">
+            <Button
+              v-if="aktifBolumBilgi.aksiyon"
+              :label="aktifBolumBilgi.aksiyon.label"
+              :icon="aktifBolumBilgi.aksiyon.ikon"
+              :loading="bolumAksiyonYukleniyor"
+              data-test="bolum-kaydet"
+              @click="aktifBolumBilgi.aksiyon.calistir()"
+            />
+            <span
+              v-else-if="aktifBolumBilgi.durum === 'islemler'"
+              class="bolum-ust-not"
+            >
+              <i
+                class="pi pi-info-circle"
+                aria-hidden="true"
+              />{{ t('hesapAyarlari.bolumIciIslemler') }}
+            </span>
+            <span
+              v-else-if="aktifBolumBilgi.durum === 'bilgi'"
+              class="bolum-ust-not"
+            >
+              {{ t('hesapAyarlari.anindaUygulanir') }}
+            </span>
+          </div>
+          <p
+            class="sr-only"
+            role="status"
+            aria-live="polite"
+          >
+            {{ durumMesaji }}
+          </p>
+        </div>
 
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[1].ikon" /> {{ bolumler[1].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <div class="ayarlar-grid">
-              <Card class="ayar-kart">
-                <template #title>
-                  <i class="pi pi-shield" />{{ t('hesapAyarlari.ikiFaktorluDogrulama') }}
-                </template>
-                <template #content>
-                  <div
-                    v-if="twoFactorDurum === 'ACIK'"
-                    class="iki-fa-acik"
-                  >
-                    <div class="iki-fa-baslik">
-                      <i class="pi pi-check-circle iki-fa-ok" />
-                      <span>2FA <strong>{{ t('hesapAyarlari.aktif') }}</strong>. {{ t('hesapAyarlari.hesabinizGuvende') }}</span>
-                    </div>
-                    <div class="field iki-fa-kapat-alan">
-                      <label>{{ t('hesapAyarlari.kapatmaKoduLabel') }}</label>
-                      <div class="kod-satir">
+        <TabView
+          v-model:active-index="aktifBolum"
+          class="ayar-sekmeler"
+          :pt="{ root: { role: 'presentation' } }"
+        >
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[0].ikon" /> {{ bolumler[0].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <div class="ayarlar-grid">
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-user" />{{ t('hesapAyarlari.profilBilgileri') }}
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
+                      {{ t('hesapAyarlari.profilAciklama') }}
+                    </p>
+                    <div class="form-grid">
+                      <div class="field">
+                        <label for="profil-kullanici-adi">{{ t('hesapAyarlari.kullaniciAdi') }}</label>
                         <InputText
-                          v-model="kapatmaKodu"
+                          id="profil-kullanici-adi"
+                          :model-value="kullanici?.username"
+                          disabled
                           class="w-full"
-                          :placeholder="t('hesapAyarlari.altiHaneliKod')"
-                        />
-                        <Button
-                          :label="t('hesapAyarlari.ikiFaKapat')"
-                          icon="pi pi-shield"
-                          severity="danger"
-                          outlined
-                          :loading="kaydediliyor"
-                          @click="ikiFakapat"
                         />
                       </div>
-                    </div>
-                  </div>
-                  <div v-else>
-                    <template v-if="!kurulumData">
-                      <p class="iki-fa-aciklama">
-                        {{ t('hesapAyarlari.ikiFaAciklama') }}
-                      </p>
-                      <Button
-                        :label="t('hesapAyarlari.ikiFaKur')"
-                        icon="pi pi-qrcode"
-                        :loading="kaydediliyor"
-                        @click="kurulumBaslat"
-                      />
-                    </template>
-                    <template v-else>
-                      <div class="iki-fa-kurulum">
-                        <p>
-                          <strong>1.</strong> {{ t('hesapAyarlari.adim1Metin') }}
-                        </p>
-                        <div class="secret-kutu">
-                          <code>{{ kurulumData.secret }}</code>
-                          <Button
-                            icon="pi pi-copy"
-                            :aria-label="$t('common.copy')"
-                            rounded
-                            text
-                            @click="kopyala(kurulumData.secret)"
-                          />
-                        </div>
-                        <div
-                          v-if="qrGorselUrl"
-                          class="qr-gorsel"
-                        >
+                      <div class="field">
+                        <label for="profil-gorunen-ad">{{ t('hesapAyarlari.gorunenAd') }}</label>
+                        <InputText
+                          id="profil-gorunen-ad"
+                          v-model="profilForm.displayName"
+                          class="w-full"
+                        />
+                      </div>
+                      <div class="field">
+                        <label for="profil-firma-adi">{{ t('hesapAyarlari.firmaAdi') }}</label>
+                        <InputText
+                          id="profil-firma-adi"
+                          v-model="profilForm.companyName"
+                          class="w-full"
+                        />
+                      </div>
+                      <div class="field">
+                        <label>{{ t('hesapAyarlari.avatar') }}</label>
+                        <div class="avatar-satir">
                           <img
-                            :src="qrGorselUrl"
-                            :alt="t('hesapAyarlari.qrAlt')"
-                            width="180"
-                            height="180"
+                            v-if="profilForm.avatarUrl"
+                            :src="profilForm.avatarUrl"
+                            class="avatar-onizleme"
+                            alt=""
+                          >
+                          <span
+                            v-else
+                            class="avatar-bos"
+                          ><i class="pi pi-user" /></span>
+                          <Button
+                            :label="t('hesapAyarlari.avatarYukle')"
+                            icon="pi pi-upload"
+                            size="small"
+                            class="p-button-outlined"
+                            :loading="avatarYukleniyor"
+                            @click="avatarInput?.click()"
+                          />
+                          <input
+                            ref="avatarInput"
+                            type="file"
+                            accept="image/*"
+                            class="gizli-input"
+                            @change="avatarSec"
                           >
                         </div>
-                        <p class="otpauth-satir">
-                          <small>{{ kurulumData.qrCodeUri }}</small>
-                        </p>
-                        <p><strong>2.</strong> {{ t('hesapAyarlari.adim2Metin') }}</p>
+                        <InputText
+                          v-model="profilForm.avatarUrl"
+                          class="w-full"
+                          :placeholder="t('hesapAyarlari.avatarUrl')"
+                        />
+                      </div>
+                    </div>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
+                      <Button
+                        :label="t('hesapAyarlari.profiliKaydet')"
+                        icon="pi pi-check"
+                        :loading="kaydediliyor"
+                        @click="profilKaydet"
+                      />
+                    </div>
+                  </template>
+                </Card>
+
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-lock" />{{ t('hesapAyarlari.sifreDegistir') }}
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
+                      {{ t('hesapAyarlari.sifreDegistirAciklama') }}
+                    </p>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
+                      <!-- Tek kaynak: ayni modal kenar cubugundan da acilir. -->
+                      <Button
+                        :label="t('hesapAyarlari.sifreDegistirBtn')"
+                        icon="pi pi-key"
+                        @click="sifreModalAcik = true"
+                      />
+                    </div>
+                  </template>
+                </Card>
+              </div>
+            </div>
+          </TabPanel>
+
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[1].ikon" /> {{ bolumler[1].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <div class="ayarlar-grid">
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-shield" />{{ t('hesapAyarlari.ikiFaktorluDogrulama') }}
+                  </template>
+                  <template #content>
+                    <div
+                      v-if="twoFactorDurum === 'ACIK'"
+                      class="iki-fa-acik"
+                    >
+                      <div class="iki-fa-baslik">
+                        <i class="pi pi-check-circle iki-fa-ok" />
+                        <span>2FA <strong>{{ t('hesapAyarlari.aktif') }}</strong>. {{ t('hesapAyarlari.hesabinizGuvende') }}</span>
+                      </div>
+                      <div class="field iki-fa-kapat-alan">
+                        <label>{{ t('hesapAyarlari.kapatmaKoduLabel') }}</label>
                         <div class="kod-satir">
                           <InputText
-                            v-model="dogrulamaKodu"
+                            v-model="kapatmaKodu"
                             class="w-full"
                             :placeholder="t('hesapAyarlari.altiHaneliKod')"
                           />
                           <Button
-                            :label="t('hesapAyarlari.dogrulaAktifEt')"
-                            icon="pi pi-check"
+                            :label="t('hesapAyarlari.ikiFaKapat')"
+                            icon="pi pi-shield"
+                            severity="danger"
+                            outlined
                             :loading="kaydediliyor"
-                            @click="ikiFakAktifEt"
+                            @click="ikiFakapat"
                           />
                         </div>
                       </div>
-                    </template>
-                  </div>
-                </template>
-              </Card>
+                    </div>
+                    <div v-else>
+                      <template v-if="!kurulumData">
+                        <p class="kart-aciklama">
+                          {{ t('hesapAyarlari.ikiFaAciklama') }}
+                        </p>
+                        <Button
+                          :label="t('hesapAyarlari.ikiFaKur')"
+                          icon="pi pi-qrcode"
+                          :loading="kaydediliyor"
+                          @click="kurulumBaslat"
+                        />
+                      </template>
+                      <template v-else>
+                        <div class="iki-fa-kurulum">
+                          <p>
+                            <strong>1.</strong> {{ t('hesapAyarlari.adim1Metin') }}
+                          </p>
+                          <div class="secret-kutu">
+                            <code>{{ kurulumData.secret }}</code>
+                            <Button
+                              icon="pi pi-copy"
+                              :aria-label="$t('common.copy')"
+                              rounded
+                              text
+                              @click="kopyala(kurulumData.secret)"
+                            />
+                          </div>
+                          <div
+                            v-if="qrGorselUrl"
+                            class="qr-gorsel"
+                          >
+                            <img
+                              :src="qrGorselUrl"
+                              :alt="t('hesapAyarlari.qrAlt')"
+                              width="180"
+                              height="180"
+                            >
+                          </div>
+                          <p class="otpauth-satir">
+                            <small>{{ kurulumData.qrCodeUri }}</small>
+                          </p>
+                          <p><strong>2.</strong> {{ t('hesapAyarlari.adim2Metin') }}</p>
+                          <div class="kod-satir">
+                            <InputText
+                              v-model="dogrulamaKodu"
+                              class="w-full"
+                              :placeholder="t('hesapAyarlari.altiHaneliKod')"
+                            />
+                            <Button
+                              :label="t('hesapAyarlari.dogrulaAktifEt')"
+                              icon="pi pi-check"
+                              :loading="kaydediliyor"
+                              @click="ikiFakAktifEt"
+                            />
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </Card>
 
-              <PasskeyYonetimi />
+                <PasskeyYonetimi />
 
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-desktop" />{{ t('hesapAyarlari.aktifOturumlar') }}
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
+                      {{ t('hesapAyarlari.oturumAciklama') }}
+                    </p>
+                    <DataTable
+                      :value="aktifOturumlar"
+                      :loading="oturumYukleniyor"
+                      striped-rows
+                      size="small"
+                    >
+                      <template #empty>
+                        <EmptyState />
+                      </template>
+                      <Column
+                        :header="t('hesapAyarlari.kullanici')"
+                        field="kullaniciAdi"
+                      />
+                      <Column header="IP">
+                        <template #body="s">
+                          {{ s.data.ip || '-' }}
+                        </template>
+                      </Column>
+                      <Column :header="t('hesapAyarlari.girisZamani')">
+                        <template #body="s">
+                          {{ formatTarihSaat(s.data.girisZamani, '-') }}
+                        </template>
+                      </Column>
+                      <Column
+                        header=""
+                        style="width: 90px"
+                      >
+                        <template #body="s">
+                          <Button
+                            v-if="s.data.kullaniciId !== authStore?.kullanici?.id"
+                            :label="t('hesapAyarlari.sonlandir')"
+                            icon="pi pi-sign-out"
+                            size="small"
+                            severity="danger"
+                            text
+                            @click="oturumSonlandir(s.data)"
+                          />
+                        </template>
+                      </Column>
+                    </DataTable>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
+                      <Button
+                        :label="$t('common.refresh')"
+                        icon="pi pi-refresh"
+                        size="small"
+                        text
+                        @click="oturumlariYukle"
+                      />
+                    </div>
+                  </template>
+                </Card>
+                <IpWhitelistAyarlari v-if="authStore.isAdmin" />
+              </div>
+            </div>
+          </TabPanel>
+
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[2].ikon" /> {{ bolumler[2].label }}</span>
+            </template>
+            <div class="sekme-icerik">
               <Card class="ayar-kart">
                 <template #title>
-                  <div class="baslik-satir">
-                    <span><i class="pi pi-desktop" />{{ t('hesapAyarlari.aktifOturumlar') }}</span>
-                    <Button
-                      icon="pi pi-refresh"
-                      :aria-label="$t('common.refresh')"
-                      size="small"
-                      text
-                      @click="oturumlariYukle"
-                    />
-                  </div>
+                  <i class="pi pi-palette" />{{ t('hesapAyarlari.gorunum') }}
                 </template>
                 <template #content>
-                  <p class="ai-aciklama">
-                    {{ t('hesapAyarlari.oturumAciklama') }}
+                  <p class="kart-aciklama">
+                    {{ t('hesapAyarlari.gorunumAciklama') }}
                   </p>
-                  <DataTable
-                    :value="aktifOturumlar"
-                    :loading="oturumYukleniyor"
-                    striped-rows
-                    size="small"
-                  >
-                    <template #empty>
-                      <EmptyState />
-                    </template>
-                    <Column
-                      :header="t('hesapAyarlari.kullanici')"
-                      field="kullaniciAdi"
-                    />
-                    <Column header="IP">
-                      <template #body="s">
-                        {{ s.data.ip || '-' }}
-                      </template>
-                    </Column>
-                    <Column :header="t('hesapAyarlari.girisZamani')">
-                      <template #body="s">
-                        {{ formatTarihSaat(s.data.girisZamani, '-') }}
-                      </template>
-                    </Column>
-                    <Column
-                      header=""
-                      style="width: 90px"
-                    >
-                      <template #body="s">
-                        <Button
-                          v-if="s.data.kullaniciId !== authStore?.kullanici?.id"
-                          :label="t('hesapAyarlari.sonlandir')"
-                          icon="pi pi-sign-out"
-                          size="small"
-                          severity="danger"
-                          text
-                          @click="oturumSonlandir(s.data)"
-                        />
-                      </template>
-                    </Column>
-                  </DataTable>
-                </template>
-              </Card>
-              <IpWhitelistAyarlari v-if="authStore.isAdmin" />
-            </div>
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[2].ikon" /> {{ bolumler[2].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <Card class="ayar-kart">
-              <template #title>
-                <i class="pi pi-palette" />{{ t('hesapAyarlari.gorunum') }}
-              </template>
-              <template #content>
-                <div class="form-grid">
-                  <div class="field">
-                    <label>{{ t('hesapAyarlari.temaModu') }}</label>
-                    <div class="tema-butonlari">
-                      <Button
-                        :label="t('hesapAyarlari.acik')"
-                        icon="pi pi-sun"
-                        :severity="!isDark && mode !== 'system' ? 'contrast' : 'secondary'"
-                        :outlined="isDark || mode === 'system'"
-                        @click="applyMode('light')"
-                      />
-                      <Button
-                        :label="t('hesapAyarlari.koyu')"
-                        icon="pi pi-moon"
-                        :severity="isDark && mode !== 'system' ? 'contrast' : 'secondary'"
-                        :outlined="!isDark || mode === 'system'"
-                        @click="applyMode('dark')"
-                      />
-                      <Button
-                        :label="t('hesapAyarlari.sistem')"
-                        icon="pi pi-desktop"
-                        :severity="mode === 'system' ? 'contrast' : 'secondary'"
-                        :outlined="mode !== 'system'"
-                        :title="t('theme.systemHint')"
-                        @click="applyMode('system')"
-                      />
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label>{{ t('hesapAyarlari.vurguRengi') }}</label>
-                    <div class="renk-secenekleri">
-                      <button
-                        v-for="c in renkler"
-                        :key="c.value"
-                        class="renk-dot"
-                        :class="{ aktif: accentColor === c.value }"
-                        :style="{ background: c.value }"
-                        :title="c.name"
-                        :aria-label="c.name"
-                        @click="applyColor(c.value)"
-                      />
-                      <label
-                        class="renk-ozel"
-                        :title="t('hesapAyarlari.ozelRenk')"
-                      >
-                        <input
-                          type="color"
-                          :value="accentColor"
-                          :aria-label="t('hesapAyarlari.ozelRenk')"
-                          @input="applyColor($event.target.value)"
-                        >
-                      </label>
-                    </div>
-                  </div>
-                  <div class="field">
-                    <label>{{ t('hesapAyarlari.dil') }}</label>
-                    <div class="tema-butonlari">
-                      <Button
-                        :label="t('hesapAyarlari.turkce')"
-                        icon="pi pi-flag"
-                        :severity="aktifDil === 'tr' ? 'contrast' : 'secondary'"
-                        :outlined="aktifDil !== 'tr'"
-                        @click="dilDegistir('tr')"
-                      />
-                      <Button
-                        label="English"
-                        icon="pi pi-globe"
-                        :severity="aktifDil === 'en' ? 'contrast' : 'secondary'"
-                        :outlined="aktifDil !== 'en'"
-                        @click="dilDegistir('en')"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </template>
-            </Card>
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[3].ikon" /> {{ bolumler[3].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <Card class="ayar-kart">
-              <template #title>
-                <div class="baslik-satir">
-                  <span><i class="pi pi-bell" />{{ t('hesapAyarlari.bildirimTercihleri') }}</span>
-                  <Button
-                    icon="pi pi-save"
-                    :label="t('common.save')"
-                    size="small"
-                    :loading="tercihKaydediliyor"
-                    @click="tercihleriKaydet"
-                  />
-                </div>
-              </template>
-              <template #content>
-                <p class="ai-aciklama">
-                  {{ t('hesapAyarlari.bildirimAciklama') }}
-                </p>
-                <div class="tercih-liste">
-                  <div
-                    v-for="tip in bildirimTipleri"
-                    :key="tip.value"
-                    class="tercih-satir"
-                  >
-                    <span>{{ tip.label }}</span>
-                    <ToggleSwitch v-model="tip.secili" />
-                  </div>
-                </div>
-              </template>
-            </Card>
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[4].ikon" /> {{ bolumler[4].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <div
-              v-if="authStore.isAdmin"
-              class="ayarlar-grid"
-            >
-              <Card class="ayar-kart ai-ayar-kart">
-                <template #title>
-                  <div class="ai-baslik-satir">
-                    <div class="baslik-ic ai-baslik-ic">
-                      <i class="pi pi-sparkles" />{{ t('hesapAyarlari.yapayZekaEntegrasyonu') }}
-                    </div>
-                    <Tag
-                      :value="aiDurum === 'AKTIF' ? t('hesapAyarlari.aiAktif') : t('hesapAyarlari.yapilandirilmadi')"
-                      :severity="aiDurum === 'AKTIF' ? 'success' : 'warn'"
-                    />
-                  </div>
-                </template>
-                <template #content>
                   <div class="form-grid">
-                    <p class="ai-aciklama">
-                      {{ t('hesapAyarlari.aiAciklama') }}
-                    </p>
                     <div class="field">
-                      <label>{{ t('hesapAyarlari.aiSaglayici') }}</label>
-                      <Dropdown
-                        v-model="aiForm.provider"
-                        :options="aiSaglayicilar"
-                        option-label="name"
-                        option-value="value"
-                        :placeholder="t('hesapAyarlari.saglayiciSecin')"
-                        class="w-full"
-                        @change="onProviderChange"
-                      />
-                    </div>
-                    <div class="field">
-                      <label>API Key</label>
-                      <div class="p-inputgroup w-full">
-                        <InputText
-                          v-model="aiForm.apiKey"
-                          :type="aiKeyGoster ? 'text' : 'password'"
-                          :placeholder="t('hesapAyarlari.apiKeyPlaceholder')"
-                          class="w-full"
+                      <label>{{ t('hesapAyarlari.temaModu') }}</label>
+                      <div class="tema-butonlari">
+                        <Button
+                          :label="t('hesapAyarlari.acik')"
+                          icon="pi pi-sun"
+                          :severity="!isDark && mode !== 'system' ? 'contrast' : 'secondary'"
+                          :outlined="isDark || mode === 'system'"
+                          @click="applyMode('light')"
                         />
                         <Button
-                          :icon="aiKeyGoster ? 'pi pi-eye-slash' : 'pi pi-eye'"
-                          :aria-label="aiKeyGoster ? t('common.hide') : t('common.show')"
-                          severity="secondary"
-                          outlined
-                          @click="aiKeyGoster = !aiKeyGoster"
+                          :label="t('hesapAyarlari.koyu')"
+                          icon="pi pi-moon"
+                          :severity="isDark && mode !== 'system' ? 'contrast' : 'secondary'"
+                          :outlined="!isDark || mode === 'system'"
+                          @click="applyMode('dark')"
+                        />
+                        <Button
+                          :label="t('hesapAyarlari.sistem')"
+                          icon="pi pi-desktop"
+                          :severity="mode === 'system' ? 'contrast' : 'secondary'"
+                          :outlined="mode !== 'system'"
+                          :title="t('theme.systemHint')"
+                          @click="applyMode('system')"
                         />
                       </div>
-                      <small
-                        v-if="aiMevcutMaskeliKey && !aiForm.apiKey"
-                        class="text-muted"
-                      >
-                        {{ t('hesapAyarlari.mevcutAnahtar') }}: <code>{{ aiMevcutMaskeliKey }}</code>
-                      </small>
                     </div>
                     <div class="field">
-                      <label>{{ t('hesapAyarlari.model') }}</label>
-                      <Dropdown
-                        v-model="aiForm.model"
-                        :options="aktifModelListesi"
-                        option-label="name"
-                        option-value="value"
-                        :placeholder="t('hesapAyarlari.modelSecin')"
-                        class="w-full"
+                      <label>{{ t('hesapAyarlari.vurguRengi') }}</label>
+                      <div class="renk-secenekleri">
+                        <button
+                          v-for="c in renkler"
+                          :key="c.value"
+                          class="renk-dot"
+                          :class="{ aktif: accentColor === c.value }"
+                          :style="{ background: c.value }"
+                          :title="c.name"
+                          :aria-label="c.name"
+                          @click="applyColor(c.value)"
+                        />
+                        <label
+                          class="renk-ozel"
+                          :title="t('hesapAyarlari.ozelRenk')"
+                        >
+                          <input
+                            type="color"
+                            :value="accentColor"
+                            :aria-label="t('hesapAyarlari.ozelRenk')"
+                            @input="applyColor($event.target.value)"
+                          >
+                        </label>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label>{{ t('hesapAyarlari.dil') }}</label>
+                      <div class="tema-butonlari">
+                        <Button
+                          :label="t('hesapAyarlari.turkce')"
+                          icon="pi pi-flag"
+                          :severity="aktifDil === 'tr' ? 'contrast' : 'secondary'"
+                          :outlined="aktifDil !== 'tr'"
+                          @click="dilDegistir('tr')"
+                        />
+                        <Button
+                          label="English"
+                          icon="pi pi-globe"
+                          :severity="aktifDil === 'en' ? 'contrast' : 'secondary'"
+                          :outlined="aktifDil !== 'en'"
+                          @click="dilDegistir('en')"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </Card>
+            </div>
+          </TabPanel>
+
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[3].ikon" /> {{ bolumler[3].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <Card class="ayar-kart">
+                <template #title>
+                  <i class="pi pi-bell" />{{ t('hesapAyarlari.bildirimTercihleri') }}
+                </template>
+                <template #content>
+                  <p class="kart-aciklama">
+                    {{ t('hesapAyarlari.bildirimAciklama') }}
+                  </p>
+                  <div class="tercih-liste">
+                    <div
+                      v-for="tip in bildirimTipleri"
+                      :key="tip.value"
+                      class="tercih-satir"
+                    >
+                      <span>{{ tip.label }}</span>
+                      <ToggleSwitch v-model="tip.secili" />
+                    </div>
+                  </div>
+                </template>
+                <template #footer>
+                  <div class="kart-aksiyon">
+                    <Button
+                      icon="pi pi-save"
+                      :label="t('common.save')"
+                      :loading="tercihKaydediliyor"
+                      @click="tercihleriKaydet"
+                    />
+                  </div>
+                </template>
+              </Card>
+            </div>
+          </TabPanel>
+
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[4].ikon" /> {{ bolumler[4].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <div
+                v-if="authStore.isAdmin"
+                class="ayarlar-grid"
+              >
+                <Card class="ayar-kart ai-ayar-kart">
+                  <template #title>
+                    <div class="ai-baslik-satir">
+                      <div class="baslik-ic ai-baslik-ic">
+                        <i class="pi pi-sparkles" />{{ t('hesapAyarlari.yapayZekaEntegrasyonu') }}
+                      </div>
+                      <Tag
+                        :value="aiDurum === 'AKTIF' ? t('hesapAyarlari.aiAktif') : t('hesapAyarlari.yapilandirilmadi')"
+                        :severity="aiDurum === 'AKTIF' ? 'success' : 'warn'"
                       />
                     </div>
-                    <div class="ai-aksiyonlar">
+                  </template>
+                  <template #content>
+                    <div class="form-grid">
+                      <p class="kart-aciklama">
+                        {{ t('hesapAyarlari.aiAciklama') }}
+                      </p>
+                      <div class="field">
+                        <label>{{ t('hesapAyarlari.aiSaglayici') }}</label>
+                        <Dropdown
+                          v-model="aiForm.provider"
+                          :options="aiSaglayicilar"
+                          option-label="name"
+                          option-value="value"
+                          :placeholder="t('hesapAyarlari.saglayiciSecin')"
+                          class="w-full"
+                          @change="onProviderChange"
+                        />
+                      </div>
+                      <div class="field">
+                        <label>API Key</label>
+                        <div class="p-inputgroup w-full">
+                          <InputText
+                            v-model="aiForm.apiKey"
+                            :type="aiKeyGoster ? 'text' : 'password'"
+                            :placeholder="t('hesapAyarlari.apiKeyPlaceholder')"
+                            class="w-full"
+                          />
+                          <Button
+                            :icon="aiKeyGoster ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                            :aria-label="aiKeyGoster ? t('common.hide') : t('common.show')"
+                            severity="secondary"
+                            outlined
+                            @click="aiKeyGoster = !aiKeyGoster"
+                          />
+                        </div>
+                        <small
+                          v-if="aiMevcutMaskeliKey && !aiForm.apiKey"
+                          class="text-muted"
+                        >
+                          {{ t('hesapAyarlari.mevcutAnahtar') }}: <code>{{ aiMevcutMaskeliKey }}</code>
+                        </small>
+                      </div>
+                      <div class="field">
+                        <label>{{ t('hesapAyarlari.model') }}</label>
+                        <Dropdown
+                          v-model="aiForm.model"
+                          :options="aktifModelListesi"
+                          option-label="name"
+                          option-value="value"
+                          :placeholder="t('hesapAyarlari.modelSecin')"
+                          class="w-full"
+                        />
+                      </div>
+                    </div>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
                       <Button
                         :label="t('hesapAyarlari.baglantiyiTestEt')"
                         icon="pi pi-bolt"
@@ -536,237 +633,246 @@
                         @click="aiConfigSil"
                       />
                     </div>
-                  </div>
-                </template>
-              </Card>
+                  </template>
+                </Card>
 
-              <Card class="ayar-kart">
-                <template #title>
-                  <div class="baslik-satir">
-                    <span><i class="pi pi-key" />{{ t('hesapAyarlari.apiErisimTokenlari') }}</span>
-                    <Button
-                      icon="pi pi-plus"
-                      :label="t('hesapAyarlari.yeniToken')"
-                      size="small"
-                      @click="tokenOlustur"
-                    />
-                  </div>
-                </template>
-                <template #content>
-                  <p class="ai-aciklama">
-                    {{ t('hesapAyarlari.tokenAciklama') }}
-                    {{ t('hesapAyarlari.tokenUyariNotu') }} <code>Authorization: Bearer raspel_pat_...</code> {{ t('hesapAyarlari.tokenBaslikIleKullanilir') }}
-                  </p>
-                  <div
-                    v-if="yeniToken"
-                    class="token-uyari"
-                  >
-                    <i class="pi pi-info-circle" />
-                    <span>{{ t('hesapAyarlari.yeniTokenUyari') }}</span>
-                    <code class="token-deger">{{ yeniToken }}</code>
-                  </div>
-                  <div class="token-liste">
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-key" />{{ t('hesapAyarlari.apiErisimTokenlari') }}
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
+                      {{ t('hesapAyarlari.tokenAciklama') }}
+                      {{ t('hesapAyarlari.tokenUyariNotu') }} <code>Authorization: Bearer raspel_pat_...</code> {{ t('hesapAyarlari.tokenBaslikIleKullanilir') }}
+                    </p>
                     <div
-                      v-if="tokenlar.length === 0 && !yeniToken"
-                      class="token-bos"
+                      v-if="yeniToken"
+                      class="token-uyari"
                     >
-                      <i class="pi pi-key" />
-                      <span>{{ t('hesapAyarlari.tokenYok') }}</span>
+                      <i class="pi pi-info-circle" />
+                      <span>{{ t('hesapAyarlari.yeniTokenUyari') }}</span>
+                      <code class="token-deger">{{ yeniToken }}</code>
                     </div>
-                    <div
-                      v-for="token in tokenlar"
-                      :key="token.id"
-                      class="token-satir"
-                    >
-                      <div class="token-bilgi">
-                        <span class="token-ad">{{ token.ad }}</span>
-                        <span class="token-tarih">{{ token.olusturmaTarihi ? formatTarih(token.olusturmaTarihi) : '' }}</span>
+                    <div class="token-liste">
+                      <div
+                        v-if="tokenlar.length === 0 && !yeniToken"
+                        class="token-bos"
+                      >
+                        <i class="pi pi-key" />
+                        <span>{{ t('hesapAyarlari.tokenYok') }}</span>
                       </div>
+                      <div
+                        v-for="token in tokenlar"
+                        :key="token.id"
+                        class="token-satir"
+                      >
+                        <div class="token-bilgi">
+                          <span class="token-ad">{{ token.ad }}</span>
+                          <span class="token-tarih">{{ token.olusturmaTarihi ? formatTarih(token.olusturmaTarihi) : '' }}</span>
+                        </div>
+                        <Button
+                          icon="pi pi-trash"
+                          :aria-label="$t('common.delete')"
+                          rounded
+                          text
+                          severity="danger"
+                          @click="tokenSil(token)"
+                        />
+                      </div>
+                    </div>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
                       <Button
-                        icon="pi pi-trash"
-                        :aria-label="$t('common.delete')"
-                        rounded
-                        text
-                        severity="danger"
-                        @click="tokenSil(token)"
+                        icon="pi pi-plus"
+                        :label="t('hesapAyarlari.yeniToken')"
+                        @click="tokenOlustur"
                       />
                     </div>
-                  </div>
-                </template>
-              </Card>
+                  </template>
+                </Card>
+              </div>
+              <Message
+                v-else
+                severity="info"
+                :closable="false"
+                :text="t('hesapAyarlari.adminGerekli')"
+              />
             </div>
-            <Message
-              v-else
-              severity="info"
-              :closable="false"
-              :text="t('hesapAyarlari.adminGerekli')"
-            />
-          </div>
-        </TabPanel>
+          </TabPanel>
 
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[5].ikon" /> {{ bolumler[5].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <div class="ayarlar-grid">
-              <Card class="ayar-kart">
-                <template #title>
-                  <div class="baslik-satir">
-                    <span><i class="pi pi-print" />{{ t('hesapAyarlari.faturaYazdirmaSablonu') }}</span>
-                    <Tag
-                      :value="t('hesapAyarlari.ozellestirilebilir')"
-                      severity="info"
-                    />
-                  </div>
-                </template>
-                <template #content>
-                  <div class="form-grid">
-                    <p class="ai-aciklama">
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[5].ikon" /> {{ bolumler[5].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <div class="ayarlar-grid">
+                <Card class="ayar-kart">
+                  <template #title>
+                    <div class="baslik-satir">
+                      <span><i class="pi pi-print" />{{ t('hesapAyarlari.faturaYazdirmaSablonu') }}</span>
+                      <Tag
+                        :value="t('hesapAyarlari.ozellestirilebilir')"
+                        severity="info"
+                      />
+                    </div>
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
                       {{ t('hesapAyarlari.faturaSablonAciklama') }}
                     </p>
-                    <Button
-                      :label="t('hesapAyarlari.faturaSablonTasarimci')"
-                      icon="pi pi-palette"
-                      @click="faturaTasarimModalAcik = true"
-                    />
-                  </div>
-                </template>
-              </Card>
-
-              <FisYazdirmaAyarlari />
-            </div>
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[6].ikon" /> {{ bolumler[6].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <div
-              v-if="authStore.isAdmin"
-              class="ayarlar-grid"
-            >
-              <Card class="ayar-kart">
-                <template #title>
-                  <i class="pi pi-cloud-download" />{{ t('hesapAyarlari.guncelleme') }}
-                </template>
-                <template #content>
-                  <p class="ai-aciklama">
-                    {{ t('hesapAyarlari.guncellemeAciklama') }}
-                  </p>
-                  <Button
-                    :label="t('hesapAyarlari.githubdanGuncellemeAl')"
-                    icon="pi pi-cloud-download"
-                    :loading="guncellemeYukleniyor"
-                    @click="guncellemeKontrol"
-                  />
-                  <div
-                    v-if="guncellemeBilgi"
-                    class="guncelleme-bilgi"
-                  >
-                    <div class="guncelleme-satir">
-                      <strong>{{ t('hesapAyarlari.surum') }}:</strong> {{ guncellemeBilgi.mevcutSurum || '-' }}
-                    </div>
-                    <div
-                      v-if="guncellemeBilgi.sonSurum"
-                      class="guncelleme-satir"
-                    >
-                      <strong>{{ t('hesapAyarlari.sonSurum') }}:</strong> {{ guncellemeBilgi.sonSurum }}
-                    </div>
-                    <div
-                      v-if="guncellemeBilgi.sonCommit"
-                      class="guncelleme-satir"
-                    >
-                      <strong>{{ t('hesapAyarlari.sonCommit') }}:</strong> {{ guncellemeBilgi.sonCommit }} — {{ guncellemeBilgi.sonCommitMesaj }}
-                    </div>
-                    <div
-                      v-if="guncellemeBilgi.guncellemeVar"
-                      class="guncelleme-satir"
-                    >
-                      <Tag
-                        :value="t('hesapAyarlari.yeniSurumMevcut')"
-                        severity="warn"
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
+                      <Button
+                        :label="t('hesapAyarlari.faturaSablonTasarimci')"
+                        icon="pi pi-palette"
+                        @click="faturaTasarimModalAcik = true"
                       />
                     </div>
-                    <p
-                      v-if="guncellemeBilgi.hata"
-                      class="guncelleme-hata"
-                    >
-                      {{ guncellemeBilgi.hata }}
-                    </p>
-                    <p class="guncelleme-ipucu">
-                      {{ t('hesapAyarlari.guncellemeIpucu') }}
-                      <code>git pull &amp;&amp; docker compose up -d --build</code> {{ t('hesapAyarlari.calistirin') }}
-                    </p>
-                  </div>
-                </template>
-              </Card>
-            </div>
-            <Message
-              v-else
-              severity="info"
-              :closable="false"
-              :text="t('hesapAyarlari.adminGerekli')"
-            />
-          </div>
-        </TabPanel>
+                  </template>
+                </Card>
 
-        <TabPanel>
-          <template #header>
-            <span class="sekme-baslik"><i :class="bolumler[7].ikon" /> {{ bolumler[7].label }}</span>
-          </template>
-          <div class="sekme-icerik">
-            <div class="ayarlar-grid">
-              <Card class="ayar-kart">
-                <template #title>
-                  <i class="pi pi-image" />{{ t('hesapAyarlari.markaBaslik') }}
-                </template>
-                <template #content>
-                  <p class="marka-aciklama">
-                    {{ t('hesapAyarlari.markaAciklama') }}
-                  </p>
-                  <div class="marka-onizleme">
-                    <img
-                      :src="markaOnizleme"
-                      alt="logo"
-                      class="marka-logo"
-                    >
-                  </div>
-                  <input
-                    ref="markaInput"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    class="gizli-input"
-                    @change="markaSec"
-                  >
-                  <div class="marka-aksiyonlar">
-                    <Button
-                      :label="t('hesapAyarlari.logoYukle')"
-                      icon="pi pi-upload"
-                      :loading="markaYukleniyor"
-                      @click="$refs.markaInput.click()"
-                    />
-                    <Button
-                      v-if="markaVar"
-                      :label="t('hesapAyarlari.logoKaldir')"
-                      icon="pi pi-trash"
-                      severity="danger"
-                      outlined
-                      @click="markaKaldir"
-                    />
-                  </div>
-                  <small
-                    v-if="markaHata"
-                    class="p-error"
-                  >{{ markaHata }}</small>
-                </template>
-              </Card>
+                <FisYazdirmaAyarlari />
+              </div>
             </div>
-          </div>
-        </TabPanel>
-      </TabView>
+          </TabPanel>
+
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[6].ikon" /> {{ bolumler[6].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <div
+                v-if="authStore.isAdmin"
+                class="ayarlar-grid"
+              >
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-cloud-download" />{{ t('hesapAyarlari.guncelleme') }}
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
+                      {{ t('hesapAyarlari.guncellemeAciklama') }}
+                    </p>
+                    <div
+                      v-if="guncellemeBilgi"
+                      class="guncelleme-bilgi"
+                    >
+                      <div class="guncelleme-satir">
+                        <strong>{{ t('hesapAyarlari.surum') }}:</strong> {{ guncellemeBilgi.mevcutSurum || '-' }}
+                      </div>
+                      <div
+                        v-if="guncellemeBilgi.sonSurum"
+                        class="guncelleme-satir"
+                      >
+                        <strong>{{ t('hesapAyarlari.sonSurum') }}:</strong> {{ guncellemeBilgi.sonSurum }}
+                      </div>
+                      <div
+                        v-if="guncellemeBilgi.sonCommit"
+                        class="guncelleme-satir"
+                      >
+                        <strong>{{ t('hesapAyarlari.sonCommit') }}:</strong> {{ guncellemeBilgi.sonCommit }} — {{ guncellemeBilgi.sonCommitMesaj }}
+                      </div>
+                      <div
+                        v-if="guncellemeBilgi.guncellemeVar"
+                        class="guncelleme-satir"
+                      >
+                        <Tag
+                          :value="t('hesapAyarlari.yeniSurumMevcut')"
+                          severity="warn"
+                        />
+                      </div>
+                      <p
+                        v-if="guncellemeBilgi.hata"
+                        class="guncelleme-hata"
+                      >
+                        {{ guncellemeBilgi.hata }}
+                      </p>
+                      <p class="guncelleme-ipucu">
+                        {{ t('hesapAyarlari.guncellemeIpucu') }}
+                        <code>git pull &amp;&amp; docker compose up -d --build</code> {{ t('hesapAyarlari.calistirin') }}
+                      </p>
+                    </div>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
+                      <Button
+                        :label="t('hesapAyarlari.githubdanGuncellemeAl')"
+                        icon="pi pi-cloud-download"
+                        :loading="guncellemeYukleniyor"
+                        @click="guncellemeKontrol"
+                      />
+                    </div>
+                  </template>
+                </Card>
+              </div>
+              <Message
+                v-else
+                severity="info"
+                :closable="false"
+                :text="t('hesapAyarlari.adminGerekli')"
+              />
+            </div>
+          </TabPanel>
+
+          <TabPanel>
+            <template #header>
+              <span class="sekme-baslik"><i :class="bolumler[7].ikon" /> {{ bolumler[7].label }}</span>
+            </template>
+            <div class="sekme-icerik">
+              <div class="ayarlar-grid">
+                <Card class="ayar-kart">
+                  <template #title>
+                    <i class="pi pi-image" />{{ t('hesapAyarlari.markaBaslik') }}
+                  </template>
+                  <template #content>
+                    <p class="kart-aciklama">
+                      {{ t('hesapAyarlari.markaAciklama') }}
+                    </p>
+                    <div class="marka-onizleme">
+                      <img
+                        :src="markaOnizleme"
+                        alt="logo"
+                        class="marka-logo"
+                      >
+                    </div>
+                    <input
+                      ref="markaInput"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      class="gizli-input"
+                      @change="markaSec"
+                    >
+                    <small
+                      v-if="markaHata"
+                      class="p-error"
+                    >{{ markaHata }}</small>
+                  </template>
+                  <template #footer>
+                    <div class="kart-aksiyon">
+                      <Button
+                        :label="t('hesapAyarlari.logoYukle')"
+                        icon="pi pi-upload"
+                        :loading="markaYukleniyor"
+                        @click="$refs.markaInput.click()"
+                      />
+                      <Button
+                        v-if="markaVar"
+                        :label="t('hesapAyarlari.logoKaldir')"
+                        icon="pi pi-trash"
+                        severity="danger"
+                        outlined
+                        @click="markaKaldir"
+                      />
+                    </div>
+                  </template>
+                </Card>
+              </div>
+            </div>
+          </TabPanel>
+        </TabView>
+      </div>
     </div>
 
     <FaturaTasarimModal v-model:visible="faturaTasarimModalAcik" />
@@ -775,7 +881,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -799,15 +905,84 @@ const { t } = useI18n()
 const { aktifDil, dilDegistir } = useLocale()
 const aktifBolum = ref(0)
 const bolumler = computed(() => [
-  { key: 'profil', label: t('hesapAyarlari.profil'), ikon: 'pi pi-user' },
-  { key: 'guvenlik', label: t('hesapAyarlari.guvenlik'), ikon: 'pi pi-shield' },
-  { key: 'gorunum', label: t('hesapAyarlari.gorunum'), ikon: 'pi pi-palette' },
-  { key: 'bildirimler', label: t('hesapAyarlari.bildirimler'), ikon: 'pi pi-bell' },
-  { key: 'entegrasyonlar', label: t('hesapAyarlari.entegrasyonlar'), ikon: 'pi pi-link' },
-  { key: 'yazdirma', label: t('hesapAyarlari.yazdirma'), ikon: 'pi pi-print' },
-  { key: 'sistem', label: t('hesapAyarlari.sistem'), ikon: 'pi pi-sync' },
-  { key: 'marka', label: t('hesapAyarlari.marka'), ikon: 'pi pi-image' }
+  {
+    key: 'profil',
+    index: 0,
+    label: t('hesapAyarlari.profil'),
+    ikon: 'pi pi-user',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.profilMetni'),
+    aksiyon: {
+      label: t('hesapAyarlari.profiliKaydet'),
+      ikon: 'pi pi-check',
+      calistir: profilKaydet,
+      yukleniyor: kaydediliyor
+    }
+  },
+  {
+    key: 'guvenlik',
+    index: 1,
+    label: t('hesapAyarlari.guvenlik'),
+    ikon: 'pi pi-shield',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.guvenlikMetni'),
+    durum: 'islemler'
+  },
+  {
+    key: 'gorunum',
+    index: 2,
+    label: t('hesapAyarlari.gorunum'),
+    ikon: 'pi pi-palette',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.gorunumMetni'),
+    durum: 'bilgi'
+  },
+  {
+    key: 'bildirimler',
+    index: 3,
+    label: t('hesapAyarlari.bildirimler'),
+    ikon: 'pi pi-bell',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.bildirimlerMetni'),
+    aksiyon: {
+      label: t('common.save'),
+      ikon: 'pi pi-save',
+      calistir: tercihleriKaydet,
+      yukleniyor: tercihKaydediliyor
+    }
+  },
+  {
+    key: 'entegrasyonlar',
+    index: 4,
+    label: t('hesapAyarlari.entegrasyonlar'),
+    ikon: 'pi pi-link',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.entegrasyonlarMetni'),
+    durum: 'islemler'
+  },
+  {
+    key: 'yazdirma',
+    index: 5,
+    label: t('hesapAyarlari.yazdirma'),
+    ikon: 'pi pi-print',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.yazdirmaMetni'),
+    durum: 'islemler'
+  },
+  {
+    key: 'sistem',
+    index: 6,
+    label: t('hesapAyarlari.sistem'),
+    ikon: 'pi pi-sync',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.sistemMetni')
+  },
+  {
+    key: 'marka',
+    index: 7,
+    label: t('hesapAyarlari.marka'),
+    ikon: 'pi pi-image',
+    aciklama: t('hesapAyarlari.bolumAcinlamalari.markaMetni'),
+    durum: 'islemler'
+  }
 ])
+const aktifBolumBilgi = computed(() => bolumler.value[aktifBolum.value] || bolumler.value[0])
+const bolumAksiyonYukleniyor = computed(
+  () => bolumler.value[aktifBolum.value]?.aksiyon?.yukleniyor?.value === true
+)
 const faturaTasarimModalAcik = ref(false)
 
 // Sol dikey gezinme: bolumler Kisisel (0-3) / Sistem (4-7) basliklariyla
@@ -815,13 +990,38 @@ const faturaTasarimModalAcik = ref(false)
 const navGruplari = computed(() => [
   {
     baslik: t('hesapAyarlari.grupKisisel'),
-    bolumler: bolumler.value.slice(0, 4).map((b, i) => ({ ...b, index: i }))
+    bolumler: bolumler.value.slice(0, 4)
   },
   {
     baslik: t('hesapAyarlari.grupSistem'),
-    bolumler: bolumler.value.slice(4, 8).map((b, i) => ({ ...b, index: i + 4 }))
+    bolumler: bolumler.value.slice(4, 8)
   }
 ])
+
+// Bolum degisince icerik basina yumusak kaydir ve basligi odakla (klavye,
+// ekran okuyucu ve mobil secici icin ortak davranis).
+const icerikUst = ref(null)
+const bolumBasligi = ref(null)
+const durumMesaji = ref('')
+
+const bolumOdakla = async () => {
+  await nextTick()
+  bolumBasligi.value?.focus?.({ preventScroll: true })
+  const ust = icerikUst.value
+  if (ust && typeof ust.scrollIntoView === 'function') {
+    const azHareket =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    ust.scrollIntoView({ behavior: azHareket ? 'auto' : 'smooth', block: 'start' })
+  }
+}
+
+const bolumSec = (index) => {
+  if (aktifBolum.value === index) bolumOdakla()
+  else aktifBolum.value = index
+}
+
+watch(aktifBolum, bolumOdakla)
 
 // Sifre degistirme tek kaynaktan (PasswordChangeModal) yapilir.
 const sifreModalAcik = ref(false)
@@ -1049,6 +1249,7 @@ const aiConfigKaydet = async () => {
     return
   }
   aiKaydediliyor.value = true
+  durumMesaji.value = ''
   try {
     const payload = {
       provider: aiForm.value.provider,
@@ -1063,6 +1264,7 @@ const aiConfigKaydet = async () => {
       aiForm.value.apiKey = ''
     }
     toastBildirim.basarili(t('hesapAyarlari.aiAyarlariKaydedildi'))
+    durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.ayarlarKaydedilemedi'))
   } finally {
@@ -1204,10 +1406,12 @@ const tercihleriYukle = async () => {
 
 const tercihleriKaydet = async () => {
   tercihKaydediliyor.value = true
+  durumMesaji.value = ''
   try {
     const secili = bildirimTipleri.value.filter((t) => t.secili).map((t) => t.value)
     await kullaniciAPI.bildirimTercihleriGuncelle(secili)
     toastBildirim.basarili(t('hesapAyarlari.tercihlerGuncellendi'))
+    durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.tercihlerKaydedilemedi'))
   } finally {
@@ -1217,10 +1421,12 @@ const tercihleriKaydet = async () => {
 
 const profilKaydet = async () => {
   kaydediliyor.value = true
+  durumMesaji.value = ''
   try {
     await kullaniciAPI.beniGuncelle(profilForm.value)
     await authStore.kullaniciGuncelle()
     toastBildirim.basarili(t('hesapAyarlari.profilGuncellendi'))
+    durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.profilGuncellenemedi'))
   }
@@ -1297,10 +1503,9 @@ const kopyala = async (text) => {
 
 <style scoped>
 .hesap-ayarlari {
+  /* Yapiskan bolum cubugunun tepe ofseti; mobilde sabit ust menu payi eklenir. */
+  --hesap-yapiskan-ust: 0px;
   padding: 0;
-}
-.sayfa-baslik {
-  margin-bottom: 24px;
 }
 .ayarlar-duzen {
   display: grid;
@@ -1371,57 +1576,93 @@ const kopyala = async (text) => {
 .hesap-ayarlari :deep(.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-contrast) .p-button-label) {
   color: var(--accent-contrast);
 }
-@media (max-width: 900px) {
-  .ayarlar-duzen {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .ayarlar-nav {
-    position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 6px;
-    padding: 8px;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .ayarlar-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .ayarlar-nav-grup {
-    display: none;
-  }
-  .ayarlar-nav-oge {
-    width: auto;
-    min-height: 36px;
-    flex-shrink: 0;
-    white-space: nowrap;
-    border: 1px solid var(--border);
-  }
-}
-@media (max-width: 560px) {
-  .sekme-icerik {
-    gap: 12px;
-  }
-  .kart-aksiyon {
-    justify-content: stretch;
-  }
-  .kart-aksiyon .p-button {
-    width: 100%;
-  }
-}
 .ayar-icerik {
   min-width: 0;
 }
-/* Native sekme seridi gizlendi: gezinme artik sol dikey menude.
+.bolum-secici {
+  display: none;
+}
+.bolum-secici-etiket {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.bolum-secici-input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--font-md);
+}
+.bolum-secici-input:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+/* Yapiskan bolum basligi + aksiyon cubugu. */
+.bolum-ust {
+  position: sticky;
+  top: var(--hesap-yapiskan-ust);
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) 0;
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: calc(var(--hesap-yapiskan-ust) + var(--space-4));
+}
+.bolum-ust-metin {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.bolum-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.bolum-baslik i {
+  color: var(--accent-text);
+}
+.bolum-aciklama {
+  margin: var(--space-1) 0 0;
+  max-width: 68ch;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  line-height: 1.5;
+}
+.bolum-ust-sag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.bolum-ust-not {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+/* Native sekme seridi gizlendi: gezinme sol dikey menude / mobil secicide.
    PrimeVue v4 tablist konteyner sinifi: .p-tabview-tablist-container */
-.ayar-icerik :deep(.p-tabview-tablist-container) {
+.ayar-sekmeler :deep(.p-tabview-tablist-container) {
   display: none;
 }
 /* PrimeVue v4 TabView: panelin varsayilan yan dolgusunu sifirla, sekmeler
    icerigi ile hizala. */
-.ayar-icerik :deep(.p-tabview-panels) {
+.ayar-sekmeler :deep(.p-tabview-panels) {
   padding: 0;
 }
 /* Tum sekmelerde ortak kart duzeni: sekme-icerik grid, ic grid'ler seffaf
@@ -1429,9 +1670,9 @@ const kopyala = async (text) => {
    sutun sistemini kullanir ve genislik degismez. */
 .sekme-icerik {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: stretch;
 }
 .ayarlar-grid {
   display: contents;
@@ -1444,17 +1685,31 @@ const kopyala = async (text) => {
 .ayar-kart {
   display: flex;
   flex-direction: column;
+  height: 100%;
+}
+.ayar-kart :deep(.p-card-body) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 .ayar-kart :deep(.p-card-content) {
-  padding-top: 8px;
+  padding-top: var(--space-3);
   flex: 1;
 }
 .ayar-kart :deep(.p-card-title) {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-lg);
 }
 .ayar-kart :deep(.p-card-title i) {
-  margin-right: 8px;
+  margin-right: var(--space-2);
+}
+.ayar-kart :deep(.p-card-footer) {
+  margin-top: var(--space-5);
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--border);
 }
 .baslik-satir {
   display: flex;
@@ -1488,27 +1743,25 @@ const kopyala = async (text) => {
   margin-top: 14px;
 }
 .form-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
 }
-/* Kaydet butonlari kart genisligine yayilmasin; sola hizali kalsin. */
-.form-grid > button,
-.form-grid > .p-button {
-  align-self: flex-start;
+/* Kart aciklamasi ve genis icerikler iki sutunu birden kaplar. */
+.form-grid > .kart-aciklama {
+  grid-column: 1 / -1;
 }
 .kart-aksiyon {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  gap: var(--space-3);
 }
 .iki-fa-acik {
   padding: 12px 14px;
   border: 1px solid var(--success-border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--success-soft);
 }
 .qr-gorsel {
@@ -1518,9 +1771,9 @@ const kopyala = async (text) => {
 }
 .qr-gorsel img {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 8px;
-  background: #fff;
+  background: var(--bg-card);
 }
 .field {
   display: flex;
@@ -1528,8 +1781,8 @@ const kopyala = async (text) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .w-full {
@@ -1545,26 +1798,27 @@ const kopyala = async (text) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
-.iki-fa-aciklama, .ai-aciklama {
+.kart-aciklama {
   color: var(--text-secondary);
-  margin-bottom: 8px;
-  font-size: 13px;
+  margin: 0 0 var(--space-3);
+  max-width: 68ch;
+  font-size: var(--font-md);
   line-height: 1.5;
 }
 .guncelleme-bilgi {
   margin-top: 14px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .guncelleme-satir {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .guncelleme-satir strong {
@@ -1572,17 +1826,17 @@ const kopyala = async (text) => {
 }
 .guncelleme-hata {
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-sm);
 }
 .guncelleme-ipucu {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-sm);
   margin: 6px 0 0;
 }
 .guncelleme-ipucu code {
   background: var(--bg-secondary);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
 }
 .ai-baslik-satir {
@@ -1591,25 +1845,19 @@ const kopyala = async (text) => {
   align-items: center;
   width: 100%;
 }
-.ai-aksiyonlar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 8px;
-}
 .secret-kutu {
   display: flex;
   align-items: center;
   gap: 8px;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   padding: 8px 12px;
   margin: 8px 0;
 }
 .secret-kutu code {
   font-family: monospace;
-  font-size: 15px;
+  font-size: var(--font-lg);
   letter-spacing: 2px;
   flex: 1;
 }
@@ -1632,10 +1880,10 @@ const kopyala = async (text) => {
 .renk-dot {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   border: 2px solid transparent;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform var(--dur-fast) var(--ease-standard);
 }
 .renk-dot:hover {
   transform: scale(1.12);
@@ -1647,12 +1895,12 @@ const kopyala = async (text) => {
 .renk-ozel {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   border: 2px solid var(--border);
   cursor: pointer;
   display: inline-flex;
-  transition: all 0.15s;
+  transition: transform var(--dur-fast) var(--ease-standard);
 }
 .renk-ozel:hover {
   transform: scale(1.12);
@@ -1673,7 +1921,7 @@ const kopyala = async (text) => {
 }
 .tercih-liste {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   padding: 0 14px;
   background: var(--bg-secondary);
 }
@@ -1683,7 +1931,7 @@ const kopyala = async (text) => {
   align-items: center;
   padding: 12px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 0.9rem;
+  font-size: var(--font-lg);
 }
 .tercih-satir:last-child {
   border-bottom: none;
@@ -1696,20 +1944,20 @@ const kopyala = async (text) => {
   margin-bottom: 12px;
   background: var(--accent-soft);
   border: 1px solid var(--accent);
-  border-radius: 8px;
-  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-md);
 }
 .token-deger {
   font-family: monospace;
   word-break: break-all;
   background: var(--bg-secondary);
   padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
 }
 .token-liste {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   overflow: hidden;
 }
@@ -1720,7 +1968,7 @@ const kopyala = async (text) => {
   gap: 8px;
   padding: 22px 16px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--font-md);
 }
 .token-bos .pi {
   opacity: 0.6;
@@ -1733,7 +1981,7 @@ const kopyala = async (text) => {
   flex-wrap: wrap;
   padding: 10px 14px;
   border-bottom: 1px solid var(--border);
-  transition: background 0.15s;
+  transition: background var(--dur-fast) var(--ease-standard);
 }
 .token-satir:hover {
   background: var(--bg-secondary);
@@ -1745,19 +1993,13 @@ const kopyala = async (text) => {
   min-width: 0;
 }
 .token-ad {
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: var(--weight-semibold);
+  font-size: var(--font-md);
   display: block;
 }
 .token-tarih {
-  font-size: 0.75rem;
+  font-size: var(--font-sm);
   color: var(--text-muted);
-}
-.marka-aciklama {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  margin: 0 0 14px;
-  max-width: 560px;
 }
 .marka-onizleme {
   display: flex;
@@ -1769,7 +2011,7 @@ const kopyala = async (text) => {
   padding: 10px;
   margin-bottom: 14px;
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
 }
 .marka-logo {
@@ -1777,16 +2019,8 @@ const kopyala = async (text) => {
   max-height: 100%;
   object-fit: contain;
 }
-.marka-aksiyonlar {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 .gizli-input {
   display: none;
-}
-.bolum-grup-secici {
-  margin-bottom: 1rem;
 }
 .avatar-satir {
   display: flex;
@@ -1807,7 +2041,82 @@ const kopyala = async (text) => {
   justify-content: center;
   background: var(--accent-soft-strong);
   color: var(--accent-text);
-  font-size: 20px;
+  font-size: var(--font-2xl);
+}
+/* Kirilma noktalari icerige gore: genis ekranda iki kart yan yana,
+   900px altinda tek kolon. 1024px altinda sol nav yerine secici kullanilir. */
+@media (max-width: 1023px) {
+  .ayarlar-duzen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .ayarlar-nav {
+    display: none;
+  }
+  .bolum-secici {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .hesap-ayarlari {
+    /* Mobil sabit ust menu payi: yapiskan cubuk basligin altinda kalsin. */
+    --hesap-yapiskan-ust: 60px;
+  }
+}
+@media (max-width: 899px) {
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .sekme-icerik {
+    gap: 12px;
+  }
+  .kart-aksiyon {
+    justify-content: stretch;
+  }
+  .kart-aksiyon :deep(.p-button) {
+    width: 100%;
+  }
+  .bolum-aciklama {
+    display: none;
+  }
+  .bolum-ust-sag :deep(.p-button) {
+    width: 100%;
+  }
+  .bolum-ust-sag {
+    width: 100%;
+  }
+  .bolum-ust-not {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1023px) {
+  .sekme-icerik {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1280px) {
+  .sekme-icerik {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+}
+/* Hareket azaltma tercihi: gecis ve hover buyutmesi kapatilir. */
+@media (prefers-reduced-motion: reduce) {
+  .ayarlar-nav-oge,
+  .renk-dot,
+  .renk-ozel,
+  .token-satir {
+    transition: none;
+  }
+  .renk-dot:hover,
+  .renk-ozel:hover {
+    transform: none;
+  }
 }
 </style>
 

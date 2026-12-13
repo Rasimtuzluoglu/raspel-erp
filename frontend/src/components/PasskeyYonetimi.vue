@@ -65,14 +65,6 @@
             <span class="passkey-bos">{{ t('passkey.yok') }}</span>
           </template>
         </DataTable>
-
-        <Button
-          :label="t('passkey.ekle')"
-          icon="pi pi-plus"
-          class="passkey-ekle"
-          data-test="passkey-ekle"
-          @click="dialogAc"
-        />
       </template>
 
       <AppDialog
@@ -127,6 +119,19 @@
           />
         </template>
       </AppDialog>
+    </template>
+    <template #footer>
+      <div
+        v-if="destek"
+        class="passkey-footer"
+      >
+        <Button
+          :label="t('passkey.ekle')"
+          icon="pi pi-plus"
+          data-test="passkey-ekle"
+          @click="dialogAc"
+        />
+      </div>
     </template>
   </Card>
 </template>
@@ -243,8 +248,9 @@ onMounted(yukle)
   color: var(--text-muted);
 }
 
-.passkey-ekle {
-  margin-top: 12px;
+.passkey-footer {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .passkey-hata {

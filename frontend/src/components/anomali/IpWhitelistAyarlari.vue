@@ -349,6 +349,15 @@ onMounted(yukle)
 <style scoped>
 .ip-ayarlari {
   min-width: 0;
+  height: 100%;
+}
+.ip-kart {
+  height: 100%;
+}
+.ip-kart :deep(.p-card-title) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 /* Koyu temada PrimeVue birincil buton etiketi beyaz kaliyor; kart icinde
    teal zemin uzerinde okunabilir koyu metin kullanilir. */

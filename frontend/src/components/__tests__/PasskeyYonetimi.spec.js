@@ -24,7 +24,7 @@ vi.mock('../../composables/useToastBildirim.js', () => ({
 }))
 
 const CardStub = {
-  template: '<section><slot name="title"/><slot name="content"/></section>'
+  template: '<section><slot name="title"/><slot name="content"/><slot name="footer"/></section>'
 }
 const DataTableStub = {
   props: ['value'],
