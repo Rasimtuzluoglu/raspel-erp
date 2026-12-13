@@ -36,6 +36,7 @@ public class KurulumService {
     private final SirketRepository sirketRepository;
     private final KullaniciRepository kullaniciRepository;
     private final KullaniciService kullaniciService;
+    private final YetkiService yetkiService;
     private final DataSource dataSource;
 
     @Transactional(readOnly = true)
@@ -85,6 +86,10 @@ public class KurulumService {
                 .aktif(true)
                 .build());
         log.info("İlk kurulum: firma oluşturuldu -> {} (ID: {})", sirket.getAd(), sirket.getId());
+
+        // V191: ilk kiracı da varsayılan (şablon) rollerle başlar; yönetici
+        // giriş yaptığında "Yetki Yönetimi" ekranı dolu olur.
+        yetkiService.rolSablonlariniKopyala(sirket.getId());
 
         String displayName = dto.getAdminDisplayName() != null && !dto.getAdminDisplayName().isBlank()
                 ? dto.getAdminDisplayName().trim()

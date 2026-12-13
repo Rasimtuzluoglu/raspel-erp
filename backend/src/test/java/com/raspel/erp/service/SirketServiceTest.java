@@ -30,6 +30,9 @@ class SirketServiceTest {
 
     @Mock private SirketRepository sirketRepository;
     @Mock private com.raspel.erp.service.sistem.KullaniciService kullaniciService;
+    // V191: yeni şirket varsayılan rollerle açılır; servis mock'lanır (kopyalama
+    // davranışı YetkiServiceTest ve H2 entegrasyon testinde doğrulanır).
+    @Mock private com.raspel.erp.service.sistem.YetkiService yetkiService;
     @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
     @InjectMocks private SirketService sirketService;
 
@@ -90,6 +93,18 @@ class SirketServiceTest {
         when(sirketRepository.save(any(Sirket.class))).thenReturn(saved);
         var result = sirketService.olustur(dto);
         assertEquals("Yeni Sirket", result.getAd());
+    }
+
+    /** V191: yeni kiracı varsayılan (şablon) rollerle açılmalı. */
+    @Test
+    void olustur_varsayilanRolleriKopyalar() {
+        SirketDTO dto = SirketDTO.builder().ad("Yeni Sirket").build();
+        Sirket saved = createSirket(5L);
+        when(sirketRepository.save(any(Sirket.class))).thenReturn(saved);
+
+        sirketService.olustur(dto);
+
+        verify(yetkiService).rolSablonlariniKopyala(5L);
     }
 
     @Test

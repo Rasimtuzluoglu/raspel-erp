@@ -74,18 +74,17 @@ class YetkiControllerTest {
     }
 
     /**
-     * Y1: `sistem.rol` tenant'sız olduğundan rol yetkilerini yalnızca platform
-     * yöneticisi güncelleyebilir; şirket ADMIN'i 403 alır
-     * (AccessDeniedException -> GlobalExceptionHandler -> 403).
+     * V191: roller tenant kapsamlıdır. Başka bir kiracının rolü servis
+     * katmanında 404 (ResourceNotFoundException) olarak gizlenir.
      */
     @Test
-    void rolYetkiGuncelle_platformYoneticisiDegilse403() throws Exception {
+    void rolYetkiGuncelle_baskaTenantRolu404() throws Exception {
         when(yetkiService.rolYetkileriniGuncelle(eq(1L), any(Set.class)))
-                .thenThrow(new org.springframework.security.access.AccessDeniedException("yetkisiz"));
+                .thenThrow(new com.raspel.erp.exception.ResourceNotFoundException("Rol", 1L));
 
         mockMvc.perform(put("/api/yetkiler/roller/1")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("[1,2,3]"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isNotFound());
     }
 }

@@ -1,10 +1,13 @@
 package com.raspel.erp.service.sistem;
 
 import com.raspel.erp.entity.sistem.Rol;
+import com.raspel.erp.entity.sistem.Sirket;
 import com.raspel.erp.entity.sistem.Yetki;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.sistem.RolRepository;
+import com.raspel.erp.repository.sistem.SirketRepository;
 import com.raspel.erp.repository.sistem.YetkiRepository;
+import com.raspel.erp.config.TenantChecker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,8 @@ public class YetkiService {
     private final RolRepository rolRepository;
     private final YetkiRepository yetkiRepository;
     private final KullaniciService kullaniciService;
+    private final SirketRepository sirketRepository;
+    private final TenantChecker tenantChecker;
 
     /**
      * Kullanıcı tablosunda rol olarak kullanılabilen ancak `sistem.rol`
@@ -76,18 +81,86 @@ public List<Yetki> tumYetkileriGetir() {
     }
 
     /**
-     * Roller listesini döner. Tablo boşsa varsayılan roller kurulur; ayrıca
-     * sistemde kullanımda olan roller (DRIVER, SAHA) eksikse tamamlanır.
-     * Saha/şoför kullanıcılarının rol satırı olmadığında yetki kontrolü her
-     * zaman false döndüğü için akışları bozmamak adına bu roller de bulunmalıdır.
+     * Roller listesini döner.
+     *
+     * <p><b>Tenant kapsamı (V191):</b> aktif kiracının rolleri döner. Kiracıda
+     * hiç rol yoksa (yeni şirket / migration sonrası ilk açılış) şablonlardan
+     * <b>lazy seed</b> yapılır ve kopyalar döndürülür. İstek bağlamı yoksa
+     * (zamanlanmış iş, unit test, dahilî çağrı) geriye uyumlu olarak global
+     * <b>şablon</b> roller döner.
+     *
+     * <p>Tablo boşsa varsayılan roller kurulur; ayrıca sistemde kullanımda olan
+     * roller (DRIVER, SAHA) eksikse tamamlanır. Saha/şoför kullanıcılarının rol
+     * satırı olmadığında yetki kontrolü her zaman false döndüğü için akışları
+     * bozmamak adına bu roller de bulunmalıdır.
      */
     public List<Rol> tumRolleriGetir() {
-        List<Rol> roller = rolRepository.findAll();
+        Long sirketId = aktifSirketId();
+        if (sirketId == null) {
+            return sablonRolleriGetir();
+        }
+        List<Rol> roller = rolRepository.findBySirketId(sirketId);
+        if (roller.isEmpty()) {
+            // Lazy seed: kiracı için henüz kopya üretilmemiş (ör. migration
+            // sonrası ilk açılış veya SirketService dışında oluşturulmuş şirket).
+            int adet = rolSablonlariniKopyala(sirketId);
+            log.info("Kiracı ({}) için {} rol şablonlardan kopyalandı", sirketId, adet);
+            roller = rolRepository.findBySirketId(sirketId);
+        }
+        return roller;
+    }
+
+    /** Global (şablon) rolleri döner; tablo boşsa varsayılanları kurar. */
+    private List<Rol> sablonRolleriGetir() {
+        List<Rol> roller = rolRepository.findBySirketIdIsNull();
         if (roller.isEmpty()) {
             return varsayilanRolleriOlustur();
         }
         eksikRolleriTamamla(roller);
-        return rolRepository.findAll();
+        return rolRepository.findBySirketIdIsNull();
+    }
+
+    /**
+     * Şablon rolleri verilen kiracıya kopyalar (rol_yetki eşlemeleri dahil).
+     * Idempotenttir: kiracıda aynı adlı rol varsa atlanır. Hiçbir satır silinmez.
+     *
+     * @return kopyalanan rol sayısı
+     */
+    public int rolSablonlariniKopyala(Long sirketId) {
+        if (sirketId == null) {
+            return 0;
+        }
+        List<Rol> sablonlar = rolRepository.findBySirketIdIsNull();
+        if (sablonlar.isEmpty()) {
+            // Şablon yoksa önce onları üret (yeni kurulumda sadece kiracı rolleri
+            // oluşmuş olabilir); kopyalanacak kaynak her zaman var olmalı.
+            sablonlar = varsayilanRolleriOlustur();
+        }
+        return rolSablonlariniKopyala(sirketId, sablonlar);
+    }
+
+    /** Aynı iş, şablon listesi önceden biliniyorsa (N+1 sorgu yok). */
+    private int rolSablonlariniKopyala(Long sirketId, List<Rol> sablonlar) {
+        if (sirketId == null || sablonlar == null || sablonlar.isEmpty()) {
+            return 0;
+        }
+        int kopyalanan = 0;
+        for (Rol sablon : sablonlar) {
+            if (rolRepository.existsBySirketIdAndAd(sirketId, sablon.getAd())) {
+                continue;
+            }
+            Set<Yetki> yetkiler = sablon.getYetkiler() == null
+                    ? new HashSet<>()
+                    : new HashSet<>(sablon.getYetkiler());
+            rolRepository.save(Rol.builder()
+                    .ad(sablon.getAd())
+                    .aciklama(sablon.getAciklama())
+                    .sirketId(sirketId)
+                    .yetkiler(yetkiler)
+                    .build());
+            kopyalanan++;
+        }
+        return kopyalanan;
     }
 
     /**
@@ -164,12 +237,22 @@ public List<Yetki> tumYetkileriGetir() {
                     log.info("Eksik yetki kodları eklendi: {}", eksik);
                 }
             }
-            List<Rol> roller = rolRepository.findAll();
-            if (roller.isEmpty()) {
-                int adet = varsayilanRolleriOlustur(etkinYetkiler).size();
-                log.info("sistem.rol tablosu boştu; {} rol seed edildi", adet);
+            List<Rol> sablonlar = rolRepository.findBySirketIdIsNull();
+            if (sablonlar.isEmpty()) {
+                sablonlar = varsayilanRolleriOlustur(etkinYetkiler);
+                log.info("sistem.rol tablosu boştu; {} şablon rol seed edildi", sablonlar.size());
             } else {
-                eksikRolleriTamamla(roller, etkinYetkiler);
+                eksikRolleriTamamla(sablonlar, etkinYetkiler);
+                sablonlar = rolRepository.findBySirketIdIsNull();
+            }
+            // V191: her şirket için eksik rol kopyalarını tamamla. Idempotenttir;
+            // mevcut kiracı rollerine ve yetkilerine dokunmaz.
+            int kopyalanan = 0;
+            for (Sirket sirket : sirketRepository.findAll()) {
+                kopyalanan += rolSablonlariniKopyala(sirket.getId(), sablonlar);
+            }
+            if (kopyalanan > 0) {
+                log.info("Eksik kiracı rolleri tamamlandı: {} rol kopyalandı", kopyalanan);
             }
         } catch (Exception e) {
             // Seed başarısız olursa uygulama yine de ayağa kalkar; ADMIN rolü
@@ -186,28 +269,52 @@ public List<Yetki> tumYetkileriGetir() {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
+    /**
+     * Rol yetkilerini günceller.
+     *
+     * <p><b>Tenant kapsamı (V191):</b> rol artık kiracıya aittir, dolayısıyla
+     * şirket ADMIN'i <b>kendi</b> kiracısının rolünü güncelleyebilir. Başka bir
+     * kiracının rolü 404 olarak gizlenir (varlık sızdırılmaz). Platform
+     * yöneticisi (beyaz liste) herhangi bir kiracının rolünü ve global şablonları
+     * güncelleyebilir. Şablon rol (sirketId = NULL) kiracı aktörü için 404'tür:
+     * değişikliği tüm kiracıları etkiler.
+     */
     public Rol rolYetkileriniGuncelle(Long rolId, Set<Long> yetkiIdleri) {
-        // Y1 GÜVENLİ STOPGAP: `sistem.rol` tablosu tenant'sızdır; rol tanımları
-        // tüm kiracılar için ortaktır. Bu nedenle bir şirketin ADMIN'i
-        // PUT /api/yetkiler/roller/{id} ile diğer kiracıların yetkilerini de
-        // değiştirebiliyordu. Kalıcı çözüm rol tablosuna `sirket_id` eklemektir
-        // (büyük migration); o zamana kadar rol-yetki güncellemesi yalnızca
-        // platform yöneticisine açıktır (fail-closed). Şirket ADMIN'i işlemi
-        // reddedilir (403).
-        if (!kullaniciService.platformYoneticisiMi()) {
-            throw new org.springframework.security.access.AccessDeniedException(
-                    "Rol yetkileri tüm kiracıları etkilediği için bu işlem yalnızca platform yöneticisi "
-                            + "tarafından gerçekleştirilebilir");
-        }
         Rol rol = rolRepository.findById(rolId)
                 .orElseThrow(() -> new ResourceNotFoundException("Rol", rolId));
+        rolErisimiDogrula(rol);
 
         List<Yetki> secilenYetkiler = yetkiRepository.findAllById(yetkiIdleri);
         rol.setYetkiler(new HashSet<>(secilenYetkiler));
 
         Rol guncel = rolRepository.save(rol);
-        log.info("Rol yetkileri güncellendi: {} -> {} yetki atandı", rol.getAd(), secilenYetkiler.size());
+        log.info("Rol yetkileri güncellendi: {} (sirketId={}) -> {} yetki atandı",
+                rol.getAd(), rol.getSirketId(), secilenYetkiler.size());
         return guncel;
+    }
+
+    /**
+     * Aktörün bu rolü güncelleme yetkisi. Platform yöneticisi sınırsızdır;
+     * diğerleri yalnızca aktif tenant'larına ait rolü güncelleyebilir. HTTP
+     * isteğinde tenant bağlamı yoksa fail-closed davranılır (404). İstek bağlamı
+     * olmayan dahilî çağrılar/testler etkilenmez.
+     */
+    private void rolErisimiDogrula(Rol rol) {
+        if (kullaniciService.platformYoneticisiMi()) {
+            return;
+        }
+        if (!tenantChecker.hasRequestContext()) {
+            return; // dahilî çağrı / unit test
+        }
+        Long sirketId = tenantChecker.getCurrentSirketId();
+        if (sirketId == null || rol.getSirketId() == null || !sirketId.equals(rol.getSirketId())) {
+            throw new ResourceNotFoundException("Rol", rol.getId());
+        }
+    }
+
+    /** Aktif kiracı; istek bağlamı yoksa {@code null} (global/şablon davranışı). */
+    private Long aktifSirketId() {
+        return tenantChecker.getCurrentSirketId();
     }
 
     private List<Yetki> varsayilanYetkileriOlustur() {

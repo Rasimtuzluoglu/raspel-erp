@@ -1,5 +1,7 @@
 package com.raspel.erp.config.security;
 
+import com.raspel.erp.config.TenantChecker;
+import com.raspel.erp.entity.sistem.Rol;
 import com.raspel.erp.repository.sistem.KullaniciRepository;
 import com.raspel.erp.repository.sistem.RolRepository;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +14,15 @@ import org.springframework.stereotype.Component;
  * (STOK_DELETE, FATURA_DELETE vb.) çözer. SpEL ile kullanılır:
  * {@code @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_DELETE')")}
  * Rolü ADMIN olan kullanıcı her zaman geçer; mevcut rol kontrolleri geriye uyumlu kalır.
+ *
+ * <p><b>Tenant kapsamı (V191):</b> roller artık kiracıya aittir. Çözümleme sırası:
+ * <ol>
+ *   <li>aktif tenant ({@link TenantChecker#getCurrentSirketId()}), yoksa kullanıcının
+ *       kendi şirketi ({@code kullanici.sirketId}) — rol (ad, sirketId) ile aranır;</li>
+ *   <li>bulunamazsa (ad, NULL) <b>şablon</b> rolüne düşülür (geri uyumluluk: kopyası
+ *       henüz üretilmemiş kiracılar ve migration öncesi kurulumlar).</li>
+ * </ol>
+ * Hiçbiri yoksa fail-closed: istek reddedilir.
  */
 @Component("yetkiKontrol")
 @RequiredArgsConstructor
@@ -20,6 +31,7 @@ public class YetkiKontrol {
 
     private final KullaniciRepository kullaniciRepository;
     private final RolRepository rolRepository;
+    private final TenantChecker tenantChecker;
 
     public boolean kontrol(Authentication authentication, String kod) {
         if (authentication == null || kod == null || kod.isBlank()) return false;
@@ -33,7 +45,7 @@ public class YetkiKontrol {
                         authentication.getName(), kullanici == null ? "yok" : "rol yok", kod);
                 return false;
             }
-            var rol = rolRepository.findByAd(kullanici.getRole()).orElse(null);
+            Rol rol = roluCoz(kullanici.getRole(), tenantId(kullanici.getSirketId()));
             if (rol == null) {
                 // Fail-closed (güvenli) ama TEŞHİS EDİLEBİLİR olmalı. `sistem.rol`
                 // tablosu seed verisiz kurulduğunda (ya da seed job'ı çalışmadığında)
@@ -51,5 +63,23 @@ public class YetkiKontrol {
             log.error("Yetki kodu kontrol edilemedi ({}), kullanıcı: {}", kod, authentication.getName(), e);
             return false;
         }
+    }
+
+    /**
+     * Aktif tenant; istek bağlamı yoksa (zamanlanmış iş / unit test) kullanıcının
+     * kendi şirketine düşer. İkisi de yoksa yalnızca şablon rol kullanılabilir.
+     */
+    private Long tenantId(Long kullaniciSirketId) {
+        Long aktif = tenantChecker.getCurrentSirketId();
+        return aktif != null ? aktif : kullaniciSirketId;
+    }
+
+    /** Önce kiracı rolü, yoksa şablon rol. */
+    private Rol roluCoz(String rolAdi, Long sirketId) {
+        if (sirketId != null) {
+            Rol tenantRolu = rolRepository.findByAdAndSirketId(rolAdi, sirketId).orElse(null);
+            if (tenantRolu != null) return tenantRolu;
+        }
+        return rolRepository.findByAdAndSirketIdIsNull(rolAdi).orElse(null);
     }
 }

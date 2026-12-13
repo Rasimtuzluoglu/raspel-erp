@@ -33,6 +33,8 @@ class KurulumServiceTest {
     @Mock private SirketRepository sirketRepository;
     @Mock private KullaniciRepository kullaniciRepository;
     @Mock private KullaniciService kullaniciService;
+    // V191: ilk kurulumda varsayılan roller kopyalanır (mock).
+    @Mock private com.raspel.erp.service.sistem.YetkiService yetkiService;
     @Mock private DataSource dataSource;
     @InjectMocks private KurulumService kurulumService;
 
@@ -89,6 +91,8 @@ class KurulumServiceTest {
         assertEquals("yonetici", result.getUsername());
         verify(kullaniciService).olustur(any(KullaniciDTO.class));
         verify(kullaniciService).giris(any(LoginRequest.class));
+        // V191: ilk kiracı varsayılan rollerle açılır.
+        verify(yetkiService).rolSablonlariniKopyala(1L);
     }
 
     @Test

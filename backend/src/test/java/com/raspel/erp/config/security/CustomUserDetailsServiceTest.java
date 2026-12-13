@@ -38,7 +38,7 @@ class CustomUserDetailsServiceTest {
         Kullanici k = Kullanici.builder()
                 .username("ali").password("hash").role("SATIS").active(true).build();
         when(kullaniciRepository.findByUsername("ali")).thenReturn(Optional.of(k));
-        when(rolRepository.findByAd("SATIS")).thenReturn(Optional.empty());
+        when(rolRepository.findByAdAndSirketIdIsNull("SATIS")).thenReturn(Optional.empty());
 
         UserDetails ud = service.loadUserByUsername("ali");
 
@@ -58,7 +58,7 @@ class CustomUserDetailsServiceTest {
                 Yetki.builder().kod("  ").build()
         )).build();
         when(kullaniciRepository.findByUsername("ali")).thenReturn(Optional.of(k));
-        when(rolRepository.findByAd("MUHASEBE")).thenReturn(Optional.of(rol));
+        when(rolRepository.findByAdAndSirketIdIsNull("MUHASEBE")).thenReturn(Optional.of(rol));
 
         UserDetails ud = service.loadUserByUsername("ali");
 
@@ -74,7 +74,7 @@ class CustomUserDetailsServiceTest {
         Kullanici k = Kullanici.builder()
                 .username("ali").password("hash").role(null).active(true).build();
         when(kullaniciRepository.findByUsername("ali")).thenReturn(Optional.of(k));
-        when(rolRepository.findByAd("USER")).thenReturn(Optional.empty());
+        when(rolRepository.findByAdAndSirketIdIsNull("USER")).thenReturn(Optional.empty());
 
         UserDetails ud = service.loadUserByUsername("ali");
 
@@ -86,10 +86,28 @@ class CustomUserDetailsServiceTest {
         Kullanici k = Kullanici.builder()
                 .username("ali").password("hash").role("USER").active(false).build();
         when(kullaniciRepository.findByUsername("ali")).thenReturn(Optional.of(k));
-        when(rolRepository.findByAd("USER")).thenReturn(Optional.empty());
+        when(rolRepository.findByAdAndSirketIdIsNull("USER")).thenReturn(Optional.empty());
 
         UserDetails ud = service.loadUserByUsername("ali");
 
         assertFalse(ud.isEnabled());
+    }
+
+    /**
+     * V191: roller tenant kapsamlıdır. Kullanıcının şirketindeki rol varsa
+     * şablon yerine o kullanılır (kiracıya özel yetki seti).
+     */
+    @Test
+    void kiraciRolu_sablonYerineKullanilir() {
+        Kullanici k = Kullanici.builder()
+                .username("ali").password("hash").role("USER").active(true).sirketId(7L).build();
+        Rol kiraciRolu = Rol.builder().ad("USER").sirketId(7L).yetkiler(Set.of(
+                Yetki.builder().kod("FATURA_DELETE").build())).build();
+        when(kullaniciRepository.findByUsername("ali")).thenReturn(Optional.of(k));
+        when(rolRepository.findByAdAndSirketId("USER", 7L)).thenReturn(Optional.of(kiraciRolu));
+
+        UserDetails ud = service.loadUserByUsername("ali");
+
+        assertTrue(ud.getAuthorities().stream().anyMatch(a -> "FATURA_DELETE".equals(a.getAuthority())));
     }
 }

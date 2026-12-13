@@ -34,7 +34,10 @@ public class CustomUserDetailsService implements UserDetailsService {
         String roleName = kullanici.getRole() != null ? kullanici.getRole() : "USER";
         authorities.add(new SimpleGrantedAuthority("ROLE_" + roleName));
 
-        Optional<Rol> rolOpt = rolRepository.findByAd(roleName);
+        // V191: roller tenant kapsamlıdır. Kullanıcının kendi şirketindeki rol önce,
+        // yoksa (ad, NULL) şablon rolü kullanılır. `findByAd` artık kullanılmaz:
+        // aynı ad birden fazla kiracıda bulunduğu için tek sonuç döndürmez.
+        Optional<Rol> rolOpt = rolOpt(kullanici, roleName);
         if (rolOpt.isPresent() && rolOpt.get().getYetkiler() != null) {
             for (Yetki y : rolOpt.get().getYetkiler()) {
                 if (y.getKod() != null && !y.getKod().isBlank()) {
@@ -50,5 +53,19 @@ public class CustomUserDetailsService implements UserDetailsService {
                 true, true, true,
                 authorities
         );
+    }
+
+    /**
+     * Kullanıcının rol kaydı: önce kendi şirketindeki (tenant) rol, yoksa global
+     * şablon rol. Hiçbiri yoksa boş döner (yetki kodları eklenmez; davranış
+     * migration öncesiyle aynı).
+     */
+    private Optional<Rol> rolOpt(Kullanici kullanici, String roleName) {
+        if (kullanici.getSirketId() != null) {
+            Optional<Rol> tenantRolu = rolRepository
+                    .findByAdAndSirketId(roleName, kullanici.getSirketId());
+            if (tenantRolu.isPresent()) return tenantRolu;
+        }
+        return rolRepository.findByAdAndSirketIdIsNull(roleName);
     }
 }

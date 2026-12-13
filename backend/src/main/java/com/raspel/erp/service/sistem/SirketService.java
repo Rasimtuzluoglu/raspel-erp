@@ -38,6 +38,7 @@ public class SirketService {
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     private final DosyaDepolamaService dosyaDepolamaService;
     private final KullaniciService kullaniciService;
+    private final YetkiService yetkiService;
     private final com.raspel.erp.config.TenantChecker tenantChecker;
 
     public Page<SirketDTO> tumunuGetir(Pageable pageable) {
@@ -88,7 +89,12 @@ public class SirketService {
                 .aktif(dto.getAktif() != null ? dto.getAktif() : true)
                 .negatifStokIzni(dto.getNegatifStokIzni() != null && dto.getNegatifStokIzni())
                 .build();
-        return entityToDTO(sirketRepository.save(s));
+        Sirket kaydedilen = sirketRepository.save(s);
+        // V191: yeni kiracı varsayılan (şablon) rollerle açılır; aksi halde
+        // YetkiKontrol şablon fallback'ine düşer ve Yetki Yönetimi ekranı boş
+        // görünür. Idempotenttir.
+        yetkiService.rolSablonlariniKopyala(kaydedilen.getId());
+        return entityToDTO(kaydedilen);
     }
 
     @CacheEvict(value = "lookup", allEntries = true)

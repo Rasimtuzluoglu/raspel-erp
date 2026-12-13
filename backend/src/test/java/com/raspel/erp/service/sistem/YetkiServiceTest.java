@@ -1,8 +1,12 @@
 package com.raspel.erp.service.sistem;
 
+import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.entity.sistem.Rol;
+import com.raspel.erp.entity.sistem.Sirket;
 import com.raspel.erp.entity.sistem.Yetki;
+import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.sistem.RolRepository;
+import com.raspel.erp.repository.sistem.SirketRepository;
 import com.raspel.erp.repository.sistem.YetkiRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +35,12 @@ class YetkiServiceTest {
     @Mock
     private KullaniciService kullaniciService;
 
+    @Mock
+    private SirketRepository sirketRepository;
+
+    @Mock
+    private TenantChecker tenantChecker;
+
     @InjectMocks
     private YetkiService yetkiService;
 
@@ -39,6 +49,9 @@ class YetkiServiceTest {
 
     @BeforeEach
     void setUp() {
+        // Mockito sarmalayıcı (Long) dönüşlerde null değil 0 döner; istek bağlamının
+        // yokluğu testlerde null ile temsil edilir (bkz. SirketServiceTest).
+        lenient().when(tenantChecker.getCurrentSirketId()).thenReturn(null);
         mockYetki = Yetki.builder().id(1L).kod("STOK_READ").modul("Stok").aciklama("Stok okuma").build();
         mockRol = Rol.builder().id(1L).ad("SATIS").aciklama("Satış Temsilcisi").yetkiler(new HashSet<>()).build();
     }
@@ -56,7 +69,7 @@ class YetkiServiceTest {
 
     @Test
     void testRolYetkileriniGuncelle_Basarili() {
-        // Y1: rol-yetki matrisi global olduğu için işlem platform yöneticisi ile sınırlı.
+        // Platform yöneticisi her kiracının rolünü güncelleyebilir.
         when(kullaniciService.platformYoneticisiMi()).thenReturn(true);
         when(rolRepository.findById(1L)).thenReturn(Optional.of(mockRol));
         when(yetkiRepository.findAllById(Set.of(1L))).thenReturn(List.of(mockYetki));
@@ -70,19 +83,59 @@ class YetkiServiceTest {
     }
 
     /**
-     * Y1: `sistem.rol` tenant'sız (global) olduğundan bir şirketin ADMIN'i
-     * rol yetkilerini değiştirerek TÜM kiracıların yetkilerini etkileyebiliyordu.
-     * Stopgap: platform yöneticisi olmayan aktör 403 (AccessDeniedException) alır.
+     * V191: `sistem.rol` artık tenant kapsamlı. Şirket ADMIN'i kendi kiracısının
+     * rolünü güncelleyebilir (stopgap kaldırıldı).
      */
     @Test
-    void testRolYetkileriniGuncelle_platformYoneticisiDegilseReddedilir() {
+    void rolYetkileriniGuncelle_kendiTenantRoluIzinli() {
+        mockRol.setSirketId(5L);
         when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+        when(tenantChecker.hasRequestContext()).thenReturn(true);
+        when(tenantChecker.getCurrentSirketId()).thenReturn(5L);
+        when(rolRepository.findById(1L)).thenReturn(Optional.of(mockRol));
+        when(yetkiRepository.findAllById(Set.of(1L))).thenReturn(List.of(mockYetki));
+        when(rolRepository.save(any(Rol.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThrows(org.springframework.security.access.AccessDeniedException.class,
+        Rol result = yetkiService.rolYetkileriniGuncelle(1L, Set.of(1L));
+
+        assertEquals(1L, result.getId());
+        assertEquals(5L, result.getSirketId());
+        verify(rolRepository).save(mockRol);
+    }
+
+    /**
+     * Başka kiracının rolü, tenant aktörü için 404'tür (varlık sızdırılmaz).
+     */
+    @Test
+    void rolYetkileriniGuncelle_baskaTenantRolu404() {
+        mockRol.setSirketId(7L);
+        when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+        when(tenantChecker.hasRequestContext()).thenReturn(true);
+        when(tenantChecker.getCurrentSirketId()).thenReturn(5L);
+        when(rolRepository.findById(1L)).thenReturn(Optional.of(mockRol));
+
+        assertThrows(ResourceNotFoundException.class,
                 () -> yetkiService.rolYetkileriniGuncelle(1L, Set.of(1L)));
 
         verify(rolRepository, never()).save(any(Rol.class));
         verify(yetkiRepository, never()).findAllById(any());
+    }
+
+    /**
+     * Global şablon rol (sirketId = NULL) tüm kiracıları etkilediği için tenant
+     * aktörü tarafından güncellenemez; yalnızca platform yöneticisi günceller.
+     */
+    @Test
+    void rolYetkileriniGuncelle_sablonRolTenantAktoruIcin404() {
+        when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+        when(tenantChecker.hasRequestContext()).thenReturn(true);
+        when(tenantChecker.getCurrentSirketId()).thenReturn(5L);
+        when(rolRepository.findById(1L)).thenReturn(Optional.of(mockRol));
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> yetkiService.rolYetkileriniGuncelle(1L, Set.of(1L)));
+
+        verify(rolRepository, never()).save(any(Rol.class));
     }
 
     /** Yetki kodu üretir (kayıtta id atanmadığı için findById yerine findAll kullanılır). */
@@ -92,7 +145,7 @@ class YetkiServiceTest {
 
     @Test
     void tumRolleriGetir_RolTablosuBos_VarsayilanRolleriKurar() {
-        when(rolRepository.findAll()).thenReturn(List.of());
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of());
         // REDTEAM/Faz1.4: MUHASEBE rolunun yetki eşleşmesi doğrulanabilsin diye
         // finans kapsamı da mock'a ekleniyor.
         when(yetkiRepository.findAll()).thenReturn(List.of(
@@ -133,9 +186,9 @@ class YetkiServiceTest {
     void tumRolleriGetir_EksikSahaVeSoforRolleriniOlusturur() {
         Rol admin = Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>(Set.of(yetki("STOK_READ")))).build();
         Rol user = Rol.builder().id(2L).ad("USER").yetkiler(new HashSet<>()).build();
-        when(rolRepository.findAll())
+        when(rolRepository.findBySirketIdIsNull())
                 .thenReturn(List.of(admin, user))                       // ilk çağrı: mevcut roller
-                .thenReturn(List.of(admin, user));                      // sonraki çağrı: findAll tekrarı
+                .thenReturn(List.of(admin, user));                      // sonraki çağrı: sorgu tekrarı
         when(yetkiRepository.findAll()).thenReturn(List.of(
                 yetki("STOK_READ"), yetki("SIPARIS_READ"), yetki("CARI_READ"), yetki("FATURA_READ"), yetki("IK_READ")));
         when(rolRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
@@ -155,12 +208,107 @@ class YetkiServiceTest {
         Rol admin = Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>()).build();
         Rol saha = Rol.builder().id(3L).ad("SAHA").yetkiler(new HashSet<>()).build();
         Rol driver = Rol.builder().id(4L).ad("DRIVER").yetkiler(new HashSet<>()).build();
-        when(rolRepository.findAll()).thenReturn(List.of(admin, saha, driver));
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of(admin, saha, driver));
         when(yetkiRepository.findAll()).thenReturn(List.of(yetki("STOK_READ")));
 
         yetkiService.tumRolleriGetir();
 
         verify(rolRepository, never()).saveAll(anyList());
+    }
+
+    // ---------- V191: tenant kapsamlı roller ----------
+
+    /** Kiracıda hiç rol yoksa şablonlardan lazy seed yapılır. */
+    @Test
+    void tumRolleriGetir_kiracidaRolYoksaSablonlardanKopyalar() {
+        Rol adminSablon = Rol.builder().id(1L).ad("ADMIN")
+                .yetkiler(new HashSet<>(Set.of(yetki("STOK_READ")))).build();
+        Rol userSablon = Rol.builder().id(2L).ad("USER")
+                .yetkiler(new HashSet<>(Set.of(yetki("FATURA_READ")))).build();
+        Rol adminKopya = Rol.builder().id(11L).ad("ADMIN").sirketId(3L).build();
+        Rol userKopya = Rol.builder().id(12L).ad("USER").sirketId(3L).build();
+
+        when(tenantChecker.getCurrentSirketId()).thenReturn(3L);
+        when(rolRepository.findBySirketId(3L))
+                .thenReturn(List.of())                                  // ilk sorgu: boş
+                .thenReturn(List.of(adminKopya, userKopya));             // kopyalama sonrası
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of(adminSablon, userSablon));
+        when(rolRepository.existsBySirketIdAndAd(anyLong(), anyString())).thenReturn(false);
+        when(rolRepository.save(any(Rol.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        List<Rol> roller = yetkiService.tumRolleriGetir();
+
+        assertEquals(2, roller.size());
+        ArgumentCaptor<Rol> captor = ArgumentCaptor.forClass(Rol.class);
+        verify(rolRepository, times(2)).save(captor.capture());
+        List<Rol> kopyalar = captor.getAllValues();
+        assertTrue(kopyalar.stream().allMatch(r -> Long.valueOf(3L).equals(r.getSirketId())),
+                "Kopyalar aktif kiracıya ait olmalı");
+        assertTrue(kopyalar.stream().anyMatch(r -> "ADMIN".equals(r.getAd())
+                        && r.getYetkiler().stream().anyMatch(y -> "STOK_READ".equals(y.getKod()))),
+                "Şablon yetkileri kopyalanmalı");
+    }
+
+    /** Idempotent: kiracıda var olan rol tekrar kopyalanmaz. */
+    @Test
+    void rolSablonlariniKopyala_idempotent() {
+        Rol adminSablon = Rol.builder().id(1L).ad("ADMIN")
+                .yetkiler(new HashSet<>(Set.of(yetki("STOK_READ")))).build();
+        Rol userSablon = Rol.builder().id(2L).ad("USER").yetkiler(new HashSet<>()).build();
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of(adminSablon, userSablon));
+        when(rolRepository.existsBySirketIdAndAd(4L, "ADMIN")).thenReturn(true);
+        when(rolRepository.existsBySirketIdAndAd(4L, "USER")).thenReturn(false);
+        when(rolRepository.save(any(Rol.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int kopyalanan = yetkiService.rolSablonlariniKopyala(4L);
+
+        assertEquals(1, kopyalanan);
+        ArgumentCaptor<Rol> captor = ArgumentCaptor.forClass(Rol.class);
+        verify(rolRepository).save(captor.capture());
+        assertEquals("USER", captor.getValue().getAd());
+        assertEquals(4L, captor.getValue().getSirketId());
+    }
+
+    /** Şablon hiç yoksa önce varsayılanlar üretilir, sonra kiracıya kopyalanır. */
+    @Test
+    void rolSablonlariniKopyala_sablonYoksaOlusturur() {
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of());
+        when(yetkiRepository.findAll()).thenReturn(List.of(yetki("STOK_READ"), yetki("STOK_WRITE")));
+        when(rolRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(rolRepository.existsBySirketIdAndAd(anyLong(), anyString())).thenReturn(false);
+        when(rolRepository.save(any(Rol.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        int kopyalanan = yetkiService.rolSablonlariniKopyala(9L);
+
+        assertEquals(5, kopyalanan); // ADMIN, USER, MUHASEBE, SAHA, DRIVER
+        verify(rolRepository).saveAll(anyList());
+        verify(rolRepository, times(5)).save(any(Rol.class));
+    }
+
+    /** sirketId null ise hiçbir şey yapılmaz. */
+    @Test
+    void rolSablonlariniKopyala_nullSirketIdYoksayilir() {
+        assertEquals(0, yetkiService.rolSablonlariniKopyala(null));
+        verifyNoInteractions(rolRepository);
+    }
+
+    /** seedKontrolu her şirket için eksik rol kopyalarını tamamlar. */
+    @Test
+    void seedKontrolu_sirketlerIcinRolKopyalar() {
+        List<Yetki> tumYetkiler = tumVarsayilanYetkiler();
+        List<Rol> sablonlar = List.of(Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>()).build());
+        Sirket sirket = Sirket.builder().id(42L).ad("B").build();
+        when(yetkiRepository.findAll()).thenReturn(tumYetkiler);
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(sablonlar);
+        when(sirketRepository.findAll()).thenReturn(List.of(sirket));
+        when(rolRepository.existsBySirketIdAndAd(42L, "ADMIN")).thenReturn(false);
+        when(rolRepository.save(any(Rol.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        yetkiService.seedKontrolu();
+
+        ArgumentCaptor<Rol> captor = ArgumentCaptor.forClass(Rol.class);
+        verify(rolRepository).save(captor.capture());
+        assertEquals(42L, captor.getValue().getSirketId());
     }
 
     // ---------- C8: seed kontrolu (sistem.yetki bos tabloda kalirsa) ----------
@@ -173,7 +321,7 @@ class YetkiServiceTest {
     @Test
     void seedKontrolu_bosYetkiTablosunuDoldurur() {
         when(yetkiRepository.findAll()).thenReturn(List.of());
-        when(rolRepository.findAll()).thenReturn(List.of());
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of());
         when(yetkiRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
         when(rolRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -187,7 +335,7 @@ class YetkiServiceTest {
     @Test
     void seedKontrolu_eksikRolleriTamamlar() {
         when(yetkiRepository.findAll()).thenReturn(List.of(yetki("STOK_READ")));
-        when(rolRepository.findAll()).thenReturn(List.of(Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>()).build()));
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of(Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>()).build()));
 
         yetkiService.seedKontrolu();
 
@@ -205,7 +353,7 @@ class YetkiServiceTest {
             roller.add(Rol.builder().id((long) roller.size() + 1L).ad(ad).yetkiler(new HashSet<>()).build());
         }
         when(yetkiRepository.findAll()).thenReturn(tumYetkiler);
-        when(rolRepository.findAll()).thenReturn(roller);
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(roller);
 
         yetkiService.seedKontrolu();
 
@@ -223,7 +371,7 @@ class YetkiServiceTest {
         List<Yetki> mevcut = new ArrayList<>(tumVarsayilanYetkiler());
         Yetki silinecek = mevcut.remove(0);
         when(yetkiRepository.findAll()).thenReturn(mevcut);
-        when(rolRepository.findAll()).thenReturn(List.of(Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>()).build()));
+        when(rolRepository.findBySirketIdIsNull()).thenReturn(List.of(Rol.builder().id(1L).ad("ADMIN").yetkiler(new HashSet<>()).build()));
 
         yetkiService.seedKontrolu();
 

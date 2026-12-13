@@ -94,6 +94,6 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Belge tarihi + fiyat anlık görüntüsü (V189) | Tamamlandı | 14 yeni test |
 | Cari ekstre/defter mutabakatı | Tamamlandı | V190 + 2574 backend testi; `bakiye == SUM(etki)` |
 | İrsaliye formunda fiyat/KDV alanı | Tamamlandı | 3335 frontend testi |
-| `sistem.rol` tenant modeli | Backlog (migration) | — |
+| `sistem.rol` tenant modeli | Tamamlandı | V191 + 8 H2 testi (kiracı izolasyonu, şablon fallback, 404) |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 
