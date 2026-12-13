@@ -34,6 +34,102 @@ const stubs = {
   IlkZiyaretIpuclari: true
 }
 
+// Genel Bakış testleri için tıklanabilir buton ve metin okunabilir Tag stub'ı.
+const tiklanabilirButon = {
+  name: 'Button',
+  props: ['label'],
+  emits: ['click'],
+  template: '<button type="button" @click="$emit(\'click\')"><slot /></button>'
+}
+const etiketStub = {
+  name: 'Tag',
+  props: ['value', 'severity'],
+  template: '<span class="tag-stub" :data-severity="severity">{{ value }}</span>'
+}
+
+const gorunumKur = async (rol = 'USER') => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const auth = useAuthStore()
+  auth.kullanici = {
+    id: 1,
+    username: 'admin',
+    displayName: 'Ada Lovelace',
+    companyName: 'RasPel',
+    role: rol
+  }
+  const HesapAyarlari = (await import('../HesapAyarlari.vue')).default
+  return mount(HesapAyarlari, {
+    global: {
+      stubs: { ...stubs, Button: tiklanabilirButon, Tag: etiketStub },
+      plugins: [pinia, ToastService, ConfirmationService, i18n]
+    }
+  })
+}
+
+describe('Genel Bakış', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('varsayilan olarak ozeti acar ve kaydet cubugunu gizler', async () => {
+    const wrapper = await gorunumKur('USER')
+    await flushPromises()
+
+    expect(wrapper.vm.genelBakis).toBe(true)
+    expect(wrapper.vm.bolumSecim).toBe('genelBakis')
+    expect(wrapper.find('.ozet').exists()).toBe(true)
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(6)
+    expect(wrapper.find('.ayarlar-nav-merkez').classes()).toContain('aktif')
+    expect(wrapper.find('.bolum-ust').isVisible()).toBe(false)
+  })
+
+  it('Profili duzenle genel bakistan profil bolumunu acar', async () => {
+    const wrapper = await gorunumKur('USER')
+    await flushPromises()
+
+    await wrapper.find('[data-test="ozet-profil-duzenle"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.vm.genelBakis).toBe(false)
+    expect(wrapper.vm.aktifBolum).toBe(0)
+    expect(wrapper.find('.ozet').exists()).toBe(false)
+    expect(wrapper.find('.bolum-ust').isVisible()).toBe(true)
+  })
+
+  it('guvenlik kartinda 2FA durumunu renkli etiketle gosterir', async () => {
+    const wrapper = await gorunumKur('USER')
+    await flushPromises()
+
+    wrapper.vm.twoFactorDurum = 'ACIK'
+    await wrapper.vm.$nextTick()
+    const etiket = wrapper.find('[data-test="ozet-2fa-durum"]')
+    expect(etiket.text()).toBe(i18n.global.t('hesapAyarlari.durumAcik'))
+    expect(etiket.attributes('data-severity')).toBe('success')
+
+    wrapper.vm.twoFactorDurum = 'KAPALI'
+    await wrapper.vm.$nextTick()
+    expect(etiket.text()).toBe(i18n.global.t('hesapAyarlari.durumKapali'))
+    expect(etiket.attributes('data-severity')).toBe('warn')
+  })
+
+  it('hizli baglantilari yetkiye gore filtreler', async () => {
+    const kullanici = await gorunumKur('USER')
+    await flushPromises()
+    expect(kullanici.find('[data-test="hizli-subeler"]').exists()).toBe(true)
+    expect(kullanici.find('[data-test="hizli-bildirimler"]').exists()).toBe(true)
+    expect(kullanici.find('[data-test="hizli-kullanicilar"]').exists()).toBe(false)
+    expect(kullanici.find('[data-test="hizli-sirketler"]').exists()).toBe(false)
+    expect(kullanici.find('[data-test="hizli-yedekler"]').exists()).toBe(false)
+
+    const admin = await gorunumKur('ADMIN')
+    await flushPromises()
+    expect(admin.find('[data-test="hizli-kullanicilar"]').exists()).toBe(true)
+    expect(admin.find('[data-test="hizli-sirketler"]').exists()).toBe(true)
+    expect(admin.find('[data-test="hizli-yedekler"]').exists()).toBe(true)
+  })
+})
+
 describe('HesapAyarlari.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())

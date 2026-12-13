@@ -16,6 +16,21 @@
         class="ayarlar-nav"
         :aria-label="t('hesapAyarlari.title')"
       >
+        <!-- Genel Bakış: bölüm seçilmeden önce hesabın tek ekranlık özeti.
+             Raporlar'daki merkez girişiyle aynı desen ve aktif stil. -->
+        <button
+          type="button"
+          class="ayarlar-nav-merkez"
+          :class="{ aktif: genelBakis }"
+          :aria-current="genelBakis ? 'page' : undefined"
+          @click="genelBakisaDon"
+        >
+          <i
+            class="pi pi-th-large"
+            aria-hidden="true"
+          />
+          <span>{{ t('hesapAyarlari.genelBakis') }}</span>
+        </button>
         <template
           v-for="g in navGruplari"
           :key="g.baslik"
@@ -28,8 +43,8 @@
             :key="b.key"
             type="button"
             class="ayarlar-nav-oge"
-            :class="{ aktif: aktifBolum === b.index }"
-            :aria-current="aktifBolum === b.index ? 'page' : undefined"
+            :class="{ aktif: !genelBakis && aktifBolum === b.index }"
+            :aria-current="!genelBakis && aktifBolum === b.index ? 'page' : undefined"
             @click="bolumSec(b.index)"
           >
             <i
@@ -49,10 +64,13 @@
           >{{ t('hesapAyarlari.bolumSec') }}</label>
           <select
             id="bolum-secici"
-            v-model.number="aktifBolum"
+            v-model="bolumSecim"
             class="bolum-secici-input"
             data-test="bolum-secici"
           >
+            <option value="genelBakis">
+              {{ t('hesapAyarlari.genelBakis') }}
+            </option>
             <option
               v-for="b in bolumler"
               :key="b.key"
@@ -64,6 +82,7 @@
         </div>
 
         <div
+          v-show="!genelBakis"
           ref="icerikUst"
           class="bolum-ust"
         >
@@ -116,7 +135,317 @@
           </p>
         </div>
 
+        <!-- Genel Bakış katmanı: bölüm seçilmeden önce özet. Bölüm seçilince
+             kapanır, bölüm başlığı + kaydet çubuğu açılır. -->
+        <section
+          v-if="genelBakis"
+          ref="ozetUst"
+          class="ozet"
+          aria-labelledby="ozet-baslik"
+        >
+          <header class="ozet-giris">
+            <h2
+              id="ozet-baslik"
+              ref="ozetBaslikEl"
+              class="ozet-baslik"
+              tabindex="-1"
+            >
+              <i
+                class="pi pi-th-large"
+                aria-hidden="true"
+              />{{ t('hesapAyarlari.genelBakis') }}
+            </h2>
+            <p class="ozet-aciklama">
+              {{ t('hesapAyarlari.ozetAciklama') }}
+            </p>
+          </header>
+
+          <div class="ozet-grid">
+            <article
+              class="ozet-kart"
+              aria-labelledby="ozet-profil-baslik"
+            >
+              <div class="ozet-kart-ust">
+                <span class="ozet-ikon"><i
+                  class="pi pi-user"
+                  aria-hidden="true"
+                /></span>
+                <h3
+                  id="ozet-profil-baslik"
+                  class="ozet-kart-baslik"
+                >
+                  {{ t('hesapAyarlari.profilKarti') }}
+                </h3>
+              </div>
+              <div class="ozet-profil">
+                <img
+                  v-if="avatarGorunen"
+                  :src="avatarGorunen"
+                  class="ozet-avatar"
+                  alt=""
+                >
+                <span
+                  v-else
+                  class="ozet-avatar ozet-avatar--harf"
+                  aria-hidden="true"
+                >{{ basHarfler }}</span>
+                <div class="ozet-profil-metin">
+                  <span class="ozet-ad">{{ gorunenAd }}</span>
+                  <span class="ozet-alt">@{{ kullanici?.username }}</span>
+                  <div class="ozet-etiketler">
+                    <Tag
+                      :value="rolEtiketi"
+                      severity="secondary"
+                    />
+                    <span class="ozet-sirket">{{ sirketAdi }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="ozet-aksiyonlar">
+                <Button
+                  :label="t('hesapAyarlari.profiliDuzenle')"
+                  icon="pi pi-pencil"
+                  size="small"
+                  data-test="ozet-profil-duzenle"
+                  @click="bolumSec(0)"
+                />
+              </div>
+            </article>
+
+            <article
+              class="ozet-kart"
+              aria-labelledby="ozet-guvenlik-baslik"
+            >
+              <div class="ozet-kart-ust">
+                <span class="ozet-ikon"><i
+                  class="pi pi-shield"
+                  aria-hidden="true"
+                /></span>
+                <h3
+                  id="ozet-guvenlik-baslik"
+                  class="ozet-kart-baslik"
+                >
+                  {{ t('hesapAyarlari.guvenlikKarti') }}
+                </h3>
+              </div>
+              <div class="ozet-durum">
+                <Tag
+                  :value="twoFactorDurum === 'ACIK' ? t('hesapAyarlari.durumAcik') : t('hesapAyarlari.durumKapali')"
+                  :severity="twoFactorDurum === 'ACIK' ? 'success' : 'warn'"
+                  data-test="ozet-2fa-durum"
+                />
+                <span class="ozet-durum-etiket">{{ t('hesapAyarlari.ikiFaktorluDogrulama') }}</span>
+              </div>
+              <div class="ozet-aksiyonlar">
+                <Button
+                  :label="t('hesapAyarlari.sifreDegistir')"
+                  icon="pi pi-key"
+                  size="small"
+                  outlined
+                  data-test="ozet-sifre-degistir"
+                  @click="sifreModalAcik = true"
+                />
+                <Button
+                  :label="t('hesapAyarlari.guvenlikAyarlari')"
+                  icon="pi pi-shield"
+                  size="small"
+                  outlined
+                  data-test="ozet-guvenlik-ayarlari"
+                  @click="bolumSec(1)"
+                />
+                <Button
+                  :label="t('hesapAyarlari.passkeyYonetimi')"
+                  icon="pi pi-lock"
+                  size="small"
+                  text
+                  data-test="ozet-passkey"
+                  @click="bolumSec(1)"
+                />
+              </div>
+            </article>
+
+            <article
+              class="ozet-kart"
+              aria-labelledby="ozet-gorunum-baslik"
+            >
+              <div class="ozet-kart-ust">
+                <span class="ozet-ikon"><i
+                  class="pi pi-palette"
+                  aria-hidden="true"
+                /></span>
+                <h3
+                  id="ozet-gorunum-baslik"
+                  class="ozet-kart-baslik"
+                >
+                  {{ t('hesapAyarlari.gorunumKarti') }}
+                </h3>
+              </div>
+              <dl class="ozet-liste">
+                <div class="ozet-liste-satir">
+                  <dt>{{ t('hesapAyarlari.temaModu') }}</dt>
+                  <dd>{{ temaEtiketi }}</dd>
+                </div>
+                <div class="ozet-liste-satir">
+                  <dt>{{ t('hesapAyarlari.vurguRengi') }}</dt>
+                  <dd class="ozet-renk">
+                    <span
+                      class="ozet-renk-nokta"
+                      :style="{ background: accentColor }"
+                      aria-hidden="true"
+                    />
+                    <span>{{ accentColor.toUpperCase() }}</span>
+                  </dd>
+                </div>
+                <div class="ozet-liste-satir">
+                  <dt>{{ t('hesapAyarlari.dil') }}</dt>
+                  <dd>{{ aktifDil === 'en' ? 'English' : t('hesapAyarlari.turkce') }}</dd>
+                </div>
+              </dl>
+              <div class="ozet-aksiyonlar">
+                <Button
+                  :label="t('hesapAyarlari.gorunumuDuzenle')"
+                  icon="pi pi-palette"
+                  size="small"
+                  outlined
+                  data-test="ozet-gorunum-duzenle"
+                  @click="bolumSec(2)"
+                />
+              </div>
+            </article>
+
+            <article
+              class="ozet-kart"
+              aria-labelledby="ozet-entegrasyon-baslik"
+            >
+              <div class="ozet-kart-ust">
+                <span class="ozet-ikon"><i
+                  class="pi pi-sparkles"
+                  aria-hidden="true"
+                /></span>
+                <h3
+                  id="ozet-entegrasyon-baslik"
+                  class="ozet-kart-baslik"
+                >
+                  {{ t('hesapAyarlari.entegrasyonKarti') }}
+                </h3>
+              </div>
+              <div class="ozet-durum">
+                <Tag
+                  v-if="authStore.isAdmin"
+                  :value="aiDurum === 'AKTIF' ? t('hesapAyarlari.aiBagli') : t('hesapAyarlari.yapilandirilmadi')"
+                  :severity="aiDurum === 'AKTIF' ? 'success' : 'warn'"
+                  data-test="ozet-ai-durum"
+                />
+                <span
+                  v-else
+                  class="ozet-not"
+                >{{ t('hesapAyarlari.aiYonet') }}</span>
+              </div>
+              <div
+                v-if="authStore.isAdmin"
+                class="ozet-aksiyonlar"
+              >
+                <Button
+                  :label="t('hesapAyarlari.aiYonet')"
+                  icon="pi pi-link"
+                  size="small"
+                  outlined
+                  data-test="ozet-ai-yonet"
+                  @click="bolumSec(4)"
+                />
+              </div>
+            </article>
+
+            <article
+              class="ozet-kart"
+              aria-labelledby="ozet-marka-baslik"
+            >
+              <div class="ozet-kart-ust">
+                <span class="ozet-ikon"><i
+                  class="pi pi-image"
+                  aria-hidden="true"
+                /></span>
+                <h3
+                  id="ozet-marka-baslik"
+                  class="ozet-kart-baslik"
+                >
+                  {{ t('hesapAyarlari.markaKarti') }}
+                </h3>
+              </div>
+              <div class="ozet-durum">
+                <Tag
+                  :value="sirketLogosu ? t('hesapAyarlari.logoVar') : t('hesapAyarlari.logoYok')"
+                  :severity="sirketLogosu ? 'success' : 'secondary'"
+                  data-test="ozet-logo-durum"
+                />
+              </div>
+              <div
+                v-if="sirketLogosu"
+                class="ozet-logo-kutu"
+              >
+                <img
+                  :src="sirketLogosu"
+                  :alt="t('hesapAyarlari.markaBaslik')"
+                  class="ozet-logo"
+                >
+              </div>
+              <div class="ozet-aksiyonlar">
+                <Button
+                  :label="t('hesapAyarlari.markaDuzenle')"
+                  icon="pi pi-upload"
+                  size="small"
+                  outlined
+                  data-test="ozet-marka-duzenle"
+                  @click="bolumSec(7)"
+                />
+              </div>
+            </article>
+
+            <article
+              class="ozet-kart"
+              aria-labelledby="ozet-baglantilar-baslik"
+            >
+              <div class="ozet-kart-ust">
+                <span class="ozet-ikon"><i
+                  class="pi pi-th-large"
+                  aria-hidden="true"
+                /></span>
+                <h3
+                  id="ozet-baglantilar-baslik"
+                  class="ozet-kart-baslik"
+                >
+                  {{ t('hesapAyarlari.hizliBaglantilar') }}
+                </h3>
+              </div>
+              <ul class="ozet-baglantilar">
+                <li
+                  v-for="b in hizliBaglantilar"
+                  :key="b.key"
+                >
+                  <button
+                    type="button"
+                    class="ozet-baglanti"
+                    :data-test="`hizli-${b.key}`"
+                    @click="hizliGit(b)"
+                  >
+                    <i
+                      :class="b.ikon"
+                      aria-hidden="true"
+                    />
+                    <span>{{ b.etiket }}</span>
+                    <i
+                      class="pi pi-angle-right"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
         <TabView
+          v-show="!genelBakis"
           v-model:active-index="aktifBolum"
           class="ayar-sekmeler"
           :pt="{ root: { role: 'presentation' } }"
@@ -883,6 +1212,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sistemDurumAPI, sirketAPI, uploadAPI } from '../api/index.js'
@@ -903,6 +1233,10 @@ import { formatTarihKisa as formatTarih, formatTarihSaat } from '../utils/format
 
 const { t } = useI18n()
 const { aktifDil, dilDegistir } = useLocale()
+const router = useRouter()
+// Genel Bakış varsayılan açılıştır: kullanıcı bir bölüm seçmeden önce hesabın
+// özeti gösterilir (Raporlar'daki merkez deseninin aynısı).
+const genelBakis = ref(true)
 const aktifBolum = ref(0)
 const bolumler = computed(() => [
   {
@@ -1002,6 +1336,8 @@ const navGruplari = computed(() => [
 // ekran okuyucu ve mobil secici icin ortak davranis).
 const icerikUst = ref(null)
 const bolumBasligi = ref(null)
+const ozetUst = ref(null)
+const ozetBaslikEl = ref(null)
 const durumMesaji = ref('')
 
 const bolumOdakla = async () => {
@@ -1016,10 +1352,35 @@ const bolumOdakla = async () => {
   }
 }
 
+const genelBakisaDon = async () => {
+  genelBakis.value = true
+  await nextTick()
+  ozetBaslikEl.value?.focus?.({ preventScroll: true })
+  ozetUst.value?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+}
+
+// Bolum secimi tek kapıdan geçer: nav, mobil secici ve genel bakış kartları
+// aynı davranışı paylaşır. Özetten aynı bölüme dönülürse izleyici çalışmaz;
+// odak elle verilir.
 const bolumSec = (index) => {
-  if (aktifBolum.value === index) bolumOdakla()
+  const ayniBolum = aktifBolum.value === index
+  genelBakis.value = false
+  if (ayniBolum) bolumOdakla()
   else aktifBolum.value = index
 }
+
+// Mobil secici "Genel Bakış" + 8 bölümü tek listede sunar; genel bakış için
+// 'genelBakis' sentinel değeri kullanılır.
+const bolumSecim = computed({
+  get: () => (genelBakis.value ? 'genelBakis' : aktifBolum.value),
+  set: (deger) => {
+    if (deger === 'genelBakis') {
+      genelBakisaDon()
+      return
+    }
+    bolumSec(deger)
+  }
+})
 
 watch(aktifBolum, bolumOdakla)
 
@@ -1114,6 +1475,50 @@ const kullanici = computed(() => authStore?.kullanici)
 const kaydediliyor = ref(false)
 
 const profilForm = ref({ displayName: '', companyName: '', avatarUrl: '' })
+
+// ---- Genel Bakış özeti ----
+// Kartlar yalnızca okur; düzenleme ilgili bölüme yönlendirir.
+const avatarGorunen = computed(() => kullanici.value?.avatarUrl || '')
+const gorunenAd = computed(() => kullanici.value?.displayName || kullanici.value?.username || '')
+const basHarfler = computed(() => {
+  const ad = gorunenAd.value.trim()
+  if (!ad) return '?'
+  const parcalar = ad.split(/\s+/).filter(Boolean)
+  const harfler = parcalar[0][0] + (parcalar.length > 1 ? parcalar[parcalar.length - 1][0] : '')
+  return harfler.toLocaleUpperCase('tr-TR')
+})
+const rolEtiketi = computed(() => {
+  const rol = kullanici.value?.role
+  if (rol === 'ADMIN') return t('hesapAyarlari.rolAdmin')
+  if (rol === 'DRIVER') return t('hesapAyarlari.rolSofor')
+  if (rol === 'USER') return t('hesapAyarlari.rolKullanici')
+  return rol || t('hesapAyarlari.rolDiger')
+})
+const sirketAdi = computed(
+  () => authStore.sirketAdi || authStore.companyName || kullanici.value?.companyName || ''
+)
+const temaEtiketi = computed(() => {
+  if (mode.value === 'system') return t('hesapAyarlari.sistem')
+  return isDark.value ? t('hesapAyarlari.koyu') : t('hesapAyarlari.acik')
+})
+// Hızlı bağlantılar: kendi sayfası olanlar router.push, bölümü olanlar
+// sayfa içinde açılır. Yetkisi olmayan kullanıcıya bağlantı gösterilmez.
+const hizliBaglantilar = computed(() => {
+  const baglantilar = [
+    { key: 'kullanicilar', etiket: t('hesapAyarlari.hizliKullanicilar'), ikon: 'pi pi-users', yol: '/kullanicilar', admin: true },
+    { key: 'sirketler', etiket: t('hesapAyarlari.hizliSirketler'), ikon: 'pi pi-building', yol: '/sirketler', admin: true },
+    { key: 'subeler', etiket: t('hesapAyarlari.hizliSubeler'), ikon: 'pi pi-map-marker', yol: '/subeler' },
+    { key: 'bildirimler', etiket: t('hesapAyarlari.bildirimler'), ikon: 'pi pi-bell', bolum: 3 },
+    { key: 'yedekler', etiket: t('hesapAyarlari.hizliYedekler'), ikon: 'pi pi-database', yol: '/yedekler', admin: true },
+    { key: 'entegrasyonlar', etiket: t('hesapAyarlari.entegrasyonlar'), ikon: 'pi pi-link', bolum: 4, admin: true }
+  ]
+  return baglantilar.filter((b) => !b.admin || authStore.isAdmin)
+})
+
+const hizliGit = (b) => {
+  if (b.yol) router?.push(b.yol)
+  else if (b.bolum != null) bolumSec(b.bolum)
+}
 
 // Avatar yukleme: URL elle girisi yerine dosya yukleme (onizlemeli).
 const avatarInput = ref(null)
@@ -1570,6 +1975,44 @@ const kopyala = async (text) => {
 }
 .ayarlar-nav-oge.aktif i {
   color: var(--accent-text);
+}
+/* Genel Bakış girişi: bölümlerden önce, aynı ritim ve aktif stille. */
+.ayarlar-nav-merkez {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: var(--space-2);
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast, 0.15s) ease,
+    color var(--dur-fast, 0.15s) ease;
+}
+.ayarlar-nav-merkez i {
+  font-size: var(--font-lg);
+  color: var(--text-muted);
+  transition: color var(--dur-fast, 0.15s) ease;
+}
+.ayarlar-nav-merkez:hover,
+.ayarlar-nav-merkez.aktif {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.ayarlar-nav-merkez:hover i,
+.ayarlar-nav-merkez.aktif i {
+  color: var(--accent-text);
+}
+.ayarlar-nav-merkez.aktif {
+  font-weight: var(--weight-bold);
 }
 /* Birincil buton metni artik useTheme'in olctugu --accent-contrast token'ini
    kullanir; burada sabit renk zorlamaya gerek yok. */
@@ -2043,6 +2486,283 @@ const kopyala = async (text) => {
   color: var(--accent-text);
   font-size: var(--font-2xl);
 }
+/* ---------- Genel Bakış ---------- */
+.ozet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.ozet-giris {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ozet-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.ozet-baslik:focus {
+  outline: none;
+}
+.ozet-baslik:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.ozet-baslik i {
+  color: var(--accent);
+  font-size: var(--font-xl);
+}
+.ozet-aciklama {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  line-height: 1.55;
+}
+/* Kart sutunlari icerige gore: her kart en az 280px ister; dar icerikte tek
+   kolona iner, 1440'ta uc kolon olur. */
+.ozet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.ozet-kart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(180deg, var(--bg-muted), transparent 60%),
+    var(--bg-card);
+  box-shadow: var(--elev-1);
+  transition: border-color var(--dur-base) var(--ease-standard);
+}
+.ozet-kart:hover {
+  border-color: var(--accent-border);
+}
+.ozet-kart-ust {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ozet-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-lg);
+  flex-shrink: 0;
+}
+.ozet-kart-baslik {
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.ozet-profil {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.ozet-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.ozet-avatar--harf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent-soft-strong);
+  color: var(--accent-text);
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+}
+.ozet-profil-metin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ozet-ad {
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.ozet-alt {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.ozet-etiketler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.ozet-sirket {
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.ozet-durum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* PrimeVue 4 `p-tag-warn` sinifi app.css'te tanimli degil (eski ad
+   `p-tag-warning`), bu yuzden uyari etiketi notr gorunuyordu. Bu gorunumde
+   tokenli uyari tonunu uygula. */
+.ozet-durum :deep(.p-tag-warn) {
+  /* app.css tum .p-tag renklerini !important ile sabitliyor; uyari tonu
+     yalnizca burada, tokenli degerlerle ezilir. */
+  background: var(--warning-soft) !important;
+  color: var(--warning-on-soft) !important;
+}
+.ozet-durum-etiket {
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+.ozet-not {
+  margin: 0;
+  font-size: var(--font-md);
+  color: var(--text-muted);
+}
+.ozet-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+.ozet-liste-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ozet-liste-satir dt {
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+}
+.ozet-liste-satir dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.ozet-renk {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.ozet-renk-nokta {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.ozet-logo-kutu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  padding: var(--space-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+.ozet-logo {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.ozet-aksiyonlar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+/* Dokunma hedefi: küçük butonlar bile 44px yüksekliğinde kalır. */
+.ozet-aksiyonlar :deep(.p-button) {
+  min-height: 44px;
+}
+.ozet-baglantilar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ozet-baglanti {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-md);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.ozet-baglanti i:first-child {
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+.ozet-baglanti i:last-child {
+  margin-left: auto;
+  color: var(--text-muted);
+}
+.ozet-baglanti:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.ozet-baglanti:hover i {
+  color: var(--accent-text);
+}
+.ozet-baglanti:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
 /* Kirilma noktalari icerige gore: genis ekranda iki kart yan yana,
    900px altinda tek kolon. 1024px altinda sol nav yerine secici kullanilir. */
 @media (max-width: 1023px) {
@@ -2108,9 +2828,12 @@ const kopyala = async (text) => {
 /* Hareket azaltma tercihi: gecis ve hover buyutmesi kapatilir. */
 @media (prefers-reduced-motion: reduce) {
   .ayarlar-nav-oge,
+  .ayarlar-nav-merkez,
   .renk-dot,
   .renk-ozel,
-  .token-satir {
+  .token-satir,
+  .ozet-kart,
+  .ozet-baglanti {
     transition: none;
   }
   .renk-dot:hover,
