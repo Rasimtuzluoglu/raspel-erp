@@ -36,6 +36,22 @@ public class StokSayimService {
     private final com.raspel.erp.service.sube.DepoStokService depoStokService;
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
     private final com.raspel.erp.service.sistem.DonemService donemService;
+    private final com.raspel.erp.repository.sube.DepoRepository depoRepository;
+
+    /**
+     * Sayım deposunu doğrular: kayıt var mı ve aynı şirkete mi ait?
+     * {@code null} depo = toplam stok sayımı (legacy).
+     */
+    private Long depoDogrula(Long depoId, Long sirketId) {
+        if (depoId == null) return null;
+        var depo = depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo", depoId));
+        tenantChecker.check(depo.getSirketId(), "Depo");
+        if (sirketId != null && depo.getSirketId() != null && !sirketId.equals(depo.getSirketId())) {
+            throw new ResourceNotFoundException("Depo bu sirkete ait degil");
+        }
+        return depoId;
+    }
 
     @Transactional(readOnly = true)
     public Page<StokSayimDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -98,9 +114,16 @@ public class StokSayimService {
         if (sirketId != null && stok.getSirketId() != null && !sirketId.equals(stok.getSirketId())) {
             throw new ResourceNotFoundException("Stok bu sirkete ait degil");
         }
-        BigDecimal beklenen = dto.getBeklenenMiktar() != null
-                ? dto.getBeklenenMiktar()
-                : (stok.getMiktar() != null ? stok.getMiktar() : BigDecimal.ZERO);
+        BigDecimal beklenen;
+        Long depoId = depoDogrula(dto.getDepoId(), sirketId);
+        if (depoId != null) {
+            // Depo sayımı: beklenen, o depodaki mevcut miktardır (toplam değil).
+            beklenen = depoStokService.miktarKilitle(depoId, stok.getId());
+        } else {
+            beklenen = dto.getBeklenenMiktar() != null
+                    ? dto.getBeklenenMiktar()
+                    : (stok.getMiktar() != null ? stok.getMiktar() : BigDecimal.ZERO);
+        }
         BigDecimal sayilan = dto.getSayilanMiktar() != null ? dto.getSayilanMiktar() : BigDecimal.ZERO;
         if (sayilan.signum() < 0) {
             throw new BusinessException("Sayılan miktar negatif olamaz");
@@ -108,6 +131,7 @@ public class StokSayimService {
         StokSayim sayim = StokSayim.builder()
                 .tarih(dto.getTarih())
                 .stok(stok)
+                .depoId(depoId)
                 .beklenenMiktar(beklenen)
                 .sayilanMiktar(sayilan)
                 // Fark istemciden ALINMAZ; sunucuda beklenen-sayılan üzerinden hesaplanır.
@@ -146,7 +170,22 @@ public class StokSayimService {
             }
             sayim.setStok(stok);
         }
-        if (dto.getBeklenenMiktar() != null) sayim.setBeklenenMiktar(dto.getBeklenenMiktar());
+        if (dto.getDepoId() != null) {
+            sayim.setDepoId(depoDogrula(dto.getDepoId(), sayim.getSirketId()));
+        } else {
+            // PUT tam güncelleme sözleşmesi: depoId null gönderilirse depo temizlenir
+            // (toplam stok sayımına dönülür).
+            sayim.setDepoId(null);
+        }
+        if (sayim.getDepoId() != null) {
+            // Depo sayımında beklenen, depodaki güncel miktardır.
+            sayim.setBeklenenMiktar(depoStokService.miktarKilitle(sayim.getDepoId(), sayim.getStok().getId()));
+        } else if (dto.getBeklenenMiktar() != null) {
+            sayim.setBeklenenMiktar(dto.getBeklenenMiktar());
+        } else {
+            // Depo temizlendi ve beklenen gönderilmedi: toplam stoğa dön.
+            sayim.setBeklenenMiktar(nz(sayim.getStok().getMiktar()));
+        }
         if (dto.getSayilanMiktar() != null) {
             if (dto.getSayilanMiktar().signum() < 0) {
                 throw new BusinessException("Sayılan miktar negatif olamaz");
@@ -193,20 +232,37 @@ public class StokSayimService {
         if ("TAMAMLANDI".equals(yeniDurum) && !"TAMAMLANDI".equals(eskiDurum) && sayim.getStok() != null) {
             Stok stok = sayimStoguKilitle(sayim);
             BigDecimal sayilan = nz(sayim.getSayilanMiktar());
-            BigDecimal guncel = nz(stok.getMiktar());
-            // Sayim, stogu SAYILAN degere esitler; arada yapilan satislar korunur.
-            // Uygulanan fark (guncel -> sayilan) hareket olarak kaydedilir.
+            boolean depoSayimi = sayim.getDepoId() != null;
+            Long depoId;
+            BigDecimal guncel;
+            if (depoSayimi) {
+                // Depo sayımı: beklenen/sayılan yalnızca o depoyu kapsar; toplam
+                // stok aynı fark kadar değişir, diğer depolar etkilenmez.
+                depoDogrula(sayim.getDepoId(), sayim.getSirketId());
+                depoId = sayim.getDepoId();
+                guncel = depoStokService.miktarKilitle(depoId, stok.getId());
+            } else {
+                guncel = nz(stok.getMiktar());
+                depoId = depoStokService.coz(null, sayim.getSirketId());
+            }
             BigDecimal uygulananFark = sayilan.subtract(guncel);
-            stok.setMiktar(sayilan);
+            BigDecimal oncekiToplam = nz(stok.getMiktar());
+            BigDecimal yeniToplam = oncekiToplam.add(uygulananFark);
+            if (yeniToplam.signum() < 0) {
+                throw new BusinessException("Sayım sonrası toplam stok negatif olur. Mevcut: "
+                        + oncekiToplam + ", fark: " + uygulananFark);
+            }
+            stok.setMiktar(yeniToplam);
             stokRepository.save(stok);
             sayim.setFark(uygulananFark);
             if (uygulananFark.signum() != 0) {
                 if (uygulananFark.signum() > 0) {
-                    maliyetService.girisIsle(stok, guncel, uygulananFark, null, sayim.getSirketId(), "SAYIM", sayim.getId());
+                    maliyetService.girisIsle(stok, oncekiToplam, uygulananFark, null,
+                            sayim.getSirketId(), "SAYIM", sayim.getId());
                 } else {
-                    maliyetService.cikisIsle(stok, uygulananFark.abs(), sayilan, sayim.getSirketId(), "SAYIM", sayim.getId());
+                    maliyetService.cikisIsle(stok, uygulananFark.abs(), yeniToplam,
+                            sayim.getSirketId(), "SAYIM", sayim.getId());
                 }
-                Long depoId = depoStokService.coz(null, sayim.getSirketId());
                 stokHareketRepository.save(StokHareket.builder()
                         .stok(stok)
                         .tur(uygulananFark.signum() > 0 ? "GIRIS" : "CIKIS")
@@ -235,7 +291,9 @@ public class StokSayimService {
                 } else {
                     maliyetService.girisIsle(stok, guncel, uygulananFark.abs(), null, sayim.getSirketId(), "SAYIM_IPTAL", sayim.getId());
                 }
-                Long depoId = depoStokService.coz(null, sayim.getSirketId());
+                Long depoId = sayim.getDepoId() != null
+                        ? sayim.getDepoId()
+                        : depoStokService.coz(null, sayim.getSirketId());
                 stokHareketRepository.save(StokHareket.builder()
                         .stok(stok)
                         .tur(uygulananFark.signum() > 0 ? "CIKIS" : "GIRIS")
@@ -341,6 +399,7 @@ public class StokSayimService {
                 .tarih(s.getTarih())
                 .stokId(s.getStok() != null ? s.getStok().getId() : null)
                 .stokAdi(s.getStok() != null ? s.getStok().getAd() : null)
+                .depoId(s.getDepoId())
                 .beklenenMiktar(s.getBeklenenMiktar())
                 .sayilanMiktar(s.getSayilanMiktar())
                 .fark(s.getFark())

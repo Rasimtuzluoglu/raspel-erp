@@ -26,6 +26,10 @@ public class StokSayim {
     @JoinColumn(name = "stok_id", nullable = false)
     private Stok stok;
 
+    /** Sayımın yapıldığı depo; null ise toplam stok sayımı (legacy). */
+    @Column(name = "depo_id")
+    private Long depoId;
+
     @Column(name = "beklenen_miktar", nullable = false, precision = 19, scale = 2)
     private BigDecimal beklenenMiktar;
 

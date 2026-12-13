@@ -5054,7 +5054,12 @@
     "taramaAdet": "Tarama Adedi",
     "tarananEklendi": "\"{stok}\" sayımına {adet} eklendi (toplam {toplam})",
     "barkodBulunamadi": "Barkod eşleşen stok bulunamadı",
-    "taramaBasladi": "Sayım başlatıldı: {stok}"
+    "taramaBasladi": "Sayım başlatıldı: {stok}",
+    "depo": "Depo",
+    "depoPlaceholder": "Depo seçin (opsiyonel)",
+    "tumDepolar": "Tüm depolar",
+    "depoBeklenenIpucu": "Depo seçildiğinde beklenen miktar sunucuda hesaplanır.",
+    "depoKolonu": "Depo"
   },
   "stokSeriler": {
     "title": "Seri/Lot Takibi",

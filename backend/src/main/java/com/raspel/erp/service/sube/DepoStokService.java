@@ -44,6 +44,15 @@ public class DepoStokService {
         depoStokRepository.save(ds);
     }
 
+    /** Depo stoğunu kilitli okur; kayıt yoksa sıfır. */
+    @Transactional
+    public BigDecimal miktarKilitle(Long depoId, Long stokId) {
+        if (depoId == null || stokId == null) return BigDecimal.ZERO;
+        return depoStokRepository.findByDepoIdAndStokIdForUpdate(depoId, stokId)
+                .map(ds -> ds.getMiktar() != null ? ds.getMiktar() : BigDecimal.ZERO)
+                .orElse(BigDecimal.ZERO);
+    }
+
     /**
      * Depo seçilmediyse kullanılacak varsayılan (ilk aktif) depo. Yoksa null döner
      * ve depo bazlı düşüm yapılmaz.

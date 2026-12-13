@@ -27,6 +27,10 @@
           <span>{{ tarih(sayim.tarih) }}</span>
         </div>
         <div class="detay-alan">
+          <span class="detay-etiket">{{ t('stokSayim.depo') }}</span>
+          <span :class="{ 'metin-soluk': !sayim.depoId }">{{ depoAdi(sayim.depoId) }}</span>
+        </div>
+        <div class="detay-alan">
           <span class="detay-etiket">{{ t('stokSayim.beklenen') }}</span>
           <span>{{ formatNumber(sayim.beklenenMiktar) }}</span>
         </div>
@@ -86,12 +90,19 @@ import { formatTarih as tarih, formatTarihSaat as tarihSaat, durumLabel } from '
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
-  sayim: { type: Object, default: null }
+  sayim: { type: Object, default: null },
+  /** depoId -> depo adi cozucusu; verilmezse "Tüm depolar" gosterilir. */
+  depoAdiCoz: { type: Function, default: null }
 })
 
 defineEmits(['update:visible', 'duzenle', 'tamamla', 'iptal'])
 
 const { t } = useI18n()
+
+const depoAdi = (depoId) => {
+  if (!depoId) return t('stokSayim.tumDepolar')
+  return props.depoAdiCoz?.(depoId) || t('stokSayim.tumDepolar')
+}
 
 const formatNumber = (v) => {
   if (v === null || v === undefined) return '0'
@@ -154,6 +165,9 @@ const durumSeverity = (d) => (d === 'TAMAMLANDI' ? 'success' : d === 'IPTAL' ? '
   border-radius: 8px;
   background: var(--bg-hover, rgba(148, 163, 184, 0.1));
   font-size: 13px;
+}
+.metin-soluk {
+  color: var(--text-muted);
 }
 .positive {
   color: #4ade80;

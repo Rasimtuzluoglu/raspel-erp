@@ -185,6 +185,14 @@
         sortable
       />
       <Column
+        field="depoId"
+        :header="t('stokSayim.depoKolonu')"
+      >
+        <template #body="{ data }">
+          <span :class="{ 'metin-soluk': !data.depoId }">{{ depoAdi(data.depoId) }}</span>
+        </template>
+      </Column>
+      <Column
         field="beklenenMiktar"
         :header="t('stokSayim.beklenen')"
       >
@@ -281,6 +289,10 @@
           <span>{{ t('stokSayim.fark') }}:</span>
           <strong :class="Number(s.fark) >= 0 ? 'positive' : 'negative'">{{ formatNumber(s.fark) }}</strong>
         </div>
+        <div class="smk-satir">
+          <span>{{ t('stokSayim.depoKolonu') }}:</span>
+          <span :class="{ 'metin-soluk': !s.depoId }">{{ depoAdi(s.depoId) }}</span>
+        </div>
       </div>
     </div>
 
@@ -320,15 +332,38 @@
             @change="onStokSec"
           />
         </div>
-        <div class="field">
-          <label for="stok-sayim-beklenen">{{ t('stokSayim.beklenenMiktar') }}</label><InputNumber
-            v-model="form.beklenenMiktar"
-            class="w-full"
-            :min="0"
-            input-id="stok-sayim-beklenen"
-            disabled
-          />
-        </div>
+        <FormField :label="t('stokSayim.depo')">
+          <template #default="{ id, etiketId }">
+            <Select
+              v-model="form.depoId"
+              :input-id="id"
+              :aria-labelledby="etiketId"
+              :options="depoSecenekleri"
+              option-label="ad"
+              option-value="id"
+              :placeholder="t('stokSayim.depoPlaceholder')"
+              filter
+              show-clear
+              class="w-full"
+              @change="onDepoSec"
+            />
+          </template>
+        </FormField>
+        <FormField
+          :label="t('stokSayim.beklenenMiktar')"
+          :hint="form.depoId ? t('stokSayim.depoBeklenenIpucu') : ''"
+        >
+          <template #default="{ id, ipucuId }">
+            <InputNumber
+              v-model="form.beklenenMiktar"
+              :input-id="id"
+              :aria-describedby="form.depoId ? ipucuId : undefined"
+              class="w-full"
+              :min="0"
+              disabled
+            />
+          </template>
+        </FormField>
         <div class="field">
           <label for="stok-sayim-sayilan">{{ t('stokSayim.sayilanMiktarZorunlu') }}</label><InputNumber
             v-model="form.sayilanMiktar"
@@ -340,13 +375,13 @@
         <div class="field">
           <label>{{ t('stokSayim.fark') }}</label>
           <span
+            class="fark-deger"
             :class="{
-              positive: form.sayilanMiktar - form.beklenenMiktar >= 0,
-              negative: form.sayilanMiktar - form.beklenenMiktar < 0
+              positive: formFark !== null && formFark >= 0,
+              negative: formFark !== null && formFark < 0
             }"
-            style="font-weight: 700; font-size: 18px"
           >
-            {{ formatNumber(form.sayilanMiktar - form.beklenenMiktar) }}
+            {{ formFark === null ? '—' : formatNumber(formFark) }}
           </span>
         </div>
         <div class="field">
@@ -383,6 +418,7 @@
     <StokSayimDetayDrawer
       v-model:visible="detayDrawer"
       :sayim="seciliSayim"
+      :depo-adi-coz="depoAdi"
       @duzenle="drawerDuzenle"
       @tamamla="drawerTamamla"
       @iptal="drawerIptal"
@@ -394,7 +430,8 @@
 import { ref, onMounted, computed } from 'vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
-import { stokSayimAPI, excelAPI } from '../api/index.js'
+import { stokSayimAPI, excelAPI, depoAPI } from '../api/index.js'
+import { unwrapList } from '../api/utils/unwrap.js'
 import { useStokOnerileri } from '../composables/useStokOnerileri.js'
 import { useI18n } from 'vue-i18n'
 import { formatTarih as formatDate, getLocalDateString, durumLabel } from '../utils/format.js'
@@ -405,6 +442,7 @@ import StokSayimDetayDrawer from '../components/StokSayimDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AppDialog from '../components/AppDialog.vue'
+import FormField from '../components/FormField.vue'
 
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
@@ -434,7 +472,44 @@ const taramaAdet = ref(1)
 const sonTaramalar = ref([])
 const detayDrawer = ref(false)
 const seciliSayim = ref(null)
-const form = ref({ tarih: new Date(), stokId: null, beklenenMiktar: 0, sayilanMiktar: 0, aciklama: '' })
+const form = ref({ tarih: new Date(), stokId: null, depoId: null, beklenenMiktar: 0, sayilanMiktar: 0, aciklama: '' })
+
+// Sayım deposu: seçilmezse sayım toplam stok üzerinden yapılır (eski davranış).
+// Tüm depolar bir kez yüklenir; ada çevirme pasif depolar için de çalışsın diye
+// liste tam tutulur, seçeneklerde yalnız aktifler gösterilir.
+const depolar = ref([])
+const depoSecenekleri = computed(() => depolar.value.filter((d) => d.aktif !== false))
+
+const depoYukle = async () => {
+  try {
+    const r = await depoAPI.getAll({ size: 200 })
+    depolar.value = unwrapList(r)
+  } catch {
+    // Depo listesi alınamazsa sayım yine çalışır; seçim yapılamaz.
+    depolar.value = []
+  }
+}
+
+const depoAdi = (depoId) => {
+  if (!depoId) return t('stokSayim.tumDepolar')
+  return depolar.value.find((d) => d.id === depoId)?.ad || t('stokSayim.tumDepolar')
+}
+
+// Depo seçiliyken beklenen miktar sunucuda depo stoğundan hesaplanır; istemci
+// tarafında bilinmediği için fark önizlemesi gösterilmez.
+const formFark = computed(() => {
+  if (form.value.depoId) return null
+  return Number(form.value.sayilanMiktar || 0) - Number(form.value.beklenenMiktar || 0)
+})
+
+const beklenenDoldur = () => {
+  if (form.value.depoId) {
+    form.value.beklenenMiktar = null
+    return
+  }
+  const stok = stokOnerileri.value.find((s) => s.id === form.value.stokId)
+  form.value.beklenenMiktar = stok?.miktar ?? 0
+}
 
 const ozet = ref({ toplam: 0, taslak: 0, tamamlanan: 0, iptal: 0, farkli: 0, bugun: 0 })
 const ozetYukle = async () => {
@@ -569,7 +644,7 @@ const excelIndir = async () => {
 onMounted(async () => {
   // Dropdown ilk açılışta boş görünmesin diye ilk sayfa bir kez çekilir.
   stokOnerileriYukle()
-  await yukle()
+  await Promise.all([depoYukle(), yukle()])
 })
 
 const barkodOkundu = async (kod) => {
@@ -590,12 +665,14 @@ const dialogAc = (data) => {
   form.value = data
     ? {
         ...data,
+        depoId: data.depoId ?? null,
         tarih: data.tarih ? new Date(data.tarih) : new Date(),
         aciklama: data.aciklama || ''
       }
     : {
         tarih: new Date(),
         stokId: null,
+        depoId: null,
         beklenenMiktar: 0,
         sayilanMiktar: 0,
         aciklama: ''
@@ -603,9 +680,14 @@ const dialogAc = (data) => {
   dialog.value = true
 }
 
+// Depo seçilmediyse beklenen miktar toplam stoktan gelir (eski davranış).
 const onStokSec = () => {
-  const stok = stokOnerileri.value.find((s) => s.id === form.value.stokId)
-  form.value.beklenenMiktar = stok?.miktar ?? 0
+  beklenenDoldur()
+}
+
+// Depo seçimi beklenen miktarın kaynağını değiştirir; önceki değer yanıltmasın.
+const onDepoSec = () => {
+  beklenenDoldur()
 }
 
 const kaydet = async () => {
@@ -627,6 +709,9 @@ const kaydet = async () => {
       ...form.value,
       tarih: getLocalDateString(form.value.tarih)
     }
+    // Depo seçiliyken beklenen miktar sunucuda depo stoğundan hesaplanır;
+    // istemciden gönderilen değer kullanılmaz (yanlış fark yazılmasın).
+    if (payload.depoId) delete payload.beklenenMiktar
     if (duzenleme.value) {
       await stokSayimAPI.update(form.value.id, payload)
       toastBildirim.basarili(t('stokSayim.guncellendi'))
@@ -845,7 +930,11 @@ const sil = (data) => {
 }
 
 @media (max-width: 768px) {
-  .sayim-masa {
+  /* AppDataTable `class`'i kendi DataTable köküne ilettiği için (v-bind="$attrs")
+     o elemanda bu bileşenin scope id'si yok; scoped `.sayim-masa` hiç
+     eşleşmiyordu ve mobilde hem tablo hem kart görünüyordu. `:deep` ile
+     ata scope id'si üzerinden hedeflenir. */
+  :deep(.sayim-masa) {
     display: none;
   }
   .sayim-mobil {
@@ -922,6 +1011,10 @@ const sil = (data) => {
   flex-direction: column;
   gap: 16px;
 }
+/* FormField kendi alt boşluğunu taşır; grid zaten aralık veriyor. */
+.form-grid :deep(.form-field) {
+  margin-bottom: 0;
+}
 .field {
   display: flex;
   flex-direction: column;
@@ -931,6 +1024,13 @@ const sil = (data) => {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
+}
+.fark-deger {
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+}
+.metin-soluk {
+  color: var(--text-muted);
 }
 .w-full {
   width: 100%;

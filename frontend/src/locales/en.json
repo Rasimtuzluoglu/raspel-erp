@@ -5054,7 +5054,12 @@
     "taramaAdet": "Scan Count",
     "tarananEklendi": "{adet} added to the count of \"{stok}\" (total {toplam})",
     "barkodBulunamadi": "No stock matched the barcode",
-    "taramaBasladi": "Count started: {stok}"
+    "taramaBasladi": "Count started: {stok}",
+    "depo": "Warehouse",
+    "depoPlaceholder": "Select warehouse (optional)",
+    "tumDepolar": "All warehouses",
+    "depoBeklenenIpucu": "When a warehouse is selected, the expected quantity is calculated on the server.",
+    "depoKolonu": "Warehouse"
   },
   "stokSeriler": {
     "title": "Serial/Lot Tracking",

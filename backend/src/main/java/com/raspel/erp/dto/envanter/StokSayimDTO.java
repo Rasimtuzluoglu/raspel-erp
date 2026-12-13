@@ -14,6 +14,8 @@ public class StokSayimDTO {
     private LocalDate tarih;
     private Long stokId;
     private String stokAdi;
+    /** Sayımın yapıldığı depo; boş ise toplam stok sayımı. */
+    private Long depoId;
     private BigDecimal beklenenMiktar;
     private BigDecimal sayilanMiktar;
     private BigDecimal fark;

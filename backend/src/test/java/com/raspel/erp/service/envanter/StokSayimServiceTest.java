@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -45,6 +46,7 @@ class StokSayimServiceTest {
     @Mock private com.raspel.erp.service.sube.DepoStokService depoStokService;
     @Mock private com.raspel.erp.service.envanter.MaliyetService maliyetService;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
+    @Mock private com.raspel.erp.repository.sube.DepoRepository depoRepository;
     @InjectMocks private StokSayimService stokSayimService;
 
     @Test
@@ -205,5 +207,89 @@ class StokSayimServiceTest {
         verify(stokHareketRepository).save(captor.capture());
         assertEquals(belgeTarihi, captor.getValue().getHareketTarihi(),
                 "Sayım hareketi bugün değil sayım tarihiyle yazılmalı");
+    }
+
+    @Test
+    void olustur_depoSeciliyseBeklenenDepoMiktaridir() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.valueOf(100)).sirketId(1L).build();
+        com.raspel.erp.entity.sube.Depo depo = com.raspel.erp.entity.sube.Depo.builder()
+                .id(2L).ad("Depo").sirketId(1L).build();
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok));
+        when(depoRepository.findById(2L)).thenReturn(Optional.of(depo));
+        when(depoStokService.miktarKilitle(2L, 10L)).thenReturn(BigDecimal.valueOf(7));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        StokSayimDTO dto = StokSayimDTO.builder()
+                .tarih(LocalDate.of(2026, 10, 1)).stokId(10L).depoId(2L)
+                .sayilanMiktar(BigDecimal.valueOf(6))
+                .build();
+
+        StokSayimDTO sonuc = stokSayimService.olustur(dto, 1L);
+
+        assertEquals(2L, sonuc.getDepoId());
+        assertEquals(0, sonuc.getBeklenenMiktar().compareTo(BigDecimal.valueOf(7)),
+                "Depo sayımında beklenen, depodaki miktar olmalı (toplam 100 değil)");
+        assertEquals(0, sonuc.getFark().compareTo(BigDecimal.valueOf(-1)));
+    }
+
+    @Test
+    void durumGuncelle_depoSayimiDepoVeToplamiGunceller() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.valueOf(100)).sirketId(1L).build();
+        StokSayim sayim = StokSayim.builder().id(1L).stok(stok).sirketId(1L).depoId(2L)
+                .tarih(LocalDate.now())
+                .beklenenMiktar(BigDecimal.valueOf(7)).sayilanMiktar(BigDecimal.valueOf(6))
+                .durum("TASLAK").build();
+        com.raspel.erp.entity.sube.Depo depo = com.raspel.erp.entity.sube.Depo.builder()
+                .id(2L).ad("Depo").sirketId(1L).build();
+        when(stokSayimRepository.findById(1L)).thenReturn(Optional.of(sayim));
+        when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(stok));
+        when(depoRepository.findById(2L)).thenReturn(Optional.of(depo));
+        when(depoStokService.miktarKilitle(2L, 10L)).thenReturn(BigDecimal.valueOf(7));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        stokSayimService.durumGuncelle(1L, "TAMAMLANDI");
+
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(99)),
+                "Toplam stok yalnızca depo farkı kadar değişmeli");
+        verify(depoStokService).guncelle(2L, 10L, BigDecimal.valueOf(-1));
+        org.mockito.ArgumentCaptor<com.raspel.erp.entity.envanter.StokHareket> captor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.entity.envanter.StokHareket.class);
+        verify(stokHareketRepository).save(captor.capture());
+        assertEquals(2L, captor.getValue().getDepoId());
+        assertEquals("CIKIS", captor.getValue().getTur());
+    }
+
+    @Test
+    void durumGuncelle_depoSayimiIptalToplamiGeriAlir() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.valueOf(99)).sirketId(1L).build();
+        StokSayim sayim = StokSayim.builder().id(1L).stok(stok).sirketId(1L).depoId(2L)
+                .tarih(LocalDate.now()).fark(BigDecimal.valueOf(-1))
+                .beklenenMiktar(BigDecimal.valueOf(7)).sayilanMiktar(BigDecimal.valueOf(6))
+                .durum("TAMAMLANDI").build();
+        when(stokSayimRepository.findById(1L)).thenReturn(Optional.of(sayim));
+        when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(stok));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        stokSayimService.durumGuncelle(1L, "IPTAL");
+
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(100)));
+        verify(depoStokService).guncelle(2L, 10L, BigDecimal.ONE);
+    }
+
+    @Test
+    void guncelle_depoTemizleninceBeklenenToplamaDoner() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.valueOf(50)).sirketId(1L).build();
+        StokSayim sayim = StokSayim.builder().id(1L).stok(stok).sirketId(1L).depoId(2L)
+                .tarih(LocalDate.now()).beklenenMiktar(BigDecimal.valueOf(20))
+                .sayilanMiktar(BigDecimal.valueOf(18)).durum("TASLAK").build();
+        when(stokSayimRepository.findById(1L)).thenReturn(Optional.of(sayim));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        StokSayimDTO dto = StokSayimDTO.builder().sayilanMiktar(BigDecimal.valueOf(18)).build();
+        StokSayimDTO sonuc = stokSayimService.guncelle(1L, dto);
+
+        assertNull(sonuc.getDepoId());
+        assertEquals(0, sonuc.getBeklenenMiktar().compareTo(BigDecimal.valueOf(50)),
+                "Depo temizlenince beklenen toplam stoğa dönmeli");
+        assertEquals(0, sonuc.getFark().compareTo(BigDecimal.valueOf(-32)));
     }
 }

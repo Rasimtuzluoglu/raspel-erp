@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
-import { stokSayimAPI } from '../../api/index.js'
+import { stokSayimAPI, depoAPI } from '../../api/index.js'
 import StokSayim from '../StokSayim.vue'
 
 vi.mock('../../api/index.js', () => ({
@@ -48,6 +48,18 @@ vi.mock('../../api/index.js', () => ({
   stokAPI: {
     ara: vi.fn(() => Promise.resolve({ data: { content: [] } }))
   },
+  depoAPI: {
+    getAll: vi.fn(() =>
+      Promise.resolve({
+        data: {
+          content: [
+            { id: 1, ad: 'Merkez Depo', aktif: true },
+            { id: 2, ad: 'Kapanan Depo', aktif: false }
+          ]
+        }
+      })
+    )
+  },
   excelAPI: {
     stokSayim: vi.fn(() => Promise.resolve({ data: new Blob([]) }))
   }
@@ -66,6 +78,11 @@ const stubs = {
   Dialog: { template: '<div><slot /><slot name="header" /><slot name="footer" /></div>' },
   DatePicker: true,
   Dropdown: true,
+  Select: true,
+  FormField: {
+    props: ['label', 'hint'],
+    template: '<div class="ff"><span>{{ label }}</span><span class="ff-hint">{{ hint }}</span><slot v-bind="{ id: `ff-x`, etiketId: `ff-x-etiket`, ipucuId: `ff-x-ipucu` }" /></div>'
+  },
   Textarea: true,
   Tag: { props: ['value', 'severity'], template: '<span class="tag">{{ value }}</span>' },
   SatirEylemleri: true,
@@ -95,5 +112,14 @@ describe('StokSayim.vue', () => {
     expect(stokSayimAPI.filtreli).toHaveBeenCalledTimes(1)
     expect(stokSayimAPI.ozet).toHaveBeenCalledTimes(1)
     expect(w.text()).toContain('Toplam Sayım')
+  })
+
+  // Depo seçimi opsiyonel: depo yoksa satırlar "Tüm depolar" gösterir ve depo
+  // listesi sayfa açılışında bir kez çekilir.
+  it('depo listesini bir kez yükler ve deposuz sayımı "Tüm depolar" gösterir', async () => {
+    const w = kur()
+    await flushPromises()
+    expect(depoAPI.getAll).toHaveBeenCalledTimes(1)
+    expect(w.text()).toContain('Tüm depolar')
   })
 })

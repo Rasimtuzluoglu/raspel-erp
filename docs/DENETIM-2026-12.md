@@ -108,7 +108,7 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Seri/lot iptal geri yüklemesi (fatura/irsaliye) | Tamamlandı | V194 `stok.seri_tuketim` defteri; iptalde seri `kalanMiktar` geri yükleniyor (canlı: 3→5) |
 | Satış iadesinde (kısmi) seri eşlemesi | Tamamlandı | V195 `stok.seri_iade`; iade, kaynak belgenin tüketiminden son tüketilen seriyi geri yükler; iade iptalinde aynı seriler yeniden tüketilir |
 | Depo transferi hareketlerinde kaynak bağı | Backlog | Transfer onayı iki `MANUEL` stok hareketi yazıyor; `kaynakTip=TRANSFER/kaynakId` taşınmıyor |
-| Stok sayımının depo bazlı olmaması | Backlog | Sayım farkı varsayılan depoya yazılıyor; çok depolu kurulumda kırılım bozulabilir |
+| Stok sayımının depo bazlı olması | Tamamlandı | V196 `stok_sayim.depo_id`; beklenen/fark depo stoğundan, toplam yalnız fark kadar değişir (canlı: 50→48→50) |
 | Yıllık izin hakkı/bakiye takibi | Backlog | İzin kaydı ve onay akışı var; hak ediş/düşüm (entitlement) hesabı yok |
 | AI doğal dil sorgusunda null tarih parametresi | Backlog | `POST /api/sohbet/ai-sorgu` üretilen SQL'de `(? is null OR tarih >= ?)` Postgres 42P18 verebiliyor |
 | Üretim/maliyet akışı | Doğrulandı | Reçete→emir→tamamla: 20 birim hammadde tüketimi, 10 mamul, birim maliyet 20 |
