@@ -196,6 +196,15 @@
   --z-tooltip: 1400;
   --z-toast: 99999;
   --z-undo: 100000;
+
+  /* Yazdirma (kagit) token'lari. Ekran temasi koyu olsa bile kagit ACIK
+     zeminlidir; metin tema rengiyle (`--text-primary` = acik gri) yazilirsa
+     beyaz kagitta neredeyse gorunmez olur ve cikti "bos sayfa" gibi gorunur.
+     Bkz. `@media print` blogu. */
+  --print-bg: #ffffff;
+  --print-text: #000000;
+  --print-muted: #333333;
+  --print-border: #999999;
 }
 
 [data-theme='light'] {
@@ -2702,16 +2711,40 @@ label .required,
 /* Yazdirma sirasinda uygulama iskeletini (PWA alt menu, sidebar, banner,
    bildirim/toast) gizle; sadece yazdirilacak icerik kalsin. */
 @media print {
+  /* Kagit her zaman acik: tema koyu olsa da metin siyah, zemin beyaz.
+     `color-scheme` form kontrollerini de acik temaya cevirir. */
+  html,
+  body {
+    background: var(--print-bg) !important;
+    color: var(--print-text) !important;
+    color-scheme: light;
+  }
+  /* Ekran gecisleri kagida tasinmaz: tema/renk gecisleri yazdirma aninda
+     devam ederse metin yari saydam (soluk) basilir. */
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
   .mobile-hidden,
   .sidebar,
   .sidebar-spacer,
   .mobil-alt-menu,
+  .breadcrumb,
   .sunum-banner,
   .offline-banner,
   .bildirim-zili-kapsayici,
   .oturum-sayaci-sabit,
   .p-toast {
     display: none !important;
+  }
+  /* Yerlesim kabugu: flex + gizli tasma, cok sayfalik ciktinin ilk sayfada
+     kesilmesine yol acabiliyordu. Yazdirmada normal akis kullanilir. */
+  .app-container {
+    display: block !important;
+    overflow: visible !important;
+    min-height: 0 !important;
   }
   .main-content {
     padding: 0 !important;

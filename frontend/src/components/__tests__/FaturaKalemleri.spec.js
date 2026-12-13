@@ -1,8 +1,11 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import PrimeVue from 'primevue/config'
+import AutoComplete from 'primevue/autocomplete'
+import InputText from 'primevue/inputtext'
 import FaturaKalemleri from '../FaturaKalemleri.vue'
 import i18n from '../../i18n.js'
 
@@ -409,8 +412,7 @@ describe('FaturaKalemleri — aciklama serbest metindir (tek ekleme yolu)', () =
   })
 })
 
-describe('FaturaKalemleri — yerlesim kurallari (kayma onlemi)', () => {
-  const kaynak = () => readFileSync(join(process.cwd(), 'src/components/FaturaKalemleri.vue'), 'utf8')
+describe('FaturaKalemleri — yerlesim kurallari (kayma onlemi)', () => {  const kaynak = () => readFileSync(join(process.cwd(), 'src/components/FaturaKalemleri.vue'), 'utf8')
 
   it('hizli ekle satiri TEK SIRA ve ETIKETLI (alanlar hizali)', () => {
     // Once etiketsiz placeholder'lar vardi; alanlar dikey hizasizdi ve barkod
@@ -440,5 +442,125 @@ describe('FaturaKalemleri — yerlesim kurallari (kayma onlemi)', () => {
     expect(appCss).toMatch(/\.stok-opsiyon-stok\s*\{/)
     // Bilesenin scoped stilinde OLMAMALI (orada etkisiz kalir)
     expect(kaynak()).not.toMatch(/^\s*\.stok-opsiyon-stok\s*\{/m)
+  })
+})
+
+/**
+ * STOK ARAMASI — GERCEK PrimeVue AutoComplete ile regresyon testi.
+ *
+ * HATA: AutoComplete modeli ham `Stok` nesnesine bagliydi ve
+ * `option-label="etiket"` idi. PrimeVue input metnini modelden
+ * (`resolveFieldData(model, 'etiket')`) cozer; ham `Stok`ta `etiket` yoktur,
+ * bu yuzden secim sonrasi input `[object Object]` gosteriyordu.
+ *
+ * Cozum: model ONERI NESNESI (`{ etiket, stok }`) tutar, ham stok ayri
+ * saklanir. Bu test gercek bilesenle (stub degil) input metnini dogrular.
+ */
+describe('FaturaKalemleri — stok aramasi (gercek AutoComplete)', () => {
+  // AutoComplete ve InputText stub'lari cikarilir: PrimeVue AutoComplete
+  // input metnini KENDI InputText'i uzerinden cozer. InputText stub'i kalirsa
+  // `option-label` cozumu testte degerlendirilemez (bilesenin gercek davranisi
+  // yanlislikla gizlenir).
+  const {
+    AutoComplete: _acStub, // eslint-disable-line no-unused-vars
+    InputText: _itStub, // eslint-disable-line no-unused-vars
+    ...digerStublar
+  } = stubs
+
+  const kurgu = async () => {
+    ekranAyarla(false)
+    const w = mount(FaturaKalemleri, {
+      attachTo: document.body,
+      props: {
+        kalemler: [],
+        araToplam: 0,
+        kdvToplam: 0,
+        genelToplam: 0,
+        kdvSecenekleri: [0, 1, 8, 10, 18, 20]
+      },
+      global: {
+        plugins: [i18n, PrimeVue],
+        components: { AutoComplete, InputText },
+        stubs: digerStublar
+      }
+    })
+    await nextTick()
+    await nextTick()
+    return w
+  }
+
+  const OnerileriDoldur = async () => {
+    const { stokAPI } = await import('../../api/index.js')
+    stokAPI.ara.mockResolvedValue({
+      data: [{ id: 7, stokKodu: 'STK-7', ad: 'Beton', satisFiyati: 250, kdvOrani: 10, miktar: 30 }]
+    })
+  }
+
+  /** Yazar + PrimeVue `delay` ve bilesen debounce'unu bekler. */
+  const ara = async (w, metin) => {
+    const girdi = w.find('.hizli-stok input')
+    await girdi.trigger('focus')
+    await girdi.setValue(metin)
+    await vi.advanceTimersByTimeAsync(1000)
+    await nextTick()
+  }
+
+  const ilkSecenegiSec = async () => {
+    const secenek = document.body.querySelector('.p-autocomplete-option')
+    expect(secenek).toBeTruthy()
+    secenek.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('secim sonrasi input URUN ADI/KODU gosterir, [object Object] GORUNMEZ', async () => {
+    await OnerileriDoldur()
+    const w = await kurgu()
+    await ara(w, 'bet')
+    await ilkSecenegiSec()
+
+    const metin = w.find('.hizli-stok input').element.value
+    expect(metin).toContain('STK-7')
+    expect(metin).toContain('Beton')
+    expect(metin).not.toContain('[object Object]')
+  })
+
+  it('secim sonrasi fiyat/KDV stoktan dolar ve Ekle ham stokla calisir', async () => {
+    await OnerileriDoldur()
+    const w = await kurgu()
+    await ara(w, 'bet')
+    await ilkSecenegiSec()
+
+    expect(w.findAll('input.inputnumber')[1].element.value).toBe('250')
+    await ekleBtn(w).trigger('click')
+    const satir = w.emitted('add')[0][0]
+    expect(satir.stokId).toBe(7)
+    expect(satir.aciklama).toBe('Beton')
+  })
+
+  it('ekleme sonrasi arama kutusu temizlenir (ardisik ekleme)', async () => {
+    await OnerileriDoldur()
+    const w = await kurgu()
+    await ara(w, 'bet')
+    await ilkSecenegiSec()
+    await ekleBtn(w).trigger('click')
+    await nextTick()
+    expect(w.find('.hizli-stok input').element.value).toBe('')
+  })
+
+  it('secim olmadan yazilan metinle kalem eklenirse stokId null kalir', async () => {
+    const w = await kurgu()
+    await ara(w, 'serbest urun')
+    await ekleBtn(w).trigger('click')
+    const satir = w.emitted('add')[0][0]
+    expect(satir.stokId).toBeNull()
+    expect(satir.aciklama).toBe('')
   })
 })

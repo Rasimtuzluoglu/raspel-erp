@@ -27,9 +27,14 @@
         </div>
         <div class="hizli-alan">
           <label>{{ $t('faturaKalemleri.etiketStok') }}</label>
+          <!-- MODEL = ONERI NESNESI (`{ etiket, stok }`), HAM STOK DEGIL.
+               `option-label="etiket"` etiketi modelden okur; model ham `Stok`
+               nesnesi olunca PrimeVue `etiket` alanini bulamayip input'a
+               "[object Object]" yaziyordu. Ham stok `yeni.stok`ta tutulur;
+               kalem ekleme ve barkod yolu onu kullanir. -->
           <AutoComplete
             ref="hizliStokAuto"
-            v-model="yeni.stok"
+            :model-value="yeni.stokSecim"
             :suggestions="oneriler"
             option-label="etiket"
             :placeholder="$t('faturaKalemleri.stokAra')"
@@ -37,6 +42,7 @@
             :force-selection="false"
             :panel-style="PANEL_STILI"
             :scroll-height="PANEL_YUKSEKLIGI"
+            @update:model-value="stokGirdiGuncelle"
             @complete="onAra($event)"
             @option-select="stokSecildi"
           >
@@ -442,7 +448,9 @@ const stokKoduGoster = (stok) => stok?.stokKodu || stok?.barkod || ''
 const stokSatisFiyati = (stok) => stok?.satisFiyati || stok?.fiyat || 0
 
 // Aktif kalem listesinin (props) ilk gecerli KDV varsayilaniyla baslamasi icin.
-const yeni = reactive({ stok: null, barkod: '', adet: 1, fiyat: 0, kdv: props.kdvVarsayilan })
+// `stokSecim` = AutoComplete modeli (oneri nesnesi: `{ etiket, stok }`),
+// `stok` = kalem olusturmak icin kullanilan HAM Stok nesnesi.
+const yeni = reactive({ stok: null, stokSecim: null, barkod: '', adet: 1, fiyat: 0, kdv: props.kdvVarsayilan })
 const barkodInput = ref(null)
 /** Barkod sonucu geri bildirimi (bulunamadi vb.) — panel icinde gosterilir. */
 const barkodMesaj = ref('')
@@ -506,10 +514,32 @@ const onAra = (event) => {
   }, 250)
 }
 
+/**
+ * AutoComplete modelini oneri nesnesi ile HAM stok arasinda ayirir.
+ *
+ * PrimeVue, input metnini `option-label` ile MODELDEN cozer. Model dogrudan
+ * ham `Stok` nesnesi olursa `etiket` alani bulunamaz ve input'a
+ * "[object Object]" yazilir (secim sonrasi arama kutusu bozuluyordu).
+ *
+ * Serbest metin yazilir/temizlenirse secim gecersizdir: ham `stok` de
+ * temizlenir ki kalem, kullanicinin secmedigi bir stokla eklenmesin.
+ */
+const stokGirdiGuncelle = (deger) => {
+  if (deger && typeof deger === 'object') {
+    // Secim: fiyat/KDV'yi `stokSecildi` doldurur, ham stok orada atanir.
+    yeni.stokSecim = deger
+    return
+  }
+  yeni.stokSecim = typeof deger === 'string' ? deger : null
+  yeni.stok = null
+}
+
 // Hizli ekleme satirinda stok secilince adet/fiyat/KDV otomatik dolar.
 const stokSecildi = (e) => {
-  const s = e?.value?.stok
+  const secim = e?.value
+  const s = secim?.stok
   if (!s) return
+  yeni.stokSecim = secim
   yeni.stok = s
   yeni.fiyat = Number(s.satisFiyati || s.fiyat || 0)
   yeni.kdv = s.kdvOrani != null ? Number(s.kdvOrani) : props.kdvVarsayilan
@@ -534,8 +564,10 @@ const kalemPayload = (s, adet = 1) => ({
 
 const kalemEkle = () => {
   emit('add', kalemPayload(yeni.stok, yeni.adet))
-  // Satir ekleme hizli olsun: stok temizlenir, adet 1'e doner, KDV varsayilan kalir.
+  // Satir ekleme hizli olsun: secim temizlenir (model + ham stok birlikte),
+  // adet 1'e doner, KDV varsayilan kalir.
   yeni.stok = null
+  yeni.stokSecim = null
   yeni.adet = 1
   yeni.fiyat = 0
   // Odak urun alanina doner: ardisik kalem eklemede her seferinde fare ile

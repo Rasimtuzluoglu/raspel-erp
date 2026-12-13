@@ -300,7 +300,7 @@ let indirimSayaci = 0
 </script>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import SatirEylemleri from './SatirEylemleri.vue'
@@ -362,7 +362,16 @@ islem: () => emit('adedi-sifirla', idx)
 ]
 
 // Sepette ürün değiştirme seçicisinin arama girdisi (satır bazında değil, tek seferlik).
+// Model SECILEN URUN NESNESINI tutar (`option-label="ad"` bu yuzden eslesir);
+// secici kapandiginda sifirlanir ki baska satirda/acilista eski secim gorunmesin.
 const urunDegistirGirdi = ref(null)
+
+watch(
+  () => props.urunDegistirSatir,
+  (satir) => {
+    if (satir < 0) urunDegistirGirdi.value = null
+  }
+)
 
 // Klavye ile aktif satira kaydirma icin liste elemani disariya acilir.
 defineExpose({ listeRef })

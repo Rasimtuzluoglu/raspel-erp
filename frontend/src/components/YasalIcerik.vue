@@ -24,12 +24,15 @@
       <div class="toc-card">
         <h3><i class="pi pi-list" /> {{ icindekiler }}</h3>
         <nav class="toc-nav">
+          <!-- Icindekiler de TUM maddeler uzerinden numaralanir; eslesmeyen
+               yalnizca gizlenir. Aksi halde filtre sirasinda icindekiler
+               numarasi kart numarasiyla uyusmazdi. -->
           <a
-            v-for="(s, idx) in filtrelenmisMadde"
+            v-for="(s, idx) in maddeler"
             :key="s.id"
             :href="`#section-${kod}-${s.id}`"
             class="toc-item"
-            :class="{ active: aktifSecim === s.id }"
+            :class="{ active: aktifSecim === s.id, 'arama-disi': !aramaEslesiyor(s) }"
             @click="aktifSecim = s.id"
           >
             <span class="toc-num">{{ idx + 1 }}</span>
@@ -54,11 +57,11 @@
         </div>
 
         <div
-          v-for="(s, idx) in filtrelenmisMadde"
+          v-for="(s, idx) in maddeler"
           :id="`section-${kod}-${s.id}`"
           :key="s.id"
           class="madde-card"
-          :class="{ highlighted: aktifSecim === s.id }"
+          :class="{ highlighted: aktifSecim === s.id, 'arama-disi': !aramaEslesiyor(s) }"
         >
           <div class="card-header">
             <div
@@ -117,6 +120,24 @@ const filtrelenmisMadde = computed(() => {
       m.kategori.toLowerCase().includes(query)
   )
 })
+
+/**
+ * Maddenin arama sorgusuyla eslesip eslesmedigi (ekran filtresi).
+ *
+ * NEDEN AYRI: icerik HER ZAMAN tum maddelerle render edilir, eslesmeyenler
+ * yalnizca CSS ile (`.arama-disi`) gizlenir. Boylece yazdirmada (`@media
+ * print`) arama filtresi yok sayilip BELGENIN TAMAMI basilir; ekranda kalmis
+ * bir arama yuzunden hukuki metinden madde eksik cikmaz.
+ */
+const aramaEslesiyor = (m) => {
+  const query = aramaMetni.value.trim().toLowerCase()
+  if (!query) return true
+  return (
+    m.baslik.toLowerCase().includes(query) ||
+    m.icerik.toLowerCase().includes(query) ||
+    m.kategori.toLowerCase().includes(query)
+  )
+}
 </script>
 
 <style scoped>
@@ -217,6 +238,9 @@ const filtrelenmisMadde = computed(() => {
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
 }
+.toc-item.arama-disi {
+  display: none;
+}
 .toc-num {
   width: 22px;
   height: 22px;
@@ -252,6 +276,11 @@ const filtrelenmisMadde = computed(() => {
 }
 .madde-card.highlighted {
   border-color: var(--accent);
+}
+/* Arama filtresi YALNIZCA ekranda gizler (bkz. `aramaEslesiyor`): yazdirmada
+   tum maddeler basilir. */
+.madde-card.arama-disi {
+  display: none;
 }
 .card-header {
   display: flex;
@@ -315,7 +344,14 @@ const filtrelenmisMadde = computed(() => {
 .w-full {
   width: 100% !important;
 }
+/* ---------------------------------------------------------------------------
+   YAZDIRMA DUZENI
+   Ekran koyu tema olabilir; kagit her zaman acik zeminli. Metin tema
+   rengiyle birakilirsa beyaz kagitta gorunmez ("bos sayfa") olur. Tum renkler
+   `--print-*` token'larindan gelir (bkz. app.css).
+   --------------------------------------------------------------------------- */
 @media print {
+  /* Arayuz kabugu: hero (arama kutusu dahil) ve icindekiler kagida gitmez. */
   .hero-card,
   .toc-card,
   .search-box {
@@ -324,10 +360,66 @@ const filtrelenmisMadde = computed(() => {
   .layout-grid {
     display: block !important;
   }
+  .content-cards {
+    gap: 0 !important;
+  }
+  .yasal-bolum,
+  .yasal-bolum * {
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Madde karti: siyah metin / beyaz zemin, ince cerceve, golgesiz.
+     Kart bolunmez; basligi ile icerigi ayrilmaz. */
   .madde-card {
+    background: var(--print-bg) !important;
+    color: var(--print-text) !important;
+    border: 1px solid var(--print-border) !important;
+    border-radius: 0 !important;
+    padding: var(--space-5) !important;
+    margin: 0 0 var(--space-5) !important;
+    transform: none !important;
     break-inside: avoid;
-    border: 1px solid #ddd !important;
-    margin-bottom: 1rem;
+    page-break-inside: avoid;
+  }
+  /* Ekrandaki arama filtresi kagida tasinmaz: tam belge basilir. */
+  .madde-card.arama-disi {
+    display: block !important;
+  }
+  .card-header {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .madde-card h3 {
+    color: var(--print-text) !important;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .card-text {
+    color: var(--print-text) !important;
+  }
+  .card-tag {
+    color: var(--print-muted) !important;
+  }
+  /* Ikon rozetlerinin renkli dolgusu kagida tasinmaz (murekkep tasarrufu). */
+  .icon-badge {
+    background: none !important;
+    color: var(--print-muted) !important;
+  }
+  .card-tip {
+    background: transparent !important;
+    border: 1px solid var(--print-border) !important;
+    color: var(--print-text) !important;
+  }
+  /* Baglantilar kagitta ayirt edilebilsin. */
+  .yasal-bolum a {
+    color: var(--print-text) !important;
+    text-decoration: underline !important;
+  }
+  /* "Sonuc bulunamadi" kutusu kagida gitmez: yazdirmada tum maddeler basilir. */
+  .no-results {
+    display: none !important;
   }
 }
 </style>

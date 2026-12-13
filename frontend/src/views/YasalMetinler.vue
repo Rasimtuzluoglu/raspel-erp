@@ -1,5 +1,13 @@
 <template>
   <div class="yasal-page">
+    <!-- YAZDIRMA BASLIGI: ekranda gizli (`.yazdirma-basligi`), yalnizca kagida
+         basilir. Yazdirmada PageHeader + hero/arama gizlendigi icin belgenin
+         adi ve guncelleme tarihi kaybolmasin. -->
+    <div class="yazdirma-basligi">
+      <h1>{{ aktifBaslik }}</h1>
+      <p>{{ aktifSonGuncelleme }}</p>
+    </div>
+
     <PageHeader
       :title="t('yasal.title')"
       :subtitle="t('yasal.subtitle')"
@@ -56,6 +64,15 @@ const route = useRoute()
 
 const aktifSekme = ref(0)
 
+// Yazdirma basligi (yalnizca kagitta): aktif sekmenin belge adi + guncelleme
+// tarihi. Ekranda bu bilgi hero kartinda durur; hero yazdirmada gizlenir.
+const aktifBaslik = computed(() => (aktifSekme.value === 1
+  ? t('gizlilikPolitikasi.title')
+  : t('kullanimSartlari.title')))
+const aktifSonGuncelleme = computed(() => (aktifSekme.value === 1
+  ? t('gizlilikPolitikasi.sonGuncelleme')
+  : t('kullanimSartlari.sonGuncelleme')))
+
 // Eski ayri rotalar (`/kullanim-sartlari`, `/gizlilik-politikasi`) bu sayfaya
 // `?sekme=` ile yonlendirilir; hangi sekmenin acilacagini belirler.
 const sekmeAyarla = () => {
@@ -84,6 +101,8 @@ const gizlilikMaddeler = computed(() => [
 ])
 
 const yazdir = () => {
+  // Tema sinifi ile oynanmaz: yazdirma duzeni tamamen `@media print` ile
+  // cozulur (bkz. `YasalIcerik.vue`), boylece Ctrl+P de ayni ciktiyi verir.
   window.print()
 }
 </script>
@@ -93,5 +112,63 @@ const yazdir = () => {
   padding: 0;
   max-width: 1300px;
   margin: 0 auto;
+}
+
+/* Ekranda baslik yok (yalnizca yazdirmada gorunur). Media query'den ONCE
+   tanimli: ayni ozgullukte sonra gelen kural kazanir, yani asagidaki
+   `@media print` blogu bu kurali ezebilir. */
+.yazdirma-basligi {
+  display: none;
+}
+
+/* Yukaridaki degerler yazdirmada token'a baglanir. */
+@media print {
+  .yasal-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Sayfa basligi ve aksiyonlari (Yazdir butonu) kagida gitmez. */
+  .yasal-page :deep(.page-header) {
+    display: none !important;
+  }
+
+  /* SEKME NAVI gizlenir: yalnizca aktif sekmenin paneli basilir.
+     PrimeVue pasif paneli `v-show` (inline display:none) ile saklar; bu yuzden
+     iki sekme birden basilamaz. Panel uzerine `display` yazmayin. */
+  .yasal-page :deep(.p-tabview-tablist-container) {
+    display: none !important;
+  }
+  .yasal-page :deep(.p-tabview-panels) {
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+  }
+  .yasal-page :deep(.p-tabview-panel) {
+    padding: 0 !important;
+  }
+
+  /* Kagida ozel baslik. */
+  .yazdirma-basligi {
+    display: block;
+    margin: 0 0 var(--space-5);
+    padding: 0 0 var(--space-3);
+    border-bottom: 1px solid var(--print-border);
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .yazdirma-basligi h1 {
+    margin: 0 0 var(--space-1);
+    font-size: var(--font-2xl);
+    /* Global `.main-content h1` kurali temanin acik metin rengini verir ve
+       ozgullugu daha yuksek; kagitta siyah kalmasini `!important` garanti eder. */
+    color: var(--print-text) !important;
+  }
+  .yazdirma-basligi p {
+    margin: 0;
+    font-size: var(--font-md);
+    color: var(--print-muted) !important;
+  }
 }
 </style>

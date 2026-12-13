@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import i18n from '../../i18n.js'
 import YasalMetinler from '../YasalMetinler.vue'
 
@@ -14,7 +15,12 @@ const stubs = {
   IconField: { template: '<div><slot /></div>' },
   InputIcon: true,
   InputText: true,
-  Button: true
+  Button: {
+    name: 'Button',
+    props: ['label'],
+    emits: ['click'],
+    template: '<button class="yazdir-btn" @click="$emit(\'click\')">{{ label }}</button>'
+  }
 }
 
 describe('YasalMetinler.vue — birleşik yasal sayfa', () => {
@@ -35,5 +41,29 @@ describe('YasalMetinler.vue — birleşik yasal sayfa', () => {
   it('?sekme=gizlilik iken aktif sekme gizlilik olur', () => {
     const wrapper = kur()
     expect(wrapper.vm.aktifSekme).toBe(1)
+  })
+
+  it('Yazdır butonu window.print() cagirir', async () => {
+    const print = vi.fn()
+    const yedek = window.print
+    window.print = print
+    try {
+      const wrapper = kur()
+      await wrapper.find('.yazdir-btn').trigger('click')
+      expect(print).toHaveBeenCalledTimes(1)
+    } finally {
+      window.print = yedek
+    }
+  })
+
+  it('yazdirma basligi sayfada var (kagitta kullanilir, ekranda gizli)', async () => {
+    const wrapper = kur()
+    // `aktifSekme` rota sorgusundan `onMounted` icinde yazilir; DOM bir tick
+    // sonra guncellenir.
+    await nextTick()
+    const baslik = wrapper.find('.yazdirma-basligi')
+    expect(baslik.exists()).toBe(true)
+    // Aktif sekme gizlilik oldugu icin baslik gizlilik metnini tasir.
+    expect(baslik.text()).toContain('Gizlilik Politikası')
   })
 })
