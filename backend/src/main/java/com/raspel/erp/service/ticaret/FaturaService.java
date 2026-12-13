@@ -101,6 +101,7 @@ public class FaturaService {
     private final com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
     private final com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     private final com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
+    private final com.raspel.erp.repository.ticaret.SatinalmaSiparisRepository satinalmaSiparisRepository;
     private final com.raspel.erp.repository.finans.HareketRepository hareketRepository;
     private final com.raspel.erp.service.finans.HareketService hareketService;
     private final com.raspel.erp.service.finans.TaksitService taksitService;
@@ -606,6 +607,7 @@ public class FaturaService {
                 .sirketId(sirketId)
                 .olusturanKullaniciId(kullaniciId)
                 .olusturanKullaniciAdi(displayName)
+                .stokIslendi(stokZatenIslendi)
                 .teslimEden(dto.getTeslimEden())
                 .teslimDurumu(dto.getTeslimDurumu() != null ? dto.getTeslimDurumu() : "BEKLIYOR")
                 .teslimNotu(dto.getTeslimNotu())
@@ -1014,7 +1016,8 @@ public class FaturaService {
         boolean geriAliniyor = eskiDurumEnum == Fatura.FaturaDurum.KESILDI;
         // İrsaliye stoğu zaten işlediyse bu fatura stoğu hiç düşürmemiştir; ters kayıt
         // da üretilmemelidir (aksi halde stok bir kez daha şişer).
-        boolean stokFaturadaIslendi = !irsaliyeStokDurumu.stokIslenmis(fatura.getIrsaliyeId());
+        boolean stokFaturadaIslendi = !Boolean.TRUE.equals(fatura.getStokIslendi())
+                && !irsaliyeStokDurumu.stokIslenmis(fatura.getIrsaliyeId());
 
         // Faturaya bağlı tahsilat/ödeme hareketleri varsa önce onlar silinmelidir;
         // aksi halde cari ve kasa/banka ters kaydı tutarsız olur. Fatura oluşturulurken
@@ -1065,6 +1068,21 @@ public class FaturaService {
 
         fatura.setDurum(durum);
         Fatura guncellenen = faturaRepository.save(fatura);
+        // Satinalma siparisi faturanin durumunu izler: fatura iptal edilirse siparis
+        // tekrar teslim alinmis/verilmis duruma doner (aksi halde sonsuza kadar
+        // FATURALANDI kalip yeniden faturalanamaz gibi gorunuyordu); yeniden
+        // kesilirse tekrar FATURALANDI olur.
+        if (fatura.getTur() == Fatura.FaturaTur.ALIS && fatura.getSiparisId() != null) {
+            satinalmaSiparisRepository.findById(fatura.getSiparisId()).ifPresent(s -> {
+                if (durum == Fatura.FaturaDurum.IPTAL) {
+                    s.setDurum(Boolean.TRUE.equals(fatura.getStokIslendi())
+                            ? "TESLIM_ALINDI" : "SIPARIS_VERILDI");
+                } else if (durum == Fatura.FaturaDurum.KESILDI) {
+                    s.setDurum("FATURALANDI");
+                }
+                satinalmaSiparisRepository.save(s);
+            });
+        }
         // İptal edilen faturanın bekleyen taksitleri kalırsa tahsilat ekranında
         // hayalet satır oluşur; yalnız ödenmemiş/hareketsiz kalemler temizlenir.
         if (durum == Fatura.FaturaDurum.IPTAL && eskiDurumEnum != Fatura.FaturaDurum.IPTAL) {
@@ -2100,6 +2118,7 @@ public class FaturaService {
                 .kasaAd(fatura.getKasaId() != null ? kasaHaritasi.get(fatura.getKasaId()) : null)
                 .irsaliyeId(fatura.getIrsaliyeId())
                 .siparisId(fatura.getSiparisId())
+                .stokIslendi(fatura.getStokIslendi())
                 .build();
     }
 

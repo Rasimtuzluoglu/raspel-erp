@@ -8,11 +8,18 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
+
 @Repository
 public interface SatinalmaTalepRepository extends JpaRepository<SatinalmaTalep, Long> {
     Page<SatinalmaTalep> findBySirketIdOrderByTarihDesc(Long sirketId, Pageable pageable);
 
     long countBySirketIdAndDurum(Long sirketId, String durum);
+
+    /** Seri numarasi uretimi icin mevcut talep numaralari. */
+    @Query("SELECT t.talepNo FROM SatinalmaTalep t " +
+            "WHERE t.sirketId = :sirketId AND t.talepNo LIKE CONCAT(:prefix, '%')")
+    List<String> findTalepNoByPrefix(@Param("prefix") String prefix, @Param("sirketId") Long sirketId);
 
     /**
      * Birleşik onay ekranı: bekleyen satınalma talepleri (şirket + durum).

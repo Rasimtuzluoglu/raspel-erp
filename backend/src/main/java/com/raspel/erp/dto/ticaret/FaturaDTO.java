@@ -92,6 +92,8 @@ public class FaturaDTO {
 
     /** Faturanın oluştuğu sipariş. */
     private Long siparisId;
+    /** Stok hareketi fatura kesilmeden islendi mi (satinalma kabulu). */
+    private Boolean stokIslendi;
 
     /** Müşteriye fatura e-postası gönderilsin mi? null = evet (yalnızca KESİLDİ faturada). */
     private Boolean emailGonder;

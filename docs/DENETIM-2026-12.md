@@ -100,5 +100,9 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Commit sonrası cache temizliğinin sessizce kaybolması | Tamamlandı | `TransactionAwareCacheDecorator` hedef cache'e indirgenir; sevk/tahsilat sonrası bayat stok/cari okuması bitti |
 | Stok kartı düzeltmesinde yön kaybı | Tamamlandı | Azaltma `CIKIS`, artırma `GIRIS` yazılır; depo stoğu da senkronlanır |
 | İrsaliye kalem DTO'sunda `irsaliyeId` boş dönmesi | Tamamlandı | `entityToDTO` eşlemesi tamamlandı |
+| Satınalma talep numarası sunucuda üretilmiyordu | Tamamlandı | `SAT-<şirket>-<yıl>` (`SeriNoServisi`); 1 test |
+| Kabul edilmiş alış faturası iptalinde stok ikinci kez düşüyordu | Tamamlandı | V192 `fatura.stok_islendi`; iptal/yeniden kesme stok üretmez |
+| Alış iadesinde kasa yönü tersti | Tamamlandı | ALIS iadesi kasa/banka **girişi** (GELIR/alacak); ters kayıt yön duyarlı |
+| Satınalma faturasına sipariş bağı yazılmıyordu | Tamamlandı | `faturayaCevir` `siparisId` taşır |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 

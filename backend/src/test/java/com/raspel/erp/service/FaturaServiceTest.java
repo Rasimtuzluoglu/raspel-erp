@@ -73,6 +73,7 @@ class FaturaServiceTest {
     @Mock private com.raspel.erp.service.ticaret.IskontoMotoruService iskontoMotoruService;
     @Mock private com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     @Mock private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
+    @Mock private com.raspel.erp.repository.ticaret.SatinalmaSiparisRepository satinalmaSiparisRepository;
     @Mock private com.raspel.erp.repository.finans.HareketRepository hareketRepository;
     @Mock private com.raspel.erp.repository.finans.KasaRepository kasaRepository;
     @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
@@ -599,8 +600,49 @@ class FaturaServiceTest {
     }
 
     @Test
-    void faturaDurumGuncelle_satis_updatesCariBakiyeNegative() {
+    void faturaDurumGuncelle_stokIslendiIptal_stokDegismez() {
         Fatura fatura = createFatura(1L);
+        fatura.setTur(Fatura.FaturaTur.ALIS);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        fatura.setStokIslendi(true); // satinalma kabulunde stok zaten islendi
+        Stok stok = createStok();
+        FaturaKalem kalem = FaturaKalem.builder().id(1L).fatura(fatura).aciklama("K").adet(BigDecimal.valueOf(2))
+                .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20))
+                .tutar(BigDecimal.valueOf(240)).stokId(1L).build();
+        fatura.getKalemler().add(kalem);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);
+
+        faturaService.faturaDurumGuncelle(1L, "IPTAL");
+
+        // Kabulde islenen stok iptalde geri alinmamali (cift dusum).
+        assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(100)));
+        verify(stokHareketRepository, never()).saveAll(any());
+    }
+
+    @Test
+    void faturaDurumGuncelle_alisFaturaIptal_satinalmaSiparisiGeriDoner() {
+        Fatura fatura = createFatura(1L);
+        fatura.setTur(Fatura.FaturaTur.ALIS);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        fatura.setStokIslendi(true);
+        fatura.setSiparisId(77L);
+        Stok stok = createStok();
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);
+        com.raspel.erp.entity.ticaret.SatinalmaSiparis siparis =
+                com.raspel.erp.entity.ticaret.SatinalmaSiparis.builder()
+                        .id(77L).siparisNo("SAS-77").durum("FATURALANDI").sirketId(1L).build();
+        when(satinalmaSiparisRepository.findById(77L)).thenReturn(Optional.of(siparis));
+
+        faturaService.faturaDurumGuncelle(1L, "IPTAL");
+
+        assertEquals("TESLIM_ALINDI", siparis.getDurum());
+        verify(satinalmaSiparisRepository).save(siparis);
+    }
+
+    @Test
+    void faturaDurumGuncelle_satis_updatesCariBakiyeNegative() {        Fatura fatura = createFatura(1L);
         Stok stok = createStok();
         FaturaKalem kalem = FaturaKalem.builder().id(1L).fatura(fatura).aciklama("K").adet(java.math.BigDecimal.valueOf(2))
                 .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20))

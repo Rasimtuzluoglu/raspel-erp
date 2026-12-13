@@ -27,6 +27,7 @@ public class SeriNoServisi {
     private final TeklifRepository teklifRepository;
     private final com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     private final com.raspel.erp.repository.ticaret.SatinalmaSiparisRepository satinalmaSiparisRepository;
+    private final com.raspel.erp.repository.ticaret.SatinalmaTalepRepository satinalmaTalepRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public String faturaNoUret(Long sirketId) {
@@ -40,8 +41,13 @@ public class SeriNoServisi {
                 () -> satinalmaSiparisRepository.findSiparisNoByPrefix(prefix, sirketId));
     }
 
-    public String irsaliyeNoUret(Long sirketId) {
-        String prefix = "IRS-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
+    public String satinalmaTalepNoUret(Long sirketId) {
+        String prefix = "SAT-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "SATINALMA_TALEP", prefix,
+                () -> satinalmaTalepRepository.findTalepNoByPrefix(prefix, sirketId));
+    }
+
+    public String irsaliyeNoUret(Long sirketId) {        String prefix = "IRS-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "IRSALIYE", prefix, () -> irsaliyeRepository.findIrsaliyeNoByPrefix(prefix, sirketId));
     }
 

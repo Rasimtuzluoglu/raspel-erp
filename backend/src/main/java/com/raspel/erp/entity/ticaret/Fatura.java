@@ -136,6 +136,15 @@ public class Fatura {
     @Column(name = "siparis_id")
     private Long siparisId;
 
+    /**
+     * Stok hareketi bu fatura kesilmeden önce işlendi mi? (satınalma kabulü gibi).
+     * true ise fatura iptali/yeniden kesilmesi stok hareketi üretmez; aksi halde
+     * kabul edilen mal ikinci kez geri alınırdı.
+     */
+    @Column(name = "stok_islendi")
+    @Builder.Default
+    private Boolean stokIslendi = false;
+
     /** Taksit olarak çekilen tutar */
     @Column(name = "taksit_tutar", precision = 19, scale = 2)
     private BigDecimal taksitTutar;

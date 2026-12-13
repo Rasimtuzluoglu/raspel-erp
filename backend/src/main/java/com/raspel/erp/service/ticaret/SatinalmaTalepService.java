@@ -32,6 +32,7 @@ public class SatinalmaTalepService {
     private final StokRepository stokRepository;
     private final TenantChecker tenantChecker;
     private final com.raspel.erp.service.sistem.OnayAyariService onayAyariService;
+    private final com.raspel.erp.service.sistem.SeriNoServisi seriNoServisi;
 
     @Transactional(readOnly = true)
     public Page<SatinalmaTalepDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -55,8 +56,13 @@ public class SatinalmaTalepService {
         if (sirketId != null) {
             dto.setSirketId(sirketId);
         }
+        // Numara istemciden gelmiyorsa sunucuda uretilir (NOT NULL kisiti).
+        String talepNo = dto.getTalepNo();
+        if (talepNo == null || talepNo.isBlank()) {
+            talepNo = seriNoServisi.satinalmaTalepNoUret(dto.getSirketId());
+        }
         SatinalmaTalep t = SatinalmaTalep.builder()
-                .talepNo(dto.getTalepNo())
+                .talepNo(talepNo)
                 .tarih(dto.getTarih())
                 .talepEden(dto.getTalepEden())
                 .departman(dto.getDepartman())

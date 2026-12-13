@@ -34,6 +34,7 @@ class SatinalmaTalepServiceTest {
     @Mock private StokRepository stokRepository;
     @Mock private TenantChecker tenantChecker;
     @Mock private com.raspel.erp.service.sistem.OnayAyariService onayAyariService;
+    @Mock private com.raspel.erp.service.sistem.SeriNoServisi seriNoServisi;
     @InjectMocks private SatinalmaTalepService satinalmaTalepService;
 
     private SatinalmaTalep createTalep(Long id) {
@@ -79,6 +80,25 @@ class SatinalmaTalepServiceTest {
         when(talepRepository.save(any(SatinalmaTalep.class))).thenReturn(saved);
         var result = satinalmaTalepService.olustur(dto);
         assertNotNull(result);
+    }
+
+    @Test
+    void olustur_numaraYoksaSunucudaUretilir() {
+        when(seriNoServisi.satinalmaTalepNoUret(1L)).thenReturn("SAT-1-2026-000001");
+        SatinalmaTalepKalemDTO kalem = SatinalmaTalepKalemDTO.builder().stokId(1L)
+                .aciklama("K").miktar(BigDecimal.ONE).birim("Adet")
+                .tahminiBirimFiyat(BigDecimal.valueOf(50)).build();
+        SatinalmaTalepDTO dto = SatinalmaTalepDTO.builder().tarih(LocalDate.now())
+                .talepEden("Mehmet").sirketId(1L).kalemler(List.of(kalem)).build();
+        when(talepRepository.save(any(SatinalmaTalep.class))).thenAnswer(inv -> {
+            SatinalmaTalep t = inv.getArgument(0);
+            t.setId(1L);
+            return t;
+        });
+
+        var result = satinalmaTalepService.olustur(dto, 1L);
+
+        assertEquals("SAT-1-2026-000001", result.getTalepNo());
     }
 
     @Test

@@ -519,15 +519,20 @@ public class IadeService {
         BigDecimal tutar = iade.getTutar() != null ? iade.getTutar() : BigDecimal.ZERO;
         if (tutar.signum() <= 0) return;
         java.time.LocalDate tarih = iade.getTarih() != null ? iade.getTarih() : LocalDate.now();
+        // Satis iadesi = musteriye para cikisi (GIDER); alis iadesi = tedarikciden
+        // para girisi (GELIR). Yon tek bir varsayimla yazilirsa alis iadesi kasayi
+        // ikinci kez azaltiyordu.
+        boolean alisIadesi = "ALIS".equals(iade.getTur());
         try {
             if (iade.getKasaId() != null) {
                 var kasa = kasaRepository.findByIdForUpdate(iade.getKasaId())
                         .orElseThrow(() -> new ResourceNotFoundException("Kasa", iade.getKasaId()));
                 tenantChecker.check(kasa.getSirketId(), "Kasa");
-                kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
+                BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
+                kasa.setBakiye(alisIadesi ? mevcut.add(tutar) : mevcut.subtract(tutar));
                 kasaRepository.save(kasa);
                 kasaHareketRepository.save(com.raspel.erp.entity.finans.KasaHareket.builder()
-                        .kasa(kasa).tur("GIDER").tutar(tutar)
+                        .kasa(kasa).tur(alisIadesi ? "GELIR" : "GIDER").tutar(tutar)
                         .hareketTarihi(tarih)
                         .aciklama("İade ödemesi #" + iade.getId())
                         .kaynakTip("IADE").kaynakId(iade.getId())
@@ -536,13 +541,15 @@ public class IadeService {
                 var banka = bankaRepository.findByIdForUpdate(iade.getBankaId())
                         .orElseThrow(() -> new ResourceNotFoundException("Banka", iade.getBankaId()));
                 tenantChecker.check(banka.getSirketId(), "Banka");
-                banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
+                BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+                banka.setBakiye(alisIadesi ? mevcut.add(tutar) : mevcut.subtract(tutar));
                 bankaRepository.save(banka);
                 bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()
                         .bankaId(banka.getId())
                         .tarih(tarih)
                         .aciklama("İade ödemesi #" + iade.getId())
-                        .borc(tutar).alacak(BigDecimal.ZERO)
+                        .borc(alisIadesi ? BigDecimal.ZERO : tutar)
+                        .alacak(alisIadesi ? tutar : BigDecimal.ZERO)
                         .bakiye(banka.getBakiye())
                         .kaynakTip("IADE").kaynakId(iade.getId())
                         .build());
@@ -561,7 +568,10 @@ public class IadeService {
                 var kasa = kh.getKasa();
                 if (kasa != null) {
                     BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
-                    kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).add(tutar));
+                    BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
+                    // GELIR (alış iadesi tahsilatı) geri alınırken kasadan düşülür;
+                    // GIDER (satış iadesi ödemesi) geri alınırken kasaya eklenir.
+                    kasa.setBakiye("GELIR".equals(kh.getTur()) ? mevcut.subtract(tutar) : mevcut.add(tutar));
                     kasaRepository.save(kasa);
                 }
                 kasaHareketRepository.delete(kh);
@@ -570,7 +580,10 @@ public class IadeService {
                 var banka = bh.getBankaId() != null ? bankaRepository.findById(bh.getBankaId()).orElse(null) : null;
                 if (banka != null) {
                     BigDecimal tutar = bh.getBorc() != null ? bh.getBorc() : BigDecimal.ZERO;
-                    banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).add(tutar));
+                    if (tutar.signum() == 0 && bh.getAlacak() != null) tutar = bh.getAlacak();
+                    BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+                    boolean giris = bh.getAlacak() != null && bh.getAlacak().signum() > 0;
+                    banka.setBakiye(giris ? mevcut.subtract(tutar) : mevcut.add(tutar));
                     bankaRepository.save(banka);
                 }
                 bankaHareketiRepository.delete(bh);

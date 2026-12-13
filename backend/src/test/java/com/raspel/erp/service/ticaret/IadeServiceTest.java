@@ -50,6 +50,8 @@ class IadeServiceTest {
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     @Mock private com.raspel.erp.service.finans.TaksitService taksitService;
     @Mock private com.raspel.erp.service.finans.HareketService hareketService;
+    @Mock private com.raspel.erp.repository.finans.KasaRepository kasaRepository;
+    @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
     @InjectMocks private IadeService iadeService;
 
     private void hazirla() {
@@ -833,6 +835,37 @@ class IadeServiceTest {
                 eq(com.raspel.erp.entity.finans.Hareket.HareketTuru.BORC), any(), any(), any(),
                 eq(com.raspel.erp.entity.finans.Hareket.KAYNAK_IADE), eq(12L), any());
         verify(cariHesapService).bakiyeGuncelle(6L, new BigDecimal("-500"));
+    }
+
+    /** Alış iadesinde para tedarikçiden gelir: kasa GELIR olarak artar. */
+    @Test
+    void durumGuncelle_alisIadesi_kasayaGirisYazar() {
+        hazirla();
+        Iade iade = Iade.builder().id(14L).faturaId(2L).tur("ALIS").kasaId(9L)
+                .tutar(new BigDecimal("500")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(6L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(2L, "500", "ALIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+        com.raspel.erp.entity.finans.Kasa kasa = new com.raspel.erp.entity.finans.Kasa();
+        kasa.setId(9L);
+        kasa.setBakiye(new BigDecimal("1000"));
+        kasa.setSirketId(1L);
+
+        when(iadeRepository.findById(14L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(14L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(2L)).thenReturn(Optional.of(fatura));
+        when(kasaRepository.findByIdForUpdate(9L)).thenReturn(Optional.of(kasa));
+
+        iadeService.durumGuncelle(14L, "TAMAMLANDI");
+
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("1500")),
+                "Alış iadesi kasadan çıkış değil giriş olmalı");
+        var kh = org.mockito.ArgumentCaptor.forClass(com.raspel.erp.entity.finans.KasaHareket.class);
+        verify(kasaHareketRepository).save(kh.capture());
+        assertEquals("GELIR", kh.getValue().getTur());
     }
 
     /** İade iptali defter satırlarını soft-iptal eder ve bakiye etkisini geri alır. */
