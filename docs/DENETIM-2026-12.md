@@ -88,7 +88,13 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Bordro çift asgari ücret istisnası | Tamamlandı | 18 test (5 altın senaryo) |
 | Muhasebe hesap planı / proje `sirket_id` NULL | Tamamlandı | Controller + servis fail-closed guard |
 | Hata gövdesi `kod`, `path`, `correlationId` | Tamamlandı | `GlobalExceptionHandler` |
-| Fatura/irsaliye stok çift düşümü ve durum makinesi | Düzeltmede | — |
-| Satınalma maliyet/kısmi kabul/dönem kilidi | Düzeltmede | — |
-| İade/taksit/çek-senet bütünlüğü | Düzeltmede | — |
+| Fatura/irsaliye stok çift düşümü ve durum makinesi | Tamamlandı | 2550 izole test; H2 akış testleri |
+| Satınalma maliyet/kısmi kabul/dönem kilidi | Tamamlandı | V188 + H2 (10→6 kabul) |
+| İade/taksit/çek-senet bütünlüğü | Tamamlandı | 129 hedefli test |
+| Alış/döviz kasa yönü | Tamamlandı | 8 test (kasa ±, TL karşılığı) |
+| Belge tarihi + fiyat anlık görüntüsü (V189) | Tamamlandı | 14 yeni test |
+| Cari ekstre/defter mutabakatı | Tamamlandı | V190 + 2574 backend testi; `bakiye == SUM(etki)` |
+| İrsaliye formunda fiyat/KDV alanı | Tamamlandı | 3335 frontend testi |
+| `sistem.rol` tenant modeli | Backlog (migration) | — |
+| Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 

@@ -23,7 +23,7 @@
 - [ ] `docker-compose.yml`'de `SPRING_PROFILES_ACTIVE=prod`
 - [ ] `SPRING_MAIL_*` ortam degiskenleri gercek SMTP sunucusu ile ayarlandi
 - [ ] `ACME_EMAIL` ortam degiskeni gecerli bir e-posta (Let's Encrypt icin)
-- [ ] `APP_DOMAIN` gercek alan adini iceriyor — `localhost` OLMAMALI. `localhost` iken Let's Encrypt sertifika veremedigi icin Traefik'in uretim router'lari tanimlanmaz (`config/traefik/dynamic.yml`), HTTPS kendi self-signed sertifikasiyla kalir ve HSTS nedeniyle kullanici guvenlik uyarisi gorur
+- [ ] `APP_DOMAIN` gercek alan adini iceriyor â€” `localhost` OLMAMALI. `localhost` iken Let's Encrypt sertifika veremedigi icin Traefik'in uretim router'lari tanimlanmaz (`config/traefik/dynamic.yml`), HTTPS kendi self-signed sertifikasiyla kalir ve HSTS nedeniyle kullanici guvenlik uyarisi gorur
 - [ ] `app.backup.dir` erisilebilir bir dizine isaret ediyor
 - [ ] `app.admin.*` degiskenleri kontrol edildi, demo admin kullanicisi yok
 - [ ] Bos sistemde onboarding yalnizca firma + yonetici olusturuyor; demo veri yukleme ozelligi yok
@@ -45,8 +45,8 @@
 
 ## Test
 
-- [ ] Backend testleri gecti (`mvn -B clean verify` -> 2534 test, JaCoCo gate dahil)
-- [ ] Frontend build alindi (`npm run build`) ve lint/test temiz (3326 test, coverage gate dahil)
+- [ ] Backend testleri gecti (`mvn -B clean verify` -> 2574 test, JaCoCo gate dahil)
+- [ ] Frontend build alindi (`npm run build`) ve lint/test temiz (3346 test, coverage gate dahil)
 - [ ] Cypress E2E suite CI'da gecti (25 spec / 222 senaryo, axe a11y dahil)
 - [ ] `npm run i18n:strict` temiz (eksik/cop anahtar ve baglanmamis Turkce metin yok)
 - [ ] Farkli sirket kullanicilariyla tenant izolasyonu test edildi (negatif senaryolar dahil)
