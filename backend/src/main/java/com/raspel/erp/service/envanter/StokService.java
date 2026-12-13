@@ -462,12 +462,19 @@ public class StokService {
             if (fark.compareTo(BigDecimal.ZERO) < 0 && s.getMiktar().add(fark).compareTo(BigDecimal.ZERO) < 0) {
                 throw new BusinessException("Stok miktarı negatif olamaz. Mevcut: " + s.getMiktar());
             }
+            // Yön kaybolmasın: düzeltme de gerçek bir GIRIS/CIKIS hareketidir.
+            // Aksi halde "DUZELTME" satırları hep pozitif miktarla yazılıyor ve
+            // stok defteri toplamı kart miktarıyla tutarsız kalıyordu.
+            String hareketTuru = fark.signum() > 0 ? "GIRIS" : "CIKIS";
+            BigDecimal farkMiktari = fark.abs();
+            Long depoId = depoStokService.coz(s.getVarsayilanDepoId(), s.getSirketId());
             stokHareketRepository.save(StokHareket.builder()
                     .stok(s)
-                    .tur("DUZELTME")
-                    .miktar(fark.abs())
+                    .tur(hareketTuru)
+                    .miktar(farkMiktari)
                     .hareketTarihi(java.time.LocalDate.now())
                     .aciklama("Manuel stok düzeltmesi (stok kartı): " + s.getMiktar() + " -> " + dto.getMiktar())
+                    .depoId(depoId)
                     .kaynakTip("DUZELTME")
                     .build());
             BigDecimal eskiMiktar = s.getMiktar() != null ? s.getMiktar() : BigDecimal.ZERO;
@@ -477,6 +484,9 @@ public class StokService {
             } else {
                 maliyetService.cikisIsle(s, fark.abs(), yeniMiktar, s.getSirketId(), "DUZELTME", null);
             }
+            // Depo bazlı stok da kartla aynı yönde güncellenir (düzeltme stoğu
+            // hareket ettirir; depo kırılımı geride kalmamalı).
+            depoStokService.guncelle(depoId, s.getId(), fark);
             cacheYardimci.commitSonrasiTemizle("stoklar", "dashboard");
         }
 

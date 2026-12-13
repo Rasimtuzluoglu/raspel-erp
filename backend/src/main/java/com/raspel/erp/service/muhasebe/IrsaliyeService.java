@@ -905,6 +905,7 @@ public class IrsaliyeService {
 
         List<IrsaliyeKalemDTO> kalemler = kalemEntities.stream()
                 .map(k -> IrsaliyeKalemDTO.builder().id(k.getId())
+                        .irsaliyeId(k.getIrsaliyeId())
                         .stokId(k.getStokId())
                         .stokAdi(k.getStokId() != null ? stokAdlari.get(k.getStokId()) : null)
                         .aciklama(k.getAciklama()).miktar(k.getMiktar()).birim(k.getBirim())

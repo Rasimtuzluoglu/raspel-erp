@@ -24,7 +24,7 @@ public class CacheYardimci {
     public void temizle(String... cacheAdlari) {
         for (String ad : cacheAdlari) {
             try {
-                Cache cache = cacheManager.getCache(ad);
+                Cache cache = hedefCache(cacheManager.getCache(ad));
                 if (cache != null) {
                     cache.clear();
                 }
@@ -32,6 +32,25 @@ public class CacheYardimci {
                 log.warn("Cache temizlenemedi [{}]: {}", ad, e.getMessage());
             }
         }
+    }
+
+    /**
+     * Cache decorator'larini (ozellikle {@code TransactionAwareCacheDecorator})
+     * hedef cache'e indirger.
+     *
+     * <p><b>Neden:</b> {@code RedisCacheManager.transactionAware()} cache'i
+     * sarmalar; sarmalayicinin {@code clear()}/{@code evict()} cagrisi aktif bir
+     * transaction gorurse islemi YENI bir afterCommit senkronizasyonuna erteler.
+     * Bu metot zaten afterCommit icinde calistigi icin ertelenen islem bir daha
+     * tetiklenmez ve temizlik sessizce kaybolur (stale cache). Hedef cache'e
+     * dogrudan ulasmak bu kaybi onler.
+     */
+    private Cache hedefCache(Cache cache) {
+        Cache c = cache;
+        while (c instanceof org.springframework.cache.transaction.TransactionAwareCacheDecorator d) {
+            c = d.getTargetCache();
+        }
+        return c;
     }
 
     /**
@@ -48,7 +67,7 @@ public class CacheYardimci {
 
     private void temizle(String cacheAdi, Object anahtar) {
         try {
-            Cache cache = cacheManager.getCache(cacheAdi);
+            Cache cache = hedefCache(cacheManager.getCache(cacheAdi));
             if (cache != null) {
                 cache.evict(anahtar);
             }

@@ -97,5 +97,8 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | `sistem.rol` tenant modeli | Tamamlandı | V191 + 8 H2 testi (kiracı izolasyonu, şablon fallback, 404) |
 | Satış faturası iptalinde stok kartı fiyat/tedarikçi ezilmesi | Tamamlandı | GIRIS dalı yalnız `ALIS`'ta fiyat/tedarikçi günceller; 84 test |
 | Maliyet defterinde kaynak tipi (`MANUEL`) kaybı | Tamamlandı | `StokService.hareketEkle` kaynak tip/id'yi maliyet defterine geçirir |
+| Commit sonrası cache temizliğinin sessizce kaybolması | Tamamlandı | `TransactionAwareCacheDecorator` hedef cache'e indirgenir; sevk/tahsilat sonrası bayat stok/cari okuması bitti |
+| Stok kartı düzeltmesinde yön kaybı | Tamamlandı | Azaltma `CIKIS`, artırma `GIRIS` yazılır; depo stoğu da senkronlanır |
+| İrsaliye kalem DTO'sunda `irsaliyeId` boş dönmesi | Tamamlandı | `entityToDTO` eşlemesi tamamlandı |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 

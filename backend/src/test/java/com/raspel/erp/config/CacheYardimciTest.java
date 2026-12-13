@@ -132,6 +132,35 @@ assertEquals(1, stoklar().clearSayisi.get());
         assertTrue(stoklar().clearSayisi.get() >= 1);
     }
 
+    /**
+     * RedisCacheManager.transactionAware() sarmalayicisi altinda da afterCommit
+     * temizligi gercekten calisir. Sarmalayici clear()'i yeni bir afterCommit'e
+     * erteledigi icin (ki bu noktada bir daha tetiklenmez) hedef cache'e
+     * inilmezse temizlik sessizce kayboluyordu.
+     */
+    @Test
+    void transactionAwareDecoratorAltindaCommitSonrasiTemizler() {
+        KayitliCache temel = stoklar();
+        CacheManager sarmalayici = new CacheManager() {
+            @Override public Cache getCache(String name) {
+                return "stoklar".equals(name)
+                        ? new org.springframework.cache.transaction.TransactionAwareCacheDecorator(temel)
+                        : null;
+            }
+            @Override public java.util.Collection<String> getCacheNames() {
+                return java.util.List.of("stoklar");
+            }
+        };
+        CacheYardimci sarmalanmisYardimci = new CacheYardimci(sarmalayici);
+        transactionBaslat();
+        sarmalanmisYardimci.commitSonrasiTemizle("stoklar");
+
+        TransactionSynchronizationManager.getSynchronizations()
+                .forEach(s -> s.afterCommit());
+
+        assertEquals(1, temel.clearSayisi.get());
+    }
+
     /** Rollback'te temizleme yapılmaz (veri değişmedi). */
     @Test
     void rollbackteTemizlemez() {
