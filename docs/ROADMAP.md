@@ -4,8 +4,8 @@
 
 ## Güncel Durum (v1.37.2)
 
-- Testler: **2601 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3346 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V191** uygulanıyor.
+- Testler: **2605 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3346 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V192** uygulanıyor.
 - E2E: **25 Cypress spec / 222 senaryo** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
