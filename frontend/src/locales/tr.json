@@ -6048,7 +6048,8 @@
     "izinAktif": "İzin Aktif",
     "modulCari": "Cari Hesaplar",
     "modulStok": "Stok & Depo Yönetimi",
-    "modulIK": "İnsan Kaynakları & Personel"
+    "modulIK": "İnsan Kaynakları & Personel",
+    "sirketKapsami": "Bu değişiklikler yalnızca {sirket} şirketini etkiler."
   },
   "sunumModu": {
     "ac": "Sunum modunu aç",

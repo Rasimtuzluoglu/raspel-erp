@@ -6048,7 +6048,8 @@
     "izinAktif": "Permission Active",
     "modulCari": "Accounts",
     "modulStok": "Stock & Warehouse Management",
-    "modulIK": "Human Resources & Personnel"
+    "modulIK": "Human Resources & Personnel",
+    "sirketKapsami": "These changes affect only {sirket}."
   },
   "sunumModu": {
     "ac": "Turn on presentation mode",

@@ -29,6 +29,30 @@
       </template>
     </PageHeader>
 
+    <!-- Rol yetkileri sirket (tenant) bazlidir: ayni sayfa baska sirkete
+         gecildiginde farkli roller dondurur. Kapsami kaydetmeden once belirt. -->
+    <div
+      v-if="sirketEtiketi"
+      role="note"
+      class="sirket-kapsam"
+    >
+      <i
+        class="pi pi-building sirket-kapsam-ikon"
+        aria-hidden="true"
+      />
+      <p class="sirket-kapsam-metin">
+        <i18n-t
+          keypath="yetkiYonetimi.sirketKapsami"
+          scope="global"
+          tag="span"
+        >
+          <template #sirket>
+            <strong class="sirket-kapsam-ad">{{ sirketEtiketi }}</strong>
+          </template>
+        </i18n-t>
+      </p>
+    </div>
+
     <div
       v-if="yukleniyor"
       class="p-4"
@@ -207,12 +231,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import { useAuthStore } from '../stores/authStore.js'
 import { apiClient } from '../api/index.js'
 
 const { t } = useI18n()
+const authStore = useAuthStore()
 const toastBildirim = useToastBildirim()
 const yukleniyor = ref(false)
 const kaydediliyor = ref(false)
+
+// Aktif sirket adi: oturum verisinde `companyName`, tenant adi `sirketAdi`
+// olarak gelir; ikisi de yoksa serit gizlenir (bos cumle gosterme).
+const sirketEtiketi = computed(() => authStore.companyName || authStore.sirketAdi || '')
 
 const roller = ref([])
 const yetkiler = ref([])
@@ -343,6 +373,38 @@ onMounted(() => {
 .yetki-page {
   padding: 0;
   max-width: 100%;
+}
+/* Sirket kapsami bilgi seridi: etkilesimsiz, kompakt not.
+   Zemin `--info-soft` + metin `--text-secondary` acik/koyu temada AA verir;
+   sirket adi `--text-primary` ile vurgulanir. */
+.sirket-kapsam {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: var(--info-soft);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-lg);
+  max-width: 100%;
+}
+.sirket-kapsam-ikon {
+  flex-shrink: 0;
+  color: var(--info-text);
+  font-size: var(--font-lg);
+  line-height: 1.5;
+}
+.sirket-kapsam-metin {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-lg);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.sirket-kapsam-ad {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
 }
 .matrix-container {
   display: flex;
