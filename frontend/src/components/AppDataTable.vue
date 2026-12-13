@@ -2,7 +2,7 @@
   <div class="app-datatable-wrapper">
     <transition name="fade">
       <div
-        v-if="selection && selection.length > 0"
+        v-if="secimCubugu && selection && selection.length > 0"
         class="batch-action-bar"
       >
         <div class="batch-info">
@@ -120,6 +120,9 @@ const props = defineProps({
     default: 'FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink RowsPerPageDropdown CurrentPageReport'
   },
   selection: { type: Array, default: () => [] },
+  /** Secili satir bilgi cubugunu gosterir. Dis arac cubugunda toplu islem
+   *  gosteren ekranlar bunu kapatir (ayni bilgi iki kez gorunmesin). */
+  secimCubugu: { type: Boolean, default: true },
   /** localStorage anahtarı — sayfa boyutu tercihi bu anahtar altında kalıcı saklanır */
   gorunumAnahtari: { type: String, default: '' },
   /** Arama kutusunu gösterir */

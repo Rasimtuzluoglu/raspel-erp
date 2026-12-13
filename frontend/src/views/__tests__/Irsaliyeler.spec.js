@@ -141,7 +141,11 @@ const stubs = {
   },
   Column: true,
   SatirEylemleri: true,
-  EmptyState: true,
+  EmptyState: {
+    props: ['message', 'subMessage', 'actionLabel'],
+    template:
+      '<div class="bos"><p class="bos-mesaj">{{ message }}</p><p class="bos-ipucu">{{ subMessage }}</p><slot name="action" /></div>'
+  },
   SkeletonLoader: { template: '<div class="skeleton-stub" />' },
   IrsaliyeDetayDrawer: {
     props: ['visible', 'kayit', 'gecmis', 'gecmisYukleniyor'],
@@ -362,7 +366,7 @@ describe('Irsaliyeler.vue', () => {
 
     expect(w.vm.farkliCari).toBe(true)
     expect(w.vm.topluUygun).toBe(false)
-    const toplu = w.findAll('.tablo button').find((b) => b.text().includes('Toplu Faturaya Dönüştür'))
+    const toplu = w.findAll('.irsaliye-arac button').find((b) => b.text().includes('Toplu Faturaya Dönüştür'))
     expect(toplu).toBeTruthy()
     expect(toplu.attributes('disabled')).toBeDefined()
 
@@ -504,5 +508,103 @@ describe('Irsaliyeler.vue', () => {
     expect(w.vm.formPayload().kalemler[0]).toEqual(
       expect.objectContaining({ id: 9, birimFiyat: 99.5, kdvOrani: 8 })
     )
+  })
+
+  it('aşama adımlarını 4 adımlı akışa göre üretir', async () => {
+    const w = kur()
+    await flushPromises()
+
+    const adimlar = (kayit) => w.vm.asamaAdimlari(kayit).map((a) => `${a.anahtar}:${a.durum}`)
+
+    expect(adimlar({ durum: 'TASLAK' })).toEqual([
+      'hazirlandi:aktif',
+      'sevk:bekliyor',
+      'teslim:bekliyor',
+      'fatura:bekliyor'
+    ])
+    expect(adimlar({ durum: 'HAZIRLANDI' })).toEqual([
+      'hazirlandi:tamam',
+      'sevk:aktif',
+      'teslim:bekliyor',
+      'fatura:bekliyor'
+    ])
+    expect(adimlar({ durum: 'SEVK_EDILDI' })).toEqual([
+      'hazirlandi:tamam',
+      'sevk:tamam',
+      'teslim:aktif',
+      'fatura:bekliyor'
+    ])
+    // Teslim edilip faturalanan kayitta akış tamamlanır.
+    expect(adimlar({ durum: 'TESLIM_EDILDI', faturaId: 90 })).toEqual([
+      'hazirlandi:tamam',
+      'sevk:tamam',
+      'teslim:tamam',
+      'fatura:tamam'
+    ])
+    // İptalde hiçbir adım tamamlanmış sayılmaz.
+    expect(adimlar({ durum: 'IPTAL' }).every((s) => s.endsWith(':bekliyor'))).toBe(true)
+  })
+
+  it('mobil kartta dört adımlı ilerleme ve birincil aksiyon çizilir', async () => {
+    const w = kur()
+    await flushPromises()
+
+    const kartlar = w.findAll('.irs-mobil-kart')
+    expect(kartlar).toHaveLength(w.vm.list.length)
+    expect(kartlar[0].findAll('.asama-nokta')).toHaveLength(4)
+    // Varsayılan sekme Hazırlanan: ilk adım tamam, ikincisi sıradaki.
+    expect(kartlar[0].find('.asama-nokta--tamam').exists()).toBe(true)
+    expect(kartlar[0].find('.asama-nokta--aktif').exists()).toBe(true)
+    expect(kartlar[0].find('.asama-metin').text()).toBe('Hazırlandı')
+    expect(kartlar[0].find('.im-birincil').text()).toContain('Sevk Et')
+    expect(kartlar[0].find('.im-no').text()).toBe('IRS-001')
+  })
+
+  it('sıradaki adım aksiyonunu öne çıkarır, menüden çıkarır', async () => {
+    const w = kur()
+    await flushPromises()
+
+    expect(w.vm.siradakiAdim({ durum: 'TASLAK' }).etiket).toBe('Hazırla')
+    expect(w.vm.siradakiAdim({ durum: 'HAZIRLANDI' }).etiket).toBe('Sevk Et')
+    expect(w.vm.siradakiAdim({ durum: 'SEVK_EDILDI' }).etiket).toBe('Teslim Et')
+    expect(w.vm.siradakiAdim({ durum: 'TESLIM_EDILDI', faturaId: null }).etiket).toBe(
+      'Faturaya Dönüştür'
+    )
+    expect(w.vm.siradakiAdim({ durum: 'TESLIM_EDILDI', faturaId: 90 })).toBeNull()
+    expect(w.vm.siradakiAdim({ durum: 'IPTAL' })).toBeNull()
+
+    // Şablonda kullanılan ikinci parametre birincil aksiyonu menüden çıkarır.
+    const menu = (kayit) =>
+      w.vm.satirEylemleri(kayit, { siradakiHaric: true }).map((i) => i.etiket)
+    expect(menu({ durum: 'HAZIRLANDI' })).not.toContain('Sevk Et')
+    expect(menu({ durum: 'HAZIRLANDI' })).toContain('Düzenle')
+    // Eski imza (tek argüman) tüm aksiyonları döndürmeye devam eder.
+    expect(w.vm.satirEylemleri({ durum: 'HAZIRLANDI' }).map((i) => i.etiket)).toContain('Sevk Et')
+  })
+
+  it('filtreye göre boş mesaj ve Yeni İrsaliye CTA’sı gösterir', async () => {
+    const w = kur()
+    await flushPromises()
+
+    w.vm.q = 'eşleşmeyen-kayit'
+    w.vm.filtreDegisti()
+    await flushPromises()
+
+    expect(w.vm.list).toHaveLength(0)
+    expect(w.vm.bosDurum.baslik).toBe('Filtreye uyan irsaliye bulunamadı')
+
+    const bos = w.find('.liste-bos-kart')
+    expect(bos.exists()).toBe(true)
+    expect(bos.find('.bos-mesaj').text()).toBe('Filtreye uyan irsaliye bulunamadı')
+    expect(bos.find('.bos-eylem').text()).toContain('Yeni İrsaliye')
+
+    await bos.find('.bos-eylem').trigger('click')
+    expect(w.vm.dialog).toBe(true)
+
+    // Faturasız filtresinde mesaj sebebe göre değişir.
+    w.vm.dialog = false
+    w.vm.faturasiz = true
+    await flushPromises()
+    expect(w.vm.bosDurum.baslik).toBe('Faturasız irsaliye yok')
   })
 })

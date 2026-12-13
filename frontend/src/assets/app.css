@@ -1097,6 +1097,15 @@ img {
   background: var(--accent-soft-strong) !important;
   color: var(--accent-text) !important;
 }
+/* PrimeVue v4 secili sayfa sinifi `p-paginator-page-selected`; eski kural
+   v3'un `p-highlight`'ini hedefliyordu. Tema acik zemin verdigi icin secili
+   sayi numarasi soluk metinle okunmuyordu. */
+.p-paginator .p-paginator-page.p-paginator-page-selected,
+.p-paginator .p-paginator-page-selected {
+  background: var(--accent-soft-strong) !important;
+  color: var(--accent-text) !important;
+  border-color: var(--accent-border) !important;
+}
 
 .p-dialog {
   border-radius: 16px !important;

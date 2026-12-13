@@ -29,7 +29,10 @@ describe('İrsaliye — Faz 1 (liste + KPI + filtre)', () => {
   })
 
   it('sekmeler: Tümü / Hazırlanan / Sevk / Teslim / Faturalanan ve varsayılan Hazırlanan', () => {
-    expect(view).toMatch(/<TabView v-model:active-index="aktifSekme">/)
+    // Faz 3 revizyonu: PrimeVue TabView yerine segmentli durum filtresi.
+    expect(view).toMatch(/class="durum-segment"/)
+    expect(view).toMatch(/class="segment-btn"/)
+    expect(view).toMatch(/:aria-pressed="aktifSekme === sekme\.index"/)
     for (const anahtar of ['tumu', 'tabHazirlanan', 'tabSevkEdilen', 'tabTeslimEdilen', 'tabFaturalanan']) {
       expect(view).toContain(`irsaliyeler.${anahtar}`)
     }

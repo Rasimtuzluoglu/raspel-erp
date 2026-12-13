@@ -21,14 +21,19 @@
       </template>
     </PageHeader>
 
-    <div class="kpi-satiri">
+    <!-- Ozet seridi: bilgi verir, tiklaninca ayni listeyi filtreler. -->
+    <div
+      class="kpi-serit"
+      role="group"
+      :aria-label="t('irsaliyeler.kpiOzet')"
+    >
       <template v-if="ozetIskelet">
         <div
           v-for="i in 4"
           :key="i"
           class="kpi-iskelet"
         >
-          <SkeletonLoader height="86px" />
+          <SkeletonLoader height="72px" />
         </div>
       </template>
       <template v-else>
@@ -36,7 +41,7 @@
           :baslik="t('irsaliyeler.kpiHazirlanan')"
           :deger="ozet.hazirlanan"
           ikon="pi pi-box"
-          renk="#f59e0b"
+          ton="uyari"
           :para-birimi="false"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': aktifSekme === 1 }"
@@ -52,7 +57,7 @@
           :baslik="t('irsaliyeler.kpiSevkEdilen')"
           :deger="ozet.sevkEdilen"
           ikon="pi pi-send"
-          renk="#3b82f6"
+          ton="bilgi"
           :para-birimi="false"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': aktifSekme === 2 }"
@@ -68,7 +73,7 @@
           :baslik="t('irsaliyeler.kpiTeslimEdilen')"
           :deger="ozet.teslimEdilenBuAy"
           ikon="pi pi-check-circle"
-          renk="#10b981"
+          ton="basari"
           :para-birimi="false"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': aktifSekme === 3 }"
@@ -84,7 +89,7 @@
           :baslik="t('irsaliyeler.kpiFaturasiz')"
           :deger="ozet.faturasiz"
           ikon="pi pi-file-excel"
-          renk="#ef4444"
+          ton="tehlike"
           :para-birimi="false"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': faturasiz }"
@@ -99,338 +104,522 @@
       </template>
     </div>
 
-    <TabView v-model:active-index="aktifSekme">
-      <TabPanel
-        v-for="sekme in sekmeler"
-        :key="sekme.index"
-        :header="sekme.label"
+    <!-- Durum segmenti: durum sekmeleri artik ince bir filtre cubugu. -->
+    <div class="durum-cubugu">
+      <div
+        class="durum-segment"
+        role="group"
+        :aria-label="t('irsaliyeler.durumFiltresi')"
       >
-        <div
-          v-if="aktifSekme === sekme.index"
-          class="sekme-icerik"
+        <button
+          v-for="sekme in sekmeler"
+          :key="sekme.index"
+          type="button"
+          class="segment-btn"
+          :class="{ 'segment-btn--aktif': aktifSekme === sekme.index }"
+          :aria-pressed="aktifSekme === sekme.index"
+          @click="sekmeSec(sekme.index)"
         >
-          <div class="irsaliye-arac filtre-kart">
-            <IconField class="filtre-arama">
-              <InputIcon class="pi pi-search" />
-              <InputText
-                v-model="q"
-                :placeholder="t('irsaliyeler.aramaPlaceholder')"
-                :aria-label="t('irsaliyeler.aramaPlaceholder')"
-                @input="aramaDegisti"
+          {{ sekme.label }}
+        </button>
+      </div>
+      <button
+        type="button"
+        class="faturasiz-cip"
+        :aria-pressed="faturasiz"
+        :title="t('irsaliyeler.faturasizFiltre')"
+        @click="faturasizSec(!faturasiz)"
+      >
+        <i
+          class="pi pi-file-excel"
+          aria-hidden="true"
+        />
+        {{ t('irsaliyeler.faturasiz') }}
+      </button>
+    </div>
+
+    <!-- Aktif filtreler: tek satirda okunur, tek tek kaldirilabilir. -->
+    <div
+      v-if="aktifFiltreler.length"
+      class="aktif-filtreler"
+    >
+      <span class="af-etiket">{{ t('irsaliyeler.aktifFiltreler') }}</span>
+      <button
+        v-for="f in aktifFiltreler"
+        :key="f.anahtar"
+        type="button"
+        class="af-cip"
+        @click="filtreKaldir(f.anahtar)"
+      >
+        <span class="af-metin">{{ f.metin }}</span>
+        <i
+          class="pi pi-times"
+          aria-hidden="true"
+        />
+        <span class="sr-only">{{ t('irsaliyeler.filtreKaldir') }}</span>
+      </button>
+    </div>
+
+    <!-- Yapiskan arac cubugu: arama + filtre + toplu islem tek satirda. -->
+    <div
+      class="irsaliye-arac filtre-kart"
+      :class="{ 'irsaliye-arac--acik': mobilFiltreAcik }"
+    >
+      <div class="arac-ust">
+        <IconField class="filtre-arama">
+          <InputIcon class="pi pi-search" />
+          <InputText
+            v-model="q"
+            :placeholder="t('irsaliyeler.aramaPlaceholder')"
+            :aria-label="t('irsaliyeler.aramaPlaceholder')"
+            @input="aramaDegisti"
+          />
+        </IconField>
+        <Button
+          class="mobil-filtre-ac"
+          :class="{ 'mobil-filtre-ac--aktif': mobilFiltreAcik }"
+          :label="t('irsaliyeler.filtreler')"
+          icon="pi pi-filter"
+          outlined
+          size="small"
+          aria-controls="irsaliye-filtreler"
+          :aria-expanded="mobilFiltreAcik"
+          @click="mobilFiltreAcik = !mobilFiltreAcik"
+        />
+        <span class="arac-bosluk" />
+        <span
+          v-if="secili.length"
+          class="toplu-sayi"
+        >
+          <i
+            class="pi pi-check-square"
+            aria-hidden="true"
+          />
+          {{ t('irsaliyeler.seciliAdet', { n: secili.length }) }}
+          <button
+            type="button"
+            class="toplu-temizle"
+            @click="secimDegisti([])"
+          >
+            {{ t('common.clearSelection') }}
+          </button>
+        </span>
+        <Button
+          :label="t('irsaliyeler.topluFatura')"
+          icon="pi pi-file"
+          size="small"
+          class="toplu-btn"
+          :disabled="!topluUygun"
+          :aria-describedby="topluUygun ? undefined : 'toplu-fatura-neden'"
+          @click="topluFaturaAc"
+        />
+        <span
+          v-if="farkliCari"
+          id="toplu-fatura-neden"
+          class="toplu-uyari"
+          role="alert"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          {{ t('irsaliyeler.topluFarkliCari') }}
+        </span>
+        <span
+          v-else-if="!secili.length"
+          id="toplu-fatura-neden"
+          class="toplu-neden"
+        >
+          {{ t('irsaliyeler.topluSecimYok') }}
+        </span>
+        <Button
+          icon="pi pi-refresh"
+          :aria-label="t('common.refresh')"
+          class="p-button-text p-button-sm"
+          :loading="yukleniyor"
+          @click="yenidenYukle"
+        />
+      </div>
+      <div
+        id="irsaliye-filtreler"
+        class="arac-filtreler"
+      >
+        <Dropdown
+          v-model="cariId"
+          :options="cariler"
+          option-label="ad"
+          option-value="id"
+          filter
+          show-clear
+          class="arac-secim"
+          :placeholder="t('irsaliyeler.cariHesap')"
+          :aria-label="t('irsaliyeler.cariHesap')"
+          @change="filtreDegisti"
+        />
+        <Dropdown
+          v-model="tur"
+          :options="turSecenekleri"
+          option-label="label"
+          option-value="value"
+          show-clear
+          class="arac-secim"
+          :placeholder="t('irsaliyeler.tur')"
+          :aria-label="t('irsaliyeler.tur')"
+          @change="filtreDegisti"
+        />
+        <Dropdown
+          v-model="durumFiltre"
+          :options="durumSecenekleri"
+          option-label="label"
+          option-value="value"
+          show-clear
+          class="arac-secim"
+          :placeholder="t('common.status')"
+          :aria-label="t('common.status')"
+          @change="durumDegisti"
+        />
+        <DatePicker
+          v-model="baslangic"
+          date-format="dd.mm.yy"
+          show-clear
+          class="arac-tarih"
+          :placeholder="t('irsaliyeler.baslangic')"
+          :aria-label="t('irsaliyeler.baslangic')"
+          @date-select="filtreDegisti"
+          @clear-click="filtreDegisti"
+        />
+        <DatePicker
+          v-model="bitis"
+          date-format="dd.mm.yy"
+          show-clear
+          class="arac-tarih"
+          :placeholder="t('irsaliyeler.bitis')"
+          :aria-label="t('irsaliyeler.bitis')"
+          @date-select="filtreDegisti"
+          @clear-click="filtreDegisti"
+        />
+        <Button
+          v-if="filtreVar"
+          :label="t('irsaliyeler.filtreTemizle')"
+          icon="pi pi-filter-slash"
+          class="p-button-text p-button-sm"
+          @click="filtreTemizle"
+        />
+      </div>
+    </div>
+
+    <p
+      class="sr-only"
+      aria-live="polite"
+    >
+      {{ listeDuyuru }}
+    </p>
+
+    <ListeDurumu
+      v-if="listeHata"
+      yuzey
+      :hata="listeHata"
+      :yeniden-dene="listeYukle"
+    />
+
+    <div
+      v-if="listeIskelet"
+      class="tablo-iskelet"
+      role="status"
+      :aria-label="t('common.loading')"
+    >
+      <div class="iskelet-baslik" />
+      <SkeletonLoader
+        :count="6"
+        height="44px"
+      />
+    </div>
+
+    <div
+      v-if="!listeIskelet && !(listeHata && !list.length)"
+      class="irsaliye-masa"
+    >
+      <AppDataTable
+        :value="list"
+        lazy
+        data-key="id"
+        selection-mode="multiple"
+        :selection="secili"
+        :total-records="toplam"
+        :rows="boyut"
+        :loading="yukleniyor"
+        :secim-cubugu="false"
+        striped-rows
+        gorunum-anahtari="irsaliye-listesi"
+        :empty-message="bosDurum.baslik"
+        @page="sayfaDegisti"
+        @sort="siralaDegisti"
+        @update:selection="secimDegisti"
+      >
+        <template #empty>
+          <EmptyState
+            v-if="!yukleniyor"
+            :message="bosDurum.baslik"
+            :sub-message="bosDurum.ipucu"
+            illustrasyon="liste"
+            icon="pi pi-truck"
+          >
+            <template #action>
+              <div class="bos-eylemler">
+                <Button
+                  :label="t('irsaliyeler.yeniIrsaliye')"
+                  icon="pi pi-plus"
+                  class="bos-eylem"
+                  @click="dialogAc()"
+                />
+                <Button
+                  v-if="filtreVar"
+                  :label="t('irsaliyeler.filtreTemizle')"
+                  icon="pi pi-filter-slash"
+                  class="p-button-text p-button-sm"
+                  @click="filtreTemizle"
+                />
+              </div>
+            </template>
+          </EmptyState>
+        </template>
+
+        <Column
+          selection-mode="multiple"
+          style="width: 3rem"
+        />
+        <Column
+          field="irsaliyeNo"
+          :header="t('irsaliyeler.irsaliyeNo')"
+          sortable
+          style="min-width: 124px"
+        >
+          <template #body="{ data }">
+            <div class="irs-no">
+              <span class="irs-no-deger">{{ data.irsaliyeNo }}</span>
+              <span
+                class="irs-tur"
+                :class="data.tur === 'ALIS' ? 'irs-tur--alis' : 'irs-tur--satis'"
+              >
+                {{ data.tur === 'ALIS' ? t('irsaliyeler.turAlis') : t('irsaliyeler.turSatis') }}
+              </span>
+            </div>
+          </template>
+        </Column>
+        <Column
+          field="tarih"
+          :header="t('common.date')"
+          sortable
+          class="kolon-tarih"
+          style="width: 96px"
+        >
+          <template #body="{ data }">
+            {{ tarih(data.tarih) }}
+          </template>
+        </Column>
+        <Column
+          field="cariHesapAdi"
+          :header="t('irsaliyeler.cariHesap')"
+          style="min-width: 128px"
+        >
+          <template #body="{ data }">
+            <div class="cari-hucre">
+              <span class="cari-ad">{{ data.cariHesapAdi || '-' }}</span>
+              <span
+                v-if="aracBilgisi(data)"
+                class="cari-detay"
+              >{{ aracBilgisi(data) }}</span>
+            </div>
+          </template>
+        </Column>
+        <Column
+          :header="t('irsaliyeler.asama')"
+          style="width: 128px"
+        >
+          <template #body="{ data }">
+            <AsamaIlerleme
+              :adimlar="asamaAdimlari(data)"
+              :iptal="data.durum === 'IPTAL'"
+            />
+          </template>
+        </Column>
+        <Column
+          field="durum"
+          :header="t('common.status')"
+          sortable
+          style="width: 106px"
+        >
+          <template #body="{ data }">
+            <Tag
+              :value="durumAdi(data.durum)"
+              :severity="durumSeverity(data.durum)"
+            />
+          </template>
+        </Column>
+        <Column
+          :header="t('irsaliyeler.fatura')"
+          style="width: 100px"
+        >
+          <template #body="{ data }">
+            <router-link
+              v-if="data.faturaId"
+              class="fatura-baglanti"
+              :to="`/faturalar/${data.faturaId}`"
+            >
+              {{ data.faturaNumarasi || `#${data.faturaId}` }}
+            </router-link>
+            <Tag
+              v-else
+              :value="t('irsaliyeler.faturasiz')"
+              severity="danger"
+            />
+          </template>
+        </Column>
+        <Column
+          :header="t('irsaliyeler.islem')"
+          style="width: 148px"
+        >
+          <template #body="{ data }">
+            <div class="satir-islemler">
+              <Button
+                v-if="siradakiAdim(data)"
+                :label="siradakiAdim(data).etiket"
+                :aria-label="`${t('irsaliyeler.siradakiAdim')}: ${siradakiAdim(data).etiket}`"
+                :icon="siradakiAdim(data).ikon"
+                class="p-button-sm p-button-outlined satir-adim"
+                :title="`${t('irsaliyeler.siradakiAdim')}: ${siradakiAdim(data).etiket}`"
+                @click.stop="siradakiAdim(data).islem()"
               />
-            </IconField>
-            <Dropdown
-              v-model="cariId"
-              :options="cariler"
-              option-label="ad"
-              option-value="id"
-              filter
-              show-clear
-              class="arac-secim"
-              :placeholder="t('irsaliyeler.cariHesap')"
-              :aria-label="t('irsaliyeler.cariHesap')"
-              @change="filtreDegisti"
-            />
-            <Dropdown
-              v-model="tur"
-              :options="turSecenekleri"
-              option-label="label"
-              option-value="value"
-              show-clear
-              class="arac-secim"
-              :placeholder="t('irsaliyeler.tur')"
-              :aria-label="t('irsaliyeler.tur')"
-              @change="filtreDegisti"
-            />
-            <Dropdown
-              v-model="durum"
-              :options="durumSecenekleri"
-              option-label="label"
-              option-value="value"
-              show-clear
-              class="arac-secim"
-              :placeholder="t('common.status')"
-              :aria-label="t('common.status')"
-              @change="durumDegisti"
-            />
-            <DatePicker
-              v-model="baslangic"
-              date-format="dd.mm.yy"
-              show-clear
-              class="arac-tarih"
-              :placeholder="t('irsaliyeler.baslangic')"
-              :aria-label="t('irsaliyeler.baslangic')"
-              @date-select="filtreDegisti"
-              @clear-click="filtreDegisti"
-            />
-            <DatePicker
-              v-model="bitis"
-              date-format="dd.mm.yy"
-              show-clear
-              class="arac-tarih"
-              :placeholder="t('irsaliyeler.bitis')"
-              :aria-label="t('irsaliyeler.bitis')"
-              @date-select="filtreDegisti"
-              @clear-click="filtreDegisti"
-            />
+              <SatirEylemleri
+                :baslik="data.irsaliyeNo"
+                :gorunur="{ duzenle: false, cogalt: false, sil: false }"
+                :items="satirEylemleri(data, { siradakiHaric: true })"
+              />
+            </div>
+          </template>
+        </Column>
+      </AppDataTable>
+    </div>
+
+    <!-- Mobil kart gorunumu: kimlik + asama + birincil aksiyon. -->
+    <div class="irsaliye-mobil">
+      <div
+        v-if="listeIskelet"
+        class="mobil-iskelet"
+        role="status"
+        :aria-label="t('common.loading')"
+      >
+        <SkeletonLoader
+          :count="4"
+          height="104px"
+        />
+      </div>
+      <div
+        v-else-if="!list.length"
+        class="liste-bos-kart"
+      >
+        <EmptyState
+          icon="pi pi-truck"
+          illustrasyon="liste"
+          :message="bosDurum.baslik"
+          :sub-message="bosDurum.ipucu"
+        >
+          <template #action>
+            <div class="bos-eylemler">
+              <Button
+                :label="t('irsaliyeler.yeniIrsaliye')"
+                icon="pi pi-plus"
+                class="bos-eylem"
+                @click="dialogAc()"
+              />
+              <Button
+                v-if="filtreVar"
+                :label="t('irsaliyeler.filtreTemizle')"
+                icon="pi pi-filter-slash"
+                class="p-button-text p-button-sm"
+                @click="filtreTemizle"
+              />
+            </div>
+          </template>
+        </EmptyState>
+      </div>
+      <div
+        v-for="kayit in list"
+        :key="kayit.id"
+        class="irs-mobil-kart"
+        @click="detayAc(kayit)"
+      >
+        <div class="im-ust">
+          <div class="im-kimlik">
             <button
               type="button"
-              class="faturasiz-cip"
-              :aria-pressed="faturasiz"
-              :title="t('irsaliyeler.faturasizFiltre')"
-              @click="faturasizSec(!faturasiz)"
+              class="im-no"
+              :aria-label="`${t('irsaliyeler.detay')}: ${kayit.irsaliyeNo}`"
+              @click.stop="detayAc(kayit)"
             >
-              <i class="pi pi-file-excel" />
-              {{ t('irsaliyeler.faturasizFiltre') }}
+              {{ kayit.irsaliyeNo }}
             </button>
-            <span class="arac-bosluk" />
-            <Button
-              v-if="filtreVar"
-              :label="t('irsaliyeler.filtreTemizle')"
-              icon="pi pi-filter-slash"
-              class="p-button-text p-button-sm"
-              @click="filtreTemizle"
-            />
-            <Button
-              icon="pi pi-refresh"
-              :aria-label="t('common.refresh')"
-              class="p-button-text p-button-sm"
-              :loading="yukleniyor"
-              @click="yenidenYukle"
-            />
+            <span class="im-cari">{{ kayit.cariHesapAdi || '-' }}</span>
           </div>
-
-          <p
-            class="sr-only"
-            aria-live="polite"
-          >
-            {{ listeDuyuru }}
-          </p>
-
-          <ListeDurumu
-            v-if="listeHata"
-            yuzey
-            :hata="listeHata"
-            :yeniden-dene="listeYukle"
+          <Tag
+            :value="durumAdi(kayit.durum)"
+            :severity="durumSeverity(kayit.durum)"
           />
-
-          <div
-            v-if="listeIskelet"
-            class="tablo-iskelet"
-            role="status"
-            :aria-label="t('common.loading')"
-          >
-            <SkeletonLoader
-              :count="6"
-              height="44px"
-            />
-          </div>
-
-          <div
-            v-if="!listeIskelet && !(listeHata && !list.length)"
-            class="irsaliye-masa"
-          >
-            <AppDataTable
-              :value="list"
-              lazy
-              data-key="id"
-              selection-mode="multiple"
-              :selection="secili"
-              :total-records="toplam"
-              :rows="boyut"
-              :loading="yukleniyor"
-              striped-rows
-              gorunum-anahtari="irsaliye-listesi"
-              :empty-message="filtreVar ? t('irsaliyeler.filtreYok') : t('irsaliyeler.empty')"
-              @page="sayfaDegisti"
-              @sort="siralaDegisti"
-              @update:selection="secimDegisti"
-            >
-              <template #batch-actions>
-                <Button
-                  :label="t('irsaliyeler.topluFatura')"
-                  icon="pi pi-file"
-                  size="small"
-                  :disabled="!topluUygun"
-                  @click="topluFaturaAc"
-                />
-                <span
-                  v-if="farkliCari"
-                  class="toplu-uyari"
-                  role="alert"
-                >
-                  <i class="pi pi-exclamation-triangle" />
-                  {{ t('irsaliyeler.topluFarkliCari') }}
-                </span>
-              </template>
-
-              <template #empty>
-                <EmptyState
-                  v-if="!yukleniyor"
-                  :message="filtreVar ? t('irsaliyeler.filtreYok') : t('irsaliyeler.empty')"
-                  :sub-message="filtreVar ? null : t('irsaliyeler.emptyHint')"
-                  icon="pi pi-truck"
-                  :action-label="t('irsaliyeler.yeniIrsaliye')"
-                  action-icon="pi pi-plus"
-                  @action="dialogAc()"
-                />
-              </template>
-
-              <Column
-                selection-mode="multiple"
-                style="width: 3rem"
-              />
-              <Column
-                field="irsaliyeNo"
-                :header="t('irsaliyeler.irsaliyeNo')"
-                sortable
-              />
-              <Column
-                field="tarih"
-                :header="t('common.date')"
-                sortable
-                style="width: 110px"
-              >
-                <template #body="{ data }">
-                  {{ tarih(data.tarih) }}
-                </template>
-              </Column>
-              <Column
-                field="cariHesapAdi"
-                :header="t('irsaliyeler.cariHesap')"
-              />
-              <Column
-                field="tur"
-                :header="t('irsaliyeler.tur')"
-                style="width: 100px"
-              >
-                <template #body="{ data }">
-                  <Tag
-                    :value="data.tur === 'ALIS' ? t('irsaliyeler.turAlis') : t('irsaliyeler.turSatis')"
-                    :severity="data.tur === 'ALIS' ? 'warn' : 'info'"
-                  />
-                </template>
-              </Column>
-              <Column
-                field="durum"
-                :header="t('common.status')"
-                sortable
-                style="width: 130px"
-              >
-                <template #body="{ data }">
-                  <Tag
-                    :value="durumAdi(data.durum)"
-                    :severity="durumSeverity(data.durum)"
-                  />
-                </template>
-              </Column>
-              <Column
-                :header="t('irsaliyeler.plakaSofor')"
-                style="width: 160px"
-              >
-                <template #body="{ data }">
-                  <div class="plaka-sofor">
-                    <strong>{{ data.plaka || '-' }}</strong>
-                    <small>{{ data.soforAd || '-' }}</small>
-                  </div>
-                </template>
-              </Column>
-              <Column
-                :header="t('irsaliyeler.fatura')"
-                style="width: 130px"
-              >
-                <template #body="{ data }">
-                  <router-link
-                    v-if="data.faturaId"
-                    class="fatura-baglanti"
-                    :to="`/faturalar/${data.faturaId}`"
-                  >
-                    {{ data.faturaNumarasi || `#${data.faturaId}` }}
-                  </router-link>
-                  <span
-                    v-else
-                    class="muted"
-                  >{{ t('irsaliyeler.faturaYok') }}</span>
-                </template>
-              </Column>
-              <Column
-                :header="t('irsaliyeler.islem')"
-                style="width: 70px"
-              >
-                <template #body="{ data }">
-                  <SatirEylemleri
-                    :baslik="data.irsaliyeNo"
-                    :gorunur="{ duzenle: false, cogalt: false, sil: false }"
-                    :items="satirEylemleri(data)"
-                  />
-                </template>
-              </Column>
-            </AppDataTable>
-          </div>
-
-          <!-- Mobil kart görünümü -->
-          <div class="irsaliye-mobil">
-            <SkeletonLoader
-              v-if="yukleniyor && !list.length"
-              :count="4"
-              height="104px"
-            />
-            <div
-              v-else-if="!list.length"
-              class="liste-bos-kart"
-            >
-              <EmptyState
-                icon="pi pi-truck"
-                :message="filtreVar ? t('irsaliyeler.filtreYok') : t('irsaliyeler.empty')"
-              />
-            </div>
-            <div
-              v-for="kayit in list"
-              :key="kayit.id"
-              class="irs-mobil-kart"
-              role="button"
-              tabindex="0"
-              @click="detayAc(kayit)"
-              @keydown.enter="detayAc(kayit)"
-            >
-              <div class="im-ust">
-                <strong>{{ kayit.irsaliyeNo }}</strong>
-                <div class="im-rozetler">
-                  <Tag
-                    :value="durumAdi(kayit.durum)"
-                    :severity="durumSeverity(kayit.durum)"
-                  />
-                  <SatirEylemleri
-                    :baslik="kayit.irsaliyeNo"
-                    :gorunur="{ duzenle: false, cogalt: false, sil: false }"
-                    :items="satirEylemleri(kayit)"
-                    @click.stop
-                  />
-                </div>
-              </div>
-              <div class="im-satir">
-                <span>{{ kayit.cariHesapAdi || '-' }}</span>
-                <span>{{ tarih(kayit.tarih) }}</span>
-              </div>
-              <div class="im-satir">
-                <span>
-                  <i class="pi pi-car" />
-                  {{ kayit.plaka || '-' }} · {{ kayit.soforAd || '-' }}
-                </span>
-                <router-link
-                  v-if="kayit.faturaId"
-                  class="fatura-baglanti"
-                  :to="`/faturalar/${kayit.faturaId}`"
-                  @click.stop
-                >
-                  {{ kayit.faturaNumarasi || `#${kayit.faturaId}` }}
-                </router-link>
-              </div>
-            </div>
-          </div>
         </div>
-      </TabPanel>
-    </TabView>
+        <AsamaIlerleme
+          :adimlar="asamaAdimlari(kayit)"
+          :iptal="kayit.durum === 'IPTAL'"
+          :bos-etiket="t('irsaliyeler.durumTaslak')"
+          etiketli
+        />
+        <div class="im-satir">
+          <span>
+            <i
+              class="pi pi-calendar"
+              aria-hidden="true"
+            />
+            {{ tarih(kayit.tarih) }}
+          </span>
+          <span v-if="aracBilgisi(kayit)">
+            <i
+              class="pi pi-car"
+              aria-hidden="true"
+            />
+            {{ aracBilgisi(kayit) }}
+          </span>
+        </div>
+        <div class="im-satir">
+          <router-link
+            v-if="kayit.faturaId"
+            class="fatura-baglanti"
+            :to="`/faturalar/${kayit.faturaId}`"
+            @click.stop
+          >
+            {{ kayit.faturaNumarasi || `#${kayit.faturaId}` }}
+          </router-link>
+          <Tag
+            v-else
+            :value="t('irsaliyeler.faturasiz')"
+            severity="danger"
+          />
+        </div>
+        <div class="im-eylemler">
+          <Button
+            v-if="siradakiAdim(kayit)"
+            :label="siradakiAdim(kayit).etiket"
+            :icon="siradakiAdim(kayit).ikon"
+            class="im-birincil"
+            @click.stop="siradakiAdim(kayit).islem()"
+          />
+          <SatirEylemleri
+            :baslik="kayit.irsaliyeNo"
+            :gorunur="{ duzenle: false, cogalt: false, sil: false }"
+            :items="satirEylemleri(kayit, { siradakiHaric: true })"
+            @click.stop
+          />
+        </div>
+      </div>
+    </div>
 
     <IrsaliyeDetayDrawer
       v-model:visible="detayDrawer"
@@ -1013,6 +1202,7 @@ import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
+import AsamaIlerleme from '../components/AsamaIlerleme.vue'
 import IrsaliyeDetayDrawer from '../components/IrsaliyeDetayDrawer.vue'
 import BarcodeScannerModal from '../components/BarcodeScannerModal.vue'
 import { formatDate as tarih, formatCurrency, getLocalDateString } from '../utils/format.js'
@@ -1057,6 +1247,8 @@ const baslangic = ref(tarihNesnesi(kayitliFiltre.baslangic, null))
 const bitis = ref(tarihNesnesi(kayitliFiltre.bitis, null))
 const faturasiz = ref(!!kayitliFiltre.faturasiz)
 if (faturasiz.value) durum.value = null
+/** Mobilde ek filtreler katlanir; masaustunde her zaman aciktir. */
+const mobilFiltreAcik = ref(false)
 
 const sayfa = ref(0)
 const boyut = ref(25)
@@ -1130,6 +1322,19 @@ const durumSecenekleri = computed(() => [
   { value: 'IPTAL', label: t('irsaliyeler.durumIptal') }
 ])
 
+/**
+ * Durum filtresi ile segment ayni durumu iki kez gostermesin: segmentin
+ * temsil ettigi degerlerde (Hazirlanan/Sevk/Teslim) dropdown bos kalir.
+ * Taslak ve Iptal yalnizca buradan secilebildigi icin deger korunur.
+ */
+const SEGMENT_DURUMLARI = ['HAZIRLANDI', 'SEVK_EDILDI', 'TESLIM_EDILDI']
+const durumFiltre = computed({
+  get: () => (SEGMENT_DURUMLARI.includes(durum.value) ? null : durum.value),
+  set: (deger) => {
+    durum.value = deger
+  }
+})
+
 const filtreVar = computed(
   () =>
     !!q.value?.trim() ||
@@ -1158,6 +1363,121 @@ const topluUygun = computed(() => secili.value.length > 0 && !farkliCari.value)
 const dialogHeader = computed(() =>
   duzenleme.value ? t('irsaliyeler.irsaliyeDuzenle') : t('irsaliyeler.yeniIrsaliye')
 )
+
+// ---- Aşama (stepper) ----
+/** Durumun 4 adimli akista kac adimi tamamladigini gosterir. */
+const ASAMA_TAMAMLANAN = {
+  TASLAK: 0,
+  HAZIRLANDI: 1,
+  SEVK_EDILDI: 2,
+  KESILDI: 2,
+  TESLIM_EDILDI: 3
+}
+
+/**
+ * Hazırlandı → Sevk → Teslim → Fatura akisinin adimlari.
+ * Durum: 'tamam' | 'aktif' (siradaki adim) | 'bekliyor'.
+ */
+const asamaAdimlari = (kayit) => {
+  const tamamlanan = ASAMA_TAMAMLANAN[kayit?.durum] ?? 0
+  const iptal = kayit?.durum === 'IPTAL'
+  const tanimlar = [
+    { anahtar: 'hazirlandi', etiket: t('irsaliyeler.asamaHazirlandi'), ikon: 'pi pi-box' },
+    { anahtar: 'sevk', etiket: t('irsaliyeler.asamaSevk'), ikon: 'pi pi-send' },
+    { anahtar: 'teslim', etiket: t('irsaliyeler.asamaTeslim'), ikon: 'pi pi-check-circle' },
+    { anahtar: 'fatura', etiket: t('irsaliyeler.asamaFatura'), ikon: 'pi pi-file' }
+  ]
+  return tanimlar.map((adim, i) => {
+    let adimDurumu = 'bekliyor'
+    if (!iptal) {
+      if (i < tamamlanan) adimDurumu = 'tamam'
+      else if (i === tamamlanan) adimDurumu = 'aktif'
+    }
+    // Fatura adimi yalnizca belgeye bagli canli fatura varsa tamamlanir.
+    if (adim.anahtar === 'fatura' && kayit?.faturaId && !iptal) adimDurumu = 'tamam'
+    return { ...adim, durum: adimDurumu }
+  })
+}
+
+/** Siradaki is adimi: hazirla / sevk et / teslim et / faturaya donustur. */
+const siradakiAdim = (kayit) => {
+  if (!kayit || kayit.durum === 'IPTAL') return null
+  const aktif = asamaAdimlari(kayit).find((a) => a.durum === 'aktif')
+  if (!aktif) return null
+  if (aktif.anahtar === 'hazirlandi') {
+    return { etiket: t('irsaliyeler.hazirla'), ikon: 'pi pi-box', islem: () => hazirlaAc(kayit) }
+  }
+  if (aktif.anahtar === 'sevk') {
+    return { etiket: t('irsaliyeler.sevkEt'), ikon: 'pi pi-send', islem: () => sevkAc(kayit) }
+  }
+  if (aktif.anahtar === 'teslim') {
+    return { etiket: t('irsaliyeler.teslimEt'), ikon: 'pi pi-check', islem: () => teslimAc(kayit) }
+  }
+  return {
+    etiket: t('irsaliyeler.faturayaDonustur'),
+    ikon: 'pi pi-file',
+    islem: () => faturayaDonusturAc(kayit)
+  }
+}
+
+// ---- Aktif filtre ozeti / bos durum ----
+const cariAdi = (id) => cariler.value.find((c) => c.id === id)?.ad || `#${id}`
+
+/** Plaka/sofor ikilisini tek satirda birlestirir; ikisi de bossa satir gizlenir. */
+const aracBilgisi = (kayit) => [kayit?.plaka, kayit?.soforAd].filter(Boolean).join(' · ')
+
+const ekFiltreVar = computed(
+  () =>
+    !!q.value?.trim() ||
+    !!cariId.value ||
+    !!tur.value ||
+    !!baslangic.value ||
+    !!bitis.value
+)
+
+/** Aktif ek filtreler (sekme/faturasiz ayri gosterilir) tek satirda. */
+const aktifFiltreler = computed(() => {
+  const liste = []
+  if (q.value?.trim()) liste.push({ anahtar: 'q', metin: q.value.trim() })
+  if (cariId.value) liste.push({ anahtar: 'cariId', metin: cariAdi(cariId.value) })
+  if (tur.value) {
+    const secenek = turSecenekleri.value.find((s) => s.value === tur.value)
+    liste.push({ anahtar: 'tur', metin: secenek?.label || tur.value })
+  }
+  if (baslangic.value) {
+    liste.push({ anahtar: 'baslangic', metin: `${t('irsaliyeler.baslangic')}: ${tarih(baslangic.value)}` })
+  }
+  if (bitis.value) {
+    liste.push({ anahtar: 'bitis', metin: `${t('irsaliyeler.bitis')}: ${tarih(bitis.value)}` })
+  }
+  return liste
+})
+
+const filtreKaldir = (anahtar) => {
+  if (anahtar === 'q') q.value = ''
+  else if (anahtar === 'cariId') cariId.value = null
+  else if (anahtar === 'tur') tur.value = null
+  else if (anahtar === 'baslangic') baslangic.value = null
+  else if (anahtar === 'bitis') bitis.value = null
+  filtreDegisti()
+}
+
+/** Bos liste mesaji: sebep (faturasiz / filtre / durum / hic kayit) ayirt edilir. */
+const bosDurum = computed(() => {
+  if (faturasiz.value) {
+    return { baslik: t('irsaliyeler.bosFaturasiz'), ipucu: t('irsaliyeler.bosFaturasizIpucu') }
+  }
+  if (ekFiltreVar.value) {
+    return { baslik: t('irsaliyeler.filtreYok'), ipucu: t('irsaliyeler.bosFiltreIpucu') }
+  }
+  if (aktifSekme.value !== 0) {
+    return {
+      baslik: t('irsaliyeler.bosDurum', { durum: sekmeler.value[aktifSekme.value]?.label || '' }),
+      ipucu: t('irsaliyeler.bosDurumIpucu')
+    }
+  }
+  return { baslik: t('irsaliyeler.empty'), ipucu: t('irsaliyeler.emptyHint') }
+})
 
 // ---- Yardımcılar ----
 function tarihNesnesi(value, varsayilan = new Date()) {
@@ -1857,7 +2177,11 @@ const topluFaturaKaydet = async () => {
 }
 
 // ---- Satır eylemleri ----
-const satirEylemleri = (kayit) => {
+/**
+ * Satir menu ogeleri. `secenekler.siradakiHaric` true ise siradaki adim
+ * (satirda birincil buton olarak gosterilen aksiyon) menuden cikarilir.
+ */
+const satirEylemleri = (kayit, secenekler = {}) => {
   const items = [
     { etiket: t('irsaliyeler.detay'), ikon: 'pi pi-search', islem: () => detayAc(kayit) }
   ]
@@ -1907,7 +2231,10 @@ const satirEylemleri = (kayit) => {
     sinif: 'eylem-sil',
     islem: () => sil(kayit)
   })
-  return items
+  if (!secenekler.siradakiHaric) return items
+  const siradaki = siradakiAdim(kayit)
+  if (!siradaki) return items
+  return items.filter((it) => it.ayrac || it.etiket !== siradaki.etiket)
 }
 
 // ---- İzleme / başlangıç ----
@@ -1955,7 +2282,11 @@ onMounted(async () => {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-5);
+}
+/* PageHeader kendi alt boslugunu tasiyor; dikey ritim tek yerden yonetilir. */
+.irsaliye-sayfasi :deep(.page-header) {
+  margin-bottom: 0;
 }
 .sr-only {
   position: absolute;
@@ -1968,11 +2299,27 @@ onMounted(async () => {
   white-space: nowrap;
   border: 0;
 }
-.kpi-satiri {
+/* Ozet seridi: bilgi yogun, tiklanabilir, kompakt kartlar. */
+.kpi-serit {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
+  gap: var(--space-3);
+}
+.kpi-serit :deep(.kpi-kart) {
+  padding: var(--space-4);
+  gap: var(--space-1);
+}
+/* Etiket iki satira kadar sarar: dar kartta "(bu ay)" gibi ekler kirpilmaz. */
+.kpi-serit :deep(.kpi-baslik) {
+  white-space: normal;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.kpi-serit :deep(.kpi-kart:hover) {
+  transform: none;
 }
 .kpi-iskelet {
   min-width: 0;
@@ -1985,80 +2332,311 @@ onMounted(async () => {
   outline-offset: 2px;
 }
 .kpi-secili {
-  border-color: var(--accent-border, var(--accent));
-  box-shadow: 0 0 0 1px var(--accent-border, var(--accent)) inset;
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 1px var(--accent-border) inset;
 }
-.irsaliye-arac {
+.kpi-secili :deep(.kpi-baslik) {
+  color: var(--text-primary);
+}
+/* Tek filtre dili: durum sekmeleri segmentli kontrol. */
+.durum-cubugu {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: var(--space-5);
+  min-width: 0;
 }
-.irsaliye-arac .arac-secim {
-  min-width: 130px;
+.durum-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
 }
-.irsaliye-arac .arac-tarih {
-  min-width: 140px;
-  max-width: 160px;
+.durum-segment::-webkit-scrollbar {
+  display: none;
 }
-.filtre-arama {
-  min-width: 220px;
-  max-width: 320px;
-  flex: 1 1 220px;
+.segment-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  min-height: var(--cip-yukseklik-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
-.arac-bosluk {
-  flex: 1 1 auto;
+.segment-btn:hover {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.segment-btn--aktif {
+  background: var(--bg-card);
+  border-color: var(--border);
+  color: var(--accent-text);
+  box-shadow: var(--elev-1);
+}
+.segment-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .faturasiz-cip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  min-height: var(--cip-yukseklik-sm);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-family: inherit;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
 }
 .faturasiz-cip[aria-pressed='true'] {
-  background: var(--accent-soft);
-  border-color: var(--accent-border, var(--accent));
-  color: var(--accent-text);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
 }
 .faturasiz-cip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Aktif filtreler: tek satir, tek tek kaldirilabilir cipler. */
+.aktif-filtreler {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.aktif-filtreler::-webkit-scrollbar {
+  display: none;
+}
+.af-etiket {
+  flex-shrink: 0;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.af-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.af-cip:hover {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+.af-cip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.af-metin {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Yapiskan arac cubugu: arama + filtre + toplu islem tek yuzeyde. */
+.irsaliye-arac {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+}
+.arac-ust {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.arac-filtreler {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.irsaliye-arac .arac-secim {
+  min-width: 128px;
+}
+.irsaliye-arac .arac-tarih {
+  min-width: 136px;
+  max-width: 160px;
+}
+.filtre-arama {
+  min-width: 200px;
+  max-width: 320px;
+  flex: 1 1 200px;
+}
+.arac-bosluk {
+  flex: 1 1 auto;
+}
+.mobil-filtre-ac {
+  display: none;
+}
+.mobil-filtre-ac--aktif {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+.toplu-sayi {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+}
+.toplu-temizle {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+/* Secim yokken toplu aksiyon notr gorunur: rengi degil, pasif oldugu okunur. */
+.toplu-btn:disabled {
+  background: var(--bg-muted);
+  border-color: var(--border);
+  color: var(--text-muted);
+  opacity: 1;
+}
+.toplu-temizle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.toplu-neden {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  max-width: 280px;
+}
 .toplu-uyari {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   font-size: var(--font-xs);
-  color: var(--danger, #ef4444);
+  color: var(--danger-text);
   max-width: 320px;
 }
-.plaka-sofor {
+/* Tablo hucresi yardimcilari. */
+.irs-no {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.irs-no-deger {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+}
+.irs-tur {
+  display: inline-flex;
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.irs-tur--satis {
+  background: var(--info-soft);
+  border-color: var(--info-border);
+  color: var(--info-on-soft);
+}
+.irs-tur--alis {
+  background: var(--warning-soft);
+  border-color: var(--warning-border);
+  color: var(--warning-on-soft);
+}
+.cari-hucre {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.plaka-sofor strong {
-  font-size: 12.5px;
-}
-.plaka-sofor small {
-  font-size: var(--font-xs);
-  color: var(--text-muted);
+.cari-ad,
+.cari-detay {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.cari-detay {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.satir-islemler {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.satir-adim {
+  white-space: nowrap;
+}
+.irsaliye-masa :deep(.p-datatable-tbody > tr:hover) {
+  background: var(--accent-soft) !important;
+}
+.irsaliye-masa :deep(.p-datatable-tbody > tr:focus-within) {
+  background: var(--accent-soft) !important;
+}
 .fatura-baglanti {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-decoration: none;
 }
 .fatura-baglanti:hover {
@@ -2066,7 +2644,7 @@ onMounted(async () => {
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .irsaliye-mobil {
   display: none;
@@ -2084,6 +2662,13 @@ onMounted(async () => {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
+  box-shadow: var(--elev-1);
+}
+.iskelet-baslik {
+  height: var(--space-6);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
 }
 /* Mobil boş liste: masaüstü tablo boş durumuyla aynı kart yüzeyi. */
 .liste-bos-kart {
@@ -2091,6 +2676,23 @@ onMounted(async () => {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-1);
+}
+.mobil-iskelet {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-1);
+  padding: var(--space-4);
+}
+/* Bos durum aksiyonlari: birincil CTA + filtre temizleme. */
+.bos-eylemler {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.bos-eylem {
+  min-height: var(--cip-yukseklik-dokunma);
 }
 .irs-mobil-kart {
   display: flex;
@@ -2104,27 +2706,52 @@ onMounted(async () => {
   margin-bottom: var(--space-3);
   cursor: pointer;
 }
-.irs-mobil-kart:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.irs-mobil-kart:hover {
+  border-color: var(--accent-border);
+}
+.irs-mobil-kart:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: var(--elev-2);
 }
 .im-ust {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
+  min-width: 0;
 }
-.im-ust strong {
+.im-kimlik {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.im-no {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-family: inherit;
   font-size: var(--font-lg);
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
 }
-.im-rozetler {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+.im-no:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.im-cari {
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .im-satir {
   display: flex;
@@ -2133,6 +2760,21 @@ onMounted(async () => {
   gap: var(--space-3);
   font-size: var(--font-xs);
   color: var(--text-secondary);
+}
+.im-satir i {
+  margin-right: var(--space-1);
+  color: var(--text-muted);
+}
+.im-eylemler {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+.im-birincil {
+  flex: 1 1 auto;
+  min-height: var(--cip-yukseklik-dokunma);
+  justify-content: center;
 }
 .form-grid {
   display: flex;
@@ -2305,6 +2947,25 @@ h4 {
   color: var(--text-muted);
   font-size: var(--font-xs);
 }
+/* Dar masaustu (1024-1200): tarih kolonu ve aksiyon etiketi yer acar.
+   Tarih detay cekmecesinde ve mobil kartta gorunmeye devam eder. */
+@media (max-width: 1200px) {
+  .irsaliye-masa :deep(.kolon-tarih) {
+    display: none;
+  }
+  .irsaliye-masa :deep(.p-datatable-thead > tr > th),
+  .irsaliye-masa :deep(.p-datatable-tbody > tr > td) {
+    padding-left: var(--space-3) !important;
+    padding-right: var(--space-3) !important;
+  }
+  .satir-adim :deep(.p-button-label) {
+    display: none;
+  }
+  .satir-adim {
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+}
 @media (max-width: 768px) {
   .irsaliye-masa {
     display: none;
@@ -2312,18 +2973,42 @@ h4 {
   .irsaliye-mobil {
     display: block;
   }
-  .irsaliye-arac .arac-secim,
-  .irsaliye-arac .arac-tarih {
-    flex: 1 1 130px;
-    max-width: none;
+  /* Mobil: arama + filtre butonu; ek filtreler istenince acilir. */
+  .mobil-filtre-ac {
+    display: inline-flex;
+  }
+  .arac-filtreler {
+    display: none;
+  }
+  .irsaliye-arac--acik .arac-filtreler {
+    display: flex;
+  }
+  .irsaliye-arac {
+    padding: var(--space-3);
+  }
+  .arac-ust {
+    gap: var(--space-2);
   }
   .filtre-arama {
-    flex: 1 1 100%;
+    flex: 1 1 140px;
     max-width: none;
   }
-  .faturasiz-cip {
+  /* Mobilde ara bosluga gerek yok: arama kalan genisligi kullanir. */
+  .arac-bosluk {
+    display: none;
+  }
+  .arac-filtreler .arac-secim,
+  .arac-filtreler .arac-tarih {
+    flex: 1 1 128px;
+    max-width: none;
+  }
+  .toplu-btn {
     flex: 1 1 100%;
     justify-content: center;
+  }
+  .toplu-neden,
+  .toplu-uyari {
+    max-width: none;
   }
   .kalem-alanlar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2341,7 +3026,9 @@ h4 {
 }
 @media (prefers-reduced-motion: reduce) {
   .kpi-tiklanabilir,
-  .irs-mobil-kart {
+  .irs-mobil-kart,
+  .segment-btn,
+  .af-cip {
     transition: none;
   }
 }

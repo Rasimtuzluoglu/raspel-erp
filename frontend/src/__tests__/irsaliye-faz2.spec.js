@@ -78,7 +78,8 @@ describe('İrsaliye — Faz 2 (detay + aksiyonlar)', () => {
 
   it('toplu fatura: seçim, aynı cari kuralı ve sonuç modalı', () => {
     expect(view).toMatch(/selection-mode="multiple"/)
-    expect(view).toMatch(/<template #batch-actions>/)
+    // Faz 3 revizyonu: toplu aksiyon yapiskan arac cubugunda (tablo ici bar kaldirildi).
+    expect(view).toMatch(/class="toplu-btn"/)
     expect(view).toMatch(/const farkliCari = computed/)
     expect(view).toMatch(/const topluUygun = computed/)
     expect(view).toMatch(/:disabled="!topluUygun"/)
