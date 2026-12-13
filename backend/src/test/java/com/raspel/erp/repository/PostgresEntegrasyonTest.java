@@ -81,6 +81,8 @@ class PostgresEntegrasyonTest {
     @Autowired
     private StokRepository stokRepository;
     @Autowired
+    private com.raspel.erp.repository.envanter.StokSeriRepository stokSeriRepository;
+    @Autowired
     private FaturaRepository faturaRepository;
     @Autowired
     private FaturaKalemRepository faturaKalemRepository;
@@ -696,5 +698,25 @@ class PostgresEntegrasyonTest {
         // Tur filtresi: user10 icin SNIPPET -> GLOBAL+TUMU snippet = 1
         var snippetler = kitaplikRepository.gorunurKayitlar(sirket, 10L, false, "SNIPPET", true, null, null);
         assertEquals(1, snippetler.size());
+    }
+
+    @Test
+    void aiCiroSorgusu_nullTarihlerleCalisir() {
+        // Postgres'te null tarih parametreleri (? IS NULL OR ...) 42P18 verebiliyordu;
+        // COALESCE deseni ile parametre tipi cozulur. Regresyon testi.
+        var sonuc = faturaRepository.cariBazindaCiroTop(999L, null, null,
+                org.springframework.data.domain.Pageable.ofSize(5));
+        assertNotNull(sonuc);
+        assertTrue(sonuc.isEmpty());
+    }
+
+    @Test
+    void seriFiltresi_nullTarihlerleCalisir() {
+        // SKT aralığı verilmediğinde (? IS NULL) deseni 42P18 verebiliyordu;
+        // COALESCE deseni ile tip çözülür.
+        var sayfa = stokSeriRepository.filtreliGetir(999L, null, null, null, null, null,
+                org.springframework.data.domain.Pageable.ofSize(5));
+        assertNotNull(sayfa);
+        assertEquals(0, sayfa.getTotalElements());
     }
 }

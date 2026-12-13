@@ -57,8 +57,8 @@ public interface UretimEmriRepository extends JpaRepository<UretimEmri, Long> {
            "  AND e.durum NOT IN ('TAMAMLANDI', 'IPTAL'))) " +
            "AND (:buAy = false OR (e.durum = 'TAMAMLANDI' AND e.tamamlanmaTarihi IS NOT NULL " +
            "  AND e.tamamlanmaTarihi >= :ayBaslangic)) " +
-           "AND (:baslangic IS NULL OR e.planlananBitis >= :baslangic) " +
-           "AND (:bitis IS NULL OR e.planlananBitis <= :bitis)")
+           "AND e.planlananBitis >= COALESCE(:baslangic, e.planlananBitis) " +
+           "AND e.planlananBitis <= COALESCE(:bitis, e.planlananBitis)")
     Page<UretimEmri> filtreliGetir(@Param("sirketId") Long sirketId,
                                    @Param("q") String q,
                                    @Param("durum") String durum,

@@ -49,8 +49,8 @@ public interface StokSeriRepository extends JpaRepository<StokSeri, Long> {
            "AND (:q IS NULL OR LOWER(s.stok.ad) LIKE :q ESCAPE '\\' " +
            "  OR LOWER(s.seriNo) LIKE :q ESCAPE '\\' " +
            "  OR LOWER(s.lotNo) LIKE :q ESCAPE '\\') " +
-           "AND (:sktBaslangic IS NULL OR s.sonKullanmaTarihi >= :sktBaslangic) " +
-           "AND (:sktBitis IS NULL OR s.sonKullanmaTarihi <= :sktBitis)")
+           "AND s.sonKullanmaTarihi >= COALESCE(:sktBaslangic, s.sonKullanmaTarihi) " +
+           "AND s.sonKullanmaTarihi <= COALESCE(:sktBitis, s.sonKullanmaTarihi)")
     Page<StokSeri> filtreliGetir(@Param("sirketId") Long sirketId,
                                  @Param("q") String q,
                                  @Param("durum") String durum,

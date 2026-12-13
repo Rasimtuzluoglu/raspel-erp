@@ -101,7 +101,7 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
      * keyset kullanildigi icin buyuk tablolarda dogrusal ve hizlidir.
      */
     @Query("SELECT f.id FROM Fatura f WHERE f.sirketId = :sirketId AND f.id > :sonId " +
-            "AND (:bas IS NULL OR f.tarih >= :bas) AND (:bit IS NULL OR f.tarih <= :bit) " +
+            "AND f.tarih >= COALESCE(:bas, f.tarih) AND f.tarih <= COALESCE(:bit, f.tarih) " +
             "AND (:tur IS NULL OR f.tur = :tur) ORDER BY f.id")
     List<Long> faturaIdleriniGetir(@Param("sirketId") Long sirketId,
                                    @Param("sonId") Long sonId,
@@ -396,8 +396,8 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
             "FROM Fatura f WHERE f.sirketId = :sirketId " +
             "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
             "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
-            "AND (:baslangic IS NULL OR f.tarih >= :baslangic) " +
-            "AND (:bitis IS NULL OR f.tarih <= :bitis) " +
+            "AND f.tarih >= COALESCE(:baslangic, f.tarih) " +
+            "AND f.tarih <= COALESCE(:bitis, f.tarih) " +
             "GROUP BY COALESCE(f.cariHesap.ad, 'Genel Satış') " +
             "ORDER BY COALESCE(SUM(f.genelToplam), 0) DESC, COALESCE(f.cariHesap.ad, 'Genel Satış') ASC")
     List<Map<String, Object>> cariBazindaCiroTop(@Param("sirketId") Long sirketId,

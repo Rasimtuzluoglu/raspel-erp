@@ -41,8 +41,8 @@ public interface StokSayimRepository extends JpaRepository<StokSayim, Long> {
            "AND (:q IS NULL OR LOWER(st.ad) LIKE :q ESCAPE '\\' " +
            "  OR LOWER(st.stokKodu) LIKE :q ESCAPE '\\' " +
            "  OR LOWER(st.barkod) LIKE :q ESCAPE '\\') " +
-           "AND (:baslangic IS NULL OR s.tarih >= :baslangic) " +
-           "AND (:bitis IS NULL OR s.tarih <= :bitis)")
+           "AND s.tarih >= COALESCE(:baslangic, s.tarih) " +
+           "AND s.tarih <= COALESCE(:bitis, s.tarih)")
     Page<StokSayim> filtreliGetir(@Param("sirketId") Long sirketId,
                                   @Param("q") String q,
                                   @Param("durum") String durum,

@@ -29,8 +29,8 @@ public interface OnayKararRepository extends JpaRepository<OnayKarar, Long> {
     @Query("SELECT k FROM OnayKarar k WHERE k.sirketId = :sirketId " +
             "AND (:tur IS NULL OR k.tur = :tur) " +
             "AND (:karar IS NULL OR k.karar = :karar) " +
-            "AND (:baslangic IS NULL OR k.olusturmaTarihi >= :baslangic) " +
-            "AND (:bitis IS NULL OR k.olusturmaTarihi < :bitis) " +
+            "AND k.olusturmaTarihi >= COALESCE(:baslangic, k.olusturmaTarihi) " +
+            "AND k.olusturmaTarihi < COALESCE(:bitis, k.olusturmaTarihi) " +
             "AND (:q IS NULL OR LOWER(k.tur) LIKE :q ESCAPE '\\' " +
             "     OR LOWER(COALESCE(k.kararVerenAd, '')) LIKE :q ESCAPE '\\' " +
             "     OR LOWER(COALESCE(k.gerekce, '')) LIKE :q ESCAPE '\\')")

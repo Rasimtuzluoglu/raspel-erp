@@ -110,7 +110,7 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Depo transferi hareketlerinde kaynak bağı | Tamamlandı | `kaynakTip=TRANSFER, kaynakId=transferId`; canlıda iki hareket de bağlı (id 3) |
 | Stok sayımının depo bazlı olması | Tamamlandı | V196 `stok_sayim.depo_id`; beklenen/fark depo stoğundan, toplam yalnız fark kadar değişir (canlı: 50→48→50) |
 | Yıllık izin hakkı/bakiye takibi | Tamamlandı | V197 `personel.izin_hakki` + V198 `personel_izin.yillik`; kıdemden varsayılan hak, devir/override, onayda bakiye kontrolü |
-| AI doğal dil sorgusunda null tarih parametresi | Backlog | `POST /api/sohbet/ai-sorgu` üretilen SQL'de `(? is null OR tarih >= ?)` Postgres 42P18 verebiliyor |
+| AI doğal dil sorgusunda null tarih parametresi | Tamamlandı | Tarih filtreleri `COALESCE(:x, alan)` desenine çevrildi (fatura, sayım, üretim, onay); Postgres 42P18 regresyon testi |
 | Üretim/maliyet akışı | Doğrulandı | Reçete→emir→tamamla: 20 birim hammadde tüketimi, 10 mamul, birim maliyet 20 |
 | Kasa/çek-senet/İK akışları | Doğrulandı | Kasa gider/aktarım, çek tahsil+iptal, izin onayı, puantaj uçtan uca |
 
