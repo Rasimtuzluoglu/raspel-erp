@@ -6,7 +6,9 @@ import {
   kalemKdv,
   kalemTutar,
   kalemBrutKdv,
-  teklifOzet
+  teklifOzet,
+  kdvDahilSatir,
+  kdvDahilToplamlari
 } from '../faturaHesapla.js'
 
 describe('faturaHesapla', () => {
@@ -67,5 +69,32 @@ describe('faturaHesapla', () => {
   it('teklifOzet bos kalemlerde sifir dondurur', () => {
     const ozet = teklifOzet([], 10)
     expect(ozet.genelToplam).toBe(0)
+  })
+
+  it('kdvDahilSatir backend FaturaTutar ile ayni yuvarlamayi kullanir', () => {
+    // 3 x 33.33 = 99.99 (KDV dahil %20) -> net 83.33, KDV 16.66
+    const satir = kdvDahilSatir({ birimFiyat: 33.33, miktar: 3, kdvOrani: 20 })
+    expect(satir.brut).toBe(99.99)
+    expect(satir.net).toBe(83.33)
+    expect(satir.kdv).toBe(16.66)
+  })
+
+  it('kdvDahilToplamlari satir netlerini ve KDVlerini toplar', () => {
+    const ozet = kdvDahilToplamlari([
+      { birimFiyat: 120, miktar: 2, kdvOrani: 20 },
+      { birimFiyat: 55, miktar: 1, kdvOrani: 10 }
+    ])
+    // 240 -> net 200 / kdv 40 ; 55 -> net 50 / kdv 5
+    expect(ozet.araToplam).toBe(250)
+    expect(ozet.kdv).toBe(45)
+    expect(ozet.genelToplam).toBe(295)
+    expect(ozet.araToplam + ozet.kdv).toBe(ozet.genelToplam)
+  })
+
+  it('kdvDahilToplamlari KDV orani bosken varsayilan orani uygular', () => {
+    const ozet = kdvDahilToplamlari([{ birimFiyat: 120, miktar: 1 }])
+    expect(ozet.genelToplam).toBe(120)
+    expect(ozet.kdv).toBe(20)
+    expect(ozet.araToplam).toBe(100)
   })
 })

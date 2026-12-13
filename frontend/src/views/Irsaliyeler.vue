@@ -613,44 +613,112 @@
             @click="barkodAcik = true"
           />
         </div>
+        <small class="kalem-ipucu">{{ t('irsaliyeler.fiyatIpucu') }}</small>
         <div
           v-for="(k, i) in form.kalemler"
           :key="i"
-          class="kalem-satir"
+          class="kalem-kart"
         >
-          <Dropdown
-            v-model="k.stokId"
-            :options="stoklar"
-            option-label="ad"
-            option-value="id"
-            filter
-            class="w-full"
-            :placeholder="t('irsaliyeler.urun')"
-          />
-          <InputNumber
-            v-model="k.miktar"
-            :min="0"
-            class="kalem-miktar"
-            :placeholder="t('irsaliyeler.miktar')"
-          />
-          <InputText
-            v-model="k.birim"
-            class="kalem-birim"
-            :placeholder="t('irsaliyeler.birim')"
-          />
-          <Button
-            icon="pi pi-trash"
-            :aria-label="t('common.delete')"
-            class="p-button-text p-button-danger p-button-sm"
-            @click="form.kalemler.splice(i, 1)"
-          />
+          <div class="kalem-kart-ust">
+            <div class="kalem-alan kalem-alan-urun">
+              <label :for="`irsaliye-kalem-urun-${i}`">{{ t('irsaliyeler.urun') }}</label>
+              <Dropdown
+                v-model="k.stokId"
+                :input-id="`irsaliye-kalem-urun-${i}`"
+                :options="stoklar"
+                option-label="ad"
+                option-value="id"
+                filter
+                class="w-full"
+                :placeholder="t('irsaliyeler.urunSecin')"
+                @change="stokSecildi(k)"
+              />
+            </div>
+            <Button
+              icon="pi pi-trash"
+              :aria-label="t('common.delete')"
+              class="p-button-text p-button-danger p-button-sm kalem-sil"
+              @click="form.kalemler.splice(i, 1)"
+            />
+          </div>
+          <div class="kalem-alanlar">
+            <div class="kalem-alan">
+              <label :for="`irsaliye-kalem-miktar-${i}`">{{ t('irsaliyeler.miktar') }}</label>
+              <InputNumber
+                v-model="k.miktar"
+                :input-id="`irsaliye-kalem-miktar-${i}`"
+                :min="0"
+                class="w-full"
+              />
+            </div>
+            <div class="kalem-alan">
+              <label :for="`irsaliye-kalem-birim-${i}`">{{ t('irsaliyeler.birim') }}</label>
+              <InputText
+                :id="`irsaliye-kalem-birim-${i}`"
+                v-model="k.birim"
+                class="w-full"
+                :placeholder="t('irsaliyeler.birim')"
+              />
+            </div>
+            <div class="kalem-alan">
+              <label :for="`irsaliye-kalem-fiyat-${i}`">{{ t('irsaliyeler.birimFiyat') }}</label>
+              <!-- Bos/0 birakilirsa gonderimde null olur ve backend stok kartindaki
+                   fiyati anlik goruntu olarak yazar (0 gonderilirse 0 yazilir). -->
+              <InputNumber
+                v-model="k.birimFiyat"
+                :input-id="`irsaliye-kalem-fiyat-${i}`"
+                :min="0"
+                :min-fraction-digits="2"
+                :max-fraction-digits="2"
+                :placeholder="fiyatIpucu(k)"
+                class="w-full kalem-sayi"
+              />
+            </div>
+            <div class="kalem-alan">
+              <label :for="`irsaliye-kalem-kdv-${i}`">{{ t('irsaliyeler.kdvOrani') }}</label>
+              <InputNumber
+                v-model="k.kdvOrani"
+                :input-id="`irsaliye-kalem-kdv-${i}`"
+                :min="0"
+                :max="100"
+                :min-fraction-digits="0"
+                :max-fraction-digits="2"
+                suffix=" %"
+                :placeholder="kdvIpucu(k)"
+                class="w-full kalem-sayi"
+              />
+            </div>
+          </div>
         </div>
         <Button
           :label="t('irsaliyeler.kalemEkle')"
           icon="pi pi-plus"
-          class="p-button-sm p-button-text"
+          class="p-button-sm p-button-text kalem-ekle"
           @click="kalemEkle"
         />
+
+        <div
+          v-if="onizlemeKalemler.length"
+          class="kalem-toplam"
+          role="group"
+          :aria-label="t('irsaliyeler.toplamOnizleme')"
+        >
+          <div class="kalem-toplam-baslik">
+            {{ t('irsaliyeler.toplamOnizleme') }}
+          </div>
+          <div class="kalem-toplam-satir">
+            <span>{{ t('irsaliyeler.araToplam') }}</span>
+            <span class="kalem-toplam-deger">{{ formatCurrency(onizleme.araToplam) }}</span>
+          </div>
+          <div class="kalem-toplam-satir">
+            <span>{{ t('irsaliyeler.kdvTutari') }}</span>
+            <span class="kalem-toplam-deger">{{ formatCurrency(onizleme.kdv) }}</span>
+          </div>
+          <div class="kalem-toplam-satir kalem-toplam-genel">
+            <span>{{ t('irsaliyeler.genelToplam') }}</span>
+            <span class="kalem-toplam-deger">{{ formatCurrency(onizleme.genelToplam) }}</span>
+          </div>
+        </div>
       </div>
       <template #footer>
         <Button
@@ -947,7 +1015,8 @@ import ListeDurumu from '../components/ListeDurumu.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import IrsaliyeDetayDrawer from '../components/IrsaliyeDetayDrawer.vue'
 import BarcodeScannerModal from '../components/BarcodeScannerModal.vue'
-import { formatDate as tarih, getLocalDateString } from '../utils/format.js'
+import { formatDate as tarih, formatCurrency, getLocalDateString } from '../utils/format.js'
+import { kdvDahilToplamlari, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla.js'
 
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
@@ -1143,8 +1212,91 @@ function bosSevkForm() {
 }
 
 const kalemEkle = () => {
-  form.value.kalemler.push({ stokId: null, miktar: 1, aciklama: '', birim: 'Adet' })
+  form.value.kalemler.push(bosKalem())
 }
+
+function bosKalem() {
+  // birimFiyat/kdvOrani null: backend null gorunce stok kartindaki degeri
+  // belge aninda sabitler. Stok secilince alanlar ondan doldurulur.
+  return {
+    id: null,
+    stokId: null,
+    miktar: 1,
+    aciklama: '',
+    birim: 'Adet',
+    birimFiyat: null,
+    kdvOrani: null
+  }
+}
+
+const stokBul = (stokId) => stoklar.value.find((s) => s.id === stokId) || null
+
+/** Stok kartinin KDV DAHIL satis fiyati (backend `satisFiyati` -> `fiyat` sirasini izler). */
+const stokFiyati = (stok) => {
+  const deger = stok?.satisFiyati ?? stok?.fiyat
+  return deger === null || deger === undefined ? null : Number(deger)
+}
+
+const stokKdvOrani = (stok) => {
+  const deger = stok?.kdvOrani
+  return deger === null || deger === undefined ? null : Number(deger)
+}
+
+/** Stok secilince fiyat/KDV varsayilanlari doldurulur; kullanici ustune yazabilir. */
+const stokSecildi = (kalem) => {
+  const stok = stokBul(kalem?.stokId)
+  if (!stok) return
+  kalem.birimFiyat = stokFiyati(stok)
+  kalem.kdvOrani = stokKdvOrani(stok)
+}
+
+/** Satirda gecerli (kaydedilecek) bir fiyat var mi? */
+const girilenFiyat = (kalem) => {
+  const deger = Number(kalem?.birimFiyat)
+  return Number.isFinite(deger) && deger > 0 ? deger : null
+}
+
+/**
+ * Satirda gonderilecek birim fiyat. Bos/0 -> null: backend null gorunce stok
+ * kartindaki fiyati anlik goruntu olarak alir (0 gonderilirse 0 yazilir).
+ */
+const fiyatPayload = (kalem) => girilenFiyat(kalem)
+
+/**
+ * Satirda gonderilecek KDV orani. `%0` gecerli bir orandir, bu yuzden yalnizca
+ * bos deger null'a cevrilir.
+ */
+const kdvPayload = (kalem) => {
+  const deger = kalem?.kdvOrani
+  if (deger === null || deger === undefined || deger === '') return null
+  const sayi = Number(deger)
+  return Number.isFinite(sayi) ? sayi : null
+}
+
+/** Onizleme icin satirin gercekte kullanilacak fiyati (bos alanda stok fiyati). */
+const etkinFiyat = (kalem) => girilenFiyat(kalem) ?? stokFiyati(stokBul(kalem?.stokId)) ?? 0
+
+/** Onizleme icin satirin gercekte kullanilacak KDV orani (bos alanda stok KDV'si). */
+const etkinKdv = (kalem) => kdvPayload(kalem) ?? stokKdvOrani(stokBul(kalem?.stokId)) ?? VARSAYILAN_KDV_ORANI
+
+const fiyatIpucu = (kalem) => {
+  const fiyat = stokFiyati(stokBul(kalem?.stokId))
+  return fiyat === null ? t('irsaliyeler.fiyatIpucuKisa') : formatCurrency(fiyat)
+}
+
+const kdvIpucu = (kalem) => {
+  const oran = stokKdvOrani(stokBul(kalem?.stokId))
+  return oran === null ? t('irsaliyeler.kdvIpucuKisa') : `${oran} %`
+}
+
+/** Kaydedilecek satirlar (payload ile ayni filtre) uzerinden toplam onizlemesi. */
+const onizlemeKalemler = computed(() =>
+  form.value.kalemler
+    .filter((k) => k.stokId && Number(k.miktar) > 0)
+    .map((k) => ({ miktar: Number(k.miktar), birimFiyat: etkinFiyat(k), kdvOrani: etkinKdv(k) }))
+)
+
+const onizleme = computed(() => kdvDahilToplamlari(onizlemeKalemler.value))
 
 const durumAdi = (d) =>
   ({
@@ -1394,10 +1546,15 @@ const dialogAc = async (kayit) => {
     ...detay,
     tarih: tarihNesnesi(detay.tarih),
     kalemler: (detay.kalemler || []).map((k) => ({
+      id: k.id ?? null,
       stokId: k.stokId,
       miktar: Number(k.miktar) || 0,
       aciklama: k.aciklama || '',
-      birim: k.birim || 'Adet'
+      birim: k.birim || 'Adet',
+      // Belgede saklanan anlik goruntu yuklenir; yoksa bos kalir ve backend
+      // duzenlemede ayni satirin onceki degerini/stok fiyatini kullanir.
+      birimFiyat: k.birimFiyat !== null && k.birimFiyat !== undefined ? Number(k.birimFiyat) : null,
+      kdvOrani: k.kdvOrani !== null && k.kdvOrani !== undefined ? Number(k.kdvOrani) : null
     }))
   }
   dialog.value = true
@@ -1418,7 +1575,18 @@ const formPayload = () => ({
   koliAdedi: form.value.koliAdedi,
   desi: form.value.desi,
   brutKg: form.value.brutKg,
-  kalemler: form.value.kalemler.filter((k) => k.stokId && Number(k.miktar) > 0)
+  kalemler: form.value.kalemler
+    .filter((k) => k.stokId && Number(k.miktar) > 0)
+    .map((k) => ({
+      // `id`, duzenlemede ayni satirin onceki fiyat snapshot'inin bulunmasini saglar.
+      id: k.id ?? null,
+      stokId: k.stokId,
+      miktar: Number(k.miktar),
+      aciklama: k.aciklama || '',
+      birim: k.birim || null,
+      birimFiyat: fiyatPayload(k),
+      kdvOrani: kdvPayload(k)
+    }))
 })
 
 const kaydet = async () => {
@@ -1455,12 +1623,13 @@ const barkodOkundu = (kod) => {
     toastBildirim.uyari(t('irsaliyeler.barkodBulunamadi') + ' ' + kod)
     return
   }
-  form.value.kalemler.push({
-    stokId: stok.id,
-    miktar: 1,
-    aciklama: stok.ad,
-    birim: stok.birim || 'Adet'
-  })
+  const kalem = bosKalem()
+  kalem.stokId = stok.id
+  kalem.aciklama = stok.ad
+  kalem.birim = stok.birim || 'Adet'
+  kalem.birimFiyat = stokFiyati(stok)
+  kalem.kdvOrani = stokKdvOrani(stok)
+  form.value.kalemler.push(kalem)
   toastBildirim.basarili(t('irsaliyeler.eklendi', { ad: stok.ad }))
 }
 
@@ -2002,18 +2171,94 @@ h4 {
   justify-content: space-between;
   gap: 8px;
 }
-.kalem-satir {
+.kalem-ipucu {
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  line-height: 1.4;
+}
+/* Kalem satiri: tek satira sikistirmak yerine kart. 4 alan + urun secimi
+   680px diyalogda ve 390px mobilde tasmadan sigar. */
+.kalem-kart {
   display: flex;
-  gap: 8px;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
 }
-.kalem-miktar {
-  width: 100px;
+.kalem-kart-ust {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+.kalem-alan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kalem-alan > label {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.kalem-alan-urun {
+  flex: 1 1 auto;
+}
+.kalem-alanlar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.kalem-sil {
   flex-shrink: 0;
 }
-.kalem-birim {
-  width: 100px;
-  flex-shrink: 0;
+/* "Kalem Ekle" satir listesinin solunda kalir; form-grid butonu esnetiyordu. */
+.kalem-ekle {
+  align-self: flex-start;
+}
+:deep(.kalem-sayi input) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Toplam onizlemesi: kaydedilecek degerlerden (bos fiyatta stok fiyati). */
+.kalem-toplam {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-left: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  min-width: min(320px, 100%);
+  max-width: 100%;
+}
+.kalem-toplam-baslik {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.kalem-toplam-satir {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+.kalem-toplam-deger {
+  font-variant-numeric: tabular-nums;
+}
+.kalem-toplam-genel {
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
 }
 .dialog-ozet {
   margin: 0 0 12px;
@@ -2080,13 +2325,18 @@ h4 {
     flex: 1 1 100%;
     justify-content: center;
   }
-  .kalem-satir {
-    flex-wrap: wrap;
+  .kalem-alanlar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .kalem-miktar,
-  .kalem-birim {
-    flex: 1 1 90px;
-    width: auto;
+}
+/* Mobil dokunma hedefi: kalem alanlari en az 44px yukseklige cikar.
+   Kursun/klavye icin masaustu yogunlugu korunur. */
+@media (max-width: 640px) {
+  .kalem-kart :deep(.p-inputtext),
+  .kalem-kart :deep(.p-select),
+  .kalem-kart :deep(.p-dropdown),
+  .kalem-kart :deep(.p-button) {
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

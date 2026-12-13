@@ -109,7 +109,14 @@ vi.mock('../../api/index.js', () => ({
   },
   stokAPI: {
     getAll: vi.fn(() =>
-      Promise.resolve({ data: { content: [{ id: 100, ad: 'Ürün A', barkod: 'BRK1', birim: 'Adet' }] } })
+      Promise.resolve({
+        data: {
+          content: [
+            { id: 100, ad: 'Ürün A', barkod: 'BRK1', birim: 'Adet', satisFiyati: 120, kdvOrani: 20 },
+            { id: 101, ad: 'Ürün B', barkod: 'BRK2', birim: 'Kg', fiyat: 45, kdvOrani: 10 }
+          ]
+        }
+      })
     )
   },
   siparisAPI: { getAll: vi.fn(() => Promise.resolve({ data: { content: [{ id: 7, siparisNo: 'SIP-7' }] } })) },
@@ -400,5 +407,102 @@ describe('Irsaliyeler.vue', () => {
     await w.find('.faturasiz-cip').trigger('click')
     await flushPromises()
     expect(w.find('.faturasiz-cip').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('stok seçilince birim fiyat ve KDV stok kartından varsayılan gelir', async () => {
+    const w = kur()
+    await flushPromises()
+
+    w.vm.dialogAc()
+    await flushPromises()
+    w.vm.kalemEkle()
+
+    const kalem = w.vm.form.kalemler[0]
+    kalem.stokId = 100
+    w.vm.stokSecildi(kalem)
+    expect(kalem.birimFiyat).toBe(120)
+    expect(kalem.kdvOrani).toBe(20)
+    // Stok kartinda `satisFiyati` yoksa `fiyat` alani kullanilir.
+    kalem.stokId = 101
+    w.vm.stokSecildi(kalem)
+    expect(kalem.birimFiyat).toBe(45)
+    expect(kalem.kdvOrani).toBe(10)
+
+    // Kullanici varsayilani degistirebilir.
+    kalem.birimFiyat = 60
+    expect(w.vm.form.kalemler[0].birimFiyat).toBe(60)
+  })
+
+  it('payload birimFiyat/kdvOrani gönderir; boş fiyat null kalır, %0 KDV korunur', async () => {
+    const w = kur()
+    await flushPromises()
+
+    w.vm.dialogAc()
+    await flushPromises()
+    w.vm.kalemEkle()
+    const kalem = w.vm.form.kalemler[0]
+    kalem.stokId = 100
+    kalem.miktar = 2
+    kalem.birimFiyat = 150.5
+    kalem.kdvOrani = 10
+
+    let gonderilen = w.vm.formPayload().kalemler[0]
+    expect(gonderilen).toEqual(
+      expect.objectContaining({ stokId: 100, miktar: 2, birimFiyat: 150.5, kdvOrani: 10 })
+    )
+
+    // Bos/0 fiyat: backend 0'i stok fiyatina cevirmedigi icin null gonderilir.
+    kalem.birimFiyat = 0
+    kalem.kdvOrani = 0
+    gonderilen = w.vm.formPayload().kalemler[0]
+    expect(gonderilen.birimFiyat).toBeNull()
+    expect(gonderilen.kdvOrani).toBe(0)
+  })
+
+  it('toplam önizlemesi girilen fiyat/KDV ile hesaplanır, boş fiyatta stok fiyatına düşer', async () => {
+    const w = kur()
+    await flushPromises()
+
+    w.vm.dialogAc()
+    await flushPromises()
+    w.vm.kalemEkle()
+    const kalem = w.vm.form.kalemler[0]
+    kalem.stokId = 100
+    kalem.miktar = 2
+    kalem.birimFiyat = 120
+    kalem.kdvOrani = 20
+    await flushPromises()
+
+    // 2 x 120 = 240 (KDV dahil) -> net 200, KDV 40
+    expect(w.vm.onizleme.araToplam).toBe(200)
+    expect(w.vm.onizleme.kdv).toBe(40)
+    expect(w.vm.onizleme.genelToplam).toBe(240)
+    expect(w.find('.kalem-toplam').exists()).toBe(true)
+
+    // Fiyat bosaltilirsa stok kartindaki fiyat (120) kullanilir.
+    kalem.birimFiyat = null
+    await flushPromises()
+    expect(w.vm.onizleme.genelToplam).toBe(240)
+  })
+
+  it('düzenlemede kalemdeki mevcut birim fiyat/KDV yüklenir', async () => {
+    irsaliyeAPI.getById.mockResolvedValueOnce({
+      data: {
+        ...satirlar[0],
+        kalemler: [{ id: 9, stokId: 100, miktar: 3, birim: 'Adet', birimFiyat: 99.5, kdvOrani: 8 }]
+      }
+    })
+    const w = kur()
+    await flushPromises()
+
+    await w.vm.dialogAc(satirlar[0])
+
+    expect(w.vm.form.kalemler[0]).toEqual(
+      expect.objectContaining({ id: 9, birimFiyat: 99.5, kdvOrani: 8 })
+    )
+    // Degerler degistirilmeden kaydedilirse aynen geri gonderilir.
+    expect(w.vm.formPayload().kalemler[0]).toEqual(
+      expect.objectContaining({ id: 9, birimFiyat: 99.5, kdvOrani: 8 })
+    )
   })
 })

@@ -40,8 +40,8 @@ const kayit = {
   faturaId: null,
   faturaNumarasi: null,
   kalemler: [
-    { id: 1, stokId: 100, stokAdi: 'Ürün A', miktar: 5, birim: 'Adet', aciklama: 'Kutu' },
-    { id: 2, stokId: 101, stokAdi: 'Ürün B', miktar: 2, birim: 'Kg', aciklama: '' }
+    { id: 1, stokId: 100, stokAdi: 'Ürün A', miktar: 5, birim: 'Adet', aciklama: 'Kutu', birimFiyat: 120, kdvOrani: 20 },
+    { id: 2, stokId: 101, stokAdi: 'Ürün B', miktar: 2, birim: 'Kg', aciklama: '', birimFiyat: null, kdvOrani: null }
   ]
 }
 
@@ -95,6 +95,20 @@ describe('IrsaliyeDetayDrawer', () => {
     expect(w.find('.zc-adim.taslak').exists()).toBe(true)
     expect(w.find('.zc-adim.uretimde').exists()).toBe(true)
     expect(w.text()).toContain('Depoda hazırlandı')
+  })
+
+  it('kalem tablosunda belgeye işlenen birim fiyat ve KDV oranını gösterir', () => {
+    const w = kur()
+    const basliklar = w.findAll('.kalem-tablo thead th').map((th) => th.text())
+    expect(basliklar).toContain('Birim Fiyat')
+    expect(basliklar).toContain('KDV %')
+
+    const hucreler = w.findAll('.kalem-tablo tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))
+    // Birim fiyat/KDV snapshot'i olan satir degeri gosterir.
+    expect(hucreler[0].join(' ')).toContain('120,00')
+    expect(hucreler[0]).toContain('20 %')
+    // Snapshot olmayan (eski) satir tahmin uretmez, tire gosterir.
+    expect(hucreler[1]).toContain('-')
   })
 
   it('kayit.gecmis yoksa boş durum, yüklenirken iskelet gösterir', () => {

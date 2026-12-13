@@ -150,6 +150,12 @@
                 {{ t('irsaliyeler.miktar') }}
               </th>
               <th>{{ t('irsaliyeler.birim') }}</th>
+              <th class="sag">
+                {{ t('irsaliyeler.birimFiyat') }}
+              </th>
+              <th class="sag">
+                {{ t('irsaliyeler.kdvOrani') }}
+              </th>
               <th>{{ t('common.description') }}</th>
             </tr>
           </thead>
@@ -163,6 +169,12 @@
                 {{ k.miktar }}
               </td>
               <td>{{ k.birim || '-' }}</td>
+              <td class="sag">
+                {{ k.birimFiyat !== null && k.birimFiyat !== undefined ? formatCurrency(k.birimFiyat) : '-' }}
+              </td>
+              <td class="sag">
+                {{ k.kdvOrani !== null && k.kdvOrani !== undefined ? `${k.kdvOrani} %` : '-' }}
+              </td>
               <td>{{ k.aciklama || '-' }}</td>
             </tr>
           </tbody>
@@ -285,7 +297,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { formatDate as tarih, formatDateTime as tarihSaat } from '../utils/format.js'
+import { formatDate as tarih, formatDateTime as tarihSaat, formatCurrency } from '../utils/format.js'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
