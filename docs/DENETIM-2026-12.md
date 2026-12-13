@@ -74,7 +74,6 @@ sepetini ve `raspel_taslak_*` taslaklarını siliyor.
 
 
 ## Düzeltme günlüğü
-
 _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 
 | Alan | Durum | Kanıt |
