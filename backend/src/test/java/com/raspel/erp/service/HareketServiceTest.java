@@ -43,6 +43,10 @@ class HareketServiceTest {
     @Mock private TenantChecker tenantChecker;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private DashboardYayinService dashboardYayinService;
+    @Mock private com.raspel.erp.repository.finans.KasaRepository kasaRepository;
+    @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
+    @Mock private com.raspel.erp.repository.finans.BankaRepository bankaRepository;
+    @Mock private com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
     @InjectMocks private HareketService hareketService;
 
     private CariHesap createCariHesap() {
@@ -504,5 +508,101 @@ class HareketServiceTest {
         verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("250"));
         // Alacaklandırma faturaya bağlanmaz (ödeme yöntemi de yoktur).
         verify(faturaRepository, never()).save(any());
+    }
+
+    @Test
+    void hareketOlustur_odemeKasaCikisiYazar() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        com.raspel.erp.entity.finans.Kasa kasa = new com.raspel.erp.entity.finans.Kasa();
+        kasa.setId(5L);
+        kasa.setSirketId(1L);
+        kasa.setBakiye(new BigDecimal("500"));
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        when(hareketRepository.save(any(Hareket.class))).thenAnswer(inv -> {
+            Hareket h = inv.getArgument(0);
+            h.setId(11L);
+            return h;
+        });
+
+        HareketDTO dto = HareketDTO.builder().cariHesapId(1L).tur("ODEME")
+                .tutar(new BigDecimal("100")).odemeYontemi("NAKIT").kasaId(5L)
+                .hareketTarihi(LocalDate.now()).build();
+        hareketService.hareketOlustur(dto, 1L);
+
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("400")));
+        var kh = org.mockito.ArgumentCaptor.forClass(com.raspel.erp.entity.finans.KasaHareket.class);
+        verify(kasaHareketRepository).save(kh.capture());
+        assertEquals("GIDER", kh.getValue().getTur());
+        assertEquals(0, kh.getValue().getTutar().compareTo(new BigDecimal("100")));
+        assertEquals("ODEME", kh.getValue().getKaynakTip());
+        assertEquals(11L, kh.getValue().getKaynakId());
+    }
+
+    @Test
+    void hareketOlustur_odemeBankaCikisiYazar() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        com.raspel.erp.entity.finans.Banka banka = new com.raspel.erp.entity.finans.Banka();
+        banka.setId(6L);
+        banka.setSirketId(1L);
+        banka.setBakiye(new BigDecimal("1000"));
+        when(bankaRepository.findByIdForUpdate(6L)).thenReturn(Optional.of(banka));
+        when(hareketRepository.save(any(Hareket.class))).thenAnswer(inv -> {
+            Hareket h = inv.getArgument(0);
+            h.setId(12L);
+            return h;
+        });
+
+        HareketDTO dto = HareketDTO.builder().cariHesapId(1L).tur("ODEME")
+                .tutar(new BigDecimal("200")).odemeYontemi("HAVALE").bankaId(6L)
+                .hareketTarihi(LocalDate.now()).build();
+        hareketService.hareketOlustur(dto, 1L);
+
+        assertEquals(0, banka.getBakiye().compareTo(new BigDecimal("800")));
+        var bh = org.mockito.ArgumentCaptor.forClass(com.raspel.erp.entity.finans.BankaHareketi.class);
+        verify(bankaHareketiRepository).save(bh.capture());
+        assertEquals(0, bh.getValue().getBorc().compareTo(new BigDecimal("200")));
+        assertEquals(0, bh.getValue().getAlacak().compareTo(BigDecimal.ZERO));
+        assertEquals("ODEME", bh.getValue().getKaynakTip());
+        assertEquals(12L, bh.getValue().getKaynakId());
+    }
+
+    @Test
+    void hareketOlustur_odemeHemKasaHemBankaReddedilir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        HareketDTO dto = HareketDTO.builder().cariHesapId(1L).tur("ODEME")
+                .tutar(new BigDecimal("100")).odemeYontemi("NAKIT")
+                .kasaId(5L).bankaId(6L).hareketTarihi(LocalDate.now()).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> hareketService.hareketOlustur(dto, 1L));
+        verify(hareketRepository, never()).save(any());
+    }
+
+    @Test
+    void hareketIptal_odemeKasaCikisiniTersKaydeder() {
+        Hareket hareket = createHareket(1L);
+        hareket.setTur(Hareket.HareketTuru.ODEME);
+        hareket.setTutar(new BigDecimal("100"));
+        when(hareketRepository.findById(1L)).thenReturn(Optional.of(hareket));
+        when(hareketRepository.save(any(Hareket.class))).thenAnswer(inv -> inv.getArgument(0));
+        com.raspel.erp.entity.finans.Kasa kasa = new com.raspel.erp.entity.finans.Kasa();
+        kasa.setId(5L);
+        kasa.setBakiye(new BigDecimal("400"));
+        com.raspel.erp.entity.finans.KasaHareket kh =
+                com.raspel.erp.entity.finans.KasaHareket.builder()
+                        .id(9L).kasa(kasa).tur("GIDER").tutar(new BigDecimal("100")).build();
+        when(kasaHareketRepository.findByKaynakTipAndKaynakId("TAHSILAT", 1L)).thenReturn(List.of());
+        when(kasaHareketRepository.findByKaynakTipAndKaynakId("ODEME", 1L)).thenReturn(List.of(kh));
+        when(bankaHareketiRepository.findByKaynakTipAndKaynakId(anyString(), anyLong()))
+                .thenReturn(List.of());
+
+        hareketService.hareketIptal(1L);
+
+        verify(kasaHareketRepository).findByKaynakTipAndKaynakId("ODEME", 1L);
+        verify(kasaRepository).save(kasa);
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("500")));
+        verify(kasaHareketRepository).delete(kh);
     }
 }

@@ -349,8 +349,14 @@ const temizle = async () => {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: #ef4444;
-  color: white;
+  /* Kontrast: once beyaz metin + sabit kirmizi zemin kullaniliyordu ve olcum
+     3.76:1'de kaliyordu (12px bold metin icin AA esigi 4.5:1). Zemin artik
+     `--danger-text`, metin `--bg-primary`; olculen oran koyu temada 5.1:1,
+     acik temada 5.9:1. Iki token da aksan paletinden bagimsizdir, yani marka
+     rengi degisse de rozet kontrasti korunur. Ham renk yok; rozet olcusu ve
+     tipografisi degismedi. */
+  background: var(--danger-text);
+  color: var(--bg-primary);
   border-radius: 50%;
   min-width: 18px;
   height: 18px;

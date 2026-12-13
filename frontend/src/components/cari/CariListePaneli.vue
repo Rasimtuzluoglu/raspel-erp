@@ -183,7 +183,20 @@
       >
         <template #body="slotProps">
           <div class="satir-islemler">
+            <!-- Satir aksiyonu cari turune gore degisir: tedarikciden para cikar
+                 (odeme), musteriden para girer (tahsilat). Ikisi ayri akis ve
+                 backend'de ayri tur (ODEME / TAHSILAT); ayni butonda karistirilmaz. -->
             <Button
+              v-if="tedarikciMi(slotProps.data)"
+              icon="pi pi-wallet"
+              class="p-button-rounded p-button-info p-button-sm"
+              :title="t('cariHesaplar.odemeYap')"
+              :aria-label="t('cariHesaplar.odemeYap')"
+              data-test="cari-odeme"
+              @click="odemeEmit(slotProps.data)"
+            />
+            <Button
+              v-else
               icon="pi pi-money-bill"
               class="p-button-rounded p-button-success p-button-sm"
               :title="t('cariHesaplar.tahsilat')"
@@ -332,6 +345,16 @@
       </div>
       <div class="cari-kart-islemler">
         <Button
+          v-if="tedarikciMi(c)"
+          icon="pi pi-wallet"
+          class="p-button-rounded p-button-info p-button-sm"
+          :title="t('cariHesaplar.odemeYap')"
+          :aria-label="t('cariHesaplar.odemeYap')"
+          data-test="cari-odeme"
+          @click="odemeEmit(c)"
+        />
+        <Button
+          v-else
           icon="pi pi-money-bill"
           class="p-button-rounded p-button-success p-button-sm"
           :title="t('cariHesaplar.tahsilat')"
@@ -396,6 +419,7 @@ const emit = defineEmits([
   'sayfa-degisti',
   'sirala',
   'tahsilat',
+  'odeme',
   'toplu-email',
   'toplu-sil',
   'csv',
@@ -405,10 +429,13 @@ const emit = defineEmits([
 const { t } = useI18n()
 
 const odenecekMi = (bakiye) => Number(bakiye || 0) > 0
+/** Tedarikci carilerinde satir aksiyonu "Odeme Yap" olur. */
+const tedarikciMi = (cari) => cari?.tur === 'Tedarikci'
 const seciliGuncelle = (deger) => emit('update:secili', deger)
 const sayfaDegistiEmit = (olay) => emit('sayfa-degisti', olay)
 const siralaEmit = (olay) => emit('sirala', olay)
 const tahsilatEmit = (cari) => emit('tahsilat', cari)
+const odemeEmit = (cari) => emit('odeme', cari)
 const batchSilEmit = () => emit('toplu-sil')
 const csvEmit = () => emit('csv')
 const topluEmailEmit = () => emit('toplu-email')

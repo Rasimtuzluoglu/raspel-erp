@@ -241,6 +241,12 @@ export const dovizAPI = {
   }
 }
 
+// NOT: `hareketAPI` (POST /hareketler) tek kaynaktan, `./ticaret.js` icinden
+// gelir ve `api/index.js` uzerinden disa aktarilir. Tedarikci odemesi de ayni
+// ucu kullanir: { cariHesapId, tur:'ODEME', tutar, odemeYontemi, kasaId?,
+// bankaId?, faturaId?, aciklama, hareketTarihi }. Burada ikinci bir
+// `hareketAPI` tanimlamak `api/index.js`'te "Duplicate export" hatasi verir.
+
 export const tahsilatAPI = {
   ozet(params = {}) {
     return apiClient.get('/tahsilat', { params })

@@ -60,6 +60,10 @@ public class HareketDTO {
 
     /** Bağlı fatura ID'si (opsiyonel): verilirse fatura ödeme durumu hareketle birlikte güncellenir */
     private Long faturaId;
+    /** ÖDEME hareketinde paranın çıktığı kasa (opsiyonel). */
+    private Long kasaId;
+    /** ÖDEME hareketinde paranın çıktığı banka hesabı (opsiyonel). */
+    private Long bankaId;
 
     /** Otomatik defter satırının kaynak belge tipi (FATURA/IADE); elle girilenlerde null. */
     private String kaynakTip;

@@ -2322,6 +2322,8 @@
     "tumu": "Tümü",
     "tahsilatAl": "Tahsilat Al",
     "tahsilatAlAciklama": "Müşteriden para al · borcunu azaltır",
+    "odemeYap": "Ödeme Yap",
+    "odemeYapAciklama": "Tedarikçiye para ver · kasa/banka çıkışı",
     "borcEkle": "Borç Ekle",
     "borcEkleAciklama": "Cariye borç yansıt · borcunu artırır",
     "acilisFisiAciklama": "Devir (açılış) bakiyesi girer",
@@ -2465,6 +2467,23 @@
     "topluEpostaAciklama": "Seçili {n} cariye e-posta gönderilecek.",
     "cari": "Cari",
     "topluSilOnayMesaj": "{n} cari hesap silinecek. Emin misiniz?"
+  },
+  "odeme": {
+    "baslik": "Tedarikçi Ödemesi",
+    "tutar": "Tutar",
+    "yontem": "Ödeme Yöntemi",
+    "nakit": "Nakit",
+    "havale": "Havale",
+    "kasa": "Kasa",
+    "banka": "Banka Hesabı",
+    "fatura": "Açık Fatura",
+    "faturaYok": "Fatura seçme (cariye avans)",
+    "aciklama": "Açıklama",
+    "kaydet": "Ödemeyi Kaydet",
+    "kaydedildi": "Ödeme kaydedildi",
+    "kasaBankaCakismasi": "Kasa ve banka aynı anda seçilemez; tek hesap seçin.",
+    "etkiAzalir": "Bu ödeme cari bakiyesini azaltır",
+    "zorunlu": "Zorunlu alan"
   },
   "cekSenet": {
     "title": "Çek / Senet Portföyü",

@@ -2322,6 +2322,8 @@
     "tumu": "All",
     "tahsilatAl": "Take Payment",
     "tahsilatAlAciklama": "Receives payment · reduces the debt",
+    "odemeYap": "Make Payment",
+    "odemeYapAciklama": "Pays the supplier · cash/bank outflow",
     "borcEkle": "Add Charge",
     "borcEkleAciklama": "Adds a charge · increases the debt",
     "acilisFisiAciklama": "Enters the opening/carry-over balance",
@@ -2465,6 +2467,23 @@
     "topluEpostaAciklama": "An email will be sent to {n} selected accounts.",
     "cari": "Account",
     "topluSilOnayMesaj": "{n} accounts will be deleted. Are you sure?"
+  },
+  "odeme": {
+    "baslik": "Supplier Payment",
+    "tutar": "Amount",
+    "yontem": "Payment Method",
+    "nakit": "Cash",
+    "havale": "Bank Transfer",
+    "kasa": "Cash Account",
+    "banka": "Bank Account",
+    "fatura": "Open Invoice",
+    "faturaYok": "No invoice (supplier advance)",
+    "aciklama": "Description",
+    "kaydet": "Save Payment",
+    "kaydedildi": "Payment saved",
+    "kasaBankaCakismasi": "Cash and bank cannot be selected at the same time; choose one account.",
+    "etkiAzalir": "This payment reduces the account balance",
+    "zorunlu": "Required field"
   },
   "cekSenet": {
     "title": "Cheque / Promissory Note Portfolio",

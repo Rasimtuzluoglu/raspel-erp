@@ -107,6 +107,7 @@
       @sayfa-degisti="cariSayfaDegisti"
       @sirala="cariSirala"
       @tahsilat="tahsilatAc"
+      @odeme="odemeAc"
       @toplu-email="topluEmailAc"
       @toplu-sil="batchSil"
       @csv="batchCsvExport"
@@ -150,6 +151,12 @@
       :cari="tahsilatHedefCari"
       :cariler="[]"
       @kaydedildi="tahsilatSonrasiYenile"
+    />
+
+    <OdemeGirDialog
+      v-model:visible="odemeDialog"
+      :cari="odemeHedefCari"
+      @kaydedildi="odemeSonrasiYenile"
     />
 
     <BorclandirmaGirDialog
@@ -200,6 +207,7 @@ import { usePanoyaKopyala } from '../composables/usePanoyaKopyala.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import TahsilatGirDialog from '../components/TahsilatGirDialog.vue'
 import BorclandirmaGirDialog from '../components/BorclandirmaGirDialog.vue'
+import OdemeGirDialog from '../components/cari/OdemeGirDialog.vue'
 import CariKart360Dialog from '../components/CariKart360Dialog.vue'
 import CariFaturaDetayDialog from '../components/CariFaturaDetayDialog.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -661,6 +669,15 @@ const cariEylemleri = (c) => {
       sinif: 'eylem-pozitif',
       islem: () => tahsilatAc(c)
     },
+    // Para cikisi: tedarikciye odeme (kasa/banka). Satir butonu tedarikci
+    // carilerinde bu aksiyona donusur; musteri carilerinde de iade odemesi
+    // icin menuden erisilebilir kalir.
+    {
+      etiket: t('cariHesaplar.odemeYap'),
+      aciklama: t('cariHesaplar.odemeYapAciklama'),
+      ikon: 'pi pi-wallet',
+      islem: () => odemeAc(c)
+    },
     {
       etiket: t('cariHesaplar.borcEkle'),
       aciklama: t('cariHesaplar.borcEkleAciklama'),
@@ -874,6 +891,25 @@ const islemSonrasiYenile = async () => {
 const tahsilatSonrasiYenile = async () => {
   tahsilatHedefCari.value = null
   await islemSonrasiYenile()
+}
+
+// Tedarikci odemesi: kasa/banka cikisi + cari bakiye ayni hareket uzerinden
+// islenir (POST /hareketler, tur=ODEME). Kaydedilince liste, KPI ve acik
+// ekstre penceresi tazelenir; aksi halde bakiye eski kalir.
+const odemeDialog = ref(false)
+const odemeHedefCari = ref(null)
+
+const odemeAc = (cariHesap) => {
+  odemeHedefCari.value = cariHesap
+  odemeDialog.value = true
+}
+
+const odemeSonrasiYenile = async () => {
+  odemeHedefCari.value = null
+  await islemSonrasiYenile()
+  if (showHareketlerDialog.value && selectedCariHesap.value) {
+    await viewHareketler(selectedCariHesap.value)
+  }
 }
 
 const borclandirmaDialog = ref(false)

@@ -184,6 +184,10 @@ public class HareketService {
 
         // Ödeme yöntemi geçerli değilse reddet (borçlandırmada ödeme yöntemi/taksit yoktur)
         String odemeYontemi = borclandirma ? null : odemeYontemiDogrula(dto.getOdemeYontemi());
+        if (hareketTuru == Hareket.HareketTuru.ODEME
+                && dto.getKasaId() != null && dto.getBankaId() != null) {
+            throw new BusinessException("Aynı ödeme hem kasadan hem bankadan yapılamaz; tek hesap seçin");
+        }
         // Taksit için kurum ve tutar zorunlu
         if ("TAKSIT".equals(odemeYontemi)
                 && (dto.getTaksitKurum() == null || dto.getTaksitKurum().isBlank()
@@ -222,6 +226,11 @@ public class HareketService {
         // Faturaya işle (varsa): ödenen tutar artar
         if (bagliFaturaId != null) {
             faturaOdemeUygula(bagliFaturaId, dto.getTutar(), "Hareket #" + kaydedilenHareket.getId());
+        }
+
+        // Tedarikçi ödemesi kasa/banka hesabından yapıldıysa çıkışı aynı işlemde yaz.
+        if (hareketTuru == Hareket.HareketTuru.ODEME) {
+            odemeHesabiKaydet(kaydedilenHareket, dto.getKasaId(), dto.getBankaId());
         }
         
         if (sirketId != null && !borclandirma) {
@@ -318,6 +327,8 @@ public class HareketService {
         if (eskiFaturaId != null) {
             faturaOdemeUygula(eskiFaturaId, hareket.getTutar().negate(), "Hareket #" + hareket.getId() + " güncellendi");
         }
+        // Eski kasa/banka çıkışını geri al; yeni değerler aşağıda yeniden yazılır.
+        kasaBankaTersKaydet(hareket);
         if (dto.getFaturaId() != null && !dto.getFaturaId().equals(eskiFaturaId)) {
             faturaOdemeUygula(dto.getFaturaId(), dto.getTutar(), "Hareket #" + hareket.getId() + " güncellendi");
         } else if (dto.getFaturaId() != null) {
@@ -336,6 +347,11 @@ public class HareketService {
         hareket.setFaturaId(dto.getFaturaId());
 
         Hareket guncellenen = hareketRepository.save(hareket);
+
+        // Yeni tür ödeme ise ve hesap seçildiyse çıkışı yeniden yaz.
+        if (yeniTur == Hareket.HareketTuru.ODEME) {
+            odemeHesabiKaydet(guncellenen, dto.getKasaId(), dto.getBankaId());
+        }
 
         Long yeniCariId = hareket.getCariHesap() != null ? hareket.getCariHesap().getId() : null;
         if (eskiCariId != null && !eskiCariId.equals(yeniCariId)) {
@@ -433,31 +449,86 @@ public class HareketService {
     }
 
     /**
+     * Ödeme hareketi için kasa/banka çıkışını yazar. Aynı anda yalnızca bir hesap
+     * seçilebilir; seçilmezse yalnızca cari deftere işlenir (legacy davranış).
+     */
+    private void odemeHesabiKaydet(Hareket hareket, Long kasaId, Long bankaId) {
+        if (kasaId != null && bankaId != null) {
+            throw new BusinessException("Aynı ödeme hem kasadan hem bankadan yapılamaz; tek hesap seçin");
+        }
+        if (kasaId == null && bankaId == null) return;
+        BigDecimal tutar = hareket.getTutar() != null ? hareket.getTutar() : BigDecimal.ZERO;
+        if (tutar.signum() <= 0) return;
+        Long faturaId = hareket.getFaturaId();
+        String cariAd = hareket.getCariHesap() != null ? hareket.getCariHesap().getAd() : null;
+        String aciklama = "Ödeme: " + (cariAd != null ? cariAd : "Cari");
+        if (kasaId != null) {
+            var kasa = kasaRepository.findByIdForUpdate(kasaId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
+            tenantChecker.check(kasa.getSirketId(), "Kasa");
+            kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
+            kasaRepository.save(kasa);
+            kasaHareketRepository.save(com.raspel.erp.entity.finans.KasaHareket.builder()
+                    .kasa(kasa).tur("GIDER").tutar(tutar)
+                    .hareketTarihi(hareket.getHareketTarihi())
+                    .aciklama(aciklama)
+                    .faturaId(faturaId)
+                    .kaynakTip("ODEME").kaynakId(hareket.getId())
+                    .build());
+        } else {
+            var banka = bankaRepository.findByIdForUpdate(bankaId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
+            tenantChecker.check(banka.getSirketId(), "Banka");
+            banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
+            bankaRepository.save(banka);
+            bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()
+                    .bankaId(banka.getId())
+                    .tarih(hareket.getHareketTarihi())
+                    .aciklama(aciklama)
+                    .borc(tutar).alacak(BigDecimal.ZERO)
+                    .bakiye(banka.getBakiye())
+                    .kaynakFaturaId(faturaId)
+                    .kaynakTip("ODEME").kaynakId(hareket.getId())
+                    .sirketId(hareket.getSirketId())
+                    .build());
+        }
+    }
+
+    /**
      * Cari harekete bağlı kasa/banka hareketlerini siler ve bakiyeleri düzeltir.
-     * Bağlantı: kaynakTip='TAHSILAT', kaynakId=<cari hareket id>.
+     * Bağlantı: kaynakTip='TAHSILAT' (tahsilat) veya 'ODEME' (tedarikçi ödemesi),
+     * kaynakId=&lt;cari hareket id&gt;. Yön hareketin GELIR/GIDER (kasa) ve
+     * borç/alacak (banka) alanlarından okunur.
      */
     private int kasaBankaTersKaydet(Hareket hareket) {
         int sayi = 0;
         try {
-            for (var kh : kasaHareketRepository.findByKaynakTipAndKaynakId("TAHSILAT", hareket.getId())) {
-                var kasa = kh.getKasa();
-                if (kasa != null) {
-                    BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
-                    kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
-                    kasaRepository.save(kasa);
+            for (String kaynak : java.util.List.of("TAHSILAT", "ODEME")) {
+                for (var kh : kasaHareketRepository.findByKaynakTipAndKaynakId(kaynak, hareket.getId())) {
+                    var kasa = kh.getKasa();
+                    if (kasa != null) {
+                        BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
+                        BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
+                        // GELIR geri alınırken düşülür, GIDER geri alınırken eklenir.
+                        kasa.setBakiye("GELIR".equals(kh.getTur()) ? mevcut.subtract(tutar) : mevcut.add(tutar));
+                        kasaRepository.save(kasa);
+                    }
+                    kasaHareketRepository.delete(kh);
+                    sayi++;
                 }
-                kasaHareketRepository.delete(kh);
-                sayi++;
-            }
-            for (var bh : bankaHareketiRepository.findByKaynakTipAndKaynakId("TAHSILAT", hareket.getId())) {
-                var banka = bh.getBankaId() != null ? bankaRepository.findById(bh.getBankaId()).orElse(null) : null;
-                if (banka != null) {
-                    BigDecimal tutar = bh.getAlacak() != null ? bh.getAlacak() : BigDecimal.ZERO;
-                    banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
-                    bankaRepository.save(banka);
+                for (var bh : bankaHareketiRepository.findByKaynakTipAndKaynakId(kaynak, hareket.getId())) {
+                    var banka = bh.getBankaId() != null ? bankaRepository.findById(bh.getBankaId()).orElse(null) : null;
+                    if (banka != null) {
+                        BigDecimal borc = bh.getBorc() != null ? bh.getBorc() : BigDecimal.ZERO;
+                        BigDecimal alacak = bh.getAlacak() != null ? bh.getAlacak() : BigDecimal.ZERO;
+                        BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+                        // Alacak (giriş) geri alınırken düşülür; borç (çıkış) eklenir.
+                        banka.setBakiye(alacak.signum() > 0 ? mevcut.subtract(alacak) : mevcut.add(borc));
+                        bankaRepository.save(banka);
+                    }
+                    bankaHareketiRepository.delete(bh);
+                    sayi++;
                 }
-                bankaHareketiRepository.delete(bh);
-                sayi++;
             }
         } catch (Exception e) {
             log.warn("Bağlı kasa/banka hareketi ters kaydedilemedi (hareket id: {}): {}", hareket.getId(), e.getMessage());

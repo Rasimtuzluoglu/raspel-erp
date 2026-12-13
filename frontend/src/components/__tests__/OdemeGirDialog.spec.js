@@ -1,0 +1,200 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import i18n from '../../i18n.js'
+import OdemeGirDialog from '../cari/OdemeGirDialog.vue'
+import { bankaAPI, faturaAPI, hareketAPI, kasaAPI } from '../../api/index.js'
+
+vi.mock('../../api/index.js', () => ({
+  hareketAPI: { create: vi.fn() },
+  kasaAPI: { getAll: vi.fn() },
+  bankaAPI: { getAll: vi.fn() },
+  faturaAPI: { cariFaturalari: vi.fn() }
+}))
+
+vi.mock('../../composables/useToastBildirim.js', () => ({
+  useToastBildirim: () => ({
+    basarili: vi.fn(),
+    hata: vi.fn(),
+    uyari: vi.fn(),
+    bilgi: vi.fn()
+  })
+}))
+
+const AppDialogStub = {
+  props: ['visible', 'header'],
+  template: '<div v-if="visible" class="app-dialog"><slot /><slot name="footer" /></div>'
+}
+
+const ButtonStub = {
+  props: ['label'],
+  emits: ['click'],
+  template: '<button type="button" @click="$emit(\'click\')">{{ label }}</button>'
+}
+
+// PrimeVue bilesenleri test ortaminda auto-import edilmez; native kontrollere
+// indirgeyerek v-model -> payload zincirini gercekten test ederiz.
+const SelectStub = {
+  props: ['modelValue', 'options', 'optionLabel', 'optionValue'],
+  emits: ['update:modelValue'],
+  methods: {
+    coz(deger) {
+      if (deger === '' || deger == null) return null
+      const sayi = Number(deger)
+      return Number.isNaN(sayi) ? deger : sayi
+    }
+  },
+  template: `
+    <select :value="modelValue" @change="$emit('update:modelValue', coz($event.target.value))">
+      <option value="" />
+      <option v-for="o in (options || [])" :key="o[optionValue]" :value="o[optionValue]">{{ o[optionLabel] }}</option>
+    </select>`
+}
+
+const InputNumberStub = {
+  props: ['modelValue'],
+  emits: ['update:modelValue'],
+  template:
+    '<input type="number" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value === \'\' ? null : Number($event.target.value))" />'
+}
+
+const stubs = {
+  AppDialog: AppDialogStub,
+  Select: SelectStub,
+  InputNumber: InputNumberStub,
+  Textarea: true,
+  DatePicker: true,
+  Message: { template: '<div class="test-message"><slot /></div>' },
+  Button: ButtonStub
+}
+
+const cari = { id: 5, ad: 'Tedarikçi A', tur: 'Tedarikci', bakiye: -1000 }
+
+const mountDialog = () =>
+  mount(OdemeGirDialog, {
+    global: { plugins: [i18n], stubs },
+    props: { visible: false, cari }
+  })
+
+const acVeHazirla = async () => {
+  const wrapper = mountDialog()
+  await wrapper.setProps({ visible: true })
+  await flushPromises()
+  return wrapper
+}
+
+describe('OdemeGirDialog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useRealTimers()
+    kasaAPI.getAll.mockResolvedValue({
+      data: [
+        { id: 3, ad: 'Merkez Kasa' },
+        { id: 4, ad: 'Şube Kasa' }
+      ]
+    })
+    bankaAPI.getAll.mockResolvedValue({ data: [{ id: 7, ad: 'Ziraat TL' }] })
+    faturaAPI.cariFaturalari.mockResolvedValue({
+      data: {
+        content: [
+          { id: 11, faturaNumarasi: 'ALIS-1', tur: 'ALIS', durum: 'KESILDI', kalanTutar: 400 },
+          { id: 12, faturaNumarasi: 'SATIS-1', tur: 'SATIS', durum: 'KESILDI', kalanTutar: 900 },
+          { id: 13, faturaNumarasi: 'ALIS-2', tur: 'ALIS', durum: 'TASLAK', kalanTutar: 500 },
+          { id: 14, faturaNumarasi: 'ALIS-3', tur: 'ALIS', durum: 'KESILDI', kalanTutar: 0 }
+        ]
+      }
+    })
+    hareketAPI.create.mockResolvedValue({ data: {} })
+  })
+
+  it('NAKIT odemede kasa ile ODEME hareketi olusturur', async () => {
+    const wrapper = await acVeHazirla()
+
+    await wrapper.find('[data-test="odeme-tutar"]').setValue('250')
+    await wrapper.find('[data-test="odeme-kasa"]').setValue('3')
+    await wrapper.find('[data-test="odeme-kaydet"]').trigger('click')
+    await flushPromises()
+
+    expect(hareketAPI.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cariHesapId: 5,
+        tur: 'ODEME',
+        tutar: 250,
+        odemeYontemi: 'NAKIT',
+        kasaId: 3,
+        bankaId: null,
+        faturaId: null
+      })
+    )
+    expect(wrapper.emitted('kaydedildi')).toHaveLength(1)
+    expect(wrapper.emitted('update:visible')?.[0]).toEqual([false])
+  })
+
+  it('HAVALE odemede banka ile ODEME hareketi olusturur', async () => {
+    const wrapper = await acVeHazirla()
+
+    await wrapper.find('[data-test="odeme-yontem-HAVALE"]').trigger('click')
+    await wrapper.find('[data-test="odeme-tutar"]').setValue('500')
+    await wrapper.find('[data-test="odeme-banka"]').setValue('7')
+    await wrapper.find('[data-test="odeme-kaydet"]').trigger('click')
+    await flushPromises()
+
+    expect(hareketAPI.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cariHesapId: 5,
+        tur: 'ODEME',
+        tutar: 500,
+        odemeYontemi: 'HAVALE',
+        bankaId: 7,
+        kasaId: null
+      })
+    )
+  })
+
+  it('yontem degisince diger hesap temizlenir (kasa ve banka birlikte gitmez)', async () => {
+    const wrapper = await acVeHazirla()
+
+    await wrapper.find('[data-test="odeme-kasa"]').setValue('3')
+    await wrapper.find('[data-test="odeme-yontem-HAVALE"]').trigger('click')
+    await wrapper.find('[data-test="odeme-banka"]').setValue('7')
+    await wrapper.find('[data-test="odeme-tutar"]').setValue('100')
+    await wrapper.find('[data-test="odeme-kaydet"]').trigger('click')
+    await flushPromises()
+
+    expect(hareketAPI.create).toHaveBeenCalledWith(
+      expect.objectContaining({ kasaId: null, bankaId: 7 })
+    )
+  })
+
+  it('tutar ve hesap eksikse kaydetmez, alan hatasi gosterir', async () => {
+    const wrapper = await acVeHazirla()
+
+    await wrapper.find('[data-test="odeme-kaydet"]').trigger('click')
+    await flushPromises()
+
+    expect(hareketAPI.create).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Zorunlu alan')
+    expect(wrapper.findAll('[role="alert"]').length).toBeGreaterThan(0)
+  })
+
+  it('acik ALIS faturasini secerek faturaya baglar', async () => {
+    const wrapper = await acVeHazirla()
+
+    // Yalnizca ALIS + KESILDI + kalanTutar>0 faturalar secenek olur.
+    const faturaSelect = wrapper.find('[data-test="odeme-fatura"]')
+    const secenekMetinleri = [...faturaSelect.element.options].map((o) => o.textContent)
+    expect(secenekMetinleri.some((m) => m.includes('ALIS-1'))).toBe(true)
+    expect(secenekMetinleri.some((m) => m.includes('SATIS-1'))).toBe(false)
+    expect(secenekMetinleri.some((m) => m.includes('ALIS-2'))).toBe(false)
+    expect(secenekMetinleri.some((m) => m.includes('ALIS-3'))).toBe(false)
+
+    await wrapper.find('[data-test="odeme-tutar"]').setValue('400')
+    await wrapper.find('[data-test="odeme-kasa"]').setValue('4')
+    await faturaSelect.setValue('11')
+    await wrapper.find('[data-test="odeme-kaydet"]').trigger('click')
+    await flushPromises()
+
+    expect(hareketAPI.create).toHaveBeenCalledWith(
+      expect.objectContaining({ faturaId: 11, kasaId: 4 })
+    )
+  })
+})
