@@ -32,7 +32,10 @@
       :rows-per-page-options="[10, 15, 25, 50]"
     >
       <template #empty>
-        <EmptyState />
+        <EmptyState
+          illustrasyon="rapor"
+          :sub-message="t('raporlar.filtreIpucu')"
+        />
       </template>
       <template #groupheader="{ group }">
         <span class="tedarikci-grup"><i class="pi pi-building" /> {{ group.value }} ({{ t('raporlar.tedarikci') }})</span>

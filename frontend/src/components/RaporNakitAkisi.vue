@@ -65,7 +65,10 @@
         paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
       >
         <template #empty>
-          <EmptyState />
+          <EmptyState
+            illustrasyon="rapor"
+            :sub-message="t('raporlar.filtreIpucu')"
+          />
         </template>
         <Column
           field="tarih"

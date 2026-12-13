@@ -20,7 +20,10 @@
       :rows-per-page-options="[10, 15, 25, 50]"
     >
       <template #empty>
-        <EmptyState />
+        <EmptyState
+          illustrasyon="rapor"
+          :sub-message="t('raporlar.filtreIpucu')"
+        />
       </template>
       <Column
         field="stokKodu"

@@ -26,10 +26,12 @@ describe('Raporlar revizyonu', () => {
     expect(raporlar).toMatch(/import RaporAraclari from '\.\.\/components\/RaporAraclari\.vue'/)
     const sayi = (raporlar.match(/<RaporAraclari/g) || []).length
     expect(sayi).toBe(10)
-    expect(araclar).toMatch(/favori-degistir/)
+    expect(araclar).toMatch(/role="toolbar"/)
     expect(araclar).toMatch(/raporlar\.pdf/)
     expect(araclar).toMatch(/raporlar\.excelIndir/)
     expect(araclar).toMatch(/raporlar\.epostaGonder/)
+    // Favori yıldızı araç çubuğunda DEĞİL: içerik başlığında tek yerde.
+    expect(araclar).not.toMatch(/favori/)
   })
 
   it('boş durumlar EmptyState (Message boş blokları kaldırıldı)', () => {
@@ -47,13 +49,13 @@ describe('Raporlar revizyonu', () => {
   })
 
   it('responsive: filtre/grafik/tablo uyarlanır', () => {
+    expect(raporlar).toMatch(/@media \(max-width: 1150px\)[\s\S]{0,80}grid-template-columns: minmax\(0, 1fr\)/)
     expect(raporlar).toMatch(/@media \(max-width: 640px\)/)
-    expect(raporlar).toMatch(/\.rapor-filtre \{[\s\S]{0,60}flex-direction: column/)
     expect(raporlar).toMatch(/p-datatable-table-container\)\s*\{[\s\S]{0,40}overflow-x: auto/)
   })
 
-  it('a11y: favori butonu rol ve aria-pressed tasir', () => {
-    expect(raporlar).toMatch(/role="button"/)
-    expect(raporlar).toMatch(/:aria-pressed="raporFavori\(b\.key\)/)
+  it('a11y: favori butonu aria-pressed tasir', () => {
+    expect(raporlar).toMatch(/class="rapor-favori"/)
+    expect(raporlar).toMatch(/:aria-pressed="raporFavori\(aktifRapor\.key\)/)
   })
 })

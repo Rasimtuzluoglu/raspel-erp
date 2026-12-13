@@ -58,7 +58,10 @@
         scrollable
       >
         <template #empty>
-          <EmptyState />
+          <EmptyState
+            illustrasyon="rapor"
+            :sub-message="t('raporlar.filtreIpucu')"
+          />
         </template>
         <Column
           header=""

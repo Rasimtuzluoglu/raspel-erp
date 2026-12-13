@@ -4,9 +4,13 @@
       <template #actions>
         <TarihHizliSecim v-model="tarihAraligi" />
         <div class="rapor-doviz-secim">
-          <label><i class="pi pi-dollar" /> {{ t('raporlar.raporParaBirimi') }}</label>
+          <label for="rapor-doviz"><i
+            class="pi pi-dollar"
+            aria-hidden="true"
+          /> {{ t('raporlar.raporParaBirimi') }}</label>
           <Dropdown
             v-model="dovizStore.aktifParaBirimi"
+            input-id="rapor-doviz"
             :options="['TRY', 'USD', 'EUR', 'GBP', 'SAR', 'GAU']"
             class="rapor-doviz-dropdown"
           />
@@ -31,12 +35,13 @@
     >
       <span class="favori-baslik"><i
         class="pi pi-star-fill"
+        aria-hidden="true"
         :style="{ color: GRAFIK.amberAcik }"
       /> {{ t('raporlar.sikKullanilanlar') }}</span>
       <Button
         v-for="r in favoriRaporlar"
         :key="r.key"
-        :label="r.ad"
+        :label="favoriAd(r)"
         size="small"
         class="p-button-sm p-button-outlined"
         @click="favoriAc(r)"
@@ -44,876 +49,892 @@
     </div>
 
     <div class="raporlar-duzen">
-      <nav
-        class="raporlar-nav"
+      <div class="raporlar-kenar">
+        <nav
+          class="raporlar-nav"
+          role="navigation"
+          :aria-label="t('raporlar.raporKatalogu')"
+        >
+          <div class="rapor-arama">
+            <i
+              class="pi pi-search"
+              aria-hidden="true"
+            />
+            <InputText
+              v-model="raporArama"
+              type="search"
+              class="rapor-arama-girdi"
+              :placeholder="t('raporlar.raporAra')"
+              :aria-label="t('raporlar.raporAra')"
+            />
+            <button
+              v-if="raporArama"
+              type="button"
+              class="rapor-arama-temizle"
+              :aria-label="t('raporlar.aramayiTemizle')"
+              @click="raporArama = ''"
+            >
+              <i
+                class="pi pi-times"
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          <template
+            v-for="g in filtreliNavGruplari"
+            :key="g.key"
+          >
+            <div class="raporlar-nav-grup">
+              {{ g.baslik }}
+            </div>
+            <button
+              v-for="b in g.bolumler"
+              :key="b.key"
+              type="button"
+              class="raporlar-nav-oge"
+              :class="{ aktif: aktifSekme === b.index }"
+              :aria-current="aktifSekme === b.index ? 'true' : undefined"
+              @click="aktifSekme = b.index"
+            >
+              <i
+                :class="b.ikon"
+                aria-hidden="true"
+              />
+              <span>{{ b.ad }}</span>
+            </button>
+          </template>
+          <p
+            v-if="filtreliNavGruplari.length === 0"
+            class="raporlar-nav-bos"
+          >
+            {{ t('raporlar.raporBulunamadi') }}
+          </p>
+        </nav>
+
+        <div class="rapor-mobil-secim">
+          <label for="rapor-sec">{{ t('raporlar.raporSec') }}</label>
+          <Select
+            v-model="aktifSekme"
+            input-id="rapor-sec"
+            :options="RAPOR_SEKMELERI"
+            option-label="ad"
+            option-value="index"
+          />
+        </div>
+      </div>
+
+      <section
+        class="rapor-icerik-sarmal"
         :aria-label="t('raporlar.title')"
       >
-        <template
-          v-for="g in RAPOR_NAV_GRUPLARI"
-          :key="g.baslik"
-        >
-          <div class="raporlar-nav-grup">
-            {{ g.baslik }}
-          </div>
-          <button
-            v-for="b in g.bolumler"
-            :key="b.key"
-            type="button"
-            class="raporlar-nav-oge"
-            :class="{ aktif: aktifSekme === b.index }"
-            :aria-current="aktifSekme === b.index ? 'true' : undefined"
-            @click="aktifSekme = b.index"
-          >
-            <i :class="b.ikon" />
-            <span>{{ b.ad }}</span>
-            <i
-              class="pi pi-star raporlar-nav-yildiz"
-              :class="{ favori: raporFavori(b.key) }"
-              role="button"
-              tabindex="0"
-              :aria-label="t('raporlar.favorilereEkle')"
-              :aria-pressed="raporFavori(b.key) ? 'true' : 'false'"
-              @click.stop="raporFavoriDegistir(b.key, b.index, b.ad)"
-              @keydown.enter.prevent.stop="raporFavoriDegistir(b.key, b.index, b.ad)"
-              @keydown.space.prevent.stop="raporFavoriDegistir(b.key, b.index, b.ad)"
-            />
-          </button>
-        </template>
-      </nav>
-
-      <TabView
-        v-model:active-index="aktifSekme"
-        :lazy="true"
-        class="rapor-icerik"
-      >
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('cariEkstre') }"
-                @click.stop="raporFavoriDegistir('cariEkstre', 0, t('raporlar.cariEkstre'))"
-              />
-              {{ t('raporlar.cariEkstre') }}
-            </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.cariEkstre')"
-            ikon="pi pi-file"
-            favori-key="cariEkstre"
-            :favori-index="0"
-            :favori="raporFavori('cariEkstre')"
-            :pdf="ekstreData ? ekstrePdfIndir : null"
-            :excel="ekstreData ? ekstreCsvIndir : null"
-            :eposta="ekstreData ? () => epostaGonder(ekstreData.cariAd, t('raporlar.cariEkstreRaporu'), ekstrePdfIstek) : null"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <div class="rapor-filtre">
-            <div class="form-group">
-              <label>{{ t('raporlar.cariHesap') }}</label>
-              <Dropdown
-                v-model="ekstreCariId"
-                :options="cariOnerileri"
-                option-label="ad"
-                option-value="id"
-                :placeholder="t('faturalar.seciniz')"
-                class="w-full"
-                filter
-                filter-by="ad,vergiNumarasi,telefon"
-                :loading="cariOnerileriYukleniyor"
-                @filter="cariAra"
-              />
-            </div>
-            <div class="form-group">
-              <label for="rapor-ekstre-bas">{{ t('raporlar.baslangic') }}</label>
-              <DatePicker
-                v-model="ekstreBas"
-                input-id="rapor-ekstre-bas"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label for="rapor-ekstre-bitis">{{ t('raporlar.bitis') }}</label>
-              <DatePicker
-                v-model="ekstreBit"
-                input-id="rapor-ekstre-bitis"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group filtre-btn">
-              <label>&nbsp;</label>
-              <Button
-                :label="t('raporlar.raporGetir')"
-                icon="pi pi-search"
-                :loading="ekstreLoading"
-                @click="getCariEkstre"
-              />
-            </div>
-            <TarihAraligiUyarisi
-              :baslangic="ekstreBas"
-              :bitis="ekstreBit"
-            />
-          </div>
-
-          <div
-            v-if="ekstreLoading"
-            class="rapor-sonuc"
-          >
-            <SkeletonLoader
-              :count="5"
-              height="26px"
-            />
-          </div>
-
-          <div
-            v-if="ekstreData"
-            ref="ekstreKart"
-            class="rapor-sonuc"
-          >
-            <div class="rapor-bilgi">
-              <h2>{{ ekstreData.cariAd }}</h2>
-              <p
-                v-if="ekstreData.cariVergiNo"
-                class="ekstre-meta"
-              >
-                {{ t('raporlar.vergiNo') }}: {{ ekstreData.cariVergiNo }}
-                <span v-if="ekstreData.cariTelefon"> · {{ ekstreData.cariTelefon }}</span>
-                <span v-if="ekstreData.cariEmail"> · {{ ekstreData.cariEmail }}</span>
-              </p>
-              <p
-                v-if="ekstreData.cariAdres"
-                class="ekstre-meta"
-              >
-                {{ ekstreData.cariAdres }}
-              </p>
-              <div class="ekstre-ozet">
-                <span>{{ t('raporlar.donemBasBakiye') }}:
-                  <strong :class="ekstreData.donemBasBakiye >= 0 ? 'positive' : 'negative'">{{ formatCurrency(ekstreData.donemBasBakiye) }}</strong>
-                </span>
-                <span>{{ t('raporlar.toplamBorc') }}:
-                  <strong class="negative">{{ formatCurrency(ekstreData.toplamBorc) }}</strong>
-                </span>
-                <span>{{ t('raporlar.toplamAlacak') }}:
-                  <strong class="positive">{{ formatCurrency(ekstreData.toplamAlacak) }}</strong>
-                </span>
-                <span>{{ t('raporlar.donemSonBakiye') }}:
-                  <strong :class="ekstreData.donemSonBakiye >= 0 ? 'positive' : 'negative'">{{ formatCurrency(ekstreData.donemSonBakiye) }}</strong>
-                </span>
-              </div>
-            </div>
-            <DataTable
-              :value="ekstreSatirlari"
-              striped-rows
-              :rows="15"
-              :paginator="true"
-              paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
+        <header class="rapor-baslik">
+          <p class="rapor-baslik-grup">
+            {{ aktifRapor.grup }}
+          </p>
+          <div class="rapor-baslik-satir">
+            <h2
+              ref="baslikEl"
+              class="rapor-baslik-ad"
+              tabindex="-1"
             >
-              <template #empty>
-                <EmptyState />
-              </template>
-              <Column
-                field="tarih"
-                :header="t('common.date')"
-                style="width: 110px"
-              >
-                <template #body="s">
-                  {{ s.data.tarih ? formatDate(s.data.tarih) : '-' }}
-                </template>
-              </Column>
-              <Column
-                field="tur"
-                :header="t('raporlar.tur')"
-                style="width: 150px"
-              >
-                <template #body="s">
-                  <span :class="['badge', ekstreTurSinif(s.data.tur)]">
-                    {{ ekstreTurLabel(s.data.tur) }}
-                  </span>
-                </template>
-              </Column>
-              <Column
-                field="aciklama"
-                :header="t('common.description')"
+              <i
+                :class="aktifRapor.ikon"
+                aria-hidden="true"
+              />{{ aktifRapor.ad }}
+            </h2>
+            <button
+              type="button"
+              class="rapor-favori"
+              :class="{ favori: raporFavori(aktifRapor.key) }"
+              :aria-pressed="raporFavori(aktifRapor.key) ? 'true' : 'false'"
+              :aria-label="raporFavori(aktifRapor.key) ? t('raporlar.favoridenCikar') : t('raporlar.favorilereEkle')"
+              @click="raporFavoriDegistir(aktifRapor.key, aktifSekme, aktifRapor.ad)"
+            >
+              <i
+                class="pi"
+                :class="raporFavori(aktifRapor.key) ? 'pi-star-fill' : 'pi-star'"
+                aria-hidden="true"
               />
-              <!-- Fatura no ve vade, ekstredeki satiri kaynagina baglar. DTO'da
+            </button>
+          </div>
+          <p class="rapor-baslik-aciklama">
+            {{ t(`raporlar.raporAciklama.${aktifRapor.key}Metni`) }}
+          </p>
+        </header>
+
+        <TabView
+          v-model:active-index="aktifSekme"
+          :lazy="true"
+          class="rapor-icerik"
+        >
+          <TabPanel :header="t('raporlar.cariEkstre')">
+            <RaporAraclari
+              :pdf="ekstreData ? ekstrePdfIndir : null"
+              :excel="ekstreData ? ekstreCsvIndir : null"
+              :eposta="ekstreData ? () => epostaGonder(ekstreData.cariAd, t('raporlar.cariEkstreRaporu'), ekstrePdfIstek) : null"
+            />
+            <div class="rapor-filtre">
+              <div class="form-group">
+                <label for="rapor-ekstre-cari">{{ t('raporlar.cariHesap') }}</label>
+                <Dropdown
+                  v-model="ekstreCariId"
+                  input-id="rapor-ekstre-cari"
+                  :options="cariOnerileri"
+                  option-label="ad"
+                  option-value="id"
+                  :placeholder="t('faturalar.seciniz')"
+                  class="w-full"
+                  filter
+                  filter-by="ad,vergiNumarasi,telefon"
+                  :loading="cariOnerileriYukleniyor"
+                  @filter="cariAra"
+                />
+              </div>
+              <div class="form-group">
+                <label for="rapor-ekstre-bas">{{ t('raporlar.baslangic') }}</label>
+                <DatePicker
+                  v-model="ekstreBas"
+                  input-id="rapor-ekstre-bas"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
+              </div>
+              <div class="form-group">
+                <label for="rapor-ekstre-bitis">{{ t('raporlar.bitis') }}</label>
+                <DatePicker
+                  v-model="ekstreBit"
+                  input-id="rapor-ekstre-bitis"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
+              </div>
+              <div class="filtre-eylemler">
+                <Button
+                  :label="t('raporlar.raporGetir')"
+                  icon="pi pi-search"
+                  :loading="ekstreLoading"
+                  @click="getCariEkstre"
+                />
+                <Button
+                  :label="t('raporlar.filtreleriTemizle')"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  outlined
+                  @click="ekstreFiltreleriTemizle"
+                />
+              </div>
+              <TarihAraligiUyarisi
+                :baslangic="ekstreBas"
+                :bitis="ekstreBit"
+              />
+            </div>
+
+            <div
+              v-if="ekstreLoading"
+              class="rapor-sonuc"
+            >
+              <SkeletonLoader
+                :count="5"
+                height="26px"
+              />
+            </div>
+
+            <EmptyState
+              v-else-if="!ekstreData"
+              illustrasyon="rapor"
+              :message="t('raporlar.ekstreSecin')"
+              :sub-message="t('raporlar.ekstreSecimIpucu')"
+            />
+
+            <div
+              v-if="ekstreData"
+              ref="ekstreKart"
+              class="rapor-sonuc"
+            >
+              <div class="rapor-bilgi">
+                <h2>{{ ekstreData.cariAd }}</h2>
+                <p
+                  v-if="ekstreData.cariVergiNo"
+                  class="ekstre-meta"
+                >
+                  {{ t('raporlar.vergiNo') }}: {{ ekstreData.cariVergiNo }}
+                  <span v-if="ekstreData.cariTelefon"> · {{ ekstreData.cariTelefon }}</span>
+                  <span v-if="ekstreData.cariEmail"> · {{ ekstreData.cariEmail }}</span>
+                </p>
+                <p
+                  v-if="ekstreData.cariAdres"
+                  class="ekstre-meta"
+                >
+                  {{ ekstreData.cariAdres }}
+                </p>
+                <div class="ekstre-ozet">
+                  <span>{{ t('raporlar.donemBasBakiye') }}:
+                    <strong :class="ekstreData.donemBasBakiye >= 0 ? 'positive' : 'negative'">{{ formatCurrency(ekstreData.donemBasBakiye) }}</strong>
+                  </span>
+                  <span>{{ t('raporlar.toplamBorc') }}:
+                    <strong class="negative">{{ formatCurrency(ekstreData.toplamBorc) }}</strong>
+                  </span>
+                  <span>{{ t('raporlar.toplamAlacak') }}:
+                    <strong class="positive">{{ formatCurrency(ekstreData.toplamAlacak) }}</strong>
+                  </span>
+                  <span>{{ t('raporlar.donemSonBakiye') }}:
+                    <strong :class="ekstreData.donemSonBakiye >= 0 ? 'positive' : 'negative'">{{ formatCurrency(ekstreData.donemSonBakiye) }}</strong>
+                  </span>
+                </div>
+              </div>
+              <DataTable
+                v-if="ekstreSatirlari.length"
+                :value="ekstreSatirlari"
+                striped-rows
+                :rows="15"
+                :paginator="true"
+                paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
+              >
+                <Column
+                  field="tarih"
+                  :header="t('common.date')"
+                  style="width: 110px"
+                >
+                  <template #body="s">
+                    {{ s.data.tarih ? formatDate(s.data.tarih) : '-' }}
+                  </template>
+                </Column>
+                <Column
+                  field="tur"
+                  :header="t('raporlar.tur')"
+                  style="width: 150px"
+                >
+                  <template #body="s">
+                    <span :class="['badge', ekstreTurSinif(s.data.tur)]">
+                      {{ ekstreTurLabel(s.data.tur) }}
+                    </span>
+                  </template>
+                </Column>
+                <Column
+                  field="aciklama"
+                  :header="t('common.description')"
+                  style="min-width: 140px"
+                />
+                <!-- Fatura no ve vade, ekstredeki satiri kaynagina baglar. DTO'da
                  mevcuttu ama gosterilmiyordu; vade kolonu olmadan tahsilat
                  planlamasi yapilamiyor. -->
-              <Column
-                field="faturaNumarasi"
-                :header="t('raporlar.faturaNo')"
-                style="width: 130px"
-              >
-                <template #body="s">
-                  <span v-if="s.data.faturaNumarasi">{{ s.data.faturaNumarasi }}</span>
-                  <span v-else>-</span>
-                </template>
-              </Column>
-              <Column
-                field="vadeTarihi"
-                :header="t('raporlar.vadeTarihi')"
-                style="width: 110px"
-              >
-                <template #body="s">
-                  <span v-if="s.data.vadeTarihi">{{ formatDate(s.data.vadeTarihi) }}</span>
-                  <span v-else>-</span>
-                </template>
-              </Column>
-              <Column
-                field="borc"
-                :header="t('raporlar.borc')"
-                style="width: 120px"
-              >
-                <template #body="s">
-                  <span
-                    v-if="s.data.borc"
-                    class="negative"
-                  >{{ formatCurrency(s.data.borc) }}</span>
-                </template>
-              </Column>
-              <Column
-                field="alacak"
-                :header="t('raporlar.alacak')"
-                style="width: 120px"
-              >
-                <template #body="s">
-                  <span
-                    v-if="s.data.alacak"
-                    class="positive"
-                  >{{ formatCurrency(s.data.alacak) }}</span>
-                </template>
-              </Column>
-              <Column
-                field="yuruyenBakiye"
-                :header="t('raporlar.bakiye')"
-                style="width: 140px"
-              >
-                <template #body="s">
-                  <strong :class="(s.data.yuruyenBakiye || 0) >= 0 ? 'positive' : 'negative'">{{ formatCurrency(s.data.yuruyenBakiye) }}</strong>
-                </template>
-              </Column>
-            </DataTable>
-            <EmptyState
-              v-if="!ekstreData.hareketler || ekstreData.hareketler.length === 0"
-              icon="pi pi-list"
-              :message="t('raporlar.hareketYok')"
+                <Column
+                  field="faturaNumarasi"
+                  :header="t('raporlar.faturaNo')"
+                  style="width: 130px"
+                >
+                  <template #body="s">
+                    <span v-if="s.data.faturaNumarasi">{{ s.data.faturaNumarasi }}</span>
+                    <span v-else>-</span>
+                  </template>
+                </Column>
+                <Column
+                  field="vadeTarihi"
+                  :header="t('raporlar.vadeTarihi')"
+                  style="width: 110px"
+                >
+                  <template #body="s">
+                    <span v-if="s.data.vadeTarihi">{{ formatDate(s.data.vadeTarihi) }}</span>
+                    <span v-else>-</span>
+                  </template>
+                </Column>
+                <Column
+                  field="borc"
+                  :header="t('raporlar.borc')"
+                  style="width: 120px"
+                >
+                  <template #body="s">
+                    <span
+                      v-if="s.data.borc"
+                      class="negative"
+                    >{{ formatCurrency(s.data.borc) }}</span>
+                  </template>
+                </Column>
+                <Column
+                  field="alacak"
+                  :header="t('raporlar.alacak')"
+                  style="width: 120px"
+                >
+                  <template #body="s">
+                    <span
+                      v-if="s.data.alacak"
+                      class="positive"
+                    >{{ formatCurrency(s.data.alacak) }}</span>
+                  </template>
+                </Column>
+                <Column
+                  field="yuruyenBakiye"
+                  :header="t('raporlar.bakiye')"
+                  style="width: 140px"
+                >
+                  <template #body="s">
+                    <strong :class="(s.data.yuruyenBakiye || 0) >= 0 ? 'positive' : 'negative'">{{ formatCurrency(s.data.yuruyenBakiye) }}</strong>
+                  </template>
+                </Column>
+              </DataTable>
+              <EmptyState
+                v-else
+                illustrasyon="rapor"
+                :message="t('raporlar.hareketYok')"
+                :sub-message="t('raporlar.tarihAraligiIpucu')"
+                :action-label="t('raporlar.filtreleriTemizle')"
+                action-icon="pi pi-times"
+                @action="ekstreFiltreleriTemizle"
+              />
+            </div>
+          </TabPanel>
+
+          <TabPanel :header="t('raporlar.gelirGiderOzeti')">
+            <RaporAraclari
+              :pdf="ggData ? ggPdfIndir : null"
+              :eposta="ggData ? () => epostaGonder(t('raporlar.gelirGiderOzeti'), t('raporlar.gelirGiderRaporu'), ggPdfIstek) : null"
             />
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('gelirGider') }"
-                @click.stop="raporFavoriDegistir('gelirGider', 1, t('raporlar.gelirGiderOzeti'))"
-              />
-              {{ t('raporlar.gelirGiderOzeti') }}
-            </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.gelirGiderOzeti')"
-            ikon="pi pi-chart-line"
-            favori-key="gelirGider"
-            :favori-index="1"
-            :favori="raporFavori('gelirGider')"
-            :pdf="ggData ? ggPdfIndir : null"
-            :eposta="ggData ? () => epostaGonder(t('raporlar.gelirGiderOzeti'), t('raporlar.gelirGiderRaporu'), ggPdfIstek) : null"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <div class="rapor-filtre">
-            <div class="form-group">
-              <label>{{ t('raporlar.baslangic') }}</label>
-              <DatePicker
-                v-model="ggBas"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label>{{ t('raporlar.bitis') }}</label>
-              <DatePicker
-                v-model="ggBit"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group filtre-btn">
-              <label>&nbsp;</label>
-              <Button
-                :label="t('raporlar.raporGetir')"
-                icon="pi pi-search"
-                :loading="ggLoading"
-                @click="getGelirGider"
-              />
-            </div>
-            <TarihAraligiUyarisi
-              :baslangic="ggBas"
-              :bitis="ggBit"
-            />
-          </div>
-
-          <div
-            v-if="ggLoading"
-            class="rapor-sonuc"
-          >
-            <SkeletonLoader
-              :count="4"
-              height="26px"
-            />
-          </div>
-
-          <div
-            v-if="ggData"
-            ref="ggKart"
-            class="rapor-sonuc"
-          >
-            <div class="ozet-kartlar">
-              <div class="ozet-kart gelir">
-                <span>{{ $t('raporlar.toplamGelir') }}</span><strong>{{ formatCurrency(ggData.toplamGelir) }}</strong>
+            <div class="rapor-filtre">
+              <div class="form-group">
+                <label for="rapor-gg-bas">{{ t('raporlar.baslangic') }}</label>
+                <DatePicker
+                  v-model="ggBas"
+                  input-id="rapor-gg-bas"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
               </div>
-              <div class="ozet-kart gider">
-                <span>{{ $t('raporlar.toplamGider') }}</span><strong>{{ formatCurrency(ggData.toplamGider) }}</strong>
+              <div class="form-group">
+                <label for="rapor-gg-bitis">{{ t('raporlar.bitis') }}</label>
+                <DatePicker
+                  v-model="ggBit"
+                  input-id="rapor-gg-bitis"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
               </div>
-              <div
-                class="ozet-kart"
-                :class="ggData.netKarZarar >= 0 ? 'kar' : 'zarar'"
-              >
-                <span>{{ $t('raporlar.netKarZarar') }}</span><strong>{{ formatCurrency(ggData.netKarZarar) }}</strong>
+              <div class="filtre-eylemler">
+                <Button
+                  :label="t('raporlar.raporGetir')"
+                  icon="pi pi-search"
+                  :loading="ggLoading"
+                  @click="getGelirGider"
+                />
+                <Button
+                  :label="t('raporlar.filtreleriTemizle')"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  outlined
+                  @click="ggFiltreleriTemizle"
+                />
               </div>
-            </div>
-
-            <div class="rapor-grafik">
-              <Bar
-                :data="ggChartData"
-                :options="barOpt"
+              <TarihAraligiUyarisi
+                :baslangic="ggBas"
+                :bitis="ggBit"
               />
             </div>
 
-            <h3 style="margin-top: 25px">
-              {{ $t('raporlar.aylikDagilim') }}
-            </h3>
-            <DataTable
-              :value="ggData.aylikDagilim"
-              striped-rows
+            <div
+              v-if="ggLoading"
+              class="rapor-sonuc"
             >
-              <template #empty>
-                <EmptyState />
-              </template>
-              <Column
-                field="ay"
-                :header="$t('raporlar.ay')"
+              <SkeletonLoader
+                :count="4"
+                height="26px"
               />
-              <Column
-                field="net"
-                :header="$t('raporlar.netTutar')"
+            </div>
+
+            <div
+              v-else-if="ggData && !ggVeriVar"
+              class="rapor-sonuc"
+            >
+              <EmptyState
+                illustrasyon="rapor"
+                :message="t('raporlar.gelirGiderKaydiYok')"
+                :sub-message="t('raporlar.tarihAraligiIpucu')"
+                :action-label="t('raporlar.filtreleriTemizle')"
+                action-icon="pi pi-times"
+                @action="ggFiltreleriTemizle"
+              />
+            </div>
+
+            <div
+              v-else-if="ggData"
+              ref="ggKart"
+              class="rapor-sonuc"
+            >
+              <div class="ozet-kartlar">
+                <div class="ozet-kart gelir">
+                  <span>{{ $t('raporlar.toplamGelir') }}</span><strong>{{ formatCurrency(ggData.toplamGelir) }}</strong>
+                </div>
+                <div class="ozet-kart gider">
+                  <span>{{ $t('raporlar.toplamGider') }}</span><strong>{{ formatCurrency(ggData.toplamGider) }}</strong>
+                </div>
+                <div
+                  class="ozet-kart"
+                  :class="ggData.netKarZarar >= 0 ? 'kar' : 'zarar'"
+                >
+                  <span>{{ $t('raporlar.netKarZarar') }}</span><strong>{{ formatCurrency(ggData.netKarZarar) }}</strong>
+                </div>
+              </div>
+
+              <div class="rapor-grafik">
+                <Bar
+                  :data="ggChartData"
+                  :options="barOpt"
+                />
+              </div>
+
+              <h3 style="margin-top: 25px">
+                {{ $t('raporlar.aylikDagilim') }}
+              </h3>
+              <DataTable
+                :value="ggData.aylikDagilim"
+                striped-rows
               >
-                <template #body="s">
-                  <span :class="s.data.net >= 0 ? 'positive' : 'negative'">{{ formatCurrency(s.data.net) }}</span>
+                <template #empty>
+                  <EmptyState />
                 </template>
-              </Column>
-            </DataTable>
-          </div>
-        </TabPanel>
+                <Column
+                  field="ay"
+                  :header="$t('raporlar.ay')"
+                />
+                <Column
+                  field="net"
+                  :header="$t('raporlar.netTutar')"
+                >
+                  <template #body="s">
+                    <span :class="s.data.net >= 0 ? 'positive' : 'negative'">{{ formatCurrency(s.data.net) }}</span>
+                  </template>
+                </Column>
+              </DataTable>
+            </div>
+          </TabPanel>
 
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('kdv') }"
-                @click.stop="raporFavoriDegistir('kdv', 2, t('raporlar.kdvRaporu'))"
-              />
-              {{ t('raporlar.kdvRaporu') }}
-            </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.kdvRaporu')"
-            ikon="pi pi-percentage"
-            favori-key="kdv"
-            :favori-index="2"
-            :favori="raporFavori('kdv')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <div class="rapor-filtre">
-            <div class="form-group">
-              <label>{{ t('raporlar.baslangic') }}</label>
-              <DatePicker
-                v-model="kdvBas"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label>{{ t('raporlar.bitis') }}</label>
-              <DatePicker
-                v-model="kdvBit"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group filtre-btn">
-              <label>&nbsp;</label>
-              <Button
-                :label="t('raporlar.raporGetir')"
-                icon="pi pi-search"
-                :loading="kdvLoading"
-                @click="getKdv"
-              />
-            </div>
-            <TarihAraligiUyarisi
-              :baslangic="kdvBas"
-              :bitis="kdvBit"
-            />
-          </div>
-
-          <div
-            v-if="kdvLoading"
-            class="rapor-sonuc"
-          >
-            <SkeletonLoader
-              :count="3"
-              height="26px"
-            />
-          </div>
-
-          <div
-            v-if="kdvData"
-            class="rapor-sonuc"
-          >
-            <div class="ozet-kartlar">
-              <div class="ozet-kart gelir">
-                <span>{{ $t('raporlar.cikisKdvSatis') }}</span><strong>{{ formatCurrency(kdvData.toplamKdvCikis) }}</strong>
+          <TabPanel :header="t('raporlar.kdvRaporu')">
+            <RaporAraclari />
+            <div class="rapor-filtre">
+              <div class="form-group">
+                <label for="rapor-kdv-bas">{{ t('raporlar.baslangic') }}</label>
+                <DatePicker
+                  v-model="kdvBas"
+                  input-id="rapor-kdv-bas"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
               </div>
-              <div class="ozet-kart gider">
-                <span>{{ $t('raporlar.girisKdvAlis') }}</span><strong>{{ formatCurrency(kdvData.toplamKdvGiris) }}</strong>
+              <div class="form-group">
+                <label for="rapor-kdv-bitis">{{ t('raporlar.bitis') }}</label>
+                <DatePicker
+                  v-model="kdvBit"
+                  input-id="rapor-kdv-bitis"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
               </div>
-              <div
-                class="ozet-kart"
-                :class="kdvData.kdvFarki >= 0 ? 'kar' : 'zarar'"
-              >
-                <span>{{ $t('raporlar.kdvFarki') }}</span><strong>{{ formatCurrency(kdvData.kdvFarki) }}</strong>
+              <div class="filtre-eylemler">
+                <Button
+                  :label="t('raporlar.raporGetir')"
+                  icon="pi pi-search"
+                  :loading="kdvLoading"
+                  @click="getKdv"
+                />
+                <Button
+                  :label="t('raporlar.filtreleriTemizle')"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  outlined
+                  @click="kdvFiltreleriTemizle"
+                />
               </div>
-            </div>
-            <div class="rapor-grafik rapor-grafik-daire">
-              <Doughnut
-                :data="kdvChartData"
-                :options="doughnutOpt"
+              <TarihAraligiUyarisi
+                :baslangic="kdvBas"
+                :bitis="kdvBit"
               />
             </div>
-          </div>
-        </TabPanel>
 
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('yaslandirma') }"
-                @click.stop="raporFavoriDegistir('yaslandirma', 3, t('raporlar.yaslandirma'))"
-              />
-              {{ t('raporlar.yaslandirma') }}
-            </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.yaslandirma')"
-            ikon="pi pi-clock"
-            favori-key="yaslandirma"
-            :favori-index="3"
-            :favori="raporFavori('yaslandirma')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <div class="rapor-filtre">
-            <div class="form-group">
-              <label>{{ t('raporlar.referansTarih') }}</label>
-              <DatePicker
-                v-model="yasReferansTarih"
-                date-format="dd.mm.yy"
-                show-icon
-                :max-date="new Date()"
+            <div
+              v-if="kdvLoading"
+              class="rapor-sonuc"
+            >
+              <SkeletonLoader
+                :count="3"
+                height="26px"
               />
             </div>
-            <Button
-              :label="t('raporlar.raporGetir')"
-              icon="pi pi-search"
-              :loading="yasLoading"
-              @click="getYaslandirma"
+
+            <div
+              v-else-if="kdvData && !kdvVeriVar"
+              class="rapor-sonuc"
+            >
+              <EmptyState
+                illustrasyon="rapor"
+                :message="t('raporlar.kdvKaydiYok')"
+                :sub-message="t('raporlar.tarihAraligiIpucu')"
+                :action-label="t('raporlar.filtreleriTemizle')"
+                action-icon="pi pi-times"
+                @action="kdvFiltreleriTemizle"
+              />
+            </div>
+
+            <div
+              v-else-if="kdvData"
+              class="rapor-sonuc"
+            >
+              <div class="ozet-kartlar">
+                <div class="ozet-kart gelir">
+                  <span>{{ $t('raporlar.cikisKdvSatis') }}</span><strong>{{ formatCurrency(kdvData.toplamKdvCikis) }}</strong>
+                </div>
+                <div class="ozet-kart gider">
+                  <span>{{ $t('raporlar.girisKdvAlis') }}</span><strong>{{ formatCurrency(kdvData.toplamKdvGiris) }}</strong>
+                </div>
+                <div
+                  class="ozet-kart"
+                  :class="kdvData.kdvFarki >= 0 ? 'kar' : 'zarar'"
+                >
+                  <span>{{ $t('raporlar.kdvFarki') }}</span><strong>{{ formatCurrency(kdvData.kdvFarki) }}</strong>
+                </div>
+              </div>
+              <div class="rapor-grafik rapor-grafik-daire">
+                <Doughnut
+                  :data="kdvChartData"
+                  :options="doughnutOpt"
+                />
+              </div>
+            </div>
+          </TabPanel>
+
+          <TabPanel :header="t('raporlar.yaslandirma')">
+            <RaporAraclari
+              :pdf="yasData?.satirlar?.length ? yaslandirmaPdfIndir : null"
             />
-            <Button
-              :label="t('raporlar.pdfIndir')"
-              icon="pi pi-file-pdf"
-              severity="secondary"
-              outlined
-              :disabled="!yasData || yasData.satirlar.length === 0"
-              @click="yaslandirmaPdfIndir"
-            />
-          </div>
-          <div
-            v-if="yasLoading"
-            class="rapor-sonuc"
-          >
-            <SkeletonLoader
-              :count="4"
-              height="26px"
-            />
-          </div>
-          <div
-            v-if="yasData"
-            class="rapor-sonuc"
-          >
-            <!-- Kova toplamlari: raporun asil okunmasi gereken kisim. Satir toplamlari
+            <div class="rapor-filtre">
+              <div class="form-group">
+                <label for="rapor-yas-referans">{{ t('raporlar.referansTarih') }}</label>
+                <DatePicker
+                  v-model="yasReferansTarih"
+                  input-id="rapor-yas-referans"
+                  date-format="dd.mm.yy"
+                  show-icon
+                  :max-date="new Date()"
+                  class="w-full"
+                />
+              </div>
+              <div class="filtre-eylemler">
+                <Button
+                  :label="t('raporlar.raporGetir')"
+                  icon="pi pi-search"
+                  :loading="yasLoading"
+                  @click="getYaslandirma"
+                />
+                <Button
+                  :label="t('raporlar.filtreleriTemizle')"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  outlined
+                  @click="yasFiltreleriTemizle"
+                />
+              </div>
+            </div>
+            <div
+              v-if="yasLoading"
+              class="rapor-sonuc"
+            >
+              <SkeletonLoader
+                :count="4"
+                height="26px"
+              />
+            </div>
+            <div
+              v-else-if="yasData && !yasData.satirlar?.length"
+              class="rapor-sonuc"
+            >
+              <EmptyState
+                illustrasyon="rapor"
+                :message="t('raporlar.alacakliCariYok')"
+                :sub-message="t('raporlar.tarihAraligiIpucu')"
+                :action-label="t('raporlar.filtreleriTemizle')"
+                action-icon="pi pi-times"
+                @action="yasFiltreleriTemizle"
+              />
+            </div>
+            <div
+              v-else-if="yasData"
+              class="rapor-sonuc"
+            >
+              <!-- Kova toplamlari: raporun asil okunmasi gereken kisim. Satir toplamlari
                tek tek cari bazlidir; burada tum carilerin toplami gosterilir ki
                "toplam alacak ne kadar, ne kadari gecmis" sorusu cevaplanabilsin. -->
-            <div class="yas-kova-ozet">
-              <div
-                v-for="k in yasKovalar"
-                :key="k"
-                class="yas-kova-kart"
-              >
-                <span class="yas-kova-ad">{{ $t(`raporlar.kova_${k.toLowerCase()}`) }}</span>
-                <span class="yas-kova-tutar">{{ formatCurrency(yasData.ozet?.kovalar?.[k] ?? 0) }}</span>
-                <span
-                  v-if="yasOzetPay(k)"
-                  class="yas-kova-pay"
-                >{{ yasOzetPay(k) }}</span>
-              </div>
-              <div class="yas-kova-kart toplam">
-                <span class="yas-kova-ad">{{ t('raporlar.toplamAlacak') }}</span>
-                <span class="yas-kova-tutar">{{ formatCurrency(yasData.ozet?.toplam ?? 0) }}</span>
-                <span class="yas-kova-pay">{{ t('raporlar.cariSayisi', { n: yasData.ozet?.cariSayisi ?? 0 }) }}</span>
-              </div>
-            </div>
-            <Message
-              v-if="yasData.ozet && yasData.ozet.gecikmisTutar > 0"
-              severity="warn"
-              :text="$t('raporlar.gecikmisTutarUyarisi', { tutar: formatCurrency(yasData.ozet.gecikmisTutar) })"
-            />
-            <DataTable
-              :value="yasData.satirlar"
-              :sort-field="enFazlaGecikmeGun"
-              :sort-order="-1"
-              striped-rows
-              :rows="10"
-              :paginator="true"
-              paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
-            >
-              <template #empty>
-                <EmptyState />
-              </template>
-              <Column
-                field="cariAd"
-                :header="$t('raporlar.cariHesap')"
-              />
-              <Column
-                v-for="k in yasKovalar"
-                :key="k"
-                :header="$t(`raporlar.kova_${k.toLowerCase()}`)"
-                style="width: 120px"
-              >
-                <template #body="s">
-                  <span :class="kovaDegerSinif(k, s.data)">{{ formatCurrency(s.data.kovalar?.[k] ?? 0) }}</span>
-                </template>
-              </Column>
-              <Column
-                field="toplam"
-                :header="$t('raporlar.toplam')"
-                style="width: 130px"
-              >
-                <template #body="s">
-                  <span class="positive">{{ formatCurrency(s.data.toplam) }}</span>
-                </template>
-              </Column>
-              <Column
-                field="enFazlaGecikmeGun"
-                :header="$t('raporlar.enFazlaGecikme')"
-                style="width: 110px"
-              >
-                <template #body="s">
-                  <span :class="['vade-badge', vadeRiskSinifi(s.data.enFazlaGecikmeGun)]">
-                    {{ s.data.enFazlaGecikmeGun }} {{ $t('raporlar.gun') }}
-                  </span>
-                </template>
-              </Column>
-              <Column
-                field="ortalamaGecikmeGun"
-                :header="$t('raporlar.ortalamaGecikme')"
-                style="width: 110px"
-              />
-            </DataTable>
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('cariKarlilik') }"
-                @click.stop="raporFavoriDegistir('cariKarlilik', 4, t('raporlar.cariKarlilik'))"
-              />
-              {{ t('raporlar.cariKarlilik') }}
-            </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.cariKarlilik')"
-            ikon="pi pi-chart-bar"
-            favori-key="cariKarlilik"
-            :favori-index="4"
-            :favori="raporFavori('cariKarlilik')"
-            :pdf="ckData ? ckPdfIndir : null"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <div class="rapor-filtre">
-            <div class="form-group">
-              <label>{{ t('raporlar.baslangic') }}</label>
-              <DatePicker
-                v-model="ckBas"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label>{{ t('raporlar.bitis') }}</label>
-              <DatePicker
-                v-model="ckBit"
-                date-format="dd.mm.yy"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group filtre-btn">
-              <label>&nbsp;</label>
-              <Button
-                :label="t('raporlar.raporGetir')"
-                icon="pi pi-search"
-                :loading="ckLoading"
-                @click="getCariKarlilik"
-              />
-            </div>
-            <TarihAraligiUyarisi
-              :baslangic="ckBas"
-              :bitis="ckBit"
-            />
-          </div>
-
-          <div
-            v-if="ckLoading"
-            class="rapor-sonuc"
-          >
-            <SkeletonLoader
-              :count="4"
-              height="26px"
-            />
-          </div>
-
-          <div
-            v-if="ckData"
-            ref="ckKart"
-            class="rapor-sonuc"
-          >
-            <div class="ozet-kartlar">
-              <div class="ozet-kart gelir">
-                <span>{{ $t('raporlar.toplamSatis') }}</span><strong>{{ formatCurrency(ckData.toplamSatis) }}</strong>
-              </div>
-              <div class="ozet-kart gider">
-                <span>{{ $t('raporlar.toplamMaliyet') }}</span><strong>{{ formatCurrency(ckData.toplamMaliyet) }}</strong>
-              </div>
-              <div
-                class="ozet-kart"
-                :class="ckData.toplamKar >= 0 ? 'kar' : 'zarar'"
-              >
-                <span>{{ $t('raporlar.toplamKar') }}</span><strong>{{ formatCurrency(ckData.toplamKar) }}</strong>
-              </div>
-            </div>
-
-            <div class="rapor-grafik">
-              <Bar
-                :data="ckChartData"
-                :options="barOpt"
-              />
-            </div>
-
-            <DataTable
-              :value="ckData.satirlar"
-              striped-rows
-              :rows="10"
-              :paginator="true"
-              paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
-            >
-              <template #empty>
-                <EmptyState />
-              </template>
-              <Column
-                field="cariAd"
-                :header="$t('raporlar.cariHesap')"
-              />
-              <Column
-                field="faturaSayisi"
-                :header="$t('raporlar.fatura')"
-                style="width: 90px"
-              />
-              <Column
-                field="toplamSatis"
-                :header="$t('raporlar.satis')"
-                style="width: 140px"
-              >
-                <template #body="s">
-                  {{ formatCurrency(s.data.toplamSatis) }}
-                </template>
-              </Column>
-              <Column
-                field="toplamMaliyet"
-                :header="$t('raporlar.maliyet')"
-                style="width: 140px"
-              >
-                <template #body="s">
-                  <span class="gizli-veri">{{ formatCurrency(s.data.toplamMaliyet) }}</span>
-                </template>
-              </Column>
-              <Column
-                field="kar"
-                :header="$t('raporlar.kar')"
-                style="width: 140px"
-              >
-                <template #body="s">
+              <div class="yas-kova-ozet">
+                <div
+                  v-for="k in yasKovalar"
+                  :key="k"
+                  class="yas-kova-kart"
+                >
+                  <span class="yas-kova-ad">{{ $t(`raporlar.kova_${k.toLowerCase()}`) }}</span>
+                  <span class="yas-kova-tutar">{{ formatCurrency(yasData.ozet?.kovalar?.[k] ?? 0) }}</span>
                   <span
-                    class="gizli-veri"
-                    :class="s.data.kar >= 0 ? 'positive' : 'negative'"
-                  >{{ formatCurrency(s.data.kar) }}</span>
-                </template>
-              </Column>
-              <Column
-                field="karMarji"
-                :header="$t('raporlar.karMarji')"
-                style="width: 110px"
+                    v-if="yasOzetPay(k)"
+                    class="yas-kova-pay"
+                  >{{ yasOzetPay(k) }}</span>
+                </div>
+                <div class="yas-kova-kart toplam">
+                  <span class="yas-kova-ad">{{ t('raporlar.toplamAlacak') }}</span>
+                  <span class="yas-kova-tutar">{{ formatCurrency(yasData.ozet?.toplam ?? 0) }}</span>
+                  <span class="yas-kova-pay">{{ t('raporlar.cariSayisi', { n: yasData.ozet?.cariSayisi ?? 0 }) }}</span>
+                </div>
+              </div>
+              <Message
+                v-if="yasData.ozet && yasData.ozet.gecikmisTutar > 0"
+                severity="warn"
+                :text="$t('raporlar.gecikmisTutarUyarisi', { tutar: formatCurrency(yasData.ozet.gecikmisTutar) })"
+              />
+              <DataTable
+                :value="yasData.satirlar"
+                :sort-field="enFazlaGecikmeGun"
+                :sort-order="-1"
+                striped-rows
+                :rows="10"
+                :paginator="true"
+                paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
               >
-                <template #body="s">
-                  <span
-                    class="gizli-veri"
-                    :class="s.data.karMarji >= 0 ? 'positive' : 'negative'"
-                  >%{{ s.data.karMarji }}</span>
+                <template #empty>
+                  <EmptyState />
                 </template>
-              </Column>
-            </DataTable>
-            <EmptyState
-              v-if="!ckData.satirlar.length"
-              icon="pi pi-chart-bar"
-              :message="$t('raporlar.donemdeSatisYok')"
+                <Column
+                  field="cariAd"
+                  :header="$t('raporlar.cariHesap')"
+                />
+                <Column
+                  v-for="k in yasKovalar"
+                  :key="k"
+                  :header="$t(`raporlar.kova_${k.toLowerCase()}`)"
+                  style="width: 120px"
+                >
+                  <template #body="s">
+                    <span :class="kovaDegerSinif(k, s.data)">{{ formatCurrency(s.data.kovalar?.[k] ?? 0) }}</span>
+                  </template>
+                </Column>
+                <Column
+                  field="toplam"
+                  :header="$t('raporlar.toplam')"
+                  style="width: 130px"
+                >
+                  <template #body="s">
+                    <span class="positive">{{ formatCurrency(s.data.toplam) }}</span>
+                  </template>
+                </Column>
+                <Column
+                  field="enFazlaGecikmeGun"
+                  :header="$t('raporlar.enFazlaGecikme')"
+                  style="width: 110px"
+                >
+                  <template #body="s">
+                    <span :class="['vade-badge', vadeRiskSinifi(s.data.enFazlaGecikmeGun)]">
+                      {{ s.data.enFazlaGecikmeGun }} {{ $t('raporlar.gun') }}
+                    </span>
+                  </template>
+                </Column>
+                <Column
+                  field="ortalamaGecikmeGun"
+                  :header="$t('raporlar.ortalamaGecikme')"
+                  style="width: 110px"
+                />
+              </DataTable>
+            </div>
+          </TabPanel>
+
+          <TabPanel :header="t('raporlar.cariKarlilik')">
+            <RaporAraclari
+              :pdf="ckData ? ckPdfIndir : null"
             />
-          </div>
-        </TabPanel>
-
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('tedarikciUrunler') }"
-                @click.stop="raporFavoriDegistir('tedarikciUrunler', 5, t('raporlar.tedarikciUrunleri'))"
+            <div class="rapor-filtre">
+              <div class="form-group">
+                <label for="rapor-ck-bas">{{ t('raporlar.baslangic') }}</label>
+                <DatePicker
+                  v-model="ckBas"
+                  input-id="rapor-ck-bas"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
+              </div>
+              <div class="form-group">
+                <label for="rapor-ck-bitis">{{ t('raporlar.bitis') }}</label>
+                <DatePicker
+                  v-model="ckBit"
+                  input-id="rapor-ck-bitis"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                />
+              </div>
+              <div class="filtre-eylemler">
+                <Button
+                  :label="t('raporlar.raporGetir')"
+                  icon="pi pi-search"
+                  :loading="ckLoading"
+                  @click="getCariKarlilik"
+                />
+                <Button
+                  :label="t('raporlar.filtreleriTemizle')"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  outlined
+                  @click="ckFiltreleriTemizle"
+                />
+              </div>
+              <TarihAraligiUyarisi
+                :baslangic="ckBas"
+                :bitis="ckBit"
               />
-              {{ t('raporlar.tedarikciUrunleri') }}
             </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.tedarikciUrunleri')"
-            ikon="pi pi-truck"
-            favori-key="tedarikciUrunler"
-            :favori-index="5"
-            :favori="raporFavori('tedarikciUrunler')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <RaporTedarikciUrunler v-if="aktifSekme === 5" />
-        </TabPanel>
 
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('urunKarlilik') }"
-                @click.stop="raporFavoriDegistir('urunKarlilik', 6, t('raporlar.urunKarliligi'))"
+            <div
+              v-if="ckLoading"
+              class="rapor-sonuc"
+            >
+              <SkeletonLoader
+                :count="4"
+                height="26px"
               />
-              {{ t('raporlar.urunKarliligi') }}
             </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.urunKarliligi')"
-            ikon="pi pi-box"
-            favori-key="urunKarlilik"
-            :favori-index="6"
-            :favori="raporFavori('urunKarlilik')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <RaporUrunKarlilik v-if="aktifSekme === 6" />
-        </TabPanel>
 
-        <!-- 8. Nakit Akışı Projeksiyonu -->
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('nakitAkisi') }"
-                @click.stop="raporFavoriDegistir('nakitAkisi', 7, t('raporlar.nakitAkisi'))"
+            <div
+              v-else-if="ckData && !ckVeriVar"
+              class="rapor-sonuc"
+            >
+              <EmptyState
+                illustrasyon="rapor"
+                :message="$t('raporlar.donemdeSatisYok')"
+                :sub-message="$t('raporlar.tarihAraligiIpucu')"
+                :action-label="$t('raporlar.filtreleriTemizle')"
+                action-icon="pi pi-times"
+                @action="ckFiltreleriTemizle"
               />
-              {{ t('raporlar.nakitAkisiProjeksiyonu') }}
             </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.nakitAkisiProjeksiyonu')"
-            ikon="pi pi-wallet"
-            favori-key="nakitAkisi"
-            :favori-index="7"
-            :favori="raporFavori('nakitAkisi')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <RaporNakitAkisi v-if="aktifSekme === 7" />
-        </TabPanel>
 
-        <TabPanel :header="$t('raporlar.pivotTablo')">
-          <RaporAraclari
-            :baslik="t('raporlar.pivotTablo')"
-            ikon="pi pi-table"
-            favori-key="pivot"
-            :favori-index="8"
-            :favori="raporFavori('pivot')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <PivotRaporTab
-            :format-currency="formatCurrency"
-            :format-date-for-api="formatDateForApi"
-          />
-        </TabPanel>
+            <div
+              v-else-if="ckData"
+              ref="ckKart"
+              class="rapor-sonuc"
+            >
+              <div class="ozet-kartlar">
+                <div class="ozet-kart gelir">
+                  <span>{{ $t('raporlar.toplamSatis') }}</span><strong>{{ formatCurrency(ckData.toplamSatis) }}</strong>
+                </div>
+                <div class="ozet-kart gider">
+                  <span>{{ $t('raporlar.toplamMaliyet') }}</span><strong>{{ formatCurrency(ckData.toplamMaliyet) }}</strong>
+                </div>
+                <div
+                  class="ozet-kart"
+                  :class="ckData.toplamKar >= 0 ? 'kar' : 'zarar'"
+                >
+                  <span>{{ $t('raporlar.toplamKar') }}</span><strong>{{ formatCurrency(ckData.toplamKar) }}</strong>
+                </div>
+              </div>
 
-        <!-- Temsilci sekmesi bilincli olarak SONDUR: favori sekme indeksleri
+              <div class="rapor-grafik">
+                <Bar
+                  :data="ckChartData"
+                  :options="barOpt"
+                />
+              </div>
+
+              <DataTable
+                :value="ckData.satirlar"
+                striped-rows
+                :rows="10"
+                :paginator="true"
+                paginator-template="FirstPageLink PrevPageLink PageLinks NextPageLink LastPageLink CurrentPageReport"
+              >
+                <template #empty>
+                  <EmptyState />
+                </template>
+                <Column
+                  field="cariAd"
+                  :header="$t('raporlar.cariHesap')"
+                />
+                <Column
+                  field="faturaSayisi"
+                  :header="$t('raporlar.fatura')"
+                  style="width: 90px"
+                />
+                <Column
+                  field="toplamSatis"
+                  :header="$t('raporlar.satis')"
+                  style="width: 140px"
+                >
+                  <template #body="s">
+                    {{ formatCurrency(s.data.toplamSatis) }}
+                  </template>
+                </Column>
+                <Column
+                  field="toplamMaliyet"
+                  :header="$t('raporlar.maliyet')"
+                  style="width: 140px"
+                >
+                  <template #body="s">
+                    <span class="gizli-veri">{{ formatCurrency(s.data.toplamMaliyet) }}</span>
+                  </template>
+                </Column>
+                <Column
+                  field="kar"
+                  :header="$t('raporlar.kar')"
+                  style="width: 140px"
+                >
+                  <template #body="s">
+                    <span
+                      class="gizli-veri"
+                      :class="s.data.kar >= 0 ? 'positive' : 'negative'"
+                    >{{ formatCurrency(s.data.kar) }}</span>
+                  </template>
+                </Column>
+                <Column
+                  field="karMarji"
+                  :header="$t('raporlar.karMarji')"
+                  style="width: 110px"
+                >
+                  <template #body="s">
+                    <span
+                      class="gizli-veri"
+                      :class="s.data.karMarji >= 0 ? 'positive' : 'negative'"
+                    >%{{ s.data.karMarji }}</span>
+                  </template>
+                </Column>
+              </DataTable>
+            </div>
+          </TabPanel>
+
+          <TabPanel :header="t('raporlar.tedarikciUrunleri')">
+            <RaporAraclari />
+            <RaporTedarikciUrunler v-if="aktifSekme === 5" />
+          </TabPanel>
+
+          <TabPanel :header="t('raporlar.urunKarliligi')">
+            <RaporAraclari />
+            <RaporUrunKarlilik v-if="aktifSekme === 6" />
+          </TabPanel>
+
+          <!-- 8. Nakit Akışı Projeksiyonu -->
+          <TabPanel :header="t('raporlar.nakitAkisiProjeksiyonu')">
+            <RaporAraclari />
+            <RaporNakitAkisi v-if="aktifSekme === 7" />
+          </TabPanel>
+
+          <TabPanel :header="$t('raporlar.pivotTablo')">
+            <RaporAraclari />
+            <PivotRaporTab
+              :format-currency="formatCurrency"
+              :format-date-for-api="formatDateForApi"
+            />
+          </TabPanel>
+
+          <!-- Temsilci sekmesi bilincli olarak SONDUR: favori sekme indeksleri
            localStorage'da sayisal index ile saklaniyor (raporFavoriDegistir),
            araya eklemek kayitli favorileri kaydirirdi. -->
-        <TabPanel>
-          <template #header>
-            <div class="rapor-sekme-baslik">
-              <i
-                class="pi pi-star"
-                :class="{ favori: raporFavori('temsilci') }"
-                @click.stop="raporFavoriDegistir('temsilci', 9, t('raporlar.temsilciPerformans'))"
-              />
-              {{ t('raporlar.temsilciPerformans') }}
-            </div>
-          </template>
-          <RaporAraclari
-            :baslik="t('raporlar.temsilciPerformans')"
-            ikon="pi pi-user"
-            favori-key="temsilci"
-            :favori-index="9"
-            :favori="raporFavori('temsilci')"
-            @favori-degistir="raporFavoriDegistir"
-          />
-          <RaporTemsilci
-            v-if="aktifSekme === 9"
-            :tarih-araligi="tarihAraligi || []"
-          />
-        </TabPanel>
-      </TabView>
+          <TabPanel :header="t('raporlar.temsilciPerformans')">
+            <RaporAraclari />
+            <RaporTemsilci
+              v-if="aktifSekme === 9"
+              :tarih-araligi="tarihAraligi || []"
+            />
+          </TabPanel>
+        </TabView>
+      </section>
     </div>
 
     <AppDialog
@@ -950,7 +971,7 @@
 
 <script setup>
 import { GRAFIK } from '../utils/grafikRenkleri.js'
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, watch, computed, nextTick } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
@@ -985,6 +1006,7 @@ const doughnutOpt = {
 
 const dovizStore = useDovizStore()
 import { safeGet, safeSet } from '../utils/safeStorage.js'
+import { raporlariFiltrele } from '../utils/raporKatalog.js'
 import { CARI_TUR_ANAHTARLARI, cariRozetSinifi, cariTurKodu } from '../utils/cariDefter.js'
 const toast = useToast()
 const toastBildirim = useToastBildirim()
@@ -992,57 +1014,53 @@ const { t } = useI18n()
 
 const router = useRouter()
 
-const RAPOR_SEKMELERI = computed(() => [
-  { key: 'cariEkstre', index: 0, ad: t('raporlar.cariEkstre'), ikon: 'pi pi-file', grup: t('raporlar.grupFinans') },
-  { key: 'gelirGider', index: 1, ad: t('raporlar.gelirGiderOzeti'), ikon: 'pi pi-chart-line', grup: t('raporlar.grupFinans') },
-  { key: 'kdv', index: 2, ad: t('raporlar.kdvRaporu'), ikon: 'pi pi-percentage', grup: t('raporlar.grupFinans') },
-  { key: 'yaslandirma', index: 3, ad: t('raporlar.yaslandirma'), ikon: 'pi pi-clock', grup: t('raporlar.grupFinans') },
-  { key: 'cariKarlilik', index: 4, ad: t('raporlar.cariKarlilik'), ikon: 'pi pi-chart-bar', grup: t('raporlar.grupFinans') },
-  { key: 'tedarikciUrunler', index: 5, ad: t('raporlar.tedarikciUrunleri'), ikon: 'pi pi-truck', grup: t('raporlar.grupStok') },
-  { key: 'urunKarlilik', index: 6, ad: t('raporlar.urunKarliligi'), ikon: 'pi pi-box', grup: t('raporlar.grupStok') },
-  { key: 'nakitAkisi', index: 7, ad: t('raporlar.nakitAkisi'), ikon: 'pi pi-wallet', grup: t('raporlar.grupGenel') },
-  { key: 'pivot', index: 8, ad: t('raporlar.pivotTablo'), ikon: 'pi pi-table', grup: t('raporlar.grupGenel') },
-  { key: 'temsilci', index: 9, ad: t('raporlar.temsilciPerformans'), ikon: 'pi pi-user', grup: t('raporlar.grupGenel') }
+const RAPOR_GRUPLARI = computed(() => [
+  { key: 'finans', ad: t('raporlar.grupFinans') },
+  { key: 'stok', ad: t('raporlar.grupStok') },
+  { key: 'genel', ad: t('raporlar.grupGenel') }
 ])
 
-// Sol dikey rapor menüsü: grup + ikon. (Sekme indeksleri TabView ile birebir.)
-const RAPOR_NAV_GRUPLARI = computed(() => [
-  {
-    baslik: t('raporlar.grupFinans'),
-    bolumler: [
-      { key: 'cariEkstre', index: 0, ad: t('raporlar.cariEkstre'), ikon: 'pi pi-file' },
-      { key: 'gelirGider', index: 1, ad: t('raporlar.gelirGiderOzeti'), ikon: 'pi pi-chart-line' },
-      { key: 'kdv', index: 2, ad: t('raporlar.kdvRaporu'), ikon: 'pi pi-percentage' },
-      { key: 'yaslandirma', index: 3, ad: t('raporlar.yaslandirma'), ikon: 'pi pi-clock' },
-      { key: 'cariKarlilik', index: 4, ad: t('raporlar.cariKarlilik'), ikon: 'pi pi-chart-bar' }
-    ]
-  },
-  {
-    baslik: t('raporlar.grupStok'),
-    bolumler: [
-      { key: 'tedarikciUrunler', index: 5, ad: t('raporlar.tedarikciUrunleri'), ikon: 'pi pi-truck' },
-      { key: 'urunKarlilik', index: 6, ad: t('raporlar.urunKarliligi'), ikon: 'pi pi-box' }
-    ]
-  },
-  {
-    baslik: t('raporlar.grupGenel'),
-    bolumler: [
-      { key: 'nakitAkisi', index: 7, ad: t('raporlar.nakitAkisi'), ikon: 'pi pi-wallet' },
-      { key: 'pivot', index: 8, ad: t('raporlar.pivotTablo'), ikon: 'pi pi-table' },
-      { key: 'temsilci', index: 9, ad: t('raporlar.temsilciPerformans'), ikon: 'pi pi-user' }
-    ]
-  }
-])
+// Tek kaynak: rapor kataloğu. Nav grupları, mobil seçim ve içerik başlığı
+// buradan türetilir; aynı rapor adı üç ayrı listede tekrarlanmaz.
+const RAPOR_SEKMELERI = computed(() => {
+  const grupAdi = Object.fromEntries(RAPOR_GRUPLARI.value.map((g) => [g.key, g.ad]))
+  return [
+    { key: 'cariEkstre', index: 0, ad: t('raporlar.cariEkstre'), ikon: 'pi pi-file', grupKey: 'finans', grup: grupAdi.finans },
+    { key: 'gelirGider', index: 1, ad: t('raporlar.gelirGiderOzeti'), ikon: 'pi pi-chart-line', grupKey: 'finans', grup: grupAdi.finans },
+    { key: 'kdv', index: 2, ad: t('raporlar.kdvRaporu'), ikon: 'pi pi-percentage', grupKey: 'finans', grup: grupAdi.finans },
+    { key: 'yaslandirma', index: 3, ad: t('raporlar.yaslandirma'), ikon: 'pi pi-clock', grupKey: 'finans', grup: grupAdi.finans },
+    { key: 'cariKarlilik', index: 4, ad: t('raporlar.cariKarlilik'), ikon: 'pi pi-chart-bar', grupKey: 'finans', grup: grupAdi.finans },
+    { key: 'tedarikciUrunler', index: 5, ad: t('raporlar.tedarikciUrunleri'), ikon: 'pi pi-truck', grupKey: 'stok', grup: grupAdi.stok },
+    { key: 'urunKarlilik', index: 6, ad: t('raporlar.urunKarliligi'), ikon: 'pi pi-box', grupKey: 'stok', grup: grupAdi.stok },
+    { key: 'nakitAkisi', index: 7, ad: t('raporlar.nakitAkisi'), ikon: 'pi pi-wallet', grupKey: 'genel', grup: grupAdi.genel },
+    { key: 'pivot', index: 8, ad: t('raporlar.pivotTablo'), ikon: 'pi pi-table', grupKey: 'genel', grup: grupAdi.genel },
+    { key: 'temsilci', index: 9, ad: t('raporlar.temsilciPerformans'), ikon: 'pi pi-user', grupKey: 'genel', grup: grupAdi.genel }
+  ]
+})
+
+// Sol dikey rapor menüsü katalogdan türetilir. (Sekme indeksleri TabView ile birebir.)
+const RAPOR_NAV_GRUPLARI = computed(() => RAPOR_GRUPLARI.value.map((g) => ({
+  key: g.key,
+  baslik: g.ad,
+  bolumler: RAPOR_SEKMELERI.value.filter((s) => s.grupKey === g.key)
+})))
 
 const FAVORI_ANAHTAR = 'raspel_favori_raporlar'
 const aktifSekme = ref(0)
 const favoriRaporlar = ref(safeGet(FAVORI_ANAHTAR, []))
 const tarihAraligi = ref(null)
+const raporArama = ref('')
+const baslikEl = ref(null)
 
+const aktifRapor = computed(() => RAPOR_SEKMELERI.value[aktifSekme.value] || RAPOR_SEKMELERI.value[0])
+const filtreliNavGruplari = computed(() => raporlariFiltrele(RAPOR_NAV_GRUPLARI.value, raporArama.value))
 
 const raporFavori = (key) => favoriRaporlar.value.some((r) => r.key === key)
 
-// Favoriler ARTIK key tabanlı (sekme eklenince/sırası değişince kırılmaz).
+// Dil değişince çip etiketi eski dilde kalmasın: ad katalogdan tazelenir.
+const favoriAd = (kayit) => RAPOR_SEKMELERI.value.find((s) => s.key === kayit.key)?.ad || kayit.ad
+
+// Favoriler key tabanlı (sekme eklenince/sırası değişince kırılmaz).
 // `index` parametresi geriye uyum için alınır ama kaydedilmez.
 const raporFavoriDegistir = (key, _index, ad) => {
   const mevcut = favoriRaporlar.value.findIndex((r) => r.key === key)
@@ -1167,6 +1185,24 @@ const ckKart = ref(null)
 // bileşenlere (RaporTedarikciUrunler / RaporUrunKarlilik / RaporNakitAkisi)
 // taşındı; her biri kendi verisini kendi yükler.
 
+// Boş durum eşikleri: veri geldi ama içinde kayıt yoksa tablo/grafik yerine
+// tek tip EmptyState gösterilir.
+const ggVeriVar = computed(() => {
+  const d = ggData.value
+  if (!d) return false
+  if (Array.isArray(d.aylikDagilim) && d.aylikDagilim.length > 0) return true
+  return [d.toplamGelir, d.toplamGider, d.netKarZarar].some((deger) => Number(deger) !== 0)
+})
+const kdvVeriVar = computed(() => {
+  const d = kdvData.value
+  if (!d) return false
+  return [d.toplamKdvCikis, d.toplamKdvGiris, d.kdvFarki].some((deger) => Number(deger) !== 0)
+})
+const ckVeriVar = computed(() => (ckData.value?.satirlar?.length || 0) > 0)
+
+const yilBasi = () => new Date(new Date().getFullYear(), 0, 1)
+const bugun = () => new Date()
+
 const ggChartData = computed(() => {
   const liste = ggData.value?.aylikDagilim || []
   return {
@@ -1254,7 +1290,17 @@ const sekmeYukle = (idx) => {
   else if (idx === 4) getCariKarlilik()
 }
 
-watch(aktifSekme, (idx) => sekmeYukle(idx))
+watch(aktifSekme, async (idx) => {
+  sekmeYukle(idx)
+  // Bölüm değişince içerik başlığına odaklan ve yumuşak kaydır: ekran okuyucu
+  // yeni bölümün adını duyar, görsel kullanıcı listenin başına döner.
+  await nextTick()
+  const el = baslikEl.value
+  if (!el) return
+  el.focus?.({ preventScroll: true })
+  const azalt = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  el.scrollIntoView?.({ behavior: azalt ? 'auto' : 'smooth', block: 'start' })
+})
 
 const getCariEkstre = async () => {
   if (!ekstreCariId.value) {
@@ -1351,6 +1397,38 @@ const getCariKarlilik = async () => {
   } finally {
     ckLoading.value = false
   }
+}
+
+// "Filtreleri temizle" varsayılan döneme döner. Cari ekstrede seçili hesap
+// korunur (kullanıcı bağlamı kaybolmasın), dönem genişletilip rapor yenilenir.
+const ekstreFiltreleriTemizle = () => {
+  ekstreBas.value = yilBasi()
+  ekstreBit.value = bugun()
+  if (ekstreCariId.value) getCariEkstre()
+  else ekstreData.value = null
+}
+
+const ggFiltreleriTemizle = () => {
+  ggBas.value = yilBasi()
+  ggBit.value = bugun()
+  getGelirGider()
+}
+
+const kdvFiltreleriTemizle = () => {
+  kdvBas.value = yilBasi()
+  kdvBit.value = bugun()
+  getKdv()
+}
+
+const yasFiltreleriTemizle = () => {
+  yasReferansTarih.value = bugun()
+  getYaslandirma()
+}
+
+const ckFiltreleriTemizle = () => {
+  ckBas.value = yilBasi()
+  ckBit.value = bugun()
+  getCariKarlilik()
 }
 
 const pdfIndir = async (istek, dosyaAdi) => {
@@ -1487,47 +1565,89 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 .raporlar-duzen {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-7);
   align-items: start;
+}
+.raporlar-kenar {
+  min-width: 0;
+  position: sticky;
+  top: var(--space-4);
 }
 .raporlar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px;
+  gap: var(--space-1);
+  padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
-  position: sticky;
-  top: 12px;
+  max-height: calc(100dvh - 2 * var(--space-7));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rapor-arama {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.rapor-arama > i {
+  position: absolute;
+  left: var(--space-4);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.rapor-arama-girdi {
+  width: 100%;
+  /* Global `.p-inputtext { padding: 8px 12px !important }` ikon alanını eziyor. */
+  padding-left: 38px !important;
+  padding-right: 38px !important;
+}
+.rapor-arama-temizle {
+  position: absolute;
+  right: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.rapor-arama-temizle:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .raporlar-nav-grup {
-  padding: 8px 10px 4px;
-  font-size: var(--font-xs);
+  padding: var(--space-3) var(--space-4) var(--space-1);
+  font-size: var(--font-2xs);
   font-weight: 700;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 .raporlar-nav-oge {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-4);
   width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 500;
   cursor: pointer;
   text-align: left;
   transition: background 0.15s ease, color 0.15s ease;
 }
 .raporlar-nav-oge > i:first-child {
-  font-size: 15px;
+  font-size: var(--font-lg);
   color: var(--text-muted);
   flex-shrink: 0;
 }
@@ -1546,85 +1666,146 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   background: var(--accent-soft);
   color: var(--accent-text);
   font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .raporlar-nav-oge.aktif > i:first-child {
   color: var(--accent);
 }
-.raporlar-nav-yildiz {
-  font-size: 13px;
-  opacity: 0.3;
+.raporlar-nav-bos {
+  margin: var(--space-4);
+  font-size: var(--font-md);
   color: var(--text-muted);
-  /* Dokunma hedefi >= 24x24 (Lighthouse target-size). Gorsel ikon kucuk
-     kalir; alan negatif margin ile satir yuksekligini buyutmez. */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  /* `.pi-star` global kurali `width:auto !important` veriyor; min-width ile
-     dokunma alani garanti edilir (32x32). */
-  min-width: 32px;
-  height: 32px;
-  margin: -8px -6px -8px 0;
-  flex: 0 0 auto;
-  border-radius: 8px;
 }
-.raporlar-nav-yildiz:hover {
-  opacity: 0.9;
-  color: var(--warning-text);
+.rapor-mobil-secim {
+  display: none;
 }
-.raporlar-nav-yildiz.favori {
-  opacity: 1;
-  color: var(--warning-text);
-}
+/* Native sekme seridi gizli: gezinme sol menude / mobilde Select'te. */
 .rapor-icerik {
   min-width: 0;
 }
-/* Native sekme seridi gizli: gezinme artik sol dikey menude. */
 .rapor-icerik :deep(.p-tabview-tablist-container) {
   display: none;
 }
 .rapor-icerik :deep(.p-tabview-panels) {
   padding: 0;
 }
-@media (max-width: 900px) {
+.rapor-icerik-sarmal {
+  min-width: 0;
+}
+
+/* Aktif rapor basligi: tek yerde baslik + aciklama + favori. */
+.rapor-baslik {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.rapor-baslik-grup {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.rapor-baslik-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.rapor-baslik-ad {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.rapor-baslik-ad:focus {
+  outline: none;
+}
+.rapor-baslik-ad:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.rapor-baslik-ad i {
+  color: var(--accent);
+  font-size: var(--font-xl);
+}
+.rapor-baslik-aciklama {
+  margin: var(--space-1) 0 0;
+  max-width: 72ch;
+  font-size: var(--font-md);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.rapor-favori {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.rapor-favori i {
+  font-size: var(--font-xl);
+}
+.rapor-favori:hover {
+  background: var(--accent-soft);
+  color: var(--warning-text);
+}
+.rapor-favori.favori {
+  color: var(--warning-text);
+}
+@media (max-width: 1023px) {
   .raporlar-duzen {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: var(--space-5);
   }
   .raporlar-nav {
+    display: none;
+  }
+  .raporlar-kenar {
     position: static;
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 6px;
-    padding: 8px;
-    scrollbar-width: none;
   }
-  .raporlar-nav::-webkit-scrollbar {
-    display: none;
+  .rapor-mobil-secim {
+    display: block;
   }
-  .raporlar-nav-grup {
-    display: none;
+  .rapor-mobil-secim label {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: var(--font-md);
+    font-weight: 600;
+    color: var(--text-secondary);
   }
-  .raporlar-nav-oge {
-    width: auto;
-    min-height: 36px;
-    flex-shrink: 0;
-    white-space: nowrap;
-    border: 1px solid var(--border);
+  .rapor-mobil-secim :deep(.p-select) {
+    width: 100%;
+    min-height: 44px;
   }
-  .raporlar-nav-yildiz {
-    display: none;
+  /* Üst global filtreler ve Select dokunma hedefi >= 44px. */
+  .raporlar-container :deep(.tarih-hizli .p-button),
+  .rapor-doviz-secim :deep(.p-select) {
+    min-height: 44px;
   }
 }
 .rapor-doviz-secim {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-4);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  padding: 6px 14px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .rapor-doviz-dropdown {
@@ -1636,73 +1817,59 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   max-width: 150px;
   line-height: 1.25;
 }
+/* Global (üst) filtreler sayfa başlığında; bu kart rapora özel filtreler.
+   Geniş ekranda 2 kolon, mobilde tek kolon. */
 .rapor-filtre {
-  display: flex;
-  gap: 15px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+  align-items: end;
+  margin-bottom: var(--space-6);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  padding: 20px;
-  border-radius: 12px;
+  padding: var(--space-6);
+  border-radius: var(--radius-md);
 }
 .form-group {
-  min-width: min(200px, 100%);
-  flex: 1 1 160px;
+  min-width: 0;
 }
 .form-group label {
   display: block;
-  margin-bottom: 6px;
-  font-weight: bold;
+  margin-bottom: var(--space-2);
+  font-weight: 600;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
-.filtre-btn {
-  min-width: auto;
-}
-.rapor-sonuc {
-  margin-top: 20px;
-}
-.rapor-sekme-baslik {
+.filtre-eylemler {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
+  flex-wrap: wrap;
 }
-.rapor-sekme-baslik .pi-star {
-  font-size: 13px;
-  opacity: 0.35;
-  cursor: pointer;
+.rapor-filtre :deep(.tarih-araligi-uyari) {
+  grid-column: 1 / -1;
 }
-.rapor-sekme-baslik .pi-star:hover {
-  opacity: 0.8;
-  color: var(--warning-text);
-}
-.rapor-sekme-baslik .pi-star.favori {
-  opacity: 1;
-  color: var(--warning-text);
-}
-.rapor-sekme-baslik .pi-star.favori:before {
-  content: '\e936';
+.rapor-sonuc {
+  margin-top: var(--space-6);
 }
 .favori-raporlar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-5);
 }
 .favori-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .rapor-bilgi {
   background: var(--bg-secondary);
@@ -1880,13 +2047,29 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
 }
 
 /* Mobil: filtreler tek kolona iner, tablolar yatay kaydirilir, grafik kisalir. */
+@media (max-width: 900px) {
+  /* Sabit alt menü son içeriği kapatmasın. */
+  .raporlar-container {
+    padding-bottom: calc(var(--space-8) * 2 + var(--space-3));
+  }
+}
+@media (max-width: 1150px) {
+  .rapor-filtre {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 640px) {
   .rapor-filtre {
-    flex-direction: column;
-    align-items: stretch;
+    padding: var(--space-5);
   }
   .rapor-filtre .form-group {
     width: 100%;
+  }
+  /* Dokunma hedefi >= 44px. */
+  .rapor-filtre :deep(.p-button),
+  .rapor-filtre :deep(.p-inputtext),
+  .rapor-filtre :deep(.p-select) {
+    min-height: 44px;
   }
   .rapor-grafik {
     height: 220px;

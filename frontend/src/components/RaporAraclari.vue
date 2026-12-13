@@ -1,16 +1,18 @@
 <template>
-  <div class="rapor-araclari">
+  <!-- Dışa aktarma çubuğu: rapor başlığının altında yapışkan tek satır.
+       İşlem yoksa (PDF/Excel/e-posta tanımlı değilse) boş çubuk çizilmez. -->
+  <div
+    v-if="pdf || excel || eposta"
+    class="rapor-araclari"
+    role="toolbar"
+    :aria-label="t('raporlar.raporAraclari')"
+  >
     <span class="rapor-araclari-baslik">
-      <i :class="ikon" />{{ baslik }}
+      <i
+        class="pi pi-download"
+        aria-hidden="true"
+      />{{ t('raporlar.raporAraclari') }}
     </span>
-    <Button
-      :icon="favori ? 'pi pi-star-fill' : 'pi pi-star'"
-      :label="favori ? t('raporlar.favoridenCikar') : t('raporlar.favorilereEkle')"
-      size="small"
-      :severity="favori ? 'warn' : 'secondary'"
-      :outlined="!favori"
-      @click="$emit('favori-degistir', favoriKey, favoriIndex, baslik)"
-    />
     <span class="arac-bosluk" />
     <Button
       v-if="pdf"
@@ -45,43 +47,61 @@ import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 
 defineProps({
-  baslik: { type: String, default: '' },
-  ikon: { type: String, default: 'pi pi-chart-bar' },
-  favoriKey: { type: String, default: '' },
-  favoriIndex: { type: Number, default: null },
-  favori: { type: Boolean, default: false },
   pdf: { type: Function, default: null },
   excel: { type: Function, default: null },
   eposta: { type: Function, default: null }
 })
-
-defineEmits(['favori-degistir'])
 </script>
 
 <style scoped>
 .rapor-araclari {
+  position: sticky;
+  top: var(--space-3);
+  z-index: 5;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  padding: 10px 12px;
-  margin-bottom: 14px;
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 .rapor-araclari-baslik {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--text-primary);
+  gap: var(--space-3);
+  font-size: var(--font-md);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .rapor-araclari-baslik i {
   color: var(--accent);
 }
 .arac-bosluk {
   flex: 1 1 auto;
+}
+@media (max-width: 640px) {
+  .rapor-araclari {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  /* Etiket gizlenir: üç dışa aktarma düğmesi tek satıra sığsın.
+     Araç çubuğunun erişilebilir adı role/aria-label'da kalır. */
+  .rapor-araclari-baslik,
+  .arac-bosluk {
+    display: none;
+  }
+  /* Mobilde ikon yerine etiket yeterli: üç işlem tek satıra sığar. */
+  .rapor-araclari :deep(.p-button-icon) {
+    display: none;
+  }
+  .rapor-araclari :deep(.p-button) {
+    min-height: 44px;
+    flex: 0 1 auto;
+  }
 }
 </style>
