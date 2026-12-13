@@ -108,4 +108,8 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Seri/lot iptal ve iade geri yüklemesi | Backlog | Satış faturası/irsaliye iptali stoğu geri ekliyor ama seri `kalanMiktar` düşük kalıyor (tüketim defteri gerekli; canlıda 2 adet drift) |
 | Depo transferi hareketlerinde kaynak bağı | Backlog | Transfer onayı iki `MANUEL` stok hareketi yazıyor; `kaynakTip=TRANSFER/kaynakId` taşınmıyor |
 | Stok sayımının depo bazlı olmaması | Backlog | Sayım farkı varsayılan depoya yazılıyor; çok depolu kurulumda kırılım bozulabilir |
+| Yıllık izin hakkı/bakiye takibi | Backlog | İzin kaydı ve onay akışı var; hak ediş/düşüm (entitlement) hesabı yok |
+| AI doğal dil sorgusunda null tarih parametresi | Backlog | `POST /api/sohbet/ai-sorgu` üretilen SQL'de `(? is null OR tarih >= ?)` Postgres 42P18 verebiliyor |
+| Üretim/maliyet akışı | Doğrulandı | Reçete→emir→tamamla: 20 birim hammadde tüketimi, 10 mamul, birim maliyet 20 |
+| Kasa/çek-senet/İK akışları | Doğrulandı | Kasa gider/aktarım, çek tahsil+iptal, izin onayı, puantaj uçtan uca |
 
