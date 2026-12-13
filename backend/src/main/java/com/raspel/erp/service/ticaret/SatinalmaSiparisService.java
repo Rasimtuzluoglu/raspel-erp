@@ -66,6 +66,7 @@ public class SatinalmaSiparisService {
     private final com.raspel.erp.service.envanter.StokService stokService;
     private final com.raspel.erp.service.sistem.DonemService donemService;
     private final com.raspel.erp.repository.ticaret.SatinalmaTalepRepository talepRepository;
+    private final com.raspel.erp.service.sistem.SeriNoServisi seriNoServisi;
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
     private BigDecimal varsayilanKdvOrani;
@@ -107,7 +108,8 @@ public class SatinalmaSiparisService {
         if (sirketId != null) {
             dto.setSirketId(sirketId);
         }
-        donemService.kilitKontrol(sirketId, dto.getTarih() != null ? dto.getTarih() : LocalDate.now(), "satınalma siparişi oluşturma");
+        Long etkinSirketId = sirketId != null ? sirketId : dto.getSirketId();
+        donemService.kilitKontrol(etkinSirketId, dto.getTarih() != null ? dto.getTarih() : LocalDate.now(), "satınalma siparişi oluşturma");
 
         // Talepten donusum: talep dogrulanir ve ayni islemde SIPARISE_DONUSTU yapilir.
         // Aksi halde ayni talep icin sinirsiz siparis uretilebiliyordu.
@@ -126,8 +128,14 @@ public class SatinalmaSiparisService {
             }
         }
 
+        // Numara istemciden gelmiyorsa sunucuda uretilir (NOT NULL kisiti).
+        String siparisNo = dto.getSiparisNo();
+        if (siparisNo == null || siparisNo.isBlank()) {
+            siparisNo = seriNoServisi.satinalmaSiparisNoUret(etkinSirketId);
+        }
+
         SatinalmaSiparis s = SatinalmaSiparis.builder()
-                .siparisNo(dto.getSiparisNo())
+                .siparisNo(siparisNo)
                 .tarih(dto.getTarih())
                 .cariHesapId(dto.getCariHesapId())
                 .talepId(dto.getTalepId())

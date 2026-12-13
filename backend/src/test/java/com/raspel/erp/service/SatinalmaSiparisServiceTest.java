@@ -41,6 +41,7 @@ class SatinalmaSiparisServiceTest {
     @Mock private FaturaService faturaService;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.service.envanter.StokService stokService;
+    @Mock private com.raspel.erp.service.sistem.SeriNoServisi seriNoServisi;
     @InjectMocks private SatinalmaSiparisService satinalmaSiparisService;
 
     private SatinalmaSiparis createSiparis(Long id) {
@@ -89,6 +90,23 @@ class SatinalmaSiparisServiceTest {
         when(siparisRepository.save(any(SatinalmaSiparis.class))).thenReturn(saved);
         var result = satinalmaSiparisService.olustur(dto);
         assertNotNull(result);
+    }
+
+    @Test
+    void olustur_numaraYoksaSunucudaUretilir() {
+        when(seriNoServisi.satinalmaSiparisNoUret(1L)).thenReturn("SAS-1-2026-000001");
+        SatinalmaSiparisKalemDTO kalem = SatinalmaSiparisKalemDTO.builder().stokId(1L)
+                .aciklama("K").miktar(BigDecimal.ONE).birim("Adet")
+                .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20)).build();
+        SatinalmaSiparisDTO dto = SatinalmaSiparisDTO.builder().tarih(LocalDate.now())
+                .cariHesapId(1L).sirketId(1L).kalemler(List.of(kalem)).build();
+        when(siparisRepository.save(any(SatinalmaSiparis.class))).thenAnswer(inv -> {
+            SatinalmaSiparis x = inv.getArgument(0);
+            x.setId(1L);
+            return x;
+        });
+        var result = satinalmaSiparisService.olustur(dto);
+        assertEquals("SAS-1-2026-000001", result.getSiparisNo());
     }
 
     @Test
