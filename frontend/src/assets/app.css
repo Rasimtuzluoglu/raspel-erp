@@ -1456,7 +1456,10 @@ img {
   background: rgba(34, 197, 94, 0.15) !important;
   color: var(--green-400) !important;
 }
-.p-tag.p-tag-warning {
+/* PrimeVue 4 uyari etiketi `p-tag-warn` uretir; eski `p-tag-warning` adi da
+   korunur (geriye uyumluluk). Tek kaynak: tum uygulama buradan boyanir. */
+.p-tag.p-tag-warning,
+.p-tag.p-tag-warn {
   background: rgba(245, 158, 11, 0.15) !important;
   color: var(--amber-400) !important;
 }
@@ -1902,7 +1905,8 @@ img {
   background: var(--green-100) !important;
   color: var(--success-on-soft) !important;
 }
-[data-theme='light'] .p-tag.p-tag-warning {
+[data-theme='light'] .p-tag.p-tag-warning,
+[data-theme='light'] .p-tag.p-tag-warn {
   background: var(--amber-100) !important;
   color: var(--warning-on-soft) !important;
 }

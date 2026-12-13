@@ -2635,15 +2635,6 @@ const kopyala = async (text) => {
   align-items: center;
   gap: var(--space-2);
 }
-/* PrimeVue 4 `p-tag-warn` sinifi app.css'te tanimli degil (eski ad
-   `p-tag-warning`), bu yuzden uyari etiketi notr gorunuyordu. Bu gorunumde
-   tokenli uyari tonunu uygula. */
-.ozet-durum :deep(.p-tag-warn) {
-  /* app.css tum .p-tag renklerini !important ile sabitliyor; uyari tonu
-     yalnizca burada, tokenli degerlerle ezilir. */
-  background: var(--warning-soft) !important;
-  color: var(--warning-on-soft) !important;
-}
 .ozet-durum-etiket {
   font-size: var(--font-md);
   color: var(--text-secondary);
