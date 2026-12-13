@@ -144,8 +144,8 @@
                 >
                   <span class="kart-mini-tarih">{{ formatDate(h.tarih) }}</span>
                   <span class="kart-mini-metin">{{ hareketTuruEtiketi(h.tur) }} · {{ h.aciklama || '-' }}</span>
-                  <strong :class="h.tur === 'TAHSILAT' ? 'pozitif' : 'negatif'">
-                    {{ h.tur === 'TAHSILAT' ? '+' : '-' }}{{ formatCurrency(h.tutar) }}
+                  <strong :class="cariAlacakYonlu(h.tur) ? 'pozitif' : 'negatif'">
+                    {{ cariTutarIsareti(h.tur) }}{{ formatCurrency(h.tutar) }}
                   </strong>
                 </li>
               </ul>
@@ -239,7 +239,7 @@
               :header="t('cariKart.hareketTuru')"
             >
               <template #body="{ data }">
-                <span :class="['badge', data.tur === 'TAHSILAT' ? 'tahsilat' : 'odeme']">
+                <span :class="['badge', cariRozetSinifi(data.tur)]">
                   {{ hareketTuruEtiketi(data.tur) }}
                 </span>
               </template>
@@ -249,8 +249,8 @@
               :header="t('cariKart.tutar')"
             >
               <template #body="{ data }">
-                <span :class="data.tur === 'TAHSILAT' ? 'positive' : 'negative'">
-                  {{ data.tur === 'TAHSILAT' ? '+' : '-' }}{{ formatCurrency(data.tutar) }}
+                <span :class="cariTutarSinifi(data.tur)">
+                  {{ cariTutarIsareti(data.tur) }}{{ formatCurrency(data.tutar) }}
                 </span>
               </template>
             </Column>
@@ -543,6 +543,14 @@ import { cariHesapAPI } from '../api/index.js'
 import AppDialog from './AppDialog.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatCurrency, formatTarih as formatDate, formatTarihSaat as formatDateTime } from '../utils/format.js'
+import {
+  CARI_TUR_ANAHTARLARI,
+  cariAlacakYonlu,
+  cariRozetSinifi,
+  cariTurKodu,
+  cariTutarIsareti,
+  cariTutarSinifi
+} from '../utils/cariDefter.js'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -631,8 +639,13 @@ const avatarUrl = computed(() => props.cari?.fotoThumbUrl || props.cari?.fotoUrl
 const turSeverity = (tur) =>
   tur === 'Musteri' ? 'info' : tur === 'Tedarikci' ? 'warn' : 'secondary'
 
-const hareketTuruEtiketi = (tur) =>
-  ({ TAHSILAT: t('hareketler.tahsilat'), ODEME: t('hareketler.odeme'), BORC: t('hareketler.borclandirma') }[tur] || tur)
+// Hareket türü etiketi/yönü ortak yardımcıdan: ALACAK alacak yönünde, BORC borç
+// yönünde gösterilir (kartın mini listesi ve sekme tablosu aynı kuralı kullanır).
+const hareketTuruEtiketi = (tur) => {
+  const kod = cariTurKodu(tur)
+  const anahtar = CARI_TUR_ANAHTARLARI[kod]
+  return anahtar ? t(`hareketler.${anahtar}`) : kod || '-'
+}
 
 const sonFaturaTarihi = computed(() => {
   const tarih = kart.value?.sonFaturalar?.[0]?.tarih

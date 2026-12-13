@@ -173,7 +173,7 @@
             class="rapor-sonuc"
           >
             <div class="rapor-bilgi">
-              <h3>{{ ekstreData.cariAd }}</h3>
+              <h2>{{ ekstreData.cariAd }}</h2>
               <p
                 v-if="ekstreData.cariVergiNo"
                 class="ekstre-meta"
@@ -985,6 +985,7 @@ const doughnutOpt = {
 
 const dovizStore = useDovizStore()
 import { safeGet, safeSet } from '../utils/safeStorage.js'
+import { CARI_TUR_ANAHTARLARI, cariRozetSinifi, cariTurKodu } from '../utils/cariDefter.js'
 const toast = useToast()
 const toastBildirim = useToastBildirim()
 const { t } = useI18n()
@@ -1412,19 +1413,21 @@ const formatCurrency = (v) => {
   return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(deger)
 }
 
-const ekstreTurLabel = (tur) =>
-  ({
-    TAHSILAT: t('raporlar.tahsilat'),
-    ODEME: t('raporlar.odeme'),
-    SATIS_FATURA: t('raporlar.satisFatura'),
-    ALIS_FATURA: t('raporlar.alimFatura'),
-    BORC: t('raporlar.borclandirma'),
-    DEVIR: t('raporlar.devir'),
-    KAPANIS: t('raporlar.kapanis')
-  })[tur] || tur
+// Ekstre türü etiketi. Defter artık fatura/iade kaynaklı satırları ayrı türlerle
+// taşıyor (SATIS_FATURA, ALIS_FATURA, SATIS_IADE, ALIS_IADE) ve elle alacak
+// kaydı ALACAK olarak geliyor; eşleme ortak yardımcıdan alınır. `alimFatura`
+// anahtarı geriye dönük uyumluluk için korunur.
+const EKSTRE_TUR_ANAHTARLARI = { ...CARI_TUR_ANAHTARLARI, ALIS_FATURA: 'alimFatura' }
+const ekstreTurLabel = (tur) => {
+  const kod = cariTurKodu(tur)
+  const anahtar = EKSTRE_TUR_ANAHTARLARI[kod]
+  return anahtar ? t(`raporlar.${anahtar}`) : kod || '-'
+}
 
-const ekstreTurSinif = (tur) =>
-  ({ TAHSILAT: 'tahsilat', ALIS_FATURA: 'tahsilat', ODEME: 'odeme', SATIS_FATURA: 'odeme', BORC: 'odeme' })[tur] || 'odeme'
+// Rozet rengi satırın yönünü gösterir: alacak yönü (TAHSILAT, ALACAK,
+// ALIS_FATURA, SATIS_IADE) yeşil, borç yönü (ODEME, BORC, SATIS_FATURA,
+// ALIS_IADE) kırmızı.
+const ekstreTurSinif = (tur) => cariRozetSinifi(tur)
 
 // Tabloya devir (ilk) ve kapanis (son) satirlari eklenir.
 const ekstreSatirlari = computed(() => {
@@ -1707,7 +1710,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   border-radius: 8px;
   margin-bottom: 15px;
 }
-.rapor-bilgi h3 {
+.rapor-bilgi h2 {
   margin: 0 0 10px 0;
   color: var(--accent);
 }

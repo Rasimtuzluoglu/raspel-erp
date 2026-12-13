@@ -32,7 +32,7 @@
         style="width: 100px"
       >
         <template #body="slotProps">
-          <span :class="['badge', hareketBadgeSinifi(slotProps.data.tur)]">
+          <span :class="['badge', cariRozetSinifi(slotProps.data.tur)]">
             {{ hareketTuruEtiketi(slotProps.data.tur) }}
           </span>
         </template>
@@ -43,8 +43,8 @@
         style="width: 120px"
       >
         <template #body="slotProps">
-          <span :class="slotProps.data.tur === 'TAHSILAT' ? 'positive' : 'negative'">
-            {{ slotProps.data.tur === 'TAHSILAT' ? '+' : '-' }}{{ formatCurrency(slotProps.data.tutar) }}
+          <span :class="cariTutarSinifi(slotProps.data.tur)">
+            {{ cariTutarIsareti(slotProps.data.tur) }}{{ formatCurrency(slotProps.data.tutar) }}
           </span>
         </template>
       </Column>
@@ -80,6 +80,13 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../../utils/format.js'
+import {
+  CARI_TUR_ANAHTARLARI,
+  cariRozetSinifi,
+  cariTurKodu,
+  cariTutarIsareti,
+  cariTutarSinifi
+} from '../../utils/cariDefter.js'
 
 /**
  * Cari hareket tablosu (bakiye yürüyen sütunu dâhil) + yükleme durumu.
@@ -93,11 +100,13 @@ defineProps({
 
 const { t } = useI18n()
 
-const hareketTuruEtiketi = (tur) =>
-  ({ TAHSILAT: t('cariHesaplar.tahsilat'), ODEME: t('cariHesaplar.odeme'), BORC: t('cariHesaplar.borclandirma') })[tur] || tur
-
-const hareketBadgeSinifi = (tur) =>
-  ({ TAHSILAT: 'tahsilat', ODEME: 'odeme', BORC: 'borclandirma' })[tur] || 'odeme'
+// Etiket/yön eşlemesi ortak yardımcıdan gelir: ALACAK, SATIS_FATURA, ALIS_IADE
+// gibi defter türleri de doğru yönde gösterilir.
+const hareketTuruEtiketi = (tur) => {
+  const kod = cariTurKodu(tur)
+  const anahtar = CARI_TUR_ANAHTARLARI[kod]
+  return anahtar ? t(`cariHesaplar.${anahtar}`) : kod || '-'
+}
 </script>
 
 <style scoped>

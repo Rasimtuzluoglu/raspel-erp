@@ -119,8 +119,8 @@
           style="width: 120px"
         >
           <template #body="slotProps">
-            <span :class="slotProps.data.tur === 'TAHSILAT' ? 'positive' : 'negative'">
-              {{ slotProps.data.tur === 'TAHSILAT' ? '+' : '-' }}{{ formatCurrency(slotProps.data.tutar) }}
+            <span :class="cariTutarSinifi(slotProps.data.tur)">
+              {{ cariTutarIsareti(slotProps.data.tur) }}{{ formatCurrency(slotProps.data.tutar) }}
             </span>
           </template>
         </Column>
@@ -143,11 +143,26 @@
         >
           <template #body="slotProps">
             <!-- Uygulama geneli desen: tek "..." menusu. Once 3 satir ici ikon
-                 (pencil/ban/trash) 140px'e sikisiyor ve aria-label'siz kaliyordu. -->
+                 (pencil/ban/trash) 140px'e sikisiyor ve aria-label'siz kaliyordu.
+                 Kaynaktan otomatik uretilen defter satirlari (kaynakTip dolu)
+                 backend'de duzenlenemez/silinemez; onlarda aksiyon menusu
+                 gosterilmez, kilit simgesi kaynagi isaret eder. -->
             <SatirEylemleri
+              v-if="!otomatikHareket(slotProps.data)"
               :gorunur="{ duzenle: false, cogalt: false, sil: false }"
               :items="hareketEylemleri(slotProps.data)"
             />
+            <span
+              v-else
+              class="otomatik-rozet"
+              :title="t('hareketler.otomatikSatirAciklama')"
+            >
+              <i
+                class="pi pi-lock"
+                role="img"
+                :aria-label="t('hareketler.otomatikSatir')"
+              />
+            </span>
           </template>
         </Column>
         <template #batch-actions>
@@ -313,6 +328,14 @@ import SatirEylemleri from '../components/SatirEylemleri.vue'
 import TarihHizliSecim from '../components/TarihHizliSecim.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
+import {
+  CARI_TUR_ANAHTARLARI,
+  cariRozetSinifi,
+  cariTurKodu,
+  cariTutarIsareti,
+  cariTutarSinifi,
+  otomatikHareket
+} from '../utils/cariDefter.js'
 import { useI18n } from 'vue-i18n'
 
 const toastBildirim = useToastBildirim()
@@ -388,14 +411,16 @@ const hareketTurleri = computed(() => [
   { label: t('hareketler.borclandirma'), value: 'BORC' }
 ])
 
-const hareketTurDegeri = (tur) =>
-  String(typeof tur === 'object' ? tur?.value : tur).toUpperCase()
-const hareketTuruEtiketi = (tur) =>
-  ({ TAHSILAT: t('hareketler.tahsilat'), ODEME: t('hareketler.odeme'), BORC: t('hareketler.borclandirma') })[
-    hareketTurDegeri(tur)
-  ] || hareketTurDegeri(tur)
+const hareketTuruEtiketi = (tur) => {
+  const kod = cariTurKodu(tur)
+  const anahtar = CARI_TUR_ANAHTARLARI[kod]
+  return anahtar ? t(`hareketler.${anahtar}`) : kod || '-'
+}
+// Borçlandırma ayrı (uyarı) rengiyle kalır; ALACAK alacak yönü olduğu için
+// tahsilat rengini alır. Satırın kendi türü yalnızca bu rozet için ayrışır,
+// tutar işareti ise ortak yön kuralından gelir.
 const hareketBadgeSinifi = (tur) =>
-  ({ TAHSILAT: 'tahsilat', ODEME: 'odeme', BORC: 'borclandirma' })[hareketTurDegeri(tur)] || 'odeme'
+  cariTurKodu(tur) === 'BORC' ? 'borclandirma' : cariRozetSinifi(tur)
 
 const odemeSekliSecenekleri = computed(() => [
   { label: t('hareketler.nakit'), value: 'NAKIT' },
@@ -452,14 +477,25 @@ const openDialog = () => {
   showDialog.value = true
 }
 
-// Satir "..." menusu icin aksiyonlar. Uygulama geneli desene uyum saglar.
-const hareketEylemleri = (h) => [
-  { etiket: t('common.edit'), ikon: 'pi pi-pencil', islem: () => openEditDialog(h) },
-  { etiket: t('hareketler.iptal'), ikon: 'pi pi-ban', islem: () => iptalEt(h.id) },
-  { etiket: t('common.delete'), ikon: 'pi pi-trash', sinif: 'eylem-sil', islem: () => confirmDelete(h.id) }
-]
+// Satir "..." menusu icin aksiyonlar. Otomatik (kaynak belgeden uretilen)
+// satirlarda backend duzenle/iptal/sil isteklerini reddeder; menu bos doner ve
+// satirda aksiyon gosterilmez.
+const hareketEylemleri = (h) =>
+  otomatikHareket(h)
+    ? []
+    : [
+        { etiket: t('common.edit'), ikon: 'pi pi-pencil', islem: () => openEditDialog(h) },
+        { etiket: t('hareketler.iptal'), ikon: 'pi pi-ban', islem: () => iptalEt(h.id) },
+        { etiket: t('common.delete'), ikon: 'pi pi-trash', sinif: 'eylem-sil', islem: () => confirmDelete(h.id) }
+      ]
 
 const openEditDialog = (hareket) => {
+  // Savunmaci: menu gizli olsa da baska bir yoldan cagrilirsa backend'in 400'u
+  // yerine anlamli bir mesaj gosterilir.
+  if (otomatikHareket(hareket)) {
+    toastBildirim.uyari(t('hareketler.otomatikSatirAciklama'))
+    return
+  }
   editingId.value = hareket.id
   form.value = {
     cariHesapId: hareket.cariHesapId,
@@ -517,7 +553,7 @@ const saveHareket = async () => {
     tumHareketler.value = await hareketStore.getAllHareketler()
     closeDialog()
   } catch (err) {
-    toastBildirim.hata(t('hareketler.islemBasarisiz'))
+    toastBildirim.hata(err?.response?.data?.message || t('hareketler.islemBasarisiz'))
   } finally {
     saving.value = false
   }
@@ -541,7 +577,9 @@ const deleteHareket = async (id) => {
     tumHareketler.value = await hareketStore.getAllHareketler()
     toastBildirim.basarili(t('hareketler.silindi'))
   } catch (error) {
-    toastBildirim.hata(t('hareketler.silmeHata'))
+    // Backend otomatik satiri 400 ile reddeder; sunucu mesaji kullaniciya aynen
+    // gosterilir (neden silinemedigi + duzeltme yolu orada yaziyor).
+    toastBildirim.hata(error?.response?.data?.message || t('hareketler.silmeHata'))
   }
 }
 
@@ -585,8 +623,17 @@ const excelIndir = async () => {
 
 const topluSil = () => {
   if (!selectedItems.value.length) return
+  // Otomatik satirlar backend'de silinemez; secimden gelirse atlanir ve kalan
+  // satirlar silinir. Hepsi otomatikse istek hic gonderilmez.
+  const silinebilir = selectedItems.value.filter((h) => !otomatikHareket(h))
+  const atlanan = selectedItems.value.length - silinebilir.length
+  if (!silinebilir.length) {
+    toastBildirim.uyari(t('hareketler.otomatikSatirSilinemez'))
+    selectedItems.value = []
+    return
+  }
   confirm.require({
-    message: t('common.topluSilmeOnayMesaji', { n: selectedItems.value.length }),
+    message: t('common.topluSilmeOnayMesaji', { n: silinebilir.length }),
     header: t('common.topluSilmeOnayi'),
     icon: 'pi pi-exclamation-triangle',
     rejectProps: { label: t('common.vazgec'), severity: 'secondary', outlined: true, size: 'small' },
@@ -594,14 +641,15 @@ const topluSil = () => {
     accept: async () => {
       topluSiliniyor.value = true
       try {
-        for (const item of selectedItems.value) {
+        for (const item of silinebilir) {
           await hareketAPI.delete(item.id)
         }
-        toastBildirim.basarili(t('hareketler.topluSilindi', { n: selectedItems.value.length }))
+        toastBildirim.basarili(t('hareketler.topluSilindi', { n: silinebilir.length }))
+        if (atlanan > 0) toastBildirim.uyari(t('hareketler.otomatikSatirAtlandi', { n: atlanan }))
         selectedItems.value = []
         await loadData()
-      } catch {
-        toastBildirim.hata(t('hareketler.silmeBasarisiz'))
+      } catch (err) {
+        toastBildirim.hata(err?.response?.data?.message || t('hareketler.silmeBasarisiz'))
       } finally {
         topluSiliniyor.value = false
       }
@@ -753,6 +801,17 @@ h1 {
 .badge.borclandirma {
   background-color: var(--warning-soft);
   color: var(--warning-on-soft);
+}
+
+/* Kaynaktan otomatik uretilen defter satirinda aksiyon yerine kilit isareti.
+   32px, ayni hucredeki "..." butonuyla gorsel agirlik dengesi icin. */
+.otomatik-rozet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--text-muted);
 }
 
 .w-full {

@@ -14,6 +14,14 @@
         <span class="ozet-etiket">{{ t('cariHesaplar.toplamBorclandirma') }}</span>
         <span class="negative">{{ formatCurrency(ozet.borclandirma) }}</span>
       </div>
+      <!-- Alacaklandırma yalnızca kayıt varsa gösterilir; sıfır satırı özeti kirletir. -->
+      <div
+        v-if="Number(ozet.alacaklandirma) > 0"
+        class="ozet-satir"
+      >
+        <span class="ozet-etiket">{{ t('cariHesaplar.toplamAlacaklandirma') }}</span>
+        <span class="positive">{{ formatCurrency(ozet.alacaklandirma) }}</span>
+      </div>
       <div class="ozet-satir ozet-bakiye">
         <span class="ozet-etiket">{{ t('cariHesaplar.guncelBakiye') }}</span>
         <strong :class="ozet.bakiye >= 0 ? 'positive' : 'negative'">{{ formatCurrency(ozet.bakiye) }}</strong>

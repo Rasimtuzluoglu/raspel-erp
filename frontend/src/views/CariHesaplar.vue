@@ -205,6 +205,7 @@ import CariFaturaDetayDialog from '../components/CariFaturaDetayDialog.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Menu from 'primevue/menu'
 import { formatCurrency } from '../utils/format.js'
+import { CARI_TUR_ANAHTARLARI, cariAlacakYonlu, cariTurKodu } from '../utils/cariDefter.js'
 import { escapeHtml } from '../utils/escapeHtml.js'
 import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
 import { useI18n } from 'vue-i18n'
@@ -411,22 +412,28 @@ const etiketOner = (event) => {
 }
 
 const toplamTahsilat = computed(() =>
-  cariHareketler.value.filter((h) => h.tur === 'TAHSILAT').reduce((s, h) => s + (h.tutar || 0), 0)
+  cariHareketler.value
+    .filter((h) => cariTurKodu(h.tur) === 'TAHSILAT')
+    .reduce((s, h) => s + (h.tutar || 0), 0)
 )
 const toplamOdeme = computed(() =>
-  cariHareketler.value.filter((h) => h.tur === 'ODEME').reduce((s, h) => s + (h.tutar || 0), 0)
+  cariHareketler.value.filter((h) => cariTurKodu(h.tur) === 'ODEME').reduce((s, h) => s + (h.tutar || 0), 0)
 )
 const toplamBorclandirma = computed(() =>
-  cariHareketler.value.filter((h) => h.tur === 'BORC').reduce((s, h) => s + (h.tutar || 0), 0)
+  cariHareketler.value.filter((h) => cariTurKodu(h.tur) === 'BORC').reduce((s, h) => s + (h.tutar || 0), 0)
+)
+// Elle girilen alacak kaydı bakiyeyi artırır; toplamda ayrı gösterilir ki
+// tahsilat ile karışmasın (nakit hareketi değil, alacaklandırmadır).
+const toplamAlacaklandirma = computed(() =>
+  cariHareketler.value.filter((h) => cariTurKodu(h.tur) === 'ALACAK').reduce((s, h) => s + (h.tutar || 0), 0)
 )
 // Hareket tablosu `cari.hareket` kayitlarini gosterir; SATIS/ALIS faturalari
-// burada satir acmaz (FaturaService cari bakiyeyi dogrudan gunceller). Bu yuzden
-// hareketlerden hesaplanan bakiye, kaydin gercek bakiyesiyle UYUSMAZ: 50.000 TL
-// acik faturali bir cari listede -50.000 gosterirken burada 0 cikardi.
+// burada satir acar (kaynakTip FATURA/IADE). Bu yuzden hareketlerden
+// hesaplanan bakiye, kaydin gercek bakiyesiyle UYUSMAZ:
 // KAYIT BAKIYESI (negatif = cari bize borcu) esas alinir; hareketlerin saf
 // etkisi ekstrede gorunur, kaydi yalnizca baslangic bakiyesi olarak telafi eder.
 const netHareketEtkisi = computed(() =>
-  toplamTahsilat.value - toplamOdeme.value - toplamBorclandirma.value
+  toplamTahsilat.value + toplamAlacaklandirma.value - toplamOdeme.value - toplamBorclandirma.value
 )
 
 const guncelBakiye = computed(() => {
@@ -442,7 +449,9 @@ const hareketBaslangicBakiyesi = computed(() => {
   return kayit - netHareketEtkisi.value
 })
 
-const hareketDelta = (h) => (h.tur === 'TAHSILAT' ? h.tutar || 0 : -(h.tutar || 0))
+// İşaret kuralı backend ile aynı: alacak yönlü türler bakiyeyi artırır
+// (TAHSILAT/ALACAK), borç yönlü türler azaltır (ODEME/BORC/SATIS_FATURA...).
+const hareketDelta = (h) => (cariAlacakYonlu(h.tur) ? h.tutar || 0 : -(h.tutar || 0))
 
 // Ekstre: tarihe gore artan sirali, yuruyen bakiye kolonlu hareket listesi.
 const cariHareketlerBakiye = computed(() => {
@@ -467,6 +476,7 @@ const hareketOzeti = computed(() => ({
   tahsilat: toplamTahsilat.value,
   odeme: toplamOdeme.value,
   borclandirma: toplamBorclandirma.value,
+  alacaklandirma: toplamAlacaklandirma.value,
   bakiye: guncelBakiye.value
 }))
 
@@ -499,7 +509,7 @@ const cariEkstreYazdir = async () => {
         .map(
           (h) => `<tr>
             <td>${formatDate(h.tarih)}</td>
-            <td>${escapeHtml(h.tur || '')}</td>
+            <td>${escapeHtml(hareketTuruEtiketi(h.tur))}</td>
             <td class="sag">${h.borc ? formatCurrency(h.borc) : ''}</td>
             <td class="sag">${h.alacak ? formatCurrency(h.alacak) : ''}</td>
             <td class="sag ${(h.yuruyenBakiye || 0) >= 0 ? 'poz' : 'neg'}">${h.yuruyenBakiye != null ? formatCurrency(h.yuruyenBakiye) : ''}</td>
@@ -510,14 +520,17 @@ const cariEkstreYazdir = async () => {
     } else {
       satirlar = cariHareketlerBakiye.value
         .map(
-          (h) => `<tr>
+          (h) => {
+            const alacakYonlu = cariAlacakYonlu(h.tur)
+            return `<tr>
             <td>${formatDate(h.hareketTarihi)}</td>
             <td>${escapeHtml(hareketTuruEtiketi(h.tur))}</td>
-            <td class="sag">${h.tur === 'TAHSILAT' ? '' : formatCurrency(h.tutar)}</td>
-            <td class="sag">${h.tur === 'TAHSILAT' ? formatCurrency(h.tutar) : ''}</td>
+            <td class="sag">${alacakYonlu ? '' : formatCurrency(h.tutar)}</td>
+            <td class="sag">${alacakYonlu ? formatCurrency(h.tutar) : ''}</td>
             <td class="sag ${h.bakiye >= 0 ? 'poz' : 'neg'}">${formatCurrency(h.bakiye)}</td>
             <td>${escapeHtml(h.aciklama || '')}</td>
           </tr>`
+          }
         )
         .join('')
     }
@@ -552,7 +565,7 @@ const cariEkstreYazdir = async () => {
         <th>${escapeHtml(t('common.date'))}</th>
         <th>${escapeHtml(t('cariHesaplar.tur'))}</th>
         <th class="sag">${escapeHtml(t('cariHesaplar.borc'))}</th>
-        <th class="sag">${escapeHtml(t('common.amount'))}</th>
+        <th class="sag">${escapeHtml(t('cariHesaplar.alacak'))}</th>
         <th class="sag">${escapeHtml(t('cariHesaplar.bakiye'))}</th>
         <th>${escapeHtml(t('common.description'))}</th>
       </tr></thead><tbody>${satirlar}</tbody></table>
@@ -563,8 +576,13 @@ const cariEkstreYazdir = async () => {
   if (!pencere) toastBildirim.hata(t('common.popupEngellendi'))
 }
 
-const hareketTuruEtiketi = (tur) =>
-  ({ TAHSILAT: t('cariHesaplar.tahsilat'), ODEME: t('cariHesaplar.odeme'), BORC: t('cariHesaplar.borclandirma') })[tur] || tur
+// Ekstre satır türü etiketi: fatura/iade kaynaklı türler ve ALACAK dahil,
+// eşleme ortak yardımcıdan gelir (cariHesaplar.* anahtarları).
+const hareketTuruEtiketi = (tur) => {
+  const kod = cariTurKodu(tur)
+  const anahtar = CARI_TUR_ANAHTARLARI[kod]
+  return anahtar ? t(`cariHesaplar.${anahtar}`) : kod || '-'
+}
 
 
 onMounted(async () => {
