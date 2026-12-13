@@ -51,6 +51,7 @@ class IadeServiceTest {
     @Mock private com.raspel.erp.service.finans.TaksitService taksitService;
     @Mock private com.raspel.erp.service.finans.HareketService hareketService;
     @Mock private com.raspel.erp.repository.finans.KasaRepository kasaRepository;
+    @Mock private com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
     @InjectMocks private IadeService iadeService;
 
@@ -374,6 +375,34 @@ class IadeServiceTest {
         assertEquals(0, fatura.getKalanTutar().compareTo(BigDecimal.ZERO));
         assertEquals("ODENDI", fatura.getOdemeDurumu());
         verify(faturaRepository).save(fatura);
+    }
+
+    @Test
+    void durumGuncelle_tamamlandiSeriIadesiGeriYukler() {
+        hazirla();
+        Iade iade = Iade.builder().id(20L).faturaId(1L).tur("SATIS")
+                .tutar(new BigDecimal("100")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "100", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+        IadeKalem kalem = IadeKalem.builder().id(1L).iadeId(20L).stokId(10L)
+                .miktar(BigDecimal.ONE).birimFiyat(new BigDecimal("100")).build();
+        com.raspel.erp.entity.envanter.Stok stok = com.raspel.erp.entity.envanter.Stok.builder()
+                .id(10L).ad("Urun").sirketId(1L).miktar(BigDecimal.TEN).build();
+
+        when(iadeRepository.findById(20L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(20L)).thenReturn(List.of(kalem));
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(stok));
+        when(depoStokService.coz(any(), any())).thenReturn(1L);
+
+        iadeService.durumGuncelle(20L, "TAMAMLANDI");
+
+        verify(stokSeriService).iadeIcinGeriYukle(eq(20L), eq(10L), eq(BigDecimal.ONE),
+                eq("FATURA"), eq(1L), eq(1L));
     }
 
     @Test
@@ -895,5 +924,7 @@ class IadeServiceTest {
         verify(hareketService).kaynakHareketleriniIptalEt(
                 com.raspel.erp.entity.finans.Hareket.KAYNAK_IADE, 13L);
         verify(cariHesapService).bakiyeGuncelle(5L, new BigDecimal("-240"));
+        // Iade iptalinde geri yuklenen seriler yeniden tuketilir.
+        verify(stokSeriService).iadeGeriAl(13L);
     }
 }

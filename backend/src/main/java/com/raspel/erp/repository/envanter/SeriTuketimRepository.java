@@ -10,4 +10,6 @@ import java.util.List;
 @Repository
 public interface SeriTuketimRepository extends JpaRepository<SeriTuketim, Long> {
     List<SeriTuketim> findByStokHareketIdIn(Collection<Long> stokHareketIdleri);
+
+    java.util.Optional<SeriTuketim> findByStokHareketIdAndSeriId(Long stokHareketId, Long seriId);
 }

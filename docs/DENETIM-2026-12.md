@@ -106,7 +106,7 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Satınalma faturasına sipariş bağı yazılmıyordu | Tamamlandı | V193 `fatura.satinalma_siparis_id` (satış `siparis_id` ile karışmaz); iptalde sipariş durumu geri döner |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 | Seri/lot iptal geri yüklemesi (fatura/irsaliye) | Tamamlandı | V194 `stok.seri_tuketim` defteri; iptalde seri `kalanMiktar` geri yükleniyor (canlı: 3→5) |
-| Satış iadesinde (kısmi) seri eşlemesi | Backlog | İade stoğu geri ekliyor; hangi serinin döndüğü bilinmediği için seri geri yüklemesi yapılmıyor |
+| Satış iadesinde (kısmi) seri eşlemesi | Tamamlandı | V195 `stok.seri_iade`; iade, kaynak belgenin tüketiminden son tüketilen seriyi geri yükler; iade iptalinde aynı seriler yeniden tüketilir |
 | Depo transferi hareketlerinde kaynak bağı | Backlog | Transfer onayı iki `MANUEL` stok hareketi yazıyor; `kaynakTip=TRANSFER/kaynakId` taşınmıyor |
 | Stok sayımının depo bazlı olmaması | Backlog | Sayım farkı varsayılan depoya yazılıyor; çok depolu kurulumda kırılım bozulabilir |
 | Yıllık izin hakkı/bakiye takibi | Backlog | İzin kaydı ve onay akışı var; hak ediş/düşüm (entitlement) hesabı yok |

@@ -5,8 +5,10 @@ import com.raspel.erp.dto.envanter.StokSeriDTO;
 import com.raspel.erp.entity.envanter.Stok;
 import com.raspel.erp.entity.envanter.StokHareket;
 import com.raspel.erp.entity.envanter.StokSeri;
+import com.raspel.erp.entity.envanter.SeriIade;
 import com.raspel.erp.entity.envanter.SeriTuketim;
 import com.raspel.erp.exception.ResourceNotFoundException;
+import com.raspel.erp.repository.envanter.SeriIadeRepository;
 import com.raspel.erp.repository.envanter.SeriTuketimRepository;
 import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.envanter.StokHareketRepository;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.math.BigDecimal;
 import com.raspel.erp.entity.finans.Hareket;
 
 @Service
@@ -31,6 +34,7 @@ public class StokSeriService {
     private final StokRepository stokRepository;
     private final StokHareketRepository stokHareketRepository;
     private final SeriTuketimRepository seriTuketimRepository;
+    private final SeriIadeRepository seriIadeRepository;
     private final TenantChecker tenantChecker;
 
     @Transactional(readOnly = true)
@@ -222,6 +226,110 @@ public class StokSeriService {
 
     /** FEFO tuketim kirilimi. */
     public record TuketimDetay(Long seriId, java.math.BigDecimal miktar) {
+    }
+
+    /** Kismi iade sonucu: geri yuklenen ve seri bulunamayan miktar. */
+    public record IadeSonuc(java.math.BigDecimal geriYuklenen, java.math.BigDecimal eslesmeyen) {
+    }
+
+    /**
+     * Kismi satis iadesi icin seri geri yukleme. Kaynak belgenin tuketim
+     * defterinden (son tuketilen seriden baslayarak) iade miktari kadar geri
+     * alinir; her parca {@code seri_iade} defterine yazilir. Boylece iade
+     * iptalinde ayni seriler yeniden tuketilebilir.
+     *
+     * <p>Seri takibi yetersizse kalan kisim serisiz iade edilir (stok yine
+     * geri gelir); sonuc {@code eslesmeyen} alaninda doner.
+     */
+    public IadeSonuc iadeIcinGeriYukle(Long iadeId, Long stokId, java.math.BigDecimal miktar,
+                                       String kaynakTip, Long kaynakId, Long sirketId) {
+        java.math.BigDecimal sifir = java.math.BigDecimal.ZERO;
+        if (iadeId == null || stokId == null || miktar == null || miktar.signum() <= 0
+                || kaynakTip == null || kaynakId == null) {
+            return new IadeSonuc(sifir, miktar != null ? miktar : sifir);
+        }
+        java.util.List<Long> hareketIdleri =
+                stokHareketRepository.findCikisHareketIdleriByKaynak(kaynakTip, kaynakId);
+        if (hareketIdleri.isEmpty()) {
+            return new IadeSonuc(sifir, miktar);
+        }
+        java.util.List<SeriTuketim> tuketimler = seriTuketimRepository.findByStokHareketIdIn(hareketIdleri)
+                .stream()
+                .sorted(java.util.Comparator.comparing(SeriTuketim::getId).reversed())
+                .collect(java.util.stream.Collectors.toList());
+        java.math.BigDecimal kalan = miktar;
+        for (SeriTuketim t : tuketimler) {
+            if (kalan.signum() <= 0) break;
+            if (t.getMiktar() == null || t.getMiktar().signum() <= 0) continue;
+            StokSeri seri = stokSeriRepository.findById(t.getSeriId()).orElse(null);
+            if (seri == null || seri.getStok() == null || !stokId.equals(seri.getStok().getId())) continue;
+            java.math.BigDecimal al = kalan.min(t.getMiktar());
+            if (al.signum() <= 0) continue;
+            java.math.BigDecimal mevcut = seri.getKalanMiktar() != null
+                    ? seri.getKalanMiktar() : BigDecimal.ZERO;
+            java.math.BigDecimal ust = seri.getMiktar() != null ? seri.getMiktar() : mevcut.add(al);
+            seri.setKalanMiktar(mevcut.add(al).min(ust));
+            if (seri.getKalanMiktar().signum() > 0) seri.setDurum("STOKTA");
+            stokSeriRepository.save(seri);
+
+            java.math.BigDecimal yeniTuketim = t.getMiktar().subtract(al);
+            if (yeniTuketim.signum() <= 0) {
+                seriTuketimRepository.delete(t);
+            } else {
+                t.setMiktar(yeniTuketim);
+                seriTuketimRepository.save(t);
+            }
+            seriIadeRepository.save(SeriIade.builder()
+                    .sirketId(sirketId)
+                    .iadeId(iadeId)
+                    .stokHareketId(t.getStokHareketId())
+                    .seriId(seri.getId())
+                    .miktar(al)
+                    .build());
+            kalan = kalan.subtract(al);
+        }
+        if (kalan.signum() > 0) {
+            log.warn("Iade seri eslesmesi yetersiz (iade: {}, stok: {}, eksik: {}) - kalan serisiz iade edildi",
+                    iadeId, stokId, kalan);
+        }
+        return new IadeSonuc(miktar.subtract(kalan), kalan);
+    }
+
+    /**
+     * Iade iptali: iade ile geri yuklenen seriler yeniden tuketilir ve tuketim
+     * defteri eski haline getirilir. Stok hareketi de ters kaydedildigi icin
+     * seri defteri stokla tutarli kalir.
+     */
+    public void iadeGeriAl(Long iadeId) {
+        if (iadeId == null) return;
+        for (SeriIade m : seriIadeRepository.findByIadeIdOrderByIdDesc(iadeId)) {
+            StokSeri seri = stokSeriRepository.findById(m.getSeriId()).orElse(null);
+            if (seri == null) continue;
+            java.math.BigDecimal mevcut = seri.getKalanMiktar() != null
+                    ? seri.getKalanMiktar() : BigDecimal.ZERO;
+            java.math.BigDecimal yeni = mevcut.subtract(m.getMiktar()).max(BigDecimal.ZERO);
+            seri.setKalanMiktar(yeni);
+            seri.setDurum(yeni.signum() == 0 ? "TUKETILDI" : "STOKTA");
+            stokSeriRepository.save(seri);
+
+            if (m.getStokHareketId() != null) {
+                SeriTuketim tuketim = seriTuketimRepository
+                        .findByStokHareketIdAndSeriId(m.getStokHareketId(), m.getSeriId())
+                        .orElse(null);
+                if (tuketim == null) {
+                    seriTuketimRepository.save(SeriTuketim.builder()
+                            .sirketId(m.getSirketId())
+                            .seriId(m.getSeriId())
+                            .stokHareketId(m.getStokHareketId())
+                            .miktar(m.getMiktar())
+                            .build());
+                } else {
+                    tuketim.setMiktar(tuketim.getMiktar().add(m.getMiktar()));
+                    seriTuketimRepository.save(tuketim);
+                }
+            }
+        }
+        seriIadeRepository.deleteByIadeId(iadeId);
     }
 
     /**

@@ -49,6 +49,7 @@ public class IadeService {
     private final CariHesapService cariHesapService;
     private final com.raspel.erp.service.sube.DepoStokService depoStokService;
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
+    private final com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     private final TenantChecker tenantChecker;
     private final CacheYardimci cacheYardimci;
     private final com.raspel.erp.service.sistem.DonemService donemService;
@@ -507,6 +508,10 @@ public class IadeService {
             depoStokService.guncelle(depoId, stok.getId(),
                     alisIadesi ? k.getMiktar().negate() : k.getMiktar());
         }
+        // Satis/degisim iadesinde seri/lot miktarlari da geri yuklenir.
+        if (!alisIadesi) {
+            seriIadeleriGeriYukle(iade, kalemler);
+        }
         cariBakiyeUygula(iade, false);
         iadeOdemeYap(iade);
     }
@@ -648,6 +653,10 @@ public class IadeService {
             depoStokService.guncelle(depoId, stok.getId(),
                     alisIadesi ? k.getMiktar() : k.getMiktar().negate());
         }
+        // Iade iptali: geri yuklenen seriler yeniden tuketilir (stok da azaliyor).
+        if (!alisIadesi) {
+            stokSeriService.iadeGeriAl(iade.getId());
+        }
         cariBakiyeUygula(iade, true);
         iadeOdemeTersKaydet(iade);
     }
@@ -663,6 +672,34 @@ public class IadeService {
      * bakiye satırın etkisi kadar geri alınır; böylece iadeler ekstrede görünür ve
      * bakiye ile defter mutabık kalır.
      */
+    /**
+     * Kismi satis/degisim iadesinde seri/lot miktarlarini kaynak belgenin
+     * tuketim defterinden geri yukler. Kaynak, faturanin bagli oldugu irsaliye
+     * varsa irsaliye; yoksa faturanin kendisidir (stok orada tuketilmistir).
+     */
+    private void seriIadeleriGeriYukle(Iade iade, List<IadeKalem> kalemler) {
+        if (iade.getFaturaId() == null) {
+            log.warn("Iade #{} faturaya bagli degil; seri geri yuklemesi atlandi", iade.getId());
+            return;
+        }
+        Fatura fatura = faturaRepository.findById(iade.getFaturaId()).orElse(null);
+        if (fatura == null) return;
+        String kaynakTip;
+        Long kaynakId;
+        if (fatura.getIrsaliyeId() != null) {
+            kaynakTip = "IRSALIYE";
+            kaynakId = fatura.getIrsaliyeId();
+        } else {
+            kaynakTip = "FATURA";
+            kaynakId = fatura.getId();
+        }
+        for (IadeKalem k : kalemler) {
+            if (k.getStokId() == null || k.getMiktar() == null || k.getMiktar().signum() <= 0) continue;
+            stokSeriService.iadeIcinGeriYukle(iade.getId(), k.getStokId(), k.getMiktar(),
+                    kaynakTip, kaynakId, iade.getSirketId());
+        }
+    }
+
     private void cariBakiyeUygula(Iade iade, boolean ters) {
         Fatura fatura = iade.getFaturaId() != null
                 ? faturaRepository.findById(iade.getFaturaId()).orElse(null) : null;

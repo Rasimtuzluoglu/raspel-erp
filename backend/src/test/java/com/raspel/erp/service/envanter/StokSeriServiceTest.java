@@ -36,6 +36,8 @@ class StokSeriServiceTest {
     @Mock
     private com.raspel.erp.repository.envanter.SeriTuketimRepository seriTuketimRepository;
     @Mock
+    private com.raspel.erp.repository.envanter.SeriIadeRepository seriIadeRepository;
+    @Mock
     private TenantChecker tenantChecker;
 
     @InjectMocks
@@ -89,6 +91,57 @@ class StokSeriServiceTest {
         assertEquals(0, s.getKalanMiktar().compareTo(java.math.BigDecimal.valueOf(5)));
         assertEquals("STOKTA", s.getDurum());
         verify(seriTuketimRepository).deleteAll(List.of(t));
+    }
+
+    @Test
+    void iadeIcinGeriYukle_tuketimdenDuserVeSeriIadeyeYazar() {
+        StokSeri s = seri(1L, 10L);
+        s.setMiktar(java.math.BigDecimal.valueOf(5));
+        s.setKalanMiktar(java.math.BigDecimal.valueOf(2));
+        s.setDurum("STOKTA");
+        com.raspel.erp.entity.envanter.SeriTuketim t =
+                com.raspel.erp.entity.envanter.SeriTuketim.builder()
+                        .id(9L).seriId(1L).stokHareketId(100L)
+                        .miktar(java.math.BigDecimal.valueOf(3)).build();
+        when(stokHareketRepository.findCikisHareketIdleriByKaynak("FATURA", 55L))
+                .thenReturn(List.of(100L));
+        when(seriTuketimRepository.findByStokHareketIdIn(List.of(100L))).thenReturn(List.of(t));
+        when(stokSeriRepository.findById(1L)).thenReturn(Optional.of(s));
+
+        var sonuc = stokSeriService.iadeIcinGeriYukle(7L, 10L, java.math.BigDecimal.valueOf(2),
+                "FATURA", 55L, 1L);
+
+        assertEquals(0, sonuc.geriYuklenen().compareTo(java.math.BigDecimal.valueOf(2)));
+        assertEquals(0, sonuc.eslesmeyen().compareTo(java.math.BigDecimal.ZERO));
+        assertEquals(0, s.getKalanMiktar().compareTo(java.math.BigDecimal.valueOf(4)));
+        // Tüketim 3 -> 1 kalır (silinmez).
+        assertEquals(0, t.getMiktar().compareTo(java.math.BigDecimal.ONE));
+        verify(seriIadeRepository).save(any(com.raspel.erp.entity.envanter.SeriIade.class));
+    }
+
+    @Test
+    void iadeGeriAl_seriyiYenidenTuketirVeTuketimiGeriEkler() {
+        StokSeri s = seri(1L, 10L);
+        s.setMiktar(java.math.BigDecimal.valueOf(5));
+        s.setKalanMiktar(java.math.BigDecimal.valueOf(4));
+        s.setDurum("STOKTA");
+        com.raspel.erp.entity.envanter.SeriIade m =
+                com.raspel.erp.entity.envanter.SeriIade.builder()
+                        .id(3L).iadeId(7L).seriId(1L).stokHareketId(100L)
+                        .miktar(java.math.BigDecimal.valueOf(2)).sirketId(1L).build();
+        com.raspel.erp.entity.envanter.SeriTuketim t =
+                com.raspel.erp.entity.envanter.SeriTuketim.builder()
+                        .id(9L).seriId(1L).stokHareketId(100L)
+                        .miktar(java.math.BigDecimal.ONE).build();
+        when(seriIadeRepository.findByIadeIdOrderByIdDesc(7L)).thenReturn(List.of(m));
+        when(stokSeriRepository.findById(1L)).thenReturn(Optional.of(s));
+        when(seriTuketimRepository.findByStokHareketIdAndSeriId(100L, 1L)).thenReturn(Optional.of(t));
+
+        stokSeriService.iadeGeriAl(7L);
+
+        assertEquals(0, s.getKalanMiktar().compareTo(java.math.BigDecimal.valueOf(2)));
+        assertEquals(0, t.getMiktar().compareTo(java.math.BigDecimal.valueOf(3)));
+        verify(seriIadeRepository).deleteByIadeId(7L);
     }
 
     @Test
