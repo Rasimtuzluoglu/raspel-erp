@@ -527,7 +527,7 @@ public class SatinalmaSiparisService {
                 .tarih(LocalDate.now())
                 .cariHesapId(s.getCariHesapId())
                 .depoId(s.getDepoId())
-                .siparisId(s.getId())
+                .satinalmaSiparisId(s.getId())
                 .paraBirimi(s.getParaBirimi())
                 .aciklama(s.getAciklama() != null ? s.getAciklama() : "Sipariş: " + s.getSiparisNo())
                 .kalemler(faturaKalemleri)

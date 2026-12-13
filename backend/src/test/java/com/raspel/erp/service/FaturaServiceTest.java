@@ -626,7 +626,7 @@ class FaturaServiceTest {
         fatura.setTur(Fatura.FaturaTur.ALIS);
         fatura.setDurum(Fatura.FaturaDurum.KESILDI);
         fatura.setStokIslendi(true);
-        fatura.setSiparisId(77L);
+        fatura.setSatinalmaSiparisId(77L);
         Stok stok = createStok();
         when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
         when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);

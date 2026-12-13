@@ -103,6 +103,6 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Satınalma talep numarası sunucuda üretilmiyordu | Tamamlandı | `SAT-<şirket>-<yıl>` (`SeriNoServisi`); 1 test |
 | Kabul edilmiş alış faturası iptalinde stok ikinci kez düşüyordu | Tamamlandı | V192 `fatura.stok_islendi`; iptal/yeniden kesme stok üretmez |
 | Alış iadesinde kasa yönü tersti | Tamamlandı | ALIS iadesi kasa/banka **girişi** (GELIR/alacak); ters kayıt yön duyarlı |
-| Satınalma faturasına sipariş bağı yazılmıyordu | Tamamlandı | `faturayaCevir` `siparisId` taşır |
+| Satınalma faturasına sipariş bağı yazılmıyordu | Tamamlandı | V193 `fatura.satinalma_siparis_id` (satış `siparis_id` ile karışmaz); iptalde sipariş durumu geri döner |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 

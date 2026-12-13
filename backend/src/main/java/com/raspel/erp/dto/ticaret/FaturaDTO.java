@@ -92,6 +92,8 @@ public class FaturaDTO {
 
     /** Faturanın oluştuğu sipariş. */
     private Long siparisId;
+    /** Faturanin olustugu satinalma siparisi (varsa); satis siparisinden ayridir. */
+    private Long satinalmaSiparisId;
     /** Stok hareketi fatura kesilmeden islendi mi (satinalma kabulu). */
     private Boolean stokIslendi;
 

@@ -137,6 +137,13 @@ public class Fatura {
     private Long siparisId;
 
     /**
+     * Satınalma siparişi bağı (varsa). Satış siparişi bağından ayrı tutulur;
+     * {@code siparisId} satış siparişini ifade eder.
+     */
+    @Column(name = "satinalma_siparis_id")
+    private Long satinalmaSiparisId;
+
+    /**
      * Stok hareketi bu fatura kesilmeden önce işlendi mi? (satınalma kabulü gibi).
      * true ise fatura iptali/yeniden kesilmesi stok hareketi üretmez; aksi halde
      * kabul edilen mal ikinci kez geri alınırdı.

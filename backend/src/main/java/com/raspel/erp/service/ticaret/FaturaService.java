@@ -608,6 +608,7 @@ public class FaturaService {
                 .olusturanKullaniciId(kullaniciId)
                 .olusturanKullaniciAdi(displayName)
                 .stokIslendi(stokZatenIslendi)
+                .satinalmaSiparisId(dto.getSatinalmaSiparisId())
                 .teslimEden(dto.getTeslimEden())
                 .teslimDurumu(dto.getTeslimDurumu() != null ? dto.getTeslimDurumu() : "BEKLIYOR")
                 .teslimNotu(dto.getTeslimNotu())
@@ -1072,8 +1073,8 @@ public class FaturaService {
         // tekrar teslim alinmis/verilmis duruma doner (aksi halde sonsuza kadar
         // FATURALANDI kalip yeniden faturalanamaz gibi gorunuyordu); yeniden
         // kesilirse tekrar FATURALANDI olur.
-        if (fatura.getTur() == Fatura.FaturaTur.ALIS && fatura.getSiparisId() != null) {
-            satinalmaSiparisRepository.findById(fatura.getSiparisId()).ifPresent(s -> {
+        if (fatura.getTur() == Fatura.FaturaTur.ALIS && fatura.getSatinalmaSiparisId() != null) {
+            satinalmaSiparisRepository.findById(fatura.getSatinalmaSiparisId()).ifPresent(s -> {
                 if (durum == Fatura.FaturaDurum.IPTAL) {
                     s.setDurum(Boolean.TRUE.equals(fatura.getStokIslendi())
                             ? "TESLIM_ALINDI" : "SIPARIS_VERILDI");
@@ -2119,6 +2120,7 @@ public class FaturaService {
                 .irsaliyeId(fatura.getIrsaliyeId())
                 .siparisId(fatura.getSiparisId())
                 .stokIslendi(fatura.getStokIslendi())
+                .satinalmaSiparisId(fatura.getSatinalmaSiparisId())
                 .build();
     }
 
