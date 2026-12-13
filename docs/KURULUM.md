@@ -170,7 +170,7 @@ docker-compose up -d --build
 ## 5. Testler
 
 ```bash
-# Backend (2605 test)
+# Backend (2607 test)
 cd backend && mvn test
 
 # Frontend (3346 test)
