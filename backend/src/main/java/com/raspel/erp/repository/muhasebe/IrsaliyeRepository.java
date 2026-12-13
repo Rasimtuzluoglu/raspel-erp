@@ -24,6 +24,11 @@ public interface IrsaliyeRepository extends JpaRepository<Irsaliye, Long> {
 
     long countByCariHesapId(Long cariHesapId);
 
+    /** Seri numarasi uretimi icin mevcut irsaliye numaralari (prefix ile). */
+    @Query("SELECT i.irsaliyeNo FROM Irsaliye i " +
+            "WHERE i.sirketId = :sirketId AND i.irsaliyeNo LIKE CONCAT(:prefix, '%')")
+    List<String> findIrsaliyeNoByPrefix(@Param("prefix") String prefix, @Param("sirketId") Long sirketId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM Irsaliye i WHERE i.id = :id")
     Optional<Irsaliye> findByIdForUpdate(@Param("id") Long id);

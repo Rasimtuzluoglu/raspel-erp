@@ -76,6 +76,7 @@ public class IrsaliyeService {
     private final com.raspel.erp.service.ticaret.FaturaService faturaService;
     private final com.raspel.erp.service.ticaret.TeslimatService teslimatService;
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
+    private final com.raspel.erp.service.sistem.SeriNoServisi seriNoServisi;
     private final PlatformTransactionManager transactionManager;
 
     private static final String TASLAK = "TASLAK";
@@ -150,8 +151,14 @@ public class IrsaliyeService {
     public IrsaliyeDTO olustur(IrsaliyeDTO dto, Long sirketId) {
         donemService.kilitKontrol(sirketId,
                 dto.getTarih() != null ? dto.getTarih() : LocalDate.now(), "irsaliye oluşturma");
+        // Numara istemciden gelmiyorsa sunucuda uretilir; aksi halde NOT NULL
+        // kisiti patliyor ve API'den olusturma tamamen basarisiz oluyordu.
+        String irsaliyeNo = dto.getIrsaliyeNo();
+        if (irsaliyeNo == null || irsaliyeNo.isBlank()) {
+            irsaliyeNo = seriNoServisi.irsaliyeNoUret(sirketId);
+        }
         Irsaliye i = Irsaliye.builder()
-                .irsaliyeNo(dto.getIrsaliyeNo()).tarih(dto.getTarih())
+                .irsaliyeNo(irsaliyeNo).tarih(dto.getTarih())
                 .cariHesapId(dto.getCariHesapId()).faturaId(dto.getFaturaId())
                 .siparisId(dto.getSiparisId())
                 .durum(TASLAK).tur(dto.getTur() != null ? dto.getTur() : "SATIS")

@@ -53,6 +53,7 @@ class IrsaliyeServiceTest {
     @Mock private com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     @Mock private org.springframework.transaction.PlatformTransactionManager transactionManager;
     @Mock private com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
+    @Mock private com.raspel.erp.service.sistem.SeriNoServisi seriNoServisi;
     @InjectMocks private IrsaliyeService irsaliyeService;
 
     private Irsaliye createIrsaliye(Long id) {
@@ -97,6 +98,41 @@ class IrsaliyeServiceTest {
         when(irsaliyeRepository.save(any(Irsaliye.class))).thenReturn(saved);
         var result = irsaliyeService.olustur(dto, 1L);
         assertNotNull(result);
+    }
+
+    @Test
+    @DisplayName("Numara verilmezse sunucuda uretilir (NOT NULL kisiti)")
+    void olustur_numaraYoksaSunucudaUretilir() {
+        when(seriNoServisi.irsaliyeNoUret(1L)).thenReturn("IRS-1-2026-000001");
+        IrsaliyeDTO dto = IrsaliyeDTO.builder().tarih(LocalDate.now())
+                .cariHesapId(1L).tur("SATIS").sirketId(1L).build();
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> {
+            Irsaliye x = inv.getArgument(0);
+            x.setId(1L);
+            return x;
+        });
+
+        var result = irsaliyeService.olustur(dto, 1L);
+
+        assertEquals("IRS-1-2026-000001", result.getIrsaliyeNo());
+        verify(seriNoServisi).irsaliyeNoUret(1L);
+    }
+
+    @Test
+    @DisplayName("Istemci numara verdiyse aynen korunur")
+    void olustur_numaraVerildiyseKorunur() {
+        IrsaliyeDTO dto = IrsaliyeDTO.builder().irsaliyeNo("IRS-999").tarih(LocalDate.now())
+                .cariHesapId(1L).tur("SATIS").sirketId(1L).build();
+        when(irsaliyeRepository.save(any(Irsaliye.class))).thenAnswer(inv -> {
+            Irsaliye x = inv.getArgument(0);
+            x.setId(1L);
+            return x;
+        });
+
+        var result = irsaliyeService.olustur(dto, 1L);
+
+        assertEquals("IRS-999", result.getIrsaliyeNo());
+        verify(seriNoServisi, never()).irsaliyeNoUret(any());
     }
 
     @Test

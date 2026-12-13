@@ -25,11 +25,17 @@ public class SeriNoServisi {
     private final FaturaRepository faturaRepository;
     private final SiparisRepository siparisRepository;
     private final TeklifRepository teklifRepository;
+    private final com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public String faturaNoUret(Long sirketId) {
         String prefix = "FTR-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "FATURA", prefix, () -> faturaRepository.findFaturaNumarasiByPrefix(prefix, sirketId));
+    }
+
+    public String irsaliyeNoUret(Long sirketId) {
+        String prefix = "IRS-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "IRSALIYE", prefix, () -> irsaliyeRepository.findIrsaliyeNoByPrefix(prefix, sirketId));
     }
 
     public String siparisNoUret(Long sirketId) {
