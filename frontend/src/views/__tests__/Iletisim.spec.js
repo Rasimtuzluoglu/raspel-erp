@@ -35,7 +35,12 @@ const stubs = {
   Button: {
     props: ['label', 'icon', 'disabled', 'loading'],
     emits: ['click'],
-    template: '<button class="btn-stub" :disabled="disabled" @click="$emit(\'click\')">{{ label }}</button>'
+    template:
+      '<button class="btn-stub" :disabled="disabled" v-bind="$attrs" @click="$emit(\'click\')">{{ label }}</button>'
+  },
+  EmptyState: {
+    props: ['message', 'subMessage', 'icon', 'kompakt'],
+    template: '<div class="empty-stub">{{ message }}</div>'
   }
 }
 
@@ -58,7 +63,8 @@ const whatsappMetni = async (wrapper, k, m) => {
   await wrapper.vm.$nextTick()
 }
 
-/** WhatsApp butonu: eylem satirindaki ikinci buton. */
+/** Eylem satirindaki butonlar: 0 = e-posta, 1 = WhatsApp. */
+const mailButon = (wrapper) => wrapper.findAll('.btn-stub')[0]
 const waButon = (wrapper) => wrapper.findAll('.btn-stub')[1]
 
 describe('Iletisim.vue — WhatsApp mesajı', () => {
@@ -104,7 +110,93 @@ describe('Iletisim.vue — WhatsApp mesajı', () => {
     await cariSec(wrapper)
     await wrapper.find('.sablon-cip').trigger('click')
     await wrapper.vm.$nextTick()
-    expect(wrapper.find('input').element.value.length).toBeGreaterThan(0)
-    expect(wrapper.find('textarea').element.value.length).toBeGreaterThan(0)
+    expect(wrapper.find('#iletisim-konu').element.value.length).toBeGreaterThan(0)
+    expect(wrapper.find('#iletisim-mesaj').element.value.length).toBeGreaterThan(0)
+  })
+})
+
+describe('Iletisim.vue — canlı önizleme', () => {
+  it('mesaj yazıldıkça önizleme canlı güncellenir', async () => {
+    const wrapper = kur()
+    await cariSec(wrapper)
+    await whatsappMetni(wrapper, 'Fatura', 'İlk mesaj gövdesi')
+
+    expect(wrapper.find('.mail-govde').text()).toBe('İlk mesaj gövdesi')
+    expect(wrapper.find('.mail-konu').text()).toBe('Fatura')
+
+    await whatsappMetni(wrapper, 'Fatura', 'Güncellenmiş gövde')
+    expect(wrapper.find('.mail-govde').text()).toBe('Güncellenmiş gövde')
+    expect(wrapper.find('.mail-govde').text()).not.toContain('İlk mesaj')
+  })
+
+  it('cari seçilmeden önizleme boş durum gösterir', async () => {
+    const wrapper = kur()
+    expect(wrapper.find('.onizleme-yuzey .empty-stub').exists()).toBe(true)
+    expect(wrapper.find('.mail-onizleme').exists()).toBe(false)
+
+    await cariSec(wrapper)
+    expect(wrapper.find('.mail-onizleme').exists()).toBe(false)
+
+    await whatsappMetni(wrapper, 'K', 'M')
+    expect(wrapper.find('.mail-onizleme').exists()).toBe(true)
+  })
+
+  it('WhatsApp sekmesi balon görünümünü, konu kalın olarak gösterir', async () => {
+    const wrapper = kur()
+    await cariSec(wrapper)
+    await whatsappMetni(wrapper, 'Bilgilendirme', 'Merhaba')
+
+    await wrapper.find('#onizleme-sekme-whatsapp').trigger('click')
+    expect(wrapper.find('.wa-balon').exists()).toBe(true)
+    expect(wrapper.find('.wa-balon-konu').text()).toBe('Bilgilendirme')
+    expect(wrapper.find('.wa-balon-govde').text()).toBe('Merhaba')
+  })
+})
+
+describe('Iletisim.vue — pasif buton nedenleri', () => {
+  it('e-posta yoksa mail butonu pasif, nedeni yazılıdır', async () => {
+    const wrapper = kur()
+    await cariSec(wrapper, { id: 7, ad: 'Epostasiz', telefon: '05551112233' })
+    await whatsappMetni(wrapper, 'K', 'M')
+
+    expect(mailButon(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.engel-liste').text()).toContain('Cariye kayıtlı e-posta yok')
+  })
+
+  it('telefon yoksa WhatsApp butonu pasif, nedeni yazılıdır', async () => {
+    const wrapper = kur()
+    await cariSec(wrapper, { id: 8, ad: 'Telefonsuz', email: 'a@b.com' })
+    await whatsappMetni(wrapper, 'K', 'M')
+
+    expect(waButon(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.engel-liste').text()).toContain('Cariye kayıtlı telefon yok')
+  })
+
+  it('mesaj boşken iki buton da pasiftir ve nedeni yazılıdır', async () => {
+    const wrapper = kur()
+    await cariSec(wrapper)
+    await whatsappMetni(wrapper, '', '   ')
+
+    expect(mailButon(wrapper).attributes('disabled')).toBeDefined()
+    expect(waButon(wrapper).attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.engel-liste').text()).toContain('Mesaj boş')
+  })
+})
+
+describe('Iletisim.vue — gönderim geri bildirimi', () => {
+  it('mail gönderimi sonrası satır içi şerit ve son gönderim güncellenir', async () => {
+    const wrapper = kur()
+    expect(wrapper.find('.son-gonderim-bos').exists()).toBe(true)
+
+    await cariSec(wrapper)
+    await whatsappMetni(wrapper, 'Konu', 'Gövde')
+    await mailButon(wrapper).trigger('click')
+    await flushPromises()
+
+    expect(iletisimAPI.mailGonder).toHaveBeenCalledWith({ cariHesapId: 5, konu: 'Konu', mesaj: 'Gövde' })
+    const serit = wrapper.find('[role="status"]')
+    expect(serit.text()).toContain('E-posta gönderildi')
+    expect(wrapper.find('.son-gonderim-kanal').text()).toBe('E-posta')
+    expect(wrapper.find('.son-gonderim-bos').exists()).toBe(false)
   })
 })

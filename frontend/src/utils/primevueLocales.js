@@ -50,7 +50,11 @@ export const pvTr = {
   today: 'Bugün',
   weekHeader: 'Hf',
   firstDayOfWeek: 1,
-  dateFormat: 'dd.mm.yy'
+  dateFormat: 'dd.mm.yy',
+  // AutoComplete tabanli aramalarda bos sonuc duyurusu (varsayilani Ingilizce).
+  autoComplete: { emptySearchMessage: 'Sonuç bulunamadı' },
+  emptySearchMessage: 'Sonuç bulunamadı',
+  searchMessage: '{0} sonuç bulunur'
 }
 
 export const pvEn = {
@@ -101,5 +105,8 @@ export const pvEn = {
   today: 'Today',
   weekHeader: 'Wk',
   firstDayOfWeek: 0,
-  dateFormat: 'dd.mm.yy'
+  dateFormat: 'dd.mm.yy',
+  autoComplete: { emptySearchMessage: 'No results found' },
+  emptySearchMessage: 'No results found',
+  searchMessage: '{0} results are available'
 }
