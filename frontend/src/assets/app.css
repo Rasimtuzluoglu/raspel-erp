@@ -396,7 +396,7 @@
 [data-theme='light'] .page-title {
   color: var(--slate-900);
 }
-[data-theme='light'] .pi-star {
+[data-theme='light'] .sidebar-menu .pi-star {
   color: var(--slate-300);
 }
 [data-theme='light'] .sidebar-arama kbd {
@@ -674,7 +674,9 @@ img {
 .gelismis-mod-btn:hover {
   color: var(--text-primary);
 }
-.pi-star {
+/* Favori yıldızı yalnız SIDEBAR'a aittir: bu kural global bırakıldığında
+   rapor/filtre gibi yerlerdeki yıldızları da gizliyordu (opacity: 0). */
+.sidebar-menu .pi-star {
   font-size: 12px !important;
   width: auto !important;
   margin-left: auto;
@@ -686,14 +688,14 @@ img {
 .sidebar-menu a:hover .pi-star {
   opacity: 1;
 }
-.pi-star.favori {
+.sidebar-menu .pi-star.favori {
   opacity: 1;
   color: var(--amber-400);
 }
-.pi-star.favori:before {
+.sidebar-menu .pi-star.favori:before {
   content: '\e936';
 }
-.pi-star:hover {
+.sidebar-menu .pi-star:hover {
   color: var(--amber-400) !important;
 }
 

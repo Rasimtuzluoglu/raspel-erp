@@ -58,10 +58,13 @@ describe('Raporlar — nav araması', () => {
 })
 
 describe('Raporlar — mobil rapor seçimi', () => {
-  it('etiketli Select aktif sekmeyi değiştirir', () => {
+  it('etiketli Select genel bakışı ve raporları listeler', () => {
     expect(raporlar).toMatch(/<label for="rapor-sec">\{\{ t\('raporlar\.raporSec'\) \}\}<\/label>/)
-    expect(raporlar).toMatch(/<Select[\s\S]{0,160}v-model="aktifSekme"/)
-    expect(raporlar).toMatch(/:options="RAPOR_SEKMELERI"[\s\S]{0,80}option-label="ad"[\s\S]{0,40}option-value="index"/)
+    // Select "Genel Bakış" + 10 raporu tek listede sunar; seçim state'i
+    // genelBakis ile aktifSekme arasında eşlenir (mobilSecim).
+    expect(raporlar).toMatch(/<Select[\s\S]{0,160}v-model="mobilSecim"/)
+    expect(raporlar).toMatch(/:options="MOBIL_SECENEKLER"[\s\S]{0,80}option-label="ad"[\s\S]{0,40}option-value="index"/)
+    expect(raporlar).toMatch(/const MOBIL_SECENEKLER = computed\(\(\) => \[\s*\{\s*key: 'genelBakis'/)
   })
 
   it('1023px altında nav gizlenir, Select görünür', () => {

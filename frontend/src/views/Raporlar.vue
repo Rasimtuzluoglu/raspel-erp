@@ -1,6 +1,6 @@
 <template>
   <div class="raporlar-container">
-    <PageHeader :title="t('raporlar.title')">
+    <PageHeader :title="genelBakis ? t('raporlar.raporMerkezi') : t('raporlar.title')">
       <template #actions>
         <TarihHizliSecim v-model="tarihAraligi" />
         <div class="rapor-doviz-secim">
@@ -29,8 +29,10 @@
       :bitis="tarihAraligi?.[1]"
     />
 
+    <!-- Favori çipleri yalnız rapor açıkken: genel bakışta aynı raporlar
+         kart + yıldız olarak zaten var, çift etiket olmasın. -->
     <div
-      v-if="favoriRaporlar && favoriRaporlar.length"
+      v-if="!genelBakis && favoriRaporlar && favoriRaporlar.length"
       class="favori-raporlar"
     >
       <span class="favori-baslik"><i
@@ -80,6 +82,19 @@
               />
             </button>
           </div>
+          <button
+            type="button"
+            class="raporlar-nav-oge raporlar-nav-oge--merkez"
+            :class="{ aktif: genelBakis }"
+            :aria-current="genelBakis ? 'true' : undefined"
+            @click="genelBakisaDon"
+          >
+            <i
+              class="pi pi-th-large"
+              aria-hidden="true"
+            />
+            <span>{{ t('raporlar.genelBakis') }}</span>
+          </button>
           <template
             v-for="g in filtreliNavGruplari"
             :key="g.key"
@@ -92,9 +107,9 @@
               :key="b.key"
               type="button"
               class="raporlar-nav-oge"
-              :class="{ aktif: aktifSekme === b.index }"
-              :aria-current="aktifSekme === b.index ? 'true' : undefined"
-              @click="aktifSekme = b.index"
+              :class="{ aktif: !genelBakis && aktifSekme === b.index }"
+              :aria-current="!genelBakis && aktifSekme === b.index ? 'true' : undefined"
+              @click="raporAc(b)"
             >
               <i
                 :class="b.ikon"
@@ -104,7 +119,7 @@
             </button>
           </template>
           <p
-            v-if="filtreliNavGruplari.length === 0"
+            v-if="filtreliNavGruplari.length === 0 && !genelBakis"
             class="raporlar-nav-bos"
           >
             {{ t('raporlar.raporBulunamadi') }}
@@ -114,9 +129,9 @@
         <div class="rapor-mobil-secim">
           <label for="rapor-sec">{{ t('raporlar.raporSec') }}</label>
           <Select
-            v-model="aktifSekme"
+            v-model="mobilSecim"
             input-id="rapor-sec"
-            :options="RAPOR_SEKMELERI"
+            :options="MOBIL_SECENEKLER"
             option-label="ad"
             option-value="index"
           />
@@ -125,9 +140,186 @@
 
       <section
         class="rapor-icerik-sarmal"
-        :aria-label="t('raporlar.title')"
+        :aria-label="genelBakis ? t('raporlar.raporMerkezi') : t('raporlar.title')"
       >
-        <header class="rapor-baslik">
+        <!-- Genel Bakış: katalog, favoriler ve son kullanılanlar tek ekranda.
+             Rapor seçilince bu katman kapanır, içerik başlığı + araç çubuğu açılır. -->
+        <div
+          v-if="genelBakis"
+          class="merkez"
+        >
+          <header class="merkez-giris">
+            <h2
+              ref="merkezEl"
+              class="merkez-baslik"
+              tabindex="-1"
+            >
+              <i
+                class="pi pi-th-large"
+                aria-hidden="true"
+              />{{ t('raporlar.genelBakis') }}
+            </h2>
+            <p class="merkez-aciklama">
+              {{ t('raporlar.merkezAciklama', { n: RAPOR_SEKMELERI.length }) }}
+            </p>
+          </header>
+
+          <div class="merkez-duzen">
+            <div class="merkez-durumlar">
+              <div
+                v-for="d in durumKartlari"
+                :key="d.key"
+                class="merkez-durum"
+              >
+                <span class="merkez-durum-ust">
+                  <span class="merkez-durum-ikon">
+                    <i
+                      :class="d.ikon"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span class="merkez-durum-etiket">{{ d.etiket }}</span>
+                </span>
+                <strong class="merkez-durum-deger">{{ d.deger }}</strong>
+              </div>
+            </div>
+
+            <div class="rapor-arama rapor-arama--merkez">
+              <i
+                class="pi pi-search"
+                aria-hidden="true"
+              />
+              <InputText
+                v-model="raporArama"
+                type="search"
+                class="rapor-arama-girdi"
+                :placeholder="t('raporlar.raporAra')"
+                :aria-label="t('raporlar.raporAra')"
+              />
+              <button
+                v-if="raporArama"
+                type="button"
+                class="rapor-arama-temizle"
+                :aria-label="t('raporlar.aramayiTemizle')"
+                @click="raporArama = ''"
+              >
+                <i
+                  class="pi pi-times"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </div>
+
+          <section
+            class="merkez-son-bolum"
+            :aria-label="t('raporlar.sonKullanilanlar')"
+          >
+            <h3 class="merkez-bolum-baslik">
+              <i
+                class="pi pi-history"
+                aria-hidden="true"
+              />{{ t('raporlar.sonKullanilanlar') }}
+            </h3>
+            <div
+              v-if="sonRaporKartlari.length"
+              class="merkez-son"
+            >
+              <button
+                v-for="r in sonRaporKartlari"
+                :key="r.key"
+                type="button"
+                class="merkez-son-oge"
+                @click="raporAc(r)"
+              >
+                <i
+                  :class="r.ikon"
+                  aria-hidden="true"
+                />
+                <span>{{ r.ad }}</span>
+              </button>
+            </div>
+            <p
+              v-else
+              class="merkez-bos"
+            >
+              {{ t('raporlar.sonKullanilanYok') }}
+            </p>
+          </section>
+
+          <div
+            v-for="g in merkezGruplari"
+            :key="g.key"
+            class="merkez-kategori"
+          >
+            <div class="merkez-kategori-ust">
+              <h3 class="merkez-kategori-ad">
+                {{ g.baslik }}
+              </h3>
+              <span class="merkez-kategori-sayi">{{
+                t('raporlar.kategoriRaporSayisi', { n: g.raporlar.length })
+              }}</span>
+            </div>
+            <p class="merkez-kategori-aciklama">
+              {{ g.aciklama }}
+            </p>
+            <div class="merkez-kartlar">
+              <article
+                v-for="r in g.raporlar"
+                :key="r.key"
+                class="merkez-kart"
+              >
+                <button
+                  type="button"
+                  class="merkez-kart-govde"
+                  @click="raporAc(r)"
+                >
+                  <span class="merkez-kart-ikon">
+                    <i
+                      :class="r.ikon"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span class="merkez-kart-ad">{{ r.ad }}</span>
+                  <span class="merkez-kart-aciklama">{{ t(`raporlar.raporAciklama.${r.key}Metni`) }}</span>
+                  <span class="merkez-kart-cagri">
+                    {{ t('raporlar.raporuAc') }}
+                    <i
+                      class="pi pi-arrow-right"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="merkez-kart-favori"
+                  :class="{ favori: raporFavori(r.key) }"
+                  :aria-pressed="raporFavori(r.key) ? 'true' : 'false'"
+                  :aria-label="raporFavori(r.key) ? t('raporlar.favoriyeCikarAd', { ad: r.ad }) : t('raporlar.favoriyeEkleAd', { ad: r.ad })"
+                  @click="kartFavoriDegistir(r)"
+                >
+                  <i
+                    class="pi"
+                    :class="raporFavori(r.key) ? 'pi-star-fill' : 'pi-star'"
+                    aria-hidden="true"
+                  />
+                </button>
+              </article>
+            </div>
+          </div>
+
+          <p
+            v-if="merkezGruplari.length === 0"
+            class="merkez-bos merkez-bos--orta"
+          >
+            {{ t('raporlar.raporBulunamadi') }}
+          </p>
+        </div>
+
+        <header
+          v-if="!genelBakis"
+          class="rapor-baslik"
+        >
           <p class="rapor-baslik-grup">
             {{ aktifRapor.grup }}
           </p>
@@ -163,6 +355,7 @@
         </header>
 
         <TabView
+          v-if="!genelBakis"
           v-model:active-index="aktifSekme"
           :lazy="true"
           class="rapor-icerik"
@@ -316,8 +509,8 @@
                   style="min-width: 140px"
                 />
                 <!-- Fatura no ve vade, ekstredeki satiri kaynagina baglar. DTO'da
-                 mevcuttu ama gosterilmiyordu; vade kolonu olmadan tahsilat
-                 planlamasi yapilamiyor. -->
+               mevcuttu ama gosterilmiyordu; vade kolonu olmadan tahsilat
+               planlamasi yapilamiyor. -->
                 <Column
                   field="faturaNumarasi"
                   :header="t('raporlar.faturaNo')"
@@ -377,10 +570,24 @@
                 illustrasyon="rapor"
                 :message="t('raporlar.hareketYok')"
                 :sub-message="t('raporlar.tarihAraligiIpucu')"
-                :action-label="t('raporlar.filtreleriTemizle')"
-                action-icon="pi pi-times"
-                @action="ekstreFiltreleriTemizle"
-              />
+              >
+                <template #action>
+                  <div class="bos-durum-eylemler">
+                    <Button
+                      :label="t('raporlar.filtreleriTemizle')"
+                      icon="pi pi-times"
+                      class="p-button-sm p-button-outlined"
+                      @click="ekstreFiltreleriTemizle"
+                    />
+                    <Button
+                      :label="t('raporlar.cariHesaplaraGit')"
+                      icon="pi pi-users"
+                      class="p-button-sm p-button-outlined"
+                      @click="git('/cari-hesaplar')"
+                    />
+                  </div>
+                </template>
+              </EmptyState>
             </div>
           </TabPanel>
 
@@ -447,10 +654,30 @@
                 illustrasyon="rapor"
                 :message="t('raporlar.gelirGiderKaydiYok')"
                 :sub-message="t('raporlar.tarihAraligiIpucu')"
-                :action-label="t('raporlar.filtreleriTemizle')"
-                action-icon="pi pi-times"
-                @action="ggFiltreleriTemizle"
-              />
+              >
+                <template #action>
+                  <div class="bos-durum-eylemler">
+                    <Button
+                      :label="t('raporlar.filtreleriTemizle')"
+                      icon="pi pi-times"
+                      class="p-button-sm p-button-outlined"
+                      @click="ggFiltreleriTemizle"
+                    />
+                    <Button
+                      :label="t('raporlar.kasaHareketi')"
+                      icon="pi pi-wallet"
+                      class="p-button-sm p-button-outlined"
+                      @click="git('/kasa')"
+                    />
+                    <Button
+                      :label="t('raporlar.faturaOlustur')"
+                      icon="pi pi-file-plus"
+                      class="p-button-sm p-button-outlined"
+                      @click="git('/faturalar/yeni')"
+                    />
+                  </div>
+                </template>
+              </EmptyState>
             </div>
 
             <div
@@ -566,10 +793,24 @@
                 illustrasyon="rapor"
                 :message="t('raporlar.kdvKaydiYok')"
                 :sub-message="t('raporlar.tarihAraligiIpucu')"
-                :action-label="t('raporlar.filtreleriTemizle')"
-                action-icon="pi pi-times"
-                @action="kdvFiltreleriTemizle"
-              />
+              >
+                <template #action>
+                  <div class="bos-durum-eylemler">
+                    <Button
+                      :label="t('raporlar.filtreleriTemizle')"
+                      icon="pi pi-times"
+                      class="p-button-sm p-button-outlined"
+                      @click="kdvFiltreleriTemizle"
+                    />
+                    <Button
+                      :label="t('raporlar.faturaOlustur')"
+                      icon="pi pi-file-plus"
+                      class="p-button-sm p-button-outlined"
+                      @click="git('/faturalar/yeni')"
+                    />
+                  </div>
+                </template>
+              </EmptyState>
             </div>
 
             <div
@@ -648,18 +889,32 @@
                 illustrasyon="rapor"
                 :message="t('raporlar.alacakliCariYok')"
                 :sub-message="t('raporlar.tarihAraligiIpucu')"
-                :action-label="t('raporlar.filtreleriTemizle')"
-                action-icon="pi pi-times"
-                @action="yasFiltreleriTemizle"
-              />
+              >
+                <template #action>
+                  <div class="bos-durum-eylemler">
+                    <Button
+                      :label="t('raporlar.filtreleriTemizle')"
+                      icon="pi pi-times"
+                      class="p-button-sm p-button-outlined"
+                      @click="yasFiltreleriTemizle"
+                    />
+                    <Button
+                      :label="t('raporlar.cariHesaplaraGit')"
+                      icon="pi pi-users"
+                      class="p-button-sm p-button-outlined"
+                      @click="git('/cari-hesaplar')"
+                    />
+                  </div>
+                </template>
+              </EmptyState>
             </div>
             <div
               v-else-if="yasData"
               class="rapor-sonuc"
             >
               <!-- Kova toplamlari: raporun asil okunmasi gereken kisim. Satir toplamlari
-               tek tek cari bazlidir; burada tum carilerin toplami gosterilir ki
-               "toplam alacak ne kadar, ne kadari gecmis" sorusu cevaplanabilsin. -->
+             tek tek cari bazlidir; burada tum carilerin toplami gosterilir ki
+             "toplam alacak ne kadar, ne kadari gecmis" sorusu cevaplanabilsin. -->
               <div class="yas-kova-ozet">
                 <div
                   v-for="k in yasKovalar"
@@ -924,8 +1179,8 @@
           </TabPanel>
 
           <!-- Temsilci sekmesi bilincli olarak SONDUR: favori sekme indeksleri
-           localStorage'da sayisal index ile saklaniyor (raporFavoriDegistir),
-           araya eklemek kayitli favorileri kaydirirdi. -->
+         localStorage'da sayisal index ile saklaniyor (raporFavoriDegistir),
+         araya eklemek kayitli favorileri kaydirirdi. -->
           <TabPanel :header="t('raporlar.temsilciPerformans')">
             <RaporAraclari />
             <RaporTemsilci
@@ -1046,11 +1301,22 @@ const RAPOR_NAV_GRUPLARI = computed(() => RAPOR_GRUPLARI.value.map((g) => ({
 })))
 
 const FAVORI_ANAHTAR = 'raspel_favori_raporlar'
+// Son kullanılanlar: yalnız anahtar listesi (en fazla 4). Ad/ikon her açılışta
+// katalogdan tazelenir; dil değişince etiket eski dilde kalmaz.
+const SON_RAPORLAR_ANAHTAR = 'raspel_son_raporlar'
+const SON_RAPOR_SAYISI = 4
+
+const genelBakis = ref(true)
 const aktifSekme = ref(0)
 const favoriRaporlar = ref(safeGet(FAVORI_ANAHTAR, []))
+const sonRaporlar = ref(
+  (Array.isArray(safeGet(SON_RAPORLAR_ANAHTAR, [])) ? safeGet(SON_RAPORLAR_ANAHTAR, []) : [])
+    .filter((k) => typeof k === 'string')
+)
 const tarihAraligi = ref(null)
 const raporArama = ref('')
 const baslikEl = ref(null)
+const merkezEl = ref(null)
 
 const aktifRapor = computed(() => RAPOR_SEKMELERI.value[aktifSekme.value] || RAPOR_SEKMELERI.value[0])
 const filtreliNavGruplari = computed(() => raporlariFiltrele(RAPOR_NAV_GRUPLARI.value, raporArama.value))
@@ -1072,6 +1338,113 @@ const raporFavoriDegistir = (key, _index, ad) => {
   safeSet(FAVORI_ANAHTAR, favoriRaporlar.value)
 }
 
+// Genel bakış kartındaki yıldız: aynı tek değiştirme noktasını kullanır.
+// (İçerik başlığındaki yıldızla aynı anda görünmez; katmanlar birbirini dışlar.)
+const kartFavoriDegistir = (r) => raporFavoriDegistir(r.key, r.index, r.ad)
+
+const sonRaporlariGuncelle = (key) => {
+  if (!key) return
+  sonRaporlar.value = [key, ...sonRaporlar.value.filter((k) => k !== key)].slice(0, SON_RAPOR_SAYISI)
+  safeSet(SON_RAPORLAR_ANAHTAR, sonRaporlar.value)
+}
+
+const sonRaporKartlari = computed(() =>
+  sonRaporlar.value
+    .map((k) => RAPOR_SEKMELERI.value.find((s) => s.key === k))
+    .filter(Boolean)
+)
+
+const icerikBasliginaOdaklan = async () => {
+  await nextTick()
+  const el = baslikEl.value
+  if (!el) return
+  el.focus?.({ preventScroll: true })
+  const azalt = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  el.scrollIntoView?.({ behavior: azalt ? 'auto' : 'smooth', block: 'start' })
+}
+
+// Rapor açmanın tek kapısı: nav, kart, son kullanılan çipi ve mobil Select
+// buradan geçer; son kullanılan listesi tek yerde güncellenir.
+const raporAc = (r) => {
+  const hedef = RAPOR_SEKMELERI.value.find((s) => s.key === r?.key) || r
+  if (!hedef) return
+  if (hedef.path) {
+    router.push(hedef.path)
+    return
+  }
+  const ayniSekme = !genelBakis.value && hedef.index === aktifSekme.value
+  if (hedef.index != null) {
+    genelBakis.value = false
+    aktifSekme.value = hedef.index
+  }
+  sonRaporlariGuncelle(hedef.key)
+  // Aynı rapora geri dönüldüğünde sekme izleyicisi çalışmaz; odağı elle ver.
+  if (ayniSekme) icerikBasliginaOdaklan()
+}
+
+const genelBakisaDon = async () => {
+  genelBakis.value = true
+  await nextTick()
+  const el = merkezEl.value
+  if (!el) return
+  el.focus?.({ preventScroll: true })
+  el.scrollIntoView?.({ behavior: 'auto', block: 'start' })
+}
+
+const git = (yol) => router.push(yol)
+
+// Mobil Select "Genel Bakış" + 10 raporu tek listede sunar; değer olarak
+// sekme indeksi, genel bakış için 'genelBakis' sentinel'i kullanılır.
+const MOBIL_SECENEKLER = computed(() => [
+  { key: 'genelBakis', index: 'genelBakis', ad: t('raporlar.genelBakis') },
+  ...RAPOR_SEKMELERI.value
+])
+
+const mobilSecim = computed({
+  get: () => (genelBakis.value ? 'genelBakis' : aktifSekme.value),
+  set: (deger) => {
+    if (deger === 'genelBakis') {
+      genelBakisaDon()
+      return
+    }
+    const hedef = RAPOR_SEKMELERI.value.find((s) => s.index === deger)
+    if (hedef) raporAc(hedef)
+    else aktifSekme.value = deger
+  }
+})
+
+const MERKEZ_GRUP_ACIKLAMALARI = computed(() => ({
+  finans: t('raporlar.grupFinansAciklama'),
+  stok: t('raporlar.grupStokAciklama'),
+  genel: t('raporlar.grupGenelAciklama')
+}))
+
+// Genel bakış kartları nav ile AYNI filtreyi kullanır: arama tek yerde.
+const merkezGruplari = computed(() =>
+  filtreliNavGruplari.value.map((g) => ({
+    key: g.key,
+    baslik: g.baslik,
+    aciklama: MERKEZ_GRUP_ACIKLAMALARI.value[g.key] || '',
+    raporlar: g.bolumler
+  }))
+)
+
+const durumTarih = computed(() => {
+  const v = tarihAraligi.value
+  if (Array.isArray(v) && v.length === 2 && v[0] && v[1]) {
+    return `${formatDate(v[0])} – ${formatDate(v[1])}`
+  }
+  return t('raporlar.tumDonemler')
+})
+
+// KpiKart'ın hafif karşılığı: sayaç/sparkline yok, tek satır etiket + değer.
+const durumKartlari = computed(() => [
+  { key: 'favori', ikon: 'pi pi-star', etiket: t('raporlar.durumFavori'), deger: favoriRaporlar.value.length },
+  { key: 'son', ikon: 'pi pi-history', etiket: t('raporlar.durumSonKullanilan'), deger: sonRaporlar.value.length },
+  { key: 'tarih', ikon: 'pi pi-calendar', etiket: t('raporlar.durumTarih'), deger: durumTarih.value },
+  { key: 'doviz', ikon: 'pi pi-dollar', etiket: t('raporlar.durumParaBirimi'), deger: dovizStore.aktifParaBirimi || 'TRY' }
+])
+
 const favoriAc = (r) => {
   const hedef = RAPOR_SEKMELERI.value.find((s) => s.key === r.key)
   if (hedef?.path) {
@@ -1079,9 +1452,11 @@ const favoriAc = (r) => {
     return
   }
   // key -> güncel sekme index'i; eski (index'li) kayıtlar için fallback.
+  genelBakis.value = false
   if (hedef && hedef.index != null) aktifSekme.value = hedef.index
   else if (r.index != null) aktifSekme.value = r.index
   if (r.tarih) tarihAraligi.value = [...r.tarih]
+  sonRaporlariGuncelle(r.key)
 }
 
 const ekstreKart = ref(null)
@@ -1290,16 +1665,11 @@ const sekmeYukle = (idx) => {
   else if (idx === 4) getCariKarlilik()
 }
 
-watch(aktifSekme, async (idx) => {
+watch(aktifSekme, (idx) => {
   sekmeYukle(idx)
   // Bölüm değişince içerik başlığına odaklan ve yumuşak kaydır: ekran okuyucu
   // yeni bölümün adını duyar, görsel kullanıcı listenin başına döner.
-  await nextTick()
-  const el = baslikEl.value
-  if (!el) return
-  el.focus?.({ preventScroll: true })
-  const azalt = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-  el.scrollIntoView?.({ behavior: azalt ? 'auto' : 'smooth', block: 'start' })
+  icerikBasliginaOdaklan()
 })
 
 const getCariEkstre = async () => {
@@ -1676,6 +2046,321 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   font-size: var(--font-md);
   color: var(--text-muted);
 }
+/* Genel Bakış girişi: katalogdan önce, tek satır, diğer öğelerle aynı ritim. */
+.raporlar-nav-oge--merkez {
+  margin-bottom: var(--space-2);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+/* ---------- Genel Bakış / Rapor Merkezi ---------- */
+.merkez {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+.merkez-giris {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.merkez-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.merkez-baslik:focus {
+  outline: none;
+}
+.merkez-baslik:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+.merkez-baslik i {
+  color: var(--accent);
+  font-size: var(--font-xl);
+}
+.merkez-aciklama {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--font-md);
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.merkez-duzen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.merkez-durumlar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-5);
+}
+/* KpiKart'ın hafif karşılığı: animasyon yok, tek etiket + tek değer. */
+.merkez-durum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+.merkez-durum-ust {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.merkez-durum-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: calc(var(--space-8) + var(--space-1));
+  height: calc(var(--space-8) + var(--space-1));
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-md);
+}
+.merkez-durum-etiket {
+  font-size: var(--font-2xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  min-width: 0;
+}
+.merkez-durum-deger {
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.merkez-son-bolum {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+.merkez-bolum-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.merkez-bolum-baslik i {
+  color: var(--accent);
+  font-size: var(--font-md);
+}
+.merkez-son {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.merkez-son-oge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.merkez-son-oge i {
+  color: var(--accent);
+  font-size: var(--font-md);
+}
+.merkez-son-oge:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.merkez-son-oge:focus-visible,
+.merkez-kart-govde:focus-visible,
+.merkez-kart-favori:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.merkez-bos {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-md);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.merkez-bos--orta {
+  margin: 0;
+  padding: var(--space-8);
+  text-align: center;
+}
+.merkez-kategori {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.merkez-kategori-ust {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.merkez-kategori-ad {
+  margin: 0;
+  font-size: var(--font-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+.merkez-kategori-sayi {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.merkez-kategori-aciklama {
+  margin: 0;
+  max-width: 70ch;
+  font-size: var(--font-md);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.merkez-kartlar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+.merkez-kart {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  transition: border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.merkez-kart:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--elev-1);
+}
+.merkez-kart-govde {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-5);
+  /* Yıldız alanı: kart metni yıldızın altına akmaz. */
+  padding-right: calc(var(--space-8) + var(--space-6));
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.merkez-kart-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-8) + var(--space-3));
+  height: calc(var(--space-8) + var(--space-3));
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-lg);
+}
+.merkez-kart-ad {
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+.merkez-kart-aciklama {
+  font-size: var(--font-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.merkez-kart-cagri {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-text);
+}
+.merkez-kart-cagri i {
+  font-size: var(--font-2xs);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.merkez-kart-govde:hover .merkez-kart-cagri i {
+  transform: translateX(2px);
+}
+.merkez-kart-favori {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+}
+.merkez-kart-favori i {
+  font-size: var(--font-lg);
+}
+.merkez-kart-favori:hover {
+  background: var(--accent-soft);
+  color: var(--warning-text);
+}
+.merkez-kart-favori.favori {
+  color: var(--warning-text);
+}
+/* Boş durum CTA grubu: birincil temizleme + modüle geçiş. */
+.bos-durum-eylemler {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+}
+/* Genel bakış araması: nav mobilde gizlendiği için arama kartların üstünde. */
+.rapor-arama--merkez {
+  display: none;
+}
+.rapor-arama--merkez > i {
+  top: 50%;
+  transform: translateY(-50%);
+}
 .rapor-mobil-secim {
   display: none;
 }
@@ -1790,6 +2475,11 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   .rapor-mobil-secim :deep(.p-select) {
     width: 100%;
     min-height: 44px;
+  }
+  /* Genel bakış araması: nav gizlendiği için arama kartların üstünde görünür. */
+  .rapor-arama--merkez {
+    display: flex;
+    margin-bottom: 0;
   }
   /* Üst global filtreler ve Select dokunma hedefi >= 44px. */
   .raporlar-container :deep(.tarih-hizli .p-button),
@@ -2076,6 +2766,45 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   }
   .rapor-grafik-daire {
     max-width: 100%;
+  }
+  /* Genel bakış: durum kartları 2x2, rapor kartları tek kolon. */
+  .merkez-durumlar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .merkez-durum {
+    padding: var(--space-4);
+  }
+  .merkez-durum-deger {
+    font-size: var(--font-lg);
+  }
+  .merkez-kartlar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .merkez-son-bolum,
+  .merkez-kart-govde {
+    padding: var(--space-4);
+  }
+  .merkez-kart-govde {
+    padding-right: calc(var(--space-8) + var(--space-4));
+  }
+  .bos-durum-eylemler {
+    width: 100%;
+  }
+  .bos-durum-eylemler :deep(.p-button) {
+    min-height: 44px;
+    flex: 1 1 auto;
+  }
+}
+/* Hareket azaltma: kart çağrısı oku yer değiştirmez. */
+@media (prefers-reduced-motion: reduce) {
+  .merkez-kart-govde:hover .merkez-kart-cagri i {
+    transform: none;
+  }
+  .merkez-kart,
+  .merkez-son-oge,
+  .merkez-kart-favori {
+    transition: none;
   }
 }
 .rapor-sonuc :deep(.p-datatable-table-container) {
