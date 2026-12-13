@@ -45,7 +45,7 @@
 
 ## Test
 
-- [ ] Backend testleri gecti (`mvn -B clean verify` -> 2577 test, JaCoCo gate dahil)
+- [ ] Backend testleri gecti (`mvn -B clean verify` -> 2598 test, JaCoCo gate dahil)
 - [ ] Frontend build alindi (`npm run build`) ve lint/test temiz (3346 test, coverage gate dahil)
 - [ ] Cypress E2E suite CI'da gecti (25 spec / 222 senaryo, axe a11y dahil)
 - [ ] `npm run i18n:strict` temiz (eksik/cop anahtar ve baglanmamis Turkce metin yok)
