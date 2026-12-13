@@ -54,6 +54,15 @@ export const personelIzinAPI = {
   },
   delete(id) {
     return apiClient.delete(`/personel-izin/${id}`)
+  },
+  // Yillik izin bakiyesi: hak + devir - onaylanan. Yil verilmezse sunucu
+  // icinde bulunulan yili kullanir.
+  hakOzet(personelId, yil) {
+    return apiClient.get(`/personel-izin/hak/${personelId}`, { params: { yil } })
+  },
+  // Yil bazinda hak edis/devir override'i (upsert).
+  hakGuncelle(personelId, data) {
+    return apiClient.put(`/personel-izin/hak/${personelId}`, data)
   }
 }
 

@@ -29,6 +29,7 @@ class PersonelIzinServiceTest {
 
     @Mock private PersonelIzinRepository izinRepository;
     @Mock private PersonelRepository personelRepository;
+    @Mock private com.raspel.erp.repository.ik.PersonelIzinHakkiRepository izinHakkiRepository;
     @Mock private TenantChecker tenantChecker;
     @Mock private com.raspel.erp.config.CacheYardimci cacheYardimci;
     @InjectMocks private PersonelIzinService personelIzinService;
@@ -260,5 +261,114 @@ class PersonelIzinServiceTest {
         verify(izinRepository, times(4))
                 .filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), captor.capture(), any(Pageable.class));
         assertEquals(java.util.Arrays.asList(null, null, "%ahmet%", "%50\\%%"), captor.getAllValues());
+    }
+
+    @Test
+    void hakOzet_varsayilanKidemeGoreHesaplar() {
+        com.raspel.erp.entity.ik.Personel p = com.raspel.erp.entity.ik.Personel.builder()
+                .id(1L).ad("Ali").soyad("Veli").sirketId(1L)
+                .iseGirisTarihi(java.time.LocalDate.of(2010, 3, 1)).build();
+        when(personelRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(izinHakkiRepository.findByPersonelIdAndYil(1L, 2026)).thenReturn(Optional.empty());
+        when(izinRepository.toplamGun(1L, "ONAYLANDI", 2026, -1L)).thenReturn(5L);
+        when(izinRepository.toplamGun(1L, "BEKLEMEDE", 2026, -1L)).thenReturn(2L);
+
+        var sonuc = personelIzinService.hakOzet(1L, 2026);
+
+        assertEquals(0, sonuc.getHakGun().compareTo(java.math.BigDecimal.valueOf(26)),
+                "16 yil kidem -> 26 gun");
+        assertEquals(0, sonuc.getKullanilanGun().compareTo(java.math.BigDecimal.valueOf(5)));
+        assertEquals(0, sonuc.getBekleyenGun().compareTo(java.math.BigDecimal.valueOf(2)));
+        assertEquals(0, sonuc.getKalanGun().compareTo(java.math.BigDecimal.valueOf(21)));
+        assertTrue(sonuc.getVarsayilanMi());
+    }
+
+    @Test
+    void hakGuncelle_overrideKaydeder() {
+        com.raspel.erp.entity.ik.Personel p = com.raspel.erp.entity.ik.Personel.builder()
+                .id(1L).ad("Ali").soyad("Veli").sirketId(1L)
+                .iseGirisTarihi(java.time.LocalDate.of(2020, 1, 1)).build();
+        when(personelRepository.findById(1L)).thenReturn(Optional.of(p));
+        java.util.concurrent.atomic.AtomicReference<com.raspel.erp.entity.ik.PersonelIzinHakki> kayit =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        when(izinHakkiRepository.findByPersonelIdAndYil(1L, 2026))
+                .thenAnswer(inv -> Optional.ofNullable(kayit.get()));
+        when(izinHakkiRepository.save(any())).thenAnswer(inv -> {
+            com.raspel.erp.entity.ik.PersonelIzinHakki h = inv.getArgument(0);
+            kayit.set(h);
+            return h;
+        });
+        when(izinRepository.toplamGun(1L, "ONAYLANDI", 2026, -1L)).thenReturn(0L);
+        when(izinRepository.toplamGun(1L, "BEKLEMEDE", 2026, -1L)).thenReturn(0L);
+
+        var dto = com.raspel.erp.dto.ik.IzinHakkiDTO.builder()
+                .yil(2026).hakGun(java.math.BigDecimal.valueOf(20))
+                .devirGun(java.math.BigDecimal.valueOf(3)).aciklama("Test").build();
+        var sonuc = personelIzinService.hakGuncelle(1L, dto);
+
+        assertEquals(0, sonuc.getHakGun().compareTo(java.math.BigDecimal.valueOf(20)));
+        assertEquals(0, sonuc.getDevirGun().compareTo(java.math.BigDecimal.valueOf(3)));
+        assertEquals(0, sonuc.getKalanGun().compareTo(java.math.BigDecimal.valueOf(23)));
+        assertFalse(sonuc.getVarsayilanMi());
+        verify(izinHakkiRepository).save(any());
+    }
+
+    @Test
+    void durumGuncelle_yetersizYillikIzinBakiyesiReddedilir() {
+        com.raspel.erp.entity.ik.Personel p = com.raspel.erp.entity.ik.Personel.builder()
+                .id(1L).ad("Ali").soyad("Veli").sirketId(1L)
+                .iseGirisTarihi(java.time.LocalDate.of(2015, 1, 1)).build();
+        com.raspel.erp.entity.ik.PersonelIzin izin = com.raspel.erp.entity.ik.PersonelIzin.builder()
+                .id(5L).personelId(1L).izinTuru("YILLIK")
+                .baslangic(java.time.LocalDate.of(2026, 6, 1)).bitis(java.time.LocalDate.of(2026, 6, 10))
+                .gunSayisi(10).durum("BEKLEMEDE").build();
+        when(izinRepository.findById(5L)).thenReturn(Optional.of(izin));
+        when(personelRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(izinHakkiRepository.findByPersonelIdAndYil(1L, 2026)).thenReturn(Optional.empty());
+        // 11 yil kidem -> 20 gun; baska onaylanmis 15 gun -> kalan 5 < 10.
+        when(izinRepository.toplamGun(1L, "ONAYLANDI", 2026, 5L)).thenReturn(15L);
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> personelIzinService.durumGuncelle(5L, "ONAYLANDI", "Admin"));
+        verify(izinRepository, never()).save(any());
+    }
+
+    @Test
+    void durumGuncelle_yeterliYillikIzinBakiyesiOnaylanir() {
+        com.raspel.erp.entity.ik.Personel p = com.raspel.erp.entity.ik.Personel.builder()
+                .id(1L).ad("Ali").soyad("Veli").sirketId(1L)
+                .iseGirisTarihi(java.time.LocalDate.of(2024, 1, 1)).build();
+        com.raspel.erp.entity.ik.PersonelIzin izin = com.raspel.erp.entity.ik.PersonelIzin.builder()
+                .id(6L).personelId(1L).izinTuru("YILLIK")
+                .baslangic(java.time.LocalDate.of(2026, 6, 1)).bitis(java.time.LocalDate.of(2026, 6, 5))
+                .gunSayisi(5).durum("BEKLEMEDE").build();
+        when(izinRepository.findById(6L)).thenReturn(Optional.of(izin));
+        when(personelRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(izinHakkiRepository.findByPersonelIdAndYil(1L, 2026)).thenReturn(Optional.empty());
+        when(izinRepository.toplamGun(1L, "ONAYLANDI", 2026, 6L)).thenReturn(0L);
+        when(izinRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var sonuc = personelIzinService.durumGuncelle(6L, "ONAYLANDI", "Admin");
+
+        assertEquals("ONAYLANDI", sonuc.getDurum());
+    }
+
+    @Test
+    void olustur_turkceYillikIzinTuruBayragiSetEder() {
+        Personel p = new Personel();
+        p.setId(1L);
+        p.setAd("Ahmet");
+        p.setSoyad("Yilmaz");
+        p.setSirketId(1L);
+        when(personelRepository.findById(1L)).thenReturn(Optional.of(p));
+        var tutucu = org.mockito.ArgumentCaptor.forClass(PersonelIzin.class);
+        when(izinRepository.save(tutucu.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        personelIzinService.olustur(PersonelIzinDTO.builder().personelId(1L)
+                .izinTuru("Yıllık İzin")
+                .baslangic(LocalDate.of(2026, 3, 2)).bitis(LocalDate.of(2026, 3, 6)).build());
+
+        assertTrue(tutucu.getValue().getYillik(),
+                "\"Yıllık İzin\" türü bakiye hesabına dahil edilmeli");
     }
 }

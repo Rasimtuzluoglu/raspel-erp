@@ -106,4 +106,23 @@ public class PersonelIzinController {
         personelIzinService.sil(id);
         return ResponseEntity.noContent().build();
     }
+
+    @GetMapping("/hak/{personelId}")
+    @Operation(summary = "Yıllık izin bakiyesi",
+            description = "Hak ediş + devir - onaylanan; yıl verilmezse içinde bulunulan yıl")
+    public ResponseEntity<com.raspel.erp.dto.ik.IzinHakkiDTO> hakOzet(
+            @PathVariable Long personelId,
+            @RequestParam(required = false) Integer yil) {
+        return ResponseEntity.ok(personelIzinService.hakOzet(personelId, yil));
+    }
+
+    @PutMapping("/hak/{personelId}")
+    @Operation(summary = "Yıllık izin hakkı güncelle",
+            description = "Yıl bazında hak ediş/devir override'ı (upsert)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    public ResponseEntity<com.raspel.erp.dto.ik.IzinHakkiDTO> hakGuncelle(
+            @PathVariable Long personelId,
+            @RequestBody com.raspel.erp.dto.ik.IzinHakkiDTO dto) {
+        return ResponseEntity.ok(personelIzinService.hakGuncelle(personelId, dto));
+    }
 }

@@ -515,16 +515,21 @@
     >
       <div class="form-grid">
         <div class="field">
-          <label>{{ t('personel.personel') }}</label><InputText
+          <label for="izin-personel">{{ t('personel.personel') }}</label><InputText
+            id="izin-personel"
             :value="izinPersonelAdi"
             disabled
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('personel.izinTuruZorunlu') }}</label>
+          <span
+            id="izin-turu-etiket"
+            class="field-etiket"
+          >{{ t('personel.izinTuruZorunlu') }}</span>
           <Dropdown
             v-model="izinForm.izinTuru"
+            aria-labelledby="izin-turu-etiket"
             :options="izinTuruSecenekleri"
             option-label="label"
             option-value="value"
@@ -532,24 +537,96 @@
             class="w-full"
           />
         </div>
+
+        <!-- Yillik izin secilince bakiyeyi formun icinde tut: kullanici
+             talebi yazmadan once kalan gunu gorur. Sunucu yine otoriter. -->
+        <div
+          v-if="yillikIzin && izinPersonelId"
+          class="izin-bakiye"
+          aria-live="polite"
+        >
+          <p
+            v-if="izinHakYukleniyor"
+            class="izin-bakiye-durum"
+          >
+            <i
+              class="pi pi-spin pi-spinner"
+              aria-hidden="true"
+            />
+            <span>{{ t('common.loading') }}</span>
+          </p>
+          <template v-else-if="izinHak">
+            <div class="izin-bakiye-ust">
+              <span class="izin-bakiye-kalan">
+                <i
+                  class="pi pi-calendar-clock"
+                  aria-hidden="true"
+                />
+                {{ t('izinler.kalanYillikIzin', { gun: bakiyeDeger.kalan }) }}
+              </span>
+              <Button
+                :label="t('izinler.izinHakkiDuzenle')"
+                icon="pi pi-pencil"
+                size="small"
+                text
+                class="izin-bakiye-duzenle"
+                @click="hakDialogAc"
+              />
+            </div>
+            <p class="izin-bakiye-detay">
+              {{ bakiyeDeger.detay }}
+            </p>
+            <p
+              v-if="bakiyeYetersiz"
+              class="izin-bakiye-uyari"
+            >
+              <i
+                class="pi pi-exclamation-triangle"
+                aria-hidden="true"
+              />
+              {{ t('izinler.yetersizBakiye', { kalan: bakiyeDeger.kalan, talep: bakiyeDeger.talep }) }}
+            </p>
+          </template>
+          <p
+            v-else-if="izinHakHatasi"
+            class="izin-bakiye-durum izin-bakiye-hata"
+          >
+            <i
+              class="pi pi-exclamation-circle"
+              aria-hidden="true"
+            />
+            <span>{{ t('izinler.izinBakiyeAlinamadi') }}</span>
+            <Button
+              :label="t('common.retry')"
+              size="small"
+              text
+              class="izin-bakiye-duzenle"
+              @click="izinHakYukle"
+            />
+          </p>
+        </div>
+
         <div class="field-row">
           <div class="field">
-            <label>{{ t('personel.baslangic') }}</label><DatePicker
+            <label for="izin-baslangic">{{ t('personel.baslangic') }}</label><DatePicker
               v-model="izinForm.baslangic"
+              input-id="izin-baslangic"
               date-format="dd.mm.yy"
               class="w-full"
             />
           </div>
           <div class="field">
-            <label>{{ t('personel.bitis') }}</label><DatePicker
+            <label for="izin-bitis">{{ t('personel.bitis') }}</label><DatePicker
               v-model="izinForm.bitis"
+              input-id="izin-bitis"
               date-format="dd.mm.yy"
               class="w-full"
             />
           </div>
         </div>
         <div class="field">
-          <label>{{ t('common.description') }}</label><Textarea
+          <label for="izin-aciklama">{{ t('common.description') }}</label><Textarea
+            id="izin-aciklama"
             v-model="izinForm.aciklama"
             rows="2"
             class="w-full"
@@ -568,6 +645,60 @@
           icon="pi pi-check"
           :loading="kaydediliyor"
           @click="izinKaydet"
+        />
+      </template>
+    </AppDialog>
+
+    <!-- Yillik izin hak edisi / devir duzenleme (yil bazli upsert). -->
+    <AppDialog
+      v-model:visible="hakDialog"
+      :header="t('izinler.izinHakkiDuzenle')"
+      modal
+      size="xs"
+    >
+      <div class="form-grid">
+        <p class="izin-hak-baglam">
+          {{ izinPersonelAdi }} · {{ hakForm.yil }}
+        </p>
+        <div class="field-row">
+          <div class="field">
+            <label for="izin-hak-gun">{{ t('izinler.hakGun') }}</label><InputNumber
+              v-model="hakForm.hakGun"
+              input-id="izin-hak-gun"
+              :min="0"
+              :max="365"
+              :min-fraction-digits="0"
+              :max-fraction-digits="1"
+              :use-grouping="false"
+              class="w-full"
+            />
+          </div>
+          <div class="field">
+            <label for="izin-devir-gun">{{ t('izinler.devirGun') }}</label><InputNumber
+              v-model="hakForm.devirGun"
+              input-id="izin-devir-gun"
+              :min="0"
+              :max="365"
+              :min-fraction-digits="0"
+              :max-fraction-digits="1"
+              :use-grouping="false"
+              class="w-full"
+            />
+          </div>
+        </div>
+      </div>
+      <template #footer>
+        <Button
+          :label="t('common.cancel')"
+          icon="pi pi-times"
+          class="p-button-text"
+          @click="hakDialog = false"
+        />
+        <Button
+          :label="t('common.save')"
+          icon="pi pi-check"
+          :loading="hakKaydediliyor"
+          @click="hakKaydet"
         />
       </template>
     </AppDialog>
@@ -649,6 +780,73 @@ const rolSecenekleri = computed(() => [
 const rolEtiket = (rol) => ({ SOFOR: t('personel.rolSofor'), DEPOCU: t('personel.rolDepocu'), DIGER: t('personel.rolDiger') }[rol] || rol)
 const { temizle: formTemizle } = useFormKorumasi(personelForm)
 const izinForm = ref({ izinTuru: '', baslangic: null, bitis: null, aciklama: '' })
+
+// --- Yillik izin bakiyesi (hak + devir - onaylanan) ---
+// Form yalnizca tarih tutar; bakiye sunucudan okunur ve tur/personel/yil
+// degisiminde tazelenir. Islem sirasinda gelen eski yanitlar yok sayilir.
+const izinHak = ref(null)
+const izinHakYukleniyor = ref(false)
+const izinHakHatasi = ref(false)
+const hakDialog = ref(false)
+const hakKaydediliyor = ref(false)
+const hakForm = ref({ yil: new Date().getFullYear(), hakGun: 0, devirGun: 0 })
+let izinHakIstekNo = 0
+
+const tarihNesnesi = (deger) => {
+  if (!deger) return null
+  const d = deger instanceof Date ? deger : new Date(deger)
+  return isNaN(d.getTime()) ? null : d
+}
+
+// Backend "YILLIK" ve istemci "YILLIK_IZIN" kodlarini birlikte kabul et.
+const yillikIzin = computed(() =>
+  ['YILLIK', 'YILLIK_IZIN'].includes((izinForm.value.izinTuru || '').trim().toUpperCase())
+)
+
+// Bakiye yili: izin baslangicinin yili; bos ise icinde bulunulan yil.
+const izinYili = computed(() => tarihNesnesi(izinForm.value.baslangic)?.getFullYear() ?? new Date().getFullYear())
+
+// Baslangic ve bitis dahil gun sayisi (backend gunHesapla ile ayni kural).
+const talepGunSayisi = computed(() => {
+  const bas = tarihNesnesi(izinForm.value.baslangic)
+  const bit = tarihNesnesi(izinForm.value.bitis)
+  if (!bas || !bit || bit < bas) return 0
+  const gun = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+  return Math.round((gun(bit) - gun(bas)) / 86400000) + 1
+})
+
+// Gosterim: 14.5 -> "14.5"; dil ne olursa olsun gun degeri sade kalir.
+const gunMetni = (deger) => {
+  const n = Number(deger)
+  return Number.isFinite(n) ? String(n) : '0'
+}
+
+const bakiyeDeger = computed(() => {
+  const h = izinHak.value || {}
+  const kalan = gunMetni(h.kalanGun)
+  const bekleyenGun = Number(h.bekleyenGun) || 0
+  const detay = t('izinler.izinBakiyeDetay', {
+    hak: gunMetni(h.hakGun),
+    devir: gunMetni(h.devirGun),
+    kullanilan: gunMetni(h.kullanilanGun)
+  })
+  return {
+    kalan,
+    talep: gunMetni(talepGunSayisi.value),
+    // Bekleyen talep varsa tek satirda eklenir; yoksa bos dize.
+    detay: bekleyenGun > 0 ? `${detay} · ${t('izinler.bekleyenGun', { gun: gunMetni(bekleyenGun) })}` : detay
+  }
+})
+
+// Uyari bilgilendirir, gonderimi engellemez: sunucu son sozu soyler.
+const bakiyeYetersiz = computed(
+  () =>
+    !!izinHak.value &&
+    yillikIzin.value &&
+    talepGunSayisi.value > 0 &&
+    Number(izinHak.value.kalanGun) < talepGunSayisi.value
+)
+
 const tcGecerli = computed(() => {
   const val = (personelForm.value.tcKimlik || '').replace(/\D/g, '')
   if (val.length !== 11 || val[0] === '0') return false
@@ -959,8 +1157,76 @@ const izinDialogAc = (data) => {
   izinPersonelId.value = data.id
   izinPersonelAdi.value = `${data.ad} ${data.soyad}`
   izinForm.value = { izinTuru: '', baslangic: new Date(), bitis: new Date(), aciklama: '' }
+  izinHak.value = null
+  izinHakHatasi.value = false
   izinDialog.value = true
 }
+
+const izinHakYukle = async () => {
+  if (!izinPersonelId.value || !yillikIzin.value) {
+    izinHakIstekNo++
+    izinHak.value = null
+    izinHakYukleniyor.value = false
+    izinHakHatasi.value = false
+    return
+  }
+  const istekNo = ++izinHakIstekNo
+  izinHakYukleniyor.value = true
+  izinHakHatasi.value = false
+  try {
+    const r = await personelIzinAPI.hakOzet(izinPersonelId.value, izinYili.value)
+    if (istekNo !== izinHakIstekNo) return
+    izinHak.value = r?.data || null
+  } catch {
+    if (istekNo !== izinHakIstekNo) return
+    izinHak.value = null
+    izinHakHatasi.value = true
+  } finally {
+    if (istekNo === izinHakIstekNo) izinHakYukleniyor.value = false
+  }
+}
+
+const hakDialogAc = () => {
+  if (!izinHak.value) return
+  hakForm.value = {
+    yil: izinHak.value.yil || izinYili.value,
+    hakGun: Number(izinHak.value.hakGun ?? 0),
+    devirGun: Number(izinHak.value.devirGun ?? 0)
+  }
+  hakDialog.value = true
+}
+
+const hakKaydet = async () => {
+  if (!izinPersonelId.value) return
+  hakKaydediliyor.value = true
+  try {
+    const r = await personelIzinAPI.hakGuncelle(izinPersonelId.value, {
+      yil: hakForm.value.yil,
+      hakGun: Number(hakForm.value.hakGun ?? 0),
+      devirGun: Number(hakForm.value.devirGun ?? 0),
+      aciklama: izinHak.value?.aciklama ?? null
+    })
+    izinHak.value = r?.data || izinHak.value
+    hakDialog.value = false
+    toastBildirim.basarili(t('izinler.izinHakkiKaydedildi'))
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || err?.message || t('izinler.izinHakkiKaydedilemedi'))
+  } finally {
+    hakKaydediliyor.value = false
+  }
+}
+
+// Personel / tur / yil degisiminde bakiye tazelenir; dialog kapaliyken istek atilmaz.
+watch([izinPersonelId, () => izinForm.value.izinTuru, izinYili, izinDialog], () => {
+  if (izinDialog.value) izinHakYukle()
+  else {
+    izinHakIstekNo++
+    izinHak.value = null
+    izinHakYukleniyor.value = false
+    izinHakHatasi.value = false
+  }
+})
+
 
 const izinKaydet = async () => {
   if (!izinForm.value.izinTuru) {
@@ -1151,7 +1417,8 @@ const izinKaydet = async () => {
   flex-direction: column;
   gap: var(--space-2);
 }
-.field label {
+.field label,
+.field .field-etiket {
   font-size: var(--font-md);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
@@ -1166,6 +1433,80 @@ const izinKaydet = async () => {
   font-weight: var(--weight-semibold);
   background: var(--accent-soft-strong);
   color: var(--accent-text);
+}
+/* Yillik izin bakiyesi: formun icinde tek satir; ikincil detay altta.
+   Sessiz zemin, tek vurgu (kalan gun) — dikkat form alanlarindan calinmasin. */
+.izin-bakiye {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+.izin-bakiye-ust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.izin-bakiye-kalan {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+}
+.izin-bakiye-kalan i {
+  color: var(--accent);
+  font-size: var(--font-lg);
+}
+.izin-bakiye-duzenle {
+  /* Dokunma hedefi en az 44px; metin butonu olarak gorsel agirlik artmaz. */
+  min-height: 44px;
+}
+.izin-bakiye-detay {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  line-height: 1.5;
+}
+.izin-bakiye-durum {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+}
+.izin-bakiye-hata {
+  color: var(--danger-text);
+}
+.izin-bakiye-uyari {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  /* Yumusak kirmizi zemin uzerinde okunabilirlik: on-soft varyanti. */
+  color: var(--danger-on-soft);
+  font-size: var(--font-xs);
+  line-height: 1.5;
+}
+.izin-bakiye-uyari i {
+  margin-top: 2px;
+  font-size: var(--font-xs);
+}
+.izin-hak-baglam {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
 }
 @media (max-width: 768px) {
   .personel-masa {

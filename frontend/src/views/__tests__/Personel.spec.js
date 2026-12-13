@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
-import { personelAPI } from '../../api/index.js'
+import { personelAPI, personelIzinAPI } from '../../api/index.js'
 import Personel from '../Personel.vue'
 
 vi.mock('vue-router', async (importOriginal) => {
@@ -62,7 +62,34 @@ vi.mock('../../api/index.js', () => ({
   },
   personelIzinAPI: {
     getAll: vi.fn(() => Promise.resolve({ data: { content: [] } })),
-    create: vi.fn()
+    create: vi.fn(),
+    hakOzet: vi.fn(() =>
+      Promise.resolve({
+        data: {
+          personelId: 1,
+          yil: new Date().getFullYear(),
+          hakGun: 14,
+          devirGun: 3,
+          kullanilanGun: 12,
+          bekleyenGun: 2,
+          kalanGun: 5,
+          varsayilanMi: false,
+          aciklama: null
+        }
+      })
+    ),
+    hakGuncelle: vi.fn((id, data) =>
+      Promise.resolve({
+        data: {
+          ...data,
+          personelId: id,
+          kullanilanGun: 12,
+          bekleyenGun: 2,
+          kalanGun: Number(data.hakGun) + Number(data.devirGun) - 12,
+          varsayilanMi: false
+        }
+      })
+    )
   },
   kullaniciAPI: {
     getAll: vi.fn(() => Promise.resolve({ data: { content: [] } }))
@@ -93,6 +120,10 @@ const stubs = {
   TabPanel: { template: '<div><slot /></div>' },
   Button: { template: '<button><slot /></button>' },
   Dialog: { template: '<div><slot /><slot name="footer" /></div>' },
+  AppDialog: {
+    props: ['visible', 'header', 'size'],
+    template: '<div v-if="visible" class="app-dialog-stub"><slot /><slot name="footer" /></div>'
+  },
   InputText: true,
   InputNumber: true,
   Textarea: true,
@@ -126,5 +157,52 @@ describe('Personel.vue', () => {
     expect(w.text()).toContain('Toplam Personel:2')
     expect(w.text()).toContain('Bekleyen İzin:3')
     expect(w.text()).toContain('Personel')
+  })
+
+  it('YILLIK izinde bakiyeyi gösterir, yetersizse satır içi uyarır', async () => {
+    const w = kur()
+    await flushPromises()
+    w.vm.izinDialogAc({ id: 1, ad: 'Ahmet', soyad: 'Yılmaz' })
+    await flushPromises()
+    // Tür seçilmeden bakiye istenmez.
+    expect(personelIzinAPI.hakOzet).not.toHaveBeenCalled()
+
+    w.vm.izinForm.izinTuru = 'YILLIK_IZIN'
+    await flushPromises()
+    expect(personelIzinAPI.hakOzet).toHaveBeenCalledWith(1, new Date().getFullYear())
+    expect(w.text()).toContain('Kalan yıllık izin: 5 gün')
+    expect(w.text()).toContain('Hak 14 + Devir 3 − Kullanılan 12')
+    expect(w.text()).toContain('+ 2 bekleyen')
+
+    // 6 günlük talep > 5 gün bakiye: uyarı görünür ama gönderim engellenmez.
+    const yil = new Date().getFullYear()
+    w.vm.izinForm.baslangic = new Date(yil, 0, 5)
+    w.vm.izinForm.bitis = new Date(yil, 0, 10)
+    await flushPromises()
+    expect(w.text()).toContain('Yıllık izin bakiyesi yetersiz')
+    expect(w.text()).toContain('talep: 6 gün')
+  })
+
+  it('izin hakkı düzenlemesini hakGuncelle ile kaydeder ve bakiyeyi tazeler', async () => {
+    const w = kur()
+    await flushPromises()
+    w.vm.izinDialogAc({ id: 1, ad: 'Ahmet', soyad: 'Yılmaz' })
+    w.vm.izinForm.izinTuru = 'YILLIK_IZIN'
+    await flushPromises()
+
+    w.vm.hakDialogAc()
+    expect(w.vm.hakForm.hakGun).toBe(14)
+    expect(w.vm.hakForm.devirGun).toBe(3)
+
+    w.vm.hakForm.hakGun = 20
+    await w.vm.hakKaydet()
+    expect(personelIzinAPI.hakGuncelle).toHaveBeenCalledWith(1, {
+      yil: new Date().getFullYear(),
+      hakGun: 20,
+      devirGun: 3,
+      aciklama: null
+    })
+    expect(w.vm.izinHak.kalanGun).toBe(11)
+    expect(w.vm.hakDialog).toBe(false)
   })
 })

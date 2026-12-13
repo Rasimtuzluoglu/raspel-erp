@@ -44,6 +44,11 @@ public class PersonelIzin {
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 
+    /** Yillik izin mi? Bakiye hesabinda yalniz bu kayitlar sayilir. */
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean yillik = false;
+
     @PrePersist
     protected void onCreate() {
         olusturmaTarihi = LocalDateTime.now();

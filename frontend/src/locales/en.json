@@ -1890,7 +1890,17 @@
     "silOnayMesaj": "Are you sure you want to delete this leave record?",
     "silindi": "Deleted",
     "izinSilindi": "Leave record deleted",
-    "silmeBasarisiz": "Delete failed"
+    "silmeBasarisiz": "Delete failed",
+    "kalanYillikIzin": "Remaining annual leave: {gun} days",
+    "izinBakiyeDetay": "Entitlement {hak} + Carried over {devir} − Used {kullanilan}",
+    "bekleyenGun": "+ {gun} pending",
+    "izinHakkiDuzenle": "Edit",
+    "hakGun": "Entitlement (days)",
+    "devirGun": "Carried over (days)",
+    "izinHakkiKaydedildi": "Annual leave entitlement updated",
+    "yetersizBakiye": "Insufficient annual leave balance. Remaining: {kalan} days, requested: {talep} days.",
+    "izinBakiyeAlinamadi": "Annual leave balance could not be loaded",
+    "izinHakkiKaydedilemedi": "Annual leave entitlement could not be saved"
   },
   "anomaliler": {
     "title": "Financial Anomalies",

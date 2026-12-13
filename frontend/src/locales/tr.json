@@ -1890,7 +1890,17 @@
     "silOnayMesaj": "Bu izin kaydını silmek istediğinize emin misiniz?",
     "silindi": "Silindi",
     "izinSilindi": "İzin kaydı silindi",
-    "silmeBasarisiz": "Silme başarısız"
+    "silmeBasarisiz": "Silme başarısız",
+    "kalanYillikIzin": "Kalan yıllık izin: {gun} gün",
+    "izinBakiyeDetay": "Hak {hak} + Devir {devir} − Kullanılan {kullanilan}",
+    "bekleyenGun": "+ {gun} bekleyen",
+    "izinHakkiDuzenle": "Düzenle",
+    "hakGun": "Hak gün",
+    "devirGun": "Devir gün",
+    "izinHakkiKaydedildi": "Yıllık izin hakkı güncellendi",
+    "yetersizBakiye": "Yıllık izin bakiyesi yetersiz. Kalan: {kalan} gün, talep: {talep} gün.",
+    "izinBakiyeAlinamadi": "Yıllık izin bakiyesi alınamadı",
+    "izinHakkiKaydedilemedi": "Yıllık izin hakkı kaydedilemedi"
   },
   "anomaliler": {
     "title": "Finansal Anomaliler",

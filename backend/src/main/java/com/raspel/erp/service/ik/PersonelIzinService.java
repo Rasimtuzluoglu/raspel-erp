@@ -7,6 +7,7 @@ import com.raspel.erp.entity.ik.PersonelIzin;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.repository.ik.PersonelIzinRepository;
+import com.raspel.erp.repository.ik.PersonelIzinHakkiRepository;
 import com.raspel.erp.repository.ik.PersonelRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Map;
+import java.math.BigDecimal;
 import java.util.stream.Collectors;
 
 @Service
@@ -25,6 +27,7 @@ public class PersonelIzinService {
 
     private final PersonelIzinRepository izinRepository;
     private final PersonelRepository personelRepository;
+    private final PersonelIzinHakkiRepository izinHakkiRepository;
     private final TenantChecker tenantChecker;
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
 
@@ -128,6 +131,7 @@ public class PersonelIzinService {
                 .baslangic(dto.getBaslangic())
                 .bitis(dto.getBitis())
                 .gunSayisi(gunHesapla(dto.getBaslangic(), dto.getBitis()))
+                .yillik(yillikIzinMi(dto.getIzinTuru()))
                 .durum("BEKLEMEDE")
                 .aciklama(dto.getAciklama())
                 .build();
@@ -158,9 +162,20 @@ public class PersonelIzinService {
 
         izin.setPersonelId(personelId);
         izin.setIzinTuru(izinTuru.trim());
+        izin.setYillik(yillikIzinMi(izin.getIzinTuru()));
         izin.setBaslangic(baslangic);
         izin.setBitis(bitis);
-        izin.setGunSayisi(gunHesapla(baslangic, bitis));
+        int yeniGun = gunHesapla(baslangic, bitis);
+        // Onaylanmis yillik izin uzatilirsa bakiye yeniden dogrulanir.
+        if (personel != null && "ONAYLANDI".equals(izin.getDurum())
+                && (Boolean.TRUE.equals(izin.getYillik()) || yillikIzinMi(izin.getIzinTuru()))) {
+            BigDecimal kalan = kalanHak(personelId, baslangic.getYear(), izin.getId());
+            if (BigDecimal.valueOf(yeniGun).compareTo(kalan) > 0) {
+                throw new BusinessException("Yıllık izin bakiyesi yetersiz. Kalan: "
+                        + kalan.stripTrailingZeros().toPlainString() + " gün, talep: " + yeniGun + " gün.");
+            }
+        }
+        izin.setGunSayisi(yeniGun);
         if (dto.getAciklama() != null) izin.setAciklama(dto.getAciklama());
         // Durum ve onaylayan istemciden yazılmaz; yalnızca yetkili onay akışında
         // (durumGuncelle) sunucu tarafından atanır.
@@ -178,6 +193,21 @@ public class PersonelIzinService {
                 .orElse(null);
         if (personel != null) {
             tenantChecker.check(personel.getSirketId(), "Personel Izin");
+        }
+        // Yillik izin onaylanirken bakiye kontrolu (hak + devir - onaylanan).
+        // Personel kaydi yoksa (silinmis) bakiye dogrulanamaz; onay engellenmez.
+        if (personel != null && "ONAYLANDI".equals(durum) && !"ONAYLANDI".equals(izin.getDurum())
+                && (Boolean.TRUE.equals(izin.getYillik()) || yillikIzinMi(izin.getIzinTuru()))) {
+            int yil = izin.getBaslangic() != null
+                    ? izin.getBaslangic().getYear() : java.time.LocalDate.now().getYear();
+            BigDecimal kalan = kalanHak(izin.getPersonelId(), yil, izin.getId());
+            BigDecimal istenen = BigDecimal.valueOf(
+                    izin.getGunSayisi() != null ? izin.getGunSayisi() : 0);
+            if (istenen.compareTo(kalan) > 0) {
+                throw new BusinessException("Yıllık izin bakiyesi yetersiz. Kalan: "
+                        + kalan.stripTrailingZeros().toPlainString() + " gün, talep: "
+                        + istenen.stripTrailingZeros().toPlainString() + " gün.");
+            }
         }
         izin.setDurum(durum);
         if (onaylayan != null) izin.setOnaylayan(onaylayan);
@@ -215,6 +245,103 @@ public class PersonelIzinService {
     /** Gün sayısı: başlangıç ve bitiş dahil. */
     private int gunHesapla(java.time.LocalDate baslangic, java.time.LocalDate bitis) {
         return (int) (java.time.temporal.ChronoUnit.DAYS.between(baslangic, bitis) + 1);
+    }
+
+    // ------------------------------------------------------------------
+    // Yillik izin hak edisi / bakiye
+    // ------------------------------------------------------------------
+
+    /** Personelin yillik izin bakiyesi (hak + devir - onaylanan). */
+    @Transactional(readOnly = true)
+    public com.raspel.erp.dto.ik.IzinHakkiDTO hakOzet(Long personelId, Integer yil) {
+        Personel personel = personelRepository.findById(personelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Personel", personelId));
+        tenantChecker.check(personel.getSirketId(), "Personel Izin");
+        int hedefYil = yil != null ? yil : java.time.LocalDate.now().getYear();
+        var hakki = izinHakkiRepository.findByPersonelIdAndYil(personelId, hedefYil);
+        BigDecimal hak = hakki.map(com.raspel.erp.entity.ik.PersonelIzinHakki::getHakGun)
+                .orElseGet(() -> varsayilanHakGun(personel, hedefYil));
+        BigDecimal devir = hakki.map(h -> h.getDevirGun() != null ? h.getDevirGun() : BigDecimal.ZERO)
+                .orElse(BigDecimal.ZERO);
+        BigDecimal kullanilan = BigDecimal.valueOf(
+                izinRepository.toplamGun(personelId, "ONAYLANDI", hedefYil, -1L));
+        BigDecimal bekleyen = BigDecimal.valueOf(
+                izinRepository.toplamGun(personelId, "BEKLEMEDE", hedefYil, -1L));
+        return com.raspel.erp.dto.ik.IzinHakkiDTO.builder()
+                .personelId(personelId)
+                .yil(hedefYil)
+                .hakGun(hak)
+                .devirGun(devir)
+                .kullanilanGun(kullanilan)
+                .bekleyenGun(bekleyen)
+                .kalanGun(hak.add(devir).subtract(kullanilan))
+                .varsayilanMi(hakki.isEmpty())
+                .aciklama(hakki.map(com.raspel.erp.entity.ik.PersonelIzinHakki::getAciklama).orElse(null))
+                .build();
+    }
+
+    /** Yillik izin hak edisi/devir override'i (upsert). */
+    public com.raspel.erp.dto.ik.IzinHakkiDTO hakGuncelle(Long personelId,
+                                                          com.raspel.erp.dto.ik.IzinHakkiDTO dto) {
+        Personel personel = personelRepository.findById(personelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Personel", personelId));
+        tenantChecker.check(personel.getSirketId(), "Personel Izin");
+        int yil = dto.getYil() != null ? dto.getYil() : java.time.LocalDate.now().getYear();
+        if (yil < 2000 || yil > 2100) {
+            throw new BusinessException("Geçersiz izin yılı: " + yil);
+        }
+        BigDecimal hak = dto.getHakGun() != null ? dto.getHakGun() : varsayilanHakGun(personel, yil);
+        BigDecimal devir = dto.getDevirGun() != null ? dto.getDevirGun() : BigDecimal.ZERO;
+        if (hak.signum() < 0 || devir.signum() < 0) {
+            throw new BusinessException("İzin hakkı ve devir negatif olamaz");
+        }
+        var hakki = izinHakkiRepository.findByPersonelIdAndYil(personelId, yil)
+                .orElseGet(() -> com.raspel.erp.entity.ik.PersonelIzinHakki.builder()
+                        .personelId(personelId)
+                        .sirketId(personel.getSirketId())
+                        .yil(yil)
+                        .build());
+        hakki.setHakGun(hak);
+        hakki.setDevirGun(devir);
+        hakki.setAciklama(dto.getAciklama());
+        izinHakkiRepository.save(hakki);
+        return hakOzet(personelId, yil);
+    }
+
+    /** Kideme gore varsayilan yillik izin: <5 yil 14, <15 yil 20, sonrasi 26. */
+    private BigDecimal varsayilanHakGun(Personel personel, int yil) {
+        java.time.LocalDate giris = personel.getIseGirisTarihi();
+        if (giris == null) return BigDecimal.valueOf(14);
+        if (giris.getYear() > yil) return BigDecimal.ZERO;
+        int kidem = java.time.Period.between(giris,
+                java.time.LocalDate.of(yil, 12, 31)).getYears();
+        if (kidem < 5) return BigDecimal.valueOf(14);
+        if (kidem < 15) return BigDecimal.valueOf(20);
+        return BigDecimal.valueOf(26);
+    }
+
+    /** Onaylananlar haric kalan yillik izin (verilen kayit dislanir). */
+    private BigDecimal kalanHak(Long personelId, int yil, Long haricId) {
+        Personel personel = personelRepository.findById(personelId).orElse(null);
+        if (personel == null) return BigDecimal.ZERO;
+        var hakki = izinHakkiRepository.findByPersonelIdAndYil(personelId, yil);
+        BigDecimal hak = hakki.map(com.raspel.erp.entity.ik.PersonelIzinHakki::getHakGun)
+                .orElseGet(() -> varsayilanHakGun(personel, yil));
+        BigDecimal devir = hakki.map(h -> h.getDevirGun() != null ? h.getDevirGun() : BigDecimal.ZERO)
+                .orElse(BigDecimal.ZERO);
+        BigDecimal kullanilan = BigDecimal.valueOf(
+                izinRepository.toplamGun(personelId, "ONAYLANDI", yil, haricId != null ? haricId : -1L));
+        return hak.add(devir).subtract(kullanilan);
+    }
+
+    private boolean yillikIzinMi(String izinTuru) {
+        if (izinTuru == null) return false;
+        // "YILLIK", "Yıllık İzin", "YILLIK IZIN" gibi serbest metinleri normalize et.
+        String normalize = izinTuru.trim().toUpperCase(java.util.Locale.ROOT)
+                .replace('İ', 'I')
+                .replace('I', 'I')
+                .replaceAll("[^A-Z]", "");
+        return normalize.startsWith("YILLIK");
     }
 
     @Transactional(readOnly = true)

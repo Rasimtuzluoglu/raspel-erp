@@ -69,4 +69,16 @@ public interface PersonelIzinRepository extends JpaRepository<PersonelIzin, Long
 
     @Query("SELECT COUNT(i) FROM PersonelIzin i JOIN Personel p ON i.personelId = p.id WHERE i.durum = 'ONAYLANDI' AND i.baslangic <= :bugun AND i.bitis >= :bugun AND p.sirketId = :sirketId")
     long countBugunIzinliAndSirketId(LocalDate bugun, Long sirketId);
+
+    /**
+     * Yillik izin bakiyesi icin gun toplami. {@code haric} verilen kayit (ornegin
+     * onaylanacak izin) toplama katilmaz; yoksa -1 gonderilir.
+     */
+    @Query("SELECT COALESCE(SUM(i.gunSayisi), 0) FROM PersonelIzin i " +
+            "WHERE i.personelId = :personelId AND i.durum = :durum AND i.yillik = TRUE " +
+            "AND YEAR(i.baslangic) = :yil AND i.id <> :haric")
+    long toplamGun(@Param("personelId") Long personelId,
+                   @Param("durum") String durum,
+                   @Param("yil") Integer yil,
+                   @Param("haric") Long haric);
 }
