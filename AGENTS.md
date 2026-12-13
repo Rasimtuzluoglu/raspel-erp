@@ -10,7 +10,7 @@
 # Backend (Java 21 + Spring Boot 3.5 + Maven)
 cd backend
 mvn -B compile -q          # Compile
-mvn -B test -q             # Run 2574 tests (H2 in-memory)
+mvn -B test -q             # Run 2576 tests (H2 in-memory)
 mvn -B clean verify        # Full build with tests + JaCoCo gate
 mvn spring-boot:run        # Run dev server on :8081
 
@@ -43,7 +43,7 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Auth | JWT + BCrypt + TOTP 2FA |
 | Container | Docker Compose (11 services; adminer/k6 profilli) |
 | CI/CD | GitHub Actions |
-| Tests | JUnit 5 (2574) + Vitest (3346) + Cypress (25 spec / 222 senaryo) |
+| Tests | JUnit 5 (2576) + Vitest (3346) + Cypress (25 spec / 222 senaryo) |
 
 ## Project Structure
 
@@ -113,7 +113,7 @@ raspel-erp/
 
 ## Code Quality
 
-- Backend: 2574 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
+- Backend: 2576 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
 - Frontend: 3346 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
 - CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build+bundle), e2e (Cypress + axe a11y), security (Trivy, Gitleaks)
 
