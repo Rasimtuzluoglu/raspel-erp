@@ -626,14 +626,18 @@ public class StokService {
         }
 
         BigDecimal maliyetFiyati = tlBirimFiyat(birimFiyat, paraBirimi);
+        String kaynakTip = dto.getKaynakTip() != null && !dto.getKaynakTip().isBlank()
+                ? dto.getKaynakTip() : "MANUEL";
         if ("CIKIS".equals(dto.getTur())) {
             if (stok.getMiktar().compareTo(miktar) < 0)
                 throw new BusinessException("Yetersiz stok! Mevcut: " + stok.getMiktar() + ", Çıkış: " + miktar);
             stok.setMiktar(stok.getMiktar().subtract(miktar));
-            maliyetService.cikisIsle(stok, miktar, stok.getMiktar(), stok.getSirketId(), "MANUEL", null);
+            maliyetService.cikisIsle(stok, miktar, stok.getMiktar(), stok.getSirketId(),
+                    kaynakTip, dto.getKaynakId());
         } else {
             stok.setMiktar(stok.getMiktar().add(miktar));
-            maliyetService.girisIsle(stok, eskiMiktar, miktar, maliyetFiyati, stok.getSirketId(), "MANUEL", null);
+            maliyetService.girisIsle(stok, eskiMiktar, miktar, maliyetFiyati, stok.getSirketId(),
+                    kaynakTip, dto.getKaynakId());
         }
 
         CariHesap cari = null;
@@ -646,8 +650,7 @@ public class StokService {
                 .miktar(dto.getMiktar()).hareketTarihi(dto.getHareketTarihi())
                 .aciklama(dto.getAciklama()).cariHesap(cari)
                 .depoId(depoId)
-                .kaynakTip(dto.getKaynakTip() != null && !dto.getKaynakTip().isBlank()
-                        ? dto.getKaynakTip() : "MANUEL")
+                .kaynakTip(kaynakTip)
                 .kaynakId(dto.getKaynakId())
                 .kullaniciId(dto.getKullaniciId())
                 .build();

@@ -332,6 +332,23 @@ class StokServiceTest {
     }
 
     @Test
+    void hareketEkle_kaynakBilgisiniMaliyetDefterineGecer() {
+        Stok stok = createStok(1L);
+        stok.setSirketId(1L);
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(stok));
+        StokHareketDTO dto = StokHareketDTO.builder().stokId(1L).tur("GIRIS").miktar(BigDecimal.valueOf(6))
+                .kaynakTip("SATINALMA").kaynakId(7L)
+                .hareketTarihi(LocalDate.now()).build();
+        when(stokHareketRepository.save(any(StokHareket.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        stokService.hareketEkle(dto, BigDecimal.valueOf(150), "TRY");
+
+        verify(maliyetService).girisIsle(eq(stok), any(), eq(BigDecimal.valueOf(6)),
+                eq(BigDecimal.valueOf(150)), eq(1L), eq("SATINALMA"), eq(7L));
+    }
+
+    @Test
     void hareketEkle_cikis_throwsWhenYetersiz() {
         Stok stok = createStok(1L);
         stok.setMiktar(BigDecimal.valueOf(5));

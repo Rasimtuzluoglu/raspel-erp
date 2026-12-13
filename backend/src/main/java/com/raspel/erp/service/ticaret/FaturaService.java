@@ -1840,23 +1840,36 @@ public class FaturaService {
 
                 stok.setMiktar(eskiMiktar.add(yeniMiktar));
 
-                BigDecimal toplamMiktar = eskiMiktar.add(yeniMiktar);
-                BigDecimal agirlikliOrtalama;
-                if (toplamMiktar.compareTo(BigDecimal.ZERO) > 0) {
-                    agirlikliOrtalama = eskiMiktar.multiply(eskiFiyat)
-                            .add(yeniMiktar.multiply(yeniBirimFiyat))
-                            .divide(toplamMiktar, 2, RoundingMode.HALF_UP);
-                } else {
-                    agirlikliOrtalama = yeniBirimFiyat;
-                }
-                stok.setFiyat(agirlikliOrtalama);
-                stok.setTedarikciFiyat(yeniBirimFiyat);
-                if (fatura.getCariHesap() != null) {
-                    stok.setTedarikciId(fatura.getCariHesap().getId());
+                // Bu dal GIRIS uretir; ancak satis faturasi iptali de buradan gecer.
+                // Alis fiyati/tedarikci yalnizca gercek alis girisinde guncellenir; aksi
+                // halde satis iptali stok kartinin alis fiyatini ve tedarikcisini satis
+                // fiyati/musterisi ile ezer.
+                if (fatura.getTur() == Fatura.FaturaTur.ALIS) {
+                    BigDecimal toplamMiktar = eskiMiktar.add(yeniMiktar);
+                    BigDecimal agirlikliOrtalama;
+                    if (toplamMiktar.compareTo(BigDecimal.ZERO) > 0) {
+                        agirlikliOrtalama = eskiMiktar.multiply(eskiFiyat)
+                                .add(yeniMiktar.multiply(yeniBirimFiyat))
+                                .divide(toplamMiktar, 2, RoundingMode.HALF_UP);
+                    } else {
+                        agirlikliOrtalama = yeniBirimFiyat;
+                    }
+                    stok.setFiyat(agirlikliOrtalama);
+                    stok.setTedarikciFiyat(yeniBirimFiyat);
+                    if (fatura.getCariHesap() != null) {
+                        stok.setTedarikciId(fatura.getCariHesap().getId());
+                    }
                 }
                 // Ağırlıklı ortalama maliyet motoru. İade/geri alma girişlerinde orijinal
-                // kalem maliyeti varsa o kullanılır; normal alışta alış birim fiyatı kullanılır.
-                BigDecimal girisBirimMaliyet = k.getBirimMaliyet() != null ? k.getBirimMaliyet() : yeniBirimFiyat;
+                // kalem maliyeti varsa o kullanılır; normal alışta alış birim fiyatı,
+                // satış iptalinde ise satış anındaki COGS (yoksa güncel ortalama) kullanılır.
+                BigDecimal girisBirimMaliyet;
+                if (fatura.getTur() == Fatura.FaturaTur.ALIS) {
+                    girisBirimMaliyet = k.getBirimMaliyet() != null ? k.getBirimMaliyet() : yeniBirimFiyat;
+                } else {
+                    girisBirimMaliyet = k.getBirimMaliyet() != null
+                            ? k.getBirimMaliyet() : maliyetService.ortalamaMaliyet(stok);
+                }
                 maliyetService.girisIsle(stok, eskiMiktar, yeniMiktar, girisBirimMaliyet,
                         fatura.getSirketId(), "FATURA", fatura.getId());
             }

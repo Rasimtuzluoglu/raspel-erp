@@ -620,6 +620,8 @@ class FaturaServiceTest {
         fatura.setDurum(Fatura.FaturaDurum.KESILDI);
         Stok stok = createStok();
         stok.setMiktar(BigDecimal.valueOf(98)); // satis kesilince dusulmus varsayimi
+        stok.setTedarikciFiyat(BigDecimal.valueOf(40));
+        stok.setTedarikciId(99L);
         FaturaKalem kalem = FaturaKalem.builder().id(1L).fatura(fatura).aciklama("K").adet(java.math.BigDecimal.valueOf(2))
                 .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20))
                 .tutar(BigDecimal.valueOf(240)).stokId(1L).build();
@@ -633,6 +635,10 @@ class FaturaServiceTest {
         assertEquals("TASLAK", result.getDurum());
         // Stok geri eklendi (98 + 2)
         assertEquals(0, stok.getMiktar().compareTo(BigDecimal.valueOf(100)));
+        // Satis iptali alis fiyatini/tedarikcisini ezmemeli (yalnizca gercek alis gunceller).
+        assertEquals(0, stok.getFiyat().compareTo(BigDecimal.valueOf(50)));
+        assertEquals(0, stok.getTedarikciFiyat().compareTo(BigDecimal.valueOf(40)));
+        assertEquals(99L, stok.getTedarikciId());
         // Cari borcu geri alindi (ters kayit +120)
         verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("120"));
     }

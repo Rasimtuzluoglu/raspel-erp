@@ -95,5 +95,7 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Cari ekstre/defter mutabakatı | Tamamlandı | V190 + 2574 backend testi; `bakiye == SUM(etki)` |
 | İrsaliye formunda fiyat/KDV alanı | Tamamlandı | 3335 frontend testi |
 | `sistem.rol` tenant modeli | Tamamlandı | V191 + 8 H2 testi (kiracı izolasyonu, şablon fallback, 404) |
+| Satış faturası iptalinde stok kartı fiyat/tedarikçi ezilmesi | Tamamlandı | GIRIS dalı yalnız `ALIS`'ta fiyat/tedarikçi günceller; 84 test |
+| Maliyet defterinde kaynak tipi (`MANUEL`) kaybı | Tamamlandı | `StokService.hareketEkle` kaynak tip/id'yi maliyet defterine geçirir |
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 
