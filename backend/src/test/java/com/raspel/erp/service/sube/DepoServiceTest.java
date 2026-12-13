@@ -328,4 +328,28 @@ class DepoServiceTest {
         assertEquals(0, ozet.getToplamDepo());
         verifyNoInteractions(depoRepository);
     }
+
+    @Test
+    void stokTransfer_hareketleriTransferKaynagiylaYazar() {
+        DepoStok kaynak = DepoStok.builder().depoId(1L).stokId(2L).miktar(new BigDecimal("20")).build();
+        DepoStok hedef = DepoStok.builder().depoId(2L).stokId(2L).miktar(BigDecimal.ZERO).build();
+        when(depoRepository.findById(1L)).thenReturn(Optional.of(ornekDepo(1L)));
+        when(depoRepository.findById(2L)).thenReturn(Optional.of(ornekDepo(2L)));
+        when(depoStokRepository.findByDepoIdAndStokIdForUpdate(1L, 2L)).thenReturn(Optional.of(kaynak));
+        when(depoStokRepository.findByDepoId(1L)).thenReturn(List.of(kaynak));
+        when(depoStokRepository.findByDepoId(2L)).thenReturn(List.of(hedef));
+        when(stokRepository.findBySirketIdOrderByAd(1L)).thenReturn(List.of());
+
+        depoService.stokTransfer(1L, 2L, 2L, new BigDecimal("5"), 99L);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(
+                com.raspel.erp.dto.envanter.StokHareketDTO.class);
+        verify(stokService, times(2)).hareketEkle(captor.capture());
+        assertEquals("TRANSFER", captor.getAllValues().get(0).getKaynakTip());
+        assertEquals(99L, captor.getAllValues().get(0).getKaynakId());
+        assertEquals("TRANSFER", captor.getAllValues().get(1).getKaynakTip());
+        assertEquals(99L, captor.getAllValues().get(1).getKaynakId());
+        assertEquals("CIKIS", captor.getAllValues().get(0).getTur());
+        assertEquals("GIRIS", captor.getAllValues().get(1).getTur());
+    }
 }

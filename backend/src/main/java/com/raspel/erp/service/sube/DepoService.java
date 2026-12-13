@@ -335,6 +335,11 @@ public class DepoService {
     }
 
     public DepoStokDTO stokEkle(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId) {
+        return stokEkle(depoId, stokId, miktar, kullaniciId, null, null);
+    }
+
+    private DepoStokDTO stokEkle(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId,
+                                 String kaynakTip, Long kaynakId) {
         Depo d = depoRepository.findById(depoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Depo", depoId));
         tenantChecker.check(d.getSirketId(), "Depo");
@@ -344,7 +349,7 @@ public class DepoService {
         }
         // Global stok ve StokHareket tek bir noktadan (StokService) güncellenir; aksi halde
         // depo kırılımı ile ana stok miktarı birbirinden kopar.
-        depoHareketiIsle(stokId, depoId, miktar, "GIRIS", kullaniciId);
+        depoHareketiIsle(stokId, depoId, miktar, "GIRIS", kullaniciId, kaynakTip, kaynakId);
         return depoStoklari(depoId).stream()
                 .filter(s -> s.getStokId().equals(stokId))
                 .findFirst().orElse(null);
@@ -355,6 +360,11 @@ public class DepoService {
     }
 
     public DepoStokDTO stokCikar(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId) {
+        return stokCikar(depoId, stokId, miktar, kullaniciId, null, null);
+    }
+
+    private DepoStokDTO stokCikar(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId,
+                                  String kaynakTip, Long kaynakId) {
         Depo d = depoRepository.findById(depoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Depo", depoId));
         tenantChecker.check(d.getSirketId(), "Depo");
@@ -366,19 +376,29 @@ public class DepoService {
                 .orElseThrow(() -> new BusinessException("Bu depoda stok bulunamadı"));
         if (ds.getMiktar().compareTo(miktar) < 0)
             throw new BusinessException("Yetersiz stok! Mevcut: " + ds.getMiktar() + ", Çıkış: " + miktar);
-        depoHareketiIsle(stokId, depoId, miktar, "CIKIS", kullaniciId);
+        depoHareketiIsle(stokId, depoId, miktar, "CIKIS", kullaniciId, kaynakTip, kaynakId);
         return depoStoklari(depoId).stream()
                 .filter(s -> s.getStokId().equals(stokId))
                 .findFirst().orElse(null);
     }
 
     public void stokTransfer(Long kaynakDepoId, Long hedefDepoId, Long stokId, BigDecimal miktar) {
+        stokTransfer(kaynakDepoId, hedefDepoId, stokId, miktar, null);
+    }
+
+    /**
+     * Depolar arasi transfer. {@code transferId} verilirse iki stok hareketi de
+     * {@code kaynakTip=TRANSFER, kaynakId=transferId} ile baglanir (denetim izi).
+     */
+    public void stokTransfer(Long kaynakDepoId, Long hedefDepoId, Long stokId, BigDecimal miktar,
+                             Long transferId) {
         if (kaynakDepoId == null || kaynakDepoId.equals(hedefDepoId)) {
             throw new BusinessException("Kaynak ve hedef depo aynı olamaz");
         }
         // Transfer global toplamı değiştirmez: kaynak çıkışı + hedef girişi net sıfırdır.
-        stokCikar(kaynakDepoId, stokId, miktar);
-        stokEkle(hedefDepoId, stokId, miktar);
+        String kaynakTip = transferId != null ? "TRANSFER" : null;
+        stokCikar(kaynakDepoId, stokId, miktar, null, kaynakTip, transferId);
+        stokEkle(hedefDepoId, stokId, miktar, null, kaynakTip, transferId);
     }
 
     private static void pozitifMiktar(BigDecimal miktar) {
@@ -388,10 +408,16 @@ public class DepoService {
     }
 
     private void depoHareketiIsle(Long stokId, Long depoId, BigDecimal miktar, String tur, Long kullaniciId) {
+        depoHareketiIsle(stokId, depoId, miktar, tur, kullaniciId, null, null);
+    }
+
+    private void depoHareketiIsle(Long stokId, Long depoId, BigDecimal miktar, String tur, Long kullaniciId,
+                                  String kaynakTip, Long kaynakId) {
         stokService.hareketEkle(com.raspel.erp.dto.envanter.StokHareketDTO.builder()
                 .stokId(stokId).depoId(depoId).tur(tur).miktar(miktar)
                 .kullaniciId(kullaniciId)
                 .hareketTarihi(java.time.LocalDate.now())
+                .kaynakTip(kaynakTip).kaynakId(kaynakId)
                 .aciklama("GIRIS".equals(tur) ? "Depo stok girişi" : "Depo stok çıkışı")
                 .build());
     }

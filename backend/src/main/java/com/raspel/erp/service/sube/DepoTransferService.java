@@ -153,7 +153,7 @@ public class DepoTransferService {
         if (!"BEKLIYOR".equals(t.getDurum())) {
             throw new BusinessException("Bu transfer zaten işlendi. Durum: " + t.getDurum());
         }
-        depoService.stokTransfer(t.getKaynakDepoId(), t.getHedefDepoId(), t.getStokId(), t.getMiktar());
+        depoService.stokTransfer(t.getKaynakDepoId(), t.getHedefDepoId(), t.getStokId(), t.getMiktar(), t.getId());
         t.setDurum("ONAYLANDI");
         t.setOnayTarihi(LocalDateTime.now());
         if (kullaniciId != null) t.setOnaylayanKullaniciId(kullaniciId);

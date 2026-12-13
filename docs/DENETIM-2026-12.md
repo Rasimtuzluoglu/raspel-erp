@@ -107,7 +107,7 @@ _(Uygulanan düzeltmeler commit hash'i ve doğrulama kanıtıyla eklenecek.)_
 | Kullanılmayan API uçlarının UI'a bağlanması | Backlog | — |
 | Seri/lot iptal geri yüklemesi (fatura/irsaliye) | Tamamlandı | V194 `stok.seri_tuketim` defteri; iptalde seri `kalanMiktar` geri yükleniyor (canlı: 3→5) |
 | Satış iadesinde (kısmi) seri eşlemesi | Tamamlandı | V195 `stok.seri_iade`; iade, kaynak belgenin tüketiminden son tüketilen seriyi geri yükler; iade iptalinde aynı seriler yeniden tüketilir |
-| Depo transferi hareketlerinde kaynak bağı | Backlog | Transfer onayı iki `MANUEL` stok hareketi yazıyor; `kaynakTip=TRANSFER/kaynakId` taşınmıyor |
+| Depo transferi hareketlerinde kaynak bağı | Tamamlandı | `kaynakTip=TRANSFER, kaynakId=transferId`; canlıda iki hareket de bağlı (id 3) |
 | Stok sayımının depo bazlı olması | Tamamlandı | V196 `stok_sayim.depo_id`; beklenen/fark depo stoğundan, toplam yalnız fark kadar değişir (canlı: 50→48→50) |
 | Yıllık izin hakkı/bakiye takibi | Tamamlandı | V197 `personel.izin_hakki` + V198 `personel_izin.yillik`; kıdemden varsayılan hak, devir/override, onayda bakiye kontrolü |
 | AI doğal dil sorgusunda null tarih parametresi | Backlog | `POST /api/sohbet/ai-sorgu` üretilen SQL'de `(? is null OR tarih >= ?)` Postgres 42P18 verebiliyor |

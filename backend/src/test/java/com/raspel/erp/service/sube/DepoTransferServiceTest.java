@@ -123,7 +123,7 @@ class DepoTransferServiceTest {
         DepoTransferDTO sonuc = depoTransferService.onayla(1L);
 
         assertEquals("ONAYLANDI", sonuc.getDurum());
-        verify(depoService).stokTransfer(1L, 2L, 10L, BigDecimal.valueOf(5));
+        verify(depoService).stokTransfer(1L, 2L, 10L, BigDecimal.valueOf(5), 1L);
     }
 
     @Test
