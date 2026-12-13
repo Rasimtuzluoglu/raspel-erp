@@ -94,27 +94,140 @@ class RaporServiceTest {
         assertThrows(RuntimeException.class, () -> raporService.cariEkstreGetir(99L, LocalDate.now(), LocalDate.now()));
     }
 
+    /**
+     * Ekstre yalnızca GERÇEK cari defterini kullanır: fatura borcu ve peşin
+     * tahsilat ayrı satırlardır; dönem başı defter öncesi hareketlerin toplamıdır
+     * (bakiyeden sentetik türetme yok).
+     */
     @Test
-    void cariEkstreGetir_faturalariDaEkler() {
+    void cariEkstreGetir_faturaVePesinTahsilatiDefterdenAyriSatirlarOlarakGosterir() {
         CariHesap cari = createCariHesap();
-        cari.setBakiye(new BigDecimal("-500"));
+        cari.setBakiye(new BigDecimal("-600"));
         when(cariHesapRepository.findById(1L)).thenReturn(java.util.Optional.of(cari));
+
+        Hareket faturaBorcu = faturaHareketi(11L, 7L, Hareket.HareketTuru.BORC, "1000", LocalDate.of(2026, 3, 1));
+        Hareket pesinTahsilat = faturaHareketi(12L, 7L, Hareket.HareketTuru.TAHSILAT, "400", LocalDate.of(2026, 3, 1));
         when(hareketRepository.findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(any(), any(), any()))
-                .thenReturn(List.of());
-        com.raspel.erp.entity.ticaret.Fatura f = com.raspel.erp.entity.ticaret.Fatura.builder()
-                .id(7L).tur(com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS)
-                .genelToplam(new BigDecimal("500")).tarih(LocalDate.of(2026, 6, 1))
-                .faturaNumarasi("F-1").cariHesap(cari).build();
-        when(faturaRepository.findByCariHesapIdAndDurumAndTarihBetweenOrderByTarihAscIdAsc(any(), any(), any(), any()))
-                .thenReturn(List.of(f));
+                .thenReturn(List.of(faturaBorcu, pesinTahsilat));
+        // Dönem öncesi hareket yok (yeni cari)
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                eq(1L), eq(Hareket.BAKIYE_ARTIRAN), any())).thenReturn(BigDecimal.ZERO);
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                eq(1L), eq(Hareket.BAKIYE_AZALTAN), any())).thenReturn(BigDecimal.ZERO);
+        // Defterin tamamı: 400 alacak - 1000 borç = -600 (cari bakiyeyle mutabık)
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(Hareket.BAKIYE_ARTIRAN)))
+                .thenReturn(new BigDecimal("400"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(Hareket.BAKIYE_AZALTAN)))
+                .thenReturn(new BigDecimal("1000"));
+
+        Fatura fatura = Fatura.builder().id(7L).faturaNumarasi("FTR-7")
+                .tarih(LocalDate.of(2026, 3, 1)).vadeTarihi(LocalDate.of(2026, 4, 1))
+                .cariHesap(cari).build();
+        when(faturaRepository.findAllById(java.util.Set.of(7L))).thenReturn(List.of(fatura));
 
         var result = raporService.cariEkstreGetir(1L, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
 
-        assertEquals(1, result.getHareketler().size());
-        assertEquals("SATIS_FATURA", result.getHareketler().get(0).getTur());
-        // Guncel bakiye -500, donem etkisi -500 => donem basi 0
+        assertEquals(2, result.getHareketler().size());
+        var faturaSatiri = result.getHareketler().get(0);
+        assertEquals("SATIS_FATURA", faturaSatiri.getTur());
+        assertEquals(Hareket.KAYNAK_FATURA, faturaSatiri.getKaynakTip());
+        assertEquals("FTR-7", faturaSatiri.getFaturaNumarasi());
+        assertEquals(0, faturaSatiri.getBorc().compareTo(new BigDecimal("1000")));
+        assertEquals(0, faturaSatiri.getAlacak().compareTo(BigDecimal.ZERO));
+        assertEquals(0, faturaSatiri.getYuruyenBakiye().compareTo(new BigDecimal("-1000")));
+
+        var tahsilatSatiri = result.getHareketler().get(1);
+        assertEquals("TAHSILAT", tahsilatSatiri.getTur());
+        assertEquals(0, tahsilatSatiri.getAlacak().compareTo(new BigDecimal("400")));
+        assertEquals(0, tahsilatSatiri.getYuruyenBakiye().compareTo(new BigDecimal("-600")));
+
         assertEquals(0, result.getDonemBasBakiye().compareTo(BigDecimal.ZERO));
-        assertEquals(0, result.getDonemSonBakiye().compareTo(new BigDecimal("-500")));
+        assertEquals(0, result.getDonemSonBakiye().compareTo(new BigDecimal("-600")));
+        assertEquals(0, result.getToplamBorc().compareTo(new BigDecimal("1000")));
+        assertEquals(0, result.getToplamAlacak().compareTo(new BigDecimal("400")));
+        assertEquals(0, result.getNetHareket().compareTo(new BigDecimal("-600")));
+    }
+
+    /** Dönem başı bakiye, dönem öncesi defter satırlarının toplamıdır (sentetik türetme yok). */
+    @Test
+    void cariEkstreGetir_donemBasiOncekiHareketlerinToplamindanGelir() {
+        CariHesap cari = createCariHesap();
+        cari.setBakiye(new BigDecimal("150"));
+        when(cariHesapRepository.findById(1L)).thenReturn(java.util.Optional.of(cari));
+
+        Hareket odeme = new Hareket();
+        odeme.setId(21L);
+        odeme.setCariHesap(cari);
+        odeme.setTur(Hareket.HareketTuru.ODEME);
+        odeme.setTutar(new BigDecimal("50"));
+        odeme.setHareketTarihi(LocalDate.of(2026, 6, 1));
+        odeme.setOlusturmaTarihi(LocalDateTime.now());
+        when(hareketRepository.findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(any(), any(), any()))
+                .thenReturn(List.of(odeme));
+        // Dönem öncesi: 300 alacak - 100 borç = 200
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                eq(1L), eq(Hareket.BAKIYE_ARTIRAN), any())).thenReturn(new BigDecimal("300"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                eq(1L), eq(Hareket.BAKIYE_AZALTAN), any())).thenReturn(new BigDecimal("100"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(Hareket.BAKIYE_ARTIRAN)))
+                .thenReturn(new BigDecimal("300"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(Hareket.BAKIYE_AZALTAN)))
+                .thenReturn(new BigDecimal("150"));
+
+        var result = raporService.cariEkstreGetir(1L, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31));
+
+        assertEquals(0, result.getDonemBasBakiye().compareTo(new BigDecimal("200")));
+        assertEquals(0, result.getHareketler().get(0).getBorc().compareTo(new BigDecimal("50")));
+        assertEquals(0, result.getHareketler().get(0).getYuruyenBakiye().compareTo(new BigDecimal("150")));
+        assertEquals(0, result.getDonemSonBakiye().compareTo(new BigDecimal("150")));
+        assertEquals(0, result.getNetHareket().compareTo(new BigDecimal("-50")));
+    }
+
+    /** İade defter satırı ekstrede iade olarak ayırt edilir. */
+    @Test
+    void cariEkstreGetir_iadeSatiriIadeTuruyleGosterilir() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(java.util.Optional.of(cari));
+
+        Hareket iade = new Hareket();
+        iade.setId(31L);
+        iade.setCariHesap(cari);
+        iade.setTur(Hareket.HareketTuru.ALACAK);
+        iade.setTutar(new BigDecimal("240"));
+        iade.setHareketTarihi(LocalDate.of(2026, 5, 10));
+        iade.setKaynakTip(Hareket.KAYNAK_IADE);
+        iade.setKaynakId(5L);
+        iade.setOlusturmaTarihi(LocalDateTime.now());
+        when(hareketRepository.findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(any(), any(), any()))
+                .thenReturn(List.of(iade));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(any(), any(), any()))
+                .thenReturn(BigDecimal.ZERO);
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(Hareket.BAKIYE_ARTIRAN)))
+                .thenReturn(new BigDecimal("240"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(Hareket.BAKIYE_AZALTAN)))
+                .thenReturn(BigDecimal.ZERO);
+
+        var satir = raporService.cariEkstreGetir(1L, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))
+                .getHareketler().get(0);
+
+        assertEquals("SATIS_IADE", satir.getTur());
+        assertEquals(Hareket.KAYNAK_IADE, satir.getKaynakTip());
+        assertEquals(0, satir.getAlacak().compareTo(new BigDecimal("240")));
+        assertEquals(0, satir.getYuruyenBakiye().compareTo(new BigDecimal("240")));
+    }
+
+    /** Fatura kaynaklı defter satırı yardımcısı. */
+    private Hareket faturaHareketi(Long id, Long faturaId, Hareket.HareketTuru tur, String tutar, LocalDate tarih) {
+        Hareket h = new Hareket();
+        h.setId(id);
+        h.setCariHesap(createCariHesap());
+        h.setTur(tur);
+        h.setTutar(new BigDecimal(tutar));
+        h.setHareketTarihi(tarih);
+        h.setKaynakTip(Hareket.KAYNAK_FATURA);
+        h.setKaynakId(faturaId);
+        h.setOlusturmaTarihi(LocalDateTime.now());
+        return h;
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.raspel.erp.entity.envanter.StokHareket;
 import com.raspel.erp.entity.ticaret.Iade;
 import com.raspel.erp.entity.ticaret.IadeKalem;
 import com.raspel.erp.entity.ticaret.Fatura;
+import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.envanter.StokHareketRepository;
@@ -57,6 +58,7 @@ public class IadeService {
     private final com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
     private final com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     private final com.raspel.erp.service.finans.TaksitService taksitService;
+    private final com.raspel.erp.service.finans.HareketService hareketService;
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
     private BigDecimal varsayilanKdvOrani;
@@ -641,6 +643,12 @@ public class IadeService {
      * Iade tamamlandiginda cari bakiyeye etki uygular; iptal edilince tersine cevirir.
      * Satis iadesi musterinin borcunu azaltir (+), alis iadesi tedarikci alacagini azaltir (-).
      * Faturaya bagli iadelerde cari faturadan cozulur; faturasiz iadelerde iade.cariHesapId kullanilir.
+     *
+     * <p><b>Defter = bakiye:</b> iade tamamlandığında cari deftere iade kaynaklı
+     * bir satır yazılır (satış/değişim iadesi ALACAK, alış iadesi BORC) ve bakiye
+     * aynı işaretli etkiyle güncellenir. İade iptalinde satır soft-iptal edilir ve
+     * bakiye satırın etkisi kadar geri alınır; böylece iadeler ekstrede görünür ve
+     * bakiye ile defter mutabık kalır.
      */
     private void cariBakiyeUygula(Iade iade, boolean ters) {
         Fatura fatura = iade.getFaturaId() != null
@@ -656,14 +664,31 @@ public class IadeService {
             faturaKalanGuncelle(fatura, ters ? iadeTutar.negate() : iadeTutar);
         }
 
-        BigDecimal tutar = iadeTutar;
-        if (!"SATIS".equals(iade.getTur()) && !"DEGISIM".equals(iade.getTur())) {
-            tutar = tutar.negate();
-        }
+        // Satış/değişim iadesi cariyi alacaklandırır (+), alış iadesi borçlandırır (-).
+        boolean cariAlacaklanir = "SATIS".equals(iade.getTur()) || "DEGISIM".equals(iade.getTur());
+        BigDecimal etki = cariAlacaklanir ? iadeTutar : iadeTutar.negate();
+
         if (ters) {
-            tutar = tutar.negate();
+            BigDecimal defterEtkisi = iade.getId() != null
+                    ? hareketService.kaynakHareketleriniIptalEt(Hareket.KAYNAK_IADE, iade.getId())
+                    : BigDecimal.ZERO;
+            // Defter satırı yoksa (bu değişiklikten önce tamamlanmış iade) eski davranış.
+            BigDecimal geriAlinacak = (defterEtkisi == null || defterEtkisi.signum() == 0)
+                    ? etki.negate() : defterEtkisi.negate();
+            cariHesapService.bakiyeGuncelle(cariId, geriAlinacak);
+            return;
         }
-        cariHesapService.bakiyeGuncelle(cariId, tutar);
+
+        if (iadeTutar.signum() > 0) {
+            hareketService.kaynakHareketiYaz(cariId,
+                    cariAlacaklanir ? Hareket.HareketTuru.ALACAK : Hareket.HareketTuru.BORC,
+                    iadeTutar, iade.getTarih(),
+                    "İade #" + (iade.getId() != null ? iade.getId() : "") + " (" + iade.getTur() + " iadesi"
+                            + (fatura != null && fatura.getFaturaNumarasi() != null
+                                    ? ", fatura " + fatura.getFaturaNumarasi() : "") + ")",
+                    Hareket.KAYNAK_IADE, iade.getId(), iade.getSirketId());
+        }
+        cariHesapService.bakiyeGuncelle(cariId, etki);
     }
 
     /**

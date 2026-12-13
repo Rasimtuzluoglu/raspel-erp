@@ -49,6 +49,7 @@ class IadeServiceTest {
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     @Mock private com.raspel.erp.service.finans.TaksitService taksitService;
+    @Mock private com.raspel.erp.service.finans.HareketService hareketService;
     @InjectMocks private IadeService iadeService;
 
     private void hazirla() {
@@ -772,5 +773,94 @@ class IadeServiceTest {
         iadeService.durumGuncelle(1L, "TAMAMLANDI");
 
         verify(taksitService, never()).faturaTaksitleriniTemizle(any(), any());
+    }
+
+    // ------------------------------------------------------------------
+    // Cari defter (mutabakat): iade satırı ve iptal ters kaydı
+    // ------------------------------------------------------------------
+
+    /** Tamamlanan satış iadesi deftere ALACAK satırı yazar ve bakiye aynı etkiyle güncellenir. */
+    @Test
+    void durumGuncelle_tamamlandi_deftereIadeSatiriYazar() {
+        hazirla();
+        Iade iade = Iade.builder().id(11L).faturaId(1L).tur("SATIS")
+                .tutar(new BigDecimal("240")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "240", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+
+        when(iadeRepository.findById(11L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(11L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+
+        iadeService.durumGuncelle(11L, "TAMAMLANDI");
+
+        org.mockito.ArgumentCaptor<com.raspel.erp.entity.finans.Hareket.HareketTuru> turCaptor =
+                org.mockito.ArgumentCaptor.forClass(com.raspel.erp.entity.finans.Hareket.HareketTuru.class);
+        org.mockito.ArgumentCaptor<BigDecimal> tutarCaptor =
+                org.mockito.ArgumentCaptor.forClass(BigDecimal.class);
+        verify(hareketService).kaynakHareketiYaz(eq(5L), turCaptor.capture(), tutarCaptor.capture(),
+                any(), any(), eq(com.raspel.erp.entity.finans.Hareket.KAYNAK_IADE), eq(11L), any());
+        assertEquals(com.raspel.erp.entity.finans.Hareket.HareketTuru.ALACAK, turCaptor.getValue(),
+                "Satış iadesi cariyi alacaklandırır");
+        assertEquals(0, tutarCaptor.getValue().compareTo(new BigDecimal("240")));
+        verify(cariHesapService).bakiyeGuncelle(5L, new BigDecimal("240"));
+    }
+
+    /** Alış iadesi deftere BORC satırı yazar (cari borçlanır). */
+    @Test
+    void durumGuncelle_alisIadesi_deftereBorcSatiriYazar() {
+        hazirla();
+        Iade iade = Iade.builder().id(12L).faturaId(2L).tur("ALIS")
+                .tutar(new BigDecimal("500")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(6L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(2L, "500", "ALIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+
+        when(iadeRepository.findById(12L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(12L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(2L)).thenReturn(Optional.of(fatura));
+
+        iadeService.durumGuncelle(12L, "TAMAMLANDI");
+
+        verify(hareketService).kaynakHareketiYaz(eq(6L),
+                eq(com.raspel.erp.entity.finans.Hareket.HareketTuru.BORC), any(), any(), any(),
+                eq(com.raspel.erp.entity.finans.Hareket.KAYNAK_IADE), eq(12L), any());
+        verify(cariHesapService).bakiyeGuncelle(6L, new BigDecimal("-500"));
+    }
+
+    /** İade iptali defter satırlarını soft-iptal eder ve bakiye etkisini geri alır. */
+    @Test
+    void durumGuncelle_iadeIptali_defterSatiriniTersKaydeder() {
+        hazirla();
+        Iade iade = Iade.builder().id(13L).faturaId(1L).tur("SATIS").tarih(LocalDate.now())
+                .tutar(new BigDecimal("240")).durum("TAMAMLANDI").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "240", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+        fatura.setKalanTutar(BigDecimal.ZERO);
+
+        when(iadeRepository.findById(13L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(13L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        // Defterdeki iade satırının işaretli etkisi: +240
+        when(hareketService.kaynakHareketleriniIptalEt(
+                com.raspel.erp.entity.finans.Hareket.KAYNAK_IADE, 13L))
+                .thenReturn(new BigDecimal("240"));
+
+        iadeService.durumGuncelle(13L, "IPTAL");
+
+        verify(hareketService).kaynakHareketleriniIptalEt(
+                com.raspel.erp.entity.finans.Hareket.KAYNAK_IADE, 13L);
+        verify(cariHesapService).bakiyeGuncelle(5L, new BigDecimal("-240"));
     }
 }

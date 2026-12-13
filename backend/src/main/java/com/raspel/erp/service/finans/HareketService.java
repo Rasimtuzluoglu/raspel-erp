@@ -173,9 +173,12 @@ public class HareketService {
         // Bakiye güncelleme tutarını hesapla.
         // Bakiye gösterimi: pozitif = alacak, negatif = borç (kullanıcıya eksi olarak görünür).
         // Satış faturası kesilince cari borçlanır (bakiye azalır/negatif), tahsilat alınınca bakiye artar (borç kapanır).
-        // BORC (borçlandırma) da satış gibi cariyi borçlandırır (bakiye negatife çekilir).
-        boolean borclandirma = hareketTuru == Hareket.HareketTuru.BORC;
-        BigDecimal bakiyeGuncellemeTutari = hareketTuru == Hareket.HareketTuru.TAHSILAT
+        // BORC (borçlandırma) da satış gibi cariyi borçlandırır (bakiye negatife çekilir);
+        // ALACAK (alacaklandırma) cariyi alacaklandırır (bakiye pozitife çekilir).
+        boolean nakitHareketi = Hareket.nakitHareketi(hareketTuru);
+        // Borç/alacaklandırma bir tahsilat/ödeme değildir: ödeme yöntemi ve fatura bağı yoktur.
+        boolean borclandirma = !nakitHareketi;
+        BigDecimal bakiyeGuncellemeTutari = Hareket.bakiyeArtirir(hareketTuru)
                 ? dto.getTutar()
                 : dto.getTutar().negate();
 
@@ -276,6 +279,7 @@ public class HareketService {
         Hareket hareket = hareketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hareket", id));
         tenantChecker.check(hareket.getSirketId(), "Hareket");
+        otomatikHareketKorumasi(hareket);
 
         CariHesap cariHesap = cariHesapRepository.findById(dto.getCariHesapId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", dto.getCariHesapId()));
@@ -303,10 +307,10 @@ public class HareketService {
         // cari değiştirildiğinde eski carinin bakiyesi düzeltilmez (delta 0 olur).
         Long eskiCariId = hareket.getCariHesap() != null ? hareket.getCariHesap().getId() : null;
 
-        BigDecimal eskiBakiyeEtkisi = hareket.getTur() == Hareket.HareketTuru.TAHSILAT
+        BigDecimal eskiBakiyeEtkisi = Hareket.bakiyeArtirir(hareket.getTur())
                 ? hareket.getTutar() : hareket.getTutar().negate();
 
-        BigDecimal yeniBakiyeEtkisi = yeniTur == Hareket.HareketTuru.TAHSILAT
+        BigDecimal yeniBakiyeEtkisi = Hareket.bakiyeArtirir(yeniTur)
                 ? dto.getTutar() : dto.getTutar().negate();
 
         // Eski bağlı fatura etkisini geri al, yeni faturaya uygula
@@ -358,12 +362,11 @@ public class HareketService {
         Hareket hareket = hareketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hareket", id));
         tenantChecker.check(hareket.getSirketId(), "Hareket");
+        otomatikHareketKorumasi(hareket);
         donemService.kilitKontrol(hareket.getSirketId(), hareket.getHareketTarihi(), "hareket silme");
         
         // Bakiye güncellemeyi ters işlemle yap (tahsilat silinirse bakiye azalır, ödeme silinirse artar)
-        BigDecimal bakiyeGuncellemeTutari = hareket.getTur() == Hareket.HareketTuru.TAHSILAT 
-                ? hareket.getTutar().negate()
-                : hareket.getTutar();
+        BigDecimal bakiyeGuncellemeTutari = hareket.bakiyeEtkisi().negate();
         
         cariHesapService.bakiyeGuncelle(hareket.getCariHesap().getId(), bakiyeGuncellemeTutari);
 
@@ -398,15 +401,14 @@ public class HareketService {
         Hareket hareket = hareketRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Hareket", id));
         tenantChecker.check(hareket.getSirketId(), "Hareket");
+        otomatikHareketKorumasi(hareket);
         donemService.kilitKontrol(hareket.getSirketId(), hareket.getHareketTarihi(), "hareket iptal");
         if (Boolean.TRUE.equals(hareket.getIptal())) {
             throw new BusinessException("Bu hareket zaten iptal edilmiş");
         }
 
         // Bakiye ters işlemi (tahsilat iptalinde bakiye azalır, ödeme/borç iptalinde artar).
-        BigDecimal bakiyeGuncellemeTutari = hareket.getTur() == Hareket.HareketTuru.TAHSILAT
-                ? hareket.getTutar().negate()
-                : hareket.getTutar();
+        BigDecimal bakiyeGuncellemeTutari = hareket.bakiyeEtkisi().negate();
         cariHesapService.bakiyeGuncelle(hareket.getCariHesap().getId(), bakiyeGuncellemeTutari);
 
         if (hareket.getFaturaId() != null) {
@@ -464,6 +466,84 @@ public class HareketService {
     }
     
     /**
+     * Kaynak belgeden (fatura/iade) otomatik cari defter satırı yazar.
+     *
+     * <p>İdempotenttir: aynı {@code kaynakTip + kaynakId + tur} için ikinci kez
+     * kayıt üretilmez (belge yeniden kesilse bile - eski satırlar iptal edilmiş
+     * olduğu için {@code @SQLRestriction} onları gizler, yeni satır üretilir).
+     * İşaret kuralı {@link Hareket#bakiyeEtkisi()} ile tek noktadan uygulanır;
+     * çağıran taraf bakiyeyi bu etkiyle güncellemelidir (defter = bakiye).
+     *
+     * @return yazılan satır; tutar sıfır/negatifse veya satır zaten varsa {@code null}
+     */
+    @Transactional
+    public Hareket kaynakHareketiYaz(Long cariHesapId, Hareket.HareketTuru tur, BigDecimal tutar,
+                                     LocalDate tarih, String aciklama,
+                                     String kaynakTip, Long kaynakId, Long sirketId) {
+        if (cariHesapId == null || tur == null || tutar == null || tutar.signum() <= 0
+                || kaynakTip == null || kaynakId == null) {
+            return null;
+        }
+        if (hareketRepository.existsByKaynakTipAndKaynakIdAndTur(kaynakTip, kaynakId, tur)) {
+            log.debug("Kaynak defter satırı zaten var - kaynak: {} #{}, tür: {}", kaynakTip, kaynakId, tur);
+            return null;
+        }
+        CariHesap cariHesap = cariHesapRepository.findById(cariHesapId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", cariHesapId));
+        tenantChecker.check(cariHesap.getSirketId(), "Cari Hesap");
+
+        Hareket hareket = Hareket.builder()
+                .cariHesap(cariHesap)
+                .tur(tur)
+                .tutar(tutar.setScale(2, java.math.RoundingMode.HALF_UP))
+                .hareketTarihi(tarih != null ? tarih : LocalDate.now())
+                .aciklama(aciklama)
+                .kaynakTip(kaynakTip)
+                .kaynakId(kaynakId)
+                .sirketId(sirketId != null ? sirketId : cariHesap.getSirketId())
+                .build();
+        Hareket kaydedilen = hareketRepository.save(hareket);
+        cacheYardimci.commitSonrasiTemizle("cariHesaplar", "dashboard");
+        log.info("Kaynak defter satırı yazıldı - kaynak: {} #{}, tür: {}, tutar: {}",
+                kaynakTip, kaynakId, tur, hareket.getTutar());
+        return kaydedilen != null ? kaydedilen : hareket;
+    }
+
+    /**
+     * Kaynak belgeye bağlı otomatik cari defter satırlarını soft-iptal eder
+     * (belge iptali/geri alma). Kayıtlar denetim izi için saklanır; bakiye etkisi
+     * geri alınmalıdır.
+     *
+     * @return iptal edilen satırların İŞARETLİ bakiye etkisi toplamı
+     *         (çağıran bu toplamın tersini bakiyeye uygulamalıdır); satır yoksa 0
+     */
+    @Transactional
+    public BigDecimal kaynakHareketleriniIptalEt(String kaynakTip, Long kaynakId) {
+        if (kaynakTip == null || kaynakId == null) return BigDecimal.ZERO;
+        BigDecimal toplamEtki = BigDecimal.ZERO;
+        for (Hareket hareket : hareketRepository.findByKaynakTipAndKaynakId(kaynakTip, kaynakId)) {
+            toplamEtki = toplamEtki.add(hareket.bakiyeEtkisi());
+            hareket.setIptal(true);
+            hareket.setIptalTarihi(java.time.LocalDateTime.now());
+            hareketRepository.save(hareket);
+        }
+        cacheYardimci.commitSonrasiTemizle("cariHesaplar", "dashboard");
+        return toplamEtki;
+    }
+
+    /**
+     * Otomatik (kaynak belgeden üretilmiş) defter satırları elle değiştirilemez:
+     * aksi halde defter ile cari bakiye mutabakatı bozulur. Düzeltme yolu kaynak
+     * belgeyi (fatura/iade) iptal etmektir; ters kayıt otomatik üretilir.
+     */
+    private void otomatikHareketKorumasi(Hareket hareket) {
+        if (hareket.getKaynakTip() == null) return;
+        throw new BusinessException("Bu hareket " + hareket.getKaynakTip()
+                + " #" + hareket.getKaynakId() + " kaynağından otomatik oluşturulmuştur ve elle "
+                + "değiştirilemez/silinemez. Düzeltme için kaynak belgeyi (fatura/iade) iptal edin.");
+    }
+
+    /**
      * Entity'yi DTO'ya çevir
      */
     public HareketDTO entityDTOyeCevir(Hareket hareket) {
@@ -484,6 +564,8 @@ public class HareketService {
                 .komisyonTutar(hareket.getKomisyonTutar())
                 .valorTarihi(hareket.getValorTarihi())
                 .faturaId(hareket.getFaturaId())
+                .kaynakTip(hareket.getKaynakTip())
+                .kaynakId(hareket.getKaynakId())
                 .tahsilatIslemId(hareket.getTahsilatIslemId())
                 .acilis(hareket.getAcilis())
                 .olusturmaTarihi(hareket.getOlusturmaTarihi())

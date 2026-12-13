@@ -69,61 +69,75 @@ public class RaporService {
         return iadeRepository.findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, "SATIS", "TAMAMLANDI", bas, bit);
     }
 
+    /**
+     * Cari ekstre (mutabakat) raporu.
+     *
+     * <p><b>Tek kaynak cari defterdir:</b> satırlar yalnızca {@code cari.hareket}
+     * defterinden üretilir; fatura/iadeler kendi defter satırlarıyla (kaynakTip
+     * FATURA/IADE) görünür ve satır türü fatura/iade/ödeme ayrımını taşır.
+     * Dönem başı bakiye, dönem başından ÖNCEKİ defter satırlarının toplamıdır
+     * (bakiyeden sentetik türetme yapılmaz); yürüyen bakiye ve dönem sonu bakiye
+     * defterden hesaplanır, böylece ekstre kendi içinde kapanır.
+     *
+     * <p>Defter toplamı ile {@code cari.bakiye} farklıysa (bu düzeltmeden önce
+     * kesilmiş belgeler defter satırı üretmediği için) mutabakat farkı loglanır.
+     */
     public RaporDTO.CariEkstreDTO cariEkstreGetir(Long cariHesapId, LocalDate baslangic, LocalDate bitis) {
         CariHesap cari = cariHesapRepository.findById(cariHesapId)
                 .orElseThrow(() -> new RuntimeException("Cari hesap bulunamadı"));
         tenantChecker.check(cari.getSirketId(), "Cari hesap");
 
-        List<RaporDTO.CariEkstreSatiriDTO> satirlar = new java.util.ArrayList<>();
-        // 1) Gercek cari hareketleri (borc/alacak yonu tur'e gore belirlenir)
-        for (Hareket h : hareketRepository
-                .findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(cariHesapId, baslangic, bitis)) {
-            RaporDTO.CariEkstreSatiriDTO s = RaporDTO.CariEkstreSatiriDTO.builder()
-                    .id(h.getId())
-                    .tarih(h.getHareketTarihi())
-                    .tur(h.getTur() != null ? h.getTur().name() : null)
-                    .aciklama(h.getAciklama())
-                    .build();
-            borcAlacakUygula(s, h.getTutar());
-            satirlar.add(s);
-        }
-        // 2) Kesilmis faturalar (gorunum icin sentetik satir; cari bakiye zaten guncel)
-        for (Fatura f : faturaRepository.findByCariHesapIdAndDurumAndTarihBetweenOrderByTarihAscIdAsc(
-                cariHesapId, Fatura.FaturaDurum.KESILDI, baslangic, bitis)) {
-            boolean satis = f.getTur() == Fatura.FaturaTur.SATIS;
-            RaporDTO.CariEkstreSatiriDTO s = RaporDTO.CariEkstreSatiriDTO.builder()
-                    .id(f.getId() != null ? -f.getId() : null)
-                    .tarih(f.getTarih())
-                    .tur(satis ? "SATIS_FATURA" : "ALIS_FATURA")
-                    .faturaNumarasi(f.getFaturaNumarasi())
-                    .vadeTarihi(f.getVadeTarihi())
-                    .aciklama("Fatura #" + f.getFaturaNumarasi()
-                            + (f.getAciklama() != null && !f.getAciklama().isBlank() ? " - " + f.getAciklama() : ""))
-                    .build();
-            borcAlacakUygula(s, f.getGenelToplam());
-            satirlar.add(s);
-        }
-        satirlar.sort(java.util.Comparator.comparing(RaporDTO.CariEkstreSatiriDTO::getTarih,
-                java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())));
+        LocalDate bas = baslangic != null ? baslangic : LocalDate.of(1900, 1, 1);
+        LocalDate bit = bitis != null ? bitis : LocalDate.now();
 
-        // Bakiye semantigi (kod genelinde tutarli): negatif = cari bize borclu.
-        // Borc sutunu bakiyeyi AZALTIR (cari borclanir), alacak sutunu artirir.
-        BigDecimal donemSonu = cari.getBakiye() != null ? cari.getBakiye() : BigDecimal.ZERO;
+        List<Hareket> donemHareketleri = new ArrayList<>(hareketRepository
+                .findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(cariHesapId, bas, bit));
+        // Aynı gün içinde giriş sırası korunur (deterministik yürüyen bakiye).
+        donemHareketleri.sort(Comparator.comparing(Hareket::getHareketTarihi,
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(Hareket::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        // Dönem başı = defterde dönem öncesi satırların toplamı (sentetik türetme YOK).
+        BigDecimal donemBasi = defterToplami(cariHesapId, bas);
+        Map<Long, Fatura> faturaHaritasi = faturaBilgileriniTopla(donemHareketleri);
+
+        List<RaporDTO.CariEkstreSatiriDTO> satirlar = new ArrayList<>();
         BigDecimal toplamBorc = BigDecimal.ZERO;
         BigDecimal toplamAlacak = BigDecimal.ZERO;
-        for (RaporDTO.CariEkstreSatiriDTO s : satirlar) {
-            if (s.getBorc() != null) toplamBorc = toplamBorc.add(s.getBorc());
-            if (s.getAlacak() != null) toplamAlacak = toplamAlacak.add(s.getAlacak());
-        }
-        // Cari bakiye semantigi: negatif = cari bize borclu. Borc sutunu bakiyeyi
-        // azaltir (cari borclanir), alacak sutunu artirir (cari oder / biz borclaniriz).
-        BigDecimal netHareket = toplamAlacak.subtract(toplamBorc);
-        BigDecimal donemBasi = donemSonu.subtract(netHareket);
         BigDecimal yuruyen = donemBasi;
-        for (RaporDTO.CariEkstreSatiriDTO s : satirlar) {
-            yuruyen = yuruyen.add(s.getAlacak() != null ? s.getAlacak() : BigDecimal.ZERO)
-                    .subtract(s.getBorc() != null ? s.getBorc() : BigDecimal.ZERO);
-            s.setYuruyenBakiye(yuruyen);
+        for (Hareket h : donemHareketleri) {
+            BigDecimal etki = h.bakiyeEtkisi();
+            BigDecimal borc = etki.signum() < 0 ? etki.negate() : BigDecimal.ZERO;
+            BigDecimal alacak = etki.signum() >= 0 ? etki : BigDecimal.ZERO;
+            Fatura fatura = Hareket.KAYNAK_FATURA.equals(h.getKaynakTip()) && h.getKaynakId() != null
+                    ? faturaHaritasi.get(h.getKaynakId()) : null;
+            yuruyen = yuruyen.add(etki);
+            satirlar.add(RaporDTO.CariEkstreSatiriDTO.builder()
+                    .id(h.getId())
+                    .tarih(h.getHareketTarihi())
+                    .tur(ekstreTuru(h))
+                    .kaynakTip(h.getKaynakTip())
+                    .aciklama(h.getAciklama())
+                    .faturaNumarasi(fatura != null ? fatura.getFaturaNumarasi() : null)
+                    .vadeTarihi(fatura != null ? fatura.getVadeTarihi() : null)
+                    .borc(borc)
+                    .alacak(alacak)
+                    .yuruyenBakiye(yuruyen)
+                    .build());
+            toplamBorc = toplamBorc.add(borc);
+            toplamAlacak = toplamAlacak.add(alacak);
+        }
+
+        BigDecimal netHareket = toplamAlacak.subtract(toplamBorc);
+        BigDecimal donemSonu = donemBasi.add(netHareket);
+
+        // Mutabakat: defter ile cari bakiyesi aynı olmalı. Fark varsa (defter öncesi
+        // belgeler) sessizce yutulmaz; operasyon ekibi logdan görebilir.
+        BigDecimal defterToplami = defterToplami(cariHesapId, null);
+        BigDecimal cariBakiye = cari.getBakiye() != null ? cari.getBakiye() : BigDecimal.ZERO;
+        if (defterToplami.compareTo(cariBakiye) != 0) {
+            log.warn("Cari ekstre mutabakat farkı - cari: {} ({}), bakiye: {}, defter: {}, fark: {}",
+                    cariHesapId, cari.getAd(), cariBakiye, defterToplami, cariBakiye.subtract(defterToplami));
         }
 
         return RaporDTO.CariEkstreDTO.builder()
@@ -140,15 +154,49 @@ public class RaporService {
                 .hareketler(satirlar).build();
     }
 
-    /** Tur'e gore borc/alacak sutunlarini doldurur (borc bakiyeyi AZALTIR). */
-    private void borcAlacakUygula(RaporDTO.CariEkstreSatiriDTO s, BigDecimal tutar) {
-        BigDecimal t = tutar != null ? tutar : BigDecimal.ZERO;
-        String tur = s.getTur() != null ? s.getTur() : "";
-        switch (tur) {
-            case "SATIS_FATURA", "ODEME", "BORC" -> { s.setBorc(t); s.setAlacak(BigDecimal.ZERO); }
-            case "TAHSILAT", "ALIS_FATURA" -> { s.setBorc(BigDecimal.ZERO); s.setAlacak(t); }
-            default -> { s.setBorc(BigDecimal.ZERO); s.setAlacak(BigDecimal.ZERO); }
+    /** Ekstre satır türü: fatura/iade/ödeme ayrımı satırda görünür. */
+    private String ekstreTuru(Hareket h) {
+        if (h.getTur() == null) return null;
+        if (Hareket.KAYNAK_FATURA.equals(h.getKaynakTip())) {
+            return switch (h.getTur()) {
+                case BORC -> "SATIS_FATURA";
+                case ALACAK -> "ALIS_FATURA";
+                default -> h.getTur().name();
+            };
         }
+        if (Hareket.KAYNAK_IADE.equals(h.getKaynakTip())) {
+            return h.getTur() == Hareket.HareketTuru.ALACAK ? "SATIS_IADE" : "ALIS_IADE";
+        }
+        return h.getTur().name();
+    }
+
+    /** Fatura kaynaklı satırların fatura no/vade bilgisini tek sorguda toplar. */
+    private Map<Long, Fatura> faturaBilgileriniTopla(List<Hareket> hareketler) {
+        Set<Long> idler = hareketler.stream()
+                .filter(h -> Hareket.KAYNAK_FATURA.equals(h.getKaynakTip()))
+                .map(Hareket::getKaynakId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (idler.isEmpty()) return Map.of();
+        return faturaRepository.findAllById(idler).stream()
+                .collect(Collectors.toMap(Fatura::getId, f -> f, (a, b) -> a));
+    }
+
+    /**
+     * Cari defterinin işaretli toplamı; {@code onceTarih} verilirse yalnızca o
+     * tarihten önceki satırlar (dönem başı bakiye).
+     */
+    private BigDecimal defterToplami(Long cariHesapId, LocalDate onceTarih) {
+        BigDecimal artiran = onceTarih == null
+                ? hareketRepository.sumTutarByCariHesapIdAndTurIn(cariHesapId, Hareket.BAKIYE_ARTIRAN)
+                : hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                        cariHesapId, Hareket.BAKIYE_ARTIRAN, onceTarih);
+        BigDecimal azaltan = onceTarih == null
+                ? hareketRepository.sumTutarByCariHesapIdAndTurIn(cariHesapId, Hareket.BAKIYE_AZALTAN)
+                : hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                        cariHesapId, Hareket.BAKIYE_AZALTAN, onceTarih);
+        return (artiran != null ? artiran : BigDecimal.ZERO)
+                .subtract(azaltan != null ? azaltan : BigDecimal.ZERO);
     }
 
     public RaporDTO.GelirGiderOzetDTO gelirGiderOzeti(LocalDate baslangic, LocalDate bitis, Long sirketId) {

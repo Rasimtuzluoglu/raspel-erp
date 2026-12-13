@@ -92,7 +92,6 @@ public interface HareketRepository extends JpaRepository<Hareket, Long> {
 
     @EntityGraph(attributePaths = {"cariHesap"})
     List<Hareket> findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(Long cariHesapId, LocalDate baslangic, LocalDate bitis);
-
     @EntityGraph(attributePaths = {"cariHesap"})
     List<Hareket> findBySirketIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(Long sirketId, LocalDate baslangic, LocalDate bitis);
 
@@ -106,9 +105,12 @@ public interface HareketRepository extends JpaRepository<Hareket, Long> {
 
     // Anomali: ayni cari + ayni tutar + ayni tur + ayni gun + ayni fatura.
     // Farkli faturalara bagli ayni tutarli tahsilatlar mukerrer sayilmaz.
+    // Otomatik defter satirlari (kaynakTip dolu: fatura borcu, pesin tahsilat, iade)
+    // belge basina TEK kez uretilir; ayni tutarli iki ayri belge mukerrer degildir.
     @Query("SELECT new map(h.cariHesap.id as cariId, h.cariHesap.ad as cariAd, h.tutar as tutar, " +
             "h.tur as tur, h.hareketTarihi as tarih, h.faturaId as faturaId, COUNT(h) as adet, MIN(h.id) as ilkId) " +
             "FROM Hareket h WHERE h.sirketId = :sirketId AND h.cariHesap IS NOT NULL AND h.tutar IS NOT NULL " +
+            "AND h.kaynakTip IS NULL " +
             "GROUP BY h.cariHesap.id, h.cariHesap.ad, h.tutar, h.tur, h.hareketTarihi, h.faturaId HAVING COUNT(h) > 1")
     List<Map<String, Object>> mukerrerHareketGruplari(@Param("sirketId") Long sirketId);
 
@@ -118,6 +120,37 @@ public interface HareketRepository extends JpaRepository<Hareket, Long> {
      */
     @Query("SELECT h.id FROM Hareket h WHERE h.tahsilatIslemId = :islemId ORDER BY h.id")
     List<Long> findIdByTahsilatIslemId(@Param("islemId") Long islemId);
+
+    // ------------------------------------------------------------------
+    // Otomatik cari defter satırları (fatura/iade kaynaklı) ve mutabakat
+    // ------------------------------------------------------------------
+
+    /**
+     * Aynı kaynak belge için aynı türde defter satırı yazılmış mı? İdempotentlik
+     * kontrolü. {@code @SQLRestriction} iptal edilmiş satırları gizlediği için
+     * belge iptalinden sonra yeniden kesme yeni satır üretebilir.
+     */
+    boolean existsByKaynakTipAndKaynakIdAndTur(String kaynakTip, Long kaynakId, Hareket.HareketTuru tur);
+
+    /** Kaynak belgeye bağlı (iptal edilmemiş) otomatik defter satırları. */
+    List<Hareket> findByKaynakTipAndKaynakId(String kaynakTip, Long kaynakId);
+
+    /** Belirtilen türlerdeki (iptal edilmemiş) hareketlerin tutar toplamı. */
+    @Query("SELECT COALESCE(SUM(h.tutar), 0) FROM Hareket h " +
+            "WHERE h.cariHesap.id = :cariId AND h.tur IN :turs")
+    BigDecimal sumTutarByCariHesapIdAndTurIn(@Param("cariId") Long cariId,
+                                             @Param("turs") java.util.Collection<Hareket.HareketTuru> turs);
+
+    /**
+     * Belirtilen tarihten ÖNCEKİ hareketlerin tutar toplamı. Dönem başı bakiye
+     * bu toplamdan hesaplanır (bakiyeden sentetik türetme yapılmaz).
+     */
+    @Query("SELECT COALESCE(SUM(h.tutar), 0) FROM Hareket h " +
+            "WHERE h.cariHesap.id = :cariId AND h.tur IN :turs AND h.hareketTarihi < :tarih")
+    BigDecimal sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+            @Param("cariId") Long cariId,
+            @Param("turs") java.util.Collection<Hareket.HareketTuru> turs,
+            @Param("tarih") LocalDate tarih);
 
     /**
      * Tahsilat işlemlerinin dağıtım satırları. {@code @SQLRestriction("iptal = false")}

@@ -4,6 +4,7 @@ import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.config.CacheYardimci;
 import com.raspel.erp.dto.finans.CariHesapDTO;
 import com.raspel.erp.entity.finans.CariHesap;
+import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.finans.CariHesapRepository;
@@ -37,6 +38,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
@@ -413,7 +415,43 @@ public class CariHesapService {
     }
     
     /**
-     * Bakiyeyi güncelle (Hareket eklendiğinde çağrılır)
+     * Cari defterinin (Hareket) işaretli toplamı: {@code cari.bakiye} ile
+     * mutabakat kontrolünün tek kaynağı.
+     *
+     * <p>İşaret kuralı: alacak yönündeki türler (TAHSILAT/ALACAK) {@code +tutar},
+     * borç yönündekiler (ODEME/BORC) {@code -tutar}. Cari bakiyeyi değiştiren her
+     * işlem defterde satır üretmek zorundadır; bu yüzden sağlıklı bir cari için
+     * {@code bakiye == defterBakiyesi} olmalıdır.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal defterBakiyesi(Long cariHesapId) {
+        return defterBakiyesi(cariHesapId, null);
+    }
+
+    /**
+     * Belirtilen tarihten ÖNCEKİ defter satırlarının işaretli toplamı (dönem başı
+     * bakiye). {@code onceTarih} null ise defterin tamamı hesaplanır.
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal defterBakiyesi(Long cariHesapId, LocalDate onceTarih) {
+        if (cariHesapId == null) return BigDecimal.ZERO;
+        CariHesap cariHesap = cariHesapRepository.findById(cariHesapId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", cariHesapId));
+        tenantChecker.check(cariHesap.getSirketId(), "Cari Hesap");
+
+        BigDecimal artiran = onceTarih == null
+                ? hareketRepository.sumTutarByCariHesapIdAndTurIn(cariHesapId, Hareket.BAKIYE_ARTIRAN)
+                : hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                        cariHesapId, Hareket.BAKIYE_ARTIRAN, onceTarih);
+        BigDecimal azaltan = onceTarih == null
+                ? hareketRepository.sumTutarByCariHesapIdAndTurIn(cariHesapId, Hareket.BAKIYE_AZALTAN)
+                : hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                        cariHesapId, Hareket.BAKIYE_AZALTAN, onceTarih);
+        return bosMuMu(artiran).subtract(bosMuMu(azaltan));
+    }
+
+    /**
+     * Cari hesabın bakiyesini güncelle (Hareket eklendiğinde çağrılır)
      */
     public void bakiyeGuncelle(Long cariHesapId, BigDecimal tutar) {
         log.debug("Bakiye güncelleniyor - ID: {}, Tutar: {}", cariHesapId, tutar);

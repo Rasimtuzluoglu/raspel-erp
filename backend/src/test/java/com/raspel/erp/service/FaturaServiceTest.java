@@ -30,6 +30,7 @@ import com.raspel.erp.service.sistem.DashboardYayinService;
 import com.raspel.erp.entity.finans.Banka;
 import com.raspel.erp.entity.finans.BankaHareketi;
 import com.raspel.erp.entity.finans.CariHesap;
+import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.entity.finans.Kasa;
 import com.raspel.erp.entity.finans.KasaHareket;
 import com.raspel.erp.repository.finans.CariHesapRepository;
@@ -86,6 +87,7 @@ class FaturaServiceTest {
     @Mock private jakarta.persistence.EntityManager entityManager;
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     @Mock private DashboardYayinService dashboardYayinService;
+    @Mock private com.raspel.erp.service.finans.HareketService hareketService;
     @InjectMocks private FaturaService faturaService;
 
     @org.junit.jupiter.api.BeforeEach
@@ -1388,6 +1390,146 @@ class FaturaServiceTest {
         assertEquals("Ziraat", sonuc.getBankaHareketleri().get(0).getHesapAd());
         assertEquals(1, sonuc.getIadeler().size());
         assertEquals(30L, sonuc.getIrsaliyeId());
+    }
+
+    // ------------------------------------------------------------------
+    // Cari defter (mutabakat): fatura + peşin tahsilat satırları
+    // ------------------------------------------------------------------
+
+    /** KaynakHareketiYaz çağrılarını gerçek satırlara çeviren yardımcı. */
+    private List<Hareket> defteriSimuleEt() {
+        List<Hareket> yazilanlar = new ArrayList<>();
+        when(hareketService.kaynakHareketiYaz(anyLong(), any(Hareket.HareketTuru.class), any(),
+                any(), any(), anyString(), anyLong(), any()))
+                .thenAnswer(inv -> {
+                    Hareket h = Hareket.builder()
+                            .cariHesap(createCariHesap())
+                            .tur(inv.getArgument(1, Hareket.HareketTuru.class))
+                            .tutar(inv.getArgument(2))
+                            .hareketTarihi(inv.getArgument(3))
+                            .aciklama(inv.getArgument(4))
+                            .kaynakTip(inv.getArgument(5))
+                            .kaynakId(inv.getArgument(6))
+                            .build();
+                    h.setId((long) (yazilanlar.size() + 1));
+                    yazilanlar.add(h);
+                    return h;
+                });
+        return yazilanlar;
+    }
+
+    private BigDecimal bakiyeEtkileriToplami(List<Hareket> hareketler) {
+        return hareketler.stream().map(Hareket::bakiyeEtkisi)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /**
+     * DEĞİŞMEZ: peşin ödemeli faturada cari bakiyeye uygulanan toplam, deftere
+     * yazılan satırların işaretli toplamına eşit olmalı; ayrıca ekstrede
+     * fatura ve peşin tahsilat AYRI satır olarak görünmeli.
+     */
+    @Test
+    void faturaOlustur_pesinTahsilatli_defterBakiyeIleMutabik() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            return f;
+        });
+        List<Hareket> defter = defteriSimuleEt();
+
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Hizmet").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("1000")).kdvOrani(BigDecimal.ZERO).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).odenenTutar(new BigDecimal("400"))
+                .kalemler(List.of(kalem)).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        assertEquals(2, defter.size(), "Fatura borcu ve peşin tahsilat ayrı defter satırı olmalı");
+        Hareket faturaSatiri = defter.get(0);
+        assertEquals(Hareket.HareketTuru.BORC, faturaSatiri.getTur());
+        assertEquals(0, faturaSatiri.getTutar().compareTo(new BigDecimal("1000")));
+        assertEquals(Hareket.KAYNAK_FATURA, faturaSatiri.getKaynakTip());
+        assertEquals(1L, faturaSatiri.getKaynakId());
+        Hareket tahsilatSatiri = defter.get(1);
+        assertEquals(Hareket.HareketTuru.TAHSILAT, tahsilatSatiri.getTur());
+        assertEquals(0, tahsilatSatiri.getTutar().compareTo(new BigDecimal("400")));
+        assertEquals(Hareket.KAYNAK_FATURA, tahsilatSatiri.getKaynakTip());
+
+        ArgumentCaptor<BigDecimal> bakiyeCaptor = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(cariHesapService).bakiyeGuncelle(eq(1L), bakiyeCaptor.capture());
+        BigDecimal bakiyeEtkisi = bakiyeCaptor.getValue();
+        // 1000 borç - 400 peşin tahsilat = 600 borç (negatif bakiye)
+        assertEquals(0, bakiyeEtkisi.compareTo(new BigDecimal("-600")));
+        assertEquals(0, bakiyeEtkileriToplami(defter).compareTo(bakiyeEtkisi),
+                "cari.bakiye == SUM(hareket etkisi) korunmalı");
+    }
+
+    /** Alış faturasında yön terstir: ALACAK (borç) satırı + ODEME satırı. */
+    @Test
+    void faturaOlustur_alisPesinOdemeli_defterBakiyeIleMutabik() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(9L);
+            return f;
+        });
+        List<Hareket> defter = defteriSimuleEt();
+
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Hammadde").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("1000")).kdvOrani(BigDecimal.ZERO).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("ALIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L).odenenTutar(new BigDecimal("400"))
+                .kalemler(List.of(kalem)).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        assertEquals(2, defter.size());
+        assertEquals(Hareket.HareketTuru.ALACAK, defter.get(0).getTur());
+        assertEquals(Hareket.HareketTuru.ODEME, defter.get(1).getTur());
+        ArgumentCaptor<BigDecimal> bakiyeCaptor = ArgumentCaptor.forClass(BigDecimal.class);
+        verify(cariHesapService).bakiyeGuncelle(eq(1L), bakiyeCaptor.capture());
+        assertEquals(0, bakiyeCaptor.getValue().compareTo(new BigDecimal("600")));
+        assertEquals(0, bakiyeEtkileriToplami(defter).compareTo(bakiyeCaptor.getValue()));
+    }
+
+    /** İptalde defter satırları soft-iptal edilir ve bakiye tam o etki kadar geri alınır. */
+    @Test
+    void faturaDurumGuncelle_iptal_defterSatirlariniTersKaydeder() {
+        Fatura fatura = createFatura(1L);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        fatura.setGenelToplam(new BigDecimal("1000"));
+        fatura.setOdenenTutar(new BigDecimal("400"));
+        fatura.setKalanTutar(new BigDecimal("600"));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);
+        // Defterdeki aktif satırların işaretli toplamı: -1000 + 400 = -600
+        when(hareketService.kaynakHareketleriniIptalEt(Hareket.KAYNAK_FATURA, 1L))
+                .thenReturn(new BigDecimal("-600"));
+
+        faturaService.faturaDurumGuncelle(1L, "IPTAL");
+
+        verify(hareketService).kaynakHareketleriniIptalEt(Hareket.KAYNAK_FATURA, 1L);
+        verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("600"));
+    }
+
+    /** Defter satırı olmayan (bu düzeltmeden önce kesilmiş) faturada eski hesap korunur. */
+    @Test
+    void faturaDurumGuncelle_iptal_legacyDefterYoksaKalanUzerindenTersKayit() {
+        Fatura fatura = createFatura(1L);
+        fatura.setDurum(Fatura.FaturaDurum.KESILDI);
+        fatura.setKalanTutar(new BigDecimal("120"));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(faturaRepository.save(any(Fatura.class))).thenReturn(fatura);
+        when(hareketService.kaynakHareketleriniIptalEt(Hareket.KAYNAK_FATURA, 1L))
+                .thenReturn(BigDecimal.ZERO);
+
+        faturaService.faturaDurumGuncelle(1L, "IPTAL");
+
+        verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("120"));
     }
 
     private Fatura topluTestFaturasi() {

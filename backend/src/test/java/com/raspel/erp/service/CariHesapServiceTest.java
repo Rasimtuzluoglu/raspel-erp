@@ -381,4 +381,37 @@ class CariHesapServiceTest {
         assertTrue(liste.isEmpty());
         verify(cariHesapRepository).findBySirketId(eq(1L), any(org.springframework.data.domain.Pageable.class));
     }
+
+    // ------------------------------------------------------------------
+    // Cari defter mutabakatı: bakiye == SUM(hareket etkisi)
+    // ------------------------------------------------------------------
+
+    @Test
+    void defterBakiyesi_artiranEksiAzaltan() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap(1L)));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(com.raspel.erp.entity.finans.Hareket.BAKIYE_ARTIRAN)))
+                .thenReturn(new BigDecimal("400"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurIn(eq(1L), eq(com.raspel.erp.entity.finans.Hareket.BAKIYE_AZALTAN)))
+                .thenReturn(new BigDecimal("1000"));
+
+        BigDecimal defter = cariHesapService.defterBakiyesi(1L);
+
+        assertEquals(0, defter.compareTo(new BigDecimal("-600")));
+    }
+
+    @Test
+    void defterBakiyesi_onceTarih_donemBasiBakiyeyiVerir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap(1L)));
+        java.time.LocalDate bas = java.time.LocalDate.of(2026, 1, 1);
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                eq(1L), eq(com.raspel.erp.entity.finans.Hareket.BAKIYE_ARTIRAN), eq(bas)))
+                .thenReturn(new BigDecimal("300"));
+        when(hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                eq(1L), eq(com.raspel.erp.entity.finans.Hareket.BAKIYE_AZALTAN), eq(bas)))
+                .thenReturn(new BigDecimal("100"));
+
+        BigDecimal donemBasi = cariHesapService.defterBakiyesi(1L, bas);
+
+        assertEquals(0, donemBasi.compareTo(new BigDecimal("200")));
+    }
 }

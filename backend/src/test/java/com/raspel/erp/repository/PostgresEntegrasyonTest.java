@@ -8,6 +8,7 @@ import com.raspel.erp.entity.ticaret.Iade;
 import com.raspel.erp.entity.ticaret.IadeKalem;
 import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.finans.CariHesapRepository;
+import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.repository.ticaret.FaturaKalemRepository;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
 import com.raspel.erp.repository.ticaret.IadeKalemRepository;
@@ -73,6 +74,10 @@ class PostgresEntegrasyonTest {
 
     @Autowired
     private CariHesapRepository cariHesapRepository;
+    @Autowired
+    private com.raspel.erp.repository.finans.HareketRepository hareketRepository;
+    @Autowired
+    private com.raspel.erp.service.finans.HareketService hareketService;
     @Autowired
     private StokRepository stokRepository;
     @Autowired
@@ -424,6 +429,79 @@ class PostgresEntegrasyonTest {
         var firma10 = cariHesapRepository.findBySirketId(tenant10, org.springframework.data.domain.Pageable.unpaged());
         assertEquals(1, firma10.getContent().size());
         assertEquals("Tenant 10 Cari", firma10.getContent().get(0).getAd());
+    }
+
+    /**
+     * V190 DEĞİŞMEZ: {@code cari.bakiye == SUM(hareket etkisi)}.
+     *
+     * <p>Fatura peşin tahsilatı gibi defter satırları kaynak bağıyla
+     * ({@code kaynak_tip}/{@code kaynak_id}) yazılır; belge iptalinde satırlar
+     * soft-iptal edilir, defter toplamı sıfırlanır ve kayıt denetim izinde kalır.
+     * Yeni kolon/indeks varlığı da doğrulanır.
+     */
+    @Test
+    void v190HareketKaynakBagiVeDefterMutabakati() {
+        Integer kolonSayisi = jdbc.queryForObject(
+                "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'cari' " +
+                        "AND table_name = 'hareket' AND column_name IN ('kaynak_tip', 'kaynak_id')",
+                Integer.class);
+        assertEquals(2, kolonSayisi);
+
+        Integer indeksSayisi = jdbc.queryForObject(
+                "SELECT count(*) FROM pg_indexes WHERE schemaname = 'cari' AND tablename = 'hareket' " +
+                        "AND indexname = 'idx_hareket_kaynak'", Integer.class);
+        assertEquals(1, indeksSayisi);
+
+        Long sirket = sirketOlustur("Defter Mutabakat Firma");
+        CariHesap cari = cariHesapRepository.save(ornekCari(sirket, "Defter Cari"));
+        Long kaynakId = 900_000L + cari.getId();
+
+        hareketRepository.save(Hareket.builder()
+                .cariHesap(cari).tur(Hareket.HareketTuru.BORC)
+                .tutar(new BigDecimal("1000")).hareketTarihi(LocalDate.of(2026, 3, 1))
+                .aciklama("Satış faturası").kaynakTip(Hareket.KAYNAK_FATURA).kaynakId(kaynakId)
+                .sirketId(sirket).build());
+        hareketRepository.save(Hareket.builder()
+                .cariHesap(cari).tur(Hareket.HareketTuru.TAHSILAT)
+                .tutar(new BigDecimal("400")).hareketTarihi(LocalDate.of(2026, 3, 1))
+                .aciklama("Peşin tahsilat").kaynakTip(Hareket.KAYNAK_FATURA).kaynakId(kaynakId)
+                .sirketId(sirket).build());
+
+        assertEquals(2, hareketRepository.findByKaynakTipAndKaynakId(Hareket.KAYNAK_FATURA, kaynakId).size());
+        assertTrue(hareketRepository.existsByKaynakTipAndKaynakIdAndTur(
+                Hareket.KAYNAK_FATURA, kaynakId, Hareket.HareketTuru.BORC));
+
+        // Bakiyeye defterin işaretli toplamı yazılır: 400 (alacak) - 1000 (borç) = -600
+        jdbc.update("UPDATE cari.cari_hesap SET bakiye = ? WHERE id = ?", new BigDecimal("-600"), cari.getId());
+        BigDecimal bakiye = cariHesapRepository.findById(cari.getId()).orElseThrow().getBakiye();
+        assertEquals(0, bakiye.compareTo(new BigDecimal("-600")));
+        assertEquals(0, defterToplami(cari.getId()).compareTo(bakiye),
+                "cari.bakiye == SUM(hareket etkisi) korunmalı");
+        // Dönem başı bakiyesi de defter öncesi hareketlerden okunur.
+        assertEquals(0, hareketRepository.sumTutarByCariHesapIdAndTurInAndHareketTarihiBefore(
+                        cari.getId(), Hareket.BAKIYE_AZALTAN, LocalDate.of(2026, 4, 1))
+                .compareTo(new BigDecimal("1000")));
+
+        // Belge iptali: satırlar soft-iptal, defter sıfırlanır.
+        BigDecimal etki = hareketService.kaynakHareketleriniIptalEt(Hareket.KAYNAK_FATURA, kaynakId);
+        assertEquals(0, etki.compareTo(new BigDecimal("-600")));
+        assertFalse(hareketRepository.existsByKaynakTipAndKaynakIdAndTur(
+                Hareket.KAYNAK_FATURA, kaynakId, Hareket.HareketTuru.BORC));
+        assertEquals(0, defterToplami(cari.getId()).compareTo(BigDecimal.ZERO));
+
+        // Soft-iptal: iki satır denetim izi için iptal=true olarak saklanır.
+        Integer iptalSatiri = jdbc.queryForObject(
+                "SELECT count(*) FROM cari.hareket WHERE kaynak_tip = 'FATURA' AND kaynak_id = ? AND iptal = true",
+                Integer.class, kaynakId);
+        assertEquals(2, iptalSatiri);
+    }
+
+    /** Cari defterinin işaretli toplamı (bu testte tenant filtresi devre dışı). */
+    private BigDecimal defterToplami(Long cariId) {
+        BigDecimal artiran = hareketRepository.sumTutarByCariHesapIdAndTurIn(cariId, Hareket.BAKIYE_ARTIRAN);
+        BigDecimal azaltan = hareketRepository.sumTutarByCariHesapIdAndTurIn(cariId, Hareket.BAKIYE_AZALTAN);
+        return (artiran != null ? artiran : BigDecimal.ZERO)
+                .subtract(azaltan != null ? azaltan : BigDecimal.ZERO);
     }
 
     private CariHesap ornekCari(Long sirketId, String ad) {

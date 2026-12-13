@@ -6,6 +6,7 @@ import org.hibernate.annotations.SQLRestriction;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Hareket Entity
@@ -13,16 +14,36 @@ import java.time.LocalDateTime;
  *
  * <p>Faz 2.6: soft iptal. {@code iptal = true} kayıtlar tüm JPA sorgularından
  * otomatik olarak hariç tutulur (denetim izi korunur, bakiye etkisi geri alınır).
+ *
+ * <p><b>Cari defter (mutabakat) kuralı:</b> cari bakiyeyi değiştiren HER işlem
+ * bu defterde bir satır üretir; {@code cari_hesap.bakiye == SUM(hareket.bakiyeEtkisi())}.
+ * Fatura ve iade gibi belgelerden otomatik üretilen satırlar {@code kaynakTip}/
+ * {@code kaynakId} ile belgeye bağlanır (elle düzenlenemez, belge iptalinde
+ * otomatik olarak soft-iptal edilir).
  */
 @Entity
-@Table(name = "hareket", schema = "cari")
+@Table(name = "hareket", schema = "cari", indexes = {
+    @Index(name = "idx_hareket_kaynak", columnList = "kaynak_tip,kaynak_id")
+})
 @SQLRestriction("iptal = false")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class Hareket {
-    
+
+    /** Otomatik defter satırı kaynak tipi: kesilmiş fatura (borç/alacak + peşin ödeme). */
+    public static final String KAYNAK_FATURA = "FATURA";
+    /** Otomatik defter satırı kaynak tipi: tamamlanmış iade. */
+    public static final String KAYNAK_IADE = "IADE";
+
+    /** Bakiyeyi ARTIRAN türler (alacak yönü). */
+    public static final List<HareketTuru> BAKIYE_ARTIRAN =
+            List.of(HareketTuru.TAHSILAT, HareketTuru.ALACAK);
+    /** Bakiyeyi AZALTAN türler (borç yönü). */
+    public static final List<HareketTuru> BAKIYE_AZALTAN =
+            List.of(HareketTuru.ODEME, HareketTuru.BORC);
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -32,7 +53,7 @@ public class Hareket {
     @JoinColumn(name = "cari_hesap_id", nullable = false)
     private CariHesap cariHesap;
     
-    /** Hareket türü: TAHSILAT, ODEME veya BORC (borçlandırma) */
+    /** Hareket türü: TAHSILAT, ODEME, BORC (borçlandırma) veya ALACAK (alacaklandırma) */
     @Column(nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
     private HareketTuru tur;
@@ -83,6 +104,19 @@ public class Hareket {
     /** Bağlı fatura (opsiyonel). Tahsilat/ödeme faturaya işlenince fatura ödeme durumu güncellenir. */
     @Column(name = "fatura_id")
     private Long faturaId;
+
+    /**
+     * Otomatik üretilen defter satırının kaynak tipi (FATURA / IADE).
+     * Elle girilen hareketlerde null'dır. Faturaya bağlı ELLE girilen
+     * tahsilatlar {@code faturaId} kullanır; otomatik defter satırları
+     * {@code faturaId}'yi doldurmaz (fatura iptal akışını bloklamamak için).
+     */
+    @Column(name = "kaynak_tip", length = 20)
+    private String kaynakTip;
+
+    /** Otomatik defter satırının kaynak belge id'si (fatura/iade id). */
+    @Column(name = "kaynak_id")
+    private Long kaynakId;
     
     @Column(name = "sirket_id")
     private Long sirketId;
@@ -122,14 +156,35 @@ public class Hareket {
         if (this.iptal == null) this.iptal = false;
         if (this.acilis == null) this.acilis = false;
     }
-    
+
+    /** Tür bakiyeyi artırıyor mu (alacak yönü)? İşaret kuralının TEK kaynağı. */
+    public static boolean bakiyeArtirir(HareketTuru tur) {
+        return tur != null && BAKIYE_ARTIRAN.contains(tur);
+    }
+
+    /** Nakit akışı hareketi mi (tahsilat/ödeme)? Borç/alacaklandırma nakit değildir. */
+    public static boolean nakitHareketi(HareketTuru tur) {
+        return tur == HareketTuru.TAHSILAT || tur == HareketTuru.ODEME;
+    }
+
+    /**
+     * Hareketin cari bakiyeye işaretli etkisi: alacak yönünde {@code +tutar},
+     * borç yönünde {@code -tutar}. {@code cari_hesap.bakiye == SUM(bakiyeEtkisi)}
+     * değişmezini sağlayan tek hesap noktasıdır.
+     */
+    public BigDecimal bakiyeEtkisi() {
+        if (tutar == null) return BigDecimal.ZERO;
+        return bakiyeArtirir(tur) ? tutar : tutar.negate();
+    }
+
     /**
      * Hareket türünü temsil eden enum
      */
     public enum HareketTuru {
         TAHSILAT("Tahsilat"),
         ODEME("Ödeme"),
-        BORC("Borçlandırma");
+        BORC("Borçlandırma"),
+        ALACAK("Alacaklandırma");
 
         private final String goruntulemeAdi;
 

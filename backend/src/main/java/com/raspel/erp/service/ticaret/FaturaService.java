@@ -66,6 +66,7 @@ import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.sube.DepoRepository;
 import com.raspel.erp.entity.finans.Kasa;
 import com.raspel.erp.entity.finans.KasaHareket;
+import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.repository.finans.KasaRepository;
 import com.raspel.erp.repository.finans.KasaHareketRepository;
 
@@ -101,6 +102,7 @@ public class FaturaService {
     private final com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     private final com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
     private final com.raspel.erp.repository.finans.HareketRepository hareketRepository;
+    private final com.raspel.erp.service.finans.HareketService hareketService;
     private final com.raspel.erp.service.finans.TaksitService taksitService;
     private final FaturaGecmisService faturaGecmisService;
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
@@ -1431,10 +1433,21 @@ public class FaturaService {
                 stokFarkiIsle(fatura, eskiMiktarlar, yeniMiktarlar, tur, eskiDepoId);
             }
 
-            // Cari bakiye farkını işle (revize)
-            bakiyeUygula(eskiCariId, eskiTur, eskiGenelToplam, eskiParaBirimi, true);
-            bakiyeUygula(cariHesap != null ? cariHesap.getId() : null, tur, genelToplam,
-                    dto.getParaBirimi() != null ? dto.getParaBirimi() : fatura.getParaBirimi(), false);
+            // Cari bakiye farkını işle (revize). Defter satırı varsa mutabakat
+            // korunur: eski satırlar iptal edilir, yeni toplamlarla yeniden yazılır.
+            BigDecimal eskiDefterEtkisi = hareketService.kaynakHareketleriniIptalEt(
+                    Hareket.KAYNAK_FATURA, fatura.getId());
+            if (eskiDefterEtkisi == null || eskiDefterEtkisi.signum() == 0) {
+                // Defter öncesi (legacy) fatura: eski genel-toplam hesabı korunur.
+                bakiyeUygula(eskiCariId, eskiTur, eskiGenelToplam, eskiParaBirimi, true);
+            } else if (eskiCariId != null) {
+                cariHesapService.bakiyeGuncelle(eskiCariId, eskiDefterEtkisi.negate());
+            }
+            Long yeniCariId = cariHesap != null ? cariHesap.getId() : null;
+            if (yeniCariId != null) {
+                cariHareketleriYaz(fatura, tur != Fatura.FaturaTur.ALIS);
+                cariHesapService.bakiyeGuncelle(yeniCariId, defterEtkisi(fatura));
+            }
         }
 
         Fatura guncellenen = faturaRepository.save(fatura);
@@ -1535,22 +1548,96 @@ public class FaturaService {
      * Kullanıcı görünümü: pozitif = alacak, negatif = borç.
      * Satış faturası müşteriyi borçlandırır (bakiye eksi), alış faturası tedarikçiye borç olarak artar.
      * ters=true iptal/geri alma için işareti çevirir.
+     *
+     * <p><b>Defter = bakiye:</b> bakiyeye uygulanan tutar, aynı işlemde yazılan
+     * cari defter satırlarının toplamıdır:
+     * <ul>
+     *   <li>fatura borç/alacak satırı: genel toplam (TL karşılığı)</li>
+     *   <li>peşin tahsilat/ödeme satırı: ödenen tutar (TL karşılığı)</li>
+     * </ul>
+     * Böylece {@code cari.bakiye == SUM(hareket etkisi)} korunur; ekstrede fatura
+     * ve peşin tahsilat ayrı satırlar olarak görünür. İptalde satırlar soft-iptal
+     * edilir ve bakiye tam olarak o satırların etkisi kadar geri alınır.
      */
     private void cariBakiyeGuncelle(Fatura fatura, boolean ters) {
         if (fatura.getCariHesap() == null) return;
-        // Peşin/ön ödeme düşülür: cariye yalnızca kalan (ödenmemiş) tutar borç yazılır,
-        // aksi halde peşin satışta cari borç tam tutar kadar kalır.
-        BigDecimal tutar = fatura.getKalanTutar() != null ? fatura.getKalanTutar() : BigDecimal.ZERO;
-        // Dövizli fatura cari bakiyeye TL karşılığı olarak yansıtılır.
-        tutar = tlKarsiliginaCevir(fatura, tutar);
-        if (fatura.getTur() == Fatura.FaturaTur.SATIS) {
-            // Satış: müşteri borçlanır -> bakiye negatif (borçlu)
-            tutar = tutar.negate();
-        }
+        Long cariId = fatura.getCariHesap().getId();
+        boolean satis = fatura.getTur() != Fatura.FaturaTur.ALIS;
+
         if (ters) {
-            tutar = tutar.negate();
+            BigDecimal defterEtkisi = fatura.getId() != null
+                    ? hareketService.kaynakHareketleriniIptalEt(Hareket.KAYNAK_FATURA, fatura.getId())
+                    : BigDecimal.ZERO;
+            if (defterEtkisi == null || defterEtkisi.signum() == 0) {
+                // Bu değişiklikten önce kesilmiş faturada defter satırı yoktur:
+                // eski davranış (kalan tutar üzerinden ters kayıt) korunur.
+                cariHesapService.bakiyeGuncelle(cariId, kalanEtkisi(fatura).negate());
+            } else {
+                cariHesapService.bakiyeGuncelle(cariId, defterEtkisi.negate());
+            }
+            cacheYardimci.commitSonrasiTemizle("cariHesaplar", "dashboard");
+            return;
         }
-        cariHesapService.bakiyeGuncelle(fatura.getCariHesap().getId(), tutar);
+
+        cariHareketleriYaz(fatura, satis);
+        cariHesapService.bakiyeGuncelle(cariId, defterEtkisi(fatura));
+    }
+
+    /**
+     * Faturanın cari defter satırlarını yazar (idempotent: aynı fatura+tür için
+     * ikinci kez yazılmaz).
+     */
+    private void cariHareketleriYaz(Fatura fatura, boolean satis) {
+        if (fatura.getId() == null || fatura.getCariHesap() == null) return;
+        Long cariId = fatura.getCariHesap().getId();
+        String no = fatura.getFaturaNumarasi() != null ? fatura.getFaturaNumarasi() : ("#" + fatura.getId());
+        LocalDate tarih = fatura.getTarih() != null ? fatura.getTarih() : LocalDate.now();
+
+        hareketService.kaynakHareketiYaz(cariId,
+                satis ? Hareket.HareketTuru.BORC : Hareket.HareketTuru.ALACAK,
+                paraTl(fatura, fatura.getGenelToplam()),
+                tarih,
+                (satis ? "Satış faturası: " : "Alış faturası: ") + no,
+                Hareket.KAYNAK_FATURA, fatura.getId(), fatura.getSirketId());
+
+        BigDecimal odenenTl = paraTl(fatura, fatura.getOdenenTutar());
+        if (odenenTl.signum() > 0) {
+            hareketService.kaynakHareketiYaz(cariId,
+                    satis ? Hareket.HareketTuru.TAHSILAT : Hareket.HareketTuru.ODEME,
+                    odenenTl, tarih,
+                    (satis ? "Peşin tahsilat: " : "Peşin ödeme: ") + no,
+                    Hareket.KAYNAK_FATURA, fatura.getId(), fatura.getSirketId());
+        }
+    }
+
+    /**
+     * Defter satırlarının işaretli toplamı: fatura borcu/alacağı eksi peşin
+     * ödenen kısım (± işaret fatura türüne göre). Bakiyeye uygulanan tutar budur;
+     * defter satırlarıyla birebir aynı yuvarlanmış bileşenlerden hesaplanır.
+     */
+    private BigDecimal defterEtkisi(Fatura fatura) {
+        BigDecimal toplamTl = paraTl(fatura, fatura.getGenelToplam());
+        BigDecimal odenenTl = paraTl(fatura, fatura.getOdenenTutar());
+        return fatura.getTur() == Fatura.FaturaTur.ALIS
+                ? toplamTl.subtract(odenenTl)
+                : odenenTl.subtract(toplamTl);
+    }
+
+    /** Eski (defter öncesi) hesap: kalan tutar üzerinden işaretli bakiye etkisi. */
+    private BigDecimal kalanEtkisi(Fatura fatura) {
+        BigDecimal kalanTl = paraTl(fatura, fatura.getKalanTutar());
+        return fatura.getTur() == Fatura.FaturaTur.ALIS ? kalanTl : kalanTl.negate();
+    }
+
+    /**
+     * Fatura para birimindeki tutarın TL karşılığı. Sadece 2 haneden fazla
+     * hassasiyet (canlı kur çevrimi) kırpılır; böylece defter satırı ile bakiyeye
+     * uygulanan tutar birebir aynı değeri taşır (kuruş kayması olmaz).
+     */
+    private BigDecimal paraTl(Fatura fatura, BigDecimal tutar) {
+        BigDecimal deger = tutar != null ? tutar : BigDecimal.ZERO;
+        BigDecimal tl = tlKarsiliginaCevir(fatura, deger);
+        return tl.scale() > 2 ? tl.setScale(2, RoundingMode.HALF_UP) : tl;
     }
 
     /**

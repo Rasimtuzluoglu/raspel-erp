@@ -37,7 +37,10 @@ public class RaporDTO {
     public static class CariEkstreSatiriDTO {
         private Long id;
         private java.time.LocalDate tarih;
+        /** Satır türü: SATIS_FATURA, ALIS_FATURA, SATIS_IADE, ALIS_IADE, TAHSILAT, ODEME, BORC, ALACAK. */
         private String tur;
+        /** Defter satırının kaynağı: FATURA / IADE; elle girilen hareketlerde null. */
+        private String kaynakTip;
         private String aciklama;
         private String faturaNumarasi;
         private java.time.LocalDate vadeTarihi;

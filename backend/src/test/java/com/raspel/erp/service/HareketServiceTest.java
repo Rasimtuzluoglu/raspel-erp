@@ -402,4 +402,107 @@ class HareketServiceTest {
         when(hareketRepository.findById(99L)).thenReturn(Optional.empty());
         assertThrows(RuntimeException.class, () -> hareketService.hareketSil(99L));
     }
+
+    // ------------------------------------------------------------------
+    // Otomatik cari defter satırları (fatura/iade kaynaklı)
+    // ------------------------------------------------------------------
+
+    @Test
+    void kaynakHareketiYaz_deftereKaynakBagiylaYazar() {
+        when(cariHesapRepository.findById(7L)).thenReturn(Optional.of(createCariHesap()));
+        when(hareketRepository.existsByKaynakTipAndKaynakIdAndTur(
+                "FATURA", 5L, Hareket.HareketTuru.BORC)).thenReturn(false);
+        when(hareketRepository.save(any(Hareket.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Hareket sonuc = hareketService.kaynakHareketiYaz(7L, Hareket.HareketTuru.BORC,
+                new BigDecimal("1000"), LocalDate.now(), "Satış faturası: FTR-5",
+                Hareket.KAYNAK_FATURA, 5L, 1L);
+
+        assertNotNull(sonuc);
+        assertEquals(Hareket.KAYNAK_FATURA, sonuc.getKaynakTip());
+        assertEquals(5L, sonuc.getKaynakId());
+        assertEquals(0, sonuc.getTutar().compareTo(new BigDecimal("1000")));
+        assertEquals(0, sonuc.bakiyeEtkisi().compareTo(new BigDecimal("-1000")));
+        verify(cacheYardimci).commitSonrasiTemizle("cariHesaplar", "dashboard");
+    }
+
+    /** İdempotentlik: aynı kaynak + tür için ikinci satır yazılmaz. */
+    @Test
+    void kaynakHareketiYaz_ayniKaynakIcinIkinciKezYazmaz() {
+        when(hareketRepository.existsByKaynakTipAndKaynakIdAndTur(
+                "FATURA", 5L, Hareket.HareketTuru.BORC)).thenReturn(true);
+
+        Hareket sonuc = hareketService.kaynakHareketiYaz(7L, Hareket.HareketTuru.BORC,
+                new BigDecimal("1000"), LocalDate.now(), null, Hareket.KAYNAK_FATURA, 5L, 1L);
+
+        assertNull(sonuc);
+        verify(hareketRepository, never()).save(any(Hareket.class));
+    }
+
+    @Test
+    void kaynakHareketleriniIptalEt_softIptalEderVeEtkiToplaminiDoner() {
+        Hareket borc = createHareket(1L);
+        borc.setTur(Hareket.HareketTuru.BORC);
+        borc.setTutar(new BigDecimal("1000"));
+        borc.setKaynakTip("FATURA");
+        borc.setKaynakId(5L);
+        Hareket tahsilat = createHareket(2L);
+        tahsilat.setTur(Hareket.HareketTuru.TAHSILAT);
+        tahsilat.setTutar(new BigDecimal("400"));
+        tahsilat.setKaynakTip("FATURA");
+        tahsilat.setKaynakId(5L);
+        when(hareketRepository.findByKaynakTipAndKaynakId("FATURA", 5L))
+                .thenReturn(List.of(borc, tahsilat));
+
+        BigDecimal etki = hareketService.kaynakHareketleriniIptalEt("FATURA", 5L);
+
+        // -1000 (borç) + 400 (tahsilat) = -600
+        assertEquals(0, etki.compareTo(new BigDecimal("-600")));
+        assertTrue(borc.getIptal());
+        assertTrue(tahsilat.getIptal());
+        verify(hareketRepository, times(2)).save(any(Hareket.class));
+    }
+
+    @Test
+    void hareketSil_otomatikDefterSatiriReddedilir() {
+        Hareket h = createHareket(1L);
+        h.setKaynakTip(Hareket.KAYNAK_FATURA);
+        h.setKaynakId(5L);
+        when(hareketRepository.findById(1L)).thenReturn(Optional.of(h));
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> hareketService.hareketSil(1L));
+        verify(hareketRepository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void hareketIptal_otomatikDefterSatiriReddedilir() {
+        Hareket h = createHareket(1L);
+        h.setKaynakTip(Hareket.KAYNAK_IADE);
+        h.setKaynakId(9L);
+        when(hareketRepository.findById(1L)).thenReturn(Optional.of(h));
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> hareketService.hareketIptal(1L));
+        assertFalse(h.getIptal());
+    }
+
+    @Test
+    void hareketOlustur_alacakTuruBakiyeyiArtirir() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        HareketDTO dto = HareketDTO.builder().cariHesapId(1L).tur("ALACAK")
+                .tutar(new BigDecimal("250")).hareketTarihi(LocalDate.now()).build();
+        Hareket saved = createHareket(1L);
+        saved.setTur(Hareket.HareketTuru.ALACAK);
+        saved.setTutar(new BigDecimal("250"));
+        when(hareketRepository.save(any(Hareket.class))).thenReturn(saved);
+
+        var result = hareketService.hareketOlustur(dto, 1L);
+
+        assertEquals("ALACAK", result.getTur());
+        verify(cariHesapService).bakiyeGuncelle(1L, new BigDecimal("250"));
+        // Alacaklandırma faturaya bağlanmaz (ödeme yöntemi de yoktur).
+        verify(faturaRepository, never()).save(any());
+    }
 }
