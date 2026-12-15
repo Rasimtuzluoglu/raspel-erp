@@ -20,7 +20,7 @@ export function useMarka() {
   const logoFull = computed(() => sirketLogosu.value || URUN_LOGO_FULL)
   const markaAdi = computed(() => authStore.sirketAdi || URUN_ADI)
 
-  const yukle = () => authStore.sirketLogosunuYukle()
+  const yukle = (secenekler) => authStore.sirketLogosunuYukle(secenekler)
   const ayarla = (url) => authStore.sirketLogosunuAyarla(url)
 
   return { sirketLogosu, logoVar, logoIcon, logoFull, markaAdi, yukle, ayarla, URUN_LOGO_ICON, URUN_LOGO_FULL, URUN_ADI }

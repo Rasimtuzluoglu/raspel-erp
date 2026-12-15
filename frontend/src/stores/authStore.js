@@ -233,15 +233,20 @@ export const useAuthStore = defineStore('auth', () => {
     yetkileriYukle()
   }
 
-  /** Şirket logosunu (yoksa) bir kez yükler; tek kaynak olarak store'da tutar. */
-  const sirketLogosunuYukle = async () => {
+  /**
+   * Şirket logosunu (yoksa) bir kez yükler; tek kaynak olarak store'da tutar.
+   * Varsayılan olarak hatayı yutar (mevcut çağıranlar); `{ hataFirlat: true }`
+   * verildiğinde hata çağırana iletilir (ör. ayarlar ekranında hata durumu).
+   */
+  const sirketLogosunuYukle = async ({ hataFirlat = false } = {}) => {
     if (!sirketId.value) return ''
     if (sirketLogo.value) return sirketLogo.value
     try {
       const r = await sirketAPI.getById(sirketId.value)
       sirketLogo.value = r.data?.logoUrl || ''
-    } catch {
+    } catch (err) {
       sirketLogo.value = ''
+      if (hataFirlat) throw err
     }
     return sirketLogo.value
   }

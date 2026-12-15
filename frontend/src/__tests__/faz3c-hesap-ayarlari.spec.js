@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -8,6 +8,7 @@ import { join } from 'node:path'
 
 const SRC = join(process.cwd(), 'src')
 const kod = readFileSync(join(SRC, 'views/HesapAyarlari.vue'), 'utf8')
+const fisKod = readFileSync(join(SRC, 'components/FisYazdirmaAyarlari.vue'), 'utf8')
 
 describe('Faz3C — Hesap Ayarları', () => {
   it('Kişisel / Sistem sol dikey gezinme var', () => {
@@ -17,9 +18,9 @@ describe('Faz3C — Hesap Ayarları', () => {
     expect(kod).toMatch(/grupSistem/)
   })
 
-  it('şifre değiştirme tek kaynaktan (PasswordChangeModal)', () => {
-    expect(kod).toMatch(/import PasswordChangeModal from '\.\.\/components\/PasswordChangeModal\.vue'/)
-    expect(kod).toMatch(/<PasswordChangeModal v-model:visible="sifreModalAcik"/)
+  it('şifre değiştirme tek kaynaktan (PasswordChangeModal) ve tembel yüklenir', () => {
+    expect(kod).toMatch(/defineAsyncComponent\(\(\) => import\('\.\.\/components\/PasswordChangeModal\.vue'\)\)/)
+    expect(kod).toMatch(/<PasswordChangeModal[\s\S]*?v-model:visible="sifreModalAcik"/)
     // Eski satır içi şifre formu kaldırıldı (duplikasyon yok).
     expect(kod).not.toMatch(/sifreForm\.mevcutSifre/)
   })
@@ -60,5 +61,43 @@ describe('Faz 1 — URL senkronlu bölümler ve tekil kaydet', () => {
     expect(kod).toMatch(/const bildirimPasif = computed\(\(\) => !bildirimDirty\.value\)/)
     expect(kod).toMatch(/engelli:\s*profilPasif/)
     expect(kod).toMatch(/engelli:\s*bildirimPasif/)
+  })
+})
+
+describe('Faz 2 — yapı ve rol tutarlılığı', () => {
+  it('gizli TabView/TabPanel ve tablist kalıntısı yok', () => {
+    expect(kod).not.toMatch(/TabView|TabPanel/)
+    expect(kod).not.toMatch(/p-tabview/)
+    expect(kod).not.toMatch(/bolumler\[\d\]/)
+  })
+
+  it('bölüm erişimi anahtar ve role bağlı; admin uçları koşullu', () => {
+    expect(kod).toMatch(/const bolumErisilebilir\s*=/)
+    expect(kod).toMatch(/bolumYetkisiz/)
+    expect(kod).toMatch(/const bolumVerileriniYukle\s*=/)
+    expect(kod).toMatch(/if \(!anahtar \|\| !bolumErisilebilir\(anahtar\)\) return/)
+  })
+
+  it('ağır modallar tembel yüklenir', () => {
+    expect(kod).toMatch(/defineAsyncComponent\(\(\) => import\('\.\.\/components\/FaturaTasarimModal\.vue'\)\)/)
+    expect(kod).not.toMatch(/import FaturaTasarimModal from/)
+    expect(kod).not.toMatch(/import PasswordChangeModal from/)
+  })
+
+  it('bildirim ToggleSwitch input-id ve label for ile eşleşir', () => {
+    expect(kod).toMatch(/:input-id="`bildirim-\$\{tip\.value\}`"/)
+    expect(kod).toMatch(/:for="`bildirim-\$\{tip\.value\}`"/)
+  })
+
+  it('FisYazdirmaAyarlari sessiz hata yutmez ve kopya ai-aciklama sınıfı kalmaz', () => {
+    expect(fisKod).not.toMatch(/\.ai-aciklama/)
+    expect(fisKod).toMatch(/fisKayitHata/)
+    expect(fisKod).toMatch(/data-test="fis-kayit-hata"/)
+    expect(fisKod).toMatch(/toastBildirim\.hata\(/)
+    expect(fisKod).toMatch(/fis-durum/)
+  })
+
+  it('kullanılmayan SettingsCard bileşeni kaldırıldı', () => {
+    expect(existsSync(join(SRC, 'components/SettingsCard.vue'))).toBe(false)
   })
 })

@@ -4,10 +4,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
+import PrimeVue from 'primevue/config'
 import { useAuthStore } from '../../stores/authStore.js'
-import { kullaniciAPI } from '../../api/index.js'
+import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sirketAPI } from '../../api/index.js'
 import i18n from '../../i18n.js'
 import Card from 'primevue/card'
+import ToggleSwitch from 'primevue/toggleswitch'
 
 vi.mock('axios', () => ({
   default: {
@@ -66,7 +68,7 @@ const rotaKur = async (baslangic = '/hesap-ayarlari') => {
   return router
 }
 
-const gorunumKur = async (rol = 'USER', baslangic = '/hesap-ayarlari') => {
+const gorunumKur = async (rol = 'USER', baslangic = '/hesap-ayarlari', secenekler = {}) => {
   const pinia = createPinia()
   setActivePinia(pinia)
   const auth = useAuthStore()
@@ -77,17 +79,26 @@ const gorunumKur = async (rol = 'USER', baslangic = '/hesap-ayarlari') => {
     companyName: 'RasPel',
     role: rol
   }
+  if (secenekler.sirketId != null) auth.sirketId = secenekler.sirketId
   const router = await rotaKur(baslangic)
   const HesapAyarlari = (await import('../HesapAyarlari.vue')).default
+  const yerelStubs = { ...stubs, Button: butonStub, Tag: etiketStub, ...(secenekler.stubs || {}) }
+  const yerelComponents = { Card, ...(secenekler.components || {}) }
+  if (secenekler.gercekToggle) {
+    delete yerelStubs.ToggleSwitch
+    yerelComponents.ToggleSwitch = ToggleSwitch
+  }
+  const eklentiler = [pinia, router, ToastService, ConfirmationService, i18n]
+  if (secenekler.gercekToggle) eklentiler.push(PrimeVue)
   const wrapper = mount(HesapAyarlari, {
     global: {
-      stubs: { ...stubs, Button: butonStub, Tag: etiketStub },
-      components: { Card },
-      plugins: [pinia, router, ToastService, ConfirmationService, i18n]
+      stubs: yerelStubs,
+      components: yerelComponents,
+      plugins: eklentiler
     }
   })
   await flushPromises()
-  return { wrapper, router }
+  return { wrapper, router, auth }
 }
 
 const kaydetButonu = (wrapper) => wrapper.find('[data-test="bolum-kaydet"]')
@@ -104,9 +115,18 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(wrapper.vm.bolumSecim).toBe('genelBakis')
     expect(router.currentRoute.value.query.bolum).toBeUndefined()
     expect(wrapper.find('.ozet').exists()).toBe(true)
-    expect(wrapper.findAll('.ozet-kart')).toHaveLength(6)
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(5)
     expect(wrapper.find('.ayarlar-nav-merkez').classes()).toContain('aktif')
     expect(wrapper.find('.bolum-ust').isVisible()).toBe(false)
+  })
+
+  it('gizli tablist/TabView DOM da kalmaz; sadece aktif bolum render edilir', async () => {
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil')
+    expect(wrapper.find('.p-tabview').exists()).toBe(false)
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.find('[data-bolum="profil"]').exists()).toBe(true)
+    expect(wrapper.find('[data-bolum="guvenlik"]').exists()).toBe(false)
+    expect(wrapper.findAll('h2').filter((h) => h.classes().includes('bolum-baslik'))).toHaveLength(1)
   })
 
   it('?bolum=guvenlik query si ile ilgili bolumu acar', async () => {
@@ -139,14 +159,14 @@ describe('Genel Bakış ve URL senkronu', () => {
 
     expect(router.currentRoute.value.query.bolum).toBe('profil')
     expect(wrapper.vm.genelBakis).toBe(false)
-    expect(wrapper.vm.aktifBolum).toBe(0)
+    expect(wrapper.vm.aktifAnahtar).toBe('profil')
     expect(wrapper.vm.bolumSecim).toBe('profil')
     expect(wrapper.find('.ozet').exists()).toBe(false)
     expect(wrapper.find('.bolum-ust').isVisible()).toBe(true)
   })
 
   it('nav tiklamasi URL e yazar, aktif stili ve basligi gunceller', async () => {
-    const { wrapper, router } = await gorunumKur('USER')
+    const { wrapper, router } = await gorunumKur('ADMIN')
     const ogeler = wrapper.findAll('.ayarlar-nav-oge')
     expect(ogeler.length).toBe(8)
 
@@ -160,6 +180,75 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(wrapper.find('.bolum-baslik').text()).toBe(i18n.global.t('hesapAyarlari.entegrasyonlar'))
   })
 
+  it('admin olmayan kullanicida nav ve mobil secici admin bolumlerini gizler', async () => {
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil')
+    const etiketler = wrapper.findAll('.ayarlar-nav-oge').map((o) => o.text())
+    expect(etiketler).toHaveLength(6)
+    expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.entegrasyonlar'))
+    expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.sistem'))
+    expect(etiketler).toContain(i18n.global.t('hesapAyarlari.marka'))
+
+    const degerler = wrapper.findAll('[data-test="bolum-secici"] option').map((o) => o.attributes('value'))
+    expect(degerler).toEqual([
+      'genelBakis',
+      'profil',
+      'guvenlik',
+      'gorunum',
+      'bildirimler',
+      'yazdirma',
+      'marka'
+    ])
+  })
+
+  it('DRIVER icin Marka bolumu ve karti gizlenir', async () => {
+    const { wrapper } = await gorunumKur('DRIVER')
+    const etiketler = wrapper.findAll('.ayarlar-nav-oge').map((o) => o.text())
+    expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.marka'))
+    expect(wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(false)
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(4)
+  })
+
+  it('admin olmayan dogrudan admin bolumu isteginde cikmaz sokak yerine bilgi ve donus gorur', async () => {
+    for (const anahtar of ['entegrasyonlar', 'sistem']) {
+      const { wrapper, router } = await gorunumKur('USER', `/hesap-ayarlari?bolum=${anahtar}`)
+      expect(wrapper.find('[data-test="bolum-erisim-yok"]').exists()).toBe(true)
+      expect(wrapper.find('.ai-ayar-kart').exists()).toBe(false)
+      expect(wrapper.find('[data-bolum="entegrasyonlar"]').exists()).toBe(false)
+      expect(wrapper.find('[data-bolum="sistem"]').exists()).toBe(false)
+      expect(wrapper.find('.bolum-ust-sag').exists()).toBe(false)
+
+      await wrapper.find('[data-test="erisim-genel-bakis"]').trigger('click')
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+      expect(router.currentRoute.value.query.bolum).toBeUndefined()
+      expect(wrapper.vm.genelBakis).toBe(true)
+      expect(wrapper.find('.ozet').exists()).toBe(true)
+    }
+  })
+
+  it('admin olmayan marka bolumune (DRIVER) dogrudan gelirse bilgi ve donus gorur', async () => {
+    const { wrapper } = await gorunumKur('DRIVER', '/hesap-ayarlari?bolum=marka')
+    expect(wrapper.find('[data-test="bolum-erisim-yok"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="marka-hata"]').exists()).toBe(false)
+    expect(wrapper.find('.marka-onizleme').exists()).toBe(false)
+  })
+
+  it('Genel Bakis kartlari rol kuralina uyar (entegrasyon admin, marka backend rolleri)', async () => {
+    const kullanici = await gorunumKur('USER')
+    expect(kullanici.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(false)
+    expect(kullanici.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
+    expect(kullanici.wrapper.findAll('.ozet-kart')).toHaveLength(5)
+
+    const admin = await gorunumKur('ADMIN')
+    expect(admin.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(true)
+    expect(admin.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
+    expect(admin.wrapper.findAll('.ozet-kart')).toHaveLength(6)
+
+    const muhasebe = await gorunumKur('MUHASEBE')
+    expect(muhasebe.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(false)
+    expect(muhasebe.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
+  })
+
   it('mobil secici bolum degisimini URL e yazar ve genel bakisa donebilir', async () => {
     const { wrapper, router } = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil')
     const secici = wrapper.find('[data-test="bolum-secici"]')
@@ -170,9 +259,7 @@ describe('Genel Bakış ve URL senkronu', () => {
       'guvenlik',
       'gorunum',
       'bildirimler',
-      'entegrasyonlar',
       'yazdirma',
-      'sistem',
       'marka'
     ])
 
@@ -439,5 +526,184 @@ describe('HesapAyarlari.vue', () => {
     await flushPromises()
     expect(spy).toHaveBeenCalledTimes(1)
     spy.mockRestore()
+  })
+})
+
+describe('Faz 2 — rol, tembel yukleme ve hata durumlari', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('mount ta admin olmayan icin admin uclari cagrilmaz; admin uclari ilk bolum acilisinda bir kez cagrilir', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'YAPILANDIRILMADI' }
+    })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+
+    // USER: mount ve dogrudan admin bolumu istegi => istek yok.
+    const kullanici = await gorunumKur('USER')
+    expect(aiSpy).not.toHaveBeenCalled()
+    expect(tokenSpy).not.toHaveBeenCalled()
+    await kullanici.router.replace('/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await kullanici.wrapper.vm.$nextTick()
+    expect(aiSpy).not.toHaveBeenCalled()
+    expect(tokenSpy).not.toHaveBeenCalled()
+
+    // ADMIN: mount ta istek yok; entegrasyonlar acilinca bir kez; tekrar acilista tekrar yok.
+    const admin = await gorunumKur('ADMIN')
+    expect(aiSpy).not.toHaveBeenCalled()
+    expect(tokenSpy).not.toHaveBeenCalled()
+
+    await admin.router.replace('/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await admin.wrapper.vm.$nextTick()
+    expect(aiSpy).toHaveBeenCalledTimes(1)
+    expect(tokenSpy).toHaveBeenCalledTimes(1)
+
+    await admin.router.replace('/hesap-ayarlari?bolum=profil')
+    await flushPromises()
+    await admin.router.replace('/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await admin.wrapper.vm.$nextTick()
+    expect(aiSpy).toHaveBeenCalledTimes(1)
+    expect(tokenSpy).toHaveBeenCalledTimes(1)
+
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
+  })
+
+  it('AI yukleme hatasinda mesaj ve Tekrar Dene gosterir; tekrar deneme basarili olunca form acilir', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig')
+      .mockRejectedValueOnce(new Error('ai boom'))
+      .mockResolvedValueOnce({ data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'AKTIF' } })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const hata = wrapper.find('[data-test="ai-hata"]')
+    expect(hata.exists()).toBe(true)
+    expect(hata.text()).toContain(i18n.global.t('common.retry'))
+
+    await hata.find('button').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(aiSpy).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="ai-hata"]').exists()).toBe(false)
+    expect(wrapper.find('.ai-ayar-kart .form-grid').exists()).toBe(true)
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
+  })
+
+  it('token listesi yukleme hatasinda bos listeden ayrisir; Tekrar Dene ile liste gelir', async () => {
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele')
+      .mockRejectedValueOnce(new Error('token boom'))
+      .mockResolvedValueOnce({ data: [{ id: 1, ad: 'CI Token', olusturmaTarihi: null }] })
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'YAPILANDIRILMADI' }
+    })
+
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const hata = wrapper.find('[data-test="token-hata"]')
+    expect(hata.exists()).toBe(true)
+    expect(wrapper.find('.token-liste').exists()).toBe(false)
+
+    await hata.find('button').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(tokenSpy).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="token-hata"]').exists()).toBe(false)
+    expect(wrapper.find('.token-liste').exists()).toBe(true)
+    expect(wrapper.findAll('.token-satir')).toHaveLength(1)
+    tokenSpy.mockRestore()
+    aiSpy.mockRestore()
+  })
+
+  it('oturumlar yukleme hatasinda hata + Tekrar Dene gosterir ve tekrar dener', async () => {
+    const oturumSpy = vi.spyOn(kullaniciAPI, 'aktifOturumlar')
+      .mockRejectedValueOnce(new Error('oturum boom'))
+      .mockResolvedValueOnce({ data: [] })
+
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=guvenlik')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const hata = wrapper.find('[data-test="oturum-hata"]')
+    expect(hata.exists()).toBe(true)
+
+    await hata.find('button').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(oturumSpy).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="oturum-hata"]').exists()).toBe(false)
+    oturumSpy.mockRestore()
+  })
+
+  it('bildirim tercihleri yukleme hatasinda hata + Tekrar Dene gosterir ve tekrar dener', async () => {
+    const tercihSpy = vi.spyOn(kullaniciAPI, 'bildirimTercihleriGetir')
+      .mockRejectedValueOnce(new Error('tercih boom'))
+      .mockResolvedValueOnce({ data: [] })
+
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=bildirimler')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const hata = wrapper.find('[data-test="bildirim-hata"]')
+    expect(hata.exists()).toBe(true)
+    expect(wrapper.find('.tercih-liste').exists()).toBe(false)
+
+    await hata.find('button').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(tercihSpy).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="bildirim-hata"]').exists()).toBe(false)
+    expect(wrapper.findAll('.tercih-satir')).toHaveLength(10)
+    tercihSpy.mockRestore()
+  })
+
+  it('marka logo yukleme hatasi bos durumdan ayrilir; Tekrar Dene ile logo gelir', async () => {
+    const logoSpy = vi.spyOn(sirketAPI, 'getById')
+      .mockRejectedValueOnce(new Error('logo boom'))
+      .mockResolvedValueOnce({ data: { logoUrl: '/logo.png' } })
+
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=marka', { sirketId: 1 })
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const hata = wrapper.find('[data-test="marka-hata"]')
+    expect(hata.exists()).toBe(true)
+    expect(wrapper.find('.marka-onizleme').exists()).toBe(false)
+
+    await hata.find('button').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(logoSpy).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="marka-hata"]').exists()).toBe(false)
+    expect(wrapper.find('.marka-onizleme').exists()).toBe(true)
+    logoSpy.mockRestore()
+  })
+
+  it('bildirim toggle larinin her biri erisilebilir label ile iliskilendirilmistir', async () => {
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=bildirimler', { gercekToggle: true })
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const inputlar = wrapper.findAll('input').filter((i) => (i.attributes('id') || '').startsWith('bildirim-'))
+    expect(inputlar).toHaveLength(10)
+    for (const input of inputlar) {
+      const id = input.attributes('id')
+      expect(wrapper.find(`label[for="${id}"]`).exists()).toBe(true)
+    }
+    expect(wrapper.findAll('.tercih-satir label')).toHaveLength(10)
   })
 })
