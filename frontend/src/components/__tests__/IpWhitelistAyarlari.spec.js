@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { createRouter, createMemoryHistory } from 'vue-router'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
+import { useAuthStore } from '../../stores/authStore.js'
 import IpWhitelistAyarlari from '../anomali/IpWhitelistAyarlari.vue'
 
 const apiMocks = vi.hoisted(() => ({
@@ -14,6 +17,9 @@ const apiMocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../../api/index.js', () => ({
+  apiClient: {},
+  kullaniciAPI: {},
+  sirketAPI: {},
   anomaliAPI: {
     getIpWhitelist: apiMocks.getIpWhitelist,
     addIpWhitelist: apiMocks.addIpWhitelist,
@@ -46,25 +52,44 @@ const CheckboxStub = {
   template: '<input type="checkbox" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />'
 }
 
-const globalAyarlar = {
-  plugins: [i18n, ToastService, ConfirmationService],
-  stubs: {
-    Card: CardStub,
-    Tag: TagStub,
-    Button: ButtonStub,
-    InputText: InputTextStub,
-    Checkbox: CheckboxStub,
-    SkeletonLoader: true
-  }
-}
+const BosSayfa = { template: '<div />' }
 
 const liste = () => [
   { id: 1, ipAdresi: '10.0.0.0/24', aciklama: 'Merkez ofis', durum: 'AKTIF' },
   { id: 2, ipAdresi: '192.168.1.10', aciklama: 'Depo', durum: 'PASIF' }
 ]
 
-const kur = async () => {
-  const wrapper = mount(IpWhitelistAyarlari, { global: globalAyarlar })
+let sonRouter
+
+const kur = async (rol = 'ADMIN') => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const auth = useAuthStore()
+  auth.kullanici = { id: 1, username: 'admin', role: rol }
+  auth.yetkiYuklendi = true
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: BosSayfa },
+      { path: '/anomaliler', component: BosSayfa }
+    ]
+  })
+  await router.push('/')
+  await router.isReady()
+  sonRouter = router
+  const wrapper = mount(IpWhitelistAyarlari, {
+    global: {
+      plugins: [pinia, router, i18n, ToastService, ConfirmationService],
+      stubs: {
+        Card: CardStub,
+        Tag: TagStub,
+        Button: ButtonStub,
+        InputText: InputTextStub,
+        Checkbox: CheckboxStub,
+        SkeletonLoader: true
+      }
+    }
+  })
   await flushPromises()
   return wrapper
 }
@@ -125,5 +150,22 @@ describe('IpWhitelistAyarlari', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Liste okunamadı')
     expect(wrapper.text()).toContain(i18n.global.t('common.tekrarDene'))
+  })
+
+  it('Hesap Ayarları anahtarlarını kullanır ve anomali kuralları bağlantısı Anomaliler sayfasına gider', async () => {
+    const wrapper = await kur('ADMIN')
+    expect(wrapper.text()).toContain(i18n.global.t('hesapAyarlari.ipListesi'))
+    expect(wrapper.text()).toContain(i18n.global.t('hesapAyarlari.ipListesiAciklama'))
+
+    const baglanti = wrapper.find('[data-test="ip-anomali-kurallari"]')
+    expect(baglanti.exists()).toBe(true)
+    await baglanti.trigger('click')
+    await flushPromises()
+    expect(sonRouter.currentRoute.value.path).toBe('/anomaliler')
+  })
+
+  it('RAPOR_READ yetkisi olmayan kullanıcıda anomali bağlantısı gizlenir', async () => {
+    const wrapper = await kur('USER')
+    expect(wrapper.find('[data-test="ip-anomali-kurallari"]').exists()).toBe(false)
   })
 })

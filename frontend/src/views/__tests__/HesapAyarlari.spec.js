@@ -62,8 +62,14 @@ const rotaKur = async (baslangic = '/hesap-ayarlari') => {
       { path: '/hesap-ayarlari', name: 'HesapAyarlari', component: BosSayfa },
       { path: '/kullanicilar', component: BosSayfa },
       { path: '/sirketler', component: BosSayfa },
+      { path: '/yetki-yonetimi', component: BosSayfa },
       { path: '/subeler', component: BosSayfa },
+      { path: '/donemler', component: BosSayfa },
       { path: '/yedekler', component: BosSayfa },
+      { path: '/sistem-durum', component: BosSayfa },
+      { path: '/veri-aktar', component: BosSayfa },
+      { path: '/onay-ayarlari', component: BosSayfa },
+      { path: '/anomaliler', component: BosSayfa },
       { path: '/profil', redirect: { path: '/hesap-ayarlari', query: { bolum: 'profil' } } }
     ]
   })
@@ -84,6 +90,10 @@ const gorunumKur = async (rol = 'USER', baslangic = '/hesap-ayarlari', secenekle
     role: rol
   }
   if (secenekler.sirketId != null) auth.sirketId = secenekler.sirketId
+  if (secenekler.yetkiler !== undefined) {
+    auth.yetkiler = secenekler.yetkiler
+    auth.yetkiYuklendi = true
+  }
   const router = await rotaKur(baslangic)
   const HesapAyarlari = (await import('../HesapAyarlari.vue')).default
   const yerelStubs = { ...stubs, Button: butonStub, Tag: etiketStub, ...(secenekler.stubs || {}) }
@@ -123,7 +133,7 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(wrapper.vm.bolumSecim).toBe('genelBakis')
     expect(router.currentRoute.value.query.bolum).toBeUndefined()
     expect(wrapper.find('.ozet').exists()).toBe(true)
-    expect(wrapper.findAll('.ozet-kart')).toHaveLength(5)
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(4)
     expect(wrapper.find('.ayarlar-nav-merkez').classes()).toContain('aktif')
     expect(wrapper.find('.bolum-ust').isVisible()).toBe(false)
   })
@@ -214,7 +224,7 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.marka'))
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.yazdirma'))
     expect(wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(false)
-    expect(wrapper.findAll('.ozet-kart')).toHaveLength(4)
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(3)
     expect(wrapper.findAll('[data-test="bolum-secici"] option').map((o) => o.attributes('value')))
       .not.toContain('yazdirma')
   })
@@ -277,12 +287,12 @@ describe('Genel Bakış ve URL senkronu', () => {
     const kullanici = await gorunumKur('USER')
     expect(kullanici.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(false)
     expect(kullanici.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
-    expect(kullanici.wrapper.findAll('.ozet-kart')).toHaveLength(5)
+    expect(kullanici.wrapper.findAll('.ozet-kart')).toHaveLength(4)
 
     const admin = await gorunumKur('ADMIN')
     expect(admin.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(true)
     expect(admin.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
-    expect(admin.wrapper.findAll('.ozet-kart')).toHaveLength(6)
+    expect(admin.wrapper.findAll('.ozet-kart')).toHaveLength(5)
 
     const muhasebe = await gorunumKur('MUHASEBE')
     expect(muhasebe.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(false)
@@ -369,44 +379,45 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(etiket.attributes('data-severity')).toBe('warn')
   })
 
-  it('hizli baglantilari yetkiye gore filtreler', async () => {
-    const { wrapper } = await gorunumKur('USER')
-    expect(wrapper.find('[data-test="hizli-subeler"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="hizli-bildirimler"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="hizli-kullanicilar"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="hizli-sirketler"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="hizli-yedekler"]').exists()).toBe(false)
-
+  it('Yönetim grubu yetki/role göre filtrelenir; Genel Bakışta mükerrer hızlı bağlantı kartı yok', async () => {
+    // Admin tüm yönetim bağlantılarını görür.
     const admin = await gorunumKur('ADMIN')
-    expect(admin.wrapper.find('[data-test="hizli-kullanicilar"]').exists()).toBe(true)
-    expect(admin.wrapper.find('[data-test="hizli-sirketler"]').exists()).toBe(true)
-    expect(admin.wrapper.find('[data-test="hizli-yedekler"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ozet-baglantilar').exists()).toBe(false)
+    const adminLinkler = admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')
+    expect(adminLinkler).toHaveLength(10)
+    expect(admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti i:first-child')).toHaveLength(10)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-sirketler"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-kullanicilar"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-anomaliler"]').exists()).toBe(true)
+
+    // SISTEM_READ + RAPOR_READ olan USER: admin-only sayfalar gizli.
+    const kullanici = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil', {
+      yetkiler: ['SISTEM_READ', 'RAPOR_READ']
+    })
+    const kLinkler = kullanici.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')
+    expect(kLinkler).toHaveLength(5)
+    for (const key of ['subeler', 'donemler', 'veri-aktar', 'onay-ayarlari', 'anomaliler']) {
+      expect(kullanici.wrapper.find(`.ayarlar-nav [data-test="yonetim-${key}"]`).exists()).toBe(true)
+    }
+    for (const key of ['sirketler', 'kullanicilar', 'yetki-yonetimi', 'yedekler', 'sistem-durum']) {
+      expect(kullanici.wrapper.find(`.ayarlar-nav [data-test="yonetim-${key}"]`).exists()).toBe(false)
+    }
+
+    // Yetkisi olmayan kullanıcıda Yönetim grubu hiç görünmez.
+    const yetkisiz = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil', { yetkiler: [] })
+    expect(yetkisiz.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')).toHaveLength(0)
+    expect(yetkisiz.wrapper.find('[data-test="yonetim-mobil"]').exists()).toBe(false)
   })
 
-  it('hizli baglantilar anahtarla dogru bolume gider', async () => {
+  it('Yönetim bağlantıları mobil listede de görünür ve hedef sayfaya yönlendirir', async () => {
     const { wrapper, router } = await gorunumKur('ADMIN')
+    const mobil = wrapper.find('[data-test="yonetim-mobil"]')
+    expect(mobil.exists()).toBe(true)
+    expect(mobil.findAll('.ayarlar-nav-baglanti')).toHaveLength(10)
+    expect(mobil.find('[data-test="yonetim-mobil-onay-ayarlari"]').exists()).toBe(true)
 
-    await wrapper.find('[data-test="hizli-bildirimler"]').trigger('click')
-    await flushPromises()
-    await wrapper.vm.$nextTick()
-    expect(router.currentRoute.value.query.bolum).toBe('bildirimler')
-    expect(wrapper.find('.bolum-baslik').text()).toBe(i18n.global.t('hesapAyarlari.bildirimler'))
-
-    await router.replace('/hesap-ayarlari')
-    await flushPromises()
-    await wrapper.vm.$nextTick()
-
-    await wrapper.find('[data-test="hizli-entegrasyonlar"]').trigger('click')
-    await flushPromises()
-    await wrapper.vm.$nextTick()
-    expect(router.currentRoute.value.query.bolum).toBe('entegrasyonlar')
-    expect(wrapper.find('.bolum-baslik').text()).toBe(i18n.global.t('hesapAyarlari.entegrasyonlar'))
-
-    await router.replace('/hesap-ayarlari')
-    await flushPromises()
-    await wrapper.vm.$nextTick()
-
-    await wrapper.find('[data-test="hizli-kullanicilar"]').trigger('click')
+    const baglanti = wrapper.find('.ayarlar-nav [data-test="yonetim-kullanicilar"]')
+    await baglanti.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/kullanicilar')
   })

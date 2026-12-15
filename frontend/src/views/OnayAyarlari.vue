@@ -13,6 +13,13 @@
           @click="router.push('/onaylar')"
         />
         <Button
+          :label="t('nav.hesapAyarlari')"
+          icon="pi pi-cog"
+          text
+          data-test="onay-ayarlari-ayarlar"
+          @click="router.push('/hesap-ayarlari')"
+        />
+        <Button
           :label="t('onayAyarlari.yeniAyar')"
           icon="pi pi-plus"
           @click="yeniAc"
@@ -85,7 +92,7 @@
               />
               <Button
                 :label="t('onayAyarlari.sil')"
-                icon="pi pi-trash"
+                icon="pi pi-refresh"
                 size="small"
                 severity="danger"
                 text
@@ -182,12 +189,12 @@ const authStore = useAuthStore()
 const confirm = useConfirm()
 const toastBildirim = useToastBildirim()
 
+// Backend OnayAyariService.MODULLER yalnizca bu uc modulu kabul eder.
 const TUM_MODULLER = ['MASRAF', 'SATINALMA', 'IZIN']
 const MODUL_ANAHTAR = {
   IZIN: 'turIzin',
   MASRAF: 'turMasraf',
-  SATINALMA: 'turSatinalma',
-  SIPARIS: 'turSiparis'
+  SATINALMA: 'turSatinalma'
 }
 
 const ayarlar = ref([])

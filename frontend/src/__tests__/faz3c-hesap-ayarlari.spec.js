@@ -49,11 +49,14 @@ describe('Faz3C — Hesap Ayarları', () => {
 
 describe('Faz 1 — URL senkronlu bölümler ve tekil kaydet', () => {
   it('bölüm state i ?bolum=<anahtar> query si ve sabit anahtar listesiyle yönetilir', () => {
-    expect(kod).toMatch(/BOLUM_ANAHTARLARI\s*=\s*\[/)
+    const ayarConfig = oku('config/ayarlar.js')
+    expect(ayarConfig).toMatch(/export const AYAR_BOLUMLERI\s*=\s*\[/)
+    expect(ayarConfig).toMatch(/export const AYAR_BOLUM_ANAHTARLARI = AYAR_BOLUMLERI\.map/)
+    expect(kod).toMatch(/AYAR_BOLUM_ANAHTARLARI\.includes\(deger\)/)
     expect(kod).toMatch(/route\?\.query\?\.bolum/)
     expect(kod).toMatch(/router\.replace\(/)
-    expect(kod).toMatch(/bolum:\s*'bildirimler'/)
-    expect(kod).toMatch(/bolum:\s*'entegrasyonlar'/)
+    expect(ayarConfig).toMatch(/key: 'bildirimler'/)
+    expect(ayarConfig).toMatch(/key: 'entegrasyonlar'/)
   })
 
   it('sabit indexli bölüm seçimi kalmadı', () => {

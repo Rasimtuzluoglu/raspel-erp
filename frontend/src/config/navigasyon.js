@@ -30,9 +30,7 @@ const MENU_TANIMLARI = [
   { path: '/ajanda', labelKey: 'nav.ajanda', icon: 'pi pi-calendar', group: null },
   { path: '/iletisim', labelKey: 'nav.iletisim', icon: 'pi pi-envelope', group: null },
   { path: '/onaylar', labelKey: 'nav.onaylar', icon: 'pi pi-check-circle', group: null },
-  { path: '/onay-ayarlari', labelKey: 'nav.onayAyarlari', icon: 'pi pi-sliders-h', group: null, permission: 'SISTEM_READ' },
   { path: '/belgeler', labelKey: 'nav.belgeler', icon: 'pi pi-folder-open', group: null },
-  { path: '/sistem-durum', labelKey: 'nav.sistemDurum', icon: 'pi pi-server', group: null, admin: true },
 
   { path: '/muhasebe', labelKey: 'nav.muhasebe', icon: 'pi pi-book', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/cari-hesaplar', labelKey: 'nav.cari', icon: 'pi pi-users', group: 'finans', permission: 'CARI_READ' },
@@ -94,14 +92,17 @@ const MENU_TANIMLARI = [
   { path: '/donemler', labelKey: 'nav.donem', icon: 'pi pi-calendar', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
   { path: '/kullanicilar', labelKey: 'nav.kullanici', icon: 'pi pi-user', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
   { path: '/yetki-yonetimi', labelKey: 'nav.yetkiler', icon: 'pi pi-key', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
+  { path: '/onay-ayarlari', labelKey: 'nav.onayAyarlari', icon: 'pi pi-sliders-h', group: 'sistem', permission: 'SISTEM_READ' },
   { path: '/kategoriler', labelKey: 'nav.kategori', icon: 'pi pi-tags', group: 'sistem', permission: 'STOK_READ', advanced: true },
   { path: '/notlar', labelKey: 'nav.notlar', icon: 'pi pi-pen-to-square', group: 'sistem' },
   { path: '/sifre-kasasi', labelKey: 'nav.sifreKasasi', icon: 'pi pi-lock', group: 'sistem' },
   { path: '/kitaplik', labelKey: 'nav.kitaplik', icon: 'pi pi-bookmark', group: 'sistem' },
   { path: '/veri-aktar', labelKey: 'nav.veriAktar', icon: 'pi pi-upload', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
   { path: '/yasal', labelKey: 'nav.yasal', icon: 'pi pi-file-check', group: 'sistem', advanced: true },
-  { path: '/hesap-ayarlari', labelKey: 'nav.hesapAyarlari', icon: 'pi pi-cog', group: 'sistem', advanced: true },
+  // Ayarlar temel modda da erisilebilir olmali (advanced kaldirildi).
+  { path: '/hesap-ayarlari', labelKey: 'nav.hesapAyarlari', icon: 'pi pi-cog', group: 'sistem' },
   { path: '/yedekler', labelKey: 'nav.yedek', icon: 'pi pi-save', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
+  { path: '/sistem-durum', labelKey: 'nav.sistemDurum', icon: 'pi pi-server', group: 'sistem', admin: true },
 
   { path: '/yonetici-kokpiti', labelKey: 'nav.yoneticiKokpiti', icon: 'pi pi-bolt', group: 'rapor', admin: true },
   { path: '/raporlar', labelKey: 'nav.rapor', icon: 'pi pi-chart-bar', group: 'rapor', permission: 'RAPOR_READ' },

@@ -165,6 +165,7 @@ describe('OnayAyarlari.vue', () => {
 
     const secenek = confirmRequire.mock.calls[0][0]
     expect(secenek.message).toContain('Masraf ayarı sıfırlanacak')
+    expect(secenek.acceptLabel).toBe('Sıfırla')
 
     await secenek.accept()
     await flushPromises()
@@ -207,5 +208,17 @@ describe('OnayAyarlari.vue', () => {
     await geri.trigger('click')
 
     expect(routerPush).toHaveBeenCalledWith('/onaylar')
+  })
+
+  it('Ayarlar bağlantısı /hesap-ayarlari adresine gider', async () => {
+    const w = kur()
+    await flushPromises()
+
+    const ayarlar = w.find('[data-test="onay-ayarlari-ayarlar"]')
+    expect(ayarlar.exists()).toBe(true)
+    expect(ayarlar.text()).toBe(i18n.global.t('nav.hesapAyarlari'))
+    await ayarlar.trigger('click')
+
+    expect(routerPush).toHaveBeenCalledWith('/hesap-ayarlari')
   })
 })

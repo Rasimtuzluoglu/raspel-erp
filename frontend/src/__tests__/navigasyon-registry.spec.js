@@ -21,7 +21,8 @@ const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], ne
 
 const SIDEBAR_SAYISI = 73
 const GORUNUR_SAYISI = 72
-const ADVANCED_SAYISI = 40
+// Faz 4: /hesap-ayarlari temel modda da erisilebilir (advanced kaldirildi): 40 -> 39.
+const ADVANCED_SAYISI = 39
 const ADMIN_SAYISI = 9
 // K2 + Y4: hassas ekranlar (/onay-ayarlari, /masraflar, /kritik-stok) ve
 // router'da izin isteyen menü öğeleri (/crm, /crm-merkezi, /adres-defteri,
@@ -94,6 +95,28 @@ describe('Navigasyon registry', () => {
     }
   })
 
+  it('Faz 4: hesap-ayarlari advanced degil; onay-ayarlari ve sistem-durum sistem grubunda', () => {
+    const bul = (path) => NAV_OGELERI.find((o) => o.path === path)
+    expect(bul('/hesap-ayarlari')?.advanced).toBeFalsy()
+    expect(bul('/hesap-ayarlari')?.group).toBe('sistem')
+    expect(bul('/onay-ayarlari')?.group).toBe('sistem')
+    expect(bul('/onay-ayarlari')?.permission).toBe('SISTEM_READ')
+    expect(bul('/sistem-durum')?.group).toBe('sistem')
+    expect(bul('/sistem-durum')?.admin).toBe(true)
+    // Grupsuz ust bolumde ayar sayfalari kalmadi.
+    const ust = NAV_OGELERI.filter((o) => o.group === null).map((o) => o.path)
+    expect(ust).not.toContain('/onay-ayarlari')
+    expect(ust).not.toContain('/sistem-durum')
+  })
+
+  it('temel modda (advanced haric) hesap-ayarlari gorunur', () => {
+    // AppSidebar temel mod filtresi: `advanced` bayragi olanlar gizlenir.
+    const temelSistem = sidebarOgeleri().filter(
+      (o) => o.group === 'sistem' && !o.advanced && !o.admin && (!o.permission || o.permission === 'SISTEM_READ')
+    )
+    expect(temelSistem.map((o) => o.path)).toContain('/hesap-ayarlari')
+  })
+
   it('menuGruplari 6 grubu ayni sira ve sayilarla dondurur', () => {
     const gruplar = menuGruplari()
     expect(gruplar.map((g) => g.id)).toEqual([
@@ -104,8 +127,8 @@ describe('Navigasyon registry', () => {
       'sistem',
       'rapor'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([13, 16, 7, 7, 13, 9])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(65)
+    expect(gruplar.map((g) => g.items.length)).toEqual([13, 16, 7, 7, 15, 9])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(67)
   })
 
   it('sidebarOgeleri order ile sirali ve 73 kayit', () => {

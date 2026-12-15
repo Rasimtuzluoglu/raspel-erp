@@ -54,6 +54,32 @@
             <span>{{ b.label }}</span>
           </button>
         </template>
+        <template v-if="yonetimNav.length">
+          <div class="ayarlar-nav-grup">
+            {{ t('hesapAyarlari.grupYonetim') }}
+          </div>
+          <router-link
+            v-for="b in yonetimNav"
+            :key="`nav-${b.key}`"
+            :to="b.yol"
+            class="ayarlar-nav-baglanti"
+            :data-test="`yonetim-${b.key}`"
+            :title="b.aciklama"
+          >
+            <i
+              :class="b.ikon"
+              aria-hidden="true"
+            />
+            <span class="ayarlar-nav-baglanti-metin">
+              <span>{{ b.etiket }}</span>
+              <small>{{ b.aciklama }}</small>
+            </span>
+            <i
+              class="pi pi-angle-right ayarlar-nav-ok"
+              aria-hidden="true"
+            />
+          </router-link>
+        </template>
       </nav>
 
       <div class="ayar-icerik">
@@ -87,6 +113,37 @@
             </option>
           </select>
         </div>
+
+        <nav
+          v-if="yonetimNav.length"
+          class="yonetim-mobil"
+          :aria-label="t('hesapAyarlari.grupYonetim')"
+          data-test="yonetim-mobil"
+        >
+          <div class="ayarlar-nav-grup">
+            {{ t('hesapAyarlari.grupYonetim') }}
+          </div>
+          <router-link
+            v-for="b in yonetimNav"
+            :key="`mobil-${b.key}`"
+            :to="b.yol"
+            class="ayarlar-nav-baglanti"
+            :data-test="`yonetim-mobil-${b.key}`"
+          >
+            <i
+              :class="b.ikon"
+              aria-hidden="true"
+            />
+            <span class="ayarlar-nav-baglanti-metin">
+              <span>{{ b.etiket }}</span>
+              <small>{{ b.aciklama }}</small>
+            </span>
+            <i
+              class="pi pi-angle-right ayarlar-nav-ok"
+              aria-hidden="true"
+            />
+          </router-link>
+        </nav>
 
         <div
           v-show="!genelBakis"
@@ -422,47 +479,6 @@
                   @click="bolumSec('marka')"
                 />
               </div>
-            </article>
-
-            <article
-              class="ozet-kart"
-              aria-labelledby="ozet-baglantilar-baslik"
-            >
-              <div class="ozet-kart-ust">
-                <span class="ozet-ikon"><i
-                  class="pi pi-th-large"
-                  aria-hidden="true"
-                /></span>
-                <h3
-                  id="ozet-baglantilar-baslik"
-                  class="ozet-kart-baslik"
-                >
-                  {{ t('hesapAyarlari.hizliBaglantilar') }}
-                </h3>
-              </div>
-              <ul class="ozet-baglantilar">
-                <li
-                  v-for="b in hizliBaglantilar"
-                  :key="b.key"
-                >
-                  <button
-                    type="button"
-                    class="ozet-baglanti"
-                    :data-test="`hizli-${b.key}`"
-                    @click="hizliGit(b)"
-                  >
-                    <i
-                      :class="b.ikon"
-                      aria-hidden="true"
-                    />
-                    <span>{{ b.etiket }}</span>
-                    <i
-                      class="pi pi-angle-right"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </li>
-              </ul>
             </article>
           </div>
         </section>
@@ -1077,7 +1093,7 @@
                 <template #content>
                   <p class="kart-aciklama">
                     {{ t('hesapAyarlari.tokenAciklama') }}
-                    {{ t('hesapAyarlari.tokenUyariNotu') }} <code>Authorization: Bearer raspel_pat_...</code> {{ t('hesapAyarlari.tokenBaslikIleKullanilir') }}
+                    <code>{{ t('hesapAyarlari.tokenUyariNotu') }}</code> {{ t('hesapAyarlari.tokenBaslikIleKullanilir') }}
                   </p>
                   <div
                     v-if="yeniToken"
@@ -1378,6 +1394,13 @@ import { useTheme, TEMA_PALETLERI } from '../composables/useTheme.js'
 import { useLocale } from '../composables/useLocale.js'
 import { useBildirimTercihleri } from '../composables/useBildirimTercihleri.js'
 import { sirketLogosuDosyadanYukle, sirketLogosuKaldir } from '../composables/useSirketLogosu.js'
+import {
+  AYAR_BOLUMLERI,
+  AYAR_BOLUM_ANAHTARLARI,
+  ayarBolumuErisilebilir,
+  sirketAyarlariDuzenlenebilir as kullaniciSirketAyariDuzenleyebilir,
+  yonetimBaglantilari
+} from '../config/ayarlar.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import FisYazdirmaAyarlari from '../components/FisYazdirmaAyarlari.vue'
 import BildirimTercihListesi from '../components/BildirimTercihListesi.vue'
@@ -1399,117 +1422,63 @@ const authStore = useAuthStore()
 // Kanonik rota /hesap-ayarlari kalir; bolum ?bolum=<anahtar> query'siyle
 // URL'de tasinir (alt rota degil: SAHA/SOFOR path whitelist'i ve testler
 // bozulmasin). Query yok/bos/bilinmeyen deger -> Genel Bakis.
-const BOLUM_ANAHTARLARI = [
-  'profil',
-  'guvenlik',
-  'gorunum',
-  'bildirimler',
-  'entegrasyonlar',
-  'yazdirma',
-  'sistem',
-  'marka'
-]
 const rotaAnahtari = () => {
   const ham = route?.query?.bolum
   const deger = Array.isArray(ham) ? ham[0] : ham
-  return typeof deger === 'string' && BOLUM_ANAHTARLARI.includes(deger) ? deger : null
+  return typeof deger === 'string' && AYAR_BOLUM_ANAHTARLARI.includes(deger) ? deger : null
 }
 const aktifAnahtar = ref(rotaAnahtari())
 const genelBakis = computed(() => aktifAnahtar.value === null)
 
-// Bolum erisimi: Entegrasyonlar ve Sistem yalnizca ADMIN; Marka ve Yazdirma,
-// backend SirketController logo/fatura-sablonu/pos-fis-ayarlari PUT kuraliyla
-// ayni (ADMIN, USER, MUHASEBE).
-const SIRKET_AYAR_ROLLERI = ['ADMIN', 'USER', 'MUHASEBE']
+// Bolum erisimi config/ayarlar.js icindeki tek kaynaktan gelir.
 const sirketAyarlariDuzenlenebilir = computed(() =>
-  SIRKET_AYAR_ROLLERI.includes(authStore?.kullanici?.role)
+  kullaniciSirketAyariDuzenleyebilir(authStore)
 )
-const bolumErisilebilir = (anahtar) => {
-  if (anahtar === 'entegrasyonlar' || anahtar === 'sistem') return authStore.isAdmin === true
-  if (anahtar === 'marka' || anahtar === 'yazdirma') return sirketAyarlariDuzenlenebilir.value
-  return true
-}
+const bolumErisilebilir = (anahtar) => ayarBolumuErisilebilir(anahtar, authStore)
 const bolumYetkisiz = computed(
   () => aktifAnahtar.value !== null && !bolumErisilebilir(aktifAnahtar.value)
 )
 
-const bolumler = computed(() => [
-  {
-    key: 'profil',
-    grup: 'kisisel',
-    label: t('hesapAyarlari.profil'),
-    ikon: 'pi pi-user',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.profilMetni'),
-    aksiyon: {
-      label: t('hesapAyarlari.profiliKaydet'),
-      ikon: 'pi pi-check',
-      calistir: profilKaydet,
-      yukleniyor: kaydediliyor,
-      engelli: profilPasif
-    }
+// Aksiyonlar lazy computed: profilKaydet/tercihleriKaydet gibi const'lar
+// setup sonunda tanimlandigi icin erken degerlendirmede TDZ olusmasin.
+const bolumAksiyonlari = computed(() => ({
+  profil: {
+    labelKey: 'hesapAyarlari.profiliKaydet',
+    ikon: 'pi pi-check',
+    calistir: profilKaydet,
+    yukleniyor: kaydediliyor,
+    engelli: profilPasif
   },
-  {
-    key: 'guvenlik',
-    grup: 'kisisel',
-    label: t('hesapAyarlari.guvenlik'),
-    ikon: 'pi pi-shield',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.guvenlikMetni'),
-    durum: 'islemler'
-  },
-  {
-    key: 'gorunum',
-    grup: 'kisisel',
-    label: t('hesapAyarlari.gorunum'),
-    ikon: 'pi pi-palette',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.gorunumMetni'),
-    durum: 'bilgi'
-  },
-  {
-    key: 'bildirimler',
-    grup: 'kisisel',
-    label: t('hesapAyarlari.bildirimler'),
-    ikon: 'pi pi-bell',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.bildirimlerMetni'),
-    aksiyon: {
-      label: t('common.save'),
-      ikon: 'pi pi-save',
-      calistir: tercihleriKaydet,
-      yukleniyor: tercihKaydediliyor,
-      engelli: bildirimPasif
-    }
-  },
-  {
-    key: 'entegrasyonlar',
-    grup: 'sistem',
-    label: t('hesapAyarlari.entegrasyonlar'),
-    ikon: 'pi pi-link',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.entegrasyonlarMetni'),
-    durum: 'islemler'
-  },
-  {
-    key: 'yazdirma',
-    grup: 'sistem',
-    label: t('hesapAyarlari.yazdirma'),
-    ikon: 'pi pi-print',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.yazdirmaMetni'),
-    durum: 'islemler'
-  },
-  {
-    key: 'sistem',
-    grup: 'sistem',
-    label: t('hesapAyarlari.sistem'),
-    ikon: 'pi pi-sync',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.sistemMetni')
-  },
-  {
-    key: 'marka',
-    grup: 'sistem',
-    label: t('hesapAyarlari.marka'),
-    ikon: 'pi pi-image',
-    aciklama: t('hesapAyarlari.bolumAcinlamalari.markaMetni'),
-    durum: 'islemler'
+  bildirimler: {
+    labelKey: 'common.save',
+    ikon: 'pi pi-save',
+    calistir: tercihleriKaydet,
+    yukleniyor: tercihKaydediliyor,
+    engelli: bildirimPasif
   }
-])
+}))
+
+const bolumler = computed(() =>
+  AYAR_BOLUMLERI.map((bolum) => {
+    const aksiyon = bolumAksiyonlari.value[bolum.key]
+    return {
+      ...bolum,
+      label: t(bolum.labelKey),
+      aciklama: t(bolum.aciklamaKey),
+      ...(aksiyon
+        ? {
+            aksiyon: {
+              label: t(aksiyon.labelKey),
+              ikon: aksiyon.ikon,
+              calistir: aksiyon.calistir,
+              yukleniyor: aksiyon.yukleniyor,
+              engelli: aksiyon.engelli
+            }
+          }
+        : {})
+    }
+  })
+)
 const gorunurBolumler = computed(() => bolumler.value.filter((b) => bolumErisilebilir(b.key)))
 const aktifBolumBilgi = computed(
   () => bolumler.value.find((b) => b.key === aktifAnahtar.value) || bolumler.value[0]
@@ -1534,6 +1503,15 @@ const navGruplari = computed(() =>
       bolumler: gorunurBolumler.value.filter((b) => b.grup === 'sistem')
     }
   ].filter((grup) => grup.bolumler.length > 0)
+)
+
+// Yonetim/kesif baglantilari: ayri sayfalar, yetkiye gore filtrelenir.
+const yonetimNav = computed(() =>
+  yonetimBaglantilari(authStore).map((baglanti) => ({
+    ...baglanti,
+    etiket: t(baglanti.labelKey),
+    aciklama: t(baglanti.aciklamaKey)
+  }))
 )
 
 // Bolum degisince icerik basina yumusak kaydir ve basligi odakla (klavye,
@@ -1585,7 +1563,7 @@ const urlBolumAyarla = (anahtar) => {
 // Bolum secimi tek kapidan gecer: nav, mobil secici ve genel bakis kartlari
 // ayni davranisi paylasir. Ayni bolum secilirse URL degismez; odak elle verilir.
 const bolumSec = (anahtar) => {
-  if (!BOLUM_ANAHTARLARI.includes(anahtar)) return
+  if (!AYAR_BOLUM_ANAHTARLARI.includes(anahtar)) return
   if (aktifAnahtar.value === anahtar) {
     bolumOdakla()
     return
@@ -1790,25 +1768,6 @@ const temaEtiketi = computed(() => {
   if (mode.value === 'system') return t('hesapAyarlari.sistem')
   return isDark.value ? t('hesapAyarlari.koyu') : t('hesapAyarlari.acik')
 })
-// Hızlı bağlantılar: kendi sayfası olanlar router.push, bölümü olanlar
-// sayfa içinde açılır. Yetkisi olmayan kullanıcıya bağlantı gösterilmez.
-const hizliBaglantilar = computed(() => {
-  const baglantilar = [
-    { key: 'kullanicilar', etiket: t('hesapAyarlari.hizliKullanicilar'), ikon: 'pi pi-users', yol: '/kullanicilar', admin: true },
-    { key: 'sirketler', etiket: t('hesapAyarlari.hizliSirketler'), ikon: 'pi pi-building', yol: '/sirketler', admin: true },
-    { key: 'subeler', etiket: t('hesapAyarlari.hizliSubeler'), ikon: 'pi pi-map-marker', yol: '/subeler' },
-    { key: 'bildirimler', etiket: t('hesapAyarlari.bildirimler'), ikon: 'pi pi-bell', bolum: 'bildirimler' },
-    { key: 'yedekler', etiket: t('hesapAyarlari.hizliYedekler'), ikon: 'pi pi-database', yol: '/yedekler', admin: true },
-    { key: 'entegrasyonlar', etiket: t('hesapAyarlari.entegrasyonlar'), ikon: 'pi pi-link', bolum: 'entegrasyonlar', admin: true }
-  ]
-  return baglantilar.filter((b) => !b.admin || authStore.isAdmin)
-})
-
-const hizliGit = (b) => {
-  if (b.yol) router?.push(b.yol)
-  else if (b.bolum) bolumSec(b.bolum)
-}
-
 // Avatar yukleme: URL elle girisi yerine dosya yukleme (onizlemeli).
 const avatarInput = ref(null)
 const avatarYukleniyor = ref(false)
@@ -2290,6 +2249,66 @@ const kopyala = async (text) => {
 }
 .ayarlar-nav-oge.aktif i {
   color: var(--accent-text);
+}
+/* Yonetim/kesif baglantilari (ayri sayfalara router-link). */
+.ayarlar-nav-baglanti {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: var(--font-md);
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.ayarlar-nav-baglanti > i:first-child {
+  margin-top: var(--space-1);
+  font-size: var(--font-lg);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: color var(--dur-fast) ease;
+}
+.ayarlar-nav-baglanti:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.ayarlar-nav-baglanti:hover > i {
+  color: var(--accent-text);
+}
+.ayarlar-nav-baglanti:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+.ayarlar-nav-baglanti-metin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+  font-weight: var(--weight-medium);
+}
+.ayarlar-nav-baglanti-metin small {
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  font-weight: 400;
+  line-height: 1.35;
+}
+.ayarlar-nav-baglanti:hover .ayarlar-nav-baglanti-metin small {
+  color: var(--text-secondary);
+}
+.ayarlar-nav-ok {
+  margin-top: var(--space-1);
+  font-size: var(--font-sm) !important;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.yonetim-mobil {
+  display: none;
 }
 /* Genel Bakış girişi: bölümlerden önce, aynı ritim ve aktif stille. */
 .ayarlar-nav-merkez {
@@ -3034,53 +3053,6 @@ const kopyala = async (text) => {
 .ozet-aksiyonlar :deep(.p-button) {
   min-height: 44px;
 }
-.ozet-baglantilar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ozet-baglanti {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 44px;
-  padding: var(--space-2) var(--space-3);
-  border: none;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: var(--font-md);
-  font-weight: var(--weight-medium);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
-}
-.ozet-baglanti i:first-child {
-  color: var(--text-muted);
-  transition: color var(--dur-fast) var(--ease-standard);
-}
-.ozet-baglanti i:last-child {
-  margin-left: auto;
-  color: var(--text-muted);
-}
-.ozet-baglanti:hover {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-.ozet-baglanti:hover i {
-  color: var(--accent-text);
-}
-.ozet-baglanti:focus-visible {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 1px;
-}
 /* Kirilma noktalari icerige gore: genis ekranda iki kart yan yana,
    900px altinda tek kolon. 1024px altinda sol nav yerine secici kullanilir. */
 @media (max-width: 1023px) {
@@ -3096,6 +3068,16 @@ const kopyala = async (text) => {
     flex-direction: column;
     gap: var(--space-1);
     margin-bottom: var(--space-5);
+  }
+  .yonetim-mobil {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-card);
   }
 }
 @media (max-width: 900px) {
@@ -3153,11 +3135,11 @@ const kopyala = async (text) => {
 @media (prefers-reduced-motion: reduce) {
   .ayarlar-nav-oge,
   .ayarlar-nav-merkez,
+  .ayarlar-nav-baglanti,
   .renk-dot,
   .renk-ozel,
   .token-satir,
-  .ozet-kart,
-  .ozet-baglanti {
+  .ozet-kart {
     transition: none;
   }
   .renk-dot:hover,

@@ -158,11 +158,18 @@ import {
 } from '../api/index.js'
 import { safeGet, safeSet } from '../utils/safeStorage.js'
 import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '../stores/authStore.js'
+import {
+  AYAR_BOLUMLERI,
+  ayarBolumuErisilebilir,
+  yonetimBaglantilari
+} from '../config/ayarlar.js'
 
 const props = defineProps({ visible: Boolean })
 const emit = defineEmits(['update:visible'])
 const router = useRouter()
 const { t } = useI18n()
+const authStore = useAuthStore()
 const query = ref('')
 const results = ref([])
 const selectedIndex = ref(0)
@@ -287,6 +294,7 @@ const komutlar = computed(() => [
   { etiket: t('nav.sohbet'), icon: 'pi pi-comments', route: '/sohbet' },
   { etiket: t('nav.ajanda'), icon: 'pi pi-calendar', route: '/ajanda' },
   { etiket: t('nav.onaylar'), icon: 'pi pi-check-circle', route: '/onaylar' },
+  { etiket: t('nav.hesapAyarlari'), icon: 'pi pi-cog', route: '/hesap-ayarlari' },
   { etiket: t('nav.onayAyarlari'), icon: 'pi pi-sliders-h', route: '/onay-ayarlari' },
   { etiket: t('nav.belgeler'), icon: 'pi pi-folder-open', route: '/belgeler' }
 ])
@@ -312,14 +320,62 @@ const moduller = computed(() => [
   { etiket: t('nav.sohbet'), anahtar: ['sohbet', 'chat', 'mesaj'], icon: 'pi pi-comments', route: '/sohbet' },
   { etiket: t('nav.proje'), anahtar: ['proje', 'projeler'], icon: 'pi pi-folder', route: '/projeler' },
   { etiket: t('nav.depo'), anahtar: ['depo', 'depolar'], icon: 'pi pi-warehouse', route: '/depolar' },
-  { etiket: t('nav.sube'), anahtar: ['şube', 'sube', 'şubeler', 'subeler'], icon: 'pi pi-sitemap', route: '/subeler' },
+  // Subeler, Ayarlar > Yonetim grubundan (SISTEM_READ izniyle) gelir.
   { etiket: t('nav.posTerminalleri'), anahtar: ['pos terminal', 'terminal'], icon: 'pi pi-credit-card', route: '/pos-terminalleri' },
   { etiket: t('nav.tahsilat'), anahtar: ['tahsilat'], icon: 'pi pi-dollar', route: '/tahsilat' },
   { etiket: t('nav.siparisTakip'), anahtar: ['sipariş takip', 'zincir'], icon: 'pi pi-sitemap', route: '/siparis-takip' }
 ])
 
+// Ayarlar merkezi + alt bolumleri + yonetim/kesif sayfalari: yetkiye gore
+// aranabilir modul kayitlari (Ayarlar' in Yonetim grubuyla ayni kaynak).
+const ayarModulleri = computed(() => {
+  const ayarlarEtiketi = t('nav.hesapAyarlari')
+  const kayitlar = [
+    {
+      etiket: ayarlarEtiketi,
+      anahtar: ['ayar', 'ayarlar', 'hesap ayarlari', 'tercih', 'profil'],
+      icon: 'pi pi-cog',
+      route: '/hesap-ayarlari'
+    }
+  ]
+  for (const bolum of AYAR_BOLUMLERI) {
+    if (!ayarBolumuErisilebilir(bolum.key, authStore)) continue
+    const etiket = t(bolum.labelKey)
+    kayitlar.push({
+      etiket: `${ayarlarEtiketi}: ${etiket}`,
+      anahtar: ['ayar', 'ayarlar', ...(bolum.anahtar || []), etiket.toLowerCase()],
+      icon: bolum.ikon,
+      route: `/hesap-ayarlari?bolum=${bolum.key}`
+    })
+  }
+  return kayitlar
+})
+
+const yonetimModulleri = computed(() => {
+  const mevcutYollar = new Set(moduller.value.map((m) => m.route))
+  return yonetimBaglantilari(authStore)
+    .filter((baglanti) => !mevcutYollar.has(baglanti.yol))
+    .map((baglanti) => {
+      const etiket = t(baglanti.labelKey)
+      return {
+        etiket,
+        anahtar: [
+          'ayar',
+          'yonetim',
+          etiket.toLowerCase(),
+          baglanti.key,
+          ...(baglanti.anahtar || [])
+        ],
+        icon: baglanti.ikon,
+        route: baglanti.yol
+      }
+    })
+})
+
+const tumModuller = computed(() => [...moduller.value, ...ayarModulleri.value, ...yonetimModulleri.value])
+
 const modulAra = (q) =>
-  moduller.value
+  tumModuller.value
     .filter((m) => m.etiket.toLowerCase().includes(q) || (m.anahtar || []).some((a) => a.toLowerCase().includes(q)))
     .map((m) => ({
       type: 'modul',

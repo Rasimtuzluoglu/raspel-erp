@@ -6,7 +6,7 @@
     <Card class="ayar-kart ip-kart">
       <template #title>
         <div class="baslik-satir">
-          <span><i class="pi pi-lock" />{{ t('anomaliler.ipListesi') }}</span>
+          <span><i class="pi pi-lock" />{{ t('hesapAyarlari.ipListesi') }}</span>
           <Tag
             v-if="ipListesi.length"
             :value="String(ipListesi.length)"
@@ -16,8 +16,23 @@
       </template>
       <template #content>
         <p class="ai-aciklama">
-          {{ t('anomaliler.ipListesiAciklama') }}
+          {{ t('hesapAyarlari.ipListesiAciklama') }}
         </p>
+        <div
+          v-if="anomaliKurallariGidebilir"
+          class="ip-anomali-notu"
+          data-test="ip-anomali-notu"
+        >
+          <span>{{ t('hesapAyarlari.ipListesiAnomaliNotu') }}</span>
+          <Button
+            :label="t('hesapAyarlari.anomaliKurallari')"
+            icon="pi pi-exclamation-triangle"
+            size="small"
+            text
+            data-test="ip-anomali-kurallari"
+            @click="anomaliKurallarinaGit"
+          />
+        </div>
 
         <div class="ip-dialog-arac">
           <Button
@@ -202,13 +217,22 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { anomaliAPI, excelAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
+import { useAuthStore } from '../../stores/authStore.js'
 
 const { t } = useI18n()
+const router = useRouter()
+const authStore = useAuthStore()
 const toast = useToastBildirim()
 const confirm = useConfirm()
+
+const anomaliKurallariGidebilir = computed(() => authStore.hasPermission('RAPOR_READ'))
+const anomaliKurallarinaGit = () => {
+  router?.push('/anomaliler')
+}
 
 const IPV4_CIDR =
   /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}(\/(3[0-2]|[12]?\d))?$/
@@ -347,6 +371,15 @@ onMounted(yukle)
 </script>
 
 <style scoped>
+.ip-anomali-notu {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
 .ip-ayarlari {
   min-width: 0;
   height: 100%;
