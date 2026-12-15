@@ -212,7 +212,7 @@ const degerMetni = (oge) => {
 .bekleyen-liste {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   margin: 0;
   padding: 0;
   list-style: none;

@@ -2,7 +2,7 @@
   <div
     class="buyuk-grafik"
     :data-test="dataTest"
-    :style="{ '--grafik-yukseklik': `${yukseklik}px` }"
+    :style="grafikStili"
     role="img"
     :aria-label="ariaLabel"
   >
@@ -163,6 +163,8 @@ const props = defineProps({
   yukseklik: { type: Number, default: 190 },
   /** Y ekseni çizgi/etiket sayısı. Kompakt (ör. 66px) grafiklerde 3'e düşürülür. */
   yTikSayisi: { type: Number, default: 5 },
+  /** Y ekseni etiket sütunu genişliği (px). Verilmezse duyarlı varsayılan kullanılır. */
+  yEtiketGenisligi: { type: Number, default: 0 },
   paraBirimi: { type: String, default: 'TRY' },
   hedefBand: { type: Object, default: null },
   sifirCizgisi: { type: Boolean, default: false },
@@ -171,6 +173,12 @@ const props = defineProps({
 })
 
 const aktifIndex = ref(null)
+
+const grafikStili = computed(() => {
+  const stil = { '--grafik-yukseklik': `${props.yukseklik}px` }
+  if (props.yEtiketGenisligi > 0) stil['--y-etiket-genislik'] = `${props.yEtiketGenisligi}px`
+  return stil
+})
 
 const serilerDuz = computed(() => (Array.isArray(props.seriler) ? props.seriler.filter((s) => s && Array.isArray(s.degerler)) : []))
 
@@ -215,7 +223,9 @@ const cizgiNoktalari = (degerler) => {
 const alanNoktalari = (degerler) => {
   const adet = degerler.length
   if (adet < 2) return ''
-  const taban = yOrani(0)
+  // Dolgu daima grafik tabanına iner; negatif serilerde sıfır çizgisine
+  // doldurmak tüm alanı kaplayan bir blok üretiyordu.
+  const taban = 100
   return `0,${taban.toFixed(2)} ${cizgiNoktalari(degerler)} 100,${taban.toFixed(2)}`
 }
 
@@ -306,7 +316,7 @@ const yEtiketi = (deger) => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: 44px;
+  width: var(--y-etiket-genislik, 44px);
   flex-shrink: 0;
   padding: 1px 0 1px;
   text-align: right;
@@ -378,7 +388,7 @@ const yEtiketi = (deger) => {
 .buyuk-grafik-x {
   position: relative;
   height: 16px;
-  margin-left: 50px;
+  margin-left: calc(var(--y-etiket-genislik, 44px) + 6px);
   flex-shrink: 0;
 }
 .buyuk-grafik-x span {
@@ -400,11 +410,11 @@ const yEtiketi = (deger) => {
 }
 @media (max-width: 640px) {
   .buyuk-grafik-y {
-    width: 34px;
+    width: var(--y-etiket-genislik, 34px);
     font-size: 12px;
   }
   .buyuk-grafik-x {
-    margin-left: 40px;
+    margin-left: calc(var(--y-etiket-genislik, 34px) + 6px);
   }
 }
 </style>

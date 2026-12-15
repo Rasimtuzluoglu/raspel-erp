@@ -94,10 +94,7 @@ const { azaltHareket } = useHareketAzaltma()
   padding: var(--kokpit-kart-pad);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    var(--kokpit-glow),
-    var(--kokpit-parlaklik),
-    var(--bg-card);
+  background: var(--bg-card);
   box-shadow: var(--kokpit-kart-golge);
   isolation: isolate;
   transition:
@@ -141,10 +138,10 @@ const { azaltHareket } = useHareketAzaltma()
   flex-shrink: 0;
   width: 26px;
   height: 26px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 12.5px;
+  font-size: var(--font-xs);
 }
 .fin-kart-metin {
   min-width: 0;
@@ -154,7 +151,7 @@ const { azaltHareket } = useHareketAzaltma()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 16px;
+  font-size: var(--font-xl);
   font-weight: 700;
   line-height: 1.2;
   color: var(--text-primary);
@@ -164,7 +161,7 @@ const { azaltHareket } = useHareketAzaltma()
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.3;
   color: var(--text-muted);
 }
@@ -194,7 +191,7 @@ const { azaltHareket } = useHareketAzaltma()
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .fin-kart-iskelet {
   display: flex;

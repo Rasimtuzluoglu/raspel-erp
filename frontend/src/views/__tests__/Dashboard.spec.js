@@ -468,4 +468,58 @@ describe('Dashboard kokpiti', () => {
     expect(serit.text()).toContain('Vadesi geçen faturalar var')
     expect(wrapper.find('[data-test="kokpit-icgoru-0"]').exists()).toBe(true)
   })
+
+  it('detay bolumleri sekme olarak sunulur ve varsayilan sekme nakit olur', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const sekmeler = wrapper.find('[data-test="kokpit-sekmeler"]')
+    expect(sekmeler.exists()).toBe(true)
+    expect(sekmeler.findAll('[role="tab"]')).toHaveLength(4)
+    const nakitTab = wrapper.find('[data-test="kokpit-tab-nakit"]')
+    expect(nakitTab.attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-test="kokpit-bolum-nakit"]').isVisible()).toBe(true)
+    expect(wrapper.find('[data-test="kokpit-bolum-alacakVerecek"]').isVisible()).toBe(false)
+    expect(wrapper.find('[data-test="kokpit-bolum-karMarj"]').isVisible()).toBe(false)
+    expect(wrapper.find('[data-test="kokpit-bolum-faturaSiparis"]').isVisible()).toBe(false)
+    // Nakit takvimi Nakit sekmesinin içinde açılır.
+    expect(wrapper.find('[data-test="kokpit-bolum-nakit"] [data-test="kokpit-takvim-ac"]').exists()).toBe(true)
+  })
+
+  it('sekme degisimi paneli ve aria-selected durumunu gunceller', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    await wrapper.find('[data-test="kokpit-tab-alacakVerecek"]').trigger('click')
+
+    expect(wrapper.find('[data-test="kokpit-tab-alacakVerecek"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-test="kokpit-tab-nakit"]').attributes('aria-selected')).toBe('false')
+    expect(wrapper.find('[data-test="kokpit-bolum-alacakVerecek"]').isVisible()).toBe(true)
+    expect(wrapper.find('[data-test="kokpit-bolum-nakit"]').isVisible()).toBe(false)
+    const panel = wrapper.find('[data-test="kokpit-bolum-alacakVerecek"]')
+    expect(panel.attributes('role')).toBe('tabpanel')
+    expect(panel.attributes('aria-labelledby')).toBe('kokpit-sekme-alacakVerecek')
+  })
+
+  it('klavye ok tuslari sekmeler arasinda gezinir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    await wrapper.find('[data-test="kokpit-tab-nakit"]').trigger('keydown', { key: 'ArrowRight' })
+
+    expect(wrapper.find('[data-test="kokpit-tab-alacakVerecek"]').attributes('aria-selected')).toBe('true')
+    expect(wrapper.find('[data-test="kokpit-bolum-alacakVerecek"]').isVisible()).toBe(true)
+  })
+
+  it('USER rolunde kar sekmeleri hic olusturulmaz ve nakit acik kalir', async () => {
+    const veri = kokpitVerisi()
+    veri.karMarj = null
+    dashboardAPI.kokpit.mockResolvedValue({ data: veri })
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="kokpit-tab-karMarj"]').exists()).toBe(false)
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
+    expect(wrapper.find('[data-test="kokpit-bolum-nakit"]').isVisible()).toBe(true)
+  })
 })

@@ -23,9 +23,11 @@
 
     <strong class="metrik-kutu-deger gizli-veri">{{ bicimliDeger }}</strong>
 
-    <div class="metrik-kutu-alt">
+    <div
+      v-if="degisimVar"
+      class="metrik-kutu-alt"
+    >
       <span
-        v-if="degisimVar"
         class="metrik-kutu-degisim"
         :class="degisimSinifi"
       >
@@ -35,11 +37,6 @@
         />
         {{ degisimMetni }}
       </span>
-      <span
-        v-else
-        class="metrik-kutu-degisim metrik-kutu-degisim--notr"
-        aria-hidden="true"
-      >—</span>
       <span
         v-if="altEtiket"
         class="metrik-kutu-alt-etiket"
@@ -137,9 +134,10 @@ const sparklineVar = computed(() =>
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
-  padding: 10px 7px 8px;
+  height: 100%;
+  padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-card);
@@ -251,7 +249,8 @@ const sparklineVar = computed(() =>
 }
 @media (max-width: 600px) {
   .metrik-kutu {
-    padding: 9px 10px 7px;
+    padding: 10px 12px;
+    gap: 4px;
   }
   .metrik-kutu-deger {
     font-size: var(--kokpit-deger);

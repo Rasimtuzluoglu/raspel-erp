@@ -179,7 +179,7 @@ const props = defineProps({
   paraBirimi: { type: String, default: 'TRY' },
   canli: { type: Boolean, default: false },
   /** İlk görünür kayıt sayısı (masaüstü). */
-  baslangicAdet: { type: Number, default: 8 },
+  baslangicAdet: { type: Number, default: 5 },
   /** "Tümünü gör" ile açılan üst sınır. */
   maksimumAdet: { type: Number, default: 20 }
 })
@@ -218,7 +218,7 @@ const filtreli = computed(() => (
     : props.olaylar.filter((olay) => olay.tur === tur.value)
 ))
 
-/** Mobilde ilk 5, masaüstünde 8; "Tümünü gör" ile maksimuma çıkar. */
+/** Mobilde ilk 5, masaüstünde `baslangicAdet` (varsayılan 5); "Tümünü gör" ile maksimuma çıkar. */
 const varsayilanAdet = computed(() => {
   const taban = mobil.value ? 5 : props.baslangicAdet
   return Math.max(1, Math.min(taban, props.maksimumAdet))

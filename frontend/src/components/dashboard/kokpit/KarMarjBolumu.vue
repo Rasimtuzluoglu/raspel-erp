@@ -1,7 +1,6 @@
 <template>
   <FinansKarti
     :baslik="t('dashboard.kokpitKarMarjBaslik')"
-    :alt-baslik="t('dashboard.kokpitKarMarjAltBaslik')"
     ikon="pi pi-chart-line"
     :yukleniyor="yukleniyor"
     :hata="hata"
@@ -300,10 +299,10 @@ const trendEtiketleri = computed(() =>
 )
 
 const urunler = computed(() =>
-  (Array.isArray(props.veri?.urunler) ? props.veri.urunler : []).slice(0, 5)
+  (Array.isArray(props.veri?.urunler) ? props.veri.urunler : []).slice(0, 3)
 )
 const cariler = computed(() =>
-  (Array.isArray(props.veri?.cariler) ? props.veri.cariler : []).slice(0, 5)
+  (Array.isArray(props.veri?.cariler) ? props.veri.cariler : []).slice(0, 3)
 )
 const veriBos = computed(() =>
   ciro.value === 0 && urunler.value.length === 0 && cariler.value.length === 0
@@ -351,9 +350,7 @@ const cariDetay = (satir) => {
   padding: 22px 16px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
-  background:
-    radial-gradient(360px 120px at 50% 0%, var(--accent-soft), transparent 70%),
-    var(--bg-muted);
+  background: var(--bg-muted);
   text-align: center;
 }
 .kar-bos-ikon {
@@ -500,7 +497,7 @@ const cariDetay = (satir) => {
 .kar-ozet {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-3);
 }
 .kar-stat {
   display: flex;
@@ -611,7 +608,7 @@ const cariDetay = (satir) => {
 .kar-tablolar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-5);
   min-width: 0;
 }
 .kar-tablo {

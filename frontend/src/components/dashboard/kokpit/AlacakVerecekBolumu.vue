@@ -1,7 +1,6 @@
 <template>
   <FinansKarti
     :baslik="t('dashboard.kokpitAlacakVerecekBaslik')"
-    :alt-baslik="t('dashboard.kokpitAlacakVerecekAltBaslik')"
     ikon="pi pi-users"
     :yukleniyor="yukleniyor"
     :hata="hata"
@@ -104,7 +103,7 @@
         <span class="alacak-bolum-baslik">{{ t('dashboard.kokpitAlacakVerecekBorclular') }}</span>
         <MiniTablo
           :kolonlar="borcluKolonlari"
-          :satirlar="borclular"
+          :satirlar="borclularGorunen"
           :bos-metin="t('dashboard.kokpitAlacakVerecekBos')"
           :para-birimi="paraBirimi"
           :baslik="t('dashboard.kokpitAlacakVerecekBorclular')"
@@ -131,7 +130,7 @@
         <span class="alacak-bolum-baslik">{{ t('dashboard.kokpitAlacakVerecekTedarikciler') }}</span>
         <MiniTablo
           :kolonlar="cariKolonlari"
-          :satirlar="tedarikciler"
+          :satirlar="tedarikcilerGorunen"
           :bos-metin="t('dashboard.kokpitAlacakVerecekBos')"
           :para-birimi="paraBirimi"
           :baslik="t('dashboard.kokpitAlacakVerecekTedarikciler')"
@@ -185,6 +184,9 @@ const net = computed(() => {
 })
 const borclular = computed(() => Array.isArray(veriDegeri.value.borclular) ? veriDegeri.value.borclular : [])
 const tedarikciler = computed(() => Array.isArray(veriDegeri.value.tedarikciler) ? veriDegeri.value.tedarikciler : [])
+// İlk görünümde tablo yükünü sınırla; tamamı "Tümünü gör" hedefindeki ekranda.
+const borclularGorunen = computed(() => borclular.value.slice(0, 3))
+const tedarikcilerGorunen = computed(() => tedarikciler.value.slice(0, 3))
 const enBuyukBorclu = computed(() => borclular.value[0] || null)
 /** Ham oran geçerli mi? Null/eksik/sayısal olmayan değer "nötr" sayılır. */
 const tahsilatGecerli = computed(() => {
@@ -258,7 +260,7 @@ const cariDetay = (satir) => {
 
 <style scoped>
 .alacak-net {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -278,7 +280,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -294,7 +296,7 @@ const cariDetay = (satir) => {
 .alacak-ozet {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-3);
 }
 .alacak-stat {
   display: flex;
@@ -461,7 +463,7 @@ const cariDetay = (satir) => {
 .alacak-tablolar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-5);
   min-width: 0;
 }
 .alacak-tablo {

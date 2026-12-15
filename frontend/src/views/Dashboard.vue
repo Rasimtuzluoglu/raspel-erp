@@ -106,30 +106,96 @@
       />
     </div>
 
-    <h2 class="kokpit-bolum-baslik">
-      {{ t('dashboard.detayliAnaliz') }}
-    </h2>
+    <section class="kokpit-detay">
+      <h2 class="kokpit-bolum-baslik">
+        {{ t('dashboard.detayliAnaliz') }}
+      </h2>
 
-    <div
-      class="kokpit-bolumler"
-      data-test="kokpit-bolumler"
-    >
       <div
-        v-for="anahtar in gorunurBolumler"
-        :key="anahtar"
-        class="kokpit-bolum"
-        :data-test="`kokpit-bolum-${anahtar}`"
+        class="kokpit-sekmeler"
+        role="tablist"
+        :aria-label="t('dashboard.kokpitDetaySekmeleri')"
+        data-test="kokpit-sekmeler"
       >
-        <component
-          :is="bolumBileseni(anahtar)"
-          :veri="bolumVerisi(anahtar)"
-          :yukleniyor="ilkYukleme"
-          :para-birimi="kokpitStore.paraBirimi"
-          @detay="detayaGit"
-          @hizli-islem="hizliIslem"
-        />
+        <button
+          v-for="anahtar in gorunurBolumler"
+          :id="`kokpit-sekme-${anahtar}`"
+          :key="`sekme-${anahtar}`"
+          type="button"
+          role="tab"
+          class="kokpit-sekme"
+          :class="{ 'kokpit-sekme--aktif': anahtar === aktifBolum }"
+          :aria-selected="anahtar === aktifBolum"
+          :aria-controls="`kokpit-panel-${anahtar}`"
+          :tabindex="anahtar === aktifBolum ? 0 : -1"
+          :data-test="`kokpit-tab-${anahtar}`"
+          @click="aktifBolum = anahtar"
+          @keydown="sekmeKlavye($event, anahtar)"
+        >
+          {{ bolumEtiketi(anahtar) }}
+        </button>
       </div>
-    </div>
+
+      <div
+        class="kokpit-bolumler"
+        data-test="kokpit-bolumler"
+      >
+        <div
+          v-for="anahtar in gorunurBolumler"
+          v-show="anahtar === aktifBolum"
+          :id="`kokpit-panel-${anahtar}`"
+          :key="anahtar"
+          class="kokpit-bolum"
+          role="tabpanel"
+          :aria-labelledby="`kokpit-sekme-${anahtar}`"
+          :data-test="`kokpit-bolum-${anahtar}`"
+        >
+          <component
+            :is="bolumBileseni(anahtar)"
+            :veri="bolumVerisi(anahtar)"
+            :yukleniyor="ilkYukleme"
+            :para-birimi="kokpitStore.paraBirimi"
+            @detay="detayaGit"
+            @hizli-islem="hizliIslem"
+          />
+
+          <section
+            v-if="anahtar === 'nakit'"
+            class="kokpit-takvim"
+          >
+            <button
+              type="button"
+              class="kokpit-takvim-baslik"
+              :aria-expanded="nakitTakvimiAcik"
+              aria-controls="kokpit-nakit-takvimi"
+              data-test="kokpit-takvim-ac"
+              @click="nakitTakvimiAcik = !nakitTakvimiAcik"
+            >
+              <i
+                class="pi pi-calendar"
+                aria-hidden="true"
+              />
+              <span>{{ t('dashboard.kokpitNakitTakvimBaslik') }}</span>
+              <i
+                class="pi pi-angle-down kokpit-takvim-ok"
+                :class="{ 'kokpit-takvim-ok--acik': nakitTakvimiAcik }"
+                aria-hidden="true"
+              />
+            </button>
+
+            <KokpitNakitTakvimi
+              v-if="nakitTakvimiAcik"
+              id="kokpit-nakit-takvimi"
+              :projeksiyon="nakitProjeksiyon"
+              :takvim="nakitTakvim"
+              :yukleniyor="ilkYukleme"
+              :para-birimi="kokpitStore.paraBirimi"
+              baslik-gizle
+            />
+          </section>
+        </div>
+      </div>
+    </section>
 
     <KokpitOzellestirme
       v-if="ozellestirmeAcik"
@@ -152,38 +218,6 @@
           :icgoruler="icgoruler"
           :yukleniyor="ilkYukleme"
         />
-
-        <section class="kokpit-takvim">
-          <button
-            type="button"
-            class="kokpit-takvim-baslik"
-            :aria-expanded="nakitTakvimiAcik"
-            aria-controls="kokpit-nakit-takvimi"
-            data-test="kokpit-takvim-ac"
-            @click="nakitTakvimiAcik = !nakitTakvimiAcik"
-          >
-            <i
-              class="pi pi-calendar"
-              aria-hidden="true"
-            />
-            <span>{{ t('dashboard.kokpitNakitTakvimBaslik') }}</span>
-            <i
-              class="pi pi-angle-down kokpit-takvim-ok"
-              :class="{ 'kokpit-takvim-ok--acik': nakitTakvimiAcik }"
-              aria-hidden="true"
-            />
-          </button>
-
-          <KokpitNakitTakvimi
-            v-if="nakitTakvimiAcik"
-            id="kokpit-nakit-takvimi"
-            :projeksiyon="nakitProjeksiyon"
-            :takvim="nakitTakvim"
-            :yukleniyor="ilkYukleme"
-            :para-birimi="kokpitStore.paraBirimi"
-            baslik-gizle
-          />
-        </section>
       </template>
     </div>
 
@@ -203,7 +237,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
@@ -308,7 +342,7 @@ const bekleyenIsler = computed(() => {
   if (gorevler.length > 0) {
     return gorevler
       .filter((gorev) => Number(gorev.adet) > 0 || Number(gorev.tutar) > 0)
-      .slice(0, 6)
+      .slice(0, 4)
       .map((gorev) => ({
         anahtar: gorev.tur,
         etiket: gorev.baslik,
@@ -343,6 +377,15 @@ const BILESENLER = {
   faturaSiparis: FaturaSiparisBolumu
 }
 
+const BOLUM_ETIKET_ANAHTARLARI = {
+  nakit: 'dashboard.kokpitNakitBaslik',
+  alacakVerecek: 'dashboard.kokpitAlacakVerecekBaslik',
+  karMarj: 'dashboard.kokpitKarMarjBaslik',
+  faturaSiparis: 'dashboard.kokpitFaturaSiparisBaslik'
+}
+
+const aktifBolum = ref('nakit')
+
 const gorunurBolumler = computed(() => {
   const liste = Array.isArray(kokpitStore.gorunurBolumler) ? kokpitStore.gorunurBolumler : []
   // Yetkisiz rollerde kâr/marj bölümü hiç gösterilmez.
@@ -352,6 +395,40 @@ const gorunurBolumler = computed(() => {
   }
   return liste
 })
+
+// Açık sekme gizlenirse (özelleştirme / rol değişimi) ilk görünür sekmeye dön.
+watch(
+  gorunurBolumler,
+  (liste) => {
+    if (!Array.isArray(liste) || liste.length === 0) return
+    if (!liste.includes(aktifBolum.value)) aktifBolum.value = liste[0]
+  },
+  { immediate: true }
+)
+
+const bolumEtiketi = (anahtar) => {
+  const cozumleme = BOLUM_ETIKET_ANAHTARLARI[anahtar]
+  return cozumleme ? t(cozumleme) : anahtar
+}
+
+const sekmeKlavye = (olay, anahtar) => {
+  const liste = gorunurBolumler.value
+  const index = liste.indexOf(anahtar)
+  if (index < 0) return
+  let hedefIndex = null
+  if (olay.key === 'ArrowRight') hedefIndex = (index + 1) % liste.length
+  else if (olay.key === 'ArrowLeft') hedefIndex = (index - 1 + liste.length) % liste.length
+  else if (olay.key === 'Home') hedefIndex = 0
+  else if (olay.key === 'End') hedefIndex = liste.length - 1
+  if (hedefIndex === null) return
+  olay.preventDefault()
+  const hedef = liste[hedefIndex]
+  aktifBolum.value = hedef
+  nextTick(() => {
+    const dugum = document.getElementById(`kokpit-sekme-${hedef}`)
+    if (dugum && typeof dugum.focus === 'function') dugum.focus()
+  })
+}
 
 const ozellestirmeBolumleri = computed(() => {
   if (kokpit.value && kokpit.value.karMarj === null) {
@@ -817,7 +894,7 @@ onBeforeUnmount(() => {
   overflow-x: clip;
 }
 .kokpit-sayfa {
-  --kokpit-bosluk: 14px;
+  --kokpit-bosluk: 16px;
   /* Icerik tavani. Degerler CSS px; kirilmalar @media ile fiziksel viewport'a gore degerlendirilir. */
   --kokpit-icerik-max: 2200px;
   display: flex;
@@ -880,7 +957,7 @@ onBeforeUnmount(() => {
 .kokpit-hero-sol {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .kokpit-hero-sag {
@@ -910,12 +987,18 @@ onBeforeUnmount(() => {
     grid-template-columns: minmax(0, 1.8fr) minmax(340px, 1fr);
   }
 }
+.kokpit-detay {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
 .kokpit-bolum-baslik {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 4px 0 -6px;
-  font-size: 13px;
+  margin: 0;
+  font-size: var(--font-md);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
@@ -928,6 +1011,46 @@ onBeforeUnmount(() => {
   border-radius: 2px;
   background: var(--accent);
 }
+.kokpit-sekmeler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.kokpit-sekme {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.kokpit-sekme:hover,
+.kokpit-sekme:focus-visible {
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+.kokpit-sekme:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.kokpit-sekme--aktif {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
 .kokpit-alt {
   display: flex;
   flex-direction: column;
@@ -937,7 +1060,8 @@ onBeforeUnmount(() => {
 .kokpit-takvim {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
   min-width: 0;
 }
 .kokpit-takvim-baslik {
@@ -945,12 +1069,12 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
   text-align: left;
@@ -966,7 +1090,7 @@ onBeforeUnmount(() => {
 }
 .kokpit-takvim-ok {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--font-xs);
   transition: transform var(--dur-fast) var(--ease-standard);
 }
 .kokpit-takvim-ok--acik {
@@ -986,16 +1110,13 @@ onBeforeUnmount(() => {
   }
 }
 .kokpit-bolumler {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--kokpit-bosluk);
   min-width: 0;
 }
 .kokpit-bolum {
   min-width: 0;
-}
-.kokpit-bolum > * {
-  height: 100%;
 }
 .kokpit-hata {
   display: flex;
@@ -1006,7 +1127,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .kokpit-hata-buton {
   margin-left: auto;
@@ -1015,7 +1136,7 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1023,21 +1144,28 @@ onBeforeUnmount(() => {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-@media (min-width: 1101px) {
-  /* Tek sayida detay karti kalirsa (USER rolu / ozellestirme) yarim satir
-     boslugu birakma; son karti iki kolona yay. */
-  .kokpit-bolum:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+@media (pointer: coarse) {
+  .kokpit-sekme {
+    min-height: 44px;
   }
 }
-@media (max-width: 1100px) {
-  .kokpit-bolumler {
-    grid-template-columns: minmax(0, 1fr);
+@media (prefers-reduced-motion: reduce) {
+  .kokpit-sekme {
+    transition: none;
+  }
+  .kokpit-takvim-ok {
+    transition: none;
   }
 }
 @media (max-width: 600px) {
   .kokpit-sayfa {
-    padding: 10px 12px 22px;
+    padding: var(--space-3) var(--space-5) var(--space-8);
+  }
+  .kokpit-sekmeler {
+    gap: var(--space-2);
+  }
+  .kokpit-sekme {
+    padding: 0 var(--space-4);
   }
 }
 </style>

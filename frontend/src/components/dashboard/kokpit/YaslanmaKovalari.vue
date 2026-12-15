@@ -15,47 +15,46 @@
       <span>{{ bosMetin || '—' }}</span>
     </div>
 
-    <template v-else>
-      <div
-        class="kovalar-bar"
-        role="img"
-        :aria-label="barEtiketi"
+    <div
+      v-else
+      class="kovalar-liste"
+      role="group"
+      :aria-label="barEtiketi"
+    >
+      <button
+        v-for="kova in kovalar"
+        :key="kova.anahtar"
+        type="button"
+        class="kova-satir"
+        :class="{ 'kova-satir--sifir': tutar(kova) === 0 }"
+        :data-test="`yaslanma-kova-${kova.anahtar}`"
+        @click="emit('kova-sec', kova)"
       >
-        <span
-          v-for="kova in kovalar"
-          :key="`bar-${kova.anahtar}`"
-          class="kovalar-bar-segment"
-          :class="[kovaRengi(kova.anahtar), { 'kovalar-bar-segment--sifir': tutar(kova) === 0 }]"
-          :style="{ width: `${oran(kova)}%` }"
-        />
-      </div>
-
-      <div class="kovalar-liste">
-        <button
-          v-for="kova in kovalar"
-          :key="kova.anahtar"
-          type="button"
-          class="kova-cip"
-          :class="{ 'kova-cip--sifir': tutar(kova) === 0 }"
-          :data-test="`yaslanma-kova-${kova.anahtar}`"
-          @click="emit('kova-sec', kova)"
-        >
-          <span class="kova-cip-ust">
-            <span
-              class="kova-cip-nokta"
-              :class="kovaRengi(kova.anahtar)"
-              aria-hidden="true"
-            />
-            <span class="kova-cip-etiket">{{ kova.etiket }}</span>
-          </span>
-          <strong class="kova-cip-tutar gizli-veri">{{ formatPara(tutar(kova), paraBirimi) }}</strong>
+        <span class="kova-cip-ust">
           <span
-            v-if="kova.adet !== null && kova.adet !== undefined"
-            class="kova-cip-adet"
-          >{{ kova.adet }} {{ adetEtiketi }}</span>
-        </button>
-      </div>
-    </template>
+            class="kova-cip-nokta"
+            :class="kovaRengi(kova.anahtar)"
+            aria-hidden="true"
+          />
+          <span class="kova-cip-etiket">{{ kova.etiket }}</span>
+        </span>
+        <span
+          class="kovalar-bar"
+          aria-hidden="true"
+        >
+          <span
+            class="kovalar-bar-segment"
+            :class="[kovaRengi(kova.anahtar), { 'kovalar-bar-segment--sifir': tutar(kova) === 0 }]"
+            :style="{ width: `${oran(kova)}%` }"
+          />
+        </span>
+        <strong class="kova-cip-tutar gizli-veri">{{ formatPara(tutar(kova), paraBirimi) }}</strong>
+        <span
+          v-if="kova.adet !== null && kova.adet !== undefined"
+          class="kova-cip-adet"
+        >{{ kova.adet }} {{ adetEtiketi }}</span>
+      </button>
+    </div>
   </div>
 </template>
 
@@ -77,13 +76,14 @@ const tutar = (kova) => {
   return Number.isFinite(sayi) ? sayi : 0
 }
 
-const toplam = computed(() =>
-  props.kovalar.reduce((acc, kova) => acc + Math.abs(tutar(kova)), 0)
+/** Çubuk ölçeği: en büyük kovaya göre oran (yatay bar uzunluğu). */
+const enBuyuk = computed(() =>
+  props.kovalar.reduce((maks, kova) => Math.max(maks, Math.abs(tutar(kova))), 0)
 )
 
 const oran = (kova) => {
-  if (toplam.value <= 0) return 0
-  return (Math.abs(tutar(kova)) / toplam.value) * 100
+  if (enBuyuk.value <= 0) return 0
+  return (Math.abs(tutar(kova)) / enBuyuk.value) * 100
 }
 
 const kovaRengi = (anahtar) => {
@@ -112,65 +112,52 @@ const barEtiketi = computed(() =>
 .yaslanma-kovalari {
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  min-width: 0;
-}
-.kovalar-bar {
-  display: flex;
-  width: 100%;
-  height: 8px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: var(--bg-muted);
-}
-.kovalar-bar-segment {
-  height: 100%;
-  min-width: 1px;
-  transition: width var(--dur-base) var(--ease-standard);
-}
-.kovalar-bar-segment--sifir {
+  gap: var(--space-3);
   min-width: 0;
 }
 .kovalar-liste {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-  gap: 6px;
-}
-.kova-cip {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  align-items: flex-start;
+  min-width: 0;
+}
+.kova-satir {
+  display: grid;
+  grid-template-columns: minmax(96px, 1.1fr) minmax(72px, 2.2fr) minmax(88px, auto) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
   min-width: 0;
   padding: 6px 8px;
-  border: 1px solid var(--border);
+  border: 0;
+  border-bottom: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
+  font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
+  transition: background var(--dur-fast) var(--ease-standard);
 }
-.kova-cip:hover,
-.kova-cip:focus-visible {
-  border-color: var(--accent-border);
+.kovalar-liste .kova-satir:last-child {
+  border-bottom: 0;
+}
+.kova-satir:hover,
+.kova-satir:focus-visible {
   background: var(--bg-muted);
 }
-.kova-cip:focus-visible {
+.kova-satir:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
-.kova-cip--sifir {
-  opacity: 0.5;
+.kova-satir--sifir {
+  opacity: 0.55;
 }
 .kova-cip-ust {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  width: 100%;
 }
 .kova-cip-nokta {
   flex-shrink: 0;
@@ -183,32 +170,52 @@ const barEtiketi = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+}
+.kovalar-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary);
+}
+.kovalar-bar-segment {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: var(--radius-pill);
+  transition: width var(--dur-base) var(--ease-standard);
+}
+.kovalar-bar-segment--sifir {
+  min-width: 0;
 }
 .kova-cip-tutar {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 100%;
-  font-size: 12px;
+  text-align: right;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .kova-cip-adet {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
+  white-space: nowrap;
 }
 .kova-bos {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 14px 8px;
+  padding: 12px 8px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kova-renk--olumlu {
@@ -226,8 +233,36 @@ const barEtiketi = computed(() =>
 .kova-renk--kritik-koyu {
   background: color-mix(in srgb, var(--danger) 70%, var(--bg-primary));
 }
+@media (max-width: 520px) {
+  .kova-satir {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    padding: 8px 6px;
+  }
+  .kova-cip-ust {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .kova-cip-tutar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .kovalar-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .kova-cip-adet {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .kova-satir {
+    min-height: 44px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .kovalar-bar-segment {
+  .kovalar-bar-segment,
+  .kova-satir {
     transition: none;
   }
 }

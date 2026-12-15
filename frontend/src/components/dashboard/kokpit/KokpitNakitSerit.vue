@@ -14,6 +14,7 @@
         <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
         <span class="nakit-serit-iskelet nakit-serit-iskelet--deger" />
         <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
+        <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
       </div>
       <div
         class="nakit-serit-grafik"
@@ -43,6 +44,26 @@
           />
           <span>{{ durumMetni }}</span>
         </p>
+
+        <p class="nakit-serit-meta">
+          <span>
+            {{ t('dashboard.kokpitNakitSeritBaslangic') }}
+            <strong class="gizli-veri">{{ formatPara(baslangic, paraBirimi) }}</strong>
+          </span>
+          <span>
+            {{ t('dashboard.kokpitNakitBeklenenGiris') }}
+            <strong class="gizli-veri">{{ formatPara(beklenenGiris, paraBirimi) }}</strong>
+          </span>
+          <span>
+            {{ t('dashboard.kokpitNakitBeklenenCikis') }}
+            <strong class="gizli-veri">{{ formatPara(beklenenCikis, paraBirimi) }}</strong>
+          </span>
+        </p>
+        <p class="nakit-serit-meta nakit-serit-meta--band">
+          {{ t('dashboard.kokpitNakitHedefBand') }}:
+          {{ formatPara(hedefBand.alt, paraBirimi) }} – {{ formatPara(hedefBand.ust, paraBirimi) }}
+        </p>
+
         <router-link
           to="/kasa"
           class="nakit-serit-link"
@@ -63,7 +84,9 @@
           :seriler="seriler"
           :yukseklik="grafikYukseklik"
           :y-tik-sayisi="3"
+          :y-etiket-genisligi="56"
           :para-birimi="paraBirimi"
+          :hedef-band="hedefBand"
           sifir-cizgisi
           :aria-label="t('dashboard.kokpitNakitSeritGrafikAria')"
           data-test="kokpit-nakit-serit-grafik"
@@ -99,6 +122,15 @@ const veriVar = computed(() => gunluk.value.length > 1)
 const iskelet = computed(() => props.yukleniyor && !veriVar.value)
 const gorunur = computed(() => veriVar.value || iskelet.value)
 const tahminiBitis = computed(() => Number(props.projeksiyon?.tahminiBitisBakiyesi) || 0)
+const baslangic = computed(() => {
+  const ham = props.projeksiyon?.baslangicBakiyesi
+  if (ham !== null && ham !== undefined && Number.isFinite(Number(ham))) return Number(ham)
+  const ilk = gunluk.value[0]?.kumulatif
+  return Number.isFinite(Number(ilk)) ? Number(ilk) : 0
+})
+const beklenenGiris = computed(() => Number(props.projeksiyon?.toplamBeklenenGiris) || 0)
+const beklenenCikis = computed(() => Number(props.projeksiyon?.toplamBeklenenCikis) || 0)
+
 /**
  * Güvenli bant: detay kartındaki `hedefBand` ile aynı semantik — 0 ile
  * `NAKIT_GUVENLI_BANT` arası "bantta". Altına düşen bakiye risk, bandın üstü
@@ -127,7 +159,8 @@ const durum = computed(() => {
   return DURUMLAR.bantta
 })
 const durumMetni = computed(() => t(durum.value.anahtar))
-const grafikYukseklik = computed(() => (mobil.value ? 60 : 66))
+const hedefBand = computed(() => ({ alt: 0, ust: NAKIT_GUVENLI_BANT }))
+const grafikYukseklik = computed(() => (mobil.value ? 168 : 240))
 
 const gunEtiketi = (tarih) => {
   const zaman = new Date(tarih)
@@ -147,12 +180,11 @@ const seriler = computed(() => [{
 <style scoped>
 .nakit-serit {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   align-items: center;
-  gap: 14px;
+  gap: var(--space-6);
   min-width: 0;
-  min-height: 108px;
-  padding: 10px 14px;
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
@@ -163,12 +195,12 @@ const seriler = computed(() => [{
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 2px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .nakit-serit-baslik {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -176,9 +208,9 @@ const seriler = computed(() => [{
 }
 .nakit-serit-deger {
   max-width: 100%;
-  font-size: var(--kokpit-deger);
+  font-size: var(--font-3xl);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -189,10 +221,11 @@ const seriler = computed(() => [{
 .nakit-serit-durum {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   max-width: 100%;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
+  font-weight: 600;
   line-height: 1.3;
 }
 .nakit-serit-durum span {
@@ -202,13 +235,30 @@ const seriler = computed(() => [{
 }
 .nakit-serit-durum-ikon {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .nakit-serit-durum--risk {
-  color: var(--warning-text);
+  color: var(--danger-text);
 }
 .nakit-serit-durum--iyi {
   color: var(--success-text);
+}
+.nakit-serit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+.nakit-serit-meta strong {
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.nakit-serit-meta--band {
+  color: var(--text-muted);
 }
 .nakit-serit-link {
   display: inline-flex;
@@ -216,11 +266,12 @@ const seriler = computed(() => [{
   gap: 4px;
   margin-top: 2px;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-decoration: none;
 }
-.nakit-serit-link:hover {
+.nakit-serit-link:hover,
+.nakit-serit-link:focus-visible {
   color: var(--accent-text);
   text-decoration: underline;
 }
@@ -233,23 +284,24 @@ const seriler = computed(() => [{
 }
 .nakit-serit-iskelet {
   display: block;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--bg-muted);
   animation: nakit-serit-nabiz 1.4s ease-in-out infinite;
 }
 .nakit-serit-iskelet--kisa {
   width: 120px;
+  max-width: 100%;
   height: 10px;
 }
 .nakit-serit-iskelet--deger {
   width: 180px;
   max-width: 100%;
-  height: 22px;
+  height: 28px;
 }
 .nakit-serit-iskelet--grafik {
   width: 100%;
-  height: 66px;
-  border-radius: 8px;
+  height: 240px;
+  border-radius: var(--radius-md);
 }
 @keyframes nakit-serit-nabiz {
   0%,
@@ -260,13 +312,23 @@ const seriler = computed(() => [{
     opacity: 0.9;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .nakit-serit-iskelet {
+    animation: none;
+  }
+}
 /* Mobil: tek kolon, metin + kompakt grafik alt alta. */
 @media (max-width: 900px) {
   .nakit-serit {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    min-height: 0;
-    padding: 12px 14px;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+  .nakit-serit-deger {
+    font-size: var(--font-2xl);
+  }
+  .nakit-serit-iskelet--grafik {
+    height: 168px;
   }
 }
 /* Dokunmatik: detay linki 44px hedefe çıkar. */

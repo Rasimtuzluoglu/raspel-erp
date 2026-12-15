@@ -1,7 +1,6 @@
 <template>
   <FinansKarti
     :baslik="t('dashboard.kokpitNakitBaslik')"
-    :alt-baslik="t('dashboard.kokpitNakitAltBaslik')"
     ikon="pi pi-wallet"
     :yukleniyor="yukleniyor"
     :hata="hata"

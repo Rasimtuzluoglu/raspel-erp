@@ -80,6 +80,8 @@ describe('Faz2 — Global yoğunluk', () => {
   it('kokpit üst filtresi sade ve akışta', () => {
     const filtre = oku('components/dashboard/kokpit/KokpitGlobalFiltre.vue')
     expect(filtre).toMatch(/\.kokpit-filtre \{[\s\S]*?position:\s*relative/)
-    expect(filtre).toMatch(/\.kokpit-baslik \{[\s\S]*?font-size:\s*20px/)
+    // Başlık boyutu token üzerinden 20px kalır (token-only stil kuralı).
+    expect(filtre).toMatch(/\.kokpit-baslik \{[\s\S]*?font-size:\s*var\(--font-2xl\)/)
+    expect(appCss).toMatch(/--font-2xl:\s*20px/)
   })
 })

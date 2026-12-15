@@ -43,9 +43,11 @@ describe('FinansOzetBandi', () => {
 
     const ikincil = wrapper.find('[data-test="finans-ikincil"]')
     expect(ikincil.exists()).toBe(true)
-    for (const anahtar of ['netNakit', 'brutKar', 'netCalismaSermayesi', 'vadesiGecen']) {
+    for (const anahtar of ['netNakit', 'brutKar', 'netCalismaSermayesi']) {
       expect(ikincil.find(`[data-test="kpi-alt-${anahtar}"]`).exists()).toBe(true)
     }
+    // Vadesi Geçen kritik durum şeridinde kalır; özet şeridinde tekrarlanmaz.
+    expect(ikincil.find('[data-test="kpi-alt-vadesiGecen"]').exists()).toBe(false)
   })
 
   it('marj yoksa dorduncu kart diger metrikle tamamlanir', () => {
@@ -61,7 +63,7 @@ describe('FinansOzetBandi', () => {
     const wrapper = mountBant({ yukleniyor: true })
 
     expect(wrapper.find('[data-test="finans-ust"]').findAll('.metrik-iskelet')).toHaveLength(4)
-    expect(wrapper.findAll('.ikincil-iskelet')).toHaveLength(4)
+    expect(wrapper.findAll('.ikincil-iskelet')).toHaveLength(3)
   })
 
   it('marj degerini yuzde olarak bicimler', () => {
@@ -83,11 +85,14 @@ describe('FinansOzetBandi', () => {
     expect(wrapper.find('[data-test="finans-ikincil"]').exists()).toBe(true)
   })
 
-  it('degisim yuzdesi yoksa sahte rozet gostermez', () => {
+  it('degisim yuzdesi yoksa bos degisim satiri gostermez', () => {
     const wrapper = mountBant({ kpi: [{ anahtar: 'ciro', deger: 0 }] })
-    expect(wrapper.find('[data-test="kpi-ciro"]').text()).toContain('0,00')
-    expect(wrapper.find('[data-test="kpi-ciro"] .metrik-kutu-degisim--notr').exists()).toBe(true)
-    expect(wrapper.find('[data-test="kpi-ciro"]').text()).not.toContain('-100')
+    const kart = wrapper.find('[data-test="kpi-ciro"]')
+    expect(kart.text()).toContain('0,00')
+    expect(kart.find('.metrik-kutu-degisim').exists()).toBe(false)
+    expect(kart.find('.metrik-kutu-alt').exists()).toBe(false)
+    expect(kart.text()).not.toContain('—')
+    expect(kart.text()).not.toContain('-100')
   })
 
   it('tam olarak tek buyuk karti ve 44/28 px sparkline hiyerarsisini korur', () => {

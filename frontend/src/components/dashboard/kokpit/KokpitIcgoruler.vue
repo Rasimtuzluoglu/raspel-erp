@@ -5,15 +5,9 @@
     :aria-label="t('dashboard.kokpitIcgoruBaslik')"
   >
     <header class="icgoru-ust">
-      <div>
-        <h2 class="icgoru-baslik">
-          {{ t('dashboard.kokpitIcgoruBaslik') }}
-        </h2>
-        <p class="icgoru-alt">
-          {{ t('dashboard.kokpitIcgoruAlt') }}
-        </p>
-      </div>
-      <span class="icgoru-rozet">AI / KURAL</span>
+      <h2 class="icgoru-baslik">
+        {{ t('dashboard.kokpitIcgoruBaslik') }}
+      </h2>
     </header>
 
     <div
@@ -114,61 +108,40 @@ const hedef = (icgoru) => {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: var(--space-3);
   min-width: 0;
-  padding: 13px 14px;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(600px 140px at 100% 0%, var(--accent-soft), transparent 70%),
-    var(--bg-card);
+  background: var(--bg-card);
   box-shadow: var(--elev-1);
 }
 .icgoru-ust {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
 }
 .icgoru-baslik {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-sm);
   font-weight: 700;
-  color: var(--text-primary);
-}
-.icgoru-alt {
-  margin: 2px 0 0;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.icgoru-rozet {
-  margin-left: auto;
-  padding: 2px 6px;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  white-space: nowrap;
+  color: var(--text-secondary);
 }
 .icgoru-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
 }
 .icgoru-kart {
   position: relative;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 9px;
+  padding: 8px 10px 8px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background:
-    var(--kokpit-parlaklik),
-    var(--bg-muted);
+  background: var(--bg-muted);
   color: inherit;
   text-decoration: none;
   overflow: hidden;
@@ -180,7 +153,7 @@ const hedef = (icgoru) => {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 2px;
+  width: 3px;
   background: var(--info);
 }
 .icgoru-kart--kritik::before {
@@ -192,9 +165,7 @@ const hedef = (icgoru) => {
 .icgoru-kart:hover,
 .icgoru-kart:focus-visible {
   border-color: var(--accent-border);
-  background:
-    var(--kokpit-parlaklik),
-    var(--bg-secondary);
+  background: var(--bg-secondary);
 }
 .icgoru-kart:focus-visible {
   outline: 2px solid var(--accent);
@@ -207,10 +178,10 @@ const hedef = (icgoru) => {
   flex-shrink: 0;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--info-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .icgoru-kart--kritik .icgoru-ikon {
   color: var(--danger-text);
@@ -223,12 +194,13 @@ const hedef = (icgoru) => {
   flex-direction: column;
   gap: 1px;
   min-width: 0;
+  flex: 1;
 }
 .icgoru-kart-baslik {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -237,7 +209,7 @@ const hedef = (icgoru) => {
   overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.35;
   color: var(--text-muted);
 }
@@ -253,20 +225,20 @@ const hedef = (icgoru) => {
   justify-content: center;
   gap: 6px;
   margin: 0;
-  padding: 14px 8px;
+  padding: 10px 8px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .icgoru-iskelet {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
 }
 .icgoru-iskelet-kart {
   display: block;
-  height: 58px;
+  height: 48px;
   border-radius: var(--radius-sm);
   background: var(--bg-muted);
   animation: icgoru-parla 1.4s ease infinite;

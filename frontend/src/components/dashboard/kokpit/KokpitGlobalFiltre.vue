@@ -4,7 +4,6 @@
     data-test="kokpit-global-filtre"
   >
     <div class="kokpit-filtre-baslik">
-      <span class="kokpit-eyebrow">{{ t('dashboard.kokpitAltBaslik') }}</span>
       <h1 class="kokpit-baslik">
         {{ t('dashboard.kokpitBaslik') }}
       </h1>
@@ -34,6 +33,7 @@
         <span class="kokpit-gizli">{{ t('dashboard.kokpitParaBirimi') }}</span>
         <select
           class="kokpit-para-secim"
+          name="paraBirimi"
           :value="paraBirimi"
           :aria-label="t('dashboard.kokpitParaBirimi')"
           data-test="para-birimi"
@@ -208,8 +208,8 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 10px 12px;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-header);
@@ -221,28 +221,11 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   gap: 1px;
   min-width: 0;
 }
-.kokpit-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent-text);
-}
-.kokpit-eyebrow::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
 /* `.main-content h1` genel kuralını (24px, alt boşluk) bastırmak için
-   yeterli özgüllük: üst bar başlığı 22px kalmalı. */
+   yeterli özgüllük: üst bar başlığı kompakt kalır. */
 .kokpit-filtre .kokpit-filtre-baslik .kokpit-baslik {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-2xl);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -252,7 +235,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin-left: auto;
   min-width: 0;
 }
@@ -270,7 +253,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -301,7 +284,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -323,7 +306,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-pill);
   background: var(--success-soft);
   color: var(--success-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -343,7 +326,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   animation: none;
 }
 .kokpit-guncelleme {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -389,7 +372,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -412,7 +395,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   cursor: pointer;
 }
 .kokpit-ikon-buton:hover,
@@ -478,13 +461,30 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
     height: 44px;
   }
 }
+/* Mobil: başlık kartı kompakt; kontroller taşmadan tek satırlara sarılır. */
+@media (max-width: 600px) {
+  .kokpit-filtre {
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+  .kokpit-filtre .kokpit-filtre-baslik .kokpit-baslik {
+    font-size: var(--font-xl);
+  }
+  .kokpit-kontroller {
+    gap: var(--space-2);
+  }
+  .kokpit-donem-buton {
+    min-height: 36px;
+  }
+}
 /* 320-380 px: dort donem secenegi tek satira sigsin (yatay kaydirma olmasin). */
 @media (max-width: 380px) {
   .kokpit-donem {
     overflow-x: visible;
   }
   .kokpit-donem-buton {
-    padding: 0 6px;
+    padding: 0 4px;
+    font-size: var(--font-2xs);
   }
 }
 /* Dokunmatik isaretci: ust bar kontrolleri 44 px hedefe cikar.

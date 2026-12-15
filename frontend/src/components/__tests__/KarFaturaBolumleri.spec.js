@@ -66,7 +66,7 @@ const faturaVeri = {
 }
 
 describe('kâr/marj ve fatura/sipariş bölümleri', () => {
-  it('karBolumuTrendVeIlkBesGosterir', () => {
+  it('karBolumuTrendVeIlkUcGosterir', () => {
     const wrapper = mount(KarMarjBolumu, {
       ...mountOptions,
       props: { veri: karVeri, paraBirimi: 'TRY' }
@@ -76,10 +76,11 @@ describe('kâr/marj ve fatura/sipariş bölümleri', () => {
     expect(wrapper.find('[data-test="kar-marj-grafik"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="kar-marj-gauge"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="kar-koprusu"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-test="kar-urunler-tablo"] tbody tr')).toHaveLength(5)
-    expect(wrapper.findAll('[data-test="kar-cariler-tablo"] tbody tr')).toHaveLength(5)
+    expect(wrapper.findAll('[data-test="kar-urunler-tablo"] tbody tr')).toHaveLength(3)
+    expect(wrapper.findAll('[data-test="kar-cariler-tablo"] tbody tr')).toHaveLength(3)
     expect(wrapper.text()).toContain('100.000,00')
     expect(wrapper.text()).toContain('30%')
+    expect(wrapper.text()).not.toContain('Ürün 4')
   })
 
   it('karBolumuBosVeridePremiumBosDurumGosterir', () => {
@@ -137,34 +138,28 @@ describe('kâr/marj ve fatura/sipariş bölümleri', () => {
     expect(pipeline.text()).toContain('Kesildi')
     expect(pipeline.text()).toContain('Vadesi Geçen')
     expect(wrapper.find('[data-test="siparis-pipeline"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('70%')
     expect(wrapper.text()).toContain('3 fatura')
-    expect(wrapper.find('[data-test="fatura-tahsilat-performansi"]').exists()).toBe(true)
-    expect(wrapper.find('.fatura-durum-bar').exists()).toBe(true)
+    // Tahsilat oranı yalnız Cari (Alacak/Verecek) bölümünde kalır.
+    expect(wrapper.find('[data-test="fatura-tahsilat-performansi"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('70%')
+    // Fatura durumları SVG donut ile görselleştirilir (adet ağırlıklı).
+    const donut = wrapper.find('[data-test="fatura-donut"]')
+    expect(donut.exists()).toBe(true)
+    expect(donut.findAll('.donut-segment')).toHaveLength(2)
+    expect(donut.find('.donut-merkez-deger').text()).toBe('13')
+    expect(donut.find('.donut-ton--kritik').exists()).toBe(true)
   })
 
-  it('fatura tahsilat orani esikleri Alacak/Verecek ile ayni', () => {
-    for (const [oran, seviye] of [[90, 'iyi'], [70, 'uyari'], [30, 'kotu'], [null, 'notr']]) {
-      const wrapper = mount(FaturaSiparisBolumu, {
-        ...mountOptions,
-        props: { veri: { ...faturaVeri, tahsilatOrani: oran }, paraBirimi: 'TRY' }
-      })
-      const performans = wrapper.find('[data-test="fatura-tahsilat-performansi"]')
-      expect(performans.classes()).toContain(`fatura-performans--${seviye}`)
-      expect(wrapper.find('.fatura-stat-deger--' + seviye).exists()).toBe(true)
-      if (seviye === 'notr') expect(performans.text()).toContain('—')
-    }
-  })
-
-  it('faturaBolumuVadesiGecenIlkSekizGosterir', () => {
+  it('faturaBolumuVadesiGecenIlkUcGosterir', () => {
     const wrapper = mount(FaturaSiparisBolumu, {
       ...mountOptions,
       props: { veri: faturaVeri, paraBirimi: 'TRY' }
     })
 
     const satirlar = wrapper.findAll('[data-test="vadesi-gecen-tablo"] tbody tr')
-    expect(satirlar).toHaveLength(8)
+    expect(satirlar).toHaveLength(3)
     expect(wrapper.text()).toContain('FTR-1')
+    expect(wrapper.text()).not.toContain('FTR-4')
     expect(wrapper.text()).not.toContain('FTR-10')
   })
 

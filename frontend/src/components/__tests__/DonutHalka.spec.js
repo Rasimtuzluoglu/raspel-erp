@@ -1,0 +1,89 @@
+import { describe, it, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import DonutHalka from '../dashboard/kokpit/DonutHalka.vue'
+
+const dilimler = [
+  { anahtar: 'KESILDI', etiket: 'Kesildi', deger: 22, ton: 'ana' },
+  { anahtar: 'VADESI_GECEN', etiket: 'Vadesi Geçen', deger: 10, ton: 'kritik' },
+  { anahtar: 'TAHSIL_EDILDI', etiket: 'Tahsil Edildi', deger: 12, ton: 'olumlu' },
+  { anahtar: 'TEKLIF', etiket: 'Teklif', deger: 0, ton: 'bilgi' }
+]
+
+describe('DonutHalka', () => {
+  it('pozitif dilimleri halka olarak cizer ve sifirlari atlar', () => {
+    const wrapper = mount(DonutHalka, {
+      props: { dilimler, merkezEtiket: 'fatura' }
+    })
+
+    expect(wrapper.find('svg').exists()).toBe(true)
+    const segmentler = wrapper.findAll('.donut-segment')
+    expect(segmentler).toHaveLength(3)
+    expect(wrapper.findAll('.donut-iz')).toHaveLength(1)
+    expect(segmentler[0].classes()).toContain('donut-ton--ana')
+    expect(segmentler[1].classes()).toContain('donut-ton--kritik')
+    expect(wrapper.find('.donut-ton--bilgi').exists()).toBe(false)
+    // Tüm dilimlerin toplamı merkezde ve lejantta görünür.
+    expect(wrapper.find('.donut-merkez-deger').text()).toBe('44')
+    expect(wrapper.find('.donut-merkez-etiket').text()).toBe('fatura')
+    expect(wrapper.text()).toContain('Kesildi')
+    expect(wrapper.text()).toContain('22')
+    expect(wrapper.findAll('.donut-lejant-oge')).toHaveLength(3)
+  })
+
+  it('erisilebilirlik icin ozet aria-label uretir', () => {
+    const wrapper = mount(DonutHalka, { props: { dilimler } })
+    const gorsel = wrapper.find('.donut-gorsel')
+
+    expect(gorsel.attributes('role')).toBe('img')
+    expect(gorsel.attributes('aria-label')).toContain('Kesildi: 22')
+    expect(gorsel.attributes('aria-label')).toContain('Vadesi Geçen: 10')
+    expect(wrapper.find('svg').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('ozel aria-label verilirse onu kullanir', () => {
+    const wrapper = mount(DonutHalka, {
+      props: { dilimler, ariaLabel: 'Fatura durum dağılımı' }
+    })
+    expect(wrapper.find('.donut-gorsel').attributes('aria-label')).toBe('Fatura durum dağılımı')
+  })
+
+  it('bilinmeyen tonu ana tonuna duser', () => {
+    const wrapper = mount(DonutHalka, {
+      props: { dilimler: [{ anahtar: 'X', etiket: 'X', deger: 5, ton: 'yok' }] }
+    })
+    expect(wrapper.find('.donut-segment').classes()).toContain('donut-ton--ana')
+  })
+
+  it('lejant gosterilmeden de ozet ve halka kalir', () => {
+    const wrapper = mount(DonutHalka, {
+      props: { dilimler, lejantGoster: false }
+    })
+    expect(wrapper.find('.donut-lejant').exists()).toBe(false)
+    expect(wrapper.findAll('.donut-segment')).toHaveLength(3)
+    expect(wrapper.find('[data-test="donut-halka"]').exists()).toBe(true)
+  })
+
+  it('veri yoksa veya tum degerler sifirsa bos durum gosterir', () => {
+    const bos = mount(DonutHalka, { props: { dilimler: [], bosMetin: 'Veri yok' } })
+    expect(bos.find('[data-test="donut-bos"]').text()).toBe('Veri yok')
+    expect(bos.find('svg').exists()).toBe(false)
+
+    const sifir = mount(DonutHalka, {
+      props: { dilimler: [{ anahtar: 'A', etiket: 'A', deger: 0 }], bosMetin: 'Kayıt yok' }
+    })
+    expect(sifir.find('[data-test="donut-bos"]').exists()).toBe(true)
+    expect(sifir.find('.donut-lejant').exists()).toBe(false)
+  })
+
+  it('tek dilimde halkayi tam cevre olarak cizer', () => {
+    const wrapper = mount(DonutHalka, {
+      props: { dilimler: [{ anahtar: 'TEK', etiket: 'Tek', deger: 4, ton: 'ana' }] }
+    })
+    const segment = wrapper.find('.donut-segment')
+    expect(segment.exists()).toBe(true)
+    const [uzunluk, bosluk] = segment.attributes('stroke-dasharray').split(' ').map(Number)
+    expect(uzunluk).toBeGreaterThan(0)
+    expect(bosluk).toBe(0)
+    expect(segment.attributes('stroke-dashoffset')).toBe('0.00')
+  })
+})

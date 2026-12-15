@@ -83,6 +83,16 @@ describe('KokpitNakitSerit', () => {
     expect(grafik.findAll('.buyuk-grafik-y-etiket')).toHaveLength(3)
   })
 
+  it('buyuk projeksiyon grafigini guvenli bant ve sifir cizgisiyle cizer', () => {
+    const wrapper = mountSerit({ projeksiyon: projeksiyon(-10000) })
+    const grafik = wrapper.find('[data-test="kokpit-nakit-serit-grafik"]')
+
+    expect(grafik.attributes('style')).toContain('240px')
+    expect(grafik.find('.buyuk-grafik-bant').exists()).toBe(true)
+    expect(grafik.find('.buyuk-grafik-sifir').exists()).toBe(true)
+    expect(wrapper.find('.nakit-serit-meta').text()).toContain('120.000,00')
+  })
+
   it('yetersiz projeksiyon verisinde render edilmez', () => {
     const wrapper = mountSerit({
       projeksiyon: { tahminiBitisBakiyesi: 1, gunluk: [{ kumulatif: 1 }] }

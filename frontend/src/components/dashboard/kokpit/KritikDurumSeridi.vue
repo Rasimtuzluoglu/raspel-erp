@@ -133,26 +133,31 @@ const degerMetni = (oge) => {
 
 <style scoped>
 .kritik-serit {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   min-width: 0;
 }
 .kritik-serit-oge {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  padding: 7px 9px;
+  max-width: 100%;
+  padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: inherit;
   font: inherit;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
 }
 .kritik-serit-oge:hover,
 .kritik-serit-oge:focus-visible {
@@ -164,17 +169,17 @@ const degerMetni = (oge) => {
   outline-offset: 1px;
 }
 .kritik-serit-oge--kritik {
-  border-left: 3px solid var(--danger);
+  border-color: var(--danger-border);
 }
 .kritik-serit-oge--uyari {
-  border-left: 3px solid var(--warning);
+  border-color: var(--warning-border);
 }
 .kritik-serit-oge--bilgi {
-  border-left: 3px solid var(--info);
+  border-color: var(--info-border);
 }
 .kritik-serit-ikon {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--font-sm);
 }
 .kritik-serit-oge--kritik .kritik-serit-ikon {
   color: var(--danger-text);
@@ -186,36 +191,33 @@ const degerMetni = (oge) => {
   color: var(--info-text);
 }
 .kritik-serit-metin {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
   min-width: 0;
 }
 .kritik-serit-etiket {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kritik-serit-deger {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  font-size: 12px;
+  white-space: nowrap;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .kritik-serit-rozet {
   flex-shrink: 0;
-  margin-left: auto;
-  padding: 1px 5px;
+  padding: 0 5px;
   border-radius: var(--radius-pill);
-  font-size: 12px;
+  font-size: var(--font-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -233,23 +235,30 @@ const degerMetni = (oge) => {
   color: var(--info-on-soft);
 }
 .kritik-serit-bos {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   margin: 0;
-  padding: 10px;
+  padding: 4px 8px;
   border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kritik-serit-iskelet {
   display: block;
-  height: 38px;
-  border-radius: var(--radius-sm);
+  width: 150px;
+  max-width: 100%;
+  height: 26px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   animation: kritik-pulse 1.4s ease-in-out infinite;
+}
+@media (pointer: coarse) {
+  .kritik-serit-oge {
+    min-height: 44px;
+    padding: 4px 10px;
+  }
 }
 @keyframes kritik-pulse {
   0%,
