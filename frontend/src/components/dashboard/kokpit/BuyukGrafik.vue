@@ -252,8 +252,10 @@ const xKonumu = (index) => {
 const etiketGoster = (index) => {
   const adet = props.etiketler.length
   if (adet <= 12) return true
+  if (index === adet - 1) return true
   const adim = Math.ceil(adet / 6)
-  return index % adim === 0 || index === adet - 1
+  // Son etikete çok yakın kalan ara tikleri gizle (ör. 32 noktada 30 ve 31 çakışıyordu).
+  return index % adim === 0 && (adet - 1 - index) >= Math.max(1, Math.floor(adim / 2))
 }
 
 const ipucuKonum = computed(() => {

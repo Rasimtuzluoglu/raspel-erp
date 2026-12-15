@@ -106,6 +106,8 @@ import { useMobilEkran } from '../../../composables/useMobilEkran.js'
 
 const props = defineProps({
   projeksiyon: { type: Object, default: null },
+  /** Başlangıç bakiyesi projeksiyonda yoksa kullanılacak yedek (nakit.toplam). */
+  nakitToplam: { type: [Number, String], default: null },
   paraBirimi: { type: String, default: 'TRY' },
   yukleniyor: { type: Boolean, default: false }
 })
@@ -122,11 +124,18 @@ const veriVar = computed(() => gunluk.value.length > 1)
 const iskelet = computed(() => props.yukleniyor && !veriVar.value)
 const gorunur = computed(() => veriVar.value || iskelet.value)
 const tahminiBitis = computed(() => Number(props.projeksiyon?.tahminiBitisBakiyesi) || 0)
+const gecerliSayi = (deger) => {
+  if (deger === null || deger === undefined || deger === '') return null
+  const sayi = Number(deger)
+  return Number.isFinite(sayi) ? sayi : null
+}
 const baslangic = computed(() => {
-  const ham = props.projeksiyon?.baslangicBakiyesi
-  if (ham !== null && ham !== undefined && Number.isFinite(Number(ham))) return Number(ham)
-  const ilk = gunluk.value[0]?.kumulatif
-  return Number.isFinite(Number(ilk)) ? Number(ilk) : 0
+  const projeksiyonBaslangic = gecerliSayi(props.projeksiyon?.baslangicBakiyesi)
+  if (projeksiyonBaslangic !== null) return projeksiyonBaslangic
+  const toplam = gecerliSayi(props.nakitToplam)
+  if (toplam !== null) return toplam
+  const ilk = gecerliSayi(gunluk.value[0]?.kumulatif)
+  return ilk ?? 0
 })
 const beklenenGiris = computed(() => Number(props.projeksiyon?.toplamBeklenenGiris) || 0)
 const beklenenCikis = computed(() => Number(props.projeksiyon?.toplamBeklenenCikis) || 0)
@@ -168,10 +177,15 @@ const gunEtiketi = (tarih) => {
   return zaman.toLocaleDateString(locale.value || 'tr-TR', { day: '2-digit', month: '2-digit' })
 }
 
-const etiketler = computed(() => gunluk.value.map((gun) => gunEtiketi(gun?.tarih)))
+// İlk nokta "Bugün" = gerçek başlangıç bakiyesi; ardından günlük kümülatifler.
+// İki dizi her zaman aynı uzunlukta (gunluk.length + 1).
+const etiketler = computed(() => [
+  t('dashboard.kokpitNakitBugun'),
+  ...gunluk.value.map((gun) => gunEtiketi(gun?.tarih))
+])
 const seriler = computed(() => [{
   ad: t('dashboard.kokpitNakitProjeksiyon'),
-  degerler: gunluk.value.map((gun) => Number(gun?.kumulatif) || 0),
+  degerler: [baslangic.value, ...gunluk.value.map((gun) => Number(gun?.kumulatif) || 0)],
   renk: 'var(--info)',
   dolgu: true
 }])

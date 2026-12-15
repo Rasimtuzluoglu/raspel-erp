@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import KokpitNakitSerit from '../dashboard/kokpit/KokpitNakitSerit.vue'
+import BuyukGrafik from '../dashboard/kokpit/BuyukGrafik.vue'
 
 const t = (anahtar) => i18n.global.t(anahtar)
 
@@ -91,6 +92,31 @@ describe('KokpitNakitSerit', () => {
     expect(grafik.find('.buyuk-grafik-bant').exists()).toBe(true)
     expect(grafik.find('.buyuk-grafik-sifir').exists()).toBe(true)
     expect(wrapper.find('.nakit-serit-meta').text()).toContain('120.000,00')
+  })
+
+  it('grafik serisine Bugun noktasi olarak baslangicBakiyesi eklenir', () => {
+    const wrapper = mountSerit()
+    const grafik = wrapper.findComponent(BuyukGrafik)
+    const etiketler = grafik.props('etiketler')
+    const seri = grafik.props('seriler')[0]
+
+    expect(etiketler[0]).toBe(t('dashboard.kokpitNakitBugun'))
+    expect(etiketler).toHaveLength(4)
+    expect(seri.degerler).toHaveLength(4)
+    expect(etiketler).toHaveLength(seri.degerler.length)
+    expect(seri.degerler[0]).toBe(120000)
+    expect(seri.degerler.slice(1)).toEqual([120000, 130000, 140000])
+    expect(seri.degerler.at(-1)).toBe(140000)
+  })
+
+  it('baslangicBakiyesi yoksa nakitToplam, o da yoksa ilk kumulatif kullanilir', () => {
+    const yedekli = projeksiyon(140000)
+    delete yedekli.baslangicBakiyesi
+    const wrapper = mountSerit({ projeksiyon: yedekli, nakitToplam: 98765 })
+    expect(wrapper.findComponent(BuyukGrafik).props('seriler')[0].degerler[0]).toBe(98765)
+
+    const wrapper2 = mountSerit({ projeksiyon: yedekli })
+    expect(wrapper2.findComponent(BuyukGrafik).props('seriler')[0].degerler[0]).toBe(120000)
   })
 
   it('yetersiz projeksiyon verisinde render edilmez', () => {

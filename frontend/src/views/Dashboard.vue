@@ -79,6 +79,7 @@
     <KokpitNakitSerit
       v-if="nakitProjeksiyon || ilkYukleme"
       :projeksiyon="nakitProjeksiyon"
+      :nakit-toplam="gosterilenKokpit?.nakit?.toplam"
       :para-birimi="kokpitStore.paraBirimi"
       :yukleniyor="ilkYukleme"
     />
