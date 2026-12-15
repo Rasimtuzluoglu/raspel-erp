@@ -490,7 +490,7 @@ const routes = [
   },
   {
     path: '/profil',
-    redirect: '/hesap-ayarlari'
+    redirect: { path: '/hesap-ayarlari', query: { bolum: 'profil' } }
   },
   {
     path: '/banka-mutabakat',

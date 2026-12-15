@@ -43,9 +43,9 @@
             :key="b.key"
             type="button"
             class="ayarlar-nav-oge"
-            :class="{ aktif: !genelBakis && aktifBolum === b.index }"
-            :aria-current="!genelBakis && aktifBolum === b.index ? 'page' : undefined"
-            @click="bolumSec(b.index)"
+            :class="{ aktif: !genelBakis && aktifAnahtar === b.key }"
+            :aria-current="!genelBakis && aktifAnahtar === b.key ? 'page' : undefined"
+            @click="bolumSec(b.key)"
           >
             <i
               :class="b.ikon"
@@ -74,7 +74,7 @@
             <option
               v-for="b in bolumler"
               :key="b.key"
-              :value="b.index"
+              :value="b.key"
             >
               {{ b.label }}
             </option>
@@ -107,6 +107,7 @@
               :label="aktifBolumBilgi.aksiyon.label"
               :icon="aktifBolumBilgi.aksiyon.ikon"
               :loading="bolumAksiyonYukleniyor"
+              :disabled="bolumAksiyonEngelli"
               data-test="bolum-kaydet"
               @click="aktifBolumBilgi.aksiyon.calistir()"
             />
@@ -207,7 +208,7 @@
                   icon="pi pi-pencil"
                   size="small"
                   data-test="ozet-profil-duzenle"
-                  @click="bolumSec(0)"
+                  @click="bolumSec('profil')"
                 />
               </div>
             </article>
@@ -251,7 +252,7 @@
                   size="small"
                   outlined
                   data-test="ozet-guvenlik-ayarlari"
-                  @click="bolumSec(1)"
+                  @click="bolumSec('guvenlik')"
                 />
                 <Button
                   :label="t('hesapAyarlari.passkeyYonetimi')"
@@ -259,7 +260,7 @@
                   size="small"
                   text
                   data-test="ozet-passkey"
-                  @click="bolumSec(1)"
+                  @click="bolumSec('guvenlik')"
                 />
               </div>
             </article>
@@ -308,7 +309,7 @@
                   size="small"
                   outlined
                   data-test="ozet-gorunum-duzenle"
-                  @click="bolumSec(2)"
+                  @click="bolumSec('gorunum')"
                 />
               </div>
             </article>
@@ -351,7 +352,7 @@
                   size="small"
                   outlined
                   data-test="ozet-ai-yonet"
-                  @click="bolumSec(4)"
+                  @click="bolumSec('entegrasyonlar')"
                 />
               </div>
             </article>
@@ -396,7 +397,7 @@
                   size="small"
                   outlined
                   data-test="ozet-marka-duzenle"
-                  @click="bolumSec(7)"
+                  @click="bolumSec('marka')"
                 />
               </div>
             </article>
@@ -525,16 +526,6 @@
                           :placeholder="t('hesapAyarlari.avatarUrl')"
                         />
                       </div>
-                    </div>
-                  </template>
-                  <template #footer>
-                    <div class="kart-aksiyon">
-                      <Button
-                        :label="t('hesapAyarlari.profiliKaydet')"
-                        icon="pi pi-check"
-                        :loading="kaydediliyor"
-                        @click="profilKaydet"
-                      />
                     </div>
                   </template>
                 </Card>
@@ -844,16 +835,6 @@
                       <span>{{ tip.label }}</span>
                       <ToggleSwitch v-model="tip.secili" />
                     </div>
-                  </div>
-                </template>
-                <template #footer>
-                  <div class="kart-aksiyon">
-                    <Button
-                      icon="pi pi-save"
-                      :label="t('common.save')"
-                      :loading="tercihKaydediliyor"
-                      @click="tercihleriKaydet"
-                    />
                   </div>
                 </template>
               </Card>
@@ -1212,7 +1193,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sistemDurumAPI, sirketAPI, uploadAPI } from '../api/index.js'
@@ -1234,10 +1215,27 @@ import { formatTarihKisa as formatTarih, formatTarihSaat } from '../utils/format
 const { t } = useI18n()
 const { aktifDil, dilDegistir } = useLocale()
 const router = useRouter()
-// Genel Bakış varsayılan açılıştır: kullanıcı bir bölüm seçmeden önce hesabın
-// özeti gösterilir (Raporlar'daki merkez deseninin aynısı).
-const genelBakis = ref(true)
-const aktifBolum = ref(0)
+const route = useRoute()
+// Kanonik rota /hesap-ayarlari kalir; bolum ?bolum=<anahtar> query'siyle
+// URL'de tasinir (alt rota degil: SAHA/SOFOR path whitelist'i ve testler
+// bozulmasin). Query yok/bos/bilinmeyen deger -> Genel Bakis.
+const BOLUM_ANAHTARLARI = [
+  'profil',
+  'guvenlik',
+  'gorunum',
+  'bildirimler',
+  'entegrasyonlar',
+  'yazdirma',
+  'sistem',
+  'marka'
+]
+const rotaAnahtari = () => {
+  const ham = route?.query?.bolum
+  const deger = Array.isArray(ham) ? ham[0] : ham
+  return typeof deger === 'string' && BOLUM_ANAHTARLARI.includes(deger) ? deger : null
+}
+const aktifAnahtar = ref(rotaAnahtari())
+const genelBakis = computed(() => aktifAnahtar.value === null)
 const bolumler = computed(() => [
   {
     key: 'profil',
@@ -1249,7 +1247,8 @@ const bolumler = computed(() => [
       label: t('hesapAyarlari.profiliKaydet'),
       ikon: 'pi pi-check',
       calistir: profilKaydet,
-      yukleniyor: kaydediliyor
+      yukleniyor: kaydediliyor,
+      engelli: profilPasif
     }
   },
   {
@@ -1278,7 +1277,8 @@ const bolumler = computed(() => [
       label: t('common.save'),
       ikon: 'pi pi-save',
       calistir: tercihleriKaydet,
-      yukleniyor: tercihKaydediliyor
+      yukleniyor: tercihKaydediliyor,
+      engelli: bildirimPasif
     }
   },
   {
@@ -1313,9 +1313,27 @@ const bolumler = computed(() => [
     durum: 'islemler'
   }
 ])
-const aktifBolumBilgi = computed(() => bolumler.value[aktifBolum.value] || bolumler.value[0])
+const bolumIndeksi = (anahtar) => bolumler.value.findIndex((b) => b.key === anahtar)
+const aktifBolumBilgi = computed(
+  () => bolumler.value.find((b) => b.key === aktifAnahtar.value) || bolumler.value[0]
+)
+// TabView hala aktif-index ile besleniyor (Faz 2'de kaldirilacak); aktif
+// bolum anahtar uzerinden turetilir, sabit index'lere guvenilmez.
+const aktifBolum = computed({
+  get: () => {
+    const indeks = bolumIndeksi(aktifAnahtar.value)
+    return indeks >= 0 ? indeks : 0
+  },
+  set: (index) => {
+    const bolum = bolumler.value[index]
+    if (bolum) bolumSec(bolum.key)
+  }
+})
 const bolumAksiyonYukleniyor = computed(
-  () => bolumler.value[aktifBolum.value]?.aksiyon?.yukleniyor?.value === true
+  () => aktifBolumBilgi.value?.aksiyon?.yukleniyor?.value === true
+)
+const bolumAksiyonEngelli = computed(
+  () => aktifBolumBilgi.value?.aksiyon?.engelli?.value === true
 )
 const faturaTasarimModalAcik = ref(false)
 
@@ -1352,27 +1370,55 @@ const bolumOdakla = async () => {
   }
 }
 
-const genelBakisaDon = async () => {
-  genelBakis.value = true
+const ozetOdakla = async () => {
   await nextTick()
   ozetBaslikEl.value?.focus?.({ preventScroll: true })
   ozetUst.value?.scrollIntoView?.({ behavior: 'auto', block: 'start' })
 }
 
-// Bolum secimi tek kapıdan geçer: nav, mobil secici ve genel bakış kartları
-// aynı davranışı paylaşır. Özetten aynı bölüme dönülürse izleyici çalışmaz;
-// odak elle verilir.
-const bolumSec = (index) => {
-  const ayniBolum = aktifBolum.value === index
-  genelBakis.value = false
-  if (ayniBolum) bolumOdakla()
-  else aktifBolum.value = index
+// Bolum secimi URL'e yazilir; query degisimi asagidaki watcher'i tetikler.
+// Kullanici gezinmesinde replace kullanilir: bolum degistirmek gecmisi
+// kalabaliklastirmaz; geri tusu bir onceki sayfaya doner. Dis baglanti,
+// yenileme ve /profil yonlendirmesi dogrudan query'yi tasir.
+const urlBolumAyarla = (anahtar) => {
+  const yeniQuery = { ...(route?.query || {}) }
+  if (anahtar) yeniQuery.bolum = anahtar
+  else delete yeniQuery.bolum
+  if (router?.replace) {
+    router.replace({ path: route?.path || '/hesap-ayarlari', query: yeniQuery })
+    return
+  }
+  // Router kurulu degilse (izole bilesen testi) durumu yerelde uygula.
+  const degisti = aktifAnahtar.value !== anahtar
+  aktifAnahtar.value = anahtar
+  if (!degisti) return
+  if (anahtar) bolumOdakla()
+  else ozetOdakla()
+}
+
+// Bolum secimi tek kapidan gecer: nav, mobil secici ve genel bakis kartlari
+// ayni davranisi paylasir. Ayni bolum secilirse URL degismez; odak elle verilir.
+const bolumSec = (anahtar) => {
+  if (!BOLUM_ANAHTARLARI.includes(anahtar)) return
+  if (aktifAnahtar.value === anahtar) {
+    bolumOdakla()
+    return
+  }
+  urlBolumAyarla(anahtar)
+}
+
+const genelBakisaDon = () => {
+  if (aktifAnahtar.value === null) {
+    ozetOdakla()
+    return
+  }
+  urlBolumAyarla(null)
 }
 
 // Mobil secici "Genel Bakış" + 8 bölümü tek listede sunar; genel bakış için
 // 'genelBakis' sentinel değeri kullanılır.
 const bolumSecim = computed({
-  get: () => (genelBakis.value ? 'genelBakis' : aktifBolum.value),
+  get: () => aktifAnahtar.value ?? 'genelBakis',
   set: (deger) => {
     if (deger === 'genelBakis') {
       genelBakisaDon()
@@ -1382,7 +1428,23 @@ const bolumSecim = computed({
   }
 })
 
-watch(aktifBolum, bolumOdakla)
+// URL tek dogruluk kaynagidir: geri/ileri, yenileme, dis baglanti ve /profil
+// yonlendirmesi UI'i buradan besler. Ilk yuklemede odak/scroll calismaz.
+let rotaIlkUygulama = true
+watch(
+  () => route?.query?.bolum,
+  async () => {
+    const anahtar = rotaAnahtari()
+    const ilk = rotaIlkUygulama
+    rotaIlkUygulama = false
+    const degisti = aktifAnahtar.value !== anahtar
+    aktifAnahtar.value = anahtar
+    if (ilk || !degisti) return
+    if (anahtar) await bolumOdakla()
+    else await ozetOdakla()
+  },
+  { immediate: true }
+)
 
 // Sifre degistirme tek kaynaktan (PasswordChangeModal) yapilir.
 const sifreModalAcik = ref(false)
@@ -1475,6 +1537,24 @@ const kullanici = computed(() => authStore?.kullanici)
 const kaydediliyor = ref(false)
 
 const profilForm = ref({ displayName: '', companyName: '', avatarUrl: '' })
+// Profil kaydet butonu yalnizca form baslangic degerinden farkliyken aktiftir.
+const profilBaseline = ref({ displayName: '', companyName: '', avatarUrl: '' })
+const profilDirty = computed(() => {
+  const a = profilForm.value
+  const b = profilBaseline.value
+  return (
+    (a.displayName || '') !== (b.displayName || '') ||
+    (a.companyName || '') !== (b.companyName || '') ||
+    (a.avatarUrl || '') !== (b.avatarUrl || '')
+  )
+})
+// Kaydet butonu kirli degilken pasiftir (disabled).
+const profilPasif = computed(() => !profilDirty.value)
+const profilAnlikKopya = () => ({
+  displayName: profilForm.value.displayName || '',
+  companyName: profilForm.value.companyName || '',
+  avatarUrl: profilForm.value.avatarUrl || ''
+})
 
 // ---- Genel Bakış özeti ----
 // Kartlar yalnızca okur; düzenleme ilgili bölüme yönlendirir.
@@ -1508,16 +1588,16 @@ const hizliBaglantilar = computed(() => {
     { key: 'kullanicilar', etiket: t('hesapAyarlari.hizliKullanicilar'), ikon: 'pi pi-users', yol: '/kullanicilar', admin: true },
     { key: 'sirketler', etiket: t('hesapAyarlari.hizliSirketler'), ikon: 'pi pi-building', yol: '/sirketler', admin: true },
     { key: 'subeler', etiket: t('hesapAyarlari.hizliSubeler'), ikon: 'pi pi-map-marker', yol: '/subeler' },
-    { key: 'bildirimler', etiket: t('hesapAyarlari.bildirimler'), ikon: 'pi pi-bell', bolum: 3 },
+    { key: 'bildirimler', etiket: t('hesapAyarlari.bildirimler'), ikon: 'pi pi-bell', bolum: 'bildirimler' },
     { key: 'yedekler', etiket: t('hesapAyarlari.hizliYedekler'), ikon: 'pi pi-database', yol: '/yedekler', admin: true },
-    { key: 'entegrasyonlar', etiket: t('hesapAyarlari.entegrasyonlar'), ikon: 'pi pi-link', bolum: 4, admin: true }
+    { key: 'entegrasyonlar', etiket: t('hesapAyarlari.entegrasyonlar'), ikon: 'pi pi-link', bolum: 'entegrasyonlar', admin: true }
   ]
   return baglantilar.filter((b) => !b.admin || authStore.isAdmin)
 })
 
 const hizliGit = (b) => {
   if (b.yol) router?.push(b.yol)
-  else if (b.bolum != null) bolumSec(b.bolum)
+  else if (b.bolum) bolumSec(b.bolum)
 }
 
 // Avatar yukleme: URL elle girisi yerine dosya yukleme (onizlemeli).
@@ -1744,6 +1824,7 @@ onMounted(async () => {
       avatarUrl: k.avatarUrl || ''
     }
   }
+  profilBaseline.value = profilAnlikKopya()
   try {
     const r = await kullaniciAPI.ben()
     const ben = r.data
@@ -1796,6 +1877,17 @@ const bildirimTipleri = ref([
   { label: t('hesapAyarlari.bildirimAjanda'), value: 'AJANDA', secili: true }
 ])
 const tercihKaydediliyor = ref(false)
+const seciliBildirimDegerleri = () =>
+  bildirimTipleri.value.filter((t) => t.secili).map((t) => t.value)
+// Bildirim kaydet butonu yalnizca secimler son kayitli/degerlerinden farkliyken
+// aktiftir. Baslangic degeri yuklenen tercihlerdir (yuklenemezse varsayilanlar).
+const bildirimBaseline = ref(seciliBildirimDegerleri())
+const bildirimDirty = computed(() => {
+  const a = seciliBildirimDegerleri()
+  const b = bildirimBaseline.value
+  return a.length !== b.length || a.some((deger, i) => deger !== b[i])
+})
+const bildirimPasif = computed(() => !bildirimDirty.value)
 
 const tercihleriYukle = async () => {
   try {
@@ -1806,15 +1898,19 @@ const tercihleriYukle = async () => {
     }
   } catch {
     /* empty */
+  } finally {
+    bildirimBaseline.value = seciliBildirimDegerleri()
   }
 }
 
 const tercihleriKaydet = async () => {
+  if (!bildirimDirty.value || tercihKaydediliyor.value) return
   tercihKaydediliyor.value = true
   durumMesaji.value = ''
   try {
-    const secili = bildirimTipleri.value.filter((t) => t.secili).map((t) => t.value)
+    const secili = seciliBildirimDegerleri()
     await kullaniciAPI.bildirimTercihleriGuncelle(secili)
+    bildirimBaseline.value = [...secili]
     toastBildirim.basarili(t('hesapAyarlari.tercihlerGuncellendi'))
     durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
   } catch (err) {
@@ -1825,17 +1921,20 @@ const tercihleriKaydet = async () => {
 }
 
 const profilKaydet = async () => {
+  if (!profilDirty.value || kaydediliyor.value) return
   kaydediliyor.value = true
   durumMesaji.value = ''
   try {
     await kullaniciAPI.beniGuncelle(profilForm.value)
     await authStore.kullaniciGuncelle()
+    profilBaseline.value = profilAnlikKopya()
     toastBildirim.basarili(t('hesapAyarlari.profilGuncellendi'))
     durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.profilGuncellenemedi'))
+  } finally {
+    kaydediliyor.value = false
   }
-  kaydediliyor.value = false
 }
 
 const kurulumBaslat = async () => {

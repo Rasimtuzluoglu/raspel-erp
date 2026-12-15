@@ -33,3 +33,32 @@ describe('Faz3C — Hesap Ayarları', () => {
     expect(kod).toMatch(/value: 'AJANDA'/)
   })
 })
+
+describe('Faz 1 — URL senkronlu bölümler ve tekil kaydet', () => {
+  it('bölüm state i ?bolum=<anahtar> query si ve sabit anahtar listesiyle yönetilir', () => {
+    expect(kod).toMatch(/BOLUM_ANAHTARLARI\s*=\s*\[/)
+    expect(kod).toMatch(/route\?\.query\?\.bolum/)
+    expect(kod).toMatch(/router\.replace\(/)
+    expect(kod).toMatch(/bolum:\s*'bildirimler'/)
+    expect(kod).toMatch(/bolum:\s*'entegrasyonlar'/)
+  })
+
+  it('sabit indexli bölüm seçimi kalmadı', () => {
+    expect(kod).not.toMatch(/bolumSec\(\d+\)/)
+    expect(kod).not.toMatch(/bolum:\s*\d/)
+  })
+
+  it('profil ve bildirim kartlarında kopya Kaydet footer ı yok; sticky cubuk tek kaynak', () => {
+    expect(kod).not.toMatch(/@click="profilKaydet"/)
+    expect(kod).not.toMatch(/@click="tercihleriKaydet"/)
+    expect(kod).toMatch(/data-test="bolum-kaydet"/)
+  })
+
+  it('kaydet butonu dirty durumuna bağlı engelli bayrağı taşır', () => {
+    expect(kod).toMatch(/:disabled="bolumAksiyonEngelli"/)
+    expect(kod).toMatch(/const profilPasif = computed\(\(\) => !profilDirty\.value\)/)
+    expect(kod).toMatch(/const bildirimPasif = computed\(\(\) => !bildirimDirty\.value\)/)
+    expect(kod).toMatch(/engelli:\s*profilPasif/)
+    expect(kod).toMatch(/engelli:\s*bildirimPasif/)
+  })
+})

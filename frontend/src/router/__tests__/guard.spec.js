@@ -165,6 +165,23 @@ describe('router guard', () => {
     })
   })
 
+  describe('Faz 1 — /profil yönlendirmesi', () => {
+    it('/profil, /hesap-ayarlari?bolum=profil adresine yönlendirir', async () => {
+      const auth = oturumKur({ id: 1, role: 'ADMIN' }, [])
+      await auth.init()
+      await router.push('/profil')
+      expect(router.currentRoute.value.path).toBe('/hesap-ayarlari')
+      expect(router.currentRoute.value.query.bolum).toBe('profil')
+    })
+
+    it('hesap-ayarlari ve onay-ayarlari rotaları korunur', () => {
+      const hesap = hedef('/hesap-ayarlari')
+      expect(hesap.name).toBe('HesapAyarlari')
+      expect(hesap.query.bolum).toBeUndefined()
+      expect(hedef('/onay-ayarlari').name).toBe('OnayAyarlari')
+    })
+  })
+
   describe('Y4 — menü ↔ router izin paritesi', () => {
     it('menüde izin isteyen rotalar router meta iznini eşitler', () => {
       const ciftler = {
