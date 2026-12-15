@@ -4,7 +4,12 @@
     data-test="passkey-kart"
   >
     <template #title>
-      <i class="pi pi-key" />{{ t('passkey.baslik') }}
+      <h3>
+        <i
+          class="pi pi-key"
+          aria-hidden="true"
+        />{{ t('passkey.baslik') }}
+      </h3>
     </template>
     <template #content>
       <p class="passkey-aciklama">
@@ -225,26 +230,26 @@ onMounted(yukle)
 
 <style scoped>
 .passkey-aciklama {
-  margin: 0 0 12px;
-  font-size: 13px;
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 
 .passkey-uyari {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-3);
   margin: 0;
-  padding: 10px 12px;
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
-  font-size: 12.5px;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
 }
 
 .passkey-bos {
-  font-size: 12.5px;
+  font-size: var(--font-sm);
   color: var(--text-muted);
 }
 
@@ -254,8 +259,8 @@ onMounted(yukle)
 }
 
 .passkey-hata {
-  margin: 8px 0 0;
-  font-size: 12.5px;
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-sm);
   color: var(--danger-text);
 }
 </style>

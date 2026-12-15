@@ -66,6 +66,9 @@
   --cip-yukseklik-md: 36px;
   --cip-yukseklik-dokunma: 44px;
 
+  /* Minimum dokunma/etkilesim hedefi (WCAG 2.5.5). */
+  --dokunma-hedef: 44px;
+
   /* Ikon ve kompakt kart olculeri: ham px yazmak yerine buradan tuketilir. */
   --ikon-hero: 44px;
   --kpi-deger: 22px;
@@ -1199,6 +1202,19 @@ img {
 }
 .p-card .p-card-title {
   color: var(--text-primary) !important;
+}
+/* Kart basligi slot'unda semantik h3 kullanilir; gorunum p-card-title'dan
+   devralinir, tarayici varsayilan margin/font degerleri sifirlanir. */
+.p-card-title h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
 }
 .p-card .p-card-content {
   color: var(--text-secondary) !important;

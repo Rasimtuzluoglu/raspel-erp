@@ -21,6 +21,7 @@
           class="qs-mic-btn"
           :class="{ listening: isListening }"
           :title="isListening ? $t('quickSearch.dinleniyor') : $t('quickSearch.sesliArama')"
+          :aria-label="isListening ? $t('quickSearch.dinleniyor') : $t('quickSearch.sesliArama')"
           @click="toggleVoiceRecognition"
         >
           <i :class="isListening ? 'pi pi-spin pi-spinner' : 'pi pi-microphone'" />
@@ -741,7 +742,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 20px;
+  padding: var(--space-3) var(--space-7);
   border-bottom: 1px solid rgba(148, 163, 184, 0.1);
 }
 .qs-icon {
@@ -751,6 +752,7 @@ onUnmounted(() => {
 }
 .qs-input {
   flex: 1;
+  min-height: var(--dokunma-hedef);
   border: none;
   outline: none;
   background: transparent;
@@ -776,7 +778,9 @@ onUnmounted(() => {
   color: var(--text-muted);
   font-size: 16px;
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -828,6 +832,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--dokunma-hedef);
   padding: 6px 10px;
   border-radius: 6px;
   cursor: pointer;
@@ -895,6 +900,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--dokunma-hedef);
   padding: 8px 12px;
   background: rgba(148, 163, 184, 0.06);
   border: 1px solid rgba(148, 163, 184, 0.12);
@@ -960,6 +966,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: var(--dokunma-hedef);
   padding: 10px 12px;
   border-radius: 10px;
   cursor: pointer;
@@ -996,5 +1003,14 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qs-mic-btn,
+  .qs-item {
+    transition: none;
+  }
+  .qs-mic-btn.listening {
+    animation: none;
+  }
 }
 </style>

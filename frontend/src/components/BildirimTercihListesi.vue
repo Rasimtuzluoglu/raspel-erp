@@ -76,7 +76,8 @@ const degistir = (tur, deger) => {
 .tercih-satir--ayarlar {
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-5) 0;
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
   font-size: var(--font-lg);
 }
@@ -86,8 +87,19 @@ const degistir = (tur, deger) => {
 .tercih-satir--ayarlar label {
   cursor: pointer;
 }
+/* ToggleSwitch gorsel dili 48x28 kalir; anahtar koku/inputu 44px yukseklikte
+   ortalanmis hedef alani saglar. */
+.tercih-satir--ayarlar :deep(.p-toggleswitch) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dokunma-hedef);
+}
+.tercih-satir--ayarlar :deep(.p-toggleswitch .p-toggleswitch-slider) {
+  height: calc(var(--space-8) + var(--space-1));
+}
 .tercih-satir--zil {
   gap: var(--space-3);
+  min-height: var(--dokunma-hedef);
   padding: var(--space-1) 0;
   cursor: pointer;
 }

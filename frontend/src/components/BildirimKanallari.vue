@@ -4,9 +4,9 @@
     data-test="bildirim-kanallari"
   >
     <div class="kanal-bolum">
-      <h3 class="kanal-baslik">
+      <h4 class="kanal-baslik">
         {{ t('bildirim.masaustuBaslik') }}
-      </h3>
+      </h4>
       <div
         v-if="masaustuIzinli"
         class="kanal-satir"
@@ -37,9 +37,9 @@
     </div>
 
     <div class="kanal-bolum">
-      <h3 class="kanal-baslik">
+      <h4 class="kanal-baslik">
         {{ t('bildirim.pushBaslik') }}
-      </h3>
+      </h4>
       <div
         v-if="!pushDestek"
         class="kanal-satir"
@@ -140,6 +140,8 @@ onMounted(() => {
 }
 .kanal-satir :deep(.p-button) {
   margin-left: auto;
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
 }
 .kanal-ikon {
   font-size: var(--font-lg);

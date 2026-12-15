@@ -225,7 +225,9 @@ const apiHazirla = (rol = 'ADMIN', anomaliListesi = anomaliler()) => {
   const bul = (id) => liste.find((a) => a.id === id)
   const sorumluAd = (id) => kullanicilar().find((k) => k.id === Number(id))?.ad || null
 
-  cy.intercept('GET', '**/api/**', { statusCode: 200, body: [] })
+  // Kok-goreli desen: `**/api/**` Vite dev'de `/src/api/index.js` modulunu de
+  // yakalayip uygulamanin acilmasini engelliyordu (CI preview'da gorunmez).
+  cy.intercept('GET', '/api/**', { statusCode: 200, body: [] })
   cy.intercept('GET', '**/api/kullanicilar/ben', {
     statusCode: 200,
     body: oturum(rol).kullanici

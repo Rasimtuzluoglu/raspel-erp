@@ -5,17 +5,20 @@
   >
     <Card class="ayar-kart ip-kart">
       <template #title>
-        <div class="baslik-satir">
-          <span><i class="pi pi-lock" />{{ t('hesapAyarlari.ipListesi') }}</span>
+        <h3 class="baslik-satir">
+          <span><i
+            class="pi pi-lock"
+            aria-hidden="true"
+          />{{ t('hesapAyarlari.ipListesi') }}</span>
           <Tag
             v-if="ipListesi.length"
             :value="String(ipListesi.length)"
             severity="secondary"
           />
-        </div>
+        </h3>
       </template>
       <template #content>
-        <p class="ai-aciklama">
+        <p class="kart-aciklama">
           {{ t('hesapAyarlari.ipListesiAciklama') }}
         </p>
         <div
@@ -392,23 +395,60 @@ onMounted(yukle)
   align-items: center;
   gap: var(--space-2);
 }
+.baslik-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+.baslik-satir > span {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.baslik-satir > span i {
+  margin-right: var(--space-3);
+}
+.kart-aciklama {
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-3);
+  max-width: 68ch;
+  font-size: var(--font-md);
+  line-height: 1.5;
+}
 /* Koyu temada PrimeVue birincil buton etiketi beyaz kaliyor; kart icinde
    teal zemin uzerinde okunabilir koyu metin kullanilir. */
 .ip-kart :deep(.p-button:not(.p-button-outlined):not(.p-button-text) .p-button-label) {
-  color: #04211d;
+  color: var(--accent-contrast);
+}
+.ip-ayarlari :deep(.p-button) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+}
+.ip-ayarlari :deep(.p-button.p-button-icon-only),
+.ip-ayarlari :deep(.p-button.p-button-rounded) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+}
+.ip-ayarlari :deep(.p-inputtext) {
+  min-height: var(--dokunma-hedef);
 }
 .ip-dialog-arac {
   display: flex;
-  gap: 8px;
+  gap: var(--space-3);
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-5);
 }
 .ip-hata {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 10px 12px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-md);
   background: var(--danger-soft);
@@ -421,10 +461,10 @@ onMounted(yukle)
 .ip-form {
   display: grid;
   grid-template-columns: 1fr 1.4fr auto;
-  gap: 10px;
+  gap: var(--space-4);
   align-items: end;
-  margin-bottom: 12px;
-  padding: 12px;
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-muted);
@@ -432,7 +472,7 @@ onMounted(yukle)
 .ip-form-alan {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--space-2);
   min-width: 0;
 }
 .ip-form-alan label {
@@ -443,14 +483,14 @@ onMounted(yukle)
 .ip-form-aktif {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 44px;
+  gap: var(--space-2);
+  min-height: var(--dokunma-hedef);
   font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .ip-form-aksiyon {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   grid-column: 1 / -1;
   justify-content: flex-end;
 }
@@ -464,7 +504,7 @@ onMounted(yukle)
   font-size: var(--font-md);
 }
 .ip-tablo th {
-  padding: 8px 10px;
+  padding: var(--space-3) var(--space-4);
   text-align: left;
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
@@ -472,7 +512,7 @@ onMounted(yukle)
   border-bottom: 1px solid var(--border);
 }
 .ip-tablo td {
-  padding: 9px 10px;
+  padding: var(--space-3) var(--space-4);
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border);
 }
@@ -486,7 +526,7 @@ onMounted(yukle)
 }
 .ip-durum {
   display: inline-flex;
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--success-soft);
   color: var(--success-text);
@@ -498,15 +538,15 @@ onMounted(yukle)
   color: var(--text-muted);
 }
 .ip-yukleniyor {
-  padding: 8px 0;
+  padding: var(--space-3) 0;
 }
 .ip-bos {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin: 0;
-  padding: 24px 0;
+  padding: var(--space-8) 0;
   color: var(--text-muted);
   font-size: var(--font-lg);
 }

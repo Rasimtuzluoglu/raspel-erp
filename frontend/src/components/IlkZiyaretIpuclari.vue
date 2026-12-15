@@ -134,14 +134,20 @@ const kapat = () => {
   line-height: 1.5;
 }
 .ipucu-kapat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+  margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2)) calc(-1 * var(--space-1)) 0;
   background: none;
   border: none;
   color: var(--text-muted);
   cursor: pointer;
   font-size: var(--font-xs);
-  padding: var(--space-1);
+  padding: 0;
   flex-shrink: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
 }
 .ipucu-kapat:hover {
   color: var(--text-primary);
@@ -156,8 +162,8 @@ const kapat = () => {
   display: none;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
   margin-left: auto;
   padding: 0;
   border: 1px solid var(--border);
@@ -186,8 +192,6 @@ const kapat = () => {
   }
   .ipucu-balon--kompakt .ipucu-ac-kapa {
     display: inline-flex;
-    min-width: 44px;
-    min-height: 44px;
   }
   .ipucu-balon--kompakt .ipucu-icerik p {
     display: none;

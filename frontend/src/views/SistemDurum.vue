@@ -40,7 +40,10 @@
         <div class="durum-kart">
           <span class="kart-etiket">{{ t('sistemDurum.genelDurum') }}</span>
           <strong :class="durum?.durum === 'UP' ? 'iyi' : 'kotu'">
-            <i :class="durum?.durum === 'UP' ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'" />
+            <i
+              :class="durum?.durum === 'UP' ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'"
+              aria-hidden="true"
+            />
             {{ durum?.durum || '...' }}
           </strong>
         </div>
@@ -67,7 +70,10 @@
             class="bilesen"
           >
             <span>{{ bilesenAdi(k) }}</span>
-            <i :class="v === 'UP' ? 'pi pi-check-circle iyi' : 'pi pi-exclamation-circle kotu'" />
+            <i
+              :class="v === 'UP' ? 'pi pi-check-circle iyi' : 'pi pi-exclamation-circle kotu'"
+              aria-hidden="true"
+            />
           </div>
         </div>
       </div>
@@ -151,7 +157,10 @@
           v-if="(!sonHatalar || !sonHatalar.length)"
           class="bos-kucuk"
         >
-          <i class="pi pi-check-circle" /> {{ t('sistemDurum.hataYok') }}
+          <i
+            class="pi pi-check-circle"
+            aria-hidden="true"
+          /> {{ t('sistemDurum.hataYok') }}
         </div>
         <div
           v-for="h in sonHatalar"
@@ -273,40 +282,36 @@ onMounted(yukle)
 .sistem-durum {
   padding: 0;
 }
-.sayfa-baslik {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.sayfa-baslik h1 {
-  margin: 0;
-}
+/* Hesap Ayarlari kart diliyle ayni yuzey ve bosluk ritmi. */
 .kart-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-  gap: 14px;
-  margin-bottom: 20px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-7);
 }
-.durum-kart {
+.durum-kart,
+.bolum {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: var(--space-6);
+}
+.durum-kart {
   text-align: center;
 }
 .kart-etiket {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 .durum-kart strong {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .iyi {
   color: var(--success-on-soft);
@@ -315,50 +320,51 @@ onMounted(yukle)
   color: var(--danger-on-soft);
 }
 .bolum {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-6);
+}
+.bolum h2,
+.bolum-baslik h2 {
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--text-primary);
 }
 .bolum h2 {
-  margin: 0 0 12px;
-  font-size: 15px;
+  margin-bottom: var(--space-5);
 }
 .bolum-baslik {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
-}
-.bolum-baslik h2 {
-  margin: 0;
-  font-size: 15px;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-5);
 }
 .bilesenler {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-4);
 }
 .bilesen {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   background: var(--bg-primary);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-5);
+  font-size: var(--font-md);
 }
 .kaynaklar {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-5);
 }
 .kaynak span {
   display: block;
-  font-size: 13px;
-  margin-bottom: 6px;
+  font-size: var(--font-md);
+  margin-bottom: var(--space-2);
 }
 .kaynak small {
   color: var(--text-muted);
@@ -366,45 +372,50 @@ onMounted(yukle)
 .yedek-ozet {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
+  gap: var(--space-8);
   align-items: center;
 }
 .yedek-ozet div {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .yedek-ozet span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .yedek-ozet strong {
-  font-size: 16px;
+  font-size: var(--font-xl);
 }
 .yedek-ozet strong.kucuk {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .bos-kucuk {
   color: var(--text-muted);
-  padding: 12px 0;
+  padding: var(--space-5) 0;
 }
 .hata-satir {
-  padding: 10px 0;
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--border);
 }
 .hata-satir:last-child {
   border-bottom: none;
 }
 .hata-bilgi strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--danger-on-soft);
 }
 .hata-bilgi p {
-  margin: 2px 0;
-  font-size: 13px;
+  margin: var(--space-1) 0;
+  font-size: var(--font-md);
 }
 .hata-bilgi small {
   color: var(--text-muted);
   font-size: var(--font-xs);
+}
+/* Ayarlar standardi: tum etkilesim hedefleri en az 44px. */
+.sistem-durum :deep(.p-button) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
 }
 </style>

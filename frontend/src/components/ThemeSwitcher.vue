@@ -262,7 +262,11 @@ onUnmounted(() => {
 .close-btn:focus-visible,
 .mode-btn:focus-visible,
 .color-dot:focus-visible {
-  outline: 2px solid var(--accent-border);
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.color-dot.custom:focus-within {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

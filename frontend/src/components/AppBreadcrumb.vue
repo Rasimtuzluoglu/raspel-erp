@@ -67,7 +67,7 @@ const items = computed(() => {
 
 <style scoped>
 .breadcrumb {
-  padding: 0 0 12px;
+  padding: 0;
   margin: 0 0 8px;
   border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.18));
   background: transparent;
@@ -93,13 +93,14 @@ const items = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: var(--dokunma-hedef);
+  padding: 0 6px;
   color: var(--text-secondary, #64748b);
   text-decoration: none;
-  border-radius: 4px;
-  padding: 2px 6px;
+  border-radius: var(--radius-xs);
   transition:
-    color 0.15s,
-    background 0.15s;
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
 }
 .breadcrumb-link:hover {
   color: var(--primary-color, var(--accent));
@@ -114,9 +115,12 @@ const items = computed(() => {
   margin: 0 4px;
 }
 .breadcrumb-current {
+  display: inline-block;
+  min-height: var(--dokunma-hedef);
+  line-height: var(--dokunma-hedef);
+  padding: 0 6px;
   color: var(--text-primary);
   font-weight: 500;
-  padding: 2px 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -513,7 +513,12 @@
             <div class="ayarlar-grid">
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-user" />{{ t('hesapAyarlari.profilBilgileri') }}
+                  <h3>
+                    <i
+                      class="pi pi-user"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.profilBilgileri') }}
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -603,7 +608,12 @@
 
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-lock" />{{ t('hesapAyarlari.sifreDegistir') }}
+                  <h3>
+                    <i
+                      class="pi pi-lock"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.sifreDegistir') }}
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -632,7 +642,12 @@
             <div class="ayarlar-grid">
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-shield" />{{ t('hesapAyarlari.ikiFaktorluDogrulama') }}
+                  <h3>
+                    <i
+                      class="pi pi-shield"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.ikiFaktorluDogrulama') }}
+                  </h3>
                 </template>
                 <template #content>
                   <div
@@ -727,7 +742,12 @@
 
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-desktop" />{{ t('hesapAyarlari.aktifOturumlar') }}
+                  <h3>
+                    <i
+                      class="pi pi-desktop"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.aktifOturumlar') }}
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -822,7 +842,12 @@
           >
             <Card class="ayar-kart">
               <template #title>
-                <i class="pi pi-palette" />{{ t('hesapAyarlari.gorunum') }}
+                <h3>
+                  <i
+                    class="pi pi-palette"
+                    aria-hidden="true"
+                  />{{ t('hesapAyarlari.gorunum') }}
+                </h3>
               </template>
               <template #content>
                 <p class="kart-aciklama">
@@ -865,13 +890,14 @@
                         type="button"
                         class="renk-dot"
                         :class="{ aktif: accentColor === p.accent }"
-                        :style="{ background: p.accent }"
+                        :style="{ '--renk-dot': p.accent }"
                         :title="p.name"
                         :aria-label="p.name"
                         @click="applyColor(p.accent)"
                       />
                       <label
                         class="renk-ozel"
+                        :style="{ '--renk-dot': accentColor }"
                         :title="t('hesapAyarlari.ozelRenk')"
                       >
                         <input
@@ -914,7 +940,12 @@
           >
             <Card class="ayar-kart">
               <template #title>
-                <i class="pi pi-bell" />{{ t('hesapAyarlari.bildirimTercihleri') }}
+                <h3>
+                  <i
+                    class="pi pi-bell"
+                    aria-hidden="true"
+                  />{{ t('hesapAyarlari.bildirimTercihleri') }}
+                </h3>
               </template>
               <template #content>
                 <p class="kart-aciklama">
@@ -962,9 +993,12 @@
               <Card class="ayar-kart ai-ayar-kart">
                 <template #title>
                   <div class="ai-baslik-satir">
-                    <div class="baslik-ic ai-baslik-ic">
-                      <i class="pi pi-sparkles" />{{ t('hesapAyarlari.yapayZekaEntegrasyonu') }}
-                    </div>
+                    <h3 class="baslik-ic ai-baslik-ic">
+                      <i
+                        class="pi pi-sparkles"
+                        aria-hidden="true"
+                      />{{ t('hesapAyarlari.yapayZekaEntegrasyonu') }}
+                    </h3>
                     <Tag
                       v-if="aiYuklendi"
                       :value="aiDurum === 'AKTIF' ? t('hesapAyarlari.aiAktif') : t('hesapAyarlari.yapilandirilmadi')"
@@ -1088,7 +1122,12 @@
 
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-key" />{{ t('hesapAyarlari.apiErisimTokenlari') }}
+                  <h3>
+                    <i
+                      class="pi pi-key"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.apiErisimTokenlari') }}
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -1180,13 +1219,16 @@
             <div class="ayarlar-grid">
               <Card class="ayar-kart">
                 <template #title>
-                  <div class="baslik-satir">
-                    <span><i class="pi pi-print" />{{ t('hesapAyarlari.faturaYazdirmaSablonu') }}</span>
+                  <h3 class="baslik-satir">
+                    <span><i
+                      class="pi pi-print"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.faturaYazdirmaSablonu') }}</span>
                     <Tag
                       :value="t('hesapAyarlari.ozellestirilebilir')"
                       severity="info"
                     />
-                  </div>
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -1216,7 +1258,12 @@
             <div class="ayarlar-grid">
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-cloud-download" />{{ t('hesapAyarlari.guncelleme') }}
+                  <h3>
+                    <i
+                      class="pi pi-cloud-download"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.guncelleme') }}
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -1284,7 +1331,12 @@
             <div class="ayarlar-grid">
               <Card class="ayar-kart">
                 <template #title>
-                  <i class="pi pi-image" />{{ t('hesapAyarlari.markaBaslik') }}
+                  <h3>
+                    <i
+                      class="pi pi-image"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.markaBaslik') }}
+                  </h3>
                 </template>
                 <template #content>
                   <p class="kart-aciklama">
@@ -2250,6 +2302,11 @@ const kopyala = async (text) => {
 .ayarlar-nav-oge.aktif i {
   color: var(--accent-text);
 }
+.ayarlar-nav-oge:focus-visible,
+.ayarlar-nav-merkez:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 /* Yonetim/kesif baglantilari (ayri sayfalara router-link). */
 .ayarlar-nav-baglanti {
   display: flex;
@@ -2281,8 +2338,8 @@ const kopyala = async (text) => {
   color: var(--accent-text);
 }
 .ayarlar-nav-baglanti:focus-visible {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .ayarlar-nav-baglanti-metin {
   display: flex;
@@ -2376,8 +2433,8 @@ const kopyala = async (text) => {
   font-size: var(--font-md);
 }
 .bolum-secici-input:focus-visible {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 1px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 /* Yapiskan bolum basligi + aksiyon cubugu. */
 .bolum-ust {
@@ -2555,6 +2612,37 @@ const kopyala = async (text) => {
   justify-content: flex-end;
   gap: var(--space-3);
 }
+/* Ayarlar alanindaki tum PrimeVue etkilesim hedefleri (kucuk butonlar,
+   ikon butonlari, form alanlari, anahtarlar) en az 44px kalir; kompakt
+   masaustu yogunlugu bu ekranda hedef boyutunu dusurmez. */
+.hesap-ayarlari :deep(.p-button) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+}
+.hesap-ayarlari :deep(.p-button.p-button-icon-only),
+.hesap-ayarlari :deep(.p-button.p-button-rounded) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+}
+.hesap-ayarlari :deep(.p-inputtext) {
+  min-height: var(--dokunma-hedef);
+}
+.hesap-ayarlari :deep(.p-togglebutton) {
+  min-height: var(--dokunma-hedef);
+}
+.hesap-ayarlari :deep(.p-select),
+.hesap-ayarlari :deep(.p-dropdown),
+.hesap-ayarlari :deep(.p-inputnumber) {
+  min-height: var(--dokunma-hedef) !important;
+}
+.hesap-ayarlari :deep(.p-toggleswitch) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dokunma-hedef);
+}
+.hesap-ayarlari :deep(.p-toggleswitch .p-toggleswitch-slider) {
+  height: calc(var(--space-8) + var(--space-1));
+}
 .iki-fa-acik {
   padding: var(--space-5) var(--space-6);
   border: 1px solid var(--success-border);
@@ -2669,45 +2757,79 @@ const kopyala = async (text) => {
 }
 .renk-secenekleri {
   display: flex;
-  gap: var(--space-5);
+  gap: var(--space-2);
   padding-top: var(--space-1);
   flex-wrap: wrap;
   align-items: center;
 }
+/* 44px dokunma hedefi; gorsel renk cemberi 32px, hedef ortasinda kalir. */
 .renk-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dokunma-hedef);
+  height: var(--dokunma-hedef);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.renk-dot::before {
+  content: '';
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
   border: 2px solid transparent;
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-standard);
+  background: var(--renk-dot);
 }
 .renk-dot:hover {
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
-.renk-dot.aktif {
+.renk-dot.aktif::before {
   border-color: var(--text-primary);
   box-shadow: 0 0 0 3px var(--accent-border);
 }
+.renk-dot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .renk-ozel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dokunma-hedef);
+  height: var(--dokunma-hedef);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.renk-ozel::before {
+  content: '';
   width: 32px;
   height: 32px;
   border-radius: var(--radius-pill);
-  overflow: hidden;
   border: 2px solid var(--border);
-  cursor: pointer;
-  display: inline-flex;
-  transition: transform var(--dur-fast) var(--ease-standard);
+  background: var(--renk-dot);
 }
 .renk-ozel:hover {
-  transform: scale(1.12);
+  transform: scale(1.08);
+}
+.renk-ozel:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .renk-ozel input {
-  width: 200%;
-  height: 200%;
-  margin: -25%;
-  border: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   padding: 0;
+  border: none;
+  opacity: 0;
   cursor: pointer;
   background: none;
 }
@@ -3082,9 +3204,9 @@ const kopyala = async (text) => {
 }
 @media (max-width: 900px) {
   .hesap-ayarlari {
-    /* Mobil sabit ust menu payi (App.vue'daki ust bar yuksekligi) ile ayni:
-       yapiskan cubuk basligin altinda kalir. */
-    --hesap-yapiskan-ust: 56px;
+    /* Mobil sabit ust bar payi: marka min-hedef (44) + dikey dolgu (16)
+       + alt kenarlik (1) = 61px. Yapiskan cubuk basligin altinda kalir. */
+    --hesap-yapiskan-ust: calc(var(--dokunma-hedef) + var(--space-6) + 1px);
   }
 }
 @media (max-width: 899px) {

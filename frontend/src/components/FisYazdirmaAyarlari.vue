@@ -1,9 +1,12 @@
 <template>
   <Card class="ayar-kart">
     <template #title>
-      <div class="baslik-ic">
-        <i class="pi pi-print" />{{ t('hesapAyarlari.fisYazdirmaAyarlari') }}
-      </div>
+      <h3 class="baslik-ic">
+        <i
+          class="pi pi-print"
+          aria-hidden="true"
+        />{{ t('hesapAyarlari.fisYazdirmaAyarlari') }}
+      </h3>
     </template>
     <template #content>
       <p class="fis-aciklama">
@@ -254,33 +257,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.ayar-kart {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.ayar-kart :deep(.p-card-body) {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-.ayar-kart :deep(.p-card-content) {
-  padding-top: var(--space-3);
-  flex: 1;
-}
-.ayar-kart :deep(.p-card-title) {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-lg);
-}
-.ayar-kart :deep(.p-card-title i) {
-  margin-right: var(--space-2);
-}
+/* Kart yuzey/kart basligi duzeni Hesap Ayarlari'ndaki ortak .ayar-kart
+   kurallarindan gelir (ayni DOM'da ust bilesen tarafindan saglanir). */
 .baslik-ic {
   display: inline-flex;
   align-items: center;
+  margin: 0;
+  color: inherit;
+  font: inherit;
 }
 .baslik-ic i {
   margin-right: var(--space-3);

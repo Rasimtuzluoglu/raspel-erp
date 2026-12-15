@@ -101,6 +101,32 @@ const dialogStili = computed(() => ({
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* Diyalog alt aksiyonlari ve form kontrolleri de en az 44px dokunma hedefi
+   (kapatma dugmesi zaten 44px). PrimeVue kucuk/kompakt boyutlari masaustunde
+   hedefi dusuruyordu. */
+:global(.app-dialog .p-dialog-footer .p-button) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+}
+:global(.app-dialog .p-inputtext) {
+  min-height: var(--dokunma-hedef);
+}
+:global(.app-dialog .p-togglebutton) {
+  min-height: var(--dokunma-hedef);
+}
+:global(.app-dialog .p-select),
+:global(.app-dialog .p-dropdown),
+:global(.app-dialog .p-inputnumber) {
+  min-height: var(--dokunma-hedef) !important;
+}
+:global(.app-dialog .p-toggleswitch) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dokunma-hedef);
+}
+:global(.app-dialog .p-toggleswitch .p-toggleswitch-slider) {
+  height: calc(var(--space-8) + var(--space-1));
+}
 .app-dialog-icerik {
   display: flex;
   flex-direction: column;

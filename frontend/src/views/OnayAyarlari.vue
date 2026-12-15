@@ -79,7 +79,7 @@
         </Column>
         <Column
           :header="t('onayAyarlari.islem')"
-          style="width: 190px"
+          style="width: 230px"
         >
           <template #body="{ data }">
             <div class="ayar-aksiyonlar">
@@ -320,45 +320,48 @@ onMounted(yukle)
   padding: 0;
   max-width: 100%;
 }
+/* Hesap Ayarlari kart diliyle ayni yuzey: ayni kenarlik, radius, golge. */
 .ayar-kart {
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg, 14px);
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
-  padding: 16px;
+  box-shadow: var(--shadow);
+  padding: var(--space-6);
 }
 .ayar-ipucu {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 14px;
-  font-size: 12.5px;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-sm);
+  line-height: 1.5;
   color: var(--text-secondary);
 }
 .ayar-ipucu i {
   color: var(--accent);
-  margin-top: 2px;
+  margin-top: var(--space-1);
 }
 .modul-ad {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 .ayar-aksiyonlar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 .ayar-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-5);
 }
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .field label {
-  font-size: 12.5px;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
 }
 .field-satir {
@@ -367,21 +370,35 @@ onMounted(yukle)
   justify-content: space-between;
 }
 .hata-metin {
-  color: var(--danger, #ef4444);
-  font-size: 12px;
+  color: var(--danger-text);
+  font-size: var(--font-sm);
+}
+/* Ayarlar standardi: tum etkilesim hedefleri en az 44px. */
+.onay-ayarlari-sayfasi :deep(.p-button) {
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+}
+.onay-ayarlari-sayfasi :deep(.p-inputtext) {
+  min-height: var(--dokunma-hedef);
+}
+.onay-ayarlari-sayfasi :deep(.p-inputnumber) {
+  min-height: var(--dokunma-hedef) !important;
+}
+.onay-ayarlari-sayfasi :deep(.p-toggleswitch) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dokunma-hedef);
+}
+.onay-ayarlari-sayfasi :deep(.p-toggleswitch .p-toggleswitch-slider) {
+  height: calc(var(--space-8) + var(--space-1));
 }
 @media (max-width: 575px) {
   .ayar-kart {
-    padding: 12px;
+    padding: var(--space-5);
   }
   .ayar-aksiyonlar {
     flex-direction: column;
     align-items: stretch;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ayar-kart {
-    transition: none;
   }
 }
 </style>

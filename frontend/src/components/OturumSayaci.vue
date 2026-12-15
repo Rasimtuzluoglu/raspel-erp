@@ -147,9 +147,13 @@ onUnmounted(() => {
   font-weight: 600;
   letter-spacing: 0.3px;
 }
+/* Kritik durumda sayac sabit konumda oldugu icin yari saydam zemin
+   arkasindaki gradyanla karisinca kontrast denetimi guvenilir olmuyordu;
+   opak yuzey + kirmizi kenarlik/metin hem okunur hem AA kontrastlidir. */
 .oturum-sayaci.kritik {
   color: var(--danger-on-soft);
-  background: var(--danger-soft);
+  background: var(--bg-card);
+  border-color: var(--danger-border);
 }
 .oturum-uzat-btn {
   display: inline-flex;
