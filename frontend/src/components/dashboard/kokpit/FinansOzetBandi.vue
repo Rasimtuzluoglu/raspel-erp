@@ -52,6 +52,7 @@
           :sparkline="oge.sparkline || []"
           :kritik="oge.kritik === true"
           :ton="metrikTonu(oge, index)"
+          :ikon="metrikIkonu(oge)"
           :to="hedef(oge)"
           :bicim="bicim(oge)"
           :para-birimi="paraBirimi"
@@ -153,6 +154,19 @@ const metrikTonu = (oge, index) => {
   if (index === 0 || oge?.anahtar === 'ciro') return 'vurgu'
   return 'notr'
 }
+
+const IKONLAR = {
+  ciro: 'pi pi-chart-line',
+  marj: 'pi pi-percentage',
+  alacak: 'pi pi-users',
+  verecek: 'pi pi-credit-card',
+  netNakit: 'pi pi-wallet',
+  netCalismaSermayesi: 'pi pi-briefcase',
+  brutKar: 'pi pi-chart-line',
+  vadesiGecen: 'pi pi-exclamation-circle'
+}
+
+const metrikIkonu = (oge) => IKONLAR[oge?.anahtar] || ''
 
 const degerMetni = (oge) => {
   if (oge?.anahtar === 'marj') {

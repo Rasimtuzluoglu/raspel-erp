@@ -32,7 +32,7 @@
         >
           {{ t('dashboard.kokpitNakitSeritBaslik') }}
         </h2>
-        <strong class="nakit-serit-deger gizli-veri">{{ formatPara(tahminiBitis, paraBirimi) }}</strong>
+        <strong class="nakit-serit-deger gizli-veri">{{ formatPara(gosterilenBitis ?? tahminiBitis, paraBirimi) }}</strong>
         <p
           class="nakit-serit-durum"
           :class="durum.sinif"
@@ -105,6 +105,7 @@ import BuyukGrafik from './BuyukGrafik.vue'
 import { formatPara } from '../../../utils/format.js'
 import { NAKIT_GUVENLI_BANT } from '../../../utils/nakitSabitleri.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
+import { useSayacSayi } from './useSayacSayi.js'
 
 const props = defineProps({
   projeksiyon: { type: Object, default: null },
@@ -126,6 +127,7 @@ const veriVar = computed(() => gunluk.value.length > 1)
 const iskelet = computed(() => props.yukleniyor && !veriVar.value)
 const gorunur = computed(() => veriVar.value || iskelet.value)
 const tahminiBitis = computed(() => Number(props.projeksiyon?.tahminiBitisBakiyesi) || 0)
+const { gorunen: gosterilenBitis } = useSayacSayi(tahminiBitis)
 const gecerliSayi = (deger) => {
   if (deger === null || deger === undefined || deger === '') return null
   const sayi = Number(deger)
@@ -206,6 +208,15 @@ const seriler = computed(() => [{
   border-radius: var(--radius-xl);
   background: var(--kokpit-yuzey, var(--bg-card));
   box-shadow: var(--kokpit-kart-golge);
+  transition:
+    border-color var(--dur-base) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard),
+    transform var(--dur-base) var(--ease-standard);
+}
+.nakit-serit:hover {
+  border-color: var(--accent-border);
+  box-shadow: var(--elev-2);
+  transform: translateY(-1px);
 }
 .nakit-serit-metin {
   display: flex;
@@ -332,6 +343,12 @@ const seriler = computed(() => [{
 @media (prefers-reduced-motion: reduce) {
   .nakit-serit-iskelet {
     animation: none;
+  }
+  .nakit-serit {
+    transition: none;
+  }
+  .nakit-serit:hover {
+    transform: none;
   }
 }
 /* Mobil: tek kolon, metin + kompakt grafik alt alta. */

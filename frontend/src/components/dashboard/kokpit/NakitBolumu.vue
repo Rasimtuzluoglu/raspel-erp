@@ -128,88 +128,53 @@
       <span class="nakit-grafik-baslik">{{ t('dashboard.kokpitNakitGunlukAkis') }}</span>
       <span
         class="nakit-net"
-        :class="{ 'nakit-net--negatif': seciliNet < 0 }"
+        :class="{ 'nakit-net--negatif': gunlukNet < 0 }"
       >
-        {{ t('dashboard.kokpitNakitNet') }}: {{ formatPara(seciliNet, paraBirimi) }}
+        {{ t('dashboard.kokpitNakitNet') }}: {{ formatPara(gunlukNet, paraBirimi) }}
       </span>
     </div>
+
     <div
-      v-if="barEtiketleri.length > 0"
+      v-if="gunlukAkis.length > 1"
       class="nakit-buyuk-grafik"
     >
-      <div
-        class="nakit-grafik-secim"
-        role="group"
-        :aria-label="t('dashboard.kokpitNakitGunlukAkis')"
-      >
-        <button
-          type="button"
-          class="nakit-grafik-secim-buton"
-          :class="{ 'nakit-grafik-secim-buton--aktif': grafikGun === 7 }"
-          :aria-pressed="grafikGun === 7"
-          data-test="nakit-grafik-7"
-          @click="grafikGun = 7"
-        >
-          {{ t('dashboard.kokpitGrafik7Gun') }}
-        </button>
-        <button
-          type="button"
-          class="nakit-grafik-secim-buton"
-          :class="{ 'nakit-grafik-secim-buton--aktif': grafikGun === 30 }"
-          :aria-pressed="grafikGun === 30"
-          data-test="nakit-grafik-30"
-          @click="grafikGun = 30"
-        >
-          {{ t('dashboard.kokpitGrafik30Gun') }}
-        </button>
-      </div>
       <BuyukGrafik
         tip="bar"
         :etiketler="barEtiketleri"
         :seriler="barSerileri"
-        :yukseklik="176"
+        :yukseklik="190"
+        :y-tik-sayisi="4"
         :para-birimi="paraBirimi"
         :aria-label="t('dashboard.kokpitNakitGunlukAkis')"
         data-test="nakit-gunluk-grafik"
       />
     </div>
+
+    <div
+      v-else-if="gunlukAkis.length === 1"
+      class="nakit-az-veri"
+      data-test="nakit-az-veri"
+    >
+      <span class="nakit-az-veri-baslik">{{ t('dashboard.kokpitNakitAzVeri') }}</span>
+      <span class="nakit-az-veri-tarih">{{ gunEtiketi(gunlukAkis[0]?.tarih) }}</span>
+      <span class="nakit-az-veri-deger">
+        {{ t('dashboard.kokpitNakitGiris') }}: <strong>{{ formatPara(Number(gunlukAkis[0]?.giris) || 0, paraBirimi) }}</strong>
+      </span>
+      <span class="nakit-az-veri-deger">
+        {{ t('dashboard.kokpitNakitCikis') }}: <strong>{{ formatPara(Number(gunlukAkis[0]?.cikis) || 0, paraBirimi) }}</strong>
+      </span>
+      <span class="nakit-az-veri-deger">
+        {{ t('dashboard.kokpitNakitNet') }}: <strong>{{ formatPara(Number(gunlukAkis[0]?.net) || 0, paraBirimi) }}</strong>
+      </span>
+    </div>
+
     <p
       v-else
       class="nakit-bos"
+      data-test="nakit-bos"
     >
       {{ t('dashboard.kokpitNakitBos') }}
     </p>
-
-    <div
-      class="nakit-projeksiyon"
-      data-test="nakit-projeksiyon"
-    >
-      <div class="nakit-projeksiyon-ust">
-        <span class="nakit-grafik-baslik">{{ t('dashboard.kokpitNakitProjeksiyon') }}</span>
-        <strong class="nakit-projeksiyon-bitis gizli-veri">
-          {{ formatPara(projeksiyon.tahminiBitisBakiyesi, paraBirimi) }}
-        </strong>
-      </div>
-      <div class="nakit-projeksiyon-detay">
-        <span>{{ t('dashboard.kokpitNakitBeklenenGiris') }} <strong class="gizli-veri">{{ formatPara(projeksiyon.toplamBeklenenGiris, paraBirimi) }}</strong></span>
-        <span>{{ t('dashboard.kokpitNakitBeklenenCikis') }} <strong class="gizli-veri">{{ formatPara(projeksiyon.toplamBeklenenCikis, paraBirimi) }}</strong></span>
-      </div>
-      <BuyukGrafik
-        v-if="projeksiyonSeri.length > 1"
-        :etiketler="projeksiyonEtiketleri"
-        :seriler="[{ ad: t('dashboard.kokpitNakitProjeksiyon'), degerler: projeksiyonSeri, renk: 'var(--info)', dolgu: true }]"
-        :yukseklik="190"
-        :para-birimi="paraBirimi"
-        :hedef-band="hedefBand"
-        sifir-cizgisi
-        :aria-label="t('dashboard.kokpitNakitProjeksiyon')"
-        data-test="nakit-projeksiyon-grafik"
-      />
-      <p class="nakit-hedef-band-not">
-        {{ t('dashboard.kokpitNakitHedefBand') }}:
-        {{ formatPara(hedefBand.alt, paraBirimi) }} – {{ formatPara(hedefBand.ust, paraBirimi) }}
-      </p>
-    </div>
 
     <template #alt>
       <button
@@ -229,13 +194,12 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FinansKarti from './FinansKarti.vue'
 import MikroGrafik from './MikroGrafik.vue'
 import BuyukGrafik from './BuyukGrafik.vue'
 import { formatPara } from '../../../utils/format.js'
-import { NAKIT_GUVENLI_BANT } from '../../../utils/nakitSabitleri.js'
 
 const props = defineProps({
   veri: { type: Object, default: null },
@@ -246,8 +210,6 @@ const props = defineProps({
 
 const emit = defineEmits(['detay'])
 const { t, locale } = useI18n()
-
-const grafikGun = ref(7)
 
 const nakit = computed(() => props.veri || {})
 const kasa = computed(() => Number(nakit.value.kasa) || 0)
@@ -266,48 +228,32 @@ const sparkline = computed(() =>
 const gunlukAkis = computed(() =>
   Array.isArray(nakit.value.gunlukAkis) ? nakit.value.gunlukAkis : []
 )
-const gunlukSeri = computed(() => gunlukAkis.value.map((gun) => Number(gun.net) || 0))
-const gunlukNet = computed(() => gunlukSeri.value.reduce((toplamDeger, deger) => toplamDeger + deger, 0))
+const gunlukNet = computed(() =>
+  gunlukAkis.value.reduce((acc, gun) => acc + (Number(gun?.net) || 0), 0)
+)
 const projeksiyon = computed(() => nakit.value.projeksiyon || {})
-const seciliNet = computed(() => {
-  if (grafikGun.value !== 30) return gunlukNet.value
-  const giris = Number(projeksiyon.value.toplamBeklenenGiris) || 0
-  const cikis = Number(projeksiyon.value.toplamBeklenenCikis) || 0
-  return giris - cikis
-})
-const projeksiyonSeri = computed(() => {
-  const gunler = Array.isArray(projeksiyon.value.gunluk) ? projeksiyon.value.gunluk : []
-  return gunler.map((gun) => Number(gun.kumulatif) || 0)
-})
 
 const gunEtiketi = (tarih) => {
+  if (!tarih) return ''
   const zaman = new Date(tarih)
   if (Number.isNaN(zaman.getTime())) return ''
   return zaman.toLocaleDateString(locale.value || 'tr-TR', { day: '2-digit', month: '2-digit' })
 }
-const barKaynagi = computed(() =>
-  grafikGun.value === 30
-    ? (Array.isArray(projeksiyon.value.gunluk) ? projeksiyon.value.gunluk : [])
-    : gunlukAkis.value
-)
-const barEtiketleri = computed(() => barKaynagi.value.map((gun) => gunEtiketi(gun.tarih)))
+
+const barEtiketleri = computed(() => gunlukAkis.value.map((gun) => gunEtiketi(gun.tarih)))
 const barSerileri = computed(() => [
   {
     ad: t('dashboard.kokpitNakitGiris'),
-    degerler: barKaynagi.value.map((gun) => Number(gun.giris) || 0),
+    degerler: gunlukAkis.value.map((gun) => Number(gun.giris) || 0),
     renk: 'var(--success)'
   },
   {
     ad: t('dashboard.kokpitNakitCikis'),
-    degerler: barKaynagi.value.map((gun) => Number(gun.cikis) || 0),
+    degerler: gunlukAkis.value.map((gun) => Number(gun.cikis) || 0),
     renk: 'var(--danger)'
   }
 ])
-const projeksiyonEtiketleri = computed(() =>
-  (Array.isArray(projeksiyon.value.gunluk) ? projeksiyon.value.gunluk : [])
-    .map((gun) => gunEtiketi(gun.tarih))
-)
-const hedefBand = computed(() => ({ alt: 0, ust: NAKIT_GUVENLI_BANT }))
+
 const tahminiBitis = computed(() => Number(projeksiyon.value.tahminiBitisBakiyesi) || 0)
 const net30 = computed(() =>
   (Number(projeksiyon.value.toplamBeklenenGiris) || 0) -
@@ -371,7 +317,7 @@ const dagitimEtiketi = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -391,7 +337,7 @@ const dagitimEtiketi = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: none;
@@ -412,27 +358,27 @@ const dagitimEtiketi = computed(() =>
 .nakit-ozet {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 6px;
+  gap: var(--space-3);
 }
 .nakit-stat {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  padding: 7px 8px;
+  padding: var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
 }
 .nakit-stat--ana {
-  background: var(--accent-soft);
-  border-color: var(--accent-border);
+  background: var(--kokpit-kpi-vurgu-bg, var(--accent-soft));
+  border-color: var(--kokpit-kpi-vurgu-kenar, var(--accent-border));
 }
 .nakit-stat-etiket {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -440,13 +386,13 @@ const dagitimEtiketi = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: var(--font-xl);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .nakit-stat--ana .nakit-stat-deger {
-  font-size: 19px;
+  font-size: var(--font-2xl);
 }
 .nakit-stat-deger + .mikro-grafik {
   margin-top: 3px;
@@ -454,12 +400,12 @@ const dagitimEtiketi = computed(() =>
 .nakit-dagilim {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .nakit-dagilim-bar {
   display: flex;
   width: 100%;
-  height: 7px;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
@@ -473,21 +419,21 @@ const dagitimEtiketi = computed(() =>
 .nakit-dagilim-etiketler {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--space-3);
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-dagilim-etiketler i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .nakit-saglik {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 5px 10px;
-  padding: 7px 8px;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3);
   border: 1px solid var(--success-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--success-soft);
 }
 .nakit-saglik--risk {
@@ -499,7 +445,7 @@ const dagitimEtiketi = computed(() =>
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--success-text);
 }
@@ -507,7 +453,7 @@ const dagitimEtiketi = computed(() =>
   color: var(--danger-text);
 }
 .nakit-saglik-metin {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-saglik-metin strong {
@@ -520,24 +466,24 @@ const dagitimEtiketi = computed(() =>
 .nakit-runway {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 7px 8px;
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
 }
 .nakit-runway-ust {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--space-3);
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-runway-durum {
-  padding: 1px 5px;
+  padding: 1px var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: 12px;
+  font-size: var(--font-2xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -562,16 +508,16 @@ const dagitimEtiketi = computed(() =>
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--space-2);
 }
 .nakit-runway-deger strong {
-  font-size: 16px;
+  font-size: var(--font-xl);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .nakit-runway-deger span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-runway-bar {
@@ -601,15 +547,15 @@ const dagitimEtiketi = computed(() =>
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .nakit-grafik-baslik {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
 .nakit-net {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--success-text);
   font-variant-numeric: tabular-nums;
@@ -620,80 +566,40 @@ const dagitimEtiketi = computed(() =>
 .nakit-buyuk-grafik {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-2);
   min-width: 0;
 }
-.nakit-grafik-secim {
-  display: inline-flex;
-  align-self: flex-end;
-  padding: 2px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
+.nakit-az-veri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
-}
-.nakit-grafik-secim-buton {
-  padding: 3px 9px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
+  font-size: var(--font-xs);
   color: var(--text-muted);
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
 }
-.nakit-grafik-secim-buton--aktif {
-  background: var(--bg-card);
-  color: var(--accent-text);
-  box-shadow: var(--elev-1);
+.nakit-az-veri-baslik {
+  font-weight: 700;
+  color: var(--text-secondary);
 }
-.nakit-grafik-secim-buton:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+.nakit-az-veri-tarih {
+  font-variant-numeric: tabular-nums;
 }
-.nakit-hedef-band-not {
-  margin: 0;
-  font-size: 12px;
-  color: var(--text-muted);
+.nakit-az-veri-deger strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 .nakit-bos {
   margin: 0;
-  padding: 10px 6px;
+  padding: var(--space-4) var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
-}
-.nakit-projeksiyon {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px 9px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-muted);
-}
-.nakit-projeksiyon-ust {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.nakit-projeksiyon-bitis {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--info-text);
-  font-variant-numeric: tabular-nums;
-}
-.nakit-projeksiyon-detay {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.nakit-projeksiyon-detay strong {
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 .finans-detay-buton {
   display: inline-flex;
@@ -701,11 +607,11 @@ const dagitimEtiketi = computed(() =>
   gap: 4px;
   align-self: flex-end;
   width: auto;
-  padding: 4px 2px;
+  padding: var(--space-1) 2px;
   border: 0;
   background: transparent;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -719,7 +625,7 @@ const dagitimEtiketi = computed(() =>
   outline-offset: 2px;
 }
 .finans-detay-buton i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 @media (max-width: 600px) {
   .finans-detay-buton {
@@ -732,6 +638,11 @@ const dagitimEtiketi = computed(() =>
   }
   .nakit-stat--ana {
     grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nakit-runway-bar span {
+    transition: none;
   }
 }
 </style>

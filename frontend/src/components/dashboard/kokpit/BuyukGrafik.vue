@@ -5,6 +5,13 @@
     :style="grafikStili"
     role="img"
     :aria-label="ariaLabel"
+    tabindex="0"
+    @focus="klavyeOdak"
+    @blur="aktifIndex = null"
+    @keydown.left.prevent="klavyeGezin(-1)"
+    @keydown.right.prevent="klavyeGezin(1)"
+    @keydown.home.prevent="klavyeBas"
+    @keydown.end.prevent="klavyeSon"
   >
     <div
       v-if="seriler.length > 1"
@@ -102,6 +109,7 @@
               <rect
                 v-for="(deger, index) in seri.degerler"
                 :key="`bar-${seriIndex}-${index}`"
+                class="buyuk-grafik-bar"
                 :x="barX(index, seriIndex)"
                 :y="Math.min(yOrani(deger), yOrani(0))"
                 :width="barGenislik"
@@ -117,6 +125,7 @@
                 :fill="`url(#${gradyanId(seriIndex)})`"
               />
               <polyline
+                class="buyuk-grafik-cizgi"
                 :points="cizgiNoktalari(seri.degerler)"
                 fill="none"
                 stroke="currentColor"
@@ -216,6 +225,25 @@ const props = defineProps({
 })
 
 const aktifIndex = ref(null)
+
+const klavyeOdak = () => {
+  if (aktifIndex.value === null && props.etiketler.length > 0) aktifIndex.value = 0
+}
+const klavyeGezin = (adim) => {
+  const adet = props.etiketler.length
+  if (adet <= 0) return
+  if (aktifIndex.value === null) {
+    aktifIndex.value = adim > 0 ? 0 : adet - 1
+  } else {
+    aktifIndex.value = (aktifIndex.value + adim + adet) % adet
+  }
+}
+const klavyeBas = () => {
+  if (props.etiketler.length > 0) aktifIndex.value = 0
+}
+const klavyeSon = () => {
+  if (props.etiketler.length > 0) aktifIndex.value = props.etiketler.length - 1
+}
 
 const grafikTaban = `buyuk-grafik-${++sayac}`
 const gradyanId = (index) => `${grafikTaban}-${index}`
@@ -350,6 +378,12 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   width: 100%;
   height: var(--grafik-yukseklik);
   min-width: 0;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+.buyuk-grafik:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .buyuk-grafik-legend {
   display: flex;
@@ -403,6 +437,34 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   stroke-opacity: 1;
   stroke-width: 1;
   stroke-dasharray: none;
+}
+.buyuk-grafik-cizgi {
+  /* vector-effect: non-scaling-stroke ile dash değerleri ekran px'idir;
+     yeterince büyük sabit dash çizgiyi kesintisiz tutar, offset 0'a akar. */
+  stroke-dasharray: 5000px;
+  stroke-dashoffset: 0;
+  animation: buyuk-cizgi 600ms var(--ease-emphasized) both;
+}
+.buyuk-grafik-bar {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: buyuk-bar-buyu 520ms var(--ease-emphasized) both;
+}
+@keyframes buyuk-cizgi {
+  from {
+    stroke-dashoffset: 5000px;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes buyuk-bar-buyu {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
 .buyuk-grafik-grad-bas {
   stop-opacity: 0.3;
@@ -516,6 +578,17 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   }
   .buyuk-grafik-x {
     margin-left: calc(var(--y-etiket-genislik, 34px) + 6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buyuk-grafik-cizgi {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+  .buyuk-grafik-bar {
+    animation: none;
+    transform: none;
   }
 }
 </style>

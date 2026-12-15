@@ -111,9 +111,14 @@ describe('DonutHalka', () => {
     expect(wrapper.find('.donut-halka').classes()).toContain('donut-halka--aktif')
     expect(wrapper.findAll('.donut-segment')[0].classes()).toContain('donut-segment--aktif')
     expect(ilkLejant.attributes('aria-pressed')).toBe('true')
+    // Aktif dilim merkezde kendi tutarı + yüzdesiyle gösterilir.
+    expect(wrapper.find('.donut-merkez-deger').text()).toBe('22')
+    expect(wrapper.find('.donut-merkez-etiket').text()).toContain('Kesildi')
+    expect(wrapper.find('.donut-merkez-etiket').text()).toContain('%50')
 
     await ilkLejant.trigger('mouseleave')
     expect(wrapper.find('.donut-halka').classes()).not.toContain('donut-halka--aktif')
+    expect(wrapper.find('.donut-merkez-deger').text()).toBe('44')
 
     await ilkLejant.trigger('click')
     expect(ilkLejant.attributes('aria-pressed')).toBe('true')

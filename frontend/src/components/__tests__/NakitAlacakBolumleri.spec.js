@@ -54,7 +54,7 @@ const alacakVeri = {
 }
 
 describe('nakit ve alacak/verecek bölümleri', () => {
-  it('nakitBolumuDagilimVeProjeksiyonGosterir', () => {
+  it('nakitBolumuDagilimVeGunlukAkisGrafiginiGosterir', () => {
     const wrapper = mount(NakitBolumu, {
       ...mountOptions,
       props: { veri: nakitVeri, paraBirimi: 'TRY' }
@@ -67,26 +67,39 @@ describe('nakit ve alacak/verecek bölümleri', () => {
     expect(wrapper.text()).toContain('Kasa')
     expect(wrapper.text()).toContain('Banka')
     expect(wrapper.find('[data-test="nakit-gunluk-grafik"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="nakit-projeksiyon"]').exists()).toBe(true)
+    // 30 günlük projeksiyon hero'da kalır; sekmede ikinci kopya yok.
+    expect(wrapper.find('[data-test="nakit-projeksiyon"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="nakit-grafik-30"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="nakit-sparkline"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="nakit-saglik"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="nakit-runway"]').exists()).toBe(true)
   })
 
-  it('nakitBolumu30GunSecimindeProjeksiyonSerisiniVeNetiniKullanir', async () => {
+  it('nakitBolumuGunlukGirisCikisBarGrafiginiCizer', () => {
     const wrapper = mount(NakitBolumu, {
       ...mountOptions,
       props: { veri: nakitVeri, paraBirimi: 'TRY' }
     })
 
-    expect(wrapper.find('[data-test="nakit-gunluk-grafik"]').findAll('rect[fill="currentColor"]')).toHaveLength(6)
+    const grafik = wrapper.find('[data-test="nakit-gunluk-grafik"]')
+    // 2 seri (giriş/çıkış) x 3 gün = 6 çubuk.
+    expect(grafik.findAll('rect[fill="currentColor"]')).toHaveLength(6)
     expect(wrapper.find('.nakit-net').text()).toContain('75,00')
+  })
 
-    await wrapper.find('[data-test="nakit-grafik-30"]').trigger('click')
+  it('nakitBolumuTekGunVerideAzVeriOzetiGosterir', () => {
+    const veri = {
+      ...nakitVeri,
+      gunlukAkis: [{ tarih: '2026-11-24', giris: 200, cikis: 100, net: 100 }]
+    }
+    const wrapper = mount(NakitBolumu, {
+      ...mountOptions,
+      props: { veri, paraBirimi: 'TRY' }
+    })
 
-    expect(wrapper.find('[data-test="nakit-grafik-30"]').attributes('aria-pressed')).toBe('true')
-    expect(wrapper.find('[data-test="nakit-gunluk-grafik"]').findAll('rect[fill="currentColor"]')).toHaveLength(4)
-    expect(wrapper.find('.nakit-net').text()).toContain('2.000,00')
+    expect(wrapper.find('[data-test="nakit-az-veri"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="nakit-gunluk-grafik"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="nakit-az-veri"]').text()).toContain('200,00')
   })
 
   it('nakitBolumuBosVerideSifirGosterir', () => {
@@ -97,7 +110,7 @@ describe('nakit ve alacak/verecek bölümleri', () => {
 
     expect(wrapper.text()).toContain('0,00')
     expect(wrapper.find('[data-test="nakit-gunluk-grafik"]').exists()).toBe(false)
-    expect(wrapper.find('[data-test="nakit-projeksiyon"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="nakit-bos"]').exists()).toBe(true)
   })
 
   it('alacakBolumuYaslanmaKovalariniGosterir', () => {

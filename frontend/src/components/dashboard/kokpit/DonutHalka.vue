@@ -68,7 +68,8 @@
               stroke-width="16"
               :stroke-dasharray="`${dilim.uzunluk.toFixed(2)} ${dilim.bosluk.toFixed(2)}`"
               :stroke-dashoffset="dilim.offset.toFixed(2)"
-              :style="{ stroke: `url(#${gradyanId(index)})` }"
+              :style="dilimStili(dilim, index)"
+              :title="`${dilim.etiket}: ${bicimDeger(dilim.deger)} (${bicimPay(dilim.pay)})`"
               transform="rotate(-90 60 60)"
               @mouseenter="aktifAnahtar = dilim.anahtar"
               @mouseleave="aktifAnahtar = null"
@@ -78,9 +79,13 @@
             class="donut-merkez"
             aria-hidden="true"
           >
-            <strong class="donut-merkez-deger">{{ bicimMerkez(toplam) }}</strong>
+            <strong class="donut-merkez-deger">{{ aktifDilim ? bicimMerkez(aktifDilim.deger) : bicimMerkez(toplam) }}</strong>
             <span
-              v-if="merkezEtiket"
+              v-if="aktifDilim"
+              class="donut-merkez-etiket"
+            >{{ aktifDilim.etiket }} · {{ bicimPay(aktifDilim.pay) }}</span>
+            <span
+              v-else-if="merkezEtiket"
               class="donut-merkez-etiket"
             >{{ merkezEtiket }}</span>
           </div>
@@ -99,6 +104,7 @@
               class="donut-lejant-oge"
               :class="{ 'donut-lejant-oge--aktif': aktifAnahtar === dilim.anahtar }"
               :aria-pressed="aktifAnahtar === dilim.anahtar"
+              :title="`${dilim.etiket}: ${bicimDeger(dilim.deger)} (${bicimPay(dilim.pay)})`"
               :data-test="`donut-lejant-${dilim.anahtar}`"
               @mouseenter="aktifAnahtar = dilim.anahtar"
               @mouseleave="aktifAnahtar = null"
@@ -196,6 +202,16 @@ const gorunurDilimler = computed(() => {
 
 const toplam = computed(() => gorunurDilimler.value.reduce((acc, dilim) => acc + dilim.deger, 0))
 
+const aktifDilim = computed(() =>
+  gorunurDilimler.value.find((dilim) => dilim.anahtar === aktifAnahtar.value) || null
+)
+
+const dilimStili = (dilim, index) => ({
+  stroke: `url(#${gradyanId(index)})`,
+  '--donut-cevre': CEVRE.toFixed(2),
+  '--donut-offset': dilim.offset.toFixed(2)
+})
+
 const bicimSayi = (deger) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(deger)
 
 const bicimDeger = (deger) => (
@@ -264,9 +280,19 @@ const secimDegistir = (anahtar) => {
 }
 .donut-segment {
   cursor: pointer;
+  stroke-dashoffset: var(--donut-offset, 0);
+  animation: donut-dolum 540ms var(--ease-emphasized) both;
   transition:
     opacity var(--dur-base) var(--ease-standard),
     stroke-width var(--dur-base) var(--ease-standard);
+}
+@keyframes donut-dolum {
+  from {
+    stroke-dashoffset: var(--donut-cevre, 0);
+  }
+  to {
+    stroke-dashoffset: var(--donut-offset, 0);
+  }
 }
 .donut-halka--aktif .donut-segment:not(.donut-segment--aktif) {
   opacity: 0.35;
@@ -438,6 +464,10 @@ const secimDegistir = (anahtar) => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .donut-segment {
+    animation: none;
+    stroke-dashoffset: var(--donut-offset, 0);
+  }
   .donut-segment,
   .donut-lejant-oge {
     transition: none;

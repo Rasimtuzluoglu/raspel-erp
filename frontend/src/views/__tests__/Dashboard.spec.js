@@ -210,7 +210,19 @@ describe('Dashboard kokpiti', () => {
         aylikGelirGider: [
           { ay: '2026-11', gelir: 9000, gider: 3000 },
           { ay: '2026-12', gelir: 12000, gider: 4000 }
-        ]
+        ],
+        enCokSatanlar: [
+          { stokAd: 'MDF Lam 18mm', stokKodu: 'MDF-18', satisMiktari: 255 },
+          { stokAd: 'Karton Kutu 30x20', stokKodu: 'KTN-30', satisMiktari: 222 }
+        ],
+        kasaBanka: { kasa: 80110.5, banka: 48777 },
+        stokDegeri: {
+          toplamDeger: 177535,
+          kritikAdet: 2,
+          kategoriler: [{ kategori: 'Gıda', deger: 95080, adet: 5 }]
+        },
+        hedef: { ciro: 0, gerceklesen: 0, kar: 0, hedefKar: 0 },
+        butceGerceklesen: []
       }
     })
     excelAPI.dashboard.mockResolvedValue({ data: new Blob(['x']) })
@@ -551,6 +563,11 @@ describe('Dashboard kokpiti', () => {
     expect(gelirGider.exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-gelir-gider-karti"]').text()).toContain('Gelir')
     expect(wrapper.find('[data-test="grafik-gelir-gider-karti"]').text()).toContain('Gider')
+    // Yeni grafik panosu kartları da ana ekranda görünür.
+    expect(wrapper.find('[data-test="en-cok-satanlar-grafik"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="kasa-banka-donut"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="stok-deger-grafik"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-hedef-karti"]').exists()).toBe(false)
   })
 
   it('grafik hatasi zarif hata gosterir ve yeniden dener', async () => {

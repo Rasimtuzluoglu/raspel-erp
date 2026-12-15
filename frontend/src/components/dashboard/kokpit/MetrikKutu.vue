@@ -22,6 +22,12 @@
         :aria-label="kritikEtiket"
         role="img"
       />
+      <span
+        v-if="ikon"
+        class="metrik-kutu-ikon"
+        :class="ikon"
+        aria-hidden="true"
+      />
     </div>
 
     <strong class="metrik-kutu-deger gizli-veri">{{ bicimliDeger }}</strong>
@@ -62,6 +68,7 @@
 import { computed } from 'vue'
 import { formatPara } from '../../../utils/format.js'
 import MikroGrafik from './MikroGrafik.vue'
+import { useSayacSayi } from './useSayacSayi.js'
 
 const props = defineProps({
   etiket: { type: String, required: true },
@@ -84,6 +91,7 @@ const props = defineProps({
   },
   sparklineYukseklik: { type: Number, default: 32 },
   grafikTip: { type: String, default: 'sparkline' },
+  ikon: { type: String, default: '' },
   ton: {
     type: String,
     default: 'notr',
@@ -99,15 +107,18 @@ const sayisalDeger = computed(() => {
   return Number.isFinite(sayi) ? sayi : null
 })
 
+const { gorunen: gosterilenDeger } = useSayacSayi(sayisalDeger)
+
 const bicimliDeger = computed(() => {
-  if (sayisalDeger.value === null) return '—'
+  const deger = gosterilenDeger.value
+  if (deger === null || deger === undefined) return '—'
   if (props.bicim === 'yuzde') {
-    return `${sayisalDeger.value.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
+    return `${deger.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
   }
   if (props.bicim === 'sayi') {
-    return sayisalDeger.value.toLocaleString('tr-TR', { maximumFractionDigits: 0 })
+    return deger.toLocaleString('tr-TR', { maximumFractionDigits: 0 })
   }
-  return formatPara(sayisalDeger.value, props.paraBirimi)
+  return formatPara(deger, props.paraBirimi)
 })
 
 const degisimSayisi = computed(() => {
@@ -192,8 +203,29 @@ const sparklineVar = computed(() =>
 .metrik-kutu-ust {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
+}
+.metrik-kutu-ikon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+}
+.metrik-kutu--vurgu .metrik-kutu-ikon {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.metrik-kutu--bilgi .metrik-kutu-ikon {
+  background: var(--info-soft);
+  color: var(--info-text);
 }
 .metrik-kutu-etiket {
   overflow: hidden;
@@ -243,17 +275,22 @@ const sparklineVar = computed(() =>
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  font-size: var(--font-2xs);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .metrik-kutu-degisim i {
   font-size: var(--font-xs);
 }
 .metrik-kutu-degisim--iyi {
+  background: var(--success-soft);
   color: var(--success-text);
 }
 .metrik-kutu-degisim--kotu {
+  background: var(--danger-soft);
   color: var(--danger-text);
 }
 .metrik-kutu-degisim--notr {

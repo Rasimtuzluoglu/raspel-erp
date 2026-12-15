@@ -99,7 +99,8 @@ const { azaltHareket } = useHareketAzaltma()
   isolation: isolate;
   transition:
     border-color var(--dur-base) var(--ease-standard),
-    box-shadow var(--dur-base) var(--ease-standard);
+    box-shadow var(--dur-base) var(--ease-standard),
+    transform var(--dur-base) var(--ease-standard);
 }
 .fin-kart::before {
   content: '';
@@ -113,6 +114,7 @@ const { azaltHareket } = useHareketAzaltma()
 .fin-kart:hover {
   border-color: var(--accent-border);
   box-shadow: var(--elev-2);
+  transform: translateY(-2px);
 }
 .fin-kart--hata {
   border-color: var(--danger-border);
@@ -228,6 +230,12 @@ const { azaltHareket } = useHareketAzaltma()
 @media (prefers-reduced-motion: reduce) {
   .fin-iskelet-satir {
     animation: none;
+  }
+  .fin-kart {
+    transition: none;
+  }
+  .fin-kart:hover {
+    transform: none;
   }
 }
 @media (max-width: 600px) {

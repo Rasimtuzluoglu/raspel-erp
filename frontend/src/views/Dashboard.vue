@@ -356,6 +356,33 @@ const gosterilenGrafikler = computed(() => {
       ...satir,
       gelir: cevir(satir.gelir),
       gider: cevir(satir.gider)
+    })),
+    kasaBanka: veri.kasaBanka
+      ? { ...veri.kasaBanka, kasa: cevir(veri.kasaBanka.kasa), banka: cevir(veri.kasaBanka.banka) }
+      : veri.kasaBanka,
+    stokDegeri: veri.stokDegeri
+      ? {
+          ...veri.stokDegeri,
+          toplamDeger: cevir(veri.stokDegeri.toplamDeger),
+          kategoriler: (Array.isArray(veri.stokDegeri.kategoriler) ? veri.stokDegeri.kategoriler : []).map((kalem) => ({
+            ...kalem,
+            deger: cevir(kalem.deger)
+          }))
+        }
+      : veri.stokDegeri,
+    hedef: veri.hedef
+      ? {
+          ...veri.hedef,
+          ciro: cevir(veri.hedef.ciro),
+          gerceklesen: cevir(veri.hedef.gerceklesen),
+          kar: cevir(veri.hedef.kar),
+          hedefKar: cevir(veri.hedef.hedefKar)
+        }
+      : veri.hedef,
+    butceGerceklesen: (Array.isArray(veri.butceGerceklesen) ? veri.butceGerceklesen : []).map((kalem) => ({
+      ...kalem,
+      butce: cevir(kalem.butce),
+      gerceklesen: cevir(kalem.gerceklesen)
     }))
   }
 })
