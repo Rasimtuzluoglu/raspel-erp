@@ -75,8 +75,8 @@ raspel-erp/
 │   │       ├── finans.js, ticaret.js, stok.js, ik.js, sistem.js, rapor.js, dosya.js
 │   ├── stores/               # 15 Pinia stores (auth, banka, cari, fatura, stok, etc.)
 │   ├── views/                # 81 views (lazy-loaded)
-│   ├── components/            # 114 shared components
-│   ├── composables/           # 42 composables
+│   ├── components/            # 115 shared components
+│   ├── composables/           # 44 composables
 │   ├── router/               # Vue Router with auth guards
 │   ├── locales/              # i18n (tr.json, en.json)
 │   └── assets/
