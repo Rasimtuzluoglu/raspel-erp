@@ -21,7 +21,9 @@ import { unwrapList } from '../api/utils/unwrap.js'
 /** Kasa icin sik kullanilan banknot/kagit degerleri (para ustu hizli giris). */
 export const HIZLI_NAKIT = [50, 100, 200, 500]
 
-export function usePosOdeme({ t, toplam }) {
+const GECERLI_ODEME_YONTEMLERI = ['NAKIT', 'KART', 'HAVALE', 'TAKSIT']
+
+export function usePosOdeme({ t, toplam, tercihler = {} }) {
   // --- indirim ---
   const indirimTipi = ref('tutar')
   const indirimTipleri = ref([
@@ -51,13 +53,17 @@ export function usePosOdeme({ t, toplam }) {
   const odenenTutar = ref(0)
 
   // --- odeme yontemi ---
-  const odemeYontemi = ref('NAKIT')
+  // Kalici tercih ref'leri (usePosTercih) verilirse dogrudan onlari kullanir;
+  // verilmezse (ornegin birim testleri) yerel varsayilanlar korunur.
+  const odemeYontemi = tercihler.odemeYontemi || ref('NAKIT')
   const odemeYontemleri = computed(() => [
     { label: t('hizliSatis.nakit'), value: 'NAKIT', icon: 'pi pi-money-bill' },
     { label: t('hizliSatis.kart'), value: 'KART', icon: 'pi pi-credit-card' },
     { label: t('hizliSatis.havale'), value: 'HAVALE', icon: 'pi pi-building-columns' },
     { label: t('hizliSatis.taksit'), value: 'TAKSIT', icon: 'pi pi-calendar' }
   ])
+  // Bozuk/artik gecersiz kayitli tercih GUI'de bos secim gostermesin.
+  if (!GECERLI_ODEME_YONTEMLERI.includes(odemeYontemi.value)) odemeYontemi.value = 'NAKIT'
 
   // --- taksit ---
   const taksitKurum = ref('')
@@ -65,11 +71,11 @@ export function usePosOdeme({ t, toplam }) {
   const taksitSayisi = ref(1)
 
   // --- kasa / banka / POS terminali ---
-  const seciliKasa = ref(null)
+  const seciliKasa = tercihler.seciliKasa || ref(null)
   const kasalar = ref([])
-  const seciliBanka = ref(null)
+  const seciliBanka = tercihler.seciliBanka || ref(null)
   const bankalar = ref([])
-  const seciliPos = ref(null)
+  const seciliPos = tercihler.seciliPos || ref(null)
   const posTerminalleri = ref([])
 
   const seciliPosBilgi = computed(
@@ -126,12 +132,13 @@ export function usePosOdeme({ t, toplam }) {
 
   // --- yukleyiciler ---
 
-  /** Kasalari yukler; hicbiri secili degilse ilkini secer. */
+  /** Kasalari yukler; hicbiri secili degilse (veya kayitli secim artik yoksa) ilkini secer. */
   const kasalariYukle = async () => {
     try {
       const r = await kasaAPI.getAllKasalar()
       kasalar.value = unwrapList(r)
-      if (kasalar.value.length > 0 && !seciliKasa.value) {
+      const secimGecerli = kasalar.value.some((k) => k.id === seciliKasa.value)
+      if (kasalar.value.length > 0 && !secimGecerli) {
         seciliKasa.value = kasalar.value[0].id
       }
     } catch {
@@ -143,6 +150,10 @@ export function usePosOdeme({ t, toplam }) {
     try {
       const r = await bankaAPI.getAll()
       bankalar.value = unwrapList(r)
+      // Kayitli banka artik listede yoksa eski kimlikle gonderilmesin.
+      if (seciliBanka.value && !bankalar.value.some((b) => b.id === seciliBanka.value)) {
+        seciliBanka.value = null
+      }
     } catch {
       bankalar.value = []
     }
@@ -152,6 +163,10 @@ export function usePosOdeme({ t, toplam }) {
     try {
       const r = await posAPI.aktif()
       posTerminalleri.value = Array.isArray(r.data) ? r.data : unwrapList(r)
+      // Kayitli terminal artik aktif degilse eski kimlikle gonderilmesin.
+      if (seciliPos.value && !posTerminalleri.value.some((p) => p.id === seciliPos.value)) {
+        seciliPos.value = null
+      }
     } catch {
       posTerminalleri.value = []
     }
@@ -169,7 +184,9 @@ export function usePosOdeme({ t, toplam }) {
     taksitKurum.value = ''
     taksitTutar.value = 0
     taksitSayisi.value = 1
-    seciliPos.value = null
+    // Kalici tercih kullaniliyorsa son secilen terminal sonraki satista
+    // onsecili kalir; yerel varsayilan modunda eski davranis korunur.
+    if (!tercihler.seciliPos) seciliPos.value = null
   }
 
   return {

@@ -59,7 +59,7 @@
               type="button"
               class="keypad-tus keypad-tus-islev"
               :aria-label="t('hizliSatis.temizle')"
-              @click="nakitAyarla(0)"
+              @click="nakitSifirla"
             >
               C
             </button>
@@ -143,6 +143,7 @@
             :label="t('common.cancel')"
             severity="secondary"
             text
+            data-test="pos-odeme-iptal"
             @click="$emit('update:gorunur', false)"
           />
           <Button
@@ -162,7 +163,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, useAttrs, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import { formatCurrency } from '../utils/format.js'
@@ -176,7 +177,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps({
   gorunur: { type: Boolean, default: false }
 })
-defineEmits(['update:gorunur', 'tamamla'])
+const emit = defineEmits(['update:gorunur', 'tamamla'])
 
 const attrs = useAttrs()
 const { t } = useI18n()
@@ -223,52 +224,128 @@ const nakitAyarla = (v) => {
 
 const nakitEkle = (tutar) => nakitAyarla(alinanNakit.value + tutar)
 
+// Tus takimi giris tamponu: ondalik ayirici ile "12,50" gibi girisleri
+// sayisal prop'a kaybetmeden aktarabilmek icin ham metin tutulur.
+const hamGirdi = ref(null)
+const hamGirdiMetni = () => {
+  if (hamGirdi.value !== null) return hamGirdi.value
+  const v = sayi(alinanNakit.value)
+  return Number.isInteger(v) ? String(v) : String(v).replace('.', ',')
+}
+const hamGirdiUygula = (metin) => {
+  hamGirdi.value = metin
+  const normalize = metin.replace(',', '.')
+  const n = normalize === '' || normalize === '.' ? 0 : Number(normalize)
+  nakitAyarla(Number.isFinite(n) ? n : 0)
+}
+
 const tusBas = (k) => {
-  const mevcut = Math.trunc(alinanNakit.value)
-  if (k === '00') {
-    nakitAyarla(mevcut * 100)
-    return
-  }
-  // Basta 0 varken rakam yazmak 0'i korur ('05' -> 5).
-  nakitAyarla(Number(String(mevcut) + k))
+  // '00' yuvarlak tutar tusudur; rakam gibi yazilir ("5" + "00" = 500).
+  hamGirdiUygula(hamGirdiMetni() + k)
 }
 
 const geriAl = () => {
-  const s = String(Math.trunc(alinanNakit.value))
-  nakitAyarla(s.length <= 1 ? 0 : Number(s.slice(0, -1)))
+  const metin = hamGirdiMetni().slice(0, -1)
+  hamGirdiUygula(metin === '' || metin === '-' ? '0' : metin)
+}
+
+const nakitSifirla = () => {
+  hamGirdi.value = '0'
+  nakitAyarla(0)
+}
+
+const ondalikAyiriciEkle = () => {
+  const metin = hamGirdiMetni().replace('.', ',')
+  if (metin.includes(',')) return
+  hamGirdiUygula(metin + ',')
 }
 
 /* --------------------------------------------------------- KLAVYE GIRISI ---
    Nakit modunda pencere acikken fiziksel klavyeden tutar girisi. Odak bir
-   giris alaninda (input/select/textarea) ise karismayiz; yalnizca rakam ve
-   Backspace islenir (harf kisayollari POS katmanina birakilir). */
+   giris alaninda (input/select/textarea veya PrimeVue secim kontrolu) ise
+   karismayiz; harf kisayollari POS katmanina birakilir.
+   Enter, tamamla dugmesi uygun oldugunda (eksik nakit yok / kaydedilmiyor)
+   satisi TEK hamlede onaylar; tum dogrulamalar parent'ta aynen calisir. */
 const girdideMi = (el) =>
   Boolean(
     el &&
       (el.tagName === 'INPUT' ||
         el.tagName === 'SELECT' ||
         el.tagName === 'TEXTAREA' ||
-        el.isContentEditable)
+        el.isContentEditable ||
+        el.getAttribute?.('role') === 'combobox' ||
+        el.closest?.('.p-select, .p-dropdown, .p-autocomplete, .p-inputnumber'))
   )
 
+const etkilesimliKontrolMi = (el) =>
+  Boolean(
+    el &&
+      (el.tagName === 'BUTTON' ||
+        el.tagName === 'A' ||
+        el.getAttribute?.('role') === 'button' ||
+        el.closest?.('button, a, [role="button"]'))
+  )
+
+const tamamlanabilirMi = computed(() => !nakitEksik.value && !kaydediliyor.value)
+
+const tamamla = () => {
+  if (!tamamlanabilirMi.value) return
+  emit('tamamla')
+}
+
 const klavyeBas = (e) => {
-  if (!nakitAktif.value) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (girdideMi(e.target)) return
+
+  if (e.key === 'Enter') {
+    // Etkilesimli bir kontrol odaktayken (buton, baglanti vb.) Enter o
+    // kontrolun dogal davranisidir; ornegin hizli nakit cipi "200" veya
+    // "Tamamla" butonu kendi click'ini almali.
+    if (etkilesimliKontrolMi(e.target)) return
+    if (!tamamlanabilirMi.value) return
+    e.preventDefault()
+    tamamla()
+    return
+  }
+
+  if (!nakitAktif.value) return
+
   if (e.key >= '0' && e.key <= '9') {
     e.preventDefault()
     tusBas(e.key)
+  } else if (e.key === ',' || e.key === '.' || e.key === 'Decimal') {
+    e.preventDefault()
+    ondalikAyiriciEkle()
   } else if (e.key === 'Backspace') {
     e.preventDefault()
     geriAl()
+  } else if (e.key === 'Delete') {
+    e.preventDefault()
+    nakitSifirla()
   }
 }
+
+// Prop disaridan degisirse (hizli nakit cipi, sifirlama) ham tamponu tazele.
+watch(
+  () => alinanNakit.value,
+  (v) => {
+    if (hamGirdi.value !== null) {
+      const hamSayi = Number(String(hamGirdi.value).replace(',', '.'))
+      if (hamSayi === sayi(v)) return
+    }
+    hamGirdi.value = null
+  }
+)
 
 watch(
   () => props.gorunur,
   (acik) => {
-    if (acik) window.addEventListener('keydown', klavyeBas)
-    else window.removeEventListener('keydown', klavyeBas)
+    if (acik) {
+      window.addEventListener('keydown', klavyeBas)
+    } else {
+      hamGirdi.value = null
+      window.removeEventListener('keydown', klavyeBas)
+    }
   },
   { immediate: true }
 )

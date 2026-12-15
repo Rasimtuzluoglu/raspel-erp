@@ -49,7 +49,15 @@ const TERCILER = [
 
   // --- gorsel ---
   // Urun karti modu: 'vitrin' (buyuk kart, varsayilan) | 'yogun' (kompakt liste).
-  ['kartModu', 'raspel_pos_kart_modu', 'vitrin', 'Urun karti modu (vitrin | yogun)']
+  ['kartModu', 'raspel_pos_kart_modu', 'vitrin', 'Urun karti modu (vitrin | yogun)'],
+
+  // --- odeme tercihleri (son kullanilan secimler) ---
+  // Kasiyer her satista ayni odeme yolunu tekrar secmesin; son kullanilan
+  // yontem/kasa/banka/POS sonraki satista onsecili gelir.
+  ['odemeYontemi', 'raspel_pos_odeme_yontemi', 'NAKIT', 'Son kullanilan odeme yontemi'],
+  ['seciliKasa', 'raspel_pos_secili_kasa', null, 'Son kullanilan kasa'],
+  ['seciliBanka', 'raspel_pos_secili_banka', null, 'Son kullanilan banka'],
+  ['seciliPos', 'raspel_pos_secili_pos', null, 'Son kullanilan POS terminali']
 ]
 
 /** Fis ayarlari: sunucudan da gelebilen alanlar (cihazlar arasi ayni olsun). */

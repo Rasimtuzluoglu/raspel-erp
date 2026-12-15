@@ -285,6 +285,60 @@ describe('usePosOdeme — yukleyiciler', () => {
   })
 })
 
+describe('usePosOdeme — kalici tercihler', () => {
+  it('tercih ref\'leri verilince odeme yontemi/kasa/banka/POS bunlardan gelir', () => {
+    const toplam = ref(1000)
+    const tercihler = {
+      odemeYontemi: ref('KART'),
+      seciliKasa: ref(4),
+      seciliBanka: ref(2),
+      seciliPos: ref(7)
+    }
+    const o = usePosOdeme({ t: (k) => `[${k}]`, toplam, tercihler })
+    expect(o.odemeYontemi.value).toBe('KART')
+    expect(o.seciliKasa.value).toBe(4)
+    expect(o.seciliBanka.value).toBe(2)
+    expect(o.seciliPos.value).toBe(7)
+  })
+
+  it('gecersiz kayitli odeme yontemi NAKIT\'e doner', () => {
+    const toplam = ref(1000)
+    const o = usePosOdeme({
+      t: (k) => `[${k}]`,
+      toplam,
+      tercihler: { odemeYontemi: ref('BILINMEYEN') }
+    })
+    expect(o.odemeYontemi.value).toBe('NAKIT')
+  })
+
+  it('odemeSifirla kalici tercih modunda son secilen POS terminalini korur', () => {
+    const toplam = ref(1000)
+    const tercihler = { seciliPos: ref(7), odemeYontemi: ref('KART') }
+    const o = usePosOdeme({ t: (k) => `[${k}]`, toplam, tercihler })
+    o.odemeSifirla()
+    expect(o.seciliPos.value).toBe(7)
+    expect(o.odemeYontemi.value).toBe('KART')
+  })
+
+  it('artik listede olmayan kayitli kasa/banka/POS temizlenir', async () => {
+    kasaAPI.getAllKasalar.mockResolvedValue({ data: { content: [{ id: 7, ad: 'K1' }] } })
+    bankaAPI.getAll.mockResolvedValue({ data: { content: [{ id: 1, ad: 'B1' }] } })
+    posAPI.aktif.mockResolvedValue({ data: [{ id: 2, ad: 'P2' }] })
+    const toplam = ref(1000)
+    const o = usePosOdeme({
+      t: (k) => `[${k}]`,
+      toplam,
+      tercihler: { seciliKasa: ref(99), seciliBanka: ref(88), seciliPos: ref(77) }
+    })
+    await o.kasalariYukle()
+    await o.bankalariYukle()
+    await o.poslariYukle()
+    expect(o.seciliKasa.value).toBe(7)
+    expect(o.seciliBanka.value).toBeNull()
+    expect(o.seciliPos.value).toBeNull()
+  })
+})
+
 describe('usePosOdeme — odemeSifirla', () => {
   it('odeme alanlarini baslangic durumuna dondurur', async () => {
     const o = kur(1000)

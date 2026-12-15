@@ -65,6 +65,7 @@
             <span class="zorunlu">*</span>
           </label>
           <AutoComplete
+            ref="cariAutoRef"
             v-model="seciliCariNesnesi"
             input-id="faturaCari"
             :suggestions="cariOnerileri"
@@ -74,6 +75,8 @@
             :placeholder="form.tur === 'ALIS' ? t('faturalar.tedarikciAra') : t('faturalar.cariAra')"
             :disabled="!duzenlenebilir"
             :pt="{ dropdown: { 'aria-label': form.tur === 'ALIS' ? t('faturalar.tedarikci') : t('faturalar.musteri') } }"
+            :title="t('faturalar.kisayolCari')"
+            aria-keyshortcuts="F4"
             dropdown
             class="w-full"
             data-test="fatura-cari"
@@ -378,6 +381,8 @@
           {{ t('faturalar.faturaKalemleri') }}
         </h2>
         <FaturaKalemleri
+          ref="kalemlerRef"
+          aria-keyshortcuts="F2 F3"
           :kalemler="form.kalemler"
           :ara-toplam="araToplam"
           :kdv-toplam="kdvToplam"
@@ -433,7 +438,7 @@
             :label="t('common.vazgec')"
             icon="pi pi-times"
             class="p-button-text"
-            @click="listeyeDon"
+            @click="vazgec"
           />
           <Button
             :label="mevcutFatura && mevcutFatura.durum === 'KESILDI' ? t('faturalar.guncelle') : t('faturalar.kaydetTaslak')"
@@ -441,6 +446,8 @@
             class="w-full p-button-outlined"
             :loading="saving"
             :disabled="!duzenlenebilir"
+            :title="t('faturalar.kisayolKaydet')"
+            aria-keyshortcuts="Control+S"
             data-test="fatura-kaydet"
             @click="taslakKaydet"
           />
@@ -451,9 +458,12 @@
             class="w-full"
             :loading="saving"
             :disabled="!duzenlenebilir"
+            :title="t('faturalar.kisayolKaydetVeKes')"
+            aria-keyshortcuts="Control+Shift+Enter"
             data-test="fatura-kaydet-kes"
             @click="kesOnayla"
           />
+          <small class="form-ipucu form-kisayol-ipucu">{{ t('faturalar.kisayolIpucu') }}</small>
         </div>
 
         <div
@@ -635,6 +645,8 @@
         icon="pi pi-save"
         :loading="saving"
         :disabled="!duzenlenebilir"
+        :title="t('faturalar.kisayolKaydet')"
+        aria-keyshortcuts="Control+S"
         @click="taslakKaydet"
       />
     </div>
@@ -710,7 +722,8 @@ const {
   sonFaturayiKopyala,
   hazirla,
   taslakKaydet,
-  kaydetVeKes
+  kaydetVeKes,
+  taslagiBirak
 } = useFaturaForm()
 
 const turSecenekleri = computed(() => [
@@ -850,6 +863,32 @@ const odemeEtiket = (durum) => {
 
 const listeyeDon = () => router.push({ name: 'Faturalar' })
 
+// Acikca "Vazgec" secimi: yarim kalan taslak da temizlenir.
+const vazgec = () => {
+  taslagiBirak()
+  listeyeDon()
+}
+
+// Klavye kısayolu odak hedefleri (F4 cari, F2/F3 kalem/barkod alanı).
+const cariAutoRef = ref(null)
+const kalemlerRef = ref(null)
+
+const cariOdakla = () => {
+  const el =
+    cariAutoRef.value?.$el?.querySelector?.('input') ||
+    document.getElementById('faturaCari')
+  el?.focus?.()
+  el?.select?.()
+}
+
+const urunOdakla = () => {
+  if (kalemlerRef.value?.barkodOdakla) {
+    kalemlerRef.value.barkodOdakla()
+    return
+  }
+  document.getElementById('hizli-barkod-input')?.focus?.()
+}
+
 const kesOnayla = () => {
   if (!confirm?.require) {
     kaydetVeKes()
@@ -865,6 +904,13 @@ const kesOnayla = () => {
   })
 }
 
+// Ctrl+Shift+Enter: yalniz "Kaydet ve Kes" aksiyonu uygun durumdayken
+// (mevcut kesilebilir/duzenlenebilir kurallari) onay adimini acar.
+const kisayollaKaydetVeKes = () => {
+  if (!kesilebilir.value || saving.value) return
+  kesOnayla()
+}
+
 onBeforeRouteLeave(() => {
   if (kaydedildi.value || !kirli.value) return true
   return window.confirm(t('faturalar.kirliMesaj'))
@@ -872,7 +918,10 @@ onBeforeRouteLeave(() => {
 
 useKisayollar({
   kaydet: () => taslakKaydet(),
-  iptal: () => listeyeDon()
+  iptal: () => listeyeDon(),
+  cariOdak: cariOdakla,
+  urunOdak: urunOdakla,
+  kaydetVeKes: kisayollaKaydetVeKes
 })
 
 onMounted(hazirla)

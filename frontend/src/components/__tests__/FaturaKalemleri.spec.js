@@ -93,7 +93,7 @@ const stubs = {
       }
     },
     template:
-      '<div class="autocomplete"><input class="ac-input" :placeholder="placeholder" @input="$emit(\'complete\', { query: $event.target.value })" /><button class="ac-sec" @click="$emit(\'option-select\', { value: secenek })">sec</button></div>'
+      '<div class="autocomplete"><input class="ac-input" :placeholder="placeholder" @input="$emit(\'complete\', { query: $event.target.value })" /><button class="ac-sec" @click="$emit(\'option-select\', { value: secenek })">sec</button><span v-for="(o, i) in suggestions" :key="i" class="ac-sug">{{ o.etiket }}</span></div>'
   },
   EmptyState: { name: 'EmptyState', template: '<div class="empty-state" />' },
   // DataTable, satirlari Column'lara `provide` ile verir; Column her satir icin
@@ -442,6 +442,84 @@ describe('FaturaKalemleri — yerlesim kurallari (kayma onlemi)', () => {  const
     expect(appCss).toMatch(/\.stok-opsiyon-stok\s*\{/)
     // Bilesenin scoped stilinde OLMAMALI (orada etkisiz kalir)
     expect(kaynak()).not.toMatch(/^\s*\.stok-opsiyon-stok\s*\{/m)
+  })
+})
+
+describe('FaturaKalemleri — stok arama yarışı ve debounce', () => {
+  const bekle = async () => {
+    await Promise.resolve()
+    await Promise.resolve()
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('debounce 150 ms: süre dolmadan istek atılmaz', async () => {
+    const { stokAPI } = await import('../../api/index.js')
+    stokAPI.ara.mockReset()
+    stokAPI.ara.mockResolvedValue({ data: [] })
+    const w = await kur()
+    const girdi = w.find('.hizli-kalem .ac-input')
+    await girdi.setValue('vi')
+    await vi.advanceTimersByTimeAsync(149)
+    expect(stokAPI.ara).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(stokAPI.ara).toHaveBeenCalledWith('vi')
+  })
+
+  it('geç dönen eski yanıt yeni sonuçları ezmez', async () => {
+    const { stokAPI } = await import('../../api/index.js')
+    let cozEski
+    let cozYeni
+    stokAPI.ara.mockReset()
+    stokAPI.ara
+      .mockImplementationOnce(() => new Promise((resolve) => { cozEski = resolve }))
+      .mockImplementationOnce(() => new Promise((resolve) => { cozYeni = resolve }))
+    const w = await kur()
+    const girdi = w.find('.hizli-kalem .ac-input')
+    await girdi.setValue('vi')
+    await vi.advanceTimersByTimeAsync(150)
+    expect(stokAPI.ara).toHaveBeenCalledWith('vi')
+
+    await girdi.setValue('vid')
+    await vi.advanceTimersByTimeAsync(150)
+    expect(stokAPI.ara).toHaveBeenLastCalledWith('vid')
+
+    // Yeni istek önce döner.
+    cozYeni({ data: [{ id: 2, stokKodu: 'Y2', ad: 'Yeni Urun' }] })
+    await bekle()
+    expect(w.find('.hizli-kalem .autocomplete').text()).toContain('Yeni Urun')
+
+    // Eski istek geç döner; sonucu ezmemeli.
+    cozEski({ data: [{ id: 1, stokKodu: 'E1', ad: 'Eski Urun' }] })
+    await bekle()
+    const metin = w.find('.hizli-kalem .autocomplete').text()
+    expect(metin).toContain('Yeni Urun')
+    expect(metin).not.toContain('Eski Urun')
+  })
+
+  it('hata durumunda öneriler temizlenir (mevcut davranış korunur)', async () => {
+    const { stokAPI } = await import('../../api/index.js')
+    stokAPI.ara.mockReset()
+    stokAPI.ara
+      .mockResolvedValueOnce({ data: [{ id: 1, stokKodu: 'A1', ad: 'Onceki Urun' }] })
+      .mockRejectedValueOnce(new Error('ag hatasi'))
+    const w = await kur()
+    const girdi = w.find('.hizli-kalem .ac-input')
+    await girdi.setValue('on')
+    await vi.advanceTimersByTimeAsync(150)
+    await bekle()
+    expect(w.find('.hizli-kalem .autocomplete').text()).toContain('Onceki Urun')
+
+    await girdi.setValue('hata')
+    await vi.advanceTimersByTimeAsync(150)
+    await bekle()
+    expect(w.find('.hizli-kalem .autocomplete').text()).not.toContain('Onceki Urun')
   })
 })
 

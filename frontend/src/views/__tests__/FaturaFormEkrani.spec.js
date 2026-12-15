@@ -10,6 +10,8 @@ import { join } from 'node:path'
 const oku = (p) => readFileSync(join(process.cwd(), 'src', p), 'utf8')
 const ekran = oku('views/FaturaFormEkrani.vue')
 const form = oku('composables/useFaturaForm.js')
+const kalemler = oku('components/FaturaKalemleri.vue')
+const kisayollar = oku('composables/useKisayollar.js')
 const router = oku('router/index.js')
 const liste = oku('views/Faturalar.vue')
 const detay = oku('views/FaturaDetay.vue')
@@ -122,6 +124,28 @@ describe('FaturaFormEkrani — Faz B', () => {
     expect(ekran).toContain('data-test="fatura-gib-gonder"')
     expect(ekran).toContain("mevcutFatura?.durum === 'KESILDI'")
     expect(ekran).toContain('kesildiktenSonra')
+  })
+
+  it('klavye kisayollari: F4 cari, F2/F3 urun/barkod, Ctrl+Shift+Enter kaydet ve kes', () => {
+    expect(ekran).toContain('ref="cariAutoRef"')
+    expect(ekran).toContain('ref="kalemlerRef"')
+    expect(ekran).toContain('cariOdak: cariOdakla')
+    expect(ekran).toContain('urunOdak: urunOdakla')
+    expect(ekran).toContain('kaydetVeKes: kisayollaKaydetVeKes')
+    // Kaydet ve Kes kisayolu mevcut durum/yetki kurallarina uyar.
+    expect(ekran).toMatch(/const kisayollaKaydetVeKes[\s\S]*?if \(!kesilebilir\.value \|\| saving\.value\) return/)
+    expect(kalemler).toContain('defineExpose({ barkodOdakla, stokAramaOdakla })')
+    expect(kalemler).toContain('const barkodOdakla =')
+    expect(kisayollar).toContain("e.key === 'F4'")
+    expect(kisayollar).toContain("e.key === 'F3'")
+    expect(kisayollar).toContain("key === 'enter'")
+    expect(kisayollar).toContain("kaydet('f2', urunOdak)")
+    expect(kisayollar).toContain("kaydet('kaydetVeKes', kaydetVeKesFn)")
+    // Ipuclari/tooltip ve erisilebilir kisayol ipuclari guncel.
+    expect(ekran).toContain("t('faturalar.kisayolIpucu')")
+    expect(ekran).toContain("t('faturalar.kisayolCari')")
+    expect(ekran).toContain('aria-keyshortcuts="F4"')
+    expect(ekran).toContain('aria-keyshortcuts="Control+Shift+Enter"')
   })
 
   it('rotalar FATURA_WRITE ile tanimli ve detay rotasindan once', () => {

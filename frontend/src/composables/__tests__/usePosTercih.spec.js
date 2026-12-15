@@ -215,6 +215,32 @@ describe('usePosTercih — dayaniklilik', () => {
   })
 })
 
+describe('usePosTercih — ödeme tercihleri', () => {
+  it('son kullanılan ödeme yöntemi/kasa/banka/POS kalıcıdır', async () => {
+    const t = kur()
+    expect(t.odemeYontemi.value).toBe('NAKIT')
+    expect(t.seciliKasa.value).toBeNull()
+    expect(t.seciliBanka.value).toBeNull()
+    expect(t.seciliPos.value).toBeNull()
+    t.odemeYontemi.value = 'KART'
+    t.seciliKasa.value = 3
+    t.seciliBanka.value = 5
+    t.seciliPos.value = 7
+    await nextTick()
+    expect(localStorage.getItem('raspel_pos_odeme_yontemi')).toBe('"KART"')
+    expect(localStorage.getItem('raspel_pos_secili_kasa')).toBe('3')
+    expect(localStorage.getItem('raspel_pos_secili_banka')).toBe('5')
+    expect(localStorage.getItem('raspel_pos_secili_pos')).toBe('7')
+
+    // Sayfa yeniden acilinca son secimler geri gelir.
+    const t2 = kur()
+    expect(t2.odemeYontemi.value).toBe('KART')
+    expect(t2.seciliKasa.value).toBe(3)
+    expect(t2.seciliBanka.value).toBe(5)
+    expect(t2.seciliPos.value).toBe(7)
+  })
+})
+
 describe('usePosTercih — tercihOzeti', () => {
   it('her tercih icin anahtar, varsayilan ve aciklama listeler', () => {
     const t = kur()

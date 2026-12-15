@@ -442,6 +442,8 @@ const PANEL_YUKSEKLIGI = '320px'
 
 const oneriler = ref([])
 let aramaZamanlayici = null
+// Artan istek sayaci: gec donen eski yanit yeni sonucu ezmesin.
+let aramaSeq = 0
 const hizliStokAuto = ref(null)
 
 const stokKoduGoster = (stok) => stok?.stokKodu || stok?.barkod || ''
@@ -493,9 +495,11 @@ onUnmounted(() => {
 })
 
 // Sunucu tarafi stok arama (debounce). Oneri etiketi stok kodu + ad.
+const ARAMA_GECIKME_MS = 150
 const onAra = (event) => {
   const q = (event?.query || '').trim()
   if (aramaZamanlayici) clearTimeout(aramaZamanlayici)
+  const seq = ++aramaSeq
   if (q.length < 2) {
     oneriler.value = []
     return
@@ -503,15 +507,17 @@ const onAra = (event) => {
   aramaZamanlayici = setTimeout(async () => {
     try {
       const r = await stokAPI.ara(q)
+      // Gec gelen eski istek yeni sonucu ezmesin.
+      if (seq !== aramaSeq) return
       const liste = Array.isArray(r.data) ? r.data : (r.data?.content || [])
       oneriler.value = liste.map((s) => ({
         etiket: `${s.stokKodu ? '[' + s.stokKodu + '] ' : ''}${s.ad}`,
         stok: s
       }))
     } catch {
-      oneriler.value = []
+      if (seq === aramaSeq) oneriler.value = []
     }
-  }, 250)
+  }, ARAMA_GECIKME_MS)
 }
 
 /**
@@ -695,6 +701,30 @@ onUnmounted(() => {
   document.removeEventListener('keydown', klavyeHandler)
   clearTimeout(silZamanlayici)
 })
+
+// Ust form ekranindan F2/F3 kisayollariyla kalem alanina odaklanmak icin
+// disa acilan odak yardimcilari.
+const barkodOdakla = () => {
+  const el = barkodInput.value?.$el || barkodInput.value
+  if (el?.focus) {
+    el.focus()
+    el.select?.()
+    return
+  }
+  document.getElementById('hizli-barkod-input')?.focus?.()
+}
+
+const stokAramaOdakla = () => {
+  const girdi = hizliStokAuto.value?.$el?.querySelector?.('input')
+  if (girdi) {
+    girdi.focus?.()
+    girdi.select?.()
+    return
+  }
+  hizliStokAuto.value?.focus?.()
+}
+
+defineExpose({ barkodOdakla, stokAramaOdakla })
 </script>
 
 <style scoped>

@@ -9,9 +9,10 @@ import PosOdemeOverlay from '../PosOdemeOverlay.vue'
 const DialogStub = { props: ['visible', 'header', 'size'], template: '<div class="dlg"><slot /><slot name="footer" /></div>' }
 const ButtonStub = { props: ['label'], template: '<button type="button">{{ label }}<slot /></button>' }
 
-const mountOverlay = (attrs = {}) =>
+const mountOverlay = (attrs = {}, secenek = {}) =>
   mount(PosOdemeOverlay, {
     props: { gorunur: true, ...attrs },
+    ...(secenek.attachTo ? { attachTo: secenek.attachTo } : {}),
     global: {
       plugins: [PrimeVue, i18n],
       stubs: { AppDialog: DialogStub, Button: ButtonStub, PosOdemePaneli: true }
@@ -145,5 +146,152 @@ describe('PosOdemeOverlay.vue', () => {
     // DialogStub visible prop'u yerine overlay kendi $emit'i ile kapanir; burada
     // yalnizca emit sozlesmesini dogrulariz.
     expect(w.props('gorunur')).toBe(true)
+  })
+})
+
+describe('PosOdemeOverlay — klavyeyle tek hamle', () => {
+  it('Enter uygun olduğunda tamamla olayını yayar', () => {
+    const w = mountOverlay({ odemeDurumu: 'tam', odemeYontemi: 'NAKIT', genelToplam: 500 })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(w.emitted('tamamla')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('etkileşimsiz yüzeyde (body) Enter hâlâ tamamlar', () => {
+    const w = mountOverlay(
+      { odemeDurumu: 'tam', odemeYontemi: 'NAKIT', genelToplam: 500 },
+      { attachTo: document.body }
+    )
+    const olay = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(olay)
+    expect(olay.defaultPrevented).toBe(true)
+    expect(w.emitted('tamamla')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('buton odaktayken Enter tamamla emit etmez, butonun kendi click davranışı korunur', async () => {
+    const onUpdate = vi.fn()
+    const w = mountOverlay(
+      {
+        odemeDurumu: 'tam',
+        odemeYontemi: 'NAKIT',
+        alinanNakit: 0,
+        hizliNakit: [200],
+        genelToplam: 500,
+        'onUpdate:alinanNakit': onUpdate
+      },
+      { attachTo: document.body }
+    )
+    const hizli = w.findAll('.hizli-nakit-btn').find((b) => b.text() === '₺200')
+    expect(hizli).toBeTruthy()
+    const olay = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    hizli.element.dispatchEvent(olay)
+    expect(olay.defaultPrevented).toBe(false)
+    expect(w.emitted('tamamla')).toBeFalsy()
+    await hizli.trigger('click')
+    expect(onUpdate).toHaveBeenCalledWith(200)
+    expect(w.emitted('tamamla')).toBeFalsy()
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('Tamamla butonunda Enter native click ile çalışmaya devam eder', async () => {
+    const w = mountOverlay(
+      { odemeDurumu: 'tam', odemeYontemi: 'NAKIT', genelToplam: 500 },
+      { attachTo: document.body }
+    )
+    const btn = w
+      .findAll('button')
+      .find((b) => b.text().includes(i18n.global.t('hizliSatis.satisiTamamla')))
+    expect(btn).toBeTruthy()
+    const olay = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    btn.element.dispatchEvent(olay)
+    // Enter engellenmez; tarayıcı butonun click'ini tetikler.
+    expect(olay.defaultPrevented).toBe(false)
+    expect(w.emitted('tamamla')).toBeFalsy()
+    await btn.trigger('click')
+    expect(w.emitted('tamamla')).toHaveLength(1)
+    w.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('Enter nakit eksikken tamamlamaz', () => {
+    const w = mountOverlay({
+      odemeDurumu: 'tam',
+      odemeYontemi: 'NAKIT',
+      genelToplam: 500,
+      odenenTutar: 500,
+      alinanNakit: 100,
+      nakitEksik: true
+    })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(w.emitted('tamamla')).toBeFalsy()
+    w.unmount()
+  })
+
+  it('Enter kaydediliyorken tekrar tamamlamaz', () => {
+    const w = mountOverlay({
+      odemeDurumu: 'tam',
+      odemeYontemi: 'NAKIT',
+      genelToplam: 500,
+      kaydediliyor: true
+    })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(w.emitted('tamamla')).toBeFalsy()
+    w.unmount()
+  })
+
+  it('NAKIT dışı yöntemde de Enter tamamlayabilir', () => {
+    const w = mountOverlay({ odemeDurumu: 'tam', odemeYontemi: 'KART', genelToplam: 500 })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(w.emitted('tamamla')).toHaveLength(1)
+    w.unmount()
+  })
+
+  it('odak bir giriş alanındayken Enter ve rakamlar keypad\'i etkilemez', () => {
+    const onUpdate = vi.fn()
+    const w = mountOverlay({
+      odemeDurumu: 'tam',
+      odemeYontemi: 'NAKIT',
+      alinanNakit: 0,
+      genelToplam: 500,
+      'onUpdate:alinanNakit': onUpdate
+    })
+    const girdi = document.createElement('input')
+    document.body.appendChild(girdi)
+    girdi.dispatchEvent(new KeyboardEvent('keydown', { key: '5', bubbles: true }))
+    girdi.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(onUpdate).not.toHaveBeenCalled()
+    expect(w.emitted('tamamla')).toBeFalsy()
+    girdi.remove()
+    w.unmount()
+  })
+
+  it('Delete tuşu tutarı sıfırlar', () => {
+    const onUpdate = vi.fn()
+    const w = mountOverlay({
+      odemeDurumu: 'tam',
+      odemeYontemi: 'NAKIT',
+      alinanNakit: 125,
+      'onUpdate:alinanNakit': onUpdate
+    })
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' }))
+    expect(onUpdate).toHaveBeenCalledWith(0)
+    w.unmount()
+  })
+
+  it('ondalık ayırıcı tuşu ondalıklı tutar girer', () => {
+    const onUpdate = vi.fn()
+    const w = mountOverlay({
+      odemeDurumu: 'tam',
+      odemeYontemi: 'NAKIT',
+      alinanNakit: 0,
+      'onUpdate:alinanNakit': onUpdate
+    })
+    for (const key of ['1', '2', ',', '5']) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }))
+    }
+    expect(onUpdate).toHaveBeenLastCalledWith(12.5)
+    w.unmount()
   })
 })

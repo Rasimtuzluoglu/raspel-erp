@@ -126,3 +126,53 @@ describe('K3 — kredi limiti kodu metne bağımlı değil', () => {
     expect(metinIdx).toBeGreaterThan(kodIdx)
   })
 })
+
+describe('Satış sonrası "yeni satışa hazır" anı — sıra ve odak', () => {
+  const basarili = blokBul(posScript, 'const satisBasarili =')
+
+  it('önce anlık görüntü ve sonuç kaydı, sonra sepeti temizle', () => {
+    const snapshotIdx = basarili.indexOf('sonFisOzet.value = {')
+    const sonucIdx = basarili.indexOf('satisSonucunuKaydet(yanit,')
+    const temizleIdx = basarili.indexOf('sepetiTemizle()')
+    expect(snapshotIdx).toBeGreaterThan(-1)
+    expect(sonucIdx).toBeGreaterThan(snapshotIdx)
+    expect(temizleIdx).toBeGreaterThan(sonucIdx)
+  })
+
+  it('teslimat meta\'sı sepet temizlenmeden önce yakalanır', () => {
+    // sepetiTemizle() seciliSofor/teslimatAdresi'ni sifirlar; meta sonradan
+    // uretilirse teslimat kaydi sessizce kaybolur.
+    const metaIdx = basarili.indexOf('const teslimatMeta = teslimatMetaUret()')
+    const temizleIdx = basarili.indexOf('sepetiTemizle()')
+    expect(metaIdx).toBeGreaterThan(-1)
+    expect(temizleIdx).toBeGreaterThan(-1)
+    expect(metaIdx).toBeLessThan(temizleIdx)
+  })
+
+  it('sepet temizlendikten sonra odak barkod/komut kutusuna döner', () => {
+    const temizleIdx = basarili.indexOf('sepetiTemizle()')
+    const nextTickIdx = basarili.indexOf('nextTick(() => {')
+    const odakIdx = basarili.indexOf('odakla(barkodInputRef)')
+    expect(nextTickIdx).toBeGreaterThan(temizleIdx)
+    expect(odakIdx).toBeGreaterThan(nextTickIdx)
+  })
+
+  it('fiş yazdırma ve arka plan tazelemeleri UI hazır olduktan sonra çalışır', () => {
+    const nextTickIdx = basarili.indexOf('nextTick(() => {')
+    expect(nextTickIdx).toBeGreaterThan(-1)
+    const uiSonrasi = basarili.slice(nextTickIdx)
+    expect(uiSonrasi).toContain('fisiYazdir(yanit.data?.faturaNumarasi)')
+    expect(uiSonrasi).toContain('teslimatKaydiniOlustur(yanit.data?.id, teslimatMeta)')
+    expect(uiSonrasi).toContain('gunlukSatislariYukle()')
+    expect(uiSonrasi).toContain('kasalariYukle()')
+    // Otomatik yazdirma tercihi korunur.
+    expect(uiSonrasi).toContain('if (otomatikYazdir.value)')
+  })
+
+  it('fiş yazdırma sepet temizlendikten sonra snapshot üzerinden çağrılır', () => {
+    const temizleIdx = basarili.indexOf('sepetiTemizle()')
+    const yazdirIdx = basarili.indexOf('fisiYazdir(yanit.data?.faturaNumarasi)')
+    expect(temizleIdx).toBeGreaterThan(-1)
+    expect(yazdirIdx).toBeGreaterThan(temizleIdx)
+  })
+})

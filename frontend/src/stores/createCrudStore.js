@@ -79,9 +79,11 @@ export function createCrudStore(name, api, opts = {}) {
       return istek
     }
 
-    const add = async (data) => {
+    // Ek argumanlar `api.create`'e aynen aktarilir (orn. fatura idempotency
+    // anahtari). Mevcut cagiranlar tek argumanla calismaya devam eder.
+    const add = async (data, ...ekArgumanlar) => {
       try {
-        const r = await api.create(data)
+        const r = await api.create(data, ...ekArgumanlar)
         onbellek.clear()
         if (addPosition === 'unshift') liste.value.unshift(r.data)
         else liste.value.push(r.data)

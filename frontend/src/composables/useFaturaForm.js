@@ -1,4 +1,4 @@
-import { ref, computed, watch, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
@@ -7,6 +7,8 @@ import { useCariOnerileri, cariHesapCoz } from './useCariOnerileri.js'
 import { useTaslakKayit } from './useTaslakKayit.js'
 import { useFaturaStore } from '../stores/faturaStore.js'
 import { useCariHesapStore } from '../stores/cariHesapStore.js'
+import { useAuthStore } from '../stores/authStore.js'
+import { idempotencyAnahtari } from '../api/idempotency.js'
 import { faturaAPI, depoAPI, personelAPI, teslimatAPI, siparisAPI, irsaliyeAPI, teklifAPI, stokAPI, pdfAPI, eFaturaAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { satisPayloadUret } from '../utils/satisPayload.js'
@@ -94,6 +96,7 @@ export function useFaturaForm() {
   const confirm = useConfirm()
   const faturaStore = useFaturaStore()
   const cariHesapStore = useCariHesapStore()
+  const authStore = useAuthStore()
 
   // Faz C: depo / personel / sofor listeleri (tek ekranda secim icin).
   const depolar = ref([])
@@ -115,6 +118,19 @@ export function useFaturaForm() {
   const hazir = ref(false)
   // Kaydetme sonrasi aksiyonlar (PDF/e-fatura) icin son kaydedilen kayit kimligi.
   const sonKaydedilenId = ref(null)
+  // Yeni fatura kaydinin idempotency anahtari: ayni kayit denemesi (ag hatasi
+  // sonrasi tekrar, kredi limiti onayi vb.) AYNI anahtari kullanir; basarili
+  // kayittan sonra yenilenir. Boylece ikinci yeni fatura farkli anahtar alir.
+  let yeniKayitAnahtari = null
+  const yeniKayitIdempotencyAnahtari = () => {
+    if (!yeniKayitAnahtari) yeniKayitAnahtari = idempotencyAnahtari()
+    return yeniKayitAnahtari
+  }
+  // addFatura yanitindaki DTO form'a yazilirken kirli/kaydedildi watcher'ini
+  // yanlislikla tetiklememek icin kisa sureli bastirma bayragi.
+  let formEsitleniyor = false
+  // Yeni kayittan sonra route.replace ayni id ile geldiginde ikinci GET'i onler.
+  let anindaHazirId = null
   // C5: kaydedilmis faturadaki e-fatura belgesi (varsa).
   const eFatura = ref(null)
   const efaturaIslem = ref(false)
@@ -122,15 +138,63 @@ export function useFaturaForm() {
   const { ara: cariAra, oneriler: cariOnerileri, yukleniyor: cariOnerileriYukleniyor, hemenAra: cariHemenAra } =
     useCariOnerileri()
 
-  const taslakAnahtari = faturaId.value ? `fatura_duzenle_${faturaId.value}` : 'fatura_yeni'
+  // Taslak anahtari kullanici + sirket + fatura kimligiyle kapsamlanir;
+  // farkli hesaplarin veya farkli faturalarin taslaklari karismaz.
+  const kullaniciKapsami = authStore?.kullanici?.id ?? 'anon'
+  const sirketKapsami = authStore?.sirketId ?? 'anon'
+  const taslakTuru = faturaId.value
+    ? `fatura_duzenle_${faturaId.value}`
+    : kopyaId.value
+      ? `fatura_kopya_${kopyaId.value}`
+      : 'fatura_yeni'
+  const taslakAnahtari = `${taslakTuru}_s${sirketKapsami}_u${kullaniciKapsami}`
+
   const taslakGeriYuklendi = ref(false)
+  let taslakAdayi = null
+
+  const taslakUyumluMu = (veri) => {
+    if (!veri || typeof veri !== 'object' || Array.isArray(veri)) return false
+    if (veri.kalemler !== undefined && !Array.isArray(veri.kalemler)) return false
+    if (veri.cariHesapId != null && typeof veri.cariHesapId !== 'number') return false
+    return true
+  }
+
+  const taslakDoluMu = (veri) => {
+    if (!taslakUyumluMu(veri)) return false
+    return Boolean(
+      veri.cariHesapId ||
+        (veri.tur && veri.tur !== '') ||
+        (Array.isArray(veri.kalemler) && veri.kalemler.length > 0) ||
+        String(veri.aciklama || '').trim() ||
+        String(veri.teslimNotu || '').trim() ||
+        String(veri.teslimatAdresi || '').trim() ||
+        String(veri.teslimatNotu || '').trim() ||
+        veri.depoId ||
+        veri.driverId ||
+        (veri.paraBirimi && veri.paraBirimi !== 'TRY') ||
+        veri.kur != null
+    )
+  }
+
   const { temizle: taslakTemizle } = useTaslakKayit(taslakAnahtari, form, {
+    // Otomatik kaydetme debounce'u (800-1000 ms araligi).
+    timeout: 900,
     // Duzenleme/kopya modunda sunucu verisi esastir; taslak yalnizca yeni faturada.
     restore: !faturaId.value && !kopyaId.value,
+    // Yalniz kullanici degisikligi olanda yaz: hazirlama/sunucu verisi veya
+    // basarili kayit sonrasi taslak yeniden olusmasin.
+    yazmaKosulu: () => kirli.value,
     onRestore: () => {
-      taslakGeriYuklendi.value = true
       // localStorage tarihleri ISO string olarak doner; DatePicker icin normalize et.
       if (typeof form.value.tarih === 'string') form.value.tarih = new Date(form.value.tarih)
+      if (typeof form.value.beklenenTeslimTarihi === 'string') {
+        form.value.beklenenTeslimTarihi = new Date(form.value.beklenenTeslimTarihi)
+      }
+      if (!Array.isArray(form.value.kalemler)) form.value.kalemler = []
+    },
+    onTaslakBulundu: (veri, kontrol) => {
+      if (!taslakUyumluMu(veri) || !taslakDoluMu(veri)) return
+      taslakAdayi = { veri, ...kontrol }
     }
   })
 
@@ -369,10 +433,80 @@ export function useFaturaForm() {
     }
   }
 
+  /** Formu programatik olarak degistirirken kirli/kaydedildi watcher'ini sustur. */
+  const formuEsitle = (yeniForm) => {
+    formEsitleniyor = true
+    form.value = yeniForm
+    nextTick(() => {
+      formEsitleniyor = false
+    })
+  }
+
+  /**
+   * Yeni fatura yanitindaki DTO'yu dogrudan ekrana uygular; route
+   * `FaturaDuzenle`'ye gectiginde ayni kayit icin ikinci GET atilmaz.
+   */
+  const yeniKayitDtoHazirla = async (dto, teslimatOlustu) => {
+    if (!dto || dto.id == null) return
+    const driverId = form.value.driverId
+    const driverAd = teslimatOlustu
+      ? suruculer.value.find((s) => s.id === driverId)?.ad || null
+      : null
+    mevcutFatura.value = {
+      ...dto,
+      teslimatVar: dto.teslimatVar ?? Boolean(teslimatOlustu),
+      driverAd: dto.driverAd ?? driverAd
+    }
+    if (Array.isArray(dto.kalemler)) formuEsitle(faturadanForm(dto))
+    await cariyiCoz(dto.cariHesapId, dto.cariHesapAd)
+    yukleniyor.value = false
+    yuklemeHatasi.value = ''
+    hazir.value = true
+    kirli.value = false
+    kaydedildi.value = true
+  }
+
+  /** Uyumlu ve dolu taslak varsa kullaniciya devam et / yeni basla sorar. */
+  const taslakKarariSor = () =>
+    new Promise((resolve) => {
+      if (!confirm?.require) {
+        resolve('devam')
+        return
+      }
+      let kararVerildi = false
+      const bitir = (karar) => {
+        if (kararVerildi) return
+        kararVerildi = true
+        resolve(karar)
+      }
+      confirm.require({
+        header: t('faturalar.taslakBaslik'),
+        message: t('faturalar.taslakMesaj'),
+        icon: 'pi pi-history',
+        acceptLabel: t('faturalar.taslakDevamEt'),
+        rejectLabel: t('faturalar.taslakYeniBasla'),
+        accept: () => bitir('devam'),
+        reject: () => bitir('yeni'),
+        onHide: () => bitir('kapat')
+      })
+    })
+
   const hazirla = async () => {
     cariHemenAra('')
     // Listeler form yuklemesini bloklamaz; seciciler doldukca kullanilabilir.
     listeleriYukle()
+    // Yeni faturada uyumlu ve dolu taslak varsa kullaniciya sor.
+    if (taslakAdayi && !faturaId.value && !kopyaId.value) {
+      const aday = taslakAdayi
+      taslakAdayi = null
+      const karar = await taslakKarariSor()
+      if (karar === 'devam') {
+        aday.uygula()
+        taslakGeriYuklendi.value = true
+      } else if (karar === 'yeni') {
+        aday.temizle()
+      }
+    }
     if (route.query.cariId) {
       const id = Number(route.query.cariId)
       await cariyiCoz(id)
@@ -578,6 +712,8 @@ export function useFaturaForm() {
     saving.value = true
     hata.value = ''
     try {
+      let yeniKayitDto = null
+      let teslimatOlustu = false
       if (duzenlemeMi.value) {
         await faturaStore.updateFatura(faturaId.value, payloadUret({ durum: null, krediOnayli }))
         if (durum === 'KESILDI' && mevcutFatura.value?.durum !== 'KESILDI') {
@@ -585,9 +721,13 @@ export function useFaturaForm() {
         }
         toast.basarili(t('faturalar.faturaGuncellendi'))
       } else {
-        const yeni = await faturaStore.addFatura(payloadUret({ durum, krediOnayli }))
-        sonKaydedilenId.value = yeni?.id ?? null
-        await teslimatKaydet(yeni?.id)
+        // Ayni yeni kayit niyeti (ag hatasi sonrasi tekrar, kredi limiti onayi)
+        // AYNI idempotency anahtarini kullanir; basarida anahtar yenilenir.
+        const anahtar = yeniKayitIdempotencyAnahtari()
+        yeniKayitDto = await faturaStore.addFatura(payloadUret({ durum, krediOnayli }), anahtar)
+        yeniKayitAnahtari = null
+        sonKaydedilenId.value = yeniKayitDto?.id ?? null
+        teslimatOlustu = await teslimatKaydet(yeniKayitDto?.id)
         toast.basarili(t('faturalar.faturaOlusturuldu'))
       }
       taslakTemizle()
@@ -601,7 +741,12 @@ export function useFaturaForm() {
         hazir.value = true
         kirli.value = false
       } else if (kayitId) {
-        router.replace({ name: 'FaturaDuzenle', params: { id: kayitId } })
+        // addFatura yanitindaki DTO'yu dogrudan ekrana uygula; route
+        // FaturaDuzenle'ye gectiginde ayni kayit icin ikinci GET atilmaz.
+        await yeniKayitDtoHazirla(yeniKayitDto, teslimatOlustu)
+        anindaHazirId = Number(kayitId)
+        faturaId.value = Number(kayitId)
+        await router.replace({ name: 'FaturaDuzenle', params: { id: kayitId } })
       } else {
         router.push({ name: 'Faturalar' })
       }
@@ -637,7 +782,20 @@ export function useFaturaForm() {
   watch(
     () => route.params.id,
     async (yeniId) => {
-      faturaId.value = yeniId ? Number(yeniId) : null
+      const id = yeniId ? Number(yeniId) : null
+      faturaId.value = id
+      if (!id) {
+        // Yeni fatura formuna donuldu: anahtar yeni bir niyetle uretilir.
+        yeniKayitAnahtari = null
+      }
+      // Yeni kayittan hemen sonra ayni id'ye gecildiyse DTO zaten ekranda;
+      // ikinci GET atma.
+      if (id && anindaHazirId === id && mevcutFatura.value?.id === id) {
+        anindaHazirId = null
+        yukleniyor.value = false
+        hazir.value = true
+        return
+      }
       hazir.value = false
       await hazirla()
     }
@@ -646,7 +804,7 @@ export function useFaturaForm() {
   watch(
     form,
     () => {
-      if (hazir.value) {
+      if (hazir.value && !formEsitleniyor) {
         kirli.value = true
         // Yeni bir degisiklik, onceki basarili kaydin "kaydedildi" bayragini gecersiz kilar.
         kaydedildi.value = false
@@ -654,6 +812,13 @@ export function useFaturaForm() {
     },
     { deep: true }
   )
+
+  /** Acikca "Vazgec" secildiginde taslak da silinir. */
+  const taslagiBirak = () => {
+    taslakTemizle()
+    taslakAdayi = null
+    taslakGeriYuklendi.value = false
+  }
 
   onUnmounted(() => {
     /* zamanlayicilar alt composable'larda temizleniyor */
@@ -668,6 +833,7 @@ export function useFaturaForm() {
     saving,
     hata,
     kirli,
+    hazir,
     kaydedildi,
     sonKaydedilenId,
     duzenlemeMi,
@@ -709,6 +875,8 @@ export function useFaturaForm() {
     hazirla,
     kaydet,
     taslakKaydet,
-    kaydetVeKes
+    kaydetVeKes,
+    taslakGeriYuklendi,
+    taslagiBirak
   }
 }

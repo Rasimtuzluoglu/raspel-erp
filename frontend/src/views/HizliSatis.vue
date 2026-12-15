@@ -1199,6 +1199,11 @@ const {
   fisFiyatli,
   fisAltNotu,
   fisGenislik,
+  // Son kullanilan odeme yontemi/kasa/banka/POS tercihleri (kalici).
+  odemeYontemi: odemeYontemiTercih,
+  seciliKasa: seciliKasaTercih,
+  seciliBanka: seciliBankaTercih,
+  seciliPos: seciliPosTercih,
   degistir: tercihDegistir,
   ipucuKapat,
   sunucuAyarlariniUygula
@@ -1849,7 +1854,16 @@ const {
   bankalariYukle,
   poslariYukle,
   odemeSifirla
-} = usePosOdeme({ t, toplam })
+} = usePosOdeme({
+  t,
+  toplam,
+  tercihler: {
+    odemeYontemi: odemeYontemiTercih,
+    seciliKasa: seciliKasaTercih,
+    seciliBanka: seciliBankaTercih,
+    seciliPos: seciliPosTercih
+  }
+})
 
 // ---------------------------------------------------------------------------
 // SATIS SONUCU ve GUNLUK GECMIS. Satisi OLUSTURAN orkestrasyon
@@ -2841,21 +2855,30 @@ const satisBasarili = (yanit) => {
     fisModu: fisFiyatliGecici.value
   })
   toastBildirim.basarili(t('hizliSatis.satisTamamlandi') + ' - ' + formatCurrency(genelToplam.value))
-  if (otomatikYazdir.value) {
-    try {
-      fisiYazdir(yanit.data?.faturaNumarasi)
-    } catch {
-      /* empty */
-    }
-  }
-  // Sofor secildiyse teslimat kaydi acilir (fatura olustuktan sonra).
-  teslimatKaydiniOlustur(yanit.data?.id, teslimatMetaUret())
+  // Sofor secimi/tutarlar sepet temizlenince sifirlanacagi icin teslimat
+  // meta'sini SIMDI al; arka plan isleri temizlikten sonra da dogru calissin.
+  const teslimatMeta = teslimatMetaUret()
+  // Kasa "yeni satisa hazir" olsun: sepeti hemen temizle ve odagi barkod
+  // kutusuna geri ver. Fis yazdirma ve arka plan tazelemeleri UI boyandiktan
+  // sonra (nextTick) calisir; kasiyeri bekletmez.
   sepetiTemizle()
   alinanNakit.value = 0
   // Fiş modu satış başına geçiciydi: sunucu ayarına dön.
   fisFiyatliGecici.value = fisFiyatli.value
-  gunlukSatislariYukle()
-  kasalariYukle()
+  nextTick(() => {
+    odakla(barkodInputRef)
+    if (otomatikYazdir.value) {
+      try {
+        fisiYazdir(yanit.data?.faturaNumarasi)
+      } catch {
+        /* empty */
+      }
+    }
+    // Sofor secildiyse teslimat kaydi acilir (fatura olustuktan sonra).
+    teslimatKaydiniOlustur(yanit.data?.id, teslimatMeta)
+    gunlukSatislariYukle()
+    kasalariYukle()
+  })
 }
 
 // Son satisi iptal et (stok geri alinir). Iptal cagrisi ve sonuc/hata

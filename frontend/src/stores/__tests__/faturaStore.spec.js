@@ -64,6 +64,18 @@ describe('faturaStore', () => {
     expect(store.faturalar[0].faturaNo).toBe('F001')
   })
 
+  it('addFatura idempotency anahtarını faturaAPI.create\'e iletir', async () => {
+    faturaAPI.create.mockResolvedValue({ data: mockFatura })
+    await store.addFatura(mockFatura, 'anahtar-123')
+    expect(faturaAPI.create).toHaveBeenCalledWith(mockFatura, 'anahtar-123')
+  })
+
+  it('addFatura anahtarsız çağrıda geriye uyumludur', async () => {
+    faturaAPI.create.mockResolvedValue({ data: mockFatura })
+    await store.addFatura(mockFatura)
+    expect(faturaAPI.create).toHaveBeenCalledWith(mockFatura)
+  })
+
   it('updateDurum updates status', async () => {
     store.faturalar = [{ id: 1, durum: 'TASLAK' }]
     const updated = { id: 1, durum: 'ONAYLANDI' }
