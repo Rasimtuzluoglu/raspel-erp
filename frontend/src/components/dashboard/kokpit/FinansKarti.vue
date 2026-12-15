@@ -88,13 +88,13 @@ const { azaltHareket } = useHareketAzaltma()
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-5);
   height: 100%;
   min-width: 0;
-  padding: var(--kokpit-kart-pad);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
+  padding: var(--space-6);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-xl);
+  background: var(--kokpit-yuzey, var(--bg-card));
   box-shadow: var(--kokpit-kart-golge);
   isolation: isolate;
   transition:
@@ -105,9 +105,9 @@ const { azaltHareket } = useHareketAzaltma()
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 2px;
+  height: 1px;
   background: var(--kokpit-ust-cizgi);
-  opacity: 0.55;
+  opacity: 0.6;
   pointer-events: none;
 }
 .fin-kart:hover {
@@ -122,8 +122,6 @@ const { azaltHareket } = useHareketAzaltma()
   align-items: flex-start;
   gap: 8px;
   min-height: 24px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
 }
 .fin-kart-baslik-grubu {
   display: flex;
@@ -234,7 +232,7 @@ const { azaltHareket } = useHareketAzaltma()
 }
 @media (max-width: 600px) {
   .fin-kart {
-    padding: 11px 12px;
+    padding: var(--space-5);
   }
 }
 </style>

@@ -76,6 +76,29 @@ export const useKokpitStore = defineStore('kokpit', () => {
     }
   }
 
+  // Genişletilmiş grafik verileri: `GET /api/dashboard/grafikler` (kategori
+  // satışları, aylık gelir/gider, en çok satanlar...). Ana ekranda görünür
+  // olunca lazy yüklenir; hata diğer bölümleri etkilemez.
+  const grafikler = ref(null)
+  const grafiklerYukleniyor = ref(false)
+  const grafiklerHata = ref(null)
+
+  const grafiklerYukle = async () => {
+    grafiklerYukleniyor.value = true
+    grafiklerHata.value = null
+    try {
+      const response = await dashboardAPI.grafikler()
+      grafikler.value = response?.data || null
+      return grafikler.value
+    } catch (err) {
+      grafiklerHata.value = hataMesaji(err)
+      console.error('Dashboard grafikleri yuklenemedi:', err)
+      return null
+    } finally {
+      grafiklerYukleniyor.value = false
+    }
+  }
+
   const gecerliBolumler = (liste) =>
     Array.isArray(liste) ? liste.filter((anahtar, index) =>
       KOKPIT_BOLUMLERI.includes(anahtar) && liste.indexOf(anahtar) === index) : []
@@ -199,6 +222,10 @@ export const useKokpitStore = defineStore('kokpit', () => {
     gorevlerYukleniyor,
     gorevlerHata,
     gorevlerYukle,
+    grafikler,
+    grafiklerYukleniyor,
+    grafiklerHata,
+    grafiklerYukle,
     getKokpit,
     donemDegistir,
     paraBirimiDegistir,

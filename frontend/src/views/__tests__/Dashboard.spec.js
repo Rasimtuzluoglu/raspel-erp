@@ -15,7 +15,8 @@ vi.mock('../../api/index.js', () => ({
     tercihGetir: vi.fn(),
     tercihKaydet: vi.fn(),
     akis: vi.fn(),
-    gorevler: vi.fn()
+    gorevler: vi.fn(),
+    grafikler: vi.fn()
   },
   excelAPI: {
     dashboard: vi.fn()
@@ -199,6 +200,18 @@ describe('Dashboard kokpiti', () => {
         { tur: 'ONAY_IZIN', baslik: 'İzin onayı bekliyor', adet: 2, tutar: null, oncelik: 90, route: '/onaylar?tur=IZIN' },
         { tur: 'VADESI_GECEN', baslik: 'Vadesi geçen fatura', adet: 3, tutar: 15000, oncelik: 95, route: '/tahsilat' }
       ]
+    })
+    dashboardAPI.grafikler.mockResolvedValue({
+      data: {
+        kategoriSatislari: [
+          { kategori: 'Gıda', tutar: 12000 },
+          { kategori: 'Ambalaj', tutar: 4000 }
+        ],
+        aylikGelirGider: [
+          { ay: '2026-11', gelir: 9000, gider: 3000 },
+          { ay: '2026-12', gelir: 12000, gider: 4000 }
+        ]
+      }
     })
     excelAPI.dashboard.mockResolvedValue({ data: new Blob(['x']) })
   })
@@ -521,5 +534,39 @@ describe('Dashboard kokpiti', () => {
     expect(wrapper.find('[data-test="kokpit-tab-karMarj"]').exists()).toBe(false)
     expect(wrapper.findAll('[role="tab"]')).toHaveLength(3)
     expect(wrapper.find('[data-test="kokpit-bolum-nakit"]').isVisible()).toBe(true)
+  })
+
+  it('grafikler lazy yuklenir; ana ekranda donut ve gelir gider grafigi gorunur', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    expect(dashboardAPI.grafikler).toHaveBeenCalled()
+    expect(wrapper.find('[data-test="kokpit-grafikler"]').exists()).toBe(true)
+    const donut = wrapper.find('[data-test="satis-kategorileri-donut"]')
+    expect(donut.exists()).toBe(true)
+    expect(donut.text()).toContain('Gıda')
+    expect(donut.text()).toContain('%75')
+    expect(donut.findAll('.donut-segment')).toHaveLength(2)
+    const gelirGider = wrapper.find('[data-test="gelir-gider-grafik"]')
+    expect(gelirGider.exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-gelir-gider-karti"]').text()).toContain('Gelir')
+    expect(wrapper.find('[data-test="grafik-gelir-gider-karti"]').text()).toContain('Gider')
+  })
+
+  it('grafik hatasi zarif hata gosterir ve yeniden dener', async () => {
+    dashboardAPI.grafikler.mockRejectedValueOnce(new Error('grafik yok'))
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const hata = wrapper.find('[data-test="grafik-kategori-hata"]')
+    expect(hata.exists()).toBe(true)
+    expect(hata.attributes('role')).toBe('alert')
+    expect(wrapper.find('[data-test="satis-kategorileri-donut"]').exists()).toBe(false)
+
+    await hata.find('.grafik-yenile').trigger('click')
+    await flushPromises()
+
+    expect(dashboardAPI.grafikler).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-test="satis-kategorileri-donut"]').exists()).toBe(true)
   })
 })

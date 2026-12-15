@@ -51,6 +51,7 @@
           :degisim-yuzde="oge.degisimYuzde"
           :sparkline="oge.sparkline || []"
           :kritik="oge.kritik === true"
+          :ton="metrikTonu(oge, index)"
           :to="hedef(oge)"
           :bicim="bicim(oge)"
           :para-birimi="paraBirimi"
@@ -146,6 +147,13 @@ const hedef = (oge) => {
 
 const bicim = (oge) => (oge?.anahtar === 'marj' ? 'yuzde' : 'para')
 
+/** KPI kartı tonu: Ciro vurgu, Kâr Marjı bilgi (lavanta/mavi), diğerleri nötr. */
+const metrikTonu = (oge, index) => {
+  if (oge?.anahtar === 'marj') return 'bilgi'
+  if (index === 0 || oge?.anahtar === 'ciro') return 'vurgu'
+  return 'notr'
+}
+
 const degerMetni = (oge) => {
   if (oge?.anahtar === 'marj') {
     const sayi = Number(oge?.deger)
@@ -184,12 +192,12 @@ const trendSinifi = (yuzde) => {
 .metrik-iskelet {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: var(--space-3);
   min-height: 94px;
-  padding: 10px 11px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  padding: var(--space-5);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--kokpit-kpi-notr-bg, var(--bg-card));
 }
 .metrik-iskelet-etiket,
 .metrik-iskelet-deger,

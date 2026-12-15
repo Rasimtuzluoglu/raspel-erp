@@ -193,10 +193,10 @@ const degerMetni = (oge) => {
 }
 .bekleyen-baslik-metin {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
   text-transform: uppercase;
 }
 .bekleyen-rozet {
@@ -237,7 +237,7 @@ const degerMetni = (oge) => {
 }
 .bekleyen-satir:hover,
 .bekleyen-satir:focus-visible {
-  background: var(--bg-secondary);
+  background: var(--kokpit-satir-hover, var(--bg-secondary));
 }
 .bekleyen-satir:focus-visible {
   outline: 2px solid var(--accent);

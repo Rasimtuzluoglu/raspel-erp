@@ -3,11 +3,14 @@
     :is="to ? 'router-link' : 'div'"
     :to="to || undefined"
     class="metrik-kutu"
-    :class="{
-      'metrik-kutu--kritik': kritik,
-      'metrik-kutu--link': !!to,
-      'metrik-kutu--buyuk': boyut === 'buyuk'
-    }"
+    :class="[
+      `metrik-kutu--${ton}`,
+      {
+        'metrik-kutu--kritik': kritik,
+        'metrik-kutu--link': !!to,
+        'metrik-kutu--buyuk': boyut === 'buyuk'
+      }
+    ]"
     :data-test="dataTest"
   >
     <div class="metrik-kutu-ust">
@@ -47,6 +50,7 @@
       v-if="sparklineVar"
       :tip="grafikTip"
       :seriler="sparkline"
+      :renk="sparklineRengi"
       :yukseklik="sparklineYukseklik"
       aria-hidden="true"
       class="metrik-kutu-sparkline"
@@ -79,8 +83,15 @@ const props = defineProps({
     validator: (deger) => ['normal', 'buyuk'].includes(deger)
   },
   sparklineYukseklik: { type: Number, default: 32 },
-  grafikTip: { type: String, default: 'sparkline' }
+  grafikTip: { type: String, default: 'sparkline' },
+  ton: {
+    type: String,
+    default: 'notr',
+    validator: (deger) => ['notr', 'vurgu', 'bilgi'].includes(deger)
+  }
 })
+
+const sparklineRengi = computed(() => (props.ton === 'bilgi' ? 'var(--info)' : 'var(--accent)'))
 
 const sayisalDeger = computed(() => {
   if (props.deger === null || props.deger === undefined || props.deger === '') return null
@@ -138,19 +149,30 @@ const sparklineVar = computed(() =>
   min-width: 0;
   height: 100%;
   padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--kokpit-kpi-notr-bg, var(--bg-card));
+  box-shadow: var(--kokpit-kart-golge);
   color: inherit;
   text-decoration: none;
   transition:
     border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
+    box-shadow var(--dur-fast) var(--ease-standard),
+    transform var(--dur-fast) var(--ease-standard);
+}
+.metrik-kutu--vurgu {
+  border-color: var(--kokpit-kpi-vurgu-kenar, var(--border));
+  background: var(--kokpit-kpi-vurgu-bg, var(--bg-card));
+}
+.metrik-kutu--bilgi {
+  border-color: var(--kokpit-kpi-bilgi-kenar, var(--border));
+  background: var(--kokpit-kpi-bilgi-bg, var(--bg-card));
 }
 .metrik-kutu--link:hover,
 .metrik-kutu--link:focus-visible {
   border-color: var(--accent-border);
-  background: var(--bg-secondary);
+  box-shadow: var(--elev-2);
+  transform: translateY(-1px);
 }
 .metrik-kutu--link:focus-visible {
   outline: 2px solid var(--accent);
@@ -184,7 +206,7 @@ const sparklineVar = computed(() =>
 }
 .metrik-kutu-kritik {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--danger-text);
 }
 .metrik-kutu-deger {
@@ -200,13 +222,14 @@ const sparklineVar = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .metrik-kutu--buyuk {
-  padding: calc(var(--kokpit-kart-pad) + 2px);
+  padding: var(--space-5) var(--space-6);
 }
 .metrik-kutu--buyuk .metrik-kutu-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .metrik-kutu--buyuk .metrik-kutu-deger {
   font-size: var(--kokpit-deger-buyuk);
+  letter-spacing: -0.03em;
 }
 .metrik-kutu-alt {
   display: flex;
@@ -220,7 +243,7 @@ const sparklineVar = computed(() =>
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -240,12 +263,12 @@ const sparklineVar = computed(() =>
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .metrik-kutu-sparkline {
-  margin-top: 2px;
-  opacity: 0.9;
+  margin-top: auto;
+  opacity: 1;
 }
 @media (max-width: 600px) {
   .metrik-kutu {
@@ -254,6 +277,15 @@ const sparklineVar = computed(() =>
   }
   .metrik-kutu-deger {
     font-size: var(--kokpit-deger);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .metrik-kutu {
+    transition: none;
+  }
+  .metrik-kutu--link:hover,
+  .metrik-kutu--link:focus-visible {
+    transform: none;
   }
 }
 </style>

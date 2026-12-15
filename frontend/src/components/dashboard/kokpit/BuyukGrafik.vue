@@ -41,6 +41,28 @@
           preserveAspectRatio="none"
           aria-hidden="true"
         >
+          <defs>
+            <linearGradient
+              v-for="(seri, seriIndex) in seriler"
+              :id="gradyanId(seriIndex)"
+              :key="`grad-${seriIndex}`"
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="1"
+            >
+              <stop
+                offset="0%"
+                class="buyuk-grafik-grad-bas"
+                :style="{ stopColor: seri.renk }"
+              />
+              <stop
+                offset="100%"
+                class="buyuk-grafik-grad-son"
+                :style="{ stopColor: seri.renk }"
+              />
+            </linearGradient>
+          </defs>
           <line
             v-for="(tik, index) in yTikleri"
             :key="`grid-${index}`"
@@ -92,8 +114,7 @@
               <polygon
                 v-if="seri.dolgu"
                 :points="alanNoktalari(seri.degerler)"
-                fill="currentColor"
-                opacity="0.10"
+                :fill="`url(#${gradyanId(seriIndex)})`"
               />
               <polyline
                 :points="cizgiNoktalari(seri.degerler)"
@@ -118,6 +139,20 @@
             @mouseenter="aktifIndex = index"
           />
         </svg>
+
+        <template v-if="sonEtiket && sonDegerVar">
+          <span
+            class="buyuk-grafik-son-nokta"
+            :style="{ top: `${yOrani(sonDeger)}%`, background: sonRenk }"
+            aria-hidden="true"
+          />
+          <span
+            class="buyuk-grafik-son-etiket"
+            :class="{ 'buyuk-grafik-son-etiket--risk': sonEtiketRiskli }"
+            :style="{ top: `${yOrani(sonDeger)}%` }"
+            aria-hidden="true"
+          >{{ formatDeger(sonDeger) }}</span>
+        </template>
 
         <div
           v-if="aktifIndex !== null"
@@ -152,6 +187,11 @@
   </div>
 </template>
 
+<script>
+/** Birden çok BuyukGrafik örneğinde gradyan kimlikleri çakışmasın. */
+let sayac = 0
+</script>
+
 <script setup>
 import { computed, ref } from 'vue'
 import { formatPara } from '../../../utils/format.js'
@@ -168,11 +208,17 @@ const props = defineProps({
   paraBirimi: { type: String, default: 'TRY' },
   hedefBand: { type: Object, default: null },
   sifirCizgisi: { type: Boolean, default: false },
+  /** Son noktada değer etiketi + nokta göster. */
+  sonEtiket: { type: Boolean, default: false },
+  sonEtiketRiskli: { type: Boolean, default: false },
   ariaLabel: { type: String, default: '' },
   dataTest: { type: String, default: 'buyuk-grafik' }
 })
 
 const aktifIndex = ref(null)
+
+const grafikTaban = `buyuk-grafik-${++sayac}`
+const gradyanId = (index) => `${grafikTaban}-${index}`
 
 const grafikStili = computed(() => {
   const stil = { '--grafik-yukseklik': `${props.yukseklik}px` }
@@ -280,6 +326,20 @@ const yEtiketi = (deger) => {
     maximumFractionDigits: 1
   }).format(sayi)
 }
+
+const ilkSeri = computed(() => serilerDuz.value[0] || null)
+const sonDeger = computed(() => {
+  const seri = ilkSeri.value
+  if (!seri || seri.degerler.length === 0) return 0
+  const sayi = Number(seri.degerler[seri.degerler.length - 1])
+  return Number.isFinite(sayi) ? sayi : 0
+})
+const sonDegerVar = computed(() =>
+  !!ilkSeri.value &&
+  ilkSeri.value.degerler.length > 0 &&
+  Number.isFinite(Number(ilkSeri.value.degerler[ilkSeri.value.degerler.length - 1]))
+)
+const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 </script>
 
 <style scoped>
@@ -339,10 +399,16 @@ const yEtiketi = (deger) => {
   overflow: visible;
 }
 .buyuk-grafik-grid {
-  stroke: var(--border);
-  stroke-opacity: 0.45;
+  stroke: var(--kokpit-izgara, var(--border));
+  stroke-opacity: 1;
   stroke-width: 1;
-  stroke-dasharray: 2 4;
+  stroke-dasharray: none;
+}
+.buyuk-grafik-grad-bas {
+  stop-opacity: 0.3;
+}
+.buyuk-grafik-grad-son {
+  stop-opacity: 0;
 }
 .buyuk-grafik-bant {
   fill: var(--success-soft);
@@ -354,6 +420,39 @@ const yEtiketi = (deger) => {
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
+.buyuk-grafik-son-nokta {
+  position: absolute;
+  right: 0;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--bg-card);
+  transform: translate(50%, -50%);
+  pointer-events: none;
+}
+.buyuk-grafik-son-etiket {
+  position: absolute;
+  right: 4px;
+  z-index: 2;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: var(--elev-1);
+  font-size: var(--font-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-165%);
+}
+.buyuk-grafik-son-etiket--risk {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
 .buyuk-grafik-ipucu {
   position: absolute;
   top: 4px;
@@ -364,7 +463,7 @@ const yEtiketi = (deger) => {
   min-width: 120px;
   padding: 6px 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-secondary);
   box-shadow: var(--elev-2);

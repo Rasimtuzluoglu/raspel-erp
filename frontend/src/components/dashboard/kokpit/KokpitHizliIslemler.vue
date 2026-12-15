@@ -141,30 +141,30 @@ const { t } = useI18n()
 }
 .hizli-baslik-metin {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
   text-transform: uppercase;
 }
 .hizli-liste {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  gap: var(--space-3);
 }
 .hizli-islem {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2);
   width: 100%;
   min-height: 40px;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
+  padding: var(--space-3);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-decoration: none;
   text-align: left;
@@ -172,11 +172,14 @@ const { t } = useI18n()
   transition:
     border-color var(--dur-fast) var(--ease-standard),
     background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 .hizli-islem--birincil {
   grid-column: span 2;
-  min-height: 58px;
+  min-height: 56px;
+  border-color: var(--kokpit-kpi-vurgu-kenar, var(--accent-border));
+  background: var(--kokpit-kpi-vurgu-bg, var(--accent-soft));
 }
 .hizli-islem:last-child:nth-child(4) {
   grid-column: span 2;
@@ -185,7 +188,12 @@ const { t } = useI18n()
 .hizli-islem:focus-visible {
   border-color: var(--accent-border);
   background: var(--bg-secondary);
-  color: var(--accent);
+  color: var(--text-primary);
+  box-shadow: var(--elev-1);
+}
+.hizli-islem--birincil:hover,
+.hizli-islem--birincil:focus-visible {
+  background: var(--kokpit-kpi-vurgu-bg, var(--bg-secondary));
 }
 .hizli-islem:focus-visible {
   outline: 2px solid var(--accent);
@@ -193,17 +201,17 @@ const { t } = useI18n()
 }
 .hizli-islem i {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .hizli-ikon {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  background: var(--bg-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
   color: var(--text-secondary);
 }
 .hizli-islem--birincil .hizli-ikon {
@@ -211,7 +219,7 @@ const { t } = useI18n()
   color: var(--accent-text);
 }
 .hizli-islem--birincil .hizli-etiket {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
 }
 .hizli-etiket {
@@ -223,7 +231,7 @@ const { t } = useI18n()
 }
 .hizli-ok {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .hizli-islem-rozet {
   flex-shrink: 0;
@@ -232,7 +240,7 @@ const { t } = useI18n()
   border-radius: var(--radius-pill);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-align: center;
 }
@@ -255,7 +263,7 @@ const { t } = useI18n()
     min-height: 40px;
   }
   .hizli-islem--birincil .hizli-etiket {
-    font-size: 12px;
+    font-size: var(--font-xs);
   }
 }
 @media (prefers-reduced-motion: reduce) {

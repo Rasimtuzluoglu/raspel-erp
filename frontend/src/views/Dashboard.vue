@@ -84,6 +84,19 @@
       :yukleniyor="ilkYukleme"
     />
 
+    <div
+      ref="grafikBolge"
+      class="kokpit-grafikler-bolge"
+    >
+      <KokpitGrafikler
+        :grafikler="gosterilenGrafikler"
+        :yukleniyor="grafikBekliyor"
+        :hata="kokpitStore.grafiklerHata"
+        :para-birimi="kokpitStore.paraBirimi"
+        @yenile="grafikleriYukle"
+      />
+    </div>
+
     <div class="kokpit-orta">
       <KokpitAkis
         class="kokpit-orta-akis"
@@ -263,6 +276,7 @@ import KokpitOzellestirme from '../components/dashboard/kokpit/KokpitOzellestirm
 import KokpitIcgoruler from '../components/dashboard/kokpit/KokpitIcgoruler.vue'
 import KokpitNakitTakvimi from '../components/dashboard/kokpit/KokpitNakitTakvimi.vue'
 import KokpitNakitSerit from '../components/dashboard/kokpit/KokpitNakitSerit.vue'
+import KokpitGrafikler from '../components/dashboard/kokpit/KokpitGrafikler.vue'
 import KokpitAkis from '../components/dashboard/kokpit/KokpitAkis.vue'
 import KokpitBekleyenIsler from '../components/dashboard/kokpit/KokpitBekleyenIsler.vue'
 
@@ -302,6 +316,11 @@ const altGorunur = ref(false)
 const nakitTakvimiAcik = ref(false)
 let altGozlemci = null
 
+// Grafikler bölgesi (`/api/dashboard/grafikler`) görünür olunca lazy yüklenir.
+const grafikBolge = ref(null)
+let grafikGozlemci = null
+let grafikYuklendi = false
+
 const kokpit = computed(() => kokpitStore.kokpit)
 const gosterilenKokpit = computed(() =>
   paraBirimineCevir(kokpit.value, kokpitStore.paraBirimi, dovizStore)
@@ -315,6 +334,40 @@ const icgoruler = computed(() =>
 )
 const nakitProjeksiyon = computed(() => gosterilenKokpit.value?.nakit?.projeksiyon || null)
 const nakitTakvim = computed(() => gosterilenKokpit.value?.takvim || null)
+
+// `/api/dashboard/grafikler` tutarları TRY'dir; seçili para birimine çevrilir.
+const gosterilenGrafikler = computed(() => {
+  const veri = kokpitStore.grafikler
+  if (!veri) return null
+  const birim = kokpitStore.paraBirimi
+  if (birim === 'TRY') return veri
+  const cevir = (deger) => {
+    if (deger === null || deger === undefined) return deger
+    const sayi = Number(deger)
+    return Number.isFinite(sayi) ? dovizStore.convert(sayi, 'TRY', birim) : deger
+  }
+  return {
+    ...veri,
+    kategoriSatislari: (Array.isArray(veri.kategoriSatislari) ? veri.kategoriSatislari : []).map((kalem) => ({
+      ...kalem,
+      tutar: cevir(kalem.tutar)
+    })),
+    aylikGelirGider: (Array.isArray(veri.aylikGelirGider) ? veri.aylikGelirGider : []).map((satir) => ({
+      ...satir,
+      gelir: cevir(satir.gelir),
+      gider: cevir(satir.gider)
+    }))
+  }
+})
+const grafikBekliyor = computed(() =>
+  kokpitStore.grafiklerYukleniyor ||
+  (!kokpitStore.grafikler && !kokpitStore.grafiklerHata)
+)
+
+const grafikleriYukle = () => {
+  grafikYuklendi = true
+  return kokpitStore.grafiklerYukle()
+}
 const ilkYukleme = computed(() => kokpitStore.yukleniyor && !kokpit.value)
 const onayGorebilir = computed(() => {
   const rol = authStore.kullanici?.role
@@ -665,7 +718,8 @@ const yenile = async () => {
   await Promise.all([
     kokpitStore.getKokpit(),
     kokpitStore.akisYukle(20),
-    kokpitStore.gorevlerYukle()
+    kokpitStore.gorevlerYukle(),
+    grafikYuklendi ? kokpitStore.grafiklerYukle() : Promise.resolve()
   ])
   if (!kokpitStore.hata) {
     duyuru.value = t('dashboard.canliGuncellendi')
@@ -863,26 +917,51 @@ onMounted(async () => {
   // görünürdeyse (kısa sayfa / test ortamı) beklemeden aç.
   if (typeof IntersectionObserver !== 'function' || !altBolge.value) {
     altGorunur.value = true
-    return
-  }
-  const konum = altBolge.value.getBoundingClientRect()
-  if (konum.height === 0 || konum.top < window.innerHeight) {
-    altGorunur.value = true
-    return
-  }
-  altGozlemci = new IntersectionObserver((girdiler) => {
-    if (girdiler.some((girdi) => girdi.isIntersecting)) {
+  } else {
+    const konum = altBolge.value.getBoundingClientRect()
+    if (konum.height === 0 || konum.top < window.innerHeight) {
       altGorunur.value = true
-      altGozlemci?.disconnect()
-      altGozlemci = null
+    } else {
+      altGozlemci = new IntersectionObserver((girdiler) => {
+        if (girdiler.some((girdi) => girdi.isIntersecting)) {
+          altGorunur.value = true
+          altGozlemci?.disconnect()
+          altGozlemci = null
+        }
+      }, { rootMargin: '300px 0px' })
+      altGozlemci.observe(altBolge.value)
     }
-  }, { rootMargin: '300px 0px' })
-  altGozlemci.observe(altBolge.value)
+  }
+
+  // Grafik verilerini ilk boyayı bloklamadan, bölge görünür olunca yükle.
+  const grafikYuklemeyiBaslat = () => {
+    if (grafikYuklendi) return
+    grafikleriYukle()
+  }
+  if (typeof IntersectionObserver !== 'function' || !grafikBolge.value) {
+    grafikYuklemeyiBaslat()
+  } else {
+    const konum = grafikBolge.value.getBoundingClientRect()
+    if (konum.height === 0 || konum.top < window.innerHeight + 300) {
+      grafikYuklemeyiBaslat()
+    } else {
+      grafikGozlemci = new IntersectionObserver((girdiler) => {
+        if (girdiler.some((girdi) => girdi.isIntersecting)) {
+          grafikYuklemeyiBaslat()
+          grafikGozlemci?.disconnect()
+          grafikGozlemci = null
+        }
+      }, { rootMargin: '300px 0px' })
+      grafikGozlemci.observe(grafikBolge.value)
+    }
+  }
 })
 
 onBeforeUnmount(() => {
   altGozlemci?.disconnect()
   altGozlemci = null
+  grafikGozlemci?.disconnect()
+  grafikGozlemci = null
 })
 </script>
 
@@ -906,6 +985,25 @@ onBeforeUnmount(() => {
   margin: 0 auto;
   /* Ana icerik zaten kenar boslugu veriyor; cift bosluk olmasin. */
   padding: 0 0 4px;
+  background-image: var(--kokpit-ambient, none);
+  background-repeat: no-repeat;
+}
+/* Hızlı işlemler / akış / bekleyen işler kartları aynı premium yüzey dilini kullanır. */
+.kokpit-sayfa :deep(.kart) {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-xl);
+  background: var(--kokpit-yuzey, var(--bg-card));
+  box-shadow: var(--kokpit-kart-golge);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.kokpit-sayfa :deep(.kart:hover) {
+  border-color: var(--accent-border);
+}
+.kokpit-grafikler-bolge {
+  min-width: 0;
 }
 /* Geniş ekran: tavan kademeli büyür. Sonuç: 2K'da yan boşluk ~4%,
    ultrawide'da ~13%. Tavan altındaki viewport'larda kural bağlamaz. */
@@ -1013,20 +1111,27 @@ onBeforeUnmount(() => {
   background: var(--accent);
 }
 .kokpit-sekmeler {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
   min-width: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
 }
 .kokpit-sekme {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 var(--space-5);
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
-  background: var(--bg-card);
+  background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
   font-size: var(--font-xs);
@@ -1036,21 +1141,23 @@ onBeforeUnmount(() => {
   transition:
     border-color var(--dur-fast) var(--ease-standard),
     background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
 }
 .kokpit-sekme:hover,
 .kokpit-sekme:focus-visible {
-  border-color: var(--accent-border);
-  color: var(--accent-text);
+  background: color-mix(in srgb, var(--bg-card) 55%, transparent);
+  color: var(--text-primary);
 }
 .kokpit-sekme:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 .kokpit-sekme--aktif {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  border-color: var(--kokpit-kenar, var(--border));
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: var(--elev-1);
 }
 .kokpit-alt {
   display: flex;
@@ -1151,10 +1258,9 @@ onBeforeUnmount(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kokpit-sekme {
-    transition: none;
-  }
-  .kokpit-takvim-ok {
+  .kokpit-sekme,
+  .kokpit-takvim-ok,
+  .kokpit-sayfa :deep(.kart) {
     transition: none;
   }
 }

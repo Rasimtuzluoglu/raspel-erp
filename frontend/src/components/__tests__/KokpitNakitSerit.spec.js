@@ -92,6 +92,10 @@ describe('KokpitNakitSerit', () => {
     expect(grafik.find('.buyuk-grafik-bant').exists()).toBe(true)
     expect(grafik.find('.buyuk-grafik-sifir').exists()).toBe(true)
     expect(wrapper.find('.nakit-serit-meta').text()).toContain('120.000,00')
+    // Risk durumunda semantik kirmizi ton + uc deger etiketi.
+    expect(wrapper.findComponent(BuyukGrafik).props('seriler')[0].renk).toBe('var(--danger)')
+    expect(wrapper.find('.buyuk-grafik-son-etiket').exists()).toBe(true)
+    expect(wrapper.find('.buyuk-grafik-son-etiket').classes()).toContain('buyuk-grafik-son-etiket--risk')
   })
 
   it('grafik serisine Bugun noktasi olarak baslangicBakiyesi eklenir', () => {

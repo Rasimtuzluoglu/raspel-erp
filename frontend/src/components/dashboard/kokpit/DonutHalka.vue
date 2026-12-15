@@ -1,6 +1,7 @@
 <template>
   <div
     class="donut-halka"
+    :class="{ 'donut-halka--aktif': aktifAnahtar !== null }"
     :data-test="dataTest"
   >
     <p
@@ -23,6 +24,27 @@
             aria-hidden="true"
             focusable="false"
           >
+            <defs>
+              <linearGradient
+                v-for="(dilim, index) in gorunurDilimler"
+                :id="gradyanId(index)"
+                :key="`grad-${dilim.anahtar}`"
+                :class="`donut-ton--${dilim.ton}`"
+                x1="0"
+                y1="0"
+                x2="1"
+                y2="1"
+              >
+                <stop
+                  offset="0%"
+                  class="donut-grad-bas"
+                />
+                <stop
+                  offset="100%"
+                  class="donut-grad-son"
+                />
+              </linearGradient>
+            </defs>
             <circle
               class="donut-iz"
               cx="60"
@@ -32,10 +54,13 @@
               stroke-width="16"
             />
             <circle
-              v-for="dilim in gorunurDilimler"
+              v-for="(dilim, index) in gorunurDilimler"
               :key="`donut-${dilim.anahtar}`"
               class="donut-segment"
-              :class="`donut-ton--${dilim.ton}`"
+              :class="[
+                `donut-ton--${dilim.ton}`,
+                { 'donut-segment--aktif': aktifAnahtar === dilim.anahtar }
+              ]"
               cx="60"
               cy="60"
               :r="YARICAP"
@@ -43,14 +68,17 @@
               stroke-width="16"
               :stroke-dasharray="`${dilim.uzunluk.toFixed(2)} ${dilim.bosluk.toFixed(2)}`"
               :stroke-dashoffset="dilim.offset.toFixed(2)"
+              :style="{ stroke: `url(#${gradyanId(index)})` }"
               transform="rotate(-90 60 60)"
+              @mouseenter="aktifAnahtar = dilim.anahtar"
+              @mouseleave="aktifAnahtar = null"
             />
           </svg>
           <div
             class="donut-merkez"
             aria-hidden="true"
           >
-            <strong class="donut-merkez-deger">{{ bicimSayi(toplam) }}</strong>
+            <strong class="donut-merkez-deger">{{ bicimMerkez(toplam) }}</strong>
             <span
               v-if="merkezEtiket"
               class="donut-merkez-etiket"
@@ -65,15 +93,30 @@
           <li
             v-for="dilim in gorunurDilimler"
             :key="`lejant-${dilim.anahtar}`"
-            class="donut-lejant-oge"
           >
-            <i
-              class="donut-nokta"
-              :class="`donut-ton--${dilim.ton}`"
-              aria-hidden="true"
-            />
-            <span class="donut-lejant-etiket">{{ dilim.etiket }}</span>
-            <strong class="donut-lejant-deger">{{ bicimSayi(dilim.deger) }}</strong>
+            <button
+              type="button"
+              class="donut-lejant-oge"
+              :class="{ 'donut-lejant-oge--aktif': aktifAnahtar === dilim.anahtar }"
+              :aria-pressed="aktifAnahtar === dilim.anahtar"
+              :data-test="`donut-lejant-${dilim.anahtar}`"
+              @mouseenter="aktifAnahtar = dilim.anahtar"
+              @mouseleave="aktifAnahtar = null"
+              @focus="aktifAnahtar = dilim.anahtar"
+              @blur="aktifAnahtar = null"
+              @click="secimDegistir(dilim.anahtar)"
+            >
+              <i
+                class="donut-nokta"
+                :class="`donut-ton--${dilim.ton}`"
+                aria-hidden="true"
+              />
+              <span class="donut-lejant-metin">
+                <span class="donut-lejant-etiket">{{ dilim.etiket }}</span>
+                <span class="donut-lejant-pay">{{ bicimPay(dilim.pay) }}</span>
+              </span>
+              <strong class="donut-lejant-deger">{{ bicimDeger(dilim.deger) }}</strong>
+            </button>
           </li>
         </ul>
       </div>
@@ -81,8 +124,14 @@
   </div>
 </template>
 
+<script>
+/** Birden çok DonutHalka örneğinde gradyan kimlikleri çakışmasın. */
+let sayac = 0
+</script>
+
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { formatPara } from '../../../utils/format.js'
 
 const props = defineProps({
   dilimler: { type: Array, default: () => [] },
@@ -90,13 +139,27 @@ const props = defineProps({
   bosMetin: { type: String, default: '' },
   ariaLabel: { type: String, default: '' },
   lejantGoster: { type: Boolean, default: true },
+  /** 'sayi': adet vb.; 'para': tutar (para birimiyle biçimlenir). */
+  degerBicimi: {
+    type: String,
+    default: 'sayi',
+    validator: (deger) => ['sayi', 'para'].includes(deger)
+  },
+  paraBirimi: { type: String, default: 'TRY' },
   dataTest: { type: String, default: 'donut-halka' }
 })
 
 const YARICAP = 46
 const CEVRE = 2 * Math.PI * YARICAP
+/** Çok dilimli halkada dilimler arası ince boşluk (çevre birimi). */
+const DILIM_BOSLUK = 2.4
 
-const GECERLI_TONLAR = ['ana', 'olumlu', 'kritik', 'uyari', 'bilgi', 'notr']
+const GECERLI_TONLAR = ['ana', 'olumlu', 'kritik', 'uyari', 'bilgi', 'mor', 'notr']
+
+const gradyanTaban = `donut-grad-${++sayac}`
+const gradyanId = (index) => `${gradyanTaban}-${index}`
+
+const aktifAnahtar = ref(null)
 
 const sayi = (deger) => {
   const n = Number(deger)
@@ -112,17 +175,21 @@ const gorunurDilimler = computed(() => {
       ton: GECERLI_TONLAR.includes(dilim?.ton) ? dilim.ton : 'ana'
     }))
     .filter((dilim) => dilim.deger > 0)
-  const toplam = gecerli.reduce((acc, dilim) => acc + dilim.deger, 0)
+  const toplamDeger = gecerli.reduce((acc, dilim) => acc + dilim.deger, 0)
+  const bosluk = gecerli.length > 1 ? DILIM_BOSLUK : 0
   let baslangic = 0
   return gecerli.map((dilim) => {
-    const uzunluk = toplam > 0 ? (dilim.deger / toplam) * CEVRE : 0
+    const oran = toplamDeger > 0 ? dilim.deger / toplamDeger : 0
+    const yay = oran * CEVRE
+    const uzunluk = Math.max(0.5, yay - bosluk)
     const sonuc = {
       ...dilim,
+      pay: oran * 100,
       uzunluk,
       bosluk: Math.max(0, CEVRE - uzunluk),
       offset: -baslangic
     }
-    baslangic += uzunluk
+    baslangic += yay
     return sonuc
   })
 })
@@ -131,28 +198,58 @@ const toplam = computed(() => gorunurDilimler.value.reduce((acc, dilim) => acc +
 
 const bicimSayi = (deger) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(deger)
 
+const bicimDeger = (deger) => (
+  props.degerBicimi === 'para' ? formatPara(deger, props.paraBirimi) : bicimSayi(deger)
+)
+
+const bicimMerkez = (deger) => {
+  if (props.degerBicimi !== 'para') return bicimSayi(deger)
+  try {
+    return new Intl.NumberFormat('tr-TR', {
+      style: 'currency',
+      currency: props.paraBirimi,
+      notation: 'compact',
+      maximumFractionDigits: 1
+    }).format(deger)
+  } catch {
+    return formatPara(deger, props.paraBirimi)
+  }
+}
+
+const bicimPay = (pay) => {
+  const sayisal = Number(pay)
+  if (!Number.isFinite(sayisal)) return '%0'
+  return `%${sayisal.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+}
+
 const ozetEtiket = computed(() => {
   if (props.ariaLabel) return props.ariaLabel
   return gorunurDilimler.value
-    .map((dilim) => `${dilim.etiket}: ${bicimSayi(dilim.deger)}`)
+    .map((dilim) => `${dilim.etiket}: ${bicimDeger(dilim.deger)} (${bicimPay(dilim.pay)})`)
     .join(', ')
 })
+
+const secimDegistir = (anahtar) => {
+  aktifAnahtar.value = aktifAnahtar.value === anahtar ? null : anahtar
+}
 </script>
 
 <style scoped>
 .donut-halka {
+  width: 100%;
   min-width: 0;
 }
 .donut-govde {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-5);
   min-width: 0;
 }
 .donut-gorsel {
   position: relative;
   flex-shrink: 0;
-  width: 128px;
+  width: 136px;
   max-width: 100%;
   aspect-ratio: 1;
 }
@@ -160,13 +257,30 @@ const ozetEtiket = computed(() => {
   display: block;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 .donut-iz {
   stroke: var(--bg-muted);
 }
 .donut-segment {
-  stroke: var(--donut-renk, var(--accent));
-  transition: stroke-dasharray var(--dur-base) var(--ease-standard);
+  cursor: pointer;
+  transition:
+    opacity var(--dur-base) var(--ease-standard),
+    stroke-width var(--dur-base) var(--ease-standard);
+}
+.donut-halka--aktif .donut-segment:not(.donut-segment--aktif) {
+  opacity: 0.35;
+}
+.donut-segment--aktif {
+  stroke-width: 17.5;
+}
+.donut-grad-bas {
+  stop-color: var(--donut-renk, var(--accent));
+  stop-opacity: 1;
+}
+.donut-grad-son {
+  stop-color: var(--donut-renk, var(--accent));
+  stop-opacity: 0.55;
 }
 .donut-ton--ana {
   --donut-renk: var(--accent);
@@ -183,6 +297,9 @@ const ozetEtiket = computed(() => {
 .donut-ton--bilgi {
   --donut-renk: var(--info);
 }
+.donut-ton--mor {
+  --donut-renk: var(--purple, var(--info));
+}
 .donut-ton--notr {
   --donut-renk: var(--text-muted);
 }
@@ -194,14 +311,19 @@ const ozetEtiket = computed(() => {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 22px;
+  padding: 20px;
   text-align: center;
   pointer-events: none;
 }
 .donut-merkez-deger {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-xl);
   font-weight: 700;
   line-height: 1.1;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -217,19 +339,41 @@ const ozetEtiket = computed(() => {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 2px;
   min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.donut-lejant li {
+  min-width: 0;
+}
 .donut-lejant-oge {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+  width: 100%;
   min-width: 0;
-  font-size: var(--font-xs);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-xs);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
+}
+.donut-lejant-oge:hover,
+.donut-lejant-oge--aktif {
+  background: var(--bg-muted);
+}
+.donut-lejant-oge:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .donut-nokta {
   flex-shrink: 0;
@@ -238,23 +382,39 @@ const ozetEtiket = computed(() => {
   border-radius: 50%;
   background: var(--donut-renk, var(--accent));
 }
-.donut-lejant-etiket {
+.donut-lejant-metin {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   flex: 1;
   min-width: 0;
+}
+.donut-lejant-etiket {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-secondary);
+}
+.donut-lejant-oge--aktif .donut-lejant-etiket {
+  color: var(--text-primary);
+}
+.donut-lejant-pay {
+  font-size: var(--font-2xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .donut-lejant-deger {
+  flex-shrink: 0;
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .donut-bos {
   margin: 0;
-  padding: 12px 8px;
+  padding: var(--space-5) var(--space-3);
   border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   text-align: center;
   font-size: var(--font-xs);
   color: var(--text-muted);
@@ -265,14 +425,21 @@ const ozetEtiket = computed(() => {
     gap: var(--space-3);
   }
   .donut-gorsel {
-    width: 112px;
+    width: 128px;
+  }
+  .donut-merkez {
+    padding: 18px;
+  }
+  .donut-merkez-deger {
+    font-size: var(--font-lg);
   }
   .donut-lejant {
     width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .donut-segment {
+  .donut-segment,
+  .donut-lejant-oge {
     transition: none;
   }
 }

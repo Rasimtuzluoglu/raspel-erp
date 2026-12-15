@@ -80,11 +80,35 @@
   --kokpit-glow: radial-gradient(520px 180px at 100% 0%, rgba(20, 184, 166, 0.10), transparent 72%);
   --kokpit-parlaklik: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 38%);
   --kokpit-ust-cizgi: linear-gradient(90deg, var(--accent), transparent 72%);
-  --kokpit-kart-golge: var(--elev-1), inset 0 1px 0 rgba(255, 255, 255, 0.025);
+  --kokpit-kart-golge: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
   --kokpit-deger-buyuk: clamp(22px, 1.9vw, 28px);
+  --kokpit-deger-hero: clamp(28px, 2.4vw, 36px);
   --kokpit-deger: clamp(15px, 1.1vw, 18px);
   --kokpit-etiket: 12px;
   --kokpit-kart-pad: 13px;
+
+  /* Kokpit premium yüzey dili (Yön A devamı): katmanlı yüzeyler, yumuşak
+     ortam ışığı ve tonlu KPI yüzeyleri. Tümü mevcut tema/tenant tokenlarından
+     türetilir; bileşenler ham renk yazmaz. */
+  --kokpit-ambient:
+    radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 7%, transparent), transparent 72%);
+  --kokpit-yuzey:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%),
+    var(--bg-card);
+  --kokpit-kenar: color-mix(in srgb, var(--text-primary) 8%, var(--border));
+  --kokpit-golge-premium: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --kokpit-izgara: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  --kokpit-satir-hover: color-mix(in srgb, var(--accent) 8%, transparent);
+  --kokpit-kpi-vurgu-bg:
+    linear-gradient(155deg, color-mix(in srgb, var(--accent) 20%, var(--bg-card)), var(--bg-card) 72%);
+  --kokpit-kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 36%, var(--border));
+  --kokpit-kpi-bilgi-bg:
+    linear-gradient(155deg, color-mix(in srgb, var(--info) 13%, var(--bg-card)), var(--bg-card) 74%);
+  --kokpit-kpi-bilgi-kenar: color-mix(in srgb, var(--info) 28%, var(--border));
+  --kokpit-kpi-notr-bg:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 38%),
+    var(--bg-card);
 
   /* Olcek: hareket */
   --dur-fast: 0.15s;
@@ -235,7 +259,25 @@
   --focus-ring: 0 0 0 2px var(--accent-border);
   --kokpit-glow: radial-gradient(520px 180px at 100% 0%, rgba(13, 148, 136, 0.08), transparent 72%);
   --kokpit-parlaklik: linear-gradient(180deg, rgba(15, 23, 42, 0.02), transparent 38%);
-  --kokpit-kart-golge: var(--elev-1), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --kokpit-kart-golge: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --kokpit-ambient:
+    radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 4%, transparent), transparent 72%);
+  --kokpit-yuzey:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 42%),
+    var(--bg-card);
+  --kokpit-kenar: color-mix(in srgb, var(--text-primary) 10%, var(--border));
+  --kokpit-golge-premium: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --kokpit-satir-hover: color-mix(in srgb, var(--accent) 7%, transparent);
+  --kokpit-kpi-vurgu-bg:
+    linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, var(--bg-card)), var(--bg-card) 72%);
+  --kokpit-kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 32%, var(--border));
+  --kokpit-kpi-bilgi-bg:
+    linear-gradient(155deg, color-mix(in srgb, var(--info) 9%, var(--bg-card)), var(--bg-card) 74%);
+  --kokpit-kpi-bilgi-kenar: color-mix(in srgb, var(--info) 24%, var(--border));
+  --kokpit-kpi-notr-bg:
+    linear-gradient(180deg, rgba(15, 23, 42, 0.02), transparent 38%),
+    var(--bg-card);
   /* Acik temada dolgu renkleri metin icin soluk kaliyor: koyu esdegerler. */
   --success-text: #047857;
   --success-on-soft: #047857;

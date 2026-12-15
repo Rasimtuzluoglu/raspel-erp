@@ -79,4 +79,19 @@ describe('BuyukGrafik', () => {
     expect(mountGrafik().findAll('.buyuk-grafik-y-etiket')).toHaveLength(5)
     expect(mountGrafik({ yTikSayisi: 3 }).findAll('.buyuk-grafik-y-etiket')).toHaveLength(3)
   })
+
+  it('sonEtiket ile son deger balonu ve noktasini gosterir; dolgu gradyani tanimlidir', () => {
+    const wrapper = mountGrafik({
+      sonEtiket: true,
+      seriler: [{ ad: 'Projeksiyon', degerler: [100, 200, -50], renk: 'var(--danger)', dolgu: true }]
+    })
+
+    expect(wrapper.find('.buyuk-grafik-son-etiket').text()).toContain('50,00')
+    expect(wrapper.find('.buyuk-grafik-son-nokta').exists()).toBe(true)
+    expect(wrapper.find('linearGradient').exists()).toBe(true)
+    expect(wrapper.find('polygon').attributes('fill')).toContain('url(#')
+
+    const riskli = mountGrafik({ sonEtiket: true, sonEtiketRiskli: true })
+    expect(riskli.find('.buyuk-grafik-son-etiket').classes()).toContain('buyuk-grafik-son-etiket--risk')
+  })
 })

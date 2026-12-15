@@ -88,6 +88,8 @@
           :para-birimi="paraBirimi"
           :hedef-band="hedefBand"
           sifir-cizgisi
+          son-etiket
+          :son-etiket-riskli="riskli"
           :aria-label="t('dashboard.kokpitNakitSeritGrafikAria')"
           data-test="kokpit-nakit-serit-grafik"
         />
@@ -168,6 +170,7 @@ const durum = computed(() => {
   return DURUMLAR.bantta
 })
 const durumMetni = computed(() => t(durum.value.anahtar))
+const riskli = computed(() => durum.value === DURUMLAR.altinda)
 const hedefBand = computed(() => ({ alt: 0, ust: NAKIT_GUVENLI_BANT }))
 const grafikYukseklik = computed(() => (mobil.value ? 168 : 240))
 
@@ -186,7 +189,7 @@ const etiketler = computed(() => [
 const seriler = computed(() => [{
   ad: t('dashboard.kokpitNakitProjeksiyon'),
   degerler: [baslangic.value, ...gunluk.value.map((gun) => Number(gun?.kumulatif) || 0)],
-  renk: 'var(--info)',
+  renk: riskli.value ? 'var(--danger)' : 'var(--accent)',
   dolgu: true
 }])
 </script>
@@ -198,10 +201,10 @@ const seriler = computed(() => [{
   align-items: center;
   gap: var(--space-6);
   min-width: 0;
-  padding: var(--space-5) var(--space-6);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
+  padding: var(--space-6);
+  border: 1px solid var(--kokpit-kenar, var(--border));
+  border-radius: var(--radius-xl);
+  background: var(--kokpit-yuzey, var(--bg-card));
   box-shadow: var(--kokpit-kart-golge);
 }
 .nakit-serit-metin {
@@ -222,10 +225,10 @@ const seriler = computed(() => [{
 }
 .nakit-serit-deger {
   max-width: 100%;
-  font-size: var(--font-3xl);
+  font-size: var(--kokpit-deger-hero, var(--font-3xl));
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

@@ -9,7 +9,8 @@ vi.mock('../../api/index.js', () => ({
     tercihGetir: vi.fn(),
     tercihKaydet: vi.fn(),
     akis: vi.fn(),
-    gorevler: vi.fn()
+    gorevler: vi.fn(),
+    grafikler: vi.fn()
   }
 }))
 
@@ -187,5 +188,34 @@ describe('kokpitStore', () => {
     expect(store.gorevler).toEqual([])
     expect(store.gorevlerHata).toBe('gorevler yok')
     expect(store.gorevlerYukleniyor).toBe(false)
+  })
+
+  it('grafiklerYukleVeriyiDoldurur', async () => {
+    const veri = { kategoriSatislari: [{ kategori: 'Gıda', tutar: 100 }], aylikGelirGider: [] }
+    dashboardAPI.grafikler.mockResolvedValue({ data: veri })
+
+    const sonuc = await store.grafiklerYukle()
+
+    expect(dashboardAPI.grafikler).toHaveBeenCalled()
+    expect(store.grafikler).toEqual(veri)
+    expect(sonuc).toEqual(veri)
+    expect(store.grafiklerYukleniyor).toBe(false)
+    expect(store.grafiklerHata).toBeNull()
+  })
+
+  it('grafiklerHatasiKayitliVeriyiVeKokpitiBozmaz', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: { ozet: [] } })
+    await store.getKokpit('BU_AY')
+    const onceki = { kategoriSatislari: [{ kategori: 'Gıda', tutar: 100 }] }
+    dashboardAPI.grafikler.mockResolvedValueOnce({ data: onceki })
+    await store.grafiklerYukle()
+
+    dashboardAPI.grafikler.mockRejectedValueOnce(new Error('grafik yok'))
+    await store.grafiklerYukle()
+
+    expect(store.grafiklerHata).toBe('grafik yok')
+    expect(store.grafikler).toEqual(onceki)
+    expect(store.grafiklerYukleniyor).toBe(false)
+    expect(store.hata).toBeNull()
   })
 })

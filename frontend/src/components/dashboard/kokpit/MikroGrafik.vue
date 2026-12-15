@@ -67,11 +67,30 @@
             />
           </template>
           <template v-else>
+            <defs>
+              <linearGradient
+                :id="`${gradyanId(seriIndex)}-spark`"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop
+                  offset="0%"
+                  :style="{ stopColor: seri.renk }"
+                  stop-opacity="0.26"
+                />
+                <stop
+                  offset="100%"
+                  :style="{ stopColor: seri.renk }"
+                  stop-opacity="0"
+                />
+              </linearGradient>
+            </defs>
             <polygon
               v-if="tip === 'sparkline' && seri.degerler.length > 1"
               :points="alanNoktalari(seri.degerler)"
-              fill="currentColor"
-              opacity="0.12"
+              :fill="`url(#${gradyanId(seriIndex)}-spark)`"
             />
             <polyline
               :points="cizgiNoktalari(seri.degerler)"

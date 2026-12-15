@@ -85,5 +85,39 @@ describe('DonutHalka', () => {
     expect(uzunluk).toBeGreaterThan(0)
     expect(bosluk).toBe(0)
     expect(segment.attributes('stroke-dashoffset')).toBe('0.00')
+    expect(wrapper.find('.donut-lejant-pay').text()).toBe('%100')
+  })
+
+  it('para biciminde tutar, yuzde ve gradyan tanimlari uretir', () => {
+    const wrapper = mount(DonutHalka, {
+      props: { dilimler, degerBicimi: 'para', paraBirimi: 'TRY', merkezEtiket: 'Toplam' }
+    })
+
+    // Her görünür dilim için ayrı gradyan tanımı (3 pozitif dilim).
+    expect(wrapper.findAll('linearGradient')).toHaveLength(3)
+    expect(wrapper.findAll('.donut-segment').every((s) => s.attributes('style').includes('url(#'))).toBe(true)
+    const lejant = wrapper.find('.donut-lejant')
+    expect(lejant.text()).toContain('%')
+    expect(lejant.text()).toContain('₺')
+    expect(wrapper.find('.donut-gorsel').attributes('aria-label')).toContain('%50')
+    expect(wrapper.find('.donut-merkez-etiket').text()).toBe('Toplam')
+  })
+
+  it('lejant uzerine gelince/odaklaninca dilimi one cikarir', async () => {
+    const wrapper = mount(DonutHalka, { props: { dilimler } })
+    const ilkLejant = wrapper.find('[data-test="donut-lejant-KESILDI"]')
+
+    await ilkLejant.trigger('mouseenter')
+    expect(wrapper.find('.donut-halka').classes()).toContain('donut-halka--aktif')
+    expect(wrapper.findAll('.donut-segment')[0].classes()).toContain('donut-segment--aktif')
+    expect(ilkLejant.attributes('aria-pressed')).toBe('true')
+
+    await ilkLejant.trigger('mouseleave')
+    expect(wrapper.find('.donut-halka').classes()).not.toContain('donut-halka--aktif')
+
+    await ilkLejant.trigger('click')
+    expect(ilkLejant.attributes('aria-pressed')).toBe('true')
+    await ilkLejant.trigger('click')
+    expect(ilkLejant.attributes('aria-pressed')).toBe('false')
   })
 })
