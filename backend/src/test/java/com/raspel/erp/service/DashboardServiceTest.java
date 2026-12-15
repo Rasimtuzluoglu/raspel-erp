@@ -143,12 +143,10 @@ class DashboardServiceTest {
 
     @Test
     void dashboard_iadeOraniniCiroIleHesaplar() {
-        Fatura satis = Fatura.builder()
-                .tur(Fatura.FaturaTur.SATIS)
-                .durum(Fatura.FaturaDurum.KESILDI)
-                .genelToplam(BigDecimal.valueOf(10000))
-                .build();
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of(satis));
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(karOzeti(BigDecimal.valueOf(10000), BigDecimal.valueOf(6000)));
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of());
 
         Iade iade = Iade.builder()
                 .tur("SATIS")
@@ -191,11 +189,9 @@ class DashboardServiceTest {
                         .hedefCiro(BigDecimal.valueOf(10000))
                         .hedefKar(BigDecimal.valueOf(2000))
                         .build()));
-        Fatura satis = Fatura.builder().tur(Fatura.FaturaTur.SATIS)
-                .durum(Fatura.FaturaDurum.KESILDI).genelToplam(BigDecimal.valueOf(5000)).build();
-        Fatura alis = Fatura.builder().tur(Fatura.FaturaTur.ALIS)
-                .durum(Fatura.FaturaDurum.KESILDI).genelToplam(BigDecimal.valueOf(1000)).build();
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of(satis, alis));
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(karOzeti(BigDecimal.valueOf(5000), BigDecimal.valueOf(1000)));
         when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of());
 
         when(stokRepository.countKritikStokBySirketId(1L)).thenReturn(3L);
@@ -461,9 +457,10 @@ class DashboardServiceTest {
                         .hedefCiro(BigDecimal.valueOf(20000))
                         .hedefKar(BigDecimal.valueOf(5000))
                         .build()));
-        Fatura satis = Fatura.builder().tur(Fatura.FaturaTur.SATIS)
-                .durum(Fatura.FaturaDurum.KESILDI).genelToplam(BigDecimal.valueOf(12000)).build();
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of(satis));
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(karOzeti(BigDecimal.valueOf(12000), BigDecimal.valueOf(2000)));
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of());
 
         var grafik = dashboardService.grafiklerGetir(1L);
 
@@ -476,7 +473,7 @@ class DashboardServiceTest {
         assertEquals(0, grafik.getKasaBanka().getKasa().compareTo(BigDecimal.valueOf(200)));
         assertEquals(0, grafik.getHedef().getGerceklesen().compareTo(BigDecimal.valueOf(12000)));
         assertEquals(0, grafik.getHedef().getCiro().compareTo(BigDecimal.valueOf(20000)));
-        assertEquals(0, grafik.getHedef().getKar().compareTo(BigDecimal.valueOf(12000)));
+        assertEquals(0, grafik.getHedef().getKar().compareTo(BigDecimal.valueOf(10000)));
         assertEquals(0, grafik.getHedef().getHedefKar().compareTo(BigDecimal.valueOf(5000)));
     }
 
@@ -574,9 +571,10 @@ class DashboardServiceTest {
                         .hedefCiro(BigDecimal.valueOf(10000))
                         .hedefKar(BigDecimal.valueOf(2000))
                         .build()));
-        Fatura satis = Fatura.builder().tur(Fatura.FaturaTur.SATIS)
-                .durum(Fatura.FaturaDurum.KESILDI).genelToplam(BigDecimal.valueOf(2000)).build();
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of(satis));
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(karOzeti(BigDecimal.valueOf(2000), BigDecimal.valueOf(500)));
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of());
         when(faturaRepository.countVadesiGecen(eq(1L), any(), any(), any())).thenReturn(6L);
         when(faturaRepository.toplamVadesiGecenKalan(eq(1L), any(), any(), any())).thenReturn(BigDecimal.valueOf(900));
         when(stokRepository.countKritikStokBySirketId(1L)).thenReturn(9L);
@@ -638,7 +636,8 @@ class DashboardServiceTest {
                                    LocalDate beklenenOncekiBas, LocalDate beklenenOncekiBit) {
         var basCap = org.mockito.ArgumentCaptor.forClass(LocalDate.class);
         var bitCap = org.mockito.ArgumentCaptor.forClass(LocalDate.class);
-        verify(faturaRepository, times(2)).findBySirketIdAndTarihBetween(eq(1L), basCap.capture(), bitCap.capture());
+        verify(faturaKalemRepository, times(2)).karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), basCap.capture(), bitCap.capture());
         assertEquals(List.of(beklenenBas, beklenenOncekiBas), basCap.getAllValues());
         assertEquals(List.of(beklenenBit, beklenenOncekiBit), bitCap.getAllValues());
     }
@@ -651,10 +650,13 @@ class DashboardServiceTest {
         LocalDate gecenAyBas = ayBas.minusMonths(1);
         LocalDate gecenAySon = ayBas.minusDays(1);
 
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any()))
-                .thenReturn(List.of(satisFaturasi(5000), alisFaturasi(1000)))
-                .thenReturn(List.of(satisFaturasi(4000)));
-        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of());
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(karOzeti(BigDecimal.valueOf(5000), BigDecimal.valueOf(1000)))
+                .thenReturn(karOzeti(BigDecimal.valueOf(4000), BigDecimal.valueOf(800)));
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any()))
+                .thenReturn(List.of(masraf("Kira", 500)))
+                .thenReturn(List.of());
 
         DashboardOzetDTO ozet = dashboardService.ozetGetir(1L, 9L, "Ali", "ADMIN", "BU_AY");
 
@@ -668,9 +670,15 @@ class DashboardServiceTest {
         // (5000 - 4000) / 4000 * 100 = 25
         assertEquals(0, ozet.getKpi().getCiro().getDegisimYuzde().compareTo(BigDecimal.valueOf(25.0)));
 
+        // Kâr kalem maliyetinden (brüt) hesaplanır; eski "alış faturası gider"
+        // tanımıyla çelişki oluşmaz.
         assertEquals(0, ozet.getKpi().getKar().getDeger().compareTo(BigDecimal.valueOf(4000)));
-        assertEquals(0, ozet.getKpi().getKar().getOnceki().compareTo(BigDecimal.valueOf(4000)));
-        assertEquals(0, ozet.getKpi().getKar().getDegisimYuzde().compareTo(BigDecimal.ZERO));
+        assertEquals(0, ozet.getKpi().getKar().getMarj().compareTo(BigDecimal.valueOf(80.0)));
+        // Net kâr = brüt kâr − masraflar (4000 − 500)
+        assertEquals(0, ozet.getKpi().getKar().getNetKar().compareTo(BigDecimal.valueOf(3500)));
+        assertEquals(0, ozet.getKpi().getKar().getOnceki().compareTo(BigDecimal.valueOf(3200)));
+        // (4000 - 3200) / 3200 * 100 = 25
+        assertEquals(0, ozet.getKpi().getKar().getDegisimYuzde().compareTo(BigDecimal.valueOf(25.0)));
 
         araliklariDogrula(ayBas, aySon, gecenAyBas, gecenAySon);
     }
@@ -748,9 +756,11 @@ class DashboardServiceTest {
 
     @Test
     void ozetDonem_oncekiSifirsaDegisimYuzdeNullDoner() {
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any()))
-                .thenReturn(List.of(satisFaturasi(5000)))
-                .thenReturn(List.of());
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(karOzeti(BigDecimal.valueOf(5000), BigDecimal.valueOf(1000)))
+                .thenReturn(null);
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(), any())).thenReturn(List.of());
 
         DashboardOzetDTO ozet = dashboardService.ozetGetir(1L, 9L, "Ali", "ADMIN", "BU_AY");
 

@@ -64,8 +64,8 @@ class KokpitServiceTest {
         assertEquals(0, para(kokpit, "verecek").compareTo(new BigDecimal("20000")));
         assertEquals(0, para(kokpit, "netCalismaSermayesi").compareTo(new BigDecimal("52000")));
         assertEquals(0, para(kokpit, "ciro").compareTo(new BigDecimal("100000")));
-        assertEquals(0, para(kokpit, "brutKar").compareTo(new BigDecimal("25000")));
-        assertEquals(0, para(kokpit, "marj").compareTo(new BigDecimal("25.0")));
+        assertEquals(0, para(kokpit, "brutKar").compareTo(new BigDecimal("30000")));
+        assertEquals(0, para(kokpit, "marj").compareTo(new BigDecimal("30.0")));
         assertEquals(0, para(kokpit, "vadesiGecen").compareTo(new BigDecimal("4000")));
 
         assertEquals(4, kokpit.getKritikDurum().size());
@@ -88,7 +88,13 @@ class KokpitServiceTest {
         assertEquals(5, kokpit.getKarMarj().getCariler().size());
         assertEquals(2, kokpit.getKarMarj().getTrend().size());
         assertEquals(2L, kokpit.getKarMarj().getMaliyetsizKalem());
+        // KPI kâr/marjı ile kâr & marj bölümü aynı kaynaktan (kalem maliyeti)
+        // hesaplanır; brüt kâr 30000, marj %30, net kâr (gider sonrası) 25000.
+        assertEquals(0, kokpit.getKarMarj().getKar().compareTo(new BigDecimal("30000")));
+        assertEquals(0, kokpit.getKarMarj().getMarj().compareTo(new BigDecimal("30")));
         assertEquals(0, kokpit.getKarMarj().getNetKar().compareTo(new BigDecimal("25000")));
+        assertEquals(0, para(kokpit, "brutKar").compareTo(kokpit.getKarMarj().getKar()));
+        assertEquals(0, para(kokpit, "marj").compareTo(kokpit.getKarMarj().getMarj()));
 
         assertEquals(1, kokpit.getFaturaSiparis().getVadesiGecenFaturalar().size());
         assertEquals(10L, kokpit.getFaturaSiparis().getVadesiGecenFaturalar().get(0).getCariId());
@@ -325,10 +331,11 @@ class KokpitServiceTest {
                                         .hedef(new BigDecimal("200000"))
                                         .yuzde(new BigDecimal("50")).build())
                                 .kar(DashboardOzetDTO.KarDTO.builder()
-                                        .deger(new BigDecimal("25000"))
-                                        .onceki(new BigDecimal("20000"))
+                                        .deger(new BigDecimal("30000"))
+                                        .netKar(new BigDecimal("25000"))
+                                        .onceki(new BigDecimal("24000"))
                                         .degisimYuzde(new BigDecimal("25"))
-                                        .marj(new BigDecimal("25")).build())
+                                        .marj(new BigDecimal("30")).build())
                                 .build())
                         .gorevSayilari(DashboardOzetDTO.GorevSayilariDTO.builder()
                                 .onayBekleyen(3L).vadesiGecen(4L).kritikStok(2L).build())

@@ -562,7 +562,11 @@ public class KokpitService {
 
         DashboardOzetDTO.KarDTO netKarDto = ozetKokpit != null && ozetKokpit.getKpi() != null
                 ? ozetKokpit.getKpi().getKar() : null;
-        BigDecimal netKar = netKarDto != null ? netKarDto.getDeger() : null;
+        // Net kâr = brüt kâr (kalem maliyeti) − dönem masrafları. Özet KPI'da
+        // hesaplanır; alan yoksa (eski/eksik veri) brüt kâra düşer.
+        BigDecimal netKar = netKarDto != null
+                ? (netKarDto.getNetKar() != null ? netKarDto.getNetKar() : netKarDto.getDeger())
+                : null;
 
         return KokpitDTO.KarMarjDTO.builder()
                 .ciro(sifirla(ozet != null ? ozet.getCiro() : null))

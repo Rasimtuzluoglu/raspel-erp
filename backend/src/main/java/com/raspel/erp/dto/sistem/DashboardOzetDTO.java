@@ -120,6 +120,8 @@ public class DashboardOzetDTO {
         private BigDecimal deger;
         private BigDecimal hedef;
         private BigDecimal marj;
+        /** Brüt kâr − dönem giderleri (masraflar); gider yoksa brüt kâra eşittir. */
+        private BigDecimal netKar;
         /** Bir önceki eşdeğer dönemin kârı. */
         private BigDecimal onceki;
         /** Önceki döneme göre yüzde değişim; önceki 0 ise null. */

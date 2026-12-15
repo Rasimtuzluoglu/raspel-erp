@@ -352,6 +352,7 @@ public class DashboardService {
                                 .deger(simdiki.kar())
                                 .hedef(hedefKar)
                                 .marj(marj)
+                                .netKar(simdiki.netKar())
                                 .onceki(onceki.kar())
                                 .degisimYuzde(degisimYuzde(simdiki.kar(), onceki.kar()))
                                 .build())
@@ -1123,29 +1124,34 @@ public class DashboardService {
     }
 
     /**
-     * Verilen tarih aralığında gerçekleşen ciro ve kâr (tek fatura listesi).
+     * Verilen tarih aralığında gerçekleşen ciro, brüt kâr ve net kâr.
      *
-     * <p>Ciro = {@code SATIS + KESILDI} faturaların genel toplamı; kâr =
-     * ciro − {@code ALIS + KESILDI} faturalar − aynı aralıktaki masraflar.
+     * <p>Tek doğru kaynak kâr analizidir ({@link FaturaKalemRepository#karAnaliziOzet}):
+     * ciro = {@code SATIS + KESILDI} kalem tutarları toplamı, maliyet = kalemlerin
+     * maliyet anlık görüntüsü ({@code maliyetTutar}; yoksa {@code birimMaliyet × adet}).
+     * Brüt kâr = ciro − maliyet. Net kâr = brüt kâr − dönem masrafları. Önceki
+     * tanımdaki alış faturalarının gider sayılması çift sayıma ve kâr/marj
+     * çelişkisine yol açıyordu (KPI marjı %100 iken kâr kartı %23 diyordu).
+     *
+     * <p>Not: {@code karAnaliziOzet} maliyeti olmayan kalemlerin maliyetini 0
+     * sayar; bu kalemler {@code maliyetsizKalemSayisi} ile raporlanır.
      */
     private DonemGerceklesen donemGerceklesenHesapla(Long sirketId, LocalDate baslangic, LocalDate bitis) {
-        final List<Fatura> faturalar = safeGetList(
-                () -> faturaRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis),
-                Collections.emptyList());
-        BigDecimal ciro = faturalar.stream()
-                .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .map(f -> f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        BigDecimal toplamAlisMaliyeti = faturalar.stream()
-                .filter(f -> f.getTur() == Fatura.FaturaTur.ALIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .map(f -> f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        KarAnalizOzetProjeksiyon kalemOzet = safeGet(
+                () -> faturaKalemRepository.karAnaliziOzet(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, baslangic, bitis),
+                null);
+        BigDecimal ciro = nz(kalemOzet != null ? kalemOzet.getCiro() : null);
+        BigDecimal maliyet = nz(kalemOzet != null ? kalemOzet.getMaliyet() : null);
+        BigDecimal brutKar = ciro.subtract(maliyet);
 
-        BigDecimal toplamMasraflar = safeGet(() -> masrafRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis).stream()
-                .map(Masraf::getTutar).filter(Objects::nonNull)
-                .reduce(BigDecimal.ZERO, BigDecimal::add), BigDecimal.ZERO);
+        BigDecimal toplamMasraflar = safeGet(
+                () -> masrafRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis).stream()
+                        .map(Masraf::getTutar).filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add),
+                BigDecimal.ZERO);
 
-        return new DonemGerceklesen(ciro, ciro.subtract(toplamAlisMaliyeti).subtract(toplamMasraflar));
+        return new DonemGerceklesen(ciro, brutKar, brutKar.subtract(toplamMasraflar));
     }
 
     /**
@@ -1350,7 +1356,7 @@ public class DashboardService {
     }
 
     /** Bir tarih aralığında gerçekleşen ciro ve kâr. */
-    private record DonemGerceklesen(BigDecimal ciro, BigDecimal kar) {
+    private record DonemGerceklesen(BigDecimal ciro, BigDecimal kar, BigDecimal netKar) {
     }
 
     /** KPI döneminin tarih aralığı ve bir önceki eşdeğer dönem. */
