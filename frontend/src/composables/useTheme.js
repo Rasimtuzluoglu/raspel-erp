@@ -39,20 +39,26 @@ function depoSil(anahtar) {
 }
 
 /**
- * Sirket paletleri (mevcut 6 palet; backend alani yok).
- * Sirket id'si sayisal ise `id % 6`, degilse 0. palet kullanilir.
- * Her palet `accentTokenlariniUygula` ile iki temada AA kontrasta islenir.
+ * Tema paletleri: kullanici renk secenekleri, ThemeSwitcher ve sirket
+ * paletleri icin TEK kaynak. Sirket id'si sayisal ise `id % 6`, degilse 0.
+ * palet kullanilir. Her palet `accentTokenlariniUygula` ile iki temada AA
+ * kontrasta islenir.
  */
-export const SIRKET_PALETLERI = [
-  { accent: '#0f766e', accentHover: '#0d9488' },
-  { accent: '#3b82f6', accentHover: '#2563eb' },
+export const TEMA_PALETLERI = [
+  { id: 'petrol', accent: '#0f766e', accentHover: '#0d9488', labelKey: 'hesapAyarlari.renkPetrol' },
+  { id: 'okyanus', accent: '#3b82f6', accentHover: '#2563eb', labelKey: 'hesapAyarlari.renkOkyanus' },
   // #8b5cf6 beyaz/ink ile 4.5 sinirinda kalir; kontrastRengi saf siyahi
   // secer (4.96:1). Marka tonu degistirilmez.
-  { accent: '#8b5cf6', accentHover: '#7c3aed' },
-  { accent: '#f59e0b', accentHover: '#d97706' },
-  { accent: '#ec4899', accentHover: '#db2777' },
-  { accent: '#06b6d4', accentHover: '#0891b2' }
+  { id: 'mor', accent: '#8b5cf6', accentHover: '#7c3aed', labelKey: 'hesapAyarlari.renkAsilMor' },
+  { id: 'amber', accent: '#f59e0b', accentHover: '#d97706', labelKey: 'hesapAyarlari.renkAmber' },
+  { id: 'pembe', accent: '#ec4899', accentHover: '#db2777', labelKey: 'hesapAyarlari.renkPembe' },
+  { id: 'turkuaz', accent: '#06b6d4', accentHover: '#0891b2', labelKey: 'hesapAyarlari.renkTurkuaz' }
 ]
+
+export const SIRKET_PALETLERI = TEMA_PALETLERI.map(({ accent, accentHover }) => ({
+  accent,
+  accentHover
+}))
 
 const mode = ref(depoOku(MODE_KEY) || 'dark')
 

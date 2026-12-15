@@ -3431,7 +3431,12 @@
     "fisOtomatikKaydedildi": "Kaydedildi",
     "fisOtomatikKayitNotu": "Değişiklikler otomatik kaydedilir.",
     "fisAyarlariYuklenemedi": "Fiş yazdırma ayarları yüklenemedi.",
-    "fisKaydetmeHatasi": "Fiş yazdırma ayarları kaydedilemedi."
+    "fisKaydetmeHatasi": "Fiş yazdırma ayarları kaydedilemedi.",
+    "renkPembe": "Gül Pembe",
+    "renkTurkuaz": "Turkuaz",
+    "profilFirmaAdi": "Profildeki Firma Adı",
+    "profilFirmaAdiYardim": "Bu bilgi kullanıcı profilinizde görünür. Resmi şirket kaydı için Şirketler ekranını kullanın.",
+    "sirketBilgileriniDuzenle": "Şirket bilgilerini düzenle"
   },
   "iadeler": {
     "title": "İade Yönetimi",
@@ -5048,7 +5053,10 @@
     "anaSirket": "Ana Şirket (Gruplama için)",
     "negatifStokIzni": "Negatif Stok İzni (satışta yetersiz stokta satışa izin ver)",
     "grupAltSirketler": "Grup ve Yıllık Alt Şirketler",
-    "adDegistirmeUyari": "Şirket adı {fark} gün içinde tekrar değiştirilemez. Son değişiklik: {tarih}"
+    "adDegistirmeUyari": "Şirket adı {fark} gün içinde tekrar değiştirilemez. Son değişiklik: {tarih}",
+    "logoYuklendi": "Logo yüklendi.",
+    "logoKaldirildi": "Logo kaldırıldı.",
+    "logoKaldirilamadi": "Logo kaldırılamadı."
   },
   "sistemDurum": {
     "title": "Sistem Durumu & Bakım",
@@ -7500,7 +7508,9 @@
     "pushAcik": "Push bildirimleri açık",
     "pushKapali": "Push bildirimleri kapalı",
     "kapat": "Kapat",
-    "yok": "Bildirim yok"
+    "yok": "Bildirim yok",
+    "tumAyarlar": "Tüm bildirim ayarları",
+    "hizliTercih": "Hızlı Bildirim Tercihleri"
   },
   "onboarding": {
     "adim1Baslik": "Şirket Bilgileri",

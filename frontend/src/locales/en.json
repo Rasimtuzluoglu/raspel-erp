@@ -3431,7 +3431,12 @@
     "fisOtomatikKaydedildi": "Saved",
     "fisOtomatikKayitNotu": "Changes are saved automatically.",
     "fisAyarlariYuklenemedi": "Could not load receipt printing settings.",
-    "fisKaydetmeHatasi": "Could not save receipt printing settings."
+    "fisKaydetmeHatasi": "Could not save receipt printing settings.",
+    "renkPembe": "Rose Pink",
+    "renkTurkuaz": "Turquoise",
+    "profilFirmaAdi": "Company Name on Profile",
+    "profilFirmaAdiYardim": "This appears on your user profile. Use Companies for the official company record.",
+    "sirketBilgileriniDuzenle": "Edit company details"
   },
   "iadeler": {
     "title": "Returns Management",
@@ -5048,7 +5053,10 @@
     "anaSirket": "Parent Company (for grouping)",
     "negatifStokIzni": "Allow Negative Stock (permit sales with insufficient stock)",
     "grupAltSirketler": "Group and Yearly Subsidiaries",
-    "adDegistirmeUyari": "The company name cannot be changed again within {fark} days. Last change: {tarih}"
+    "adDegistirmeUyari": "The company name cannot be changed again within {fark} days. Last change: {tarih}",
+    "logoYuklendi": "Logo uploaded.",
+    "logoKaldirildi": "Logo removed.",
+    "logoKaldirilamadi": "Could not remove logo."
   },
   "sistemDurum": {
     "title": "System Status & Maintenance",
@@ -7500,7 +7508,9 @@
     "pushAcik": "Push notifications on",
     "pushKapali": "Push notifications off",
     "kapat": "Turn off",
-    "yok": "No notifications"
+    "yok": "No notifications",
+    "tumAyarlar": "All notification settings",
+    "hizliTercih": "Quick Notification Preferences"
   },
   "onboarding": {
     "adim1Baslik": "Company Information",

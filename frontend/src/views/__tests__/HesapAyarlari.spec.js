@@ -7,6 +7,10 @@ import ConfirmationService from 'primevue/confirmationservice'
 import PrimeVue from 'primevue/config'
 import { useAuthStore } from '../../stores/authStore.js'
 import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sirketAPI } from '../../api/index.js'
+import {
+  useBildirimTercihleri,
+  bildirimTercihleriniSifirla
+} from '../../composables/useBildirimTercihleri.js'
 import i18n from '../../i18n.js'
 import Card from 'primevue/card'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -102,6 +106,10 @@ const gorunumKur = async (rol = 'USER', baslangic = '/hesap-ayarlari', secenekle
 }
 
 const kaydetButonu = (wrapper) => wrapper.find('[data-test="bolum-kaydet"]')
+
+beforeEach(() => {
+  bildirimTercihleriniSifirla()
+})
 
 describe('Genel Bakış ve URL senkronu', () => {
   beforeEach(() => {
@@ -200,12 +208,44 @@ describe('Genel Bakış ve URL senkronu', () => {
     ])
   })
 
-  it('DRIVER icin Marka bolumu ve karti gizlenir', async () => {
+  it('DRIVER icin Marka ve Yazdirma bolumleri/kartlari gizlenir', async () => {
     const { wrapper } = await gorunumKur('DRIVER')
     const etiketler = wrapper.findAll('.ayarlar-nav-oge').map((o) => o.text())
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.marka'))
+    expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.yazdirma'))
     expect(wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(false)
     expect(wrapper.findAll('.ozet-kart')).toHaveLength(4)
+    expect(wrapper.findAll('[data-test="bolum-secici"] option').map((o) => o.attributes('value')))
+      .not.toContain('yazdirma')
+  })
+
+  it('DRIVER dogrudan yazdirma bolumune gelirse bilgi ve donus gorur', async () => {
+    const { wrapper } = await gorunumKur('DRIVER', '/hesap-ayarlari?bolum=yazdirma')
+    expect(wrapper.find('[data-test="bolum-erisim-yok"]').exists()).toBe(true)
+    expect(wrapper.find('[data-bolum="yazdirma"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="fis-durum"]').exists()).toBe(false)
+  })
+
+  it('TEMA paletleri tek kaynaktan 6 renk olarak sunulur (Görünüm)', async () => {
+    const { wrapper } = await gorunumKur('USER', '/hesap-ayarlari?bolum=gorunum')
+    const noktalar = wrapper.findAll('.renk-dot')
+    expect(noktalar).toHaveLength(6)
+    const etiketler = noktalar.map((n) => n.attributes('aria-label'))
+    expect(etiketler).toContain(i18n.global.t('hesapAyarlari.renkPembe'))
+    expect(etiketler).toContain(i18n.global.t('hesapAyarlari.renkTurkuaz'))
+  })
+
+  it('profil firma adi alani aciklanir ve admin icin sirket bilgilerine baglanti verir', async () => {
+    const kullanici = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil')
+    expect(kullanici.wrapper.find('#profil-firma-adi-yardim').exists()).toBe(true)
+    expect(kullanici.wrapper.find('[data-test="profil-sirket-baglanti"]').exists()).toBe(false)
+
+    const admin = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=profil')
+    const baglanti = admin.wrapper.find('[data-test="profil-sirket-baglanti"]')
+    expect(baglanti.exists()).toBe(true)
+    await baglanti.trigger('click')
+    await flushPromises()
+    expect(admin.router.currentRoute.value.path).toBe('/sirketler')
   })
 
   it('admin olmayan dogrudan admin bolumu isteginde cikmaz sokak yerine bilgi ve donus gorur', async () => {
@@ -394,6 +434,32 @@ describe('HesapAyarlari.vue', () => {
     const liste = wrapper.find('.tercih-liste')
     expect(liste.exists()).toBe(true)
     expect(wrapper.findAll('.tercih-satir').length).toBe(10)
+    // Masaustu/PWA kanal yonetimi de Ayarlar Bildirimler bolumunde.
+    expect(wrapper.find('[data-test="bildirim-kanallari"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="bildirim-kanallari"]').text()).toContain(
+      i18n.global.t('bildirim.masaustuBaslik')
+    )
+    expect(wrapper.find('[data-test="bildirim-kanallari"]').text()).toContain(
+      i18n.global.t('bildirim.pushBaslik')
+    )
+  })
+
+  it('Genel Bakis Marka kartinda logo yuklenirken logoYok yanip sonmez', async () => {
+    let coz
+    const bekleyen = new Promise((r) => { coz = r })
+    const logoSpy = vi.spyOn(sirketAPI, 'getById').mockReturnValue(bekleyen)
+    const { wrapper } = await gorunumKur('USER', undefined, { sirketId: 1 })
+
+    expect(wrapper.find('[data-test="ozet-logo-durum"]').exists()).toBe(false)
+    expect(wrapper.find('.ozet-durum .skeleton-item').exists()).toBe(true)
+
+    coz({ data: { logoUrl: '/logo.png' } })
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    const etiket = wrapper.find('[data-test="ozet-logo-durum"]')
+    expect(etiket.exists()).toBe(true)
+    expect(etiket.text()).toBe(i18n.global.t('hesapAyarlari.logoVar'))
+    logoSpy.mockRestore()
   })
 
   it('token listesi kart konteynerinde render edilir (admin)', async () => {
@@ -500,7 +566,7 @@ describe('HesapAyarlari.vue', () => {
     await flushPromises()
     expect(spy).not.toHaveBeenCalled()
 
-    wrapper.vm.bildirimTipleri[0].secili = false
+    useBildirimTercihleri().tercihAyarla('STOK', false)
     await wrapper.vm.$nextTick()
     expect(kaydet.attributes('disabled')).toBeUndefined()
 

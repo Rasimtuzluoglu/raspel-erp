@@ -4,16 +4,20 @@
     class="theme-switcher-wrapper"
   >
     <button
+      ref="toggleRef"
+      type="button"
       class="theme-toggle-btn"
       :title="$t('theme.settings')"
       :aria-label="$t('theme.settings')"
-      aria-haspopup="true"
+      aria-haspopup="dialog"
       :aria-expanded="menuAcik"
+      :aria-controls="menuAcik ? 'theme-menu' : undefined"
       @click="menuAc"
     >
       <i
         :class="isDark ? 'pi pi-moon' : 'pi pi-sun'"
         class="theme-icon"
+        aria-hidden="true"
       />
     </button>
 
@@ -21,43 +25,68 @@
     <Teleport to="body">
       <div
         v-if="menuAcik"
+        id="theme-menu"
         ref="menuRef"
         class="theme-menu"
+        role="dialog"
+        :aria-label="$t('theme.settings')"
         :style="menuStil"
         @click.stop
       >
         <div class="menu-header">
           <span>{{ $t('theme.settings') }}</span>
-          <i
-            class="pi pi-times close-btn"
-            @click="menuAcik = false"
-          />
+          <button
+            type="button"
+            class="close-btn"
+            :aria-label="$t('common.close')"
+            @click="menuKapat()"
+          >
+            <i
+              class="pi pi-times"
+              aria-hidden="true"
+            />
+          </button>
         </div>
 
         <div class="menu-section">
           <label class="section-label">{{ $t('theme.mode') }}</label>
           <div class="mode-toggle-group">
             <button
+              type="button"
               class="mode-btn"
               :class="{ active: !isDark && mode !== 'system' }"
+              :aria-pressed="!isDark && mode !== 'system'"
               @click="applyMode('light')"
             >
-              <i class="pi pi-sun" /> {{ $t('theme.lightShort') }}
+              <i
+                class="pi pi-sun"
+                aria-hidden="true"
+              /> {{ $t('theme.lightShort') }}
             </button>
             <button
+              type="button"
               class="mode-btn"
               :class="{ active: isDark && mode !== 'system' }"
+              :aria-pressed="isDark && mode !== 'system'"
               @click="applyMode('dark')"
             >
-              <i class="pi pi-moon" /> {{ $t('theme.darkShort') }}
+              <i
+                class="pi pi-moon"
+                aria-hidden="true"
+              /> {{ $t('theme.darkShort') }}
             </button>
             <button
+              type="button"
               class="mode-btn"
               :class="{ active: mode === 'system' }"
+              :aria-pressed="mode === 'system'"
               :title="$t('theme.systemHint')"
               @click="applyMode('system')"
             >
-              <i class="pi pi-desktop" /> {{ $t('theme.systemShort') }}
+              <i
+                class="pi pi-desktop"
+                aria-hidden="true"
+              /> {{ $t('theme.systemShort') }}
             </button>
           </div>
         </div>
@@ -66,14 +95,16 @@
           <label class="section-label">{{ $t('theme.accent') }}</label>
           <div class="color-options">
             <button
-              v-for="c in colors"
-              :key="c.name"
+              v-for="p in paletler"
+              :key="p.id"
+              type="button"
               class="color-dot"
-              :class="{ active: accentColor === c.value }"
-              :style="{ background: c.value }"
-              :title="c.name"
-              :aria-label="c.name"
-              @click="applyColor(c.value)"
+              :class="{ active: accentColor === p.accent }"
+              :style="{ background: p.accent }"
+              :title="p.label"
+              :aria-label="p.label"
+              :aria-pressed="accentColor === p.accent"
+              @click="applyColor(p.accent)"
             />
             <label
               class="color-dot custom"
@@ -93,15 +124,19 @@
           <label class="section-label">{{ $t('theme.language') }}</label>
           <div class="mode-toggle-group">
             <button
+              type="button"
               class="mode-btn"
               :class="{ active: aktifDil === 'tr' }"
+              :aria-pressed="aktifDil === 'tr'"
               @click="dilDegistir('tr')"
             >
-              Türkçe
+              {{ $t('hesapAyarlari.turkce') }}
             </button>
             <button
+              type="button"
               class="mode-btn"
               :class="{ active: aktifDil === 'en' }"
+              :aria-pressed="aktifDil === 'en'"
               @click="dilDegistir('en')"
             >
               English
@@ -116,56 +151,82 @@
 <script setup>
 import { ref, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useTheme } from '../composables/useTheme.js'
+import { useTheme, TEMA_PALETLERI } from '../composables/useTheme.js'
 import { useLocale } from '../composables/useLocale.js'
 
 const { t } = useI18n()
 const menuAcik = ref(false)
 const wrapperRef = ref(null)
+const toggleRef = ref(null)
 const menuRef = ref(null)
 const menuStil = ref({})
 const { isDark, mode, accentColor, applyMode, applyColor, initTheme, disposeTheme } = useTheme()
 const { aktifDil, dilDegistir } = useLocale()
 
-const colors = computed(() => [
-  { name: t('hesapAyarlari.renkPetrol'), value: '#0f766e' },
-  { name: t('hesapAyarlari.renkOkyanus'), value: '#3b82f6' },
-  { name: t('hesapAyarlari.renkZumrut'), value: '#10b981' },
-  { name: t('hesapAyarlari.renkAsilMor'), value: '#8b5cf6' },
-  { name: t('hesapAyarlari.renkAmber'), value: '#f59e0b' }
-])
+const paletler = computed(() =>
+  TEMA_PALETLERI.map((palet) => ({ ...palet, label: t(palet.labelKey) }))
+)
 
-const menuAc = () => {
-  menuAcik.value = !menuAcik.value
-  if (menuAcik.value) {
-    nextTick(() => {
-      const rect = wrapperRef.value?.getBoundingClientRect()
-      if (!rect) return
-      const mh = menuRef.value ? menuRef.value.offsetHeight : 220
-      const mw = menuRef.value ? menuRef.value.offsetWidth : 240
-      menuStil.value = {
-        position: 'fixed',
-        top: Math.max(8, rect.top - mh - 8) + 'px',
-        left: Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - mw - 8)) + 'px',
-        bottom: 'auto'
-      }
-    })
+const konumHesapla = () => {
+  const rect = wrapperRef.value?.getBoundingClientRect()
+  if (!rect) return
+  const mh = menuRef.value ? menuRef.value.offsetHeight : 260
+  const mw = menuRef.value ? menuRef.value.offsetWidth : 280
+  menuStil.value = {
+    position: 'fixed',
+    top: Math.max(8, rect.top - mh - 8) + 'px',
+    left: Math.min(Math.max(8, rect.left), Math.max(8, window.innerWidth - mw - 8)) + 'px',
+    bottom: 'auto'
   }
 }
 
-const disTiklaKapat = (e) => {
-  if (!e.target.closest('.theme-switcher-wrapper')) {
-    menuAcik.value = false
+const odakIlkKontrole = () => {
+  const hedef = menuRef.value?.querySelector('.mode-btn') || menuRef.value?.querySelector('button, input')
+  hedef?.focus?.()
+}
+
+const menuKapat = ({ odagaDon = false } = {}) => {
+  if (!menuAcik.value) return
+  menuAcik.value = false
+  if (odagaDon) {
+    nextTick(() => toggleRef.value?.focus?.())
   }
+}
+
+const menuAc = () => {
+  if (menuAcik.value) {
+    menuKapat()
+    return
+  }
+  menuAcik.value = true
+  nextTick(() => {
+    konumHesapla()
+    odakIlkKontrole()
+  })
+}
+
+const disTiklaKapat = (e) => {
+  const hedef = e.target
+  if (hedef?.closest?.('.theme-switcher-wrapper') || hedef?.closest?.('.theme-menu')) return
+  menuKapat()
+}
+
+const tusHandler = (e) => {
+  if (e.key !== 'Escape' || !menuAcik.value) return
+  e.preventDefault()
+  e.stopPropagation()
+  menuKapat({ odagaDon: true })
 }
 
 onMounted(() => {
   initTheme()
   window.addEventListener('click', disTiklaKapat)
+  window.addEventListener('keydown', tusHandler)
 })
 
 onUnmounted(() => {
   window.removeEventListener('click', disTiklaKapat)
+  window.removeEventListener('keydown', tusHandler)
   disposeTheme()
 })
 </script>
@@ -177,17 +238,19 @@ onUnmounted(() => {
 }
 
 .theme-toggle-btn {
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  color: var(--text-secondary, #cbd5e1);
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
 }
 
 .theme-toggle-btn:hover {
@@ -195,110 +258,142 @@ onUnmounted(() => {
   border-color: var(--accent-text);
 }
 
+.theme-toggle-btn:focus-visible,
+.close-btn:focus-visible,
+.mode-btn:focus-visible,
+.color-dot:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
 .theme-icon {
-  font-size: 16px;
-  color: #f59e0b;
+  font-size: var(--font-xl);
+  color: var(--warning-text);
 }
 
 .theme-menu {
-  width: min(240px, calc(100vw - 16px));
-  background: var(--bg-card, #1e293b);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.15));
-  border-radius: 12px;
-  padding: 12px 16px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  z-index: 99999;
+  width: min(280px, calc(100vw - 16px));
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-6);
+  box-shadow: var(--elev-3);
+  z-index: var(--z-menu);
 }
 
 .menu-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  font-weight: 700;
+  gap: var(--space-3);
+  font-size: var(--font-md);
+  font-weight: var(--weight-bold);
   color: var(--text-primary);
-  margin-bottom: 12px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 
 .close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
-  font-size: 12px;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .close-btn:hover {
   opacity: 1;
+  background: var(--bg-muted);
+}
+
+.close-btn i {
+  font-size: var(--font-md);
 }
 
 .menu-section {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-5);
+}
+
+.menu-section:last-child {
+  margin-bottom: 0;
 }
 
 .section-label {
   display: block;
   font-size: var(--font-xs);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  color: var(--text-secondary, #94a3b8);
-  margin-bottom: 6px;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
 }
 
 .mode-toggle-group {
   display: flex;
-  gap: 6px;
-  background: rgba(0, 0, 0, 0.2);
-  padding: 4px;
-  border-radius: 8px;
+  gap: var(--space-2);
+  background: var(--bg-muted);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
   flex-wrap: wrap;
 }
 
 .mode-btn {
   flex: 1;
-  padding: 6px;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: all 0.15s;
+  gap: var(--space-2);
+  transition:
+    background var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard);
 }
 
 .mode-btn.active {
-  background: var(--accent, var(--accent));
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .color-options {
   display: flex;
-  gap: 10px;
-  justify-content: space-between;
-  padding-top: 4px;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-1);
 }
 
 .color-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
   border: 2px solid transparent;
   cursor: pointer;
-  transition: all 0.15s;
+  transition:
+    transform var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard);
 }
 
 .color-dot:hover {
-  transform: scale(1.15);
+  transform: scale(1.08);
 }
 
 .color-dot.active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4);
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 3px var(--accent-border);
 }
 
 .color-dot.custom {
@@ -308,6 +403,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
 }
+
 .color-dot.custom input {
   width: 200%;
   height: 200%;
@@ -316,5 +412,16 @@ onUnmounted(() => {
   padding: 0;
   cursor: pointer;
   background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle-btn,
+  .mode-btn,
+  .color-dot {
+    transition: none;
+  }
+  .color-dot:hover {
+    transform: none;
+  }
 }
 </style>

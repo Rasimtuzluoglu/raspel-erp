@@ -7,8 +7,14 @@ import { join } from 'node:path'
  */
 
 const SRC = join(process.cwd(), 'src')
-const kod = readFileSync(join(SRC, 'views/HesapAyarlari.vue'), 'utf8')
-const fisKod = readFileSync(join(SRC, 'components/FisYazdirmaAyarlari.vue'), 'utf8')
+const oku = (...parca) => readFileSync(join(SRC, ...parca), 'utf8')
+const kod = oku('views/HesapAyarlari.vue')
+const fisKod = oku('components/FisYazdirmaAyarlari.vue')
+const tercihKod = oku('composables/useBildirimTercihleri.js')
+const zilKod = oku('components/BildirimZili.vue')
+const tercihListesiKod = oku('components/BildirimTercihListesi.vue')
+const temaKod = oku('composables/useTheme.js')
+const switcherKod = oku('components/ThemeSwitcher.vue')
 
 describe('Faz3C — Hesap Ayarları', () => {
   it('Kişisel / Sistem sol dikey gezinme var', () => {
@@ -30,8 +36,14 @@ describe('Faz3C — Hesap Ayarları', () => {
     expect(kod).toMatch(/uploadAPI\.foto\(/)
   })
 
-  it('bildirim tipleri BildirimZili ile hizalı (AJANDA dahil)', () => {
-    expect(kod).toMatch(/value: 'AJANDA'/)
+  it('bildirim tipleri tek ortak kaynaktan gelir (AJANDA dahil)', () => {
+    expect(tercihKod).toMatch(/tur: 'AJANDA'/)
+    expect(tercihKod).toMatch(/export const BILDIRIM_TIPLERI/)
+    // Kopya tip listesi Ayarlar ve zilde kalmadi.
+    expect(kod).not.toMatch(/value: 'STOK'/)
+    expect(zilKod).not.toMatch(/tur: 'STOK'/)
+    expect(kod).toMatch(/<BildirimTercihListesi/)
+    expect(zilKod).toMatch(/<BildirimTercihListesi/)
   })
 })
 
@@ -58,7 +70,7 @@ describe('Faz 1 — URL senkronlu bölümler ve tekil kaydet', () => {
   it('kaydet butonu dirty durumuna bağlı engelli bayrağı taşır', () => {
     expect(kod).toMatch(/:disabled="bolumAksiyonEngelli"/)
     expect(kod).toMatch(/const profilPasif = computed\(\(\) => !profilDirty\.value\)/)
-    expect(kod).toMatch(/const bildirimPasif = computed\(\(\) => !bildirimDirty\.value\)/)
+    expect(tercihKod).toMatch(/const pasif = computed\(\(\) => !dirty\.value\)/)
     expect(kod).toMatch(/engelli:\s*profilPasif/)
     expect(kod).toMatch(/engelli:\s*bildirimPasif/)
   })
@@ -84,9 +96,10 @@ describe('Faz 2 — yapı ve rol tutarlılığı', () => {
     expect(kod).not.toMatch(/import PasswordChangeModal from/)
   })
 
-  it('bildirim ToggleSwitch input-id ve label for ile eşleşir', () => {
-    expect(kod).toMatch(/:input-id="`bildirim-\$\{tip\.value\}`"/)
-    expect(kod).toMatch(/:for="`bildirim-\$\{tip\.value\}`"/)
+  it('bildirim ToggleSwitch input-id ve label for ile eşleşir (ortak liste bileşeni)', () => {
+    expect(tercihListesiKod).toMatch(/:input-id="`\$\{idOnek\}-\$\{tip\.tur\}`"/)
+    expect(tercihListesiKod).toMatch(/:for="`\$\{idOnek\}-\$\{tip\.tur\}`"/)
+    expect(kod).toMatch(/id-onek="bildirim"/)
   })
 
   it('FisYazdirmaAyarlari sessiz hata yutmez ve kopya ai-aciklama sınıfı kalmaz', () => {
@@ -99,5 +112,53 @@ describe('Faz 2 — yapı ve rol tutarlılığı', () => {
 
   it('kullanılmayan SettingsCard bileşeni kaldırıldı', () => {
     expect(existsSync(join(SRC, 'components/SettingsCard.vue'))).toBe(false)
+  })
+})
+
+describe('Faz 3 — tekilleştirme', () => {
+  it('bildirim tercihleri zilde anlık, Ayarlar da toplu kaydetme ile aynı kaynağı kullanır', () => {
+    expect(tercihListesiKod).toMatch(/otomatikKaydet/)
+    expect(tercihListesiKod).toMatch(/tercihAyarla/)
+    expect(kod).toMatch(/useBildirimTercihleri\(\)/)
+    expect(zilKod).toMatch(/useBildirimTercihleri\(\)/)
+    expect(zilKod).toMatch(/varyant="zil"/)
+    expect(zilKod).toMatch(/:otomatik-kaydet="true"/)
+    // Zilde masaüstü/PWA push izin yönetimi kopyası yok; tüm ayarlar bağlantısı var.
+    expect(zilKod).not.toMatch(/usePushBildirim/)
+    expect(zilKod).not.toMatch(/pushIzinIste|pushKapat|masaustuIzinVer/)
+    expect(zilKod).toMatch(/data-test="bildirim-tum-ayarlar"/)
+    expect(zilKod).toMatch(/'\/hesap-ayarlari'[\s\S]*?bolum:\s*'bildirimler'/)
+  })
+
+  it('kanal yönetimi Ayarlar Bildirimler bölümüne taşındı', () => {
+    expect(kod).toMatch(/<BildirimKanallari\s*\/>/)
+    expect(oku('components/BildirimKanallari.vue')).toMatch(/usePushBildirim\(\)/)
+    expect(oku('components/BildirimKanallari.vue')).toMatch(/useMasaustuBildirim\(\)/)
+  })
+
+  it('tema paletleri tek kaynaktan gelir; kopya renk listesi yok', () => {
+    expect(temaKod).toMatch(/export const TEMA_PALETLERI\s*=\s*\[/)
+    expect(temaKod).toMatch(/export const SIRKET_PALETLERI = TEMA_PALETLERI\.map/)
+    expect(kod).toMatch(/import \{ useTheme, TEMA_PALETLERI \} from '\.\.\/composables\/useTheme\.js'/)
+    expect(kod).not.toMatch(/const renkler = \[/)
+    expect(switcherKod).toMatch(/TEMA_PALETLERI/)
+    expect(switcherKod).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+  })
+
+  it('ThemeSwitcher erişilebilir kapatma düğmesi, Escape ve 44px hedefler içerir', () => {
+    expect(switcherKod).toMatch(/<button[\s\S]*?class="close-btn"[\s\S]*?:aria-label="\$t\('common\.close'\)"/)
+    expect(switcherKod).toMatch(/Escape/)
+    expect(switcherKod).toMatch(/toggleRef\.value\?\.focus/)
+    expect(switcherKod).toMatch(/width:\s*44px/)
+    expect(switcherKod).toMatch(/height:\s*44px/)
+  })
+
+  it('logo yazma yolu tek kaynak (useSirketLogosu) üzerinden yürür', () => {
+    const logoKod = oku('composables/useSirketLogosu.js')
+    expect(logoKod).toMatch(/uploadAPI\.uploadSirketLogo\(/)
+    expect(logoKod).toMatch(/sirketAPI\.updateLogo\(/)
+    expect(kod).toMatch(/sirketLogosuDosyadanYukle/)
+    expect(oku('views/Sirketler.vue')).toMatch(/sirketLogosuDosyadanYukle/)
+    expect(oku('views/Sirketler.vue')).not.toMatch(/form\.value\.logoUrl = res\.data\.url/)
   })
 })

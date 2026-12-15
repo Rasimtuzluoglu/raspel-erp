@@ -225,8 +225,9 @@
           <label>{{ t('sirketler.logo') }}</label>
           <div class="logo-upload-row">
             <InputText
-              v-model="form.logoUrl"
+              :model-value="form.logoUrl"
               class="w-full"
+              readonly
               :placeholder="t('sirketler.logoUrlPlaceholder')"
             />
             <Button
@@ -388,10 +389,13 @@ import { sirketAPI, uploadAPI } from '../api/index.js'
 import { resimDogrula } from '../utils/dosyaDogrula.js'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../components/AppDialog.vue'
+import { useAuthStore } from '../stores/authStore.js'
+import { sirketLogosuDosyadanYukle, sirketLogosuKaldir } from '../composables/useSirketLogosu.js'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
+const authStore = useAuthStore()
 
 const sirketler = ref([])
 const yukleniyor = ref(false)
@@ -483,13 +487,19 @@ const dialogAc = (data) => {
   dialog.value = true
 }
 
+const aktifSirketMi = (id) =>
+  id != null && authStore.sirketId != null && String(id) === String(authStore.sirketId)
+
 const logoKaldir = async () => {
+  const id = seciliId.value
   try {
-    if (seciliId.value) await sirketAPI.deleteLogo(seciliId.value)
-  } catch {
-    /* dosya silinemese de form referansi temizlenir */
+    if (id) await sirketLogosuKaldir(id)
+    form.value.logoUrl = ''
+    if (aktifSirketMi(id)) authStore.sirketLogosunuAyarla('')
+    toastBildirim.basarili(t('sirketler.logoKaldirildi'))
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('sirketler.logoKaldirilamadi'))
   }
-  form.value.logoUrl = ''
 }
 
 const logoSec = async (event) => {
@@ -499,12 +509,24 @@ const logoSec = async (event) => {
   if (hata) { toastBildirim.hata(t(hata.key, hata.params)); event.target.value = ''; return }
   logoYukleniyor.value = true
   try {
-    const res = await uploadAPI.uploadSirketLogo(file)
-    form.value.logoUrl = res.data.url
+    let url = ''
+    if (seciliId.value) {
+      // Mevcut sirkette logo aninda updateLogo ucuyla baglanir (Hesap Ayarlari
+      // Marka bolumuyle ayni yol); yeni sirkette create govdesine eklenir.
+      url = await sirketLogosuDosyadanYukle(seciliId.value, file)
+      if (aktifSirketMi(seciliId.value)) authStore.sirketLogosunuAyarla(url)
+    } else {
+      const res = await uploadAPI.uploadSirketLogo(file)
+      url = res.data?.url || ''
+    }
+    form.value.logoUrl = url
+    toastBildirim.basarili(t('sirketler.logoYuklendi'))
   } catch (err) {
-    toastBildirim.hata(t('sirketler.logoYuklenemedi'))
+    toastBildirim.hata(err?.response?.data?.message || t('sirketler.logoYuklenemedi'))
+  } finally {
+    logoYukleniyor.value = false
+    if (event.target) event.target.value = ''
   }
-  logoYukleniyor.value = false
 }
 
 const kaydet = async () => {
@@ -524,7 +546,11 @@ const kaydetAction = async () => {
   kaydediliyor.value = true
   try {
     if (duzenleme.value) {
-      await sirketAPI.update(seciliId.value, form.value)
+      // Logo yalnizca updateLogo/deleteLogo uclari uzerinden yonetilir; genel
+      // sirket guncelleme govdesinde logoUrl gonderilmez.
+      const guncellenecek = { ...form.value }
+      delete guncellenecek.logoUrl
+      await sirketAPI.update(seciliId.value, guncellenecek)
       toastBildirim.basarili(t('sirketler.guncellendi'))
     } else {
       await sirketAPI.create(form.value)

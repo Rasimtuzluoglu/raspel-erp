@@ -1,5 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useTheme, aksanMetinRengi, kontrastOrani, SIRKET_PALETLERI } from '../useTheme.js'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  useTheme,
+  aksanMetinRengi,
+  kontrastOrani,
+  SIRKET_PALETLERI,
+  TEMA_PALETLERI
+} from '../useTheme.js'
 
 const hexDizi = (hex) => {
   const h = String(hex).replace('#', '')
@@ -71,6 +79,27 @@ describe('useTheme', () => {
     expect(mode.value).toBe('system')
     expect(localStorage.getItem('raspel_erp_theme')).toBe('system')
     expect(typeof useTheme().isDark.value).toBe('boolean')
+  })
+})
+
+describe('tema paletleri tek kaynak', () => {
+  it('TEMA_PALETLERI 6 tekil secenek sunar; SIRKET_PALETLERI ayni kaynaktan turetilir', () => {
+    expect(TEMA_PALETLERI).toHaveLength(6)
+    expect(new Set(TEMA_PALETLERI.map((p) => p.id)).size).toBe(6)
+    expect(new Set(TEMA_PALETLERI.map((p) => p.accent)).size).toBe(6)
+    expect(SIRKET_PALETLERI).toEqual(
+      TEMA_PALETLERI.map(({ accent, accentHover }) => ({ accent, accentHover }))
+    )
+  })
+
+  it('tum palet etiket anahtarlari tr/en sozluklerinde tanimli', () => {
+    const tr = JSON.parse(readFileSync(join(process.cwd(), 'src/locales/tr.json'), 'utf8'))
+    const en = JSON.parse(readFileSync(join(process.cwd(), 'src/locales/en.json'), 'utf8'))
+    const oku = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
+    for (const palet of TEMA_PALETLERI) {
+      expect(oku(tr, palet.labelKey), `tr ${palet.labelKey}`).toBeTruthy()
+      expect(oku(en, palet.labelKey), `en ${palet.labelKey}`).toBeTruthy()
+    }
   })
 })
 

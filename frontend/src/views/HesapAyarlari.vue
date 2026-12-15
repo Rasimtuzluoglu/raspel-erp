@@ -366,7 +366,7 @@
             </article>
 
             <article
-              v-if="markaDuzenlenebilir"
+              v-if="sirketAyarlariDuzenlenebilir"
               class="ozet-kart"
               aria-labelledby="ozet-marka-baslik"
             >
@@ -383,14 +383,27 @@
                 </h3>
               </div>
               <div class="ozet-durum">
+                <SkeletonLoader
+                  v-if="!markaLogoYuklendi && !markaLogoHata"
+                  :count="1"
+                  width="5rem"
+                  height="22px"
+                />
                 <Tag
+                  v-else-if="markaLogoHata"
+                  :value="t('hesapAyarlari.logoYuklenemedi')"
+                  severity="warn"
+                  data-test="ozet-logo-durum"
+                />
+                <Tag
+                  v-else
                   :value="sirketLogosu ? t('hesapAyarlari.logoVar') : t('hesapAyarlari.logoYok')"
                   :severity="sirketLogosu ? 'success' : 'secondary'"
                   data-test="ozet-logo-durum"
                 />
               </div>
               <div
-                v-if="sirketLogosu"
+                v-if="markaLogoYuklendi && sirketLogosu"
                 class="ozet-logo-kutu"
               >
                 <img
@@ -509,11 +522,28 @@
                       />
                     </div>
                     <div class="field">
-                      <label for="profil-firma-adi">{{ t('hesapAyarlari.firmaAdi') }}</label>
+                      <label for="profil-firma-adi">{{ t('hesapAyarlari.profilFirmaAdi') }}</label>
                       <InputText
                         id="profil-firma-adi"
                         v-model="profilForm.companyName"
                         class="w-full"
+                        aria-describedby="profil-firma-adi-yardim"
+                      />
+                      <small
+                        id="profil-firma-adi-yardim"
+                        class="field-ipucu"
+                      >
+                        {{ t('hesapAyarlari.profilFirmaAdiYardim') }}
+                      </small>
+                      <Button
+                        v-if="authStore.isAdmin"
+                        :label="t('hesapAyarlari.sirketBilgileriniDuzenle')"
+                        icon="pi pi-building"
+                        size="small"
+                        text
+                        class="profil-sirket-baglanti"
+                        data-test="profil-sirket-baglanti"
+                        @click="sirketAyarlarinaGit"
                       />
                     </div>
                     <div class="field">
@@ -814,14 +844,15 @@
                     <label>{{ t('hesapAyarlari.vurguRengi') }}</label>
                     <div class="renk-secenekleri">
                       <button
-                        v-for="c in renkler"
-                        :key="c.value"
+                        v-for="p in temaPaletleri"
+                        :key="p.id"
+                        type="button"
                         class="renk-dot"
-                        :class="{ aktif: accentColor === c.value }"
-                        :style="{ background: c.value }"
-                        :title="c.name"
-                        :aria-label="c.name"
-                        @click="applyColor(c.value)"
+                        :class="{ aktif: accentColor === p.accent }"
+                        :style="{ background: p.accent }"
+                        :title="p.name"
+                        :aria-label="p.name"
+                        @click="applyColor(p.accent)"
                       />
                       <label
                         class="renk-ozel"
@@ -897,22 +928,11 @@
                     @click="tercihleriYukle"
                   />
                 </div>
-                <div
+                <BildirimTercihListesi
                   v-else
-                  class="tercih-liste"
-                >
-                  <div
-                    v-for="tip in bildirimTipleri"
-                    :key="tip.value"
-                    class="tercih-satir"
-                  >
-                    <label :for="`bildirim-${tip.value}`">{{ tip.label }}</label>
-                    <ToggleSwitch
-                      v-model="tip.secili"
-                      :input-id="`bildirim-${tip.value}`"
-                    />
-                  </div>
-                </div>
+                  id-onek="bildirim"
+                />
+                <BildirimKanallari />
               </template>
             </Card>
           </div>
@@ -1255,7 +1275,7 @@
                     {{ t('hesapAyarlari.markaAciklama') }}
                   </p>
                   <SkeletonLoader
-                    v-if="markaLogoYukleniyor && !markaLogoYuklendi"
+                    v-if="!markaLogoYuklendi && !markaLogoHata"
                     :count="1"
                     height="110px"
                   />
@@ -1350,14 +1370,18 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
-import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sistemDurumAPI, sirketAPI, uploadAPI } from '../api/index.js'
+import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sistemDurumAPI, uploadAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useMarka } from '../composables/useMarka.js'
-import { useTheme } from '../composables/useTheme.js'
+import { useTheme, TEMA_PALETLERI } from '../composables/useTheme.js'
 import { useLocale } from '../composables/useLocale.js'
+import { useBildirimTercihleri } from '../composables/useBildirimTercihleri.js'
+import { sirketLogosuDosyadanYukle, sirketLogosuKaldir } from '../composables/useSirketLogosu.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import FisYazdirmaAyarlari from '../components/FisYazdirmaAyarlari.vue'
+import BildirimTercihListesi from '../components/BildirimTercihListesi.vue'
+import BildirimKanallari from '../components/BildirimKanallari.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import PasskeyYonetimi from '../components/PasskeyYonetimi.vue'
 import IpWhitelistAyarlari from '../components/anomali/IpWhitelistAyarlari.vue'
@@ -1393,13 +1417,16 @@ const rotaAnahtari = () => {
 const aktifAnahtar = ref(rotaAnahtari())
 const genelBakis = computed(() => aktifAnahtar.value === null)
 
-// Bolum erisimi: Entegrasyonlar ve Sistem yalnizca ADMIN; Marka, backend
-// SirketController.logoGuncelle/logoSil kuraliyla ayni (ADMIN, USER, MUHASEBE).
-const MARKA_ROLLERI = ['ADMIN', 'USER', 'MUHASEBE']
-const markaDuzenlenebilir = computed(() => MARKA_ROLLERI.includes(authStore?.kullanici?.role))
+// Bolum erisimi: Entegrasyonlar ve Sistem yalnizca ADMIN; Marka ve Yazdirma,
+// backend SirketController logo/fatura-sablonu/pos-fis-ayarlari PUT kuraliyla
+// ayni (ADMIN, USER, MUHASEBE).
+const SIRKET_AYAR_ROLLERI = ['ADMIN', 'USER', 'MUHASEBE']
+const sirketAyarlariDuzenlenebilir = computed(() =>
+  SIRKET_AYAR_ROLLERI.includes(authStore?.kullanici?.role)
+)
 const bolumErisilebilir = (anahtar) => {
   if (anahtar === 'entegrasyonlar' || anahtar === 'sistem') return authStore.isAdmin === true
-  if (anahtar === 'marka') return markaDuzenlenebilir.value
+  if (anahtar === 'marka' || anahtar === 'yazdirma') return sirketAyarlariDuzenlenebilir.value
   return true
 }
 const bolumYetkisiz = computed(
@@ -1624,7 +1651,7 @@ const markaOnizleme = computed(() => sirketLogosu.value || logoIcon.value)
 // Logo bilgisi store uzerinden tek kaynaktan okunur; yalnizca backend yetkisi
 // olan roller icin ve bolum ilk acildiginda/hazir degilse yuklenir.
 const markaLogoYukle = async (zorla = false) => {
-  if (!markaDuzenlenebilir.value) return
+  if (!sirketAyarlariDuzenlenebilir.value) return
   if (markaLogoYuklendi.value && !zorla) return
   if (markaLogoYukleniyor.value) return
   markaLogoYukleniyor.value = true
@@ -1654,9 +1681,7 @@ const markaSec = async (e) => {
   }
   markaYukleniyor.value = true
   try {
-    const r = await uploadAPI.uploadSirketLogo(file)
-    const url = r.data?.url || ''
-    await sirketAPI.updateLogo(authStore.sirketId, url)
+    const url = await sirketLogosuDosyadanYukle(authStore.sirketId, file)
     markaAyarla(url)
     markaLogoYuklendi.value = true
     markaLogoHata.value = ''
@@ -1678,7 +1703,7 @@ const markaKaldir = () => {
     acceptProps: { label: t('common.evetSil'), severity: 'danger', size: 'small' },
     accept: async () => {
       try {
-        await sirketAPI.deleteLogo(authStore.sirketId)
+        await sirketLogosuKaldir(authStore.sirketId)
         markaAyarla('')
         toastBildirim.basarili(t('hesapAyarlari.logoKaldirildi'))
       } catch {
@@ -1708,13 +1733,14 @@ const toast = useToast()
 const toastBildirim = useToastBildirim()
 const { isDark, mode, accentColor, applyMode, applyColor, initTheme } = useTheme()
 
-const renkler = [
-  { name: t('hesapAyarlari.renkPetrol'), value: '#0f766e' },
-  { name: t('hesapAyarlari.renkOkyanus'), value: '#3b82f6' },
-  { name: t('hesapAyarlari.renkZumrut'), value: '#10b981' },
-  { name: t('hesapAyarlari.renkAsilMor'), value: '#8b5cf6' },
-  { name: t('hesapAyarlari.renkAmber'), value: '#f59e0b' }
-]
+// Renk secenekleri tek kaynak: useTheme.TEMA_PALETLERI (sirket paletleriyle ayni).
+const temaPaletleri = computed(() =>
+  TEMA_PALETLERI.map((palet) => ({ ...palet, name: t(palet.labelKey) }))
+)
+
+const sirketAyarlarinaGit = () => {
+  router?.push('/sirketler')
+}
 
 const kullanici = computed(() => authStore?.kullanici)
 const kaydediliyor = ref(false)
@@ -2024,7 +2050,7 @@ const bolumVerileriniYukle = (anahtar) => {
   if (anahtar === 'guvenlik' && !oturumYuklendi.value && !oturumYukleniyor.value) {
     oturumlariYukle()
   } else if (anahtar === 'bildirimler' && !tercihYuklendi.value && !tercihYukleniyor.value) {
-    tercihleriYukle()
+    bildirimTercihleriniYukle()
   } else if (anahtar === 'entegrasyonlar' && authStore.isAdmin === true) {
     if (!aiYuklendi.value && !aiYukleniyor.value) aiConfigGetir()
     if (!tokenYuklendi.value && !tokenYukleniyor.value) tokenlariYukle()
@@ -2033,7 +2059,7 @@ const bolumVerileriniYukle = (anahtar) => {
 
 onMounted(async () => {
   initTheme()
-  if (markaDuzenlenebilir.value) markaLogoYukle()
+  if (sirketAyarlariDuzenlenebilir.value) markaLogoYukle()
   const k = authStore?.kullanici
   if (k) {
     profilForm.value = {
@@ -2084,70 +2110,30 @@ const oturumSonlandir = async (oturum) => {
   }
 }
 
-const bildirimTipleri = ref([
-  { label: t('hesapAyarlari.bildirimStok'), value: 'STOK', secili: true },
-  { label: t('hesapAyarlari.bildirimSiparis'), value: 'SIPARIS', secili: true },
-  { label: t('hesapAyarlari.bildirimTeklif'), value: 'TEKLIF', secili: true },
-  { label: t('hesapAyarlari.bildirimTeslimat'), value: 'TESLIMAT', secili: true },
-  { label: t('hesapAyarlari.bildirimFatura'), value: 'FATURA', secili: true },
-  { label: t('hesapAyarlari.bildirimVade'), value: 'VADE', secili: true },
-  { label: t('hesapAyarlari.bildirimTahsilat'), value: 'TAKSILAT', secili: true },
-  { label: t('hesapAyarlari.bildirimOdeme'), value: 'ODEME', secili: true },
-  { label: t('hesapAyarlari.bildirimMasraf'), value: 'MASRAF_TALEBI', secili: true },
-  // Bildirim zili ile ayni liste (AJANDA dahil) — iki yerde ayrismasin.
-  { label: t('hesapAyarlari.bildirimAjanda'), value: 'AJANDA', secili: true }
-])
-const tercihKaydediliyor = ref(false)
-const seciliBildirimDegerleri = () =>
-  bildirimTipleri.value.filter((t) => t.secili).map((t) => t.value)
-// Bildirim kaydet butonu yalnizca secimler son kayitli/degerlerinden farkliyken
-// aktiftir. Baslangic degeri yuklenen tercihlerdir (yuklenemezse varsayilanlar).
-const bildirimBaseline = ref(seciliBildirimDegerleri())
-const bildirimDirty = computed(() => {
-  const a = seciliBildirimDegerleri()
-  const b = bildirimBaseline.value
-  return a.length !== b.length || a.some((deger, i) => deger !== b[i])
-})
-const bildirimPasif = computed(() => !bildirimDirty.value)
-const tercihYukleniyor = ref(false)
-const tercihHata = ref('')
-const tercihYuklendi = ref(false)
+// Bildirim tercihleri tek kaynak: Ayarlar (toplu kaydetme) ve BildirimZili
+// (anlik kaydetme) ayni composable'in paylasilan reaktif durumunu kullanir.
+const {
+  yukleniyor: tercihYukleniyor,
+  yuklendi: tercihYuklendi,
+  hata: tercihHata,
+  kaydediliyor: tercihKaydediliyor,
+  kayitHata: tercihKayitHata,
+  pasif: bildirimPasif,
+  yukle: bildirimTercihleriniYukle,
+  kaydet: bildirimTercihleriniKaydet
+} = useBildirimTercihleri()
 
-const tercihleriYukle = async () => {
-  if (tercihYukleniyor.value) return
-  tercihYukleniyor.value = true
-  tercihHata.value = ''
-  try {
-    const r = await kullaniciAPI.bildirimTercihleriGetir()
-    const secili = Array.isArray(r.data) ? r.data : []
-    if (secili.length) {
-      bildirimTipleri.value.forEach((t) => { t.secili = secili.includes(t.value) })
-    }
-    tercihYuklendi.value = true
-    bildirimBaseline.value = seciliBildirimDegerleri()
-  } catch (err) {
-    tercihHata.value = err?.response?.data?.message || t('hesapAyarlari.tercihlerYuklenemedi')
-    tercihYuklendi.value = false
-  } finally {
-    tercihYukleniyor.value = false
-  }
-}
+const tercihleriYukle = () => bildirimTercihleriniYukle({ zorla: true })
 
 const tercihleriKaydet = async () => {
-  if (!bildirimDirty.value || tercihKaydediliyor.value) return
-  tercihKaydediliyor.value = true
   durumMesaji.value = ''
-  try {
-    const secili = seciliBildirimDegerleri()
-    await kullaniciAPI.bildirimTercihleriGuncelle(secili)
-    bildirimBaseline.value = [...secili]
-    toastBildirim.basarili(t('hesapAyarlari.tercihlerGuncellendi'))
-    durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
-  } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.tercihlerKaydedilemedi'))
-  } finally {
-    tercihKaydediliyor.value = false
+  const basarili = await bildirimTercihleriniKaydet()
+  if (!basarili) {
+    if (tercihKayitHata.value) toastBildirim.hata(tercihKayitHata.value)
+    return
   }
+  toastBildirim.basarili(t('hesapAyarlari.tercihlerGuncellendi'))
+  durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
 }
 
 const profilKaydet = async () => {
@@ -2711,26 +2697,14 @@ const kopyala = async (text) => {
   padding: var(--space-8);
   color: var(--text-muted);
 }
-.tercih-liste {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 0 var(--space-6);
-  background: var(--bg-secondary);
+.field-ipucu {
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  line-height: 1.4;
 }
-.tercih-satir {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-5) 0;
-  border-bottom: 1px solid var(--border);
-  font-size: var(--font-lg);
-}
-.tercih-satir label {
-  cursor: pointer;
-}
-.tercih-satir:last-child {
-  border-bottom: none;
+.profil-sirket-baglanti {
+  align-self: flex-start;
+  padding-left: 0;
 }
 .token-uyari {
   display: flex;

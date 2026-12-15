@@ -10,7 +10,7 @@
       :aria-label="$t('common.notifications')"
       aria-haspopup="true"
       :aria-expanded="panelAcik"
-      @click.stop="panelAcik = !panelAcik"
+      @click.stop="panelAcikDegistir"
     />
     <span
       v-if="okunmamis"
@@ -27,15 +27,18 @@
           <strong>{{ $t('bildirim.baslik') }}</strong>
           <div class="panel-ayarlar">
             <Button
-              icon="pi pi-cog"
+              icon="pi pi-sliders-h"
               class="p-button-sm p-button-text"
               :title="$t('bildirim.tercihler')"
+              :aria-label="$t('bildirim.tercihler')"
+              :aria-expanded="tercihPaneli"
               @click="tercihPaneli = !tercihPaneli"
             />
             <Button
               icon="pi pi-check"
               class="p-button-sm p-button-text"
               :title="$t('bildirim.temizle')"
+              :aria-label="$t('bildirim.temizle')"
               @click="temizle"
             />
           </div>
@@ -43,103 +46,46 @@
         <div
           v-if="tercihPaneli"
           class="tercih-paneli"
+          data-test="zil-hizli-tercihler"
         >
           <div class="tercih-baslik">
-            {{ $t('hesapAyarlari.bildirimTercihleri') }}
+            {{ $t('bildirim.hizliTercih') }}
           </div>
-          <label
-            v-for="ter in tercihListesi"
-            :key="ter.tur"
-            class="tercih-satir"
+          <p
+            v-if="tercihYukleniyor && !tercihYuklendi"
+            class="tercih-bilgi"
+            role="status"
           >
-            <Checkbox
-              :model-value="tercihler[ter.tur] !== false"
-              :binary="true"
-              @update:model-value="tercihDegistir(ter.tur, $event)"
-            />
-            <span>{{ t.etiket }}</span>
-          </label>
-          <div class="tercih-ayrac" />
-          <div class="tercih-baslik">
-            {{ $t('bildirim.masaustuBaslik') }}
-          </div>
-          <div
-            v-if="masaustu.izinli"
-            class="tercih-satir"
+            {{ $t('common.loading') }}
+          </p>
+          <p
+            v-else-if="tercihHata"
+            class="tercih-hata"
+            role="alert"
           >
-            <i
-              class="pi pi-check-circle"
-              style="color: #4ade80"
-            />
-            <span>{{ $t('bildirim.masaustuAcik') }}</span>
-          </div>
-          <div
+            {{ tercihHata }}
+          </p>
+          <BildirimTercihListesi
             v-else
-            class="tercih-satir"
+            varyant="zil"
+            :otomatik-kaydet="true"
+          />
+          <p
+            v-if="tercihKayitHata"
+            class="tercih-hata"
+            role="alert"
           >
-            <i
-              class="pi pi-exclamation-triangle"
-              style="color: #fbbf24"
-            />
-            <span>{{ $t('bildirim.tarayiciIzni') }}</span>
-            <Button
-              :label="$t('bildirim.izinVer')"
-              size="small"
-              class="p-button-sm p-button-outlined"
-              @click="masaustuIzinVer"
-            />
-          </div>
-          <div class="tercih-baslik">
-            {{ $t('bildirim.pushBaslik') }}
-          </div>
-          <div
-            v-if="!pushDestek"
-            class="tercih-satir"
-          >
-            <i
-              class="pi pi-times-circle"
-              style="color: #94a3b8"
-            />
-            <span>{{ $t('bildirim.pushDesteklenmiyor') }}</span>
-          </div>
-          <div
-            v-else-if="pushAktif"
-            class="tercih-satir"
-          >
-            <i
-              class="pi pi-check-circle"
-              style="color: #4ade80"
-            />
-            <span>{{ $t('bildirim.pushAcik') }}</span>
-            <Button
-              :label="$t('bildirim.kapat')"
-              size="small"
-              class="p-button-sm p-button-outlined"
-              @click="pushKapat"
-            />
-          </div>
-          <div
-            v-else
-            class="tercih-satir"
-          >
-            <i
-              class="pi pi-mobile"
-              style="color: #fbbf24"
-            />
-            <span>{{ $t('bildirim.pushKapali') }}</span>
-            <Button
-              :label="$t('bildirim.ac')"
-              size="small"
-              class="p-button-sm p-button-outlined"
-              @click="pushAc"
-            />
-          </div>
+            {{ tercihKayitHata }}
+          </p>
         </div>
         <div
           v-if="filtrelenmisBildirimler && filtrelenmisBildirimler.length === 0 && !tercihPaneli"
           class="panel-bos"
         >
-          <i class="pi pi-inbox" />
+          <i
+            class="pi pi-inbox"
+            aria-hidden="true"
+          />
           <p>{{ $t('bildirim.yok') }}</p>
         </div>
         <div
@@ -156,7 +102,10 @@
               class="item-ikon"
               :class="ikonSinifi(b.tur)"
             >
-              <i :class="ikonSinifi(b.tur)" />
+              <i
+                :class="ikonSinifi(b.tur)"
+                aria-hidden="true"
+              />
             </div>
             <div class="item-icerik">
               <strong>{{ b.baslik }}</strong>
@@ -171,6 +120,17 @@
             </div>
           </div>
         </div>
+        <div class="panel-alt">
+          <Button
+            :label="$t('bildirim.tumAyarlar')"
+            icon="pi pi-cog"
+            size="small"
+            text
+            class="p-button-sm"
+            data-test="bildirim-tum-ayarlar"
+            @click="tumAyarlaraGit"
+          />
+        </div>
       </div>
     </transition>
   </div>
@@ -182,10 +142,10 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useWebSocket } from '../composables/useWebSocket.js'
 import { useMasaustuBildirim } from '../composables/useMasaustuBildirim.js'
-import { usePushBildirim } from '../composables/usePushBildirim.js'
+import { useBildirimTercihleri } from '../composables/useBildirimTercihleri.js'
+import BildirimTercihListesi from './BildirimTercihListesi.vue'
 import { useAuthStore } from '../stores/authStore.js'
-import { bildirimAPI, kullaniciAPI } from '../api/index.js'
-import { safeGet, safeSet } from '../utils/safeStorage.js'
+import { bildirimAPI } from '../api/index.js'
 import { formatGunSaat as formatTarih } from '../utils/format.js'
 
 const router = useRouter()
@@ -200,14 +160,13 @@ const ziliRef = ref(null)
 const { sonBildirim } = useWebSocket()
 const masaustu = useMasaustuBildirim()
 const {
-  destek: pushDestek,
-  aktif: pushAktif,
-  izinIste: pushIzinIste,
-  aboneKaldir: pushKapat,
-  durumYenile: pushDurumYenile
-} = usePushBildirim()
-
-const pushAc = () => pushIzinIste()
+  tercihler,
+  yukleniyor: tercihYukleniyor,
+  yuklendi: tercihYuklendi,
+  hata: tercihHata,
+  kayitHata: tercihKayitHata,
+  yukle: tercihleriYukle
+} = useBildirimTercihleri()
 
 const yukle = async () => {
   try {
@@ -220,67 +179,43 @@ const yukle = async () => {
   }
 }
 
+const panelAcikDegistir = () => {
+  panelAcik.value = !panelAcik.value
+  if (!panelAcik.value) {
+    tercihPaneli.value = false
+    return
+  }
+  // Zil her acilista guncel tercihleri gostersin; hata olursa paylasilan
+  // son durum korunur.
+  tercihleriYukle({ zorla: true })
+}
+
+const tumAyarlaraGit = () => {
+  panelAcik.value = false
+  tercihPaneli.value = false
+  router.push({ path: '/hesap-ayarlari', query: { bolum: 'bildirimler' } })
+}
+
 const disariTiklamaHandler = (e) => {
   if (panelAcik.value && ziliRef.value && !ziliRef.value.contains(e.target)) {
     panelAcik.value = false
+    tercihPaneli.value = false
   }
 }
 
 onMounted(() => {
   document.addEventListener('click', disariTiklamaHandler)
   yukle()
-  tercihleriYukle()
-  pushDurumYenile()
+  tercihleriYukle({ zorla: true })
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', disariTiklamaHandler)
 })
 
-const masaustuIzinVer = () => {
-  masaustu.izinIste()
-}
-
-const TERCIH_ANAHTAR = 'raspel_bildirim_tercihleri'
-const tercihListesi = computed(() => [
-  { tur: 'STOK', etiket: t('hesapAyarlari.bildirimStok') },
-  { tur: 'SIPARIS', etiket: t('hesapAyarlari.bildirimSiparis') },
-  { tur: 'TEKLIF', etiket: t('hesapAyarlari.bildirimTeklif') },
-  { tur: 'TESLIMAT', etiket: t('hesapAyarlari.bildirimTeslimat') },
-  { tur: 'FATURA', etiket: t('hesapAyarlari.bildirimFatura') },
-  { tur: 'VADE', etiket: t('hesapAyarlari.bildirimVade') },
-  { tur: 'TAKSILAT', etiket: t('hesapAyarlari.bildirimTahsilat') },
-  { tur: 'ODEME', etiket: t('hesapAyarlari.bildirimOdeme') },
-  { tur: 'MASRAF_TALEBI', etiket: t('hesapAyarlari.bildirimMasraf') },
-  { tur: 'AJANDA', etiket: t('hesapAyarlari.bildirimAjanda') }
-])
-const tercihler = ref(safeGet(TERCIH_ANAHTAR, {}))
-
-const filtrelenmisBildirimler = computed(() => bildirimler.value.filter((b) => tercihler.value[b.tur] !== false))
-
-const tercihleriYukle = async () => {
-  try {
-    const r = await kullaniciAPI.bildirimTercihleriGetir()
-    const secili = r.data || []
-    if (secili.length) {
-      const yeni = {}
-      tercihListesi.value.forEach((t) => { yeni[t.tur] = secili.includes(t.tur) })
-      tercihler.value = yeni
-    } else {
-      tercihler.value = {}
-    }
-    safeSet(TERCIH_ANAHTAR, tercihler.value)
-  } catch {
-    tercihler.value = safeGet(TERCIH_ANAHTAR, {})
-  }
-}
-
-const tercihDegistir = (tur, val) => {
-  tercihler.value[tur] = val
-  safeSet(TERCIH_ANAHTAR, tercihler.value)
-  const secili = tercihListesi.value.filter((t) => tercihler.value[t.tur] !== false).map((t) => t.tur)
-  kullaniciAPI.bildirimTercihleriGuncelle(secili).catch(() => {})
-}
+const filtrelenmisBildirimler = computed(() =>
+  bildirimler.value.filter((b) => tercihler.value[b.tur] !== false)
+)
 
 watch(sonBildirim, (yeni) => {
   if (!yeni) return
@@ -343,31 +278,26 @@ const temizle = async () => {
 }
 .bildirim-zili :deep(.p-button .p-button-icon) {
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: var(--font-lg);
 }
 .zil-sayac {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  /* Kontrast: once beyaz metin + sabit kirmizi zemin kullaniliyordu ve olcum
-     3.76:1'de kaliyordu (12px bold metin icin AA esigi 4.5:1). Zemin artik
-     `--danger-text`, metin `--bg-primary`; olculen oran koyu temada 5.1:1,
-     acik temada 5.9:1. Iki token da aksan paletinden bagimsizdir, yani marka
-     rengi degisse de rozet kontrasti korunur. Ham renk yok; rozet olcusu ve
-     tipografisi degismedi. */
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
+  /* Kontrast: zemin `--danger-text`, metin `--bg-primary`; iki temada da AA. */
   background: var(--danger-text);
   color: var(--bg-primary);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   min-width: 18px;
   height: 18px;
   font-size: var(--font-xs);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  padding: 0 5px;
+  font-weight: var(--weight-bold);
+  padding: 0 var(--space-1);
   z-index: 3;
-  border: 2px solid var(--bg-primary, #0f172a);
+  border: 2px solid var(--bg-primary);
   animation: zil-sallanma 2.4s ease-in-out infinite;
   transform-origin: top center;
   pointer-events: none;
@@ -393,17 +323,17 @@ const temizle = async () => {
 }
 .bildirim-panel {
   position: fixed;
-  left: 16px;
+  left: var(--space-6);
   bottom: 70px;
   top: auto;
-  z-index: 99999;
+  z-index: var(--z-overlay);
   width: min(340px, calc(100vw - 24px));
   max-height: min(420px, calc(100vh - 90px));
   overflow-y: auto;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-3);
 }
 @media (min-width: 901px) {
   .bildirim-panel {
@@ -414,7 +344,7 @@ const temizle = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 16px;
+  padding: var(--space-5) var(--space-6);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -425,77 +355,75 @@ const temizle = async () => {
   align-items: center;
 }
 .tercih-paneli {
-  padding: 12px 16px;
+  padding: var(--space-5) var(--space-6);
 }
 .tercih-baslik {
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-3);
 }
-.tercih-satir {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-  font-size: 13px;
-  cursor: pointer;
+.tercih-hata {
+  margin: var(--space-3) 0 0;
+  color: var(--danger-text);
+  font-size: var(--font-sm);
 }
-.tercih-ayrac {
-  border-top: 1px solid var(--border);
-  margin: 10px 0;
+.tercih-bilgi {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
 }
 .panel-baslik strong {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .panel-bos {
   text-align: center;
-  padding: 32px;
+  padding: var(--space-7);
   color: var(--text-muted);
 }
 .panel-bos i {
-  font-size: 32px;
+  font-size: var(--font-3xl);
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-3);
 }
 .panel-bos p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .panel-liste {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 .panel-item {
   display: flex;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-6);
   cursor: pointer;
   border-bottom: 1px solid var(--border);
-  transition: background 0.15s;
+  transition: background var(--dur-fast) var(--ease-standard);
 }
 .panel-item:last-child {
   border-bottom: none;
 }
 .panel-item:hover {
-  background: rgba(148, 163, 184, 0.06);
+  background: var(--bg-muted);
 }
 .item-ikon {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: var(--font-lg);
   color: var(--accent-text);
   background: var(--accent-soft-strong);
 }
 .item-ikon.pi-exclamation-triangle {
-  color: #fbbf24;
-  background: rgba(245, 158, 11, 0.15);
+  color: var(--warning-text);
+  background: var(--warning-soft);
 }
 .item-icerik {
   flex: 1;
@@ -503,11 +431,11 @@ const temizle = async () => {
 }
 .item-icerik strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .item-icerik p {
-  margin: 2px 0;
-  font-size: 12px;
+  margin: var(--space-1) 0;
+  font-size: var(--font-sm);
   color: var(--text-secondary);
 }
 .item-icerik small {
@@ -515,16 +443,36 @@ const temizle = async () => {
   color: var(--text-muted);
 }
 .kullanici-adi {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+.panel-alt {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  position: sticky;
+  bottom: 0;
 }
 .panel-enter-active,
 .panel-leave-active {
-  transition: all 0.2s ease;
+  transition:
+    opacity var(--dur-base) var(--ease-standard),
+    transform var(--dur-base) var(--ease-standard);
 }
 .panel-enter-from,
 .panel-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(calc(-1 * var(--space-3)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .zil-sayac {
+    animation: none;
+  }
+  .panel-enter-active,
+  .panel-leave-active {
+    transition: none;
+  }
 }
 </style>
