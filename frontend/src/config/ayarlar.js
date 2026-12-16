@@ -2,8 +2,10 @@
  * Hesap Ayarları bilgi mimarisi tek kaynak.
  *
  * - AYAR_BOLUMLERI: Ayarlar kabuğundaki 8 iç bölüm (etiket/ikon/açıklama).
- * - YONETIM_BAGLANTILARI: Ayarlar'dan linklenen, ayrı sayfa olarak kalan
- *   yönetim/keşif sayfaları. Görünürlük authStore rol/izinleriyle belirlenir.
+ * - YONETIM_GRUPLARI / YONETIM_BAGLANTILARI: Ayarlar'dan linklenen, ayrı
+ *   sayfa olarak kalan yönetim sayfaları. Navigasyon başlık registry'si,
+ *   Ayarlar ekranı ve QuickSearch aynı kaydı kullanır. Görünürlük authStore
+ *   rol/izinleriyle belirlenir; kısıtlar router meta/guard ile aynıdır.
  */
 
 export const AYAR_BOLUMLERI = [
@@ -94,10 +96,18 @@ export function ayarBolumuErisilebilir(anahtar, authStore) {
   return true
 }
 
+/** Yönetim bağlantılarının alt grupları (sıra ve etiket tek kaynak). */
+export const YONETIM_GRUPLARI = [
+  { key: 'organizasyon', labelKey: 'hesapAyarlari.yonetimGruplari.organizasyon' },
+  { key: 'erisim', labelKey: 'hesapAyarlari.yonetimGruplari.erisim' },
+  { key: 'veriSistem', labelKey: 'hesapAyarlari.yonetimGruplari.veriSistem' },
+  { key: 'kurallar', labelKey: 'hesapAyarlari.yonetimGruplari.kurallar' }
+]
+
 /**
- * Yönetim/keşif bağlantıları (ayrı sayfalar). Rol/izinler router guard ve
- * sidebar kurallarıyla aynıdır; admin olmayan kullanıcıya yetkisiz bağlantı
- * gösterilmez.
+ * Yönetim bağlantıları (ayrı sayfalar) — 4 alt grupta tek kaynak.
+ * Rol/izin kısıtları router meta/guard ile aynıdır; admin olmayan veya
+ * izni olmayan kullanıcıya bağlantı gösterilmez.
  */
 export const YONETIM_BAGLANTILARI = [
   {
@@ -107,25 +117,7 @@ export const YONETIM_BAGLANTILARI = [
     aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.sirketler',
     ikon: 'pi pi-building',
     admin: true,
-    permission: 'SISTEM_READ'
-  },
-  {
-    key: 'kullanicilar',
-    yol: '/kullanicilar',
-    labelKey: 'nav.kullanici',
-    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.kullanicilar',
-    ikon: 'pi pi-users',
-    admin: true,
-    permission: 'SISTEM_READ'
-  },
-  {
-    key: 'yetki-yonetimi',
-    yol: '/yetki-yonetimi',
-    labelKey: 'nav.yetkiler',
-    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.yetkiYonetimi',
-    ikon: 'pi pi-key',
-    admin: true,
-    permission: 'SISTEM_READ'
+    grup: 'organizasyon'
   },
   {
     key: 'subeler',
@@ -134,6 +126,7 @@ export const YONETIM_BAGLANTILARI = [
     aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.subeler',
     ikon: 'pi pi-sitemap',
     permission: 'SISTEM_READ',
+    grup: 'organizasyon',
     anahtar: ['şube', 'sube', 'şubeler', 'subeler']
   },
   {
@@ -142,7 +135,37 @@ export const YONETIM_BAGLANTILARI = [
     labelKey: 'nav.donem',
     aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.donemler',
     ikon: 'pi pi-calendar',
-    permission: 'SISTEM_READ'
+    permission: 'SISTEM_READ',
+    grup: 'organizasyon'
+  },
+  {
+    key: 'yeni-yil-sihirbazi',
+    yol: '/yeni-yil-sihirbazi',
+    labelKey: 'nav.yeniYil',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.yeniYil',
+    ikon: 'pi pi-sparkles',
+    admin: true,
+    grup: 'organizasyon',
+    anahtar: ['yeni yıl', 'yeni yil', 'sihirbaz', 'yıl kapanışı', 'yil kapanisi']
+  },
+  {
+    key: 'kullanicilar',
+    yol: '/kullanicilar',
+    labelKey: 'nav.kullanici',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.kullanicilar',
+    ikon: 'pi pi-users',
+    admin: true,
+    grup: 'erisim'
+  },
+  {
+    key: 'yetki-yonetimi',
+    yol: '/yetki-yonetimi',
+    labelKey: 'nav.yetkiler',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.yetkiYonetimi',
+    ikon: 'pi pi-key',
+    admin: true,
+    grup: 'erisim',
+    anahtar: ['yetki', 'yetkiler', 'rol', 'roller', 'izin']
   },
   {
     key: 'yedekler',
@@ -151,15 +174,7 @@ export const YONETIM_BAGLANTILARI = [
     aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.yedekler',
     ikon: 'pi pi-save',
     admin: true,
-    permission: 'SISTEM_READ'
-  },
-  {
-    key: 'sistem-durum',
-    yol: '/sistem-durum',
-    labelKey: 'nav.sistemDurum',
-    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.sistemDurum',
-    ikon: 'pi pi-server',
-    admin: true
+    grup: 'veriSistem'
   },
   {
     key: 'veri-aktar',
@@ -167,7 +182,17 @@ export const YONETIM_BAGLANTILARI = [
     labelKey: 'nav.veriAktar',
     aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.veriAktar',
     ikon: 'pi pi-upload',
-    permission: 'SISTEM_READ'
+    permission: 'SISTEM_READ',
+    grup: 'veriSistem'
+  },
+  {
+    key: 'sistem-durum',
+    yol: '/sistem-durum',
+    labelKey: 'nav.sistemDurum',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.sistemDurum',
+    ikon: 'pi pi-server',
+    admin: true,
+    grup: 'veriSistem'
   },
   {
     key: 'onay-ayarlari',
@@ -175,15 +200,27 @@ export const YONETIM_BAGLANTILARI = [
     labelKey: 'nav.onayAyarlari',
     aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.onayAyarlari',
     ikon: 'pi pi-sliders-h',
-    permission: 'SISTEM_READ'
+    permission: 'SISTEM_READ',
+    grup: 'kurallar'
   },
   {
-    key: 'anomaliler',
-    yol: '/anomaliler',
-    labelKey: 'hesapAyarlari.anomaliKurallari',
-    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.anomaliler',
-    ikon: 'pi pi-exclamation-triangle',
-    permission: 'RAPOR_READ'
+    key: 'kategoriler',
+    yol: '/kategoriler',
+    labelKey: 'nav.kategori',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.kategoriler',
+    ikon: 'pi pi-tags',
+    permission: 'STOK_READ',
+    grup: 'kurallar',
+    anahtar: ['kategori', 'kategoriler', 'ürün kategorisi', 'urun kategorisi']
+  },
+  {
+    key: 'yasal',
+    yol: '/yasal',
+    labelKey: 'nav.yasal',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.yasal',
+    ikon: 'pi pi-file-check',
+    grup: 'kurallar',
+    anahtar: ['yasal', 'metin', 'kullanım şartları', 'gizlilik', 'kvkk']
   }
 ]
 
@@ -196,4 +233,15 @@ export function yonetimBaglantisiGorunur(baglanti, authStore) {
 
 export function yonetimBaglantilari(authStore) {
   return YONETIM_BAGLANTILARI.filter((baglanti) => yonetimBaglantisiGorunur(baglanti, authStore))
+}
+
+/** Görünür yönetim bağlantılarını alt gruplara paketler; boş gruplar düşer. */
+export function yonetimGruplari(authStore) {
+  const gorunur = yonetimBaglantilari(authStore)
+  return YONETIM_GRUPLARI
+    .map((grup) => ({
+      ...grup,
+      baglantilar: gorunur.filter((baglanti) => baglanti.grup === grup.key)
+    }))
+    .filter((grup) => grup.baglantilar.length > 0)
 }

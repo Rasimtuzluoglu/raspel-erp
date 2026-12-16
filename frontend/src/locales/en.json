@@ -72,6 +72,7 @@
     "serilot": "Serial / Lot Tracking",
     "stokSayim": "Stock Count",
     "yonetim": "Management",
+    "insanKaynaklari": "Human Resources",
     "sube": "Branches",
     "personel": "Personnel",
     "izin": "Leave Requests",
@@ -3438,21 +3439,30 @@
     "profilFirmaAdiYardim": "This appears on your user profile. Use Companies for the official company record.",
     "sirketBilgileriniDuzenle": "Edit company details",
     "grupYonetim": "Management",
+    "markaDigerSirketlerNotu": "You can manage other companies' logos from the Companies screen.",
     "anomaliKurallari": "Anomaly Rules",
     "ipListesi": "IP Security List",
     "ipListesiAciklama": "View and manage defined IP/CIDR records.",
     "ipListesiAnomaliNotu": "Manage anomaly rule thresholds on the Anomalies page.",
+    "yonetimGruplari": {
+      "organizasyon": "Organization",
+      "erisim": "Access & Permissions",
+      "veriSistem": "Data & System",
+      "kurallar": "Rules & Definitions"
+    },
     "yonetimAciklamalari": {
       "sirketler": "Company records, tax details and corporate logos.",
       "kullanicilar": "User accounts, roles and access status.",
       "yetkiYonetimi": "Module-level read, write and delete permissions for roles.",
       "subeler": "Branches, managers and contact details.",
       "donemler": "Fiscal periods, active period and period locking.",
+      "yeniYil": "New fiscal year opening, period rollover and opening entries.",
       "yedekler": "Backup, restore, cloud and verification settings.",
       "sistemDurum": "Server components, resource usage and error logs.",
       "veriAktar": "Bulk stock, customer and purchase invoice import with CSV.",
       "onayAyarlari": "Module-based approval thresholds and auto-approval rules.",
-      "anomaliler": "Thresholds for duplicate record and high amount rules."
+      "kategoriler": "Product and stock categories, hierarchy and ordering.",
+      "yasal": "Terms of use, privacy policy and KVKK texts."
     }
   },
   "iadeler": {

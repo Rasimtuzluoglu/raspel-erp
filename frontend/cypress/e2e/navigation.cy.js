@@ -84,9 +84,26 @@ describe('Navigation', () => {
     cy.url().should('include', '/personel')
   })
 
-  it('should navigate to Yedekler (admin only)', () => {
-    cy.contains('Yedek').click()
+  it('sidebar yalnız operasyonel alanları ve Araçlar grubunu gösterir', () => {
+    cy.get('.sidebar').should('be.visible')
+    cy.get('.sidebar').within(() => {
+      cy.contains('.menu-grup', 'İnsan Kaynakları').should('exist')
+      cy.contains('.menu-grup', 'Araçlar').should('exist')
+      cy.contains('Ayarlar').should('exist')
+      cy.contains('.menu-grup', 'Yönetim').should('not.exist')
+      cy.contains('Yedekleme').should('not.exist')
+      cy.contains('Şirketler').should('not.exist')
+      cy.contains('Kullanıcılar').should('not.exist')
+      cy.contains('Sistem Durumu').should('not.exist')
+      cy.contains('Kategoriler').should('not.exist')
+    })
+  })
+
+  it('should navigate to Yedekler via Ayarlar > Yönetim (admin only)', () => {
+    cy.visit('/hesap-ayarlari')
+    cy.get('[data-test="yonetim-yedekler"]').scrollIntoView().should('be.visible').click()
     cy.url().should('include', '/yedekler')
+    cy.get('[data-test="page-header-ayarlar"]').should('be.visible')
   })
 
   it('should logout successfully', () => {

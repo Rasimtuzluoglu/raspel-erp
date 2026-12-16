@@ -210,15 +210,12 @@ describe('OnayAyarlari.vue', () => {
     expect(routerPush).toHaveBeenCalledWith('/onaylar')
   })
 
-  it('Ayarlar bağlantısı /hesap-ayarlari adresine gider', async () => {
+  it('Ayarlar bağlantısı sayfada kopyalanmaz; PageHeader merkezî dönüşü kullanılır', async () => {
     const w = kur()
     await flushPromises()
 
-    const ayarlar = w.find('[data-test="onay-ayarlari-ayarlar"]')
-    expect(ayarlar.exists()).toBe(true)
-    expect(ayarlar.text()).toBe(i18n.global.t('nav.hesapAyarlari'))
-    await ayarlar.trigger('click')
-
-    expect(routerPush).toHaveBeenCalledWith('/hesap-ayarlari')
+    expect(w.find('[data-test="onay-ayarlari-ayarlar"]').exists()).toBe(false)
+    expect(w.findAll('.btn').some((b) => b.text() === i18n.global.t('nav.hesapAyarlari'))).toBe(false)
+    expect(routerPush).not.toHaveBeenCalledWith('/hesap-ayarlari')
   })
 })

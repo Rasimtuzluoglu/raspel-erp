@@ -17,6 +17,7 @@ const dosyaApi = oku('api/modules/dosya.js')
 const apiIndex = oku('api/index.js')
 const router = oku('router/index.js')
 const navRegistry = oku('config/navigasyon.js')
+const ayarConfig = oku('config/ayarlar.js')
 const tr = JSON.parse(oku('locales/tr.json'))
 const en = JSON.parse(oku('locales/en.json'))
 
@@ -73,8 +74,12 @@ describe('Onaylar — Faz 1', () => {
     expect(router).toMatch(/name: 'OnayAyarlari'/)
     expect(router).toMatch(/import\('\.\.\/views\/OnayAyarlari\.vue'\)/)
     expect(router).toMatch(/rotaBasligi\(to\.path\)/)
-    expect(navRegistry).toMatch(/path: '\/onay-ayarlari'/)
-    expect(navRegistry).toMatch(/nav\.onayAyarlari/)
+    // IA: /onay-ayarlari sidebar'dan Ayarlar > Yonetim'e tasindi; baslik
+    // registry'si ayni kayittan (config/ayarlar.js) turetilir.
+    expect(ayarConfig).toMatch(/yol: '\/onay-ayarlari'/)
+    expect(ayarConfig).toMatch(/nav\.onayAyarlari/)
+    expect(navRegistry).toMatch(/YONETIM_BAGLANTILARI/)
+    expect(navRegistry).toMatch(/ROTA_BASLIK_ANAHTARLARI/)
   })
 
   it('onay ayarları ekranı mevcut onayAyariAPI ile çalışır', () => {

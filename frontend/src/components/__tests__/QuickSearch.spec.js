@@ -108,22 +108,24 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     )
   })
 
-  it('yönetim sayfaları admin ve izin kurallarına göre aranır', async () => {
+  it('taşınan yönetim sayfaları admin ve izin kurallarına göre aranır', async () => {
     await kur('USER', ['SISTEM_READ'])
     await ara('yetki')
     expect(sonucBasliklari()).not.toContain(i18n.global.t('nav.yetkiler'))
 
     await ara('anomali')
-    expect(sonucBasliklari()).not.toContain(i18n.global.t('hesapAyarlari.anomaliKurallari'))
+    expect(sonucBasliklari()).not.toContain(i18n.global.t('nav.anomaliler'))
+    expect(wrapper.find('.qs-empty').exists()).toBe(true)
 
     wrapper.unmount()
-    // RAPOR_READ eklenince Anomali Kuralları görünür ve tıklanabilir.
+    // RAPOR_READ eklenince Anomaliler sayfası tek kayıt olarak görünür ve tıklanabilir.
     await kur('USER', ['SISTEM_READ', 'RAPOR_READ'])
     await ara('anomali')
-    expect(sonucBasliklari()).toContain(i18n.global.t('hesapAyarlari.anomaliKurallari'))
+    expect(sonucBasliklari()).toContain(i18n.global.t('nav.anomaliler'))
+    expect(sonucBasliklari().filter((t) => t === i18n.global.t('nav.anomaliler'))).toHaveLength(1)
     const anomaliItem = wrapper
       .findAll('.qs-item')
-      .find((item) => item.text().includes(i18n.global.t('hesapAyarlari.anomaliKurallari')))
+      .find((item) => item.text().includes(i18n.global.t('nav.anomaliler')))
     await anomaliItem.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/anomaliler')
@@ -134,5 +136,79 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     expect(sonucBasliklari()).toContain(i18n.global.t('nav.yetkiler'))
     await ara('sistem durumu')
     expect(sonucBasliklari()).toContain(i18n.global.t('nav.sistemDurum'))
+  })
+
+  it('Ayarlar > Yönetim’e taşınan tüm sayfalar ADMIN için bulunur', async () => {
+    await kur('ADMIN', [])
+    const beklenen = [
+      ['şirket', 'nav.sirket'],
+      ['şube', 'nav.sube'],
+      ['dönem', 'nav.donem'],
+      ['yeni yıl', 'nav.yeniYil'],
+      ['kullanıcı', 'nav.kullanici'],
+      ['yetki', 'nav.yetkiler'],
+      ['yedek', 'nav.yedek'],
+      ['veri aktar', 'nav.veriAktar'],
+      ['sistem durumu', 'nav.sistemDurum'],
+      ['onay ayar', 'nav.onayAyarlari'],
+      ['kategori', 'nav.kategori'],
+      ['yasal', 'nav.yasal']
+    ]
+    for (const [sorgu, anahtar] of beklenen) {
+      await ara(sorgu)
+      expect(sonucBasliklari(), `${sorgu} -> ${anahtar}`).toContain(i18n.global.t(anahtar))
+    }
+    await ara('kategori')
+    const item = wrapper
+      .findAll('.qs-item')
+      .find((el) => el.text().includes(i18n.global.t('nav.kategori')))
+    await item.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/kategoriler')
+  })
+
+  it('taşınan sayfalar yetkisiz kullanıcıya gösterilmez; izinli sayfalar görünür', async () => {
+    await kur('USER', ['SISTEM_READ'])
+    for (const [sorgu, anahtar] of [
+      ['şirket', 'nav.sirket'],
+      ['kullanıcı', 'nav.kullanici'],
+      ['yetki', 'nav.yetkiler'],
+      ['yedek', 'nav.yedek'],
+      ['sistem durumu', 'nav.sistemDurum'],
+      ['yeni yıl', 'nav.yeniYil'],
+      ['kategori', 'nav.kategori']
+    ]) {
+      await ara(sorgu)
+      expect(sonucBasliklari(), `${sorgu} gizli olmalı`).not.toContain(i18n.global.t(anahtar))
+    }
+    for (const [sorgu, anahtar] of [
+      ['şube', 'nav.sube'],
+      ['dönem', 'nav.donem'],
+      ['veri aktar', 'nav.veriAktar'],
+      ['onay ayar', 'nav.onayAyarlari'],
+      ['yasal', 'nav.yasal']
+    ]) {
+      await ara(sorgu)
+      expect(sonucBasliklari(), `${sorgu} görünmeli`).toContain(i18n.global.t(anahtar))
+    }
+  })
+
+  it('Araçlar grubu sayfaları (Notlar, Şifre Kasası, Kitaplık) aranabilir ve açılabilir', async () => {
+    await kur('USER', [])
+    for (const [sorgu, anahtar] of [
+      ['notlar', 'nav.notlar'],
+      ['şifre kasası', 'nav.sifreKasasi'],
+      ['kitaplık', 'nav.kitaplik']
+    ]) {
+      await ara(sorgu)
+      expect(sonucBasliklari(), `${sorgu} -> ${anahtar}`).toContain(i18n.global.t(anahtar))
+    }
+    await ara('kitaplık')
+    const item = wrapper
+      .findAll('.qs-item')
+      .find((el) => el.text().includes(i18n.global.t('nav.kitaplik')))
+    await item.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/kitaplik')
   })
 })

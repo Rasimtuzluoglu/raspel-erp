@@ -4,12 +4,14 @@ import { join } from 'node:path'
 import {
   NAV_OGELERI,
   NAV_GRUPLARI,
+  NAV_GRUP_SIRASI,
   ROTA_BASLIK_ANAHTARLARI,
   sidebarOgeleri,
   menuGruplari,
   rotaBasligi,
   rotaBilgisi
 } from '../config/navigasyon.js'
+import { YONETIM_BAGLANTILARI, YONETIM_GRUPLARI } from '../config/ayarlar.js'
 import router from '../router/index.js'
 
 const SRC = join(process.cwd(), 'src')
@@ -19,18 +21,18 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 73
-const GORUNUR_SAYISI = 72
-// Faz 4: /hesap-ayarlari temel modda da erisilebilir (advanced kaldirildi): 40 -> 39.
-const ADVANCED_SAYISI = 39
-const ADMIN_SAYISI = 9
-// K2 + Y4: hassas ekranlar (/onay-ayarlari, /masraflar, /kritik-stok) ve
-// router'da izin isteyen menü öğeleri (/crm, /crm-merkezi, /adres-defteri,
-// /e-fatura, /teslimatlar) registry'ye eklendi: 46 -> 54.
-const PERMISSION_SAYISI = 54
+const SIDEBAR_SAYISI = 61
+const GORUNUR_SAYISI = 60
+// IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
+// Advanced: 39 - 10 (tasinan advanced sayfalar) = 29.
+const ADVANCED_SAYISI = 29
+// Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) = 3.
+const ADMIN_SAYISI = 3
+// Permission: 54 - 9 (tasinan izinli sayfalar) = 45.
+const PERMISSION_SAYISI = 45
 
 describe('Navigasyon registry', () => {
-  it('73 kayit / 72 gorunur menu ve bayrak sayilarini korur', () => {
+  it('61 kayit / 60 gorunur menu ve bayrak sayilarini korur', () => {
     expect(NAV_OGELERI).toHaveLength(SIDEBAR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.path !== '/')).toHaveLength(GORUNUR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.advanced)).toHaveLength(ADVANCED_SAYISI)
@@ -95,18 +97,119 @@ describe('Navigasyon registry', () => {
     }
   })
 
-  it('Faz 4: hesap-ayarlari advanced degil; onay-ayarlari ve sistem-durum sistem grubunda', () => {
-    const bul = (path) => NAV_OGELERI.find((o) => o.path === path)
-    expect(bul('/hesap-ayarlari')?.advanced).toBeFalsy()
-    expect(bul('/hesap-ayarlari')?.group).toBe('sistem')
-    expect(bul('/onay-ayarlari')?.group).toBe('sistem')
-    expect(bul('/onay-ayarlari')?.permission).toBe('SISTEM_READ')
-    expect(bul('/sistem-durum')?.group).toBe('sistem')
-    expect(bul('/sistem-durum')?.admin).toBe(true)
-    // Grupsuz ust bolumde ayar sayfalari kalmadi.
-    const ust = NAV_OGELERI.filter((o) => o.group === null).map((o) => o.path)
-    expect(ust).not.toContain('/onay-ayarlari')
-    expect(ust).not.toContain('/sistem-durum')
+  it('IA: tasinan yonetim sayfalari sidebar disinda, baslik/breadcrumb registrysinde', () => {
+    const tasinan = [
+      '/sirketler',
+      '/yeni-yil-sihirbazi',
+      '/donemler',
+      '/kullanicilar',
+      '/yetki-yonetimi',
+      '/onay-ayarlari',
+      '/kategoriler',
+      '/veri-aktar',
+      '/yasal',
+      '/yedekler',
+      '/sistem-durum',
+      '/subeler'
+    ]
+    for (const path of tasinan) {
+      expect(NAV_OGELERI.find((o) => o.path === path), `${path} sidebar'da kalmamali`).toBeUndefined()
+      const anahtar = rotaBasligi(path)
+      expect(anahtar, `${path} baslik anahtari`).toBeTruthy()
+      expect(rotaBilgisi(path)?.labelKey, `${path} rota bilgisi`).toBe(anahtar)
+      expect(rotaBilgisi(path)?.yonetim, `${path} yonetim kaydi`).toBe(true)
+      const rota = router.getRoutes().find((r) => r.path === path)
+      expect(rota?.meta?.titleKey, `${path} route meta titleKey`).toBe(anahtar)
+    }
+  })
+
+  it('IA: kaldirilan sayfalarin breadcrumb ve sekme basliklari registryden cozulur', () => {
+    const breadcrumb = oku('components/AppBreadcrumb.vue')
+    expect(breadcrumb).toContain('rotaBasligi(path)')
+    for (const [path, anahtar] of [
+      ['/sirketler', 'nav.sirket'],
+      ['/kullanicilar', 'nav.kullanici'],
+      ['/yetki-yonetimi', 'nav.yetkiler'],
+      ['/subeler', 'nav.sube'],
+      ['/donemler', 'nav.donem'],
+      ['/yedekler', 'nav.yedek'],
+      ['/veri-aktar', 'nav.veriAktar'],
+      ['/sistem-durum', 'nav.sistemDurum'],
+      ['/onay-ayarlari', 'nav.onayAyarlari'],
+      ['/kategoriler', 'nav.kategori'],
+      ['/yasal', 'nav.yasal'],
+      ['/yeni-yil-sihirbazi', 'nav.yeniYil']
+    ]) {
+      expect(rotaBasligi(path), path).toBe(anahtar)
+      expect(deger(tr, anahtar), `tr ${anahtar}`).toBeTruthy()
+      expect(deger(en, anahtar), `en ${anahtar}`).toBeTruthy()
+    }
+  })
+
+  it('IA: sidebar ve Ayarlar yonetim kayitlari cakisik path tasimaz', () => {
+    const sidebarYollari = new Set(NAV_OGELERI.map((o) => o.path))
+    for (const baglanti of YONETIM_BAGLANTILARI) {
+      expect(sidebarYollari.has(baglanti.yol), baglanti.yol).toBe(false)
+    }
+    const navYollari = NAV_OGELERI.map((o) => o.path)
+    expect(new Set(navYollari).size).toBe(navYollari.length)
+  })
+
+  it('IA: yonetim grubu yalniz operasyonel IK kayitlarini tasir', () => {
+    expect(NAV_GRUPLARI.yonetim).toBe('nav.insanKaynaklari')
+    const yonetim = sidebarOgeleri().filter((o) => o.group === 'yonetim').map((o) => o.path)
+    expect(yonetim).toEqual([
+      '/personel',
+      '/puantaj',
+      '/izinler',
+      '/projeler',
+      '/maas-bordro',
+      '/vardiyalar'
+    ])
+    expect(tr.nav.insanKaynaklari).toBe('İnsan Kaynakları')
+    expect(en.nav.insanKaynaklari).toBe('Human Resources')
+  })
+
+  it('IA: Araclar grubu notlar, sifre kasasi ve kitapligi rapor grubundan sonra listeler', () => {
+    expect(NAV_GRUPLARI.araclar).toBe('nav.araclar')
+    expect(NAV_GRUP_SIRASI[NAV_GRUP_SIRASI.length - 1]).toBe('araclar')
+    const araclar = sidebarOgeleri().filter((o) => o.group === 'araclar').map((o) => o.path)
+    expect(araclar).toEqual(['/notlar', '/sifre-kasasi', '/kitaplik'])
+    expect(tr.nav.araclar).toBe('Araçlar')
+    expect(en.nav.araclar).toBe('Tools')
+  })
+
+  it('IA: /anomaliler yalniz rapor grubunda kalir; sistemde yalniz hesap-ayarlari vardir', () => {
+    const anomaliler = NAV_OGELERI.filter((o) => o.path === '/anomaliler')
+    expect(anomaliler).toHaveLength(1)
+    expect(anomaliler[0].group).toBe('rapor')
+    expect(anomaliler[0].permission).toBe('RAPOR_READ')
+    const sistem = sidebarOgeleri().filter((o) => o.group === 'sistem').map((o) => o.path)
+    expect(sistem).toEqual(['/hesap-ayarlari'])
+    expect(NAV_OGELERI.find((o) => o.path === '/hesap-ayarlari')?.advanced).toBeFalsy()
+  })
+
+  it('IA: YONETIM_GRUPLARI 4 alt grup ve 12 baglanti tek kaynaktan gelir', () => {
+    expect(YONETIM_GRUPLARI.map((g) => g.key)).toEqual([
+      'organizasyon',
+      'erisim',
+      'veriSistem',
+      'kurallar'
+    ])
+    expect(YONETIM_BAGLANTILARI).toHaveLength(12)
+    expect(YONETIM_BAGLANTILARI.map((b) => b.yol)).not.toContain('/anomaliler')
+    for (const baglanti of YONETIM_BAGLANTILARI) {
+      expect(rotaBasligi(baglanti.yol)).toBe(baglanti.labelKey)
+    }
+  })
+
+  it('IA: yonetim baglantilari rol/izin kisitlari router meta ile ayni', () => {
+    for (const baglanti of YONETIM_BAGLANTILARI) {
+      const rota = router.getRoutes().find((r) => r.path === baglanti.yol)
+      expect(rota, `${baglanti.yol} routerda yok`).toBeTruthy()
+      expect(rota.meta?.requiresAdmin === true, `${baglanti.yol} requiresAdmin`).toBe(baglanti.admin === true)
+      expect(rota.meta?.permission ?? null, `${baglanti.yol} permission`).toBe(baglanti.permission ?? null)
+    }
   })
 
   it('temel modda (advanced haric) hesap-ayarlari gorunur', () => {
@@ -117,7 +220,7 @@ describe('Navigasyon registry', () => {
     expect(temelSistem.map((o) => o.path)).toContain('/hesap-ayarlari')
   })
 
-  it('menuGruplari 6 grubu ayni sira ve sayilarla dondurur', () => {
+  it('menuGruplari 7 grubu ayni sira ve sayilarla dondurur', () => {
     const gruplar = menuGruplari()
     expect(gruplar.map((g) => g.id)).toEqual([
       'finans',
@@ -125,10 +228,11 @@ describe('Navigasyon registry', () => {
       'envanter',
       'yonetim',
       'sistem',
-      'rapor'
+      'rapor',
+      'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([13, 16, 7, 7, 15, 9])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(67)
+    expect(gruplar.map((g) => g.items.length)).toEqual([13, 16, 7, 6, 1, 9, 3])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(55)
   })
 
   it('sidebarOgeleri order ile sirali ve 73 kayit', () => {

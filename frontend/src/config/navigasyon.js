@@ -1,24 +1,28 @@
 /**
- * Navigasyon tek kaynak (Sprint 4a).
+ * Navigasyon tek kaynak (IA tekilleştirme).
  *
  * Router basliklari, AppSidebar menu listesi ve AppBreadcrumb etiketleri bu
- * dosyadan turetilir. Gorunen bilgi mimarisi DEGISMEZ: ayni 73 kayit
- * (dashboard dahil; sidebar'da 72 gorunur oge), ayni grup/sira/izin/advanced
- * bayraklari korunur.
+ * dosyadan turetilir. Sol menu operasyonel calisma alanlaridir; yapilandirma
+ * sayfalari Ayarlar > Yonetim altinda `config/ayarlar.js` kaydindan gelir.
+ * Bu yuzden yonetim sayfalarinin route basliklari asagida YONETIM_BAGLANTILARI
+ * uzerinden ayni registry'ye katilir (kopya kayit yoktur).
  */
+
+import { YONETIM_BAGLANTILARI } from './ayarlar.js'
 
 /** Grup kimligi -> i18n etiket anahtari. */
 export const NAV_GRUPLARI = {
   finans: 'nav.finans',
   ticaret: 'nav.ticaret',
   envanter: 'nav.envanter',
-  yonetim: 'nav.yonetim',
+  yonetim: 'nav.insanKaynaklari',
   sistem: 'nav.sistem',
-  rapor: 'nav.rapor'
+  rapor: 'nav.rapor',
+  araclar: 'nav.araclar'
 }
 
 /** Sidebar'da grup basliklarinin gorunme sirasi. */
-export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'envanter', 'yonetim', 'sistem', 'rapor']
+export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'envanter', 'yonetim', 'sistem', 'rapor', 'araclar']
 
 /**
  * Menu tanimlari. `order` alanlari asagidaki map sirasindan uretilir.
@@ -71,7 +75,6 @@ const MENU_TANIMLARI = [
   { path: '/stok-duzeltmeler', labelKey: 'nav.stokDuzeltmeler', icon: 'pi pi-sliders-h', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/uretim', labelKey: 'nav.uretim', icon: 'pi pi-cog', group: 'envanter' },
 
-  { path: '/subeler', labelKey: 'nav.sube', icon: 'pi pi-sitemap', group: 'yonetim', permission: 'SISTEM_READ', advanced: true },
   { path: '/personel', labelKey: 'nav.personel', icon: 'pi pi-id-card', group: 'yonetim', permission: 'IK_READ' },
   { path: '/puantaj', labelKey: 'nav.puantaj', icon: 'pi pi-clock', group: 'yonetim', permission: 'IK_READ', advanced: true },
   { path: '/izinler', labelKey: 'nav.izin', icon: 'pi pi-calendar', group: 'yonetim', permission: 'IK_READ', advanced: true },
@@ -87,22 +90,10 @@ const MENU_TANIMLARI = [
   },
   { path: '/vardiyalar', labelKey: 'nav.vardiya', icon: 'pi pi-clock', group: 'yonetim', permission: 'IK_READ', advanced: true },
 
-  { path: '/sirketler', labelKey: 'nav.sirket', icon: 'pi pi-building', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
-  { path: '/yeni-yil-sihirbazi', labelKey: 'nav.yeniYil', icon: 'pi pi-sparkles', group: 'sistem', admin: true, advanced: true },
-  { path: '/donemler', labelKey: 'nav.donem', icon: 'pi pi-calendar', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
-  { path: '/kullanicilar', labelKey: 'nav.kullanici', icon: 'pi pi-user', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
-  { path: '/yetki-yonetimi', labelKey: 'nav.yetkiler', icon: 'pi pi-key', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
-  { path: '/onay-ayarlari', labelKey: 'nav.onayAyarlari', icon: 'pi pi-sliders-h', group: 'sistem', permission: 'SISTEM_READ' },
-  { path: '/kategoriler', labelKey: 'nav.kategori', icon: 'pi pi-tags', group: 'sistem', permission: 'STOK_READ', advanced: true },
-  { path: '/notlar', labelKey: 'nav.notlar', icon: 'pi pi-pen-to-square', group: 'sistem' },
-  { path: '/sifre-kasasi', labelKey: 'nav.sifreKasasi', icon: 'pi pi-lock', group: 'sistem' },
-  { path: '/kitaplik', labelKey: 'nav.kitaplik', icon: 'pi pi-bookmark', group: 'sistem' },
-  { path: '/veri-aktar', labelKey: 'nav.veriAktar', icon: 'pi pi-upload', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
-  { path: '/yasal', labelKey: 'nav.yasal', icon: 'pi pi-file-check', group: 'sistem', advanced: true },
+  // Ayarlar disindaki yonetim/kesif sayfalari Ayarlar > Yonetim'de listelenir
+  // (bkz. config/ayarlar.js); sidebar'da yalniz Ayarlar girisi kalir.
   // Ayarlar temel modda da erisilebilir olmali (advanced kaldirildi).
   { path: '/hesap-ayarlari', labelKey: 'nav.hesapAyarlari', icon: 'pi pi-cog', group: 'sistem' },
-  { path: '/yedekler', labelKey: 'nav.yedek', icon: 'pi pi-save', group: 'sistem', permission: 'SISTEM_READ', admin: true, advanced: true },
-  { path: '/sistem-durum', labelKey: 'nav.sistemDurum', icon: 'pi pi-server', group: 'sistem', admin: true },
 
   { path: '/yonetici-kokpiti', labelKey: 'nav.yoneticiKokpiti', icon: 'pi pi-bolt', group: 'rapor', admin: true },
   { path: '/raporlar', labelKey: 'nav.rapor', icon: 'pi pi-chart-bar', group: 'rapor', permission: 'RAPOR_READ' },
@@ -112,7 +103,12 @@ const MENU_TANIMLARI = [
   { path: '/vergi-raporlari', labelKey: 'nav.vergiRaporlari', icon: 'pi pi-file-edit', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
   { path: '/anomaliler', labelKey: 'nav.anomaliler', icon: 'pi pi-exclamation-triangle', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
   { path: '/hareketler', labelKey: 'nav.hareket', icon: 'pi pi-chart-line', group: 'rapor', permission: 'RAPOR_READ' },
-  { path: '/denetim', labelKey: 'nav.denetim', icon: 'pi pi-shield', group: 'rapor', admin: true, advanced: true }
+  { path: '/denetim', labelKey: 'nav.denetim', icon: 'pi pi-shield', group: 'rapor', admin: true, advanced: true },
+
+  // Araclar: gunluk kisisel calisma araclari (rapor grubundan sonra en altta).
+  { path: '/notlar', labelKey: 'nav.notlar', icon: 'pi pi-pen-to-square', group: 'araclar' },
+  { path: '/sifre-kasasi', labelKey: 'nav.sifreKasasi', icon: 'pi pi-lock', group: 'araclar' },
+  { path: '/kitaplik', labelKey: 'nav.kitaplik', icon: 'pi pi-bookmark', group: 'araclar' }
 ]
 
 /** Registry kayitlari; `order` menu dizisindeki siradan uretilir. */
@@ -136,6 +132,11 @@ export const ROTA_BASLIK_ANAHTARLARI = {
     if (oge.labelKey) harita[oge.path] = oge.labelKey
     return harita
   }, {}),
+  // Sidebar'dan Ayarlar > Yonetim'e tasinan sayfalar ayni kaynaktan gelir.
+  ...YONETIM_BAGLANTILARI.reduce((harita, baglanti) => {
+    harita[baglanti.yol] = baglanti.labelKey
+    return harita
+  }, {}),
   ...EK_ROTA_BASLIKLARI
 }
 
@@ -149,10 +150,19 @@ export function rotaBasligi(path) {
   return ROTA_BASLIK_ANAHTARLARI[path] || null
 }
 
-/** Bir path'in registry bilgisi; menu degilse baslik-only kayit. */
+/** Bir path'in registry bilgisi; menu degilse yonetim veya baslik-only kayit. */
 export function rotaBilgisi(path) {
   const oge = NAV_OGELERI.find((kayit) => kayit.path === path)
   if (oge) return oge
+  const yonetim = YONETIM_BAGLANTILARI.find((baglanti) => baglanti.yol === path)
+  if (yonetim) {
+    return {
+      path: yonetim.yol,
+      labelKey: yonetim.labelKey,
+      group: 'yonetim',
+      yonetim: true
+    }
+  }
   const labelKey = EK_ROTA_BASLIKLARI[path]
   return labelKey ? { path, labelKey } : null
 }

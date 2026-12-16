@@ -58,27 +58,38 @@
           <div class="ayarlar-nav-grup">
             {{ t('hesapAyarlari.grupYonetim') }}
           </div>
-          <router-link
-            v-for="b in yonetimNav"
-            :key="`nav-${b.key}`"
-            :to="b.yol"
-            class="ayarlar-nav-baglanti"
-            :data-test="`yonetim-${b.key}`"
-            :title="b.aciklama"
+          <template
+            v-for="grup in yonetimGruplariNav"
+            :key="`grup-${grup.key}`"
           >
-            <i
-              :class="b.ikon"
-              aria-hidden="true"
-            />
-            <span class="ayarlar-nav-baglanti-metin">
-              <span>{{ b.etiket }}</span>
-              <small>{{ b.aciklama }}</small>
-            </span>
-            <i
-              class="pi pi-angle-right ayarlar-nav-ok"
-              aria-hidden="true"
-            />
-          </router-link>
+            <div
+              class="ayarlar-nav-alt-grup"
+              :data-test="`yonetim-grup-${grup.key}`"
+            >
+              {{ grup.baslik }}
+            </div>
+            <router-link
+              v-for="b in grup.baglantilar"
+              :key="`nav-${b.key}`"
+              :to="b.yol"
+              class="ayarlar-nav-baglanti"
+              :data-test="`yonetim-${b.key}`"
+              :title="b.aciklama"
+            >
+              <i
+                :class="b.ikon"
+                aria-hidden="true"
+              />
+              <span class="ayarlar-nav-baglanti-metin">
+                <span>{{ b.etiket }}</span>
+                <small>{{ b.aciklama }}</small>
+              </span>
+              <i
+                class="pi pi-angle-right ayarlar-nav-ok"
+                aria-hidden="true"
+              />
+            </router-link>
+          </template>
         </template>
       </nav>
 
@@ -123,26 +134,37 @@
           <div class="ayarlar-nav-grup">
             {{ t('hesapAyarlari.grupYonetim') }}
           </div>
-          <router-link
-            v-for="b in yonetimNav"
-            :key="`mobil-${b.key}`"
-            :to="b.yol"
-            class="ayarlar-nav-baglanti"
-            :data-test="`yonetim-mobil-${b.key}`"
+          <template
+            v-for="grup in yonetimGruplariNav"
+            :key="`mobil-grup-${grup.key}`"
           >
-            <i
-              :class="b.ikon"
-              aria-hidden="true"
-            />
-            <span class="ayarlar-nav-baglanti-metin">
-              <span>{{ b.etiket }}</span>
-              <small>{{ b.aciklama }}</small>
-            </span>
-            <i
-              class="pi pi-angle-right ayarlar-nav-ok"
-              aria-hidden="true"
-            />
-          </router-link>
+            <div
+              class="ayarlar-nav-alt-grup"
+              :data-test="`yonetim-mobil-grup-${grup.key}`"
+            >
+              {{ grup.baslik }}
+            </div>
+            <router-link
+              v-for="b in grup.baglantilar"
+              :key="`mobil-${b.key}`"
+              :to="b.yol"
+              class="ayarlar-nav-baglanti"
+              :data-test="`yonetim-mobil-${b.key}`"
+            >
+              <i
+                :class="b.ikon"
+                aria-hidden="true"
+              />
+              <span class="ayarlar-nav-baglanti-metin">
+                <span>{{ b.etiket }}</span>
+                <small>{{ b.aciklama }}</small>
+              </span>
+              <i
+                class="pi pi-angle-right ayarlar-nav-ok"
+                aria-hidden="true"
+              />
+            </router-link>
+          </template>
         </nav>
 
         <div
@@ -1342,6 +1364,21 @@
                   <p class="kart-aciklama">
                     {{ t('hesapAyarlari.markaAciklama') }}
                   </p>
+                  <div
+                    v-if="authStore.isAdmin"
+                    class="marka-sirket-yonlendirme"
+                    data-test="marka-sirketler-notu"
+                  >
+                    <span>{{ t('hesapAyarlari.markaDigerSirketlerNotu') }}</span>
+                    <Button
+                      :label="t('hesapAyarlari.sirketBilgileriniDuzenle')"
+                      icon="pi pi-building"
+                      size="small"
+                      text
+                      data-test="marka-sirketler-baglanti"
+                      @click="sirketAyarlarinaGit"
+                    />
+                  </div>
                   <SkeletonLoader
                     v-if="!markaLogoYuklendi && !markaLogoHata"
                     :count="1"
@@ -1451,7 +1488,7 @@ import {
   AYAR_BOLUM_ANAHTARLARI,
   ayarBolumuErisilebilir,
   sirketAyarlariDuzenlenebilir as kullaniciSirketAyariDuzenleyebilir,
-  yonetimBaglantilari
+  yonetimGruplari
 } from '../config/ayarlar.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import FisYazdirmaAyarlari from '../components/FisYazdirmaAyarlari.vue'
@@ -1557,14 +1594,20 @@ const navGruplari = computed(() =>
   ].filter((grup) => grup.bolumler.length > 0)
 )
 
-// Yonetim/kesif baglantilari: ayri sayfalar, yetkiye gore filtrelenir.
-const yonetimNav = computed(() =>
-  yonetimBaglantilari(authStore).map((baglanti) => ({
-    ...baglanti,
-    etiket: t(baglanti.labelKey),
-    aciklama: t(baglanti.aciklamaKey)
+// Yonetim baglantilari 4 alt grupta tek kaynaktan (config/ayarlar.js) gelir;
+// bos gruplar elenir, her baglanti icin etiket/aciklama i18n'den cozulur.
+const yonetimGruplariNav = computed(() =>
+  yonetimGruplari(authStore).map((grup) => ({
+    ...grup,
+    baslik: t(grup.labelKey),
+    baglantilar: grup.baglantilar.map((baglanti) => ({
+      ...baglanti,
+      etiket: t(baglanti.labelKey),
+      aciklama: t(baglanti.aciklamaKey)
+    }))
   }))
 )
+const yonetimNav = computed(() => yonetimGruplariNav.value.flatMap((grup) => grup.baglantilar))
 
 // Bolum degisince icerik basina yumusak kaydir ve basligi odakla (klavye,
 // ekran okuyucu ve mobil secici icin ortak davranis).
@@ -2254,6 +2297,13 @@ const kopyala = async (text) => {
   background: var(--bg-card);
   position: sticky;
   top: var(--space-5);
+  max-height: calc(100vh - var(--space-5) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.ayarlar-nav > * {
+  flex-shrink: 0;
 }
 .ayarlar-nav-grup {
   padding: var(--space-3) var(--space-4) var(--space-1);
@@ -2262,6 +2312,12 @@ const kopyala = async (text) => {
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--text-muted);
+}
+.ayarlar-nav-alt-grup {
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
 }
 .ayarlar-nav-oge {
   display: flex;
@@ -2522,6 +2578,15 @@ const kopyala = async (text) => {
 .marka-bos-not {
   margin: 0;
   color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+.marka-sirket-yonlendirme {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--text-secondary);
   font-size: var(--font-sm);
 }
 /* Tum bolumlerde ortak kart duzeni: sekme-icerik grid, ic grid'ler seffaf

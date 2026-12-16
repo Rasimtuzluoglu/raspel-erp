@@ -13,13 +13,6 @@
           @click="router.push('/onaylar')"
         />
         <Button
-          :label="t('nav.hesapAyarlari')"
-          icon="pi pi-cog"
-          text
-          data-test="onay-ayarlari-ayarlar"
-          @click="router.push('/hesap-ayarlari')"
-        />
-        <Button
           :label="t('onayAyarlari.yeniAyar')"
           icon="pi pi-plus"
           @click="yeniAc"

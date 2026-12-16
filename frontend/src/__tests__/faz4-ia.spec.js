@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  YONETIM_GRUPLARI,
   YONETIM_BAGLANTILARI,
   AYAR_BOLUMLERI,
   ayarBolumuErisilebilir,
-  yonetimBaglantilari
+  yonetimBaglantilari,
+  yonetimGruplari
 } from '../config/ayarlar.js'
 
 const SRC = join(process.cwd(), 'src')
@@ -24,32 +26,63 @@ const yetkili = (rol, isAdmin, yetkiler = []) => ({
 })
 
 describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
-  it('Yönetim bağlantıları istenen sayfaları ve rol/izin kurallarını taşır', () => {
+  it('Yönetim bağlantıları 4 alt grupta istenen sayfaları ve rol/izin kurallarını taşır', () => {
     const yol = (key) => YONETIM_BAGLANTILARI.find((b) => b.key === key)
+    expect(YONETIM_GRUPLARI.map((g) => g.key)).toEqual([
+      'organizasyon',
+      'erisim',
+      'veriSistem',
+      'kurallar'
+    ])
+    expect(YONETIM_BAGLANTILARI).toHaveLength(12)
+    expect(yol('anomaliler')).toBeUndefined()
+    // Organizasyon
     expect(yol('sirketler')?.admin).toBe(true)
-    expect(yol('kullanicilar')?.admin).toBe(true)
-    expect(yol('yetki-yonetimi')?.admin).toBe(true)
-    expect(yol('yedekler')?.admin).toBe(true)
-    expect(yol('sistem-durum')?.admin).toBe(true)
     expect(yol('subeler')?.permission).toBe('SISTEM_READ')
     expect(yol('donemler')?.permission).toBe('SISTEM_READ')
+    expect(yol('yeni-yil-sihirbazi')?.admin).toBe(true)
+    // Erişim & Yetki
+    expect(yol('kullanicilar')?.admin).toBe(true)
+    expect(yol('yetki-yonetimi')?.admin).toBe(true)
+    // Veri & Sistem
+    expect(yol('yedekler')?.admin).toBe(true)
     expect(yol('veri-aktar')?.permission).toBe('SISTEM_READ')
+    expect(yol('sistem-durum')?.admin).toBe(true)
+    // Kurallar & Tanımlar
     expect(yol('onay-ayarlari')?.permission).toBe('SISTEM_READ')
-    expect(yol('anomaliler')?.permission).toBe('RAPOR_READ')
+    expect(yol('kategoriler')?.permission).toBe('STOK_READ')
+    expect(yol('yasal')?.admin).toBeUndefined()
+    expect(yol('yasal')?.permission).toBeUndefined()
+    for (const baglanti of YONETIM_BAGLANTILARI) {
+      expect(baglanti.grup, baglanti.key).toBeTruthy()
+    }
   })
 
   it('yonetimBaglantilari admin/izin filtrelemesini tutarlı uygular', () => {
-    expect(yonetimBaglantilari(yetkili('ADMIN', true, []))).toHaveLength(10)
+    expect(yonetimBaglantilari(yetkili('ADMIN', true, []))).toHaveLength(12)
     expect(yonetimBaglantilari(yetkili('USER', false, ['SISTEM_READ'])).map((b) => b.key)).toEqual([
       'subeler',
       'donemler',
       'veri-aktar',
-      'onay-ayarlari'
+      'onay-ayarlari',
+      'yasal'
     ])
     expect(
       yonetimBaglantilari(yetkili('USER', false, ['SISTEM_READ', 'RAPOR_READ'])).map((b) => b.key)
-    ).toContain('anomaliler')
-    expect(yonetimBaglantilari(yetkili('USER', false, []))).toHaveLength(0)
+    ).not.toContain('anomaliler')
+    expect(yonetimBaglantilari(yetkili('USER', false, ['SISTEM_READ', 'STOK_READ'])).map((b) => b.key))
+      .toContain('kategoriler')
+    expect(yonetimBaglantilari(yetkili('USER', false, [])).map((b) => b.key)).toEqual(['yasal'])
+  })
+
+  it('yonetimGruplari boş grupları eleyerek görünür bağlantıları gruplar', () => {
+    const admin = yonetimGruplari(yetkili('ADMIN', true, []))
+    expect(admin.map((g) => g.key)).toEqual(['organizasyon', 'erisim', 'veriSistem', 'kurallar'])
+    expect(admin.map((g) => g.baglantilar.length)).toEqual([4, 2, 3, 3])
+    const kullanici = yonetimGruplari(yetkili('USER', false, ['SISTEM_READ']))
+    expect(kullanici.map((g) => g.key)).toEqual(['organizasyon', 'veriSistem', 'kurallar'])
+    expect(kullanici.find((g) => g.key === 'yonetim')).toBeUndefined()
+    expect(kullanici.every((g) => g.baglantilar.length > 0)).toBe(true)
   })
 
   it('Ayarlar bölüm görünürlüğü tek yardımcıdan gelir', () => {
@@ -61,32 +94,72 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
     expect(ayarBolumuErisilebilir('yazdirma', yetkili('DRIVER', false, []))).toBe(false)
   })
 
-  it('Hesap Ayarlari Yönetim grubu ve mobil listeyi gösterir; mükerrer hızlı bağlantı kartı yoktur', () => {
+  it('Hesap Ayarlari Yönetim grubunu 4 alt grupta gösterir; mükerrer hızlı bağlantı kartı yoktur', () => {
     const kod = oku('views/HesapAyarlari.vue')
     expect(kod).toMatch(/import \{[\s\S]*?AYAR_BOLUMLERI,[\s\S]*?\} from '\.\.\/config\/ayarlar\.js'/)
-    expect(kod).toContain('yonetimBaglantilari(authStore)')
+    expect(kod).toContain('yonetimGruplari(authStore)')
     expect(kod).toContain("t('hesapAyarlari.grupYonetim')")
     expect(kod).toMatch(/class="ayarlar-nav-baglanti"/)
+    expect(kod).toMatch(/class="ayarlar-nav-alt-grup"/)
     expect(kod).toMatch(/class="yonetim-mobil"/)
     expect(kod).not.toContain('hizliBaglantilar')
     expect(kod).not.toContain('ozet-baglanti')
   })
 
-  it('Onay Ayarlari ve Sistem Durumu sayfaları Ayarlar bağlantısı taşır', () => {
+  it('Taşınan yönetim sayfaları PageHeader üzerinden tek merkezî Ayarlar dönüşü taşır', () => {
+    const ph = oku('components/PageHeader.vue')
+    expect(ph).toContain('YONETIM_BAGLANTILARI')
+    expect(ph).toContain("'/hesap-ayarlari'")
+    expect(ph).toContain('pi pi-arrow-left')
+    expect(ph).toContain('data-test="page-header-ayarlar"')
+    for (const dosya of [
+      'Sirketler.vue',
+      'Subeler.vue',
+      'Donemler.vue',
+      'YeniYilSihirbazi.vue',
+      'Kullanicilar.vue',
+      'YetkiYonetimi.vue',
+      'Yedekler.vue',
+      'VeriImport.vue',
+      'SistemDurum.vue',
+      'OnayAyarlari.vue',
+      'Kategoriler.vue',
+      'YasalMetinler.vue'
+    ]) {
+      expect(oku('views', dosya), dosya).toMatch(/<PageHeader/)
+    }
     const onay = oku('views/OnayAyarlari.vue')
     const sistem = oku('views/SistemDurum.vue')
-    expect(onay).toContain('data-test="onay-ayarlari-ayarlar"')
-    expect(onay).toContain("router.push('/hesap-ayarlari')")
-    expect(sistem).toContain('data-test="sistem-durum-ayarlar"')
-    expect(sistem).toContain("router.push('/hesap-ayarlari')")
+    expect(onay).not.toContain('data-test="onay-ayarlari-ayarlar"')
+    expect(onay).not.toContain("router.push('/hesap-ayarlari')")
+    expect(sistem).not.toContain('data-test="sistem-durum-ayarlar"')
+    expect(sistem).not.toContain("router.push('/hesap-ayarlari')")
   })
 
-  it('QuickSearch Ayarlar alt bölümleri ve yönetim sayfalarını yetkiyle arar', () => {
+  it('QuickSearch Ayarlar alt bölümleri, taşınan yönetim sayfalarını ve araçları yetkiyle arar', () => {
     const qs = oku('components/QuickSearch.vue')
     expect(qs).toContain('AYAR_BOLUMLERI')
     expect(qs).toContain('ayarBolumuErisilebilir')
     expect(qs).toContain('yonetimBaglantilari(authStore)')
+    expect(qs).toContain('NAV_OGELERI')
+    expect(qs).toContain("'/notlar'")
+    expect(qs).toContain("'/sifre-kasasi'")
+    expect(qs).toContain("'/kitaplik'")
+    expect(qs).toContain("'/anomaliler'")
     expect(qs).toMatch(/\/hesap-ayarlari\?bolum=\$\{bolum\.key\}/)
+  })
+
+  it('Marka ve Şirketler logo akışı ortak useSirketLogosu kullanır; admin yönlendirmesi nettir', () => {
+    const hesap = oku('views/HesapAyarlari.vue')
+    const sirket = oku('views/Sirketler.vue')
+    expect(hesap).toMatch(/from '\.\.\/composables\/useSirketLogosu\.js'/)
+    expect(sirket).toMatch(/from '\.\.\/composables\/useSirketLogosu\.js'/)
+    expect(hesap).toMatch(/sirketLogosuDosyadanYukle\(/)
+    expect(hesap).toMatch(/sirketLogosuKaldir\(/)
+    expect(sirket).toMatch(/sirketLogosuDosyadanYukle\(/)
+    expect(sirket).toMatch(/sirketLogosuKaldir\(/)
+    expect(hesap).toContain("t('hesapAyarlari.markaDigerSirketlerNotu')")
+    expect(hesap).toContain('data-test="marka-sirketler-baglanti"')
   })
 
   it('Metin tutarsızlıkları giderildi (tr/en simetrik)', () => {
@@ -106,10 +179,23 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
     expect(en.nav.hesapAyarlari).toBe('Settings')
     expect(tr.mobilMenu.hesap).toBe('Ayarlar')
     expect(en.mobilMenu.hesap).toBe('Settings')
+    expect(tr.hesapAyarlari.markaDigerSirketlerNotu).toBeTruthy()
+    expect(en.hesapAyarlari.markaDigerSirketlerNotu).toBeTruthy()
     const trYonetim = Object.keys(tr.hesapAyarlari.yonetimAciklamalari).sort()
     const enYonetim = Object.keys(en.hesapAyarlari.yonetimAciklamalari).sort()
     expect(trYonetim).toEqual(enYonetim)
-    expect(trYonetim).toHaveLength(10)
+    expect(trYonetim).toHaveLength(12)
+    expect(trYonetim).not.toContain('anomaliler')
+    expect(trYonetim).toEqual(expect.arrayContaining(['kategoriler', 'yasal', 'yeniYil']))
+    expect(Object.keys(tr.hesapAyarlari.yonetimGruplari).sort()).toEqual([
+      'erisim',
+      'kurallar',
+      'organizasyon',
+      'veriSistem'
+    ])
+    expect(Object.keys(en.hesapAyarlari.yonetimGruplari).sort()).toEqual(
+      Object.keys(tr.hesapAyarlari.yonetimGruplari).sort()
+    )
   })
 
   it('IP listesi hesapAyarlari anahtarlarını kullanır ve anomali bağlantısı içerir', () => {

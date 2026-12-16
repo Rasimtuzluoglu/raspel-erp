@@ -72,6 +72,7 @@
     "serilot": "Seri/Lot Takibi",
     "stokSayim": "Stok Sayımı",
     "yonetim": "Yönetim",
+    "insanKaynaklari": "İnsan Kaynakları",
     "sube": "Şubeler",
     "personel": "Personel",
     "izin": "İzin Talepleri",
@@ -3438,21 +3439,30 @@
     "profilFirmaAdiYardim": "Bu bilgi kullanıcı profilinizde görünür. Resmi şirket kaydı için Şirketler ekranını kullanın.",
     "sirketBilgileriniDuzenle": "Şirket bilgilerini düzenle",
     "grupYonetim": "Yönetim",
+    "markaDigerSirketlerNotu": "Diğer şirketlerin logolarını Şirketler ekranından yönetebilirsiniz.",
     "anomaliKurallari": "Anomali Kuralları",
     "ipListesi": "IP Güvenlik Listesi",
     "ipListesiAciklama": "Tanımlı IP/CIDR kayıtlarını görüntüleyin ve yönetin.",
     "ipListesiAnomaliNotu": "Anomali kural eşiklerini Anomaliler sayfasından yönetin.",
+    "yonetimGruplari": {
+      "organizasyon": "Organizasyon",
+      "erisim": "Erişim & Yetki",
+      "veriSistem": "Veri & Sistem",
+      "kurallar": "Kurallar & Tanımlar"
+    },
     "yonetimAciklamalari": {
       "sirketler": "Şirket kayıtları, vergi bilgileri ve kurumsal logolar.",
       "kullanicilar": "Kullanıcı hesapları, rolleri ve erişim durumları.",
       "yetkiYonetimi": "Rollerin modül bazlı okuma, yazma ve silme izinleri.",
       "subeler": "Şubeler, sorumlular ve iletişim bilgileri.",
       "donemler": "Mali dönemler, aktif dönem ve dönem kilitleme.",
+      "yeniYil": "Yeni mali yıl açılışı, dönem devri ve açılış kayıtları.",
       "yedekler": "Yedek alma, geri yükleme, bulut ve doğrulama ayarları.",
       "sistemDurum": "Sunucu bileşenleri, kaynak kullanımı ve hata logları.",
       "veriAktar": "CSV ile toplu stok, cari ve alış faturası aktarımı.",
       "onayAyarlari": "Modül bazlı onay eşiği ve otomatik onay kuralları.",
-      "anomaliler": "Mükerrer kayıt ve yüksek tutar kurallarının eşikleri."
+      "kategoriler": "Ürün ve stok kategorileri, hiyerarşi ve sıralama.",
+      "yasal": "Kullanım şartları, gizlilik politikası ve KVKK metinleri."
     }
   },
   "iadeler": {

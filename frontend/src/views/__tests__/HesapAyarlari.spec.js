@@ -69,6 +69,9 @@ const rotaKur = async (baslangic = '/hesap-ayarlari') => {
       { path: '/sistem-durum', component: BosSayfa },
       { path: '/veri-aktar', component: BosSayfa },
       { path: '/onay-ayarlari', component: BosSayfa },
+      { path: '/kategoriler', component: BosSayfa },
+      { path: '/yasal', component: BosSayfa },
+      { path: '/yeni-yil-sihirbazi', component: BosSayfa },
       { path: '/anomaliler', component: BosSayfa },
       { path: '/profil', redirect: { path: '/hesap-ayarlari', query: { bolum: 'profil' } } }
     ]
@@ -379,41 +382,53 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(etiket.attributes('data-severity')).toBe('warn')
   })
 
-  it('Yönetim grubu yetki/role göre filtrelenir; Genel Bakışta mükerrer hızlı bağlantı kartı yok', async () => {
-    // Admin tüm yönetim bağlantılarını görür.
+  it('Yönetim grubu 4 alt grupta yetki/role göre filtrelenir; Genel Bakışta mükerrer hızlı bağlantı kartı yok', async () => {
+    // Admin tüm yönetim bağlantılarını 4 alt grupta görür.
     const admin = await gorunumKur('ADMIN')
     expect(admin.wrapper.find('.ozet-baglantilar').exists()).toBe(false)
     const adminLinkler = admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')
-    expect(adminLinkler).toHaveLength(10)
-    expect(admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti i:first-child')).toHaveLength(10)
+    expect(adminLinkler).toHaveLength(12)
+    expect(admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti i:first-child')).toHaveLength(12)
+    for (const grup of ['organizasyon', 'erisim', 'veriSistem', 'kurallar']) {
+      expect(admin.wrapper.find(`.ayarlar-nav [data-test="yonetim-grup-${grup}"]`).exists()).toBe(true)
+    }
     expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-sirketler"]').exists()).toBe(true)
     expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-kullanicilar"]').exists()).toBe(true)
-    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-anomaliler"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-yeni-yil-sihirbazi"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-kategoriler"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-yasal"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-anomaliler"]').exists()).toBe(false)
 
-    // SISTEM_READ + RAPOR_READ olan USER: admin-only sayfalar gizli.
+    // SISTEM_READ + RAPOR_READ olan USER: admin-only sayfalar ve izinsiz kategoriler gizli.
     const kullanici = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil', {
       yetkiler: ['SISTEM_READ', 'RAPOR_READ']
     })
     const kLinkler = kullanici.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')
     expect(kLinkler).toHaveLength(5)
-    for (const key of ['subeler', 'donemler', 'veri-aktar', 'onay-ayarlari', 'anomaliler']) {
+    for (const key of ['subeler', 'donemler', 'veri-aktar', 'onay-ayarlari', 'yasal']) {
       expect(kullanici.wrapper.find(`.ayarlar-nav [data-test="yonetim-${key}"]`).exists()).toBe(true)
     }
-    for (const key of ['sirketler', 'kullanicilar', 'yetki-yonetimi', 'yedekler', 'sistem-durum']) {
+    for (const key of ['sirketler', 'kullanicilar', 'yetki-yonetimi', 'yedekler', 'sistem-durum', 'kategoriler', 'yeni-yil-sihirbazi']) {
       expect(kullanici.wrapper.find(`.ayarlar-nav [data-test="yonetim-${key}"]`).exists()).toBe(false)
     }
+    expect(kullanici.wrapper.find('.ayarlar-nav [data-test="yonetim-grup-erisim"]').exists()).toBe(false)
+    expect(kullanici.wrapper.find('.ayarlar-nav [data-test="yonetim-grup-organizasyon"]').exists()).toBe(true)
 
-    // Yetkisi olmayan kullanıcıda Yönetim grubu hiç görünmez.
+    // Hiçbir izni olmayan kullanıcıda yalnız izin istemeyen Yasal Metinler görünür.
     const yetkisiz = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil', { yetkiler: [] })
-    expect(yetkisiz.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')).toHaveLength(0)
-    expect(yetkisiz.wrapper.find('[data-test="yonetim-mobil"]').exists()).toBe(false)
+    expect(yetkisiz.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')).toHaveLength(1)
+    expect(yetkisiz.wrapper.find('.ayarlar-nav [data-test="yonetim-yasal"]').exists()).toBe(true)
+    expect(yetkisiz.wrapper.find('[data-test="yonetim-mobil"]').exists()).toBe(true)
   })
 
-  it('Yönetim bağlantıları mobil listede de görünür ve hedef sayfaya yönlendirir', async () => {
+  it('Yönetim bağlantıları mobil listede de alt gruplarla görünür ve hedef sayfaya yönlendirir', async () => {
     const { wrapper, router } = await gorunumKur('ADMIN')
     const mobil = wrapper.find('[data-test="yonetim-mobil"]')
     expect(mobil.exists()).toBe(true)
-    expect(mobil.findAll('.ayarlar-nav-baglanti')).toHaveLength(10)
+    expect(mobil.findAll('.ayarlar-nav-baglanti')).toHaveLength(12)
+    for (const grup of ['organizasyon', 'erisim', 'veriSistem', 'kurallar']) {
+      expect(mobil.find(`[data-test="yonetim-mobil-grup-${grup}"]`).exists()).toBe(true)
+    }
     expect(mobil.find('[data-test="yonetim-mobil-onay-ayarlari"]').exists()).toBe(true)
 
     const baglanti = wrapper.find('.ayarlar-nav [data-test="yonetim-kullanicilar"]')
@@ -505,6 +520,20 @@ describe('HesapAyarlari.vue', () => {
     expect(wrapper.find('.bolum-aciklama').text()).toBe(
       i18n.global.t('hesapAyarlari.bolumAcinlamalari.gorunumMetni')
     )
+  })
+
+  it('Marka bölümünde admin için Şirketler yönlendirmesi görünür, USER/MUHASEBE için gizlidir', async () => {
+    const admin = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=marka')
+    const baglanti = admin.wrapper.find('[data-test="marka-sirketler-baglanti"]')
+    expect(baglanti.exists()).toBe(true)
+    await baglanti.trigger('click')
+    await flushPromises()
+    expect(admin.router.currentRoute.value.path).toBe('/sirketler')
+
+    const kullanici = await gorunumKur('USER', '/hesap-ayarlari?bolum=marka')
+    expect(kullanici.wrapper.find('[data-test="marka-sirketler-baglanti"]').exists()).toBe(false)
+    const muhasebe = await gorunumKur('MUHASEBE', '/hesap-ayarlari?bolum=marka')
+    expect(muhasebe.wrapper.find('[data-test="marka-sirketler-baglanti"]').exists()).toBe(false)
   })
 
   it('profil kaydet sticky cubukta tektir; dirty olmadan pasif, degisince aktif, kaydedince pasif', async () => {

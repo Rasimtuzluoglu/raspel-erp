@@ -6,13 +6,6 @@
     >
       <template #actions>
         <Button
-          :label="t('nav.hesapAyarlari')"
-          icon="pi pi-cog"
-          text
-          data-test="sistem-durum-ayarlar"
-          @click="ayarlaraGit"
-        />
-        <Button
           icon="pi pi-refresh"
           :label="t('sistemDurum.refresh')"
           class="p-button-outlined"
@@ -182,7 +175,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { sistemDurumAPI, backupAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -190,13 +182,9 @@ import { formatTarihSaat } from '../utils/format.js'
 import EmptyState from '../components/EmptyState.vue'
 
 const { t } = useI18n()
-const router = useRouter()
 const toastBildirim = useToastBildirim()
 const authStore = useAuthStore()
 
-const ayarlaraGit = () => {
-  router.push('/hesap-ayarlari')
-}
 const durum = ref(null)
 const sonHatalar = ref([])
 const yukleniyor = ref(false)

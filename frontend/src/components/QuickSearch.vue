@@ -165,6 +165,7 @@ import {
   ayarBolumuErisilebilir,
   yonetimBaglantilari
 } from '../config/ayarlar.js'
+import { NAV_OGELERI } from '../config/navigasyon.js'
 
 const props = defineProps({ visible: Boolean })
 const emit = defineEmits(['update:visible'])
@@ -373,7 +374,39 @@ const yonetimModulleri = computed(() => {
     })
 })
 
-const tumModuller = computed(() => [...moduller.value, ...ayarModulleri.value, ...yonetimModulleri.value])
+// Sidebar'da kalan ama Ayarlar disindaki tasinmis/operasyonel sayfalar:
+// Araclar grubu (/notlar, /sifre-kasasi, /kitaplik) ve Rapor grubundaki
+// /anomaliler. Etiket/ikon navigasyon registry'sinden, yetki kontrolu ayni
+// kayittan gelir; QuickSearch'te kopya sayfa tanimi tutulmaz.
+const NAV_EK_MODULLERI = {
+  '/notlar': ['not', 'notlar'],
+  '/sifre-kasasi': ['sifre kasasi', 'sifre', 'kasa', 'parola'],
+  '/kitaplik': ['kitaplik', 'kitap', 'dokuman'],
+  '/anomaliler': ['anomali', 'anomaliler', 'kural', 'kurallar']
+}
+
+const navEkModulleri = computed(() =>
+  NAV_OGELERI
+    .filter((oge) => Object.prototype.hasOwnProperty.call(NAV_EK_MODULLERI, oge.path))
+    .filter((oge) => {
+      if (oge.admin && !authStore.isAdmin) return false
+      if (oge.permission && !authStore.hasPermission(oge.permission)) return false
+      return true
+    })
+    .map((oge) => ({
+      etiket: t(oge.labelKey),
+      anahtar: ['sayfa', ...(NAV_EK_MODULLERI[oge.path] || []), oge.path.replace(/^\//, '')],
+      icon: oge.icon,
+      route: oge.path
+    }))
+)
+
+const tumModuller = computed(() => [
+  ...moduller.value,
+  ...ayarModulleri.value,
+  ...yonetimModulleri.value,
+  ...navEkModulleri.value
+])
 
 const modulAra = (q) =>
   tumModuller.value

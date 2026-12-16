@@ -20,9 +20,22 @@
         </p>
       </div>
       <div
-        v-if="$slots.actions || $slots.default"
+        v-if="$slots.actions || $slots.default || yonetimSayfasiMi"
         class="page-header-actions"
       >
+        <button
+          v-if="yonetimSayfasiMi"
+          type="button"
+          class="page-header-ayarlar"
+          data-test="page-header-ayarlar"
+          @click="ayarlaraDon"
+        >
+          <i
+            class="pi pi-arrow-left"
+            aria-hidden="true"
+          />
+          <span>{{ ayarlarEtiketi }}</span>
+        </button>
         <slot name="actions" />
         <slot />
       </div>
@@ -31,7 +44,9 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, getCurrentInstance } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { YONETIM_BAGLANTILARI } from '../config/ayarlar.js'
 
 const props = defineProps({
   title: { type: String, required: true },
@@ -41,6 +56,26 @@ const props = defineProps({
 })
 
 const headerDesc = computed(() => props.description || props.subtitle || null)
+
+// Yonetim sayfalari Ayarlar'dan ayrildi; route YONETIM_BAGLANTILARI icindeyse
+// "Ayarlar" donus baglantisi otomatik gosterilir. Izole testlerde router veya
+// i18n olmayabilir; guvenli fallback kullanilir.
+const globalProps = getCurrentInstance()?.appContext?.config?.globalProperties
+const yonetimSayfasiMi = computed(() => {
+  const yol = globalProps?.$route?.path
+  return !!yol && YONETIM_BAGLANTILARI.some((baglanti) => baglanti.yol === yol)
+})
+let t = (anahtar) => (anahtar === 'nav.hesapAyarlari' ? 'Ayarlar' : anahtar)
+try {
+  const i18n = useI18n()
+  if (typeof i18n?.t === 'function') t = i18n.t
+} catch {
+  /* i18n eklentisi olmadan mount edilen izole testler */
+}
+const ayarlarEtiketi = computed(() => t('nav.hesapAyarlari'))
+const ayarlaraDon = () => {
+  globalProps?.$router?.push('/hesap-ayarlari')
+}
 </script>
 
 <style scoped>
@@ -97,6 +132,38 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
   flex-wrap: wrap;
   min-width: 0;
   max-width: 100%;
+}
+.page-header-ayarlar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+.page-header-ayarlar:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--accent-border, var(--border));
+}
+.page-header-ayarlar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.page-header-ayarlar .pi {
+  font-size: var(--font-sm);
 }
 /* Mobil: aksiyonlar tek satirlik yatay kaydirilabilir arac cubuguna iner.
    Masaustu sarmalama davranisi ve DOM sirasi degismez. */
