@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import i18n from '../../i18n.js'
 import BuyukGrafik from '../dashboard/kokpit/BuyukGrafik.vue'
 
@@ -73,6 +75,23 @@ describe('BuyukGrafik', () => {
     expect(ipucu.exists()).toBe(true)
     expect(ipucu.text()).toContain('Şub')
     expect(ipucu.text()).toContain('Ciro')
+  })
+
+  it('y ekseni etiketleri tek satirda kalir (nowrap) ve kisa sayi bicimi kullanir', () => {
+    const wrapper = mountGrafik({
+      etiketler: ['Oca'],
+      seriler: [{ ad: 'Ciro', degerler: [417500], renk: 'var(--accent)' }],
+      yTikSayisi: 2
+    })
+    const etiketler = wrapper.findAll('.buyuk-grafik-y-etiket').map((el) => el.text())
+    expect(etiketler.join(' | ')).toContain('417,5 B')
+
+    const kaynak = readFileSync(
+      join(process.cwd(), 'src/components/dashboard/kokpit/BuyukGrafik.vue'),
+      'utf8'
+    )
+    const yBlok = kaynak.match(/\.buyuk-grafik-y\s*\{[^}]*\}/)?.[0] || ''
+    expect(yBlok).toContain('white-space: nowrap')
   })
 
   it('yTikSayisi ile eksen tik sayisini ayarlar (varsayilan 5)', () => {

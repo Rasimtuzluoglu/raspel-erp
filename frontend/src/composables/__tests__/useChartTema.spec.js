@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 
 describe('useChartTema', () => {
@@ -7,13 +7,22 @@ describe('useChartTema', () => {
     localStorage.clear()
     document.documentElement.setAttribute('data-theme', 'dark')
     document.documentElement.style.setProperty('--text-secondary', '#cbd5e1')
+    document.documentElement.style.setProperty('--text-primary', '#f8fafc')
+    document.documentElement.style.setProperty('--bg-card', '#141b26')
     document.documentElement.style.setProperty('--border', 'rgba(148, 163, 184, 0.18)')
+  })
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--text-primary')
+    document.documentElement.style.removeProperty('--bg-card')
   })
 
   it('CSS degiskenlerinden tema renklerini okur', async () => {
     const { useChartTema } = await import('../useChartTema.js')
     const { palet } = useChartTema()
     expect(palet.value.metin).toBe('#cbd5e1')
+    expect(palet.value.metinBirincil).toBe('#f8fafc')
+    expect(palet.value.yuzey).toBe('#141b26')
     expect(palet.value.izgara).toContain('148')
     expect(typeof palet.value.vurgu).toBe('string')
   })

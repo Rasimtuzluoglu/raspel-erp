@@ -16,10 +16,14 @@ export function useChartTema() {
   const { isDark, accentColor } = useTheme()
 
   const palet = computed(() => {
-    // isDark'a bağımlılık: tema değişince yeniden hesaplanır
+    // isDark + accentColor bagimliligi: tema veya tenant aksani degisince
+    // eksen, izgara, tooltip ve vurgu renkleri yeniden hesaplanir.
     void isDark.value
+    void accentColor.value
     return {
       metin: cssDegisken('--text-secondary', '#94a3b8'),
+      metinBirincil: cssDegisken('--text-primary', cssDegisken('--text-secondary', '#94a3b8')),
+      yuzey: cssDegisken('--bg-card', cssDegisken('--bg-secondary', '#94a3b8')),
       izgara: cssDegisken('--border', 'rgba(148, 163, 184, 0.2)'),
       vurgu: accentColor.value || '#10b981'
     }
@@ -31,9 +35,11 @@ export function useChartTema() {
   })
 
   // Rapor grafikleri icin CSS degiskenlerinden turetilmis tam palet.
-  // isDark'a bagimlidir: tema degisince seri/durum renkleri yeniden okunur.
+  // isDark + accentColor'a bagimlidir: tema/aksan degisince seri ve durum
+  // renkleri yeniden okunur.
   const tema = computed(() => {
     void isDark.value
+    void accentColor.value
     return temaGrafikPaleti()
   })
   const renkler = computed(() => tema.value.renkler)

@@ -1,191 +1,253 @@
 <template>
   <div class="yonetici-kokpiti-sayfasi">
-    <!-- Üst Başlık ve Filtreleme -->
-    <div class="kokpit-header-card">
-      <div class="kokpit-header-content">
-        <div>
-          <h1 class="page-title">
-            <i class="pi pi-bolt text-warning mr-2" />
-            {{ t('yoneticiKokpiti.title') }}
-          </h1>
-          <p class="page-subtitle">
-            {{ t('yoneticiKokpiti.subtitle') }}
-          </p>
-        </div>
-
-        <div class="filter-controls">
-          <Dropdown
-            v-model="seciliAy"
-            :options="aySecenekleri"
-            option-label="ad"
-            option-value="deger"
-            class="filter-dropdown ay-select"
-            @change="verileriYukle"
-          />
-          <Dropdown
-            v-model="seciliYil"
-            :options="yilSecenekleri"
-            class="filter-dropdown yil-select"
-            @change="verileriYukle"
-          />
-          <Button
-            :label="t('yoneticiKokpiti.hedefBelirle')"
-            icon="pi pi-bullseye"
-            class="p-button-warning p-button-sm font-semibold"
-            @click="hedefModalAc"
-          />
-          <Button
-            :label="t('yoneticiKokpiti.raporAl')"
-            icon="pi pi-print"
-            class="p-button-outlined p-button-sm"
-            @click="raporYazdir"
-          />
-          <Button
-            icon="pi pi-refresh"
-            :aria-label="$t('common.refresh')"
-            class="p-button-outlined p-button-sm"
-            :loading="yukleniyor"
-            @click="verileriYukle"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- AI FİNANSAL ZEKA & İÇGÖRÜ KARTI (tek kart: yerel analiz + AI Yönetici Özeti) -->
-    <div class="ai-insight-box">
-      <div class="ai-insight-ust">
-        <div class="ai-insight-ic">
-          <div class="ai-insight-icon">
-            <i class="pi pi-sparkles ai-insight-icon-i" />
-          </div>
-          <div>
-            <div class="ai-insight-baslik">
-              <h2 class="ai-insight-title">
-                {{ t('yoneticiKokpiti.aiBaslik') }}
-              </h2>
-              <span class="ai-insight-rozet">{{ t('yoneticiKokpiti.aiRozet') }}</span>
-            </div>
-            <p class="ai-insight-yorum">
-              {{ aiYorum }}
-            </p>
-          </div>
-        </div>
+    <PageHeader
+      :title="t('yoneticiKokpiti.title')"
+      :description="t('yoneticiKokpiti.subtitle')"
+      icon="pi pi-chart-line"
+    >
+      <template #actions>
+        <Dropdown
+          v-model="seciliAy"
+          :options="aySecenekleri"
+          option-label="ad"
+          option-value="deger"
+          class="yk-secim yk-secim--ay"
+          :aria-label="t('yoneticiKokpiti.hedefDonemi')"
+          data-test="yonetici-ay-secim"
+          @change="verileriYukle"
+        />
+        <Dropdown
+          v-model="seciliYil"
+          :options="yilSecenekleri"
+          class="yk-secim yk-secim--yil"
+          :aria-label="t('yoneticiKokpiti.hedefDonemi')"
+          data-test="yonetici-yil-secim"
+          @change="verileriYukle"
+        />
         <Button
+          :label="t('yoneticiKokpiti.hedefBelirle')"
+          icon="pi pi-bullseye"
+          data-test="yonetici-hedef-belirle"
+          @click="hedefModalAc"
+        />
+        <Button
+          :label="t('yoneticiKokpiti.raporAl')"
+          icon="pi pi-print"
+          class="p-button-outlined p-button-sm"
+          data-test="yonetici-rapor-al"
+          @click="raporYazdir"
+        />
+        <Button
+          icon="pi pi-refresh"
+          :aria-label="t('common.refresh')"
+          class="p-button-outlined p-button-sm"
+          :loading="yukleniyor"
+          data-test="yonetici-yenile"
+          @click="verileriYukle"
+        />
+      </template>
+    </PageHeader>
+
+    <!-- AI finansal degerlendirme + AI yonetici ozeti -->
+    <PanelKart
+      class="yk-ai-panel"
+      data-test="yonetici-ai-panel"
+      :boyut="mobil ? 'kompakt' : 'standart'"
+      ikon="pi pi-sparkles"
+    >
+      <template #baslik>
+        <div class="yk-ai-baslik-satir">
+          <h2 class="yk-ai-baslik">
+            {{ t('yoneticiKokpiti.aiBaslik') }}
+          </h2>
+          <span
+            v-if="!mobil"
+            class="yk-rozet yk-rozet--vurgu"
+          >{{ t('yoneticiKokpiti.aiRozet') }}</span>
+        </div>
+      </template>
+      <template #ust>
+        <Button
+          v-if="!mobil"
           icon="pi pi-sync"
-          class="p-button-rounded p-button-text ai-insight-btn p-button-sm flex-shrink-0"
+          class="p-button-rounded p-button-text p-button-sm yk-ai-yenile"
           :title="t('yoneticiKokpiti.yenidenDegerlendir')"
+          :aria-label="t('yoneticiKokpiti.yenidenDegerlendir')"
+          data-test="yonetici-ai-yenile"
+          @click="aiYorumOlustur"
+        />
+        <button
+          v-else
+          type="button"
+          class="yk-ai-ac"
+          :aria-expanded="aiAcik"
+          :title="aiAcik ? t('common.hide') : t('common.show')"
+          aria-controls="yk-ai-icerik"
+          data-test="yonetici-ai-ac"
+          @click="aiAcik = !aiAcik"
+        >
+          <i
+            class="pi"
+            :class="aiAcik ? 'pi-chevron-up' : 'pi-chevron-down'"
+            aria-hidden="true"
+          />
+          <span class="sr-only">{{ aiAcik ? t('common.hide') : t('common.show') }}</span>
+        </button>
+      </template>
+
+      <div
+        v-show="aiAcik"
+        id="yk-ai-icerik"
+        class="yk-ai-icerik"
+      >
+        <span
+          v-if="mobil"
+          class="yk-rozet yk-rozet--vurgu yk-ai-rozet"
+        >{{ t('yoneticiKokpiti.aiRozet') }}</span>
+        <p class="yk-ai-yorum">
+          {{ aiYorum }}
+        </p>
+        <div class="yk-ai-ayrac" />
+        <!-- Dashboard'dan taşındı (eskiden anasayfada ayrı karttı). -->
+        <AiOzetKarti />
+        <Button
+          v-if="mobil"
+          icon="pi pi-sync"
+          :label="t('yoneticiKokpiti.yenidenDegerlendir')"
+          class="p-button-outlined p-button-sm yk-ai-yenile-mobil"
           @click="aiYorumOlustur"
         />
       </div>
+    </PanelKart>
 
-      <div class="ai-insight-ayrac" />
+    <!-- 1. TEMEL 4 FINANSAL KPI KARTI -->
+    <div class="yk-kpi-grid">
+      <KpiKart
+        varyant="premium"
+        boyut="buyuk"
+        ton="vurgu"
+        para-birimi="TRY"
+        bicim="para"
+        ikon="pi pi-bullseye"
+        :baslik="t('yoneticiKokpiti.aylikCiroGerceklesme')"
+        :deger="kokpit?.gerceklesenCiro || 0"
+        data-test="yonetici-kpi-ciro"
+      >
+        <template #alt>
+          <div class="yk-kpi-ek">
+            <div class="yk-kpi-ust-satir">
+              <span
+                class="yk-rozet"
+                :class="`yk-rozet--${progressDurumu}`"
+              >%{{ (kokpit?.ciroIlerlemeYuzdesi || 0).toFixed(1) }}</span>
+              <span class="yk-kpi-not">{{ t('yoneticiKokpiti.gunKaldi', { n: kokpit?.kalanGun || 0 }) }}</span>
+            </div>
+            <div
+              class="yk-ilerleme"
+              role="progressbar"
+              :aria-label="t('yoneticiKokpiti.aylikCiroGerceklesme')"
+              :aria-valuenow="Math.round(ciroIlerleme)"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div
+                class="yk-ilerleme-dolgu"
+                :class="`yk-ilerleme-dolgu--${progressDurumu}`"
+                :style="{ width: `${ciroIlerleme}%` }"
+              />
+            </div>
+            <div class="yk-kpi-alt-satir">
+              <span>{{ t('yoneticiKokpiti.hedef') }} {{ formatPara(kokpit?.hedefCiro || 0) }}</span>
+            </div>
+          </div>
+        </template>
+      </KpiKart>
 
-      <!-- Dashboard'dan taşındı (eskiden anasayfada ayrı karttı). -->
-      <AiOzetKarti />
+      <KpiKart
+        varyant="premium"
+        ton="bilgi"
+        para-birimi="TRY"
+        bicim="para"
+        ikon="pi pi-chart-line"
+        :baslik="t('yoneticiKokpiti.donemNetKari')"
+        :deger="kokpit?.gerceklesenKar || 0"
+        data-test="yonetici-kpi-kar"
+      >
+        <template #alt>
+          <div class="yk-kpi-ek">
+            <div class="yk-kpi-ust-satir">
+              <span class="yk-rozet yk-rozet--bilgi">
+                %{{ (kokpit?.netKarMarji || 0).toFixed(1) }} {{ t('yoneticiKokpiti.marj') }}
+              </span>
+            </div>
+            <div class="yk-kpi-alt-satir yk-kpi-alt-satir--ayrik">
+              <span>{{ t('yoneticiKokpiti.maliyet') }} {{ formatPara(kokpit?.toplamAlisMaliyeti || 0) }}</span>
+              <span>{{ t('yoneticiKokpiti.gider') }} {{ formatPara(kokpit?.toplamMasraflar || 0) }}</span>
+            </div>
+          </div>
+        </template>
+      </KpiKart>
+
+      <KpiKart
+        varyant="premium"
+        ton="notr"
+        para-birimi="TRY"
+        bicim="para"
+        ikon="pi pi-wallet"
+        :baslik="t('yoneticiKokpiti.kasaBankaLikidite')"
+        :deger="kokpit?.kasaBankaToplam || 0"
+        data-test="yonetici-kpi-likidite"
+      >
+        <template #alt>
+          <div class="yk-kpi-ek">
+            <div class="yk-kpi-alt-satir yk-kpi-alt-satir--ayrik">
+              <span>{{ t('yoneticiKokpiti.piyasaAlacagi') }}</span>
+              <strong>{{ formatPara(kokpit?.toplamAlacak || 0) }}</strong>
+            </div>
+          </div>
+        </template>
+      </KpiKart>
+
+      <KpiKart
+        varyant="premium"
+        ton="notr"
+        para-birimi="TRY"
+        bicim="para"
+        ikon="pi pi-exclamation-circle"
+        :baslik="t('yoneticiKokpiti.gecikenRiskliAlacak')"
+        :deger="kokpit?.vadesiGecenAlacak || 0"
+        data-test="yonetici-kpi-risk"
+      >
+        <template #alt>
+          <div class="yk-kpi-ek">
+            <div class="yk-kpi-ust-satir">
+              <span class="yk-rozet yk-rozet--tehlike">
+                {{ t('yoneticiKokpiti.faturaAdet', { n: kokpit?.kritikAlacaklar?.length || 0 }) }}
+              </span>
+            </div>
+            <div class="yk-kpi-alt-satir yk-kpi-alt-satir--ayrik">
+              <span>{{ t('yoneticiKokpiti.tedarikciBorcu') }}</span>
+              <strong>{{ formatPara(kokpit?.toplamBorc || 0) }}</strong>
+            </div>
+          </div>
+        </template>
+      </KpiKart>
     </div>
 
-    <!-- 1. TEMEL 4 FİNANSAL KPI KARTI -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
-      <!-- Ciro & Hedef -->
-      <div class="kpi-card">
-        <div class="kpi-card-header">
-          <span class="kpi-card-title">{{ t('yoneticiKokpiti.aylikCiroGerceklesme') }}</span>
-          <span
-            class="badge-pill"
-            :style="{ backgroundColor: `color-mix(in srgb, ${progressRenk} 18%, transparent)`, color: progressRenk }"
-          >
-            %{{ (kokpit?.ciroIlerlemeYuzdesi || 0).toFixed(1) }}
-          </span>
-        </div>
-        <div class="kpi-card-value text-primary">
-          {{ formatPara(kokpit?.gerceklesenCiro || 0) }}
-        </div>
-        <div class="progress-track my-2">
-          <div
-            class="progress-fill"
-            :style="{ width: Math.min(100, kokpit?.ciroIlerlemeYuzdesi || 0) + '%', backgroundColor: progressRenk }"
-          />
-        </div>
-        <div class="kpi-card-footer">
-          <span>{{ t('yoneticiKokpiti.hedef') }} {{ formatPara(kokpit?.hedefCiro || 0) }}</span>
-          <span class="font-medium text-muted">{{ t('yoneticiKokpiti.gunKaldi', { n: kokpit?.kalanGun || 0 }) }}</span>
-        </div>
-      </div>
-
-      <!-- Net Kâr -->
-      <div class="kpi-card">
-        <div class="kpi-card-header">
-          <span class="kpi-card-title">{{ t('yoneticiKokpiti.donemNetKari') }}</span>
-          <span class="badge-pill rozet-basari">
-            %{{ (kokpit?.netKarMarji || 0).toFixed(1) }} {{ t('yoneticiKokpiti.marj') }}
-          </span>
-        </div>
-        <div class="kpi-card-value metin-basari">
-          {{ formatPara(kokpit?.gerceklesenKar || 0) }}
-        </div>
-        <div class="kpi-card-footer mt-4 pt-2 border-t">
-          <span>{{ t('yoneticiKokpiti.maliyet') }} {{ formatPara(kokpit?.toplamAlisMaliyeti || 0) }}</span>
-          <span>{{ t('yoneticiKokpiti.gider') }} {{ formatPara(kokpit?.toplamMasraflar || 0) }}</span>
-        </div>
-      </div>
-
-      <!-- Likidite -->
-      <div class="kpi-card">
-        <div class="kpi-card-header">
-          <span class="kpi-card-title">{{ t('yoneticiKokpiti.kasaBankaLikidite') }}</span>
-          <div class="w-8 h-8 rounded-lg bg-info-soft flex items-center justify-center text-info">
-            <i class="pi pi-wallet" />
-          </div>
-        </div>
-        <div class="kpi-card-value text-primary">
-          {{ formatPara(kokpit?.kasaBankaToplam || 0) }}
-        </div>
-        <div class="kpi-card-footer mt-4 pt-2 border-t">
-          <span>{{ t('yoneticiKokpiti.piyasaAlacagi') }}</span>
-          <strong class="metin-aksan">{{ formatPara(kokpit?.toplamAlacak || 0) }}</strong>
-        </div>
-      </div>
-
-      <!-- Riskli Alacaklar -->
-      <div class="kpi-card">
-        <div class="kpi-card-header">
-          <span class="kpi-card-title metin-tehlike">{{ t('yoneticiKokpiti.gecikenRiskliAlacak') }}</span>
-          <span class="badge-pill rozet-tehlike">
-            {{ t('yoneticiKokpiti.faturaAdet', { n: kokpit?.kritikAlacaklar?.length || 0 }) }}
-          </span>
-        </div>
-        <div class="kpi-card-value metin-tehlike">
-          {{ formatPara(kokpit?.vadesiGecenAlacak || 0) }}
-        </div>
-        <div class="kpi-card-footer mt-4 pt-2 border-t">
-          <span>{{ t('yoneticiKokpiti.tedarikciBorcu') }}</span>
-          <span>{{ formatPara(kokpit?.toplamBorc || 0) }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. GRAFİK BÖLÜMÜ: 2 KOLON (SATIŞ TRENDİ + GELİR/GİDER DAĞILIMI) -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
-      <!-- Günlük Satış Trendi (Bar Chart - 2 Kolon) -->
-      <div class="section-card lg:col-span-2">
-        <div class="section-card-header">
-          <div>
-            <h3 class="section-card-title">
-              <i class="pi pi-chart-bar text-primary mr-2" />
-              {{ t('yoneticiKokpiti.gunlukCiroTrendi') }}
-            </h3>
-            <p class="text-xs text-muted">
-              {{ t('yoneticiKokpiti.gunlukSatisDagilimi') }}
-            </p>
-          </div>
-          <span class="badge-pill rozet-aksan font-bold">
+    <!-- 2. GRAFIK BOLUMU: GUNLUK CIRO TRENDI + FINANSAL DAGILIM -->
+    <div class="yk-grid-yan">
+      <PanelKart
+        :baslik="t('yoneticiKokpiti.gunlukCiroTrendi')"
+        :alt-baslik="t('yoneticiKokpiti.gunlukSatisDagilimi')"
+        ikon="pi pi-chart-bar"
+        data-test="yonetici-grafik-trend"
+      >
+        <template #ust>
+          <span class="yk-rozet yk-rozet--vurgu">
             {{ t('yoneticiKokpiti.toplam') }} {{ formatPara(kokpit?.gerceklesenCiro || 0) }}
           </span>
-        </div>
-        <div
-          class="chart-container"
-          style="height: 260px;"
-        >
+        </template>
+        <div class="yk-chart-wrap">
           <Bar
             v-if="trendVerisi?.labels?.length"
             :data="trendVerisi"
@@ -193,159 +255,132 @@
           />
           <EmptyState
             v-else
-            class="kokpit-bos"
+            class="yk-bos"
             kompakt
             icon="pi pi-chart-bar"
             :message="t('yoneticiKokpiti.satisHareketiYok')"
           />
         </div>
-      </div>
+      </PanelKart>
 
-      <!-- Gelir & Gider Dağılımı (Doughnut Chart - 1 Kolon) -->
-      <div class="section-card">
-        <div class="section-card-header">
-          <div>
-            <h3 class="section-card-title">
-              <i class="pi pi-chart-pie text-success mr-2" />
-              {{ t('yoneticiKokpiti.finansalDagilim') }}
-            </h3>
-            <p class="text-xs text-muted">
-              {{ t('yoneticiKokpiti.ciroMaliyetGiderOranlari') }}
-            </p>
-          </div>
-        </div>
-        <div
-          class="chart-container flex items-center justify-center"
-          style="height: 260px;"
-        >
+      <PanelKart
+        :baslik="t('yoneticiKokpiti.finansalDagilim')"
+        :alt-baslik="t('yoneticiKokpiti.ciroMaliyetGiderOranlari')"
+        ikon="pi pi-chart-pie"
+        data-test="yonetici-grafik-dagilim"
+      >
+        <div class="yk-chart-wrap yk-chart-wrap--donut">
           <Doughnut
-            v-if="dagilimVerisi?.datasets?.[0]?.data?.some(v => v > 0)"
+            v-if="dagilimVerisi?.datasets?.[0]?.data?.some((v) => v > 0)"
             :data="dagilimVerisi"
             :options="doughnutOptions"
           />
           <EmptyState
             v-else
-            class="kokpit-bos"
+            class="yk-bos"
             kompakt
             icon="pi pi-chart-pie"
             :message="t('yoneticiKokpiti.dagilimVerisiYok')"
           />
         </div>
-      </div>
+      </PanelKart>
     </div>
 
-    <!-- 3. NAKİT AKIŞI PROJEKSİYONU (30-60-90 GÜN TAHMİNİ ÇİZGİ GRAFİK) -->
-    <div class="section-card mb-5">
-      <div class="section-card-header">
-        <div>
-          <h3 class="section-card-title">
-            <i class="pi pi-chart-line text-success mr-2" />
-            {{ t('yoneticiKokpiti.nakitAkisiProjeksiyonu') }}
-          </h3>
-          <p class="text-xs text-muted">
-            {{ t('yoneticiKokpiti.nakitAkisiAciklama') }}
-          </p>
-        </div>
-        <div class="flex items-center gap-3">
-          <span class="text-xs font-semibold metin-basari flex items-center gap-1">
-            <i class="pi pi-circle-fill text-[8px]" /> {{ t('yoneticiKokpiti.tahminiNetLikidite') }}
-          </span>
-        </div>
-      </div>
-      <div
-        class="chart-container"
-        style="height: 220px;"
-      >
+    <!-- 3. NAKIT AKISI PROJEKSIYONU (30-60-90 GUN TAHMINI) -->
+    <PanelKart
+      :baslik="t('yoneticiKokpiti.nakitAkisiProjeksiyonu')"
+      :alt-baslik="t('yoneticiKokpiti.nakitAkisiAciklama')"
+      ikon="pi pi-chart-line"
+      data-test="yonetici-grafik-nakit"
+    >
+      <template #ust>
+        <span class="yk-lejant">
+          <span
+            class="yk-lejant-nokta"
+            aria-hidden="true"
+          />
+          {{ t('yoneticiKokpiti.tahminiNetLikidite') }}
+        </span>
+      </template>
+      <div class="yk-chart-wrap yk-chart-wrap--nakit">
         <Line
           :data="nakitAkisVerisi"
           :options="lineChartOptions"
         />
       </div>
-    </div>
+    </PanelKart>
 
-    <!-- 3. ALT 2 DETAY PANELİ: EN İYİ MÜŞTERİLER & VADESİ GEÇENLER -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-      <!-- En Çok Kazandıran 5 Müşteri -->
-      <div class="section-card">
-        <div class="section-card-header">
-          <div>
-            <h3 class="section-card-title">
-              <i class="pi pi-trophy text-warning mr-2" />
-              {{ t('yoneticiKokpiti.enCokCiro5') }}
-            </h3>
-            <p class="text-xs text-muted">
-              {{ t('yoneticiKokpiti.enYuksekHacimli') }}
-            </p>
-          </div>
-        </div>
+    <!-- 4. ALT 2 DETAY PANELI: EN IYI MUSTERILER & VADESI GECENLER -->
+    <div class="yk-grid-iki">
+      <PanelKart
+        :baslik="t('yoneticiKokpiti.enCokCiro5')"
+        :alt-baslik="t('yoneticiKokpiti.enYuksekHacimli')"
+        ikon="pi pi-trophy"
+        data-test="yonetici-en-cok-musteri"
+      >
         <div
           v-if="kokpit?.topMusteriler?.length"
-          class="space-y-2.5"
+          class="yk-liste"
         >
           <div
             v-for="(m, idx) in kokpit.topMusteriler"
             :key="idx"
-            class="customer-row"
+            class="yk-satir"
           >
-            <div class="flex items-center gap-3">
-              <span class="rank-badge">{{ idx + 1 }}</span>
-              <div>
-                <strong class="text-sm text-primary block">{{ m?.cariAdi || m?.unvan || t('yoneticiKokpiti.musteri') }}</strong>
-                <span class="text-xs text-muted">{{ t('yoneticiKokpiti.faturaAdet', { n: m?.faturaSayisi || 0 }) }}</span>
+            <div class="yk-satir-sol">
+              <span class="yk-rank">{{ idx + 1 }}</span>
+              <div class="yk-satir-metin">
+                <strong class="yk-satir-ad">{{ m?.cariAdi || m?.unvan || t('yoneticiKokpiti.musteri') }}</strong>
+                <span class="yk-satir-alt">{{ t('yoneticiKokpiti.faturaAdet', { n: m?.faturaSayisi || 0 }) }}</span>
               </div>
             </div>
-            <div class="text-right font-bold text-sm text-primary">
-              {{ formatPara(m?.toplamCiro || 0) }}
-            </div>
+            <span class="yk-satir-tutar">{{ formatPara(m?.toplamCiro || 0) }}</span>
           </div>
         </div>
         <EmptyState
           v-else
+          class="yk-bos"
           kompakt
           icon="pi pi-users"
           :message="t('yoneticiKokpiti.musteriVerisiYok')"
         />
-      </div>
+      </PanelKart>
 
-      <!-- Vadesi Geçen Kritik Alacaklar -->
-      <div class="section-card">
-        <div class="section-card-header">
-          <div>
-            <h3 class="section-card-title metin-tehlike">
-              <i class="pi pi-exclamation-circle mr-2" />
-              {{ t('yoneticiKokpiti.vadesiGecenKritik') }}
-            </h3>
-            <p class="text-xs text-muted">
-              {{ t('yoneticiKokpiti.tahsilatTakibi') }}
-            </p>
-          </div>
-          <span class="badge-pill rozet-tehlike font-bold">
+      <PanelKart
+        :baslik="t('yoneticiKokpiti.vadesiGecenKritik')"
+        :alt-baslik="t('yoneticiKokpiti.tahsilatTakibi')"
+        ikon="pi pi-exclamation-circle"
+        data-test="yonetici-riskli-alacaklar"
+      >
+        <template #ust>
+          <span class="yk-rozet yk-rozet--tehlike">
             {{ t('yoneticiKokpiti.faturaAdet', { n: kokpit?.kritikAlacaklar?.length || 0 }) }}
           </span>
-        </div>
+        </template>
         <div
           v-if="kokpit?.kritikAlacaklar?.length"
-          class="space-y-2.5"
+          class="yk-liste"
         >
           <div
             v-for="(a, idx) in kokpit.kritikAlacaklar"
             :key="idx"
-            class="risk-row"
+            class="yk-satir yk-satir--risk"
           >
-            <div>
-              <strong class="text-sm text-primary block">{{ a?.cariAdi || a?.unvan || t('yoneticiKokpiti.cariHesap') }}</strong>
-              <div class="text-xs text-muted flex items-center gap-2 mt-0.5">
-                <span>{{ t('yoneticiKokpiti.vade') }} {{ a?.vadeTarihi || '-' }}</span>
-                <span class="metin-tehlike font-bold">({{ t('yoneticiKokpiti.gunGecikti', { n: a?.gecikmeGunu || 0 }) }})</span>
-              </div>
+            <div class="yk-satir-metin">
+              <strong class="yk-satir-ad">{{ a?.cariAdi || a?.unvan || t('yoneticiKokpiti.cariHesap') }}</strong>
+              <span class="yk-satir-alt">
+                {{ t('yoneticiKokpiti.vade') }} {{ a?.vadeTarihi || '-' }}
+                <span class="yk-satir-gecikme">({{ t('yoneticiKokpiti.gunGecikti', { n: a?.gecikmeGunu || 0 }) }})</span>
+              </span>
             </div>
-            <div class="flex items-center gap-3">
-              <span class="font-bold text-sm metin-tehlike">{{ formatPara(a?.kalanTutar || a?.bakiye || 0) }}</span>
+            <div class="yk-satir-sag">
+              <span class="yk-satir-tutar yk-satir-tutar--tehlike">{{ formatPara(a?.kalanTutar || a?.bakiye || 0) }}</span>
               <Button
                 v-if="a?.telefon"
                 icon="pi pi-whatsapp"
                 class="p-button-rounded p-button-sm"
                 :title="t('yoneticiKokpiti.whatsappHatirlatma')"
+                :aria-label="t('yoneticiKokpiti.whatsappHatirlatma')"
                 @click="hatirlatWhatsApp(a)"
               />
             </div>
@@ -353,81 +388,159 @@
         </div>
         <EmptyState
           v-else
-          class="kokpit-basari"
+          class="yk-basari"
           kompakt
           icon="pi pi-check-circle"
           :message="t('yoneticiKokpiti.riskliAlacakYok')"
         />
-      </div>
+      </PanelKart>
     </div>
 
-    <!-- HEDEF BELİRLEME MODALI -->
+    <!-- KARLILIK OZETI -->
+    <PanelKart
+      :baslik="t('yoneticiKokpiti.karlilikAnalizi')"
+      ikon="pi pi-chart-line"
+      data-test="yonetici-karlilik-paneli"
+    >
+      <template #ust>
+        <Button
+          :label="t('yoneticiKokpiti.detayGor')"
+          icon="pi pi-arrow-right"
+          icon-pos="right"
+          class="p-button-text p-button-sm"
+          data-test="yonetici-karlilik-detay"
+          @click="$router.push('/raporlar/karlilik-analizi')"
+        />
+      </template>
+      <div
+        v-if="karlilik && karlilik.ozet"
+        class="yk-mini-grid"
+      >
+        <div class="yk-mini">
+          <span class="yk-mini-etiket">{{ t('karlilik.ciro') }}</span>
+          <strong class="yk-mini-deger">{{ formatPara(karlilik.ozet.ciro) }}</strong>
+        </div>
+        <div class="yk-mini">
+          <span class="yk-mini-etiket">{{ t('karlilik.brutKar') }}</span>
+          <strong
+            class="yk-mini-deger"
+            :class="{ 'yk-mini-deger--olumsuz': karlilik.ozet.brutKar < 0 }"
+          >{{ formatPara(karlilik.ozet.brutKar) }}</strong>
+        </div>
+        <div class="yk-mini">
+          <span class="yk-mini-etiket">{{ t('karlilik.brutKarMarji') }}</span>
+          <strong class="yk-mini-deger">%{{ karlilik.ozet.brutKarMarji }}</strong>
+        </div>
+        <div class="yk-mini">
+          <span class="yk-mini-etiket">{{ t('karlilik.negatifMarj') }}</span>
+          <strong class="yk-mini-deger">{{ karlilik.ozet.negatifMarjliAdet }}</strong>
+        </div>
+      </div>
+      <div
+        v-if="karlilik && karlilik.aylikTrend && karlilik.aylikTrend.length"
+        class="yk-chart-wrap yk-chart-wrap--karlilik"
+      >
+        <Line
+          :data="karlilikTrend"
+          :options="karlilikLineOptions"
+        />
+      </div>
+      <EmptyState
+        v-else
+        class="yk-bos"
+        kompakt
+        icon="pi pi-chart-line"
+        :message="t('yoneticiKokpiti.dagilimVerisiYok')"
+      />
+    </PanelKart>
+
+    <!-- HEDEF BELIRLEME MODALI -->
     <AppDialog
       v-model:visible="hedefModal"
       modal
       :header="t('yoneticiKokpiti.hedefModalBaslik')"
       size="sm"
     >
-      <div class="space-y-4 pt-2">
-        <div class="period-indicator">
-          <span class="text-xs text-muted block">{{ t('yoneticiKokpiti.hedefDonemi') }}</span>
-          <strong class="text-base text-primary">{{ seciliYil }} - {{ ayAdi(seciliAy) }}</strong>
+      <div class="yk-form">
+        <div class="yk-donem-bilgi">
+          <span class="yk-form-etiket">{{ t('yoneticiKokpiti.hedefDonemi') }}</span>
+          <strong class="yk-donem-deger">{{ seciliYil }} - {{ ayAdi(seciliAy) }}</strong>
         </div>
 
-        <div>
-          <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.aylikCiroHedefi') }}</label>
+        <div class="yk-form-alan">
+          <label
+            class="yk-form-etiket"
+            for="yk-hedef-ciro"
+          >{{ t('yoneticiKokpiti.aylikCiroHedefi') }}</label>
           <input
+            id="yk-hedef-ciro"
             v-model.number="hedefForm.hedefCiro"
             type="number"
             min="0"
             step="1000"
-            class="p-inputtext w-full"
+            class="p-inputtext yk-input"
             :placeholder="t('yoneticiKokpiti.ornekCiroPlaceholder')"
           >
         </div>
 
-        <div>
-          <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.aylikNetKarHedefi') }}</label>
+        <div class="yk-form-alan">
+          <label
+            class="yk-form-etiket"
+            for="yk-hedef-kar"
+          >{{ t('yoneticiKokpiti.aylikNetKarHedefi') }}</label>
           <input
+            id="yk-hedef-kar"
             v-model.number="hedefForm.hedefKar"
             type="number"
             min="0"
             step="1000"
-            class="p-inputtext w-full"
+            class="p-inputtext yk-input"
             :placeholder="t('yoneticiKokpiti.ornekKarPlaceholder')"
           >
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.yeniMusteriHedefi') }}</label>
+        <div class="yk-form-satir">
+          <div class="yk-form-alan">
+            <label
+              class="yk-form-etiket"
+              for="yk-hedef-musteri"
+            >{{ t('yoneticiKokpiti.yeniMusteriHedefi') }}</label>
             <input
+              id="yk-hedef-musteri"
               v-model.number="hedefForm.hedefYeniMusteri"
               type="number"
               min="0"
-              class="p-inputtext w-full"
+              class="p-inputtext yk-input"
               :placeholder="t('yoneticiKokpiti.ornekMusteriPlaceholder')"
             >
           </div>
-          <div>
-            <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.satisAdediHedefi') }}</label>
+          <div class="yk-form-alan">
+            <label
+              class="yk-form-etiket"
+              for="yk-hedef-satis"
+            >{{ t('yoneticiKokpiti.satisAdediHedefi') }}</label>
             <input
+              id="yk-hedef-satis"
               v-model.number="hedefForm.hedefSatisAdedi"
               type="number"
               min="0"
-              class="p-inputtext w-full"
+              class="p-inputtext yk-input"
               :placeholder="t('yoneticiKokpiti.ornekSatisPlaceholder')"
             >
           </div>
         </div>
 
-        <div>
-          <label class="block text-sm font-semibold mb-1 text-secondary">{{ t('yoneticiKokpiti.aylikStratejiNotu') }}</label>
+        <div class="yk-form-alan">
+          <label
+            class="yk-form-etiket"
+            for="yk-hedef-not"
+          >{{ t('yoneticiKokpiti.aylikStratejiNotu') }}</label>
           <Textarea
+            id="yk-hedef-not"
             v-model="hedefForm.notlar"
             rows="3"
+            class="yk-textarea"
             :placeholder="t('yoneticiKokpiti.stratejiPlaceholder')"
-            class="w-full"
           />
         </div>
       </div>
@@ -440,59 +553,13 @@
         <Button
           :label="t('yoneticiKokpiti.hedefleriKaydet')"
           icon="pi pi-check"
-          class="p-button-primary font-bold"
+          class="p-button-primary"
           :loading="hedefKaydediliyor"
+          data-test="yonetici-hedef-kaydet"
           @click="hedefKaydet"
         />
       </template>
     </AppDialog>
-
-    <Card class="mt-4 karlilik-kart">
-      <template #title>
-        <div class="flex items-center justify-between">
-          <span>{{ t('yoneticiKokpiti.karlilikAnalizi') }}</span>
-          <Button
-            :label="t('yoneticiKokpiti.detayGor')"
-            icon="pi pi-arrow-right"
-            icon-pos="right"
-            class="p-button-text p-button-sm"
-            @click="$router.push('/raporlar/karlilik-analizi')"
-          />
-        </div>
-      </template>
-      <template #content>
-        <div
-          v-if="karlilik && karlilik.ozet"
-          class="karlilik-mini-grid"
-        >
-          <div class="ko-mini">
-            <span>{{ t('karlilik.ciro') }}</span>
-            <strong>{{ formatPara(karlilik.ozet.ciro) }}</strong>
-          </div>
-          <div class="ko-mini">
-            <span>{{ t('karlilik.brutKar') }}</span>
-            <strong :class="karlilik.ozet.brutKar < 0 ? 'metin-tehlike' : 'metin-basari'">{{ formatPara(karlilik.ozet.brutKar) }}</strong>
-          </div>
-          <div class="ko-mini">
-            <span>{{ t('karlilik.brutKarMarji') }}</span>
-            <strong>%{{ karlilik.ozet.brutKarMarji }}</strong>
-          </div>
-          <div class="ko-mini">
-            <span>{{ t('karlilik.negatifMarj') }}</span>
-            <strong>{{ karlilik.ozet.negatifMarjliAdet }}</strong>
-          </div>
-        </div>
-        <div
-          v-if="karlilik && karlilik.aylikTrend && karlilik.aylikTrend.length"
-          style="height: 240px"
-        >
-          <Line
-            :data="karlilikTrend"
-            :options="karlilikLineOptions"
-          />
-        </div>
-      </template>
-    </Card>
   </div>
 </template>
 
@@ -504,6 +571,12 @@ import { useToast } from 'primevue/usetoast'
 import AiOzetKarti from '../components/AiOzetKarti.vue'
 import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
+import PageHeader from '../components/PageHeader.vue'
+import PanelKart from '../components/PanelKart.vue'
+import KpiKart from '../components/KpiKart.vue'
+import { useChartTema } from '../composables/useChartTema.js'
+import { useMobilEkran } from '../composables/useMobilEkran.js'
+import { formatPara, formatCompactPara } from '../utils/format.js'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -515,13 +588,17 @@ import {
   LinearScale,
   ArcElement,
   PointElement,
-  LineElement
+  LineElement,
+  Filler
 } from 'chart.js'
 
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement, PointElement, LineElement)
+ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement, PointElement, LineElement, Filler)
 
 const toast = useToast()
 const { t, locale } = useI18n()
+const { palet, lejant, renkler } = useChartTema()
+const mobil = useMobilEkran('(max-width: 640px)')
+
 const intlLocale = computed(() => (locale.value === 'en' ? 'en-US' : 'tr-TR'))
 
 const kokpit = ref(null)
@@ -529,6 +606,12 @@ const karlilik = ref(null)
 const yukleniyor = ref(false)
 const hedefModal = ref(false)
 const hedefKaydediliyor = ref(false)
+const aiAcik = ref(true)
+
+// Mobilde AI karti kapali baslar; ilk ekranda KPI'lar gorunur kalir.
+watch(mobil, (mobilMi) => {
+  aiAcik.value = !mobilMi
+}, { immediate: true })
 
 const bugun = new Date()
 const seciliYil = ref(bugun.getFullYear())
@@ -555,12 +638,6 @@ const hedefForm = ref({
   notlar: ''
 })
 
-// Güvenli formatlayıcılar
-const formatPara = (v) => {
-  if (v == null || isNaN(v)) return '0,00 ₺'
-  return new Intl.NumberFormat(intlLocale.value, { style: 'currency', currency: 'TRY' }).format(v)
-}
-
 onMounted(async () => {
   await verileriYukle()
   await karlilikYukle()
@@ -580,23 +657,6 @@ const karlilikYukle = async () => {
   }
 }
 
-const karlilikTrend = computed(() => {
-  const tr = karlilik.value?.aylikTrend || []
-  return {
-    labels: tr.map((x) => x.ay),
-    datasets: [
-      { label: t('karlilik.brutKar'), data: tr.map((x) => x.brutKar), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,.15)', fill: true, tension: 0.3 }
-    ]
-  }
-})
-
-const karlilikLineOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: { legend: { display: false } },
-  scales: { y: { ticks: { callback: (v) => formatPara(v) } } }
-}
-
 const verileriYukle = async () => {
   yukleniyor.value = true
   try {
@@ -612,60 +672,80 @@ const verileriYukle = async () => {
   }
 }
 
-const ayAdi = (ay) => {
-  return aySecenekleri.value.find(a => a.deger === ay)?.ad || ay
-}
+const ayAdi = (ay) => aySecenekleri.value.find((a) => a.deger === ay)?.ad || ay
 
-const progressRenk = computed(() => {
-  const y = kokpit.value?.ciroIlerlemeYuzdesi || 0
-  if (y >= 100) return 'var(--success-on-soft)'
-  if (y >= 70) return 'var(--info-on-soft)'
-  if (y >= 40) return 'var(--warning-on-soft)'
-  return 'var(--danger-on-soft)'
+const ciroIlerleme = computed(() => {
+  const y = Number(kokpit.value?.ciroIlerlemeYuzdesi)
+  if (!Number.isFinite(y)) return 0
+  return Math.min(100, Math.max(0, y))
 })
 
-// Bar Chart Verisi (Günlük Trend)
+const progressDurumu = computed(() => {
+  const y = Number(kokpit.value?.ciroIlerlemeYuzdesi) || 0
+  if (y >= 100) return 'iyi'
+  if (y >= 70) return 'bilgi'
+  if (y >= 40) return 'uyari'
+  return 'tehlike'
+})
+
+/** Chart.js tooltip'i tema yuzeyi/metni ile iki temada okunur kalir. */
+const tooltipAyarlari = (paletDeger, labelCallback) => ({
+  backgroundColor: paletDeger.yuzey,
+  titleColor: paletDeger.metinBirincil,
+  bodyColor: paletDeger.metin,
+  borderColor: paletDeger.izgara,
+  borderWidth: 1,
+  padding: 10,
+  callbacks: { label: labelCallback }
+})
+
+/** Eksen tiklerinde tam tutar yerine kisa sayi ("1,3 Mn"). */
+const eksenEtiketi = (deger) => formatCompactPara(deger, 'TRY', { sembol: false })
+
+// Bar Chart Verisi (Gunluk Trend)
 const trendVerisi = computed(() => {
   const trend = kokpit.value?.gunlukCiroTrendi || []
   return {
-    labels: trend.map(t => t?.tarih || ''),
+    labels: trend.map((tItem) => tItem?.tarih || ''),
     datasets: [
       {
         label: t('yoneticiKokpiti.gunlukCiroLabel'),
-        backgroundColor: '#3b82f6',
+        backgroundColor: renkler.value.teal,
+        hoverBackgroundColor: renkler.value.teal,
         borderRadius: 4,
-        data: trend.map(t => t?.ciro || 0)
+        data: trend.map((tItem) => tItem?.ciro || 0)
       }
     ]
   }
 })
 
-const barChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      callbacks: {
-        label: (ctx) => formatPara(ctx.raw || 0)
-      }
-    }
-  },
-  scales: {
-    y: {
-      beginAtZero: true,
-      grid: { color: 'rgba(0,0,0,0.05)' },
-      ticks: {
-        callback: (v) => formatPara(v)
-      }
+const barChartOptions = computed(() => {
+  const paletDeger = palet.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipAyarlari(paletDeger, (ctx) => formatPara(ctx.raw || 0))
     },
-    x: {
-      grid: { display: false }
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: paletDeger.izgara },
+        ticks: {
+          color: paletDeger.metin,
+          callback: (v) => eksenEtiketi(v)
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: paletDeger.metin }
+      }
     }
   }
-}
+})
 
-// Doughnut Chart Verisi (Finansal Dağılım)
+// Doughnut Chart Verisi (Finansal Dagilim)
 const dagilimVerisi = computed(() => {
   const maliyet = kokpit.value?.toplamAlisMaliyeti || 0
   const masraflar = kokpit.value?.toplamMasraflar || 0
@@ -676,39 +756,33 @@ const dagilimVerisi = computed(() => {
     datasets: [
       {
         data: [Math.max(0, netKar), maliyet, masraflar],
-        backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+        backgroundColor: [renkler.value.yesil, renkler.value.amber, renkler.value.kirmizi],
         borderWidth: 0
       }
     ]
   }
 })
 
-const doughnutOptions = {
+const doughnutOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
-    legend: {
-      position: 'bottom',
-      labels: { boxWidth: 12, font: { size: 11 } }
-    },
-    tooltip: {
-      callbacks: {
-        label: (ctx) => ` ${ctx.label}: ${formatPara(ctx.raw || 0)}`
-      }
-    }
+    legend: lejant(),
+    tooltip: tooltipAyarlari(palet.value, (ctx) => ` ${ctx.label}: ${formatPara(ctx.raw || 0)}`)
   }
-}
+}))
 
-// 30 - 60 - 90 Günlük Nakit Akışı Projeksiyonu
+// 30 - 60 - 90 Gunluk Nakit Akisi Projeksiyonu
 const nakitAkisVerisi = computed(() => {
   const likidite = kokpit.value?.kasaBankaToplam || 0
   const alacak = kokpit.value?.toplamAlacak || 0
   const borc = kokpit.value?.toplamBorc || 0
 
-  // 30, 60, 90 gün projeksiyon hesaplama
+  // 30, 60, 90 gun projeksiyon hesaplama
   const gun30 = likidite + (alacak * 0.45) - (borc * 0.40)
   const gun60 = gun30 + (alacak * 0.35) - (borc * 0.35)
   const gun90 = gun60 + (alacak * 0.20) - (borc * 0.25)
+  const renk = renkler.value.yesil
 
   return {
     labels: [
@@ -720,43 +794,90 @@ const nakitAkisVerisi = computed(() => {
     datasets: [
       {
         label: t('yoneticiKokpiti.netNakitPozisyonu'),
-        borderColor: '#10b981',
-        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderColor: renk,
+        backgroundColor: `color-mix(in srgb, ${renk} 14%, transparent)`,
         fill: true,
         tension: 0.35,
         pointRadius: 4,
-        pointBackgroundColor: '#10b981',
+        pointBackgroundColor: renk,
         data: [likidite, Math.round(gun30), Math.round(gun60), Math.round(gun90)]
       }
     ]
   }
 })
 
-const lineChartOptions = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: {
-    legend: { display: false },
-    tooltip: {
-      callbacks: {
-        label: (ctx) => ` ${t('yoneticiKokpiti.tahminiLikidite')} ${formatPara(ctx.raw || 0)}`
-      }
-    }
-  },
-  scales: {
-    y: {
-      grid: { color: 'rgba(0,0,0,0.05)' },
-      ticks: {
-        callback: (v) => formatPara(v)
-      }
+const lineChartOptions = computed(() => {
+  const paletDeger = palet.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipAyarlari(
+        paletDeger,
+        (ctx) => ` ${t('yoneticiKokpiti.tahminiLikidite')} ${formatPara(ctx.raw || 0)}`
+      )
     },
-    x: {
-      grid: { display: false }
+    scales: {
+      y: {
+        grid: { color: paletDeger.izgara },
+        ticks: {
+          color: paletDeger.metin,
+          callback: (v) => eksenEtiketi(v)
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: paletDeger.metin }
+      }
     }
   }
-}
+})
 
-// AI Zeka Özeti
+const karlilikTrend = computed(() => {
+  const tr = karlilik.value?.aylikTrend || []
+  const renk = renkler.value.yesil
+  return {
+    labels: tr.map((x) => x.ay),
+    datasets: [
+      {
+        label: t('karlilik.brutKar'),
+        data: tr.map((x) => x.brutKar),
+        borderColor: renk,
+        backgroundColor: `color-mix(in srgb, ${renk} 14%, transparent)`,
+        fill: true,
+        tension: 0.3
+      }
+    ]
+  }
+})
+
+const karlilikLineOptions = computed(() => {
+  const paletDeger = palet.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipAyarlari(paletDeger, (ctx) => formatPara(ctx.raw || 0))
+    },
+    scales: {
+      y: {
+        grid: { color: paletDeger.izgara },
+        ticks: {
+          color: paletDeger.metin,
+          callback: (v) => eksenEtiketi(v)
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: paletDeger.metin }
+      }
+    }
+  }
+})
+
+// AI Zeka Ozeti
 const aiYorum = ref('')
 const aiYorumOlustur = () => {
   const yuzde = kokpit.value?.ciroIlerlemeYuzdesi || 0
@@ -824,318 +945,509 @@ const hatirlatWhatsApp = (cari) => {
 
 <style scoped>
 .yonetici-kokpiti-sayfasi {
-  padding-bottom: 40px;
-}
-
-.ai-insight-box {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  border-radius: 0.75rem;
-  margin-bottom: 1.25rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  gap: var(--space-6);
+  min-width: 0;
+  padding-bottom: var(--space-8);
 }
-.ai-insight-ust {
+.yonetici-kokpiti-sayfasi :deep(.page-header) {
+  margin-bottom: 0;
+}
+
+/* --- Secim ve rozetler ----------------------------------------------------- */
+.yk-secim--ay {
+  width: 130px;
+}
+.yk-secim--yil {
+  width: 100px;
+}
+.yk-rozet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-2xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.yk-rozet--vurgu {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.yk-rozet--bilgi {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+.yk-rozet--iyi {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+.yk-rozet--uyari {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+.yk-rozet--tehlike {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+/* --- AI finansal degerlendirme --------------------------------------------- */
+.yk-ai-panel {
+  min-width: 0;
+}
+.yk-ai-baslik-satir {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  /* Metin uzayinca buton alt satira dusup karti buyutuyordu (CLS). */
-  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
-.ai-insight-ayrac {
+.yk-ai-baslik {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.yk-ai-icerik {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.yk-ai-rozet {
+  align-self: flex-start;
+}
+.yk-ai-yorum {
+  margin: 0;
+  min-height: calc(1.6em * 2);
+  font-size: var(--font-sm);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.yk-ai-ayrac {
   height: 1px;
   background: var(--border);
 }
-.ai-insight-ic {
+.yk-ai-yenile {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.yk-ai-ac {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dokunma-hedef);
+  height: var(--dokunma-hedef);
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.yk-ai-ac:hover,
+.yk-ai-ac:focus-visible {
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+.yk-ai-ac:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.yk-ai-yenile-mobil {
+  align-self: flex-start;
+}
+
+/* --- KPI grid --------------------------------------------------------------- */
+.yk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+.yk-kpi-grid > * {
+  min-width: 0;
+}
+.yk-kpi-ek {
   display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-.ai-insight-ic > div:last-child {
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
   min-width: 0;
 }
-.ai-insight-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.5rem;
-  background: var(--accent-soft-strong);
+.yk-kpi-ust-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.yk-kpi-not {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.yk-kpi-alt-satir {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.yk-kpi-alt-satir strong {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.yk-kpi-alt-satir--ayrik {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.yk-ilerleme {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+}
+.yk-ilerleme-dolgu {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width var(--dur-base) var(--ease-standard);
+}
+.yk-ilerleme-dolgu--iyi {
+  background: var(--success);
+}
+.yk-ilerleme-dolgu--bilgi {
+  background: var(--info);
+}
+.yk-ilerleme-dolgu--uyari {
+  background: var(--warning);
+}
+.yk-ilerleme-dolgu--tehlike {
+  background: var(--danger);
+}
+
+/* --- Grafik ve icerik izgaralari ------------------------------------------- */
+.yk-grid-yan {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: stretch;
+  min-width: 0;
+}
+.yk-grid-iki {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: stretch;
+  min-width: 0;
+}
+.yk-grid-yan > *,
+.yk-grid-iki > * {
+  min-width: 0;
+}
+.yk-chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 260px;
+  min-width: 0;
+}
+.yk-chart-wrap--nakit {
+  height: 220px;
+}
+.yk-chart-wrap--karlilik {
+  height: 240px;
+}
+.yk-chart-wrap--donut {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  margin-top: 0.125rem;
 }
-.ai-insight-icon-i {
-  color: var(--accent);
-  font-size: 1.25rem;
-}
-.ai-insight-baslik {
-  display: flex;
+.yk-lejant {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-.ai-insight-title {
-  font-weight: 700;
-  font-size: 0.875rem;
-  color: var(--text-primary);
-  margin: 0;
-}
-.ai-insight-rozet {
+  gap: var(--space-2);
   font-size: var(--font-xs);
-  background: var(--accent-soft-strong);
+  font-weight: 600;
+  color: var(--success-text);
+  white-space: nowrap;
+}
+.yk-lejant-nokta {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: currentColor;
+}
+.yk-bos {
+  height: 100%;
+}
+.yk-basari :deep(.empty-state-icon),
+.yk-basari :deep(.empty-state-text) {
+  color: var(--success-text);
+}
+
+/* --- Musteri ve risk listeleri --------------------------------------------- */
+.yk-liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.yk-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.yk-satir--risk {
+  background: color-mix(in srgb, var(--danger) 5%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+.yk-satir-sol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.yk-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
   color: var(--accent-text);
-  padding: 0.125rem 0.5rem;
-  border-radius: 9999px;
-  font-family: monospace;
+  font-size: var(--font-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
-.ai-insight-yorum {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  margin-top: 0.25rem;
-  line-height: 1.6;
-  /* Yorum metni sonradan gelince kartin boyu degismesin (CLS). */
-  min-height: calc(1.6em * 2);
+.yk-satir-metin {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.ai-insight-btn {
-  color: var(--text-secondary);
+.yk-satir-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.yk-satir-alt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.yk-satir-gecikme {
+  color: var(--danger-text);
+  font-weight: 700;
+}
+.yk-satir-sag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   flex-shrink: 0;
 }
-
-/* Tailwind renk yardimcilari yerine tema token'lari (iki temada AA). */
-.metin-basari {
-  color: var(--success-on-soft);
-}
-.metin-tehlike {
-  color: var(--danger-on-soft);
-}
-.rozet-basari {
-  background: var(--success-soft);
-  color: var(--success-on-soft);
-}
-.rozet-tehlike {
-  background: var(--danger-soft);
-  color: var(--danger-on-soft);
-}
-.rozet-aksan {
-  background: var(--accent-soft-strong);
-  color: var(--accent-text);
-}
-.metin-aksan {
-  color: var(--accent-text);
-}
-.badge-pill.metin-basari,
-.badge-pill.metin-tehlike,
-.badge-pill.rozet-basari,
-.badge-pill.rozet-tehlike,
-.badge-pill.rozet-aksan {
-  border: 0;
-}
-
-.kokpit-header-card {
-  background: var(--bg-card);
+.yk-satir-tutar {
+  font-size: var(--font-md);
+  font-weight: 700;
   color: var(--text-primary);
-  padding: 1.25rem 1.5rem;
-  border-radius: 1rem;
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.yk-satir-tutar--tehlike {
+  color: var(--danger-text);
 }
 
-.kokpit-header-content {
+/* --- Karlilik ozeti --------------------------------------------------------- */
+.yk-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  min-width: 0;
+}
+.yk-mini {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.yk-mini-etiket {
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+}
+.yk-mini-deger {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-xl);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.yk-mini-deger--olumsuz {
+  color: var(--danger-text);
 }
 
-.page-title {
-  font-size: 1.25rem;
-  font-weight: 800;
-  margin: 0 0 0.2rem 0;
-  letter-spacing: -0.02em;
+/* --- Hedef modal formu ------------------------------------------------------ */
+.yk-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-3);
+  min-width: 0;
+}
+.yk-donem-bilgi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.yk-donem-deger {
+  font-size: var(--font-lg);
   color: var(--text-primary);
 }
-
-.page-subtitle {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.filter-controls {
+.yk-form-alan {
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
-
-.ay-select {
-  width: 130px;
+.yk-form-satir {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
 }
-
-.yil-select {
-  width: 100px;
-}
-
-.kpi-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  padding: 1.25rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-}
-
-.kpi-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-
-.kpi-card-title {
-  font-size: 0.8rem;
+.yk-form-etiket {
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
-
-.badge-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 9999px;
-}
-
-.kpi-card-value {
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.progress-track {
+.yk-input,
+.yk-textarea {
   width: 100%;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--bg-muted, rgba(0,0,0,0.06));
-  overflow: hidden;
 }
 
-.progress-fill {
-  height: 100%;
-  border-radius: 9999px;
-  transition: width 0.4s ease;
+/* --- Duyarlilik ------------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .yk-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .yk-grid-yan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .yk-mini-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-
-.kpi-card-footer {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--text-secondary);
+@media (max-width: 900px) {
+  .yk-grid-iki {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-
-.section-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  padding: 1.25rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+@media (max-width: 640px) {
+  .yonetici-kokpiti-sayfasi {
+    --kpi-value-lg: 19px;
+    --kpi-value: 15px;
+    gap: var(--space-5);
+    padding-bottom: var(--space-6);
+  }
+  .yonetici-kokpiti-sayfasi :deep(.page-header-actions .p-select) {
+    min-height: var(--dokunma-hedef);
+  }
+  .yk-secim--ay,
+  .yk-secim--yil {
+    width: 112px;
+  }
+  .yk-ai-baslik {
+    font-size: var(--font-sm);
+  }
+  /* Mobilde basliklar tek satirda kesilmesin; panel basligi ve KPI etiketi sarar. */
+  .yonetici-kokpiti-sayfasi :deep(.panel-kart-ust) {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+  .yonetici-kokpiti-sayfasi :deep(.panel-kart-baslik) {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.25;
+  }
+  .yk-kpi-grid :deep(.kpi-kart--premium .kpi-baslik) {
+    display: -webkit-box;
+    overflow: hidden;
+    white-space: normal;
+    text-overflow: clip;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.25;
+  }
+  .yk-kpi-grid :deep(.kpi-kart--premium .kpi-ust) {
+    align-items: flex-start;
+  }
+  .yk-ai-yorum {
+    min-height: 0;
+  }
+  .yk-grid-yan,
+  .yk-grid-iki {
+    gap: var(--space-5);
+  }
+  .yk-grid-iki {
+    gap: var(--space-3);
+  }
+  .yk-kpi-ek {
+    gap: var(--space-1);
+  }
+  .yk-satir {
+    padding: var(--space-3) var(--space-4);
+  }
+  .yk-chart-wrap {
+    height: 220px;
+  }
+  .yk-chart-wrap--nakit {
+    height: 190px;
+  }
 }
-
-.section-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border);
+@media (max-width: 480px) {
+  .yk-form-satir {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-
-.section-card-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  margin: 0;
-  color: var(--text-primary);
-}
-
-.kokpit-bos {
-  height: 100%;
-}
-
-.kokpit-basari :deep(.empty-state-icon),
-.kokpit-basari :deep(.empty-state-text) {
-  color: var(--success-on-soft);
-}
-
-.customer-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: var(--bg-muted, rgba(0,0,0,0.02));
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-}
-
-.rank-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: 0.75rem;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.risk-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  background: rgba(239, 68, 68, 0.04);
-  border: 1px solid rgba(239, 68, 68, 0.2);
-  border-radius: 0.75rem;
-}
-
-.period-indicator {
-  background: var(--bg-muted, rgba(0,0,0,0.03));
-  padding: 0.75rem;
-  border-radius: 0.5rem;
-}
-.karlilik-kart :deep(.p-card-body) {
-  min-height: 300px;
-}
-.karlilik-mini-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.ko-mini {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--bg-muted, rgba(0, 0, 0, 0.03));
-}
-.ko-mini span {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-.ko-mini strong {
-  font-size: 1.05rem;
-  color: var(--text-primary);
+@media (prefers-reduced-motion: reduce) {
+  .yk-ilerleme-dolgu {
+    transition: none;
+  }
 }
 </style>
