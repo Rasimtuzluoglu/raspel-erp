@@ -1,12 +1,14 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import i18n from '../../i18n.js'
 import CariKpiBandi from '../cari/CariKpiBandi.vue'
 
 const stubs = {
   KpiKart: {
-    props: ['baslik', 'deger'],
-    template: '<div class="kpi">{{ baslik }}:{{ deger }}</div>'
+    props: ['baslik', 'deger', 'compact', 'ton'],
+    template: '<div class="kpi" :data-compact="compact ? \'true\' : \'false\'" :data-ton="ton">{{ baslik }}:{{ deger }}</div>'
   }
 }
 
@@ -68,5 +70,37 @@ describe('CariKpiBandi', () => {
 
     expect(wrapper.find('.cari-kpi').exists()).toBe(false)
     expect(wrapper.find('.cari-kpi-not').exists()).toBe(false)
+  })
+
+  it('semantik tonlari kullanir; 768px altinda 3 kart compact kalir', async () => {
+    const masaustu = mountBandi()
+    expect(masaustu.findAll('.kpi').map((k) => k.attributes('data-ton'))).toEqual(['bilgi', 'basari', 'tehlike'])
+    expect(masaustu.findAll('.kpi').every((k) => k.attributes('data-compact') === 'false')).toBe(true)
+
+    const orijinal = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query.includes('max-width: 768px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    }))
+    try {
+      const mobil = mountBandi()
+      await new Promise((r) => setTimeout(r, 0))
+      expect(mobil.findAll('.kpi')).toHaveLength(3)
+      expect(mobil.findAll('.kpi').every((k) => k.attributes('data-compact') === 'true')).toBe(true)
+    } finally {
+      window.matchMedia = orijinal
+    }
+
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/cari/CariKpiBandi.vue'), 'utf8')
+    expect(kaynak).toContain("useMobilEkran('(max-width: 768px)')")
+    expect(kaynak).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.cari-kpi\s*\{[^}]*grid-template-columns:\s*repeat\(2/)
+    expect(kaynak).toContain('grid-column: 1 / -1')
+    expect(kaynak).toContain('var(--radius-card)')
   })
 })

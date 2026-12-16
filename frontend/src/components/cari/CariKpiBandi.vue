@@ -79,8 +79,8 @@ const props = defineProps({
 
 const emit = defineEmits(['temizle', 'bakiye-filtre'])
 const { t } = useI18n()
-// Mobilde uc kart yan yana sigsin diye kompakt varyant kullanilir.
-const mobil = useMobilEkran('(max-width: 640px)')
+// Mobil/tablet (<=768px): 2 sutun + son kart tam satir, kompakt KpiKart.
+const mobil = useMobilEkran('(max-width: 768px)')
 
 const toplamDeger = computed(() => props.cariOzet.toplamKayit ?? props.toplamKayit)
 const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
@@ -89,21 +89,17 @@ const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
 <style scoped>
 .cari-kpi {
   display: grid;
-  /* Uc kart her zaman yan yana: mobilde alt alta yigilip tabloyu asagi itmesin. */
+  /* Masaustu: 3 kart yan yana. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-5);
   margin-bottom: var(--space-6);
 }
-@media (max-width: 640px) {
-  .cari-kpi {
-    gap: var(--space-3);
-    margin-bottom: var(--space-4);
-  }
-}
-/* 320-380 px: 3 kart yan yana sigmiyor (degerler tasiyordu) -> 2 + 1. */
-@media (max-width: 380px) {
+/* Mobil/tablet: 2 sutun + son kart tam satir; kartlar kompakt kalir. */
+@media (max-width: 768px) {
   .cari-kpi {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
   }
   .cari-kpi > .cari-kpi-tikla:last-child {
     grid-column: 1 / -1;
@@ -115,7 +111,7 @@ const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-lg, 14px);
+  border-radius: var(--radius-card);
   background: transparent;
   font: inherit;
   text-align: left;
@@ -127,7 +123,7 @@ const bakiyeSec = (yon) => emit('bakiye-filtre', yon)
 }
 .cari-kpi-tikla--aktif {
   box-shadow: 0 0 0 2px var(--accent);
-  border-radius: var(--radius-lg, 14px);
+  border-radius: var(--radius-card);
 }
 .cari-kpi-not {
   margin: -8px 0 10px;

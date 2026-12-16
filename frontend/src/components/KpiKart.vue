@@ -127,8 +127,7 @@ const props = defineProps({
   renk: { type: String, default: 'var(--accent)' },
   /**
    * Semantik ton: ham hex yerine tema tokenini kullanir.
-   * Eski tonlar: 'bilgi' | 'basari' | 'uyari' | 'tehlike'
-   * Premium tonlar: 'vurgu' | 'bilgi' | 'notr'
+   * Standart + premium ortak tonlar: 'vurgu' | 'bilgi' | 'basari' | 'uyari' | 'tehlike' | 'notr'
    */
   ton: {
     type: String,
@@ -291,6 +290,10 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
   border-color: var(--accent-border);
 }
 /* Semantik tonlar: ham hex yerine tema tokenlari. */
+.kpi-kart--vurgu {
+  --kpi-ton: var(--accent-text);
+  --kpi-ton-zemin: var(--accent-soft);
+}
 .kpi-kart--bilgi {
   --kpi-ton: var(--info-text);
   --kpi-ton-zemin: var(--info-soft);
@@ -307,10 +310,16 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
   --kpi-ton: var(--danger-text);
   --kpi-ton-zemin: var(--danger-soft);
 }
+.kpi-kart--notr {
+  --kpi-ton: var(--text-secondary);
+  --kpi-ton-zemin: var(--bg-muted);
+}
+.kpi-kart--vurgu .kpi-ikon,
 .kpi-kart--bilgi .kpi-ikon,
 .kpi-kart--basari .kpi-ikon,
 .kpi-kart--uyari .kpi-ikon,
-.kpi-kart--tehlike .kpi-ikon {
+.kpi-kart--tehlike .kpi-ikon,
+.kpi-kart--notr .kpi-ikon {
   background: var(--kpi-ton-zemin);
   color: var(--kpi-ton);
 }
@@ -468,7 +477,9 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
   opacity: 1;
 }
 
-/* Kompakt (mobil yogunluk): ikon yok, etiket ustte, deger altta. */
+/* Kompakt (mobil 2 sutun): ikon yok, etiket ustte, deger altta.
+   Baslik alani iki satira rezerve edilir; tek/iki satirli basliklarda deger
+   ayni hizada kalir. Deger tasarsa kesilir, kart disina cikmaz. */
 .kpi-kart--kompakt {
   padding: var(--space-4);
   gap: var(--space-1);
@@ -477,6 +488,10 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
 }
 .kpi-kart--kompakt:hover {
   transform: none;
+}
+.kpi-kart--kompakt .kpi-ust {
+  align-items: flex-start;
+  min-height: calc(var(--font-xs) * 2.5);
 }
 .kpi-kart--kompakt .kpi-ikon {
   display: none;
@@ -489,17 +504,23 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .kpi-kart--kompakt .kpi-deger {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--kpi-kompakt-deger);
   font-weight: var(--weight-bold);
+  line-height: 1.15;
 }
 .kpi-kart--kompakt .kpi-alt {
   display: none;
 }
-/* 381-460 px: uc kart yan yana kalir ama deger 16px'te sigmiyor (ornek
-   "₺1.024.830,50"); yalnizca bu dar bantta bir kademe kucultulur. */
-@media (min-width: 381px) and (max-width: 460px) {
+/* 320-359 px: iki sutunlu gridde uzun tutarlar (or. "1.021.950,50 ₺")
+   16px'te tasmasin; yalnizca bu dar bantta bir kademe kucultulur. */
+@media (max-width: 359px) {
   .kpi-kart--kompakt .kpi-deger {
     font-size: var(--kpi-kompakt-deger-dar);
   }

@@ -44,7 +44,10 @@ vi.mock('../../api/index.js', () => ({
 
 const stubs = {
   PageHeader: { props: ['title'], template: '<header class="ph">{{ title }}<slot name="actions" /></header>' },
-  KpiKart: { props: ['baslik', 'deger'], template: '<div class="kpi">{{ baslik }}|{{ deger }}</div>' },
+  KpiKart: {
+    props: ['baslik', 'deger', 'compact', 'ton'],
+    template: '<div class="kpi" :data-compact="compact ? \'true\' : \'false\'" :data-ton="ton">{{ baslik }}|{{ deger }}</div>'
+  },
   Menu: { template: '<div class="islem-menu" />' },
   IlkZiyaretIpuclari: true,
   ListeDurumu: true,
@@ -94,6 +97,35 @@ describe('Stoklar — Faz1 liste ekrani', () => {
     const kartlar = w.findAll('.stok-kpi .kpi')
     expect(kartlar).toHaveLength(4)
     expect(w.find('.stok-kpi').text()).toContain('42')
+  })
+
+  it('mobilde 4 KPI semantik tonla compact render edilir', async () => {
+    const orijinal = window.matchMedia
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query.includes('max-width: 768px'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn()
+    }))
+    try {
+      const w = kur()
+      await new Promise((r) => setTimeout(r, 80))
+      const kartlar = w.findAll('.stok-kpi .kpi')
+      expect(kartlar).toHaveLength(4)
+      expect(kartlar.map((k) => k.attributes('data-ton'))).toEqual(['vurgu', 'tehlike', 'basari', 'bilgi'])
+      expect(kartlar.every((k) => k.attributes('data-compact') === 'true')).toBe(true)
+      expect(kartlar.every((k) => k.attributes('renk') === undefined)).toBe(true)
+    } finally {
+      window.matchMedia = orijinal
+    }
+
+    const kaynak = readFileSync(join(process.cwd(), 'src/views/Stoklar.vue'), 'utf8')
+    expect(kaynak).toContain("useMobilEkran('(max-width: 768px)')")
+    expect(kaynak).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.stok-kpi\s*\{[^}]*grid-template-columns:\s*repeat\(2/)
   })
 })
 

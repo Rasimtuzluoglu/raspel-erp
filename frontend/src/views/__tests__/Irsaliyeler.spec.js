@@ -132,7 +132,7 @@ const stubs = {
     template: '<div class="ph">{{ title }}<slot name="actions" /></div>'
   },
   KpiKart: {
-    props: ['baslik', 'deger'],
+    props: ['baslik', 'deger', 'compact', 'ton'],
     template: '<div class="kpi">{{ baslik }}:{{ deger }}<slot name="deger" /></div>'
   },
   AppDataTable: {

@@ -7,16 +7,16 @@
     >
       <template #actions>
         <Button
-          :label="t('irsaliyeler.excel')"
-          icon="pi pi-file-excel"
-          outlined
-          :loading="listeExcelYukleniyor"
-          @click="listeExcelIndir"
-        />
-        <Button
           :label="t('irsaliyeler.yeniIrsaliye')"
           icon="pi pi-plus"
           @click="dialogAc()"
+        />
+        <Button
+          :label="t('irsaliyeler.excel')"
+          icon="pi pi-file-excel"
+          class="p-button-outlined p-button-sm"
+          :loading="listeExcelYukleniyor"
+          @click="listeExcelIndir"
         />
       </template>
     </PageHeader>
@@ -43,6 +43,7 @@
           ikon="pi pi-box"
           ton="uyari"
           :para-birimi="false"
+          :compact="mobil"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': aktifSekme === 1 }"
           role="button"
@@ -59,6 +60,7 @@
           ikon="pi pi-send"
           ton="bilgi"
           :para-birimi="false"
+          :compact="mobil"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': aktifSekme === 2 }"
           role="button"
@@ -75,6 +77,7 @@
           ikon="pi pi-check-circle"
           ton="basari"
           :para-birimi="false"
+          :compact="mobil"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': aktifSekme === 3 }"
           role="button"
@@ -91,6 +94,7 @@
           ikon="pi pi-file-excel"
           ton="tehlike"
           :para-birimi="false"
+          :compact="mobil"
           class="kpi-tiklanabilir"
           :class="{ 'kpi-secili': faturasiz }"
           role="button"
@@ -1197,6 +1201,7 @@ import {
 } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import { useMobilEkran } from '../composables/useMobilEkran.js'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -1211,6 +1216,7 @@ import { kdvDahilToplamlari, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()
+const mobil = useMobilEkran('(max-width: 768px)')
 
 // ---- Hafıza ----
 const TAB_ANAHTAR = 'raspel_irsaliye_tab'
@@ -2299,27 +2305,18 @@ onMounted(async () => {
   white-space: nowrap;
   border: 0;
 }
-/* Ozet seridi: bilgi yogun, tiklanabilir, kompakt kartlar. */
+/* Ozet seridi: paylasilan KpiKart stili; grid disinda kart override'i yok. */
 .kpi-serit {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(164px, 1fr));
   gap: var(--space-3);
+  min-width: 0;
 }
-.kpi-serit :deep(.kpi-kart) {
-  padding: var(--space-4);
-  gap: var(--space-1);
-}
-/* Etiket iki satira kadar sarar: dar kartta "(bu ay)" gibi ekler kirpilmaz. */
-.kpi-serit :deep(.kpi-baslik) {
-  white-space: normal;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.kpi-serit :deep(.kpi-kart:hover) {
-  transform: none;
+/* Mobil/tablet: 4 KPI 2x2 kompakt kart; masaustu 4 sutun korunur. */
+@media (max-width: 768px) {
+  .kpi-serit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .kpi-iskelet {
   min-width: 0;

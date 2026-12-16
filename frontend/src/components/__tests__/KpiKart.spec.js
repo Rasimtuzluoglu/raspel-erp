@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import KpiKart from '../KpiKart.vue'
 import i18n from '../../i18n.js'
 
@@ -68,5 +70,32 @@ it('sparkline yoksa grafik chunk hic yuklenmez', async () => {
   })
   await flushPromises()
   expect(wrapper.find('.chart-line').exists()).toBe(false)
+})
+
+it('semantik ton sinifini uygular ve ham renk icin inline stil yazmaz', () => {
+  for (const ton of ['vurgu', 'bilgi', 'basari', 'uyari', 'tehlike', 'notr']) {
+    const wrapper = mount(KpiKart, {
+      props: { baslik: 'X', deger: 10, paraBirimi: false, ton },
+      global: { plugins: [i18n] }
+    })
+    expect(wrapper.classes()).toContain(`kpi-kart--${ton}`)
+    expect(wrapper.find('.kpi-ikon').attributes('style')).toBeUndefined()
+  }
+})
+
+it('compact varyanti 2 sutun icin baslik hizasi ve tasma korumasini tanimlar', () => {
+  const wrapper = mount(KpiKart, {
+    props: { baslik: 'Uzun KPI basligi', deger: 1021950.5, paraBirimi: true, compact: true, ton: 'bilgi' },
+    global: { plugins: [i18n] }
+  })
+  expect(wrapper.classes()).toContain('kpi-kart--kompakt')
+  expect(wrapper.classes()).toContain('kpi-kart--bilgi')
+  expect(wrapper.find('.kpi-deger').text()).toContain('1.021.950,50')
+
+  const kaynak = readFileSync(join(process.cwd(), 'src/components/KpiKart.vue'), 'utf8')
+  expect(kaynak).toMatch(/\.kpi-kart--kompakt \.kpi-ust\s*\{[^}]*min-height:/)
+  expect(kaynak).toMatch(/\.kpi-kart--kompakt \.kpi-deger\s*\{[^}]*text-overflow:\s*ellipsis/)
+  expect(kaynak).toMatch(/\.kpi-kart--vurgu\s*\{/)
+  expect(kaynak).toMatch(/\.kpi-kart--notr\s*\{/)
 })
 })

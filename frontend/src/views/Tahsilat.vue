@@ -7,17 +7,16 @@
     >
       <template #actions>
         <Button
-          :label="t('tahsilat.excelYaslandirma')"
-          icon="pi pi-file-excel"
-          outlined
-          :loading="excelYukleniyor"
-          @click="excelYaslandirmaIndir"
-        />
-        <Button
           :label="t('tahsilat.tahsilatGir')"
           icon="pi pi-plus"
-          severity="success"
           @click="tahsilatGir()"
+        />
+        <Button
+          :label="t('tahsilat.excelYaslandirma')"
+          icon="pi pi-file-excel"
+          class="p-button-outlined p-button-sm"
+          :loading="excelYukleniyor"
+          @click="excelYaslandirmaIndir"
         />
       </template>
     </PageHeader>
@@ -44,7 +43,8 @@
             :baslik="t('tahsilat.toplamAlacak')"
             :deger="ozet?.toplamAlacak || 0"
             ikon="pi pi-wallet"
-            :renk="GRAFIK.mavi"
+            ton="bilgi"
+            :compact="mobil"
           >
             <template #alt>
               {{ t('tahsilat.cariSayisi', { n: (ozet?.cariler || []).length }) }}
@@ -61,8 +61,9 @@
             :baslik="t('tahsilat.vadesiGecmis')"
             :deger="ozet?.vadesiGecmisToplam || 0"
             ikon="pi pi-exclamation-triangle"
-            :renk="GRAFIK.kirmizi"
+            ton="tehlike"
             trend-iyi-yonu="asagi"
+            :compact="mobil"
           >
             <template #alt>
               {{ t('tahsilat.gecikmisCariAcikFatura') }}
@@ -79,7 +80,8 @@
             :baslik="t('tahsilat.otuzGunIcinde')"
             :deger="ozet?.vadesiYaklasanToplam || 0"
             ikon="pi pi-calendar-clock"
-            :renk="GRAFIK.amber"
+            ton="uyari"
+            :compact="mobil"
           />
         </button>
         <button
@@ -92,7 +94,8 @@
             :baslik="t('tahsilat.kpiBuAyTahsilat')"
             :deger="buAyTahsilat"
             ikon="pi pi-chart-line"
-            :renk="GRAFIK.yesil"
+            ton="basari"
+            :compact="mobil"
           >
             <template #alt>
               {{ t('tahsilat.tahsilatSayisiAlt', { n: buAyPerformans?.tahsilatSayisi || 0 }) }}
@@ -109,8 +112,9 @@
             :baslik="t('tahsilat.kpiHedefGerceklesme')"
             :deger="hedefGerceklesme || 0"
             ikon="pi pi-percentage"
-            :renk="hedefGerceklesme != null && hedefGerceklesme >= 100 ? GRAFIK.yesil : GRAFIK.mor"
+            :ton="hedefGerceklesme != null && hedefGerceklesme >= 100 ? 'basari' : 'vurgu'"
             :para-birimi="false"
+            :compact="mobil"
           >
             <template #deger>
               {{ hedefGerceklesme != null ? hedefGerceklesme + '%' : '-' }}
@@ -970,12 +974,12 @@
 </template>
 
 <script setup>
-import { GRAFIK } from '../utils/grafikRenkleri.js'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { tahsilatAPI, excelAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import { useMobilEkran } from '../composables/useMobilEkran.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { formatCurrency, formatDate, getLocalDateString } from '../utils/format.js'
 import KpiKart from '../components/KpiKart.vue'
@@ -988,6 +992,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const toastBildirim = useToastBildirim()
 const authStore = useAuthStore()
+const mobil = useMobilEkran('(max-width: 768px)')
 
 // ---- Hafıza ----
 const TAB_ANAHTAR = 'raspel_tahsilat_tab'
@@ -1635,7 +1640,7 @@ onUnmounted(() => {
 .kpi-satiri {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  gap: var(--space-5);
 }
 .kpi-tikla {
   display: block;
@@ -1645,8 +1650,18 @@ onUnmounted(() => {
   background: transparent;
   text-align: left;
   cursor: pointer;
-  border-radius: var(--radius-lg, 14px);
+  border-radius: var(--radius-card);
   min-width: 0;
+}
+/* Mobil/tablet: 5 KPI 2 sutun kompakt; son kart (hedef) tam satir. */
+@media (max-width: 768px) {
+  .kpi-satiri {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .kpi-satiri > .kpi-tikla:last-child {
+    grid-column: 1 / -1;
+  }
 }
 .kpi-tikla:focus-visible {
   outline: 2px solid var(--accent);

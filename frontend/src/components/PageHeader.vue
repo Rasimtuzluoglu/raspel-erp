@@ -125,4 +125,14 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
     white-space: nowrap;
   }
 }
+/* Dokunmatik: yatay kaydirilabilir aksiyon cubugunda tarayici scrollbar'i
+   gizlenir; kesilen son oge kaydirilabilirlik ipucu olarak kalir. */
+@media (max-width: 640px) and (hover: none) and (pointer: coarse) {
+  .page-header-actions {
+    scrollbar-width: none;
+  }
+  .page-header-actions::-webkit-scrollbar {
+    display: none;
+  }
+}
 </style>

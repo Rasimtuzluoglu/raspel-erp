@@ -39,27 +39,31 @@
         :deger="stokOzet.toplamUrun ?? stokStore.toplamKayit ?? 0"
         :para-birimi="false"
         ikon="pi pi-box"
-        renk="#14b8a6"
+        ton="vurgu"
+        :compact="mobil"
       />
       <KpiKart
         :baslik="t('stoklar.kritikStok')"
         :deger="stokOzet.kritikSayi ?? 0"
         :para-birimi="false"
         ikon="pi pi-exclamation-triangle"
-        renk="#ef4444"
+        ton="tehlike"
+        :compact="mobil"
       />
       <KpiKart
         :baslik="t('stoklar.stokDegeri')"
         :deger="stokOzet.toplamDeger ?? 0"
         ikon="pi pi-chart-line"
-        renk="#22c55e"
+        ton="basari"
+        :compact="mobil"
       />
       <KpiKart
         :baslik="t('stoklar.kategoriSayisi')"
         :deger="stokOzet.kategoriSayisi ?? 0"
         :para-birimi="false"
         ikon="pi pi-tags"
-        renk="#8b5cf6"
+        ton="bilgi"
+        :compact="mobil"
       />
     </div>
     <Toolbar class="toolbar">
@@ -1070,6 +1074,7 @@ import StokKart from '../components/StokKart.vue'
 import BarkodEtiketDialog from '../components/BarkodEtiketDialog.vue'
 import StokRaporDialoglari from '../components/StokRaporDialoglari.vue'
 import { useKisayollar } from '../composables/useKisayollar.js'
+import { useMobilEkran } from '../composables/useMobilEkran.js'
 import { useFormKorumasi } from '../composables/useFormKorumasi.js'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { resimDogrula } from '../utils/dosyaDogrula.js'
@@ -1082,6 +1087,7 @@ const confirm = useConfirm()
 const { t } = useI18n()
 const stokStore = useStokStore()
 const route = useRoute()
+const mobil = useMobilEkran('(max-width: 768px)')
 
 useKisayollar({
   yeni: () => openDialog(),
@@ -1901,8 +1907,16 @@ const transferSonrasiYenile = async () => {
 .stok-kpi {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+/* Mobil/tablet: 4 KPI 2x2 kompakt kart; masaustu 4 sutun korunur. */
+@media (max-width: 768px) {
+  .stok-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
 }
 .stok-islem-tetik {
   min-width: 44px;

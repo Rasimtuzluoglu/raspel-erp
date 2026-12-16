@@ -67,6 +67,26 @@ describe('Tahsilat — Faz 1 (KPI, sekmeler, yaşlandırma)', () => {
     expect(view).toMatch(/<SkeletonLoader/)
   })
 
+  it('KPI kartlari semantik ton ve mobil compact kullanir; CTA birincil vurgu aksiyonudur', () => {
+    expect(view).not.toContain("from '../utils/grafikRenkleri.js'")
+    const kpiBaslangic = view.indexOf('<div class="kpi-satiri">')
+    const kpiBlogu = view.slice(kpiBaslangic, view.indexOf('class="sr-only"', kpiBaslangic))
+    expect(kpiBlogu.match(/:compact="mobil"/g)).toHaveLength(5)
+    expect(kpiBlogu).not.toMatch(/:renk=/)
+    for (const ton of ['ton="bilgi"', 'ton="tehlike"', 'ton="uyari"', 'ton="basari"']) {
+      expect(kpiBlogu).toContain(ton)
+    }
+    expect(kpiBlogu).toContain(":ton=\"hedefGerceklesme != null && hedefGerceklesme >= 100 ? 'basari' : 'vurgu'\"")
+    expect(view).toContain("useMobilEkran('(max-width: 768px)')")
+    expect(view).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.kpi-satiri\s*\{[^}]*grid-template-columns:\s*repeat\(2/)
+    expect(view).toContain('grid-column: 1 / -1')
+
+    const ctaEtiket = view.indexOf("t('tahsilat.tahsilatGir')")
+    const ctaBlok = view.slice(ctaEtiket - 160, ctaEtiket + 180)
+    expect(ctaBlok).not.toContain('severity="success"')
+    expect(ctaEtiket).toBeLessThan(view.indexOf("t('tahsilat.excelYaslandirma')"))
+  })
+
   it('i18n anahtarları tr ve en için simetriktir', () => {
     const anahtarlar = [
       'kpiBuAyTahsilat',

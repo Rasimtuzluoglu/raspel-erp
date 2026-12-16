@@ -131,4 +131,15 @@ describe('Faturalar liste ekrani — Faz1', () => {
     expect(src).toContain(':loading="loading"')
     expect(src).toContain('v-if="!ilkYukleme"')
   })
+
+  it('KPI kartlari semantik ton ve mobil compact kullanir (ham hex yok)', () => {
+    const kpiBlogu = src.slice(src.indexOf('class="fatura-kpi"'), src.indexOf('<!-- Liste filtreleri'))
+    expect(kpiBlogu).not.toMatch(/renk="#/)
+    for (const ton of ['vurgu', 'basari', 'bilgi', 'tehlike']) {
+      expect(kpiBlogu).toContain(`ton="${ton}"`)
+    }
+    expect(kpiBlogu.match(/:compact="mobil"/g)).toHaveLength(4)
+    expect(src).toContain("useMobilEkran('(max-width: 768px)')")
+    expect(src).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.fatura-kpi\s*\{[^}]*grid-template-columns:\s*repeat\(2/)
+  })
 })

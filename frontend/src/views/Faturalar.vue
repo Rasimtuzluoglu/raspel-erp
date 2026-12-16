@@ -39,25 +39,29 @@
         :deger="faturaOzet.adet ?? 0"
         :para-birimi="false"
         ikon="pi pi-file"
-        renk="#14b8a6"
+        ton="vurgu"
+        :compact="mobil"
       />
       <KpiKart
         :baslik="t('faturalar.kpiCiro')"
         :deger="faturaOzet.ciro ?? 0"
         ikon="pi pi-chart-line"
-        renk="#22c55e"
+        ton="basari"
+        :compact="mobil"
       />
       <KpiKart
         :baslik="t('faturalar.kpiTahsilEdilen')"
         :deger="faturaOzet.tahsilEdilen ?? 0"
         ikon="pi pi-wallet"
-        renk="#3b82f6"
+        ton="bilgi"
+        :compact="mobil"
       />
       <KpiKart
         :baslik="t('faturalar.kpiKalan')"
         :deger="faturaOzet.kalan ?? 0"
         ikon="pi pi-exclamation-circle"
-        renk="#ef4444"
+        ton="tehlike"
+        :compact="mobil"
       />
     </div>
 
@@ -574,6 +578,7 @@ import { useFaturaStore } from '../stores/faturaStore.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { faturaAPI, excelAPI, pdfAPI } from '../api/index.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
+import { useMobilEkran } from '../composables/useMobilEkran.js'
 import TarihHizliSecim from '../components/TarihHizliSecim.vue'
 import TabloAyarlari from '../components/TabloAyarlari.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
@@ -589,6 +594,7 @@ const confirm = useConfirm()
 const { t } = useI18n()
 const faturaStore = useFaturaStore()
 const authStore = useAuthStore()
+const mobil = useMobilEkran('(max-width: 768px)')
 
 const tasarimModalAcik = ref(false)
 const seciliFaturaId = ref(null)
@@ -1199,8 +1205,16 @@ import { formatTarih as formatDate } from '../utils/format.js'
 .fatura-kpi {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+}
+/* Mobil/tablet: 4 KPI 2x2 kompakt kart; masaustu 4 sutun korunur. */
+@media (max-width: 768px) {
+  .fatura-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
 }
 .fatura-kart-liste {
   display: none;

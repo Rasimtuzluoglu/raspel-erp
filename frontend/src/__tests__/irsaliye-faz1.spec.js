@@ -81,6 +81,17 @@ describe('İrsaliye — Faz 1 (liste + KPI + filtre)', () => {
     expect(view).toMatch(/@media \(max-width: 768px\)/)
   })
 
+  it('KPI seridi paylasilan KpiKart stilini kullanir, mobilde 2 sutun compact olur', () => {
+    expect(view.match(/:compact="mobil"/g)).toHaveLength(4)
+    expect(view).toContain("useMobilEkran('(max-width: 768px)')")
+    expect(view).not.toMatch(/\.kpi-serit :deep\(\.kpi-kart\)/)
+    expect(view).not.toMatch(/\.kpi-serit :deep\(\.kpi-baslik\)/)
+    expect(view).not.toMatch(/\.kpi-serit :deep\(\.kpi-kart:hover\)/)
+    expect(view).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.kpi-serit\s*\{[^}]*grid-template-columns:\s*repeat\(2/)
+    const phBlok = view.slice(view.indexOf('<PageHeader'), view.indexOf('</PageHeader>'))
+    expect(phBlok.indexOf('irsaliyeler.yeniIrsaliye')).toBeLessThan(phBlok.indexOf('irsaliyeler.excel'))
+  })
+
   it('i18n anahtarları tr ve en için tam', () => {
     for (const anahtar of [
       'altBaslik',
