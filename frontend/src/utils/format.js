@@ -68,6 +68,23 @@ export const formatDate = (date, bos = '') => {
   return d.toLocaleDateString(yerel())
 }
 
+/**
+ * Grafik x ekseni icin yerel kisa ay adi ("2026-09" -> "Eyl" / "Sep").
+ * `yil: true` yalnizca birden fazla yila yayilan serilerde belirsizligi
+ * onlemek icin kullanilir; varsayilan yalniz ay adidir.
+ */
+export const formatAyKisa = (date, { yil = false } = {}) => {
+  if (date === null || date === undefined || date === '') return ''
+  const metin = String(date).trim()
+  const ayYili = metin.match(/^(\d{4})-(\d{1,2})/)
+  const d = ayYili
+    ? new Date(Number(ayYili[1]), Number(ayYili[2]) - 1, 1)
+    : parseDate(date)
+  if (!d || isNaN(d.getTime())) return metin
+  const ay = new Intl.DateTimeFormat(yerel(), { month: 'short' }).format(d).replace(/\.$/, '')
+  return yil ? `${ay} ${d.getFullYear()}` : ay
+}
+
 export const formatDateTime = (date, bos = '') => {
   const d = parseDate(date)
   if (!d) return bos

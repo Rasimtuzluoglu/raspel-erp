@@ -38,7 +38,6 @@
       <span class="favori-baslik"><i
         class="pi pi-star-fill"
         aria-hidden="true"
-        :style="{ color: GRAFIK.amberAcik }"
       /> {{ t('raporlar.sikKullanilanlar') }}</span>
       <Button
         v-for="r in favoriRaporlar"
@@ -700,7 +699,10 @@
                 </div>
               </div>
 
-              <div class="rapor-grafik">
+              <div
+                v-if="ggGrafikVar"
+                class="rapor-grafik"
+              >
                 <Bar
                   :data="ggChartData"
                   :options="barOpt"
@@ -1082,7 +1084,10 @@
                 </div>
               </div>
 
-              <div class="rapor-grafik">
+              <div
+                v-if="ckGrafikVar"
+                class="rapor-grafik"
+              >
                 <Bar
                   :data="ckChartData"
                   :options="barOpt"
@@ -1225,11 +1230,11 @@
 </template>
 
 <script setup>
-import { GRAFIK } from '../utils/grafikRenkleri.js'
 import { ref, onMounted, watch, computed, nextTick } from 'vue'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
+import { useChartTema } from '../composables/useChartTema.js'
 import { useDovizStore } from '../stores/dovizStore.js'
 import { raporAPI } from '../api/index.js'
 import TarihHizliSecim from '../components/TarihHizliSecim.vue'
@@ -1247,19 +1252,8 @@ import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, Li
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement)
 
-const barOpt = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: { legend: { display: false } },
-  scales: { y: { ticks: { callback: (v) => formatCurrency(v) } } }
-}
-const doughnutOpt = {
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: { legend: { position: 'bottom' } }
-}
-
 const dovizStore = useDovizStore()
+const { palet, lejant, renkler } = useChartTema()
 import { safeGet, safeSet } from '../utils/safeStorage.js'
 import { raporlariFiltrele } from '../utils/raporKatalog.js'
 import { CARI_TUR_ANAHTARLARI, cariRozetSinifi, cariTurKodu } from '../utils/cariDefter.js'
@@ -1578,17 +1572,90 @@ const ckVeriVar = computed(() => (ckData.value?.satirlar?.length || 0) > 0)
 const yilBasi = () => new Date(new Date().getFullYear(), 0, 1)
 const bugun = () => new Date()
 
+/** Chart.js tooltip'i tema yuzeyi/metni ile iki temada okunur kalir. */
+const tooltipAyarlari = (paletDeger, labelCallback) => ({
+  backgroundColor: paletDeger.yuzey,
+  titleColor: paletDeger.metinBirincil,
+  bodyColor: paletDeger.metin,
+  borderColor: paletDeger.izgara,
+  borderWidth: 1,
+  padding: 10,
+  callbacks: { label: labelCallback }
+})
+
+const paraBirimi = computed(() => dovizStore.aktifParaBirimi || 'TRY')
+const dovizCevir = (v) => {
+  const deger = Number(v) || 0
+  const birim = paraBirimi.value
+  return birim !== 'TRY' ? dovizStore.convert(deger, 'TRY', birim) : deger
+}
+
+/** Eksen tiklerinde tam tutar yerine kisa sayi ("1,4 Mn"). */
+const eksenEtiketi = (deger) => formatCompactPara(dovizCevir(deger), paraBirimi.value, { sembol: false })
+
+const barOpt = computed(() => {
+  const paletDeger = palet.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipAyarlari(paletDeger, (ctx) => {
+        const tutar = formatCurrency(ctx.raw)
+        return ctx.dataset?.label ? `${ctx.dataset.label}: ${tutar}` : tutar
+      })
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: paletDeger.izgara },
+        ticks: {
+          color: paletDeger.metin,
+          callback: (v) => eksenEtiketi(v)
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: paletDeger.metin, autoSkip: true, maxRotation: 45 }
+      }
+    }
+  }
+})
+
+const doughnutOpt = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: lejant(),
+    tooltip: tooltipAyarlari(palet.value, (ctx) => `${ctx.label}: ${formatCurrency(ctx.raw)}`)
+  }
+}))
+
+/** Aylik seride birden fazla yil varsa etikete yili ekler. */
+const aylikEtiketler = (liste) => {
+  const yillar = new Set(
+    liste
+      .map((x) => String(x?.ay || '').slice(0, 4))
+      .filter((y) => /^\d{4}$/.test(y))
+  )
+  const yilGerekli = yillar.size > 1
+  return liste.map((x) => formatAyKisa(x?.ay, { yil: yilGerekli }))
+}
+
 const ggChartData = computed(() => {
   const liste = ggData.value?.aylikDagilim || []
   return {
-    labels: liste.map((x) => x.ay),
+    labels: aylikEtiketler(liste),
     datasets: [{
       label: t('raporlar.netTutar'),
       data: liste.map((x) => Number(x.net) || 0),
-      backgroundColor: liste.map((x) => ((Number(x.net) || 0) < 0 ? GRAFIK.kirmizi : GRAFIK.yesil))
+      backgroundColor: liste.map((x) => ((Number(x.net) || 0) < 0 ? renkler.value.kirmizi : renkler.value.yesil)),
+      borderRadius: 4
     }]
   }
 })
+
+const ggGrafikVar = computed(() => ggChartData.value.labels.length > 0)
 
 const kdvChartData = computed(() => {
   const d = kdvData.value
@@ -1596,7 +1663,8 @@ const kdvChartData = computed(() => {
     labels: [t('raporlar.cikisKdvSatis'), t('raporlar.girisKdvAlis')],
     datasets: [{
       data: [Number(d?.toplamKdvCikis) || 0, Number(d?.toplamKdvGiris) || 0],
-      backgroundColor: [GRAFIK.mavi, GRAFIK.amber]
+      backgroundColor: [renkler.value.mavi, renkler.value.amber],
+      borderWidth: 0
     }]
   }
 })
@@ -1608,10 +1676,13 @@ const ckChartData = computed(() => {
     datasets: [{
       label: t('raporlar.kar'),
       data: liste.map((x) => Number(x.kar) || 0),
-      backgroundColor: liste.map((x) => ((Number(x.kar) || 0) < 0 ? GRAFIK.kirmizi : GRAFIK.yesil))
+      backgroundColor: liste.map((x) => ((Number(x.kar) || 0) < 0 ? renkler.value.kirmizi : renkler.value.yesil)),
+      borderRadius: 4
     }]
   }
 })
+
+const ckGrafikVar = computed(() => ckChartData.value.labels.length > 0)
 
 // ÜST tarih aralığını sekmenin kendi filtresine uygular (tek yetkili kaynak).
 // 0 cari ekstre, 1 gelir/gider, 2 kdv, 4 cari kârlılık çift tarih;
@@ -1851,15 +1922,7 @@ const ckPdfIndir = () =>
 // hücre rengi kova üzerinden seçiliyor; `vadeRiskSinifi` yalnızca maksimum
 // gecikme günü rozeti içinde kullanılır.
 
-const formatCurrency = (v) => {
-  const deger = v ?? 0
-  const birim = dovizStore.aktifParaBirimi
-  if (birim && birim !== 'TRY') {
-    const cevrilen = dovizStore.convert(deger, 'TRY', birim)
-    return dovizStore.formatPara(cevrilen, birim)
-  }
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(deger)
-}
+const formatCurrency = (v) => formatPara(dovizCevir(v), paraBirimi.value)
 
 // Ekstre türü etiketi. Defter artık fatura/iade kaynaklı satırları ayrı türlerle
 // taşıyor (SATIS_FATURA, ALIS_FATURA, SATIS_IADE, ALIS_IADE) ve elle alacak
@@ -1923,7 +1986,7 @@ const ekstreCsvIndir = () => {
   URL.revokeObjectURL(url)
 }
 
-import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '../utils/format.js'
+import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara, getLocalDateString, vadeRiskSinifi } from '../utils/format.js'
 </script>
 
 <style scoped>
@@ -2561,6 +2624,9 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
   align-items: center;
   gap: var(--space-2);
 }
+.favori-baslik .pi {
+  color: var(--warning);
+}
 .rapor-bilgi {
   background: var(--bg-secondary);
   padding: 15px;
@@ -2765,6 +2831,7 @@ import { formatTarih as formatDate, getLocalDateString, vadeRiskSinifi } from '.
     height: 220px;
   }
   .rapor-grafik-daire {
+    height: 260px;
     max-width: 100%;
   }
   /* Genel bakış: durum kartları 2x2, rapor kartları tek kolon. */

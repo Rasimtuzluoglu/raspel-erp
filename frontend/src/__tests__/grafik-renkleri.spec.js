@@ -97,7 +97,19 @@ describe('Grafik renkleri ekranlara dağılmaz', () => {
   }
 
   it('hedef dosyalar palet modülünü kullanır', () => {
-    const kullanan = HEDEF_DOSYALAR.filter((d) => oku(d).includes('grafikRenkleri.js'))
+    const kullanan = HEDEF_DOSYALAR.filter((d) => {
+      const kaynak = oku(d)
+      return kaynak.includes('grafikRenkleri.js') || kaynak.includes('useChartTema.js')
+    })
     expect(kullanan.length).toBeGreaterThanOrEqual(6)
+  })
+
+  it('Raporlar ve Muhasebe grafikleri useChartTema kullanir, sabit GRAFIK kalmaz', () => {
+    for (const dosya of ['views/Raporlar.vue', 'views/Muhasebe.vue']) {
+      const kod = stilOncesi(oku(dosya))
+      expect(kod, dosya).toContain('useChartTema')
+      expect(kod, dosya).not.toMatch(/\bGRAFIK\b/)
+      expect(kod, dosya).not.toMatch(/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+/)
+    }
   })
 })

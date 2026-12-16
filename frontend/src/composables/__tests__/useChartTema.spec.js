@@ -49,6 +49,25 @@ describe('useChartTema', () => {
     document.documentElement.style.removeProperty('--accent')
   })
 
+  it('tema veya aksan degisince palet ve seri renkleri yeniden hesaplanir', async () => {
+    const { useTheme } = await import('../useTheme.js')
+    const { useChartTema } = await import('../useChartTema.js')
+    const { applyMode, applyColor } = useTheme()
+    const { palet, renkler } = useChartTema()
+
+    applyMode('dark')
+    expect(palet.value.metin).toBe('#cbd5e1')
+
+    document.documentElement.style.setProperty('--text-secondary', '#e2e8f0')
+    document.documentElement.style.setProperty('--success', '#22aa22')
+    applyMode('light')
+    expect(palet.value.metin).toBe('#e2e8f0')
+    expect(renkler.value.yesil).toBe('#22aa22')
+
+    applyColor('#2563eb')
+    expect(renkler.value.teal).toBe('#2563eb')
+  })
+
   it('CSS degiskeni yoksa varsayilana duser', async () => {
     vi.resetModules()
     document.documentElement.style.removeProperty('--text-secondary')

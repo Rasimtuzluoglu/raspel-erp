@@ -4,6 +4,7 @@ import {
   formatCurrency,
   formatPara,
   formatCompactPara,
+  formatAyKisa,
   formatDate,
   formatDateTime,
   durumLabel,
@@ -69,6 +70,17 @@ describe('format.js', () => {
   it('formatCompactPara aktif dile gore bicimlenir', () => {
     i18n.global.locale.value = 'en'
     expect(formatCompactPara(1300000, 'TRY').toLowerCase()).toBe('1.3m ₺')
+  })
+
+  it('formatAyKisa ISO ay etiketini yerel kisa aya cevirir', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatAyKisa('2026-09')).toBe('Eyl')
+    expect(formatAyKisa('2026-10')).toBe('Eki')
+    expect(formatAyKisa('2026-09', { yil: true })).toBe('Eyl 2026')
+    i18n.global.locale.value = 'en'
+    expect(formatAyKisa('2026-10')).toBe('Oct')
+    expect(formatAyKisa('')).toBe('')
+    expect(formatAyKisa('bozuk')).toBe('bozuk')
   })
 
   it('formatDate returns empty for invalid', () => {

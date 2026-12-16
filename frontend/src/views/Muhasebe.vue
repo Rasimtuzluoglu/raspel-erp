@@ -402,9 +402,9 @@
         </div>
         <div class="finansal-grid">
           <div class="finansal-kolon">
-            <h3 class="finansal-baslik">
+            <h2 class="finansal-baslik">
               {{ t('muhasebe.aktifler') }}
-            </h3>
+            </h2>
             <DataTable
               :value="bilanco.aktifler || []"
               striped-rows
@@ -433,9 +433,9 @@
             </div>
           </div>
           <div class="finansal-kolon">
-            <h3 class="finansal-baslik">
+            <h2 class="finansal-baslik">
               {{ t('muhasebe.pasifler') }}
-            </h3>
+            </h2>
             <DataTable
               :value="bilanco.pasifler || []"
               striped-rows
@@ -464,11 +464,14 @@
             </div>
           </div>
         </div>
-        <div class="grafik-kutu">
+        <div
+          v-if="bilancoGrafikVar"
+          class="grafik-kutu"
+        >
           <Doughnut
             :data="bilancoChartData"
-            :options="{ responsive: true, maintainAspectRatio: false }"
-            style="height: 220px"
+            :options="bilancoOptions"
+            class="grafik-kanvas"
           />
         </div>
       </TabPanel>
@@ -505,9 +508,9 @@
         </div>
         <div class="finansal-grid">
           <div class="finansal-kolon">
-            <h3 class="finansal-baslik">
+            <h2 class="finansal-baslik">
               {{ t('muhasebe.gelirler') }}
-            </h3>
+            </h2>
             <DataTable
               :value="karZarar.gelirler || []"
               striped-rows
@@ -533,9 +536,9 @@
             </DataTable>
           </div>
           <div class="finansal-kolon">
-            <h3 class="finansal-baslik">
+            <h2 class="finansal-baslik">
               {{ t('muhasebe.giderler') }}
-            </h3>
+            </h2>
             <DataTable
               :value="karZarar.giderler || []"
               striped-rows
@@ -567,11 +570,14 @@
             <span class="gizli-veri">{{ formatCurrency(Math.abs(karZarar.netKar || 0)) }}</span>
           </strong>
         </div>
-        <div class="grafik-kutu">
+        <div
+          v-if="karZararGrafikVar"
+          class="grafik-kutu"
+        >
           <Bar
             :data="karZararChartData"
-            :options="{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }"
-            style="height: 220px"
+            :options="karZararOptions"
+            class="grafik-kanvas"
           />
         </div>
       </TabPanel>
@@ -785,7 +791,6 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { GRAFIK } from '../utils/grafikRenkleri.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -796,7 +801,8 @@ import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
-import { formatCurrency, getLocalDateString } from '../utils/format.js'
+import { useChartTema } from '../composables/useChartTema.js'
+import { formatCurrency, formatCompactPara, formatPara, getLocalDateString } from '../utils/format.js'
 import { Doughnut, Bar } from 'vue-chartjs'
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js'
 import { useI18n } from 'vue-i18n'
@@ -808,6 +814,7 @@ const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { silVeGeriAl } = useGeriAl()
 const { t } = useI18n()
+const { palet, lejant, renkler } = useChartTema()
 
 const aktifSekme = ref(0)
 const yukleniyor = ref(false)
@@ -867,9 +874,14 @@ const bilancoChartData = computed(() => ({
   labels: [t('muhasebe.aktif'), t('muhasebe.pasif')],
   datasets: [{
     data: [Number(bilanco.value.aktifToplam) || 0, Number(bilanco.value.pasifToplam) || 0],
-    backgroundColor: [GRAFIK.mavi, GRAFIK.amber]
+    backgroundColor: [renkler.value.mavi, renkler.value.amber],
+    borderWidth: 0
   }]
 }))
+
+const bilancoGrafikVar = computed(() =>
+  [bilanco.value?.aktifToplam, bilanco.value?.pasifToplam].some((v) => (Number(v) || 0) !== 0)
+)
 
 const karZararChartData = computed(() => ({
   labels: [t('muhasebe.gelir'), t('muhasebe.gider'), t('muhasebe.netKar')],
@@ -880,9 +892,63 @@ const karZararChartData = computed(() => ({
       Number(karZarar.value.giderToplam) || 0,
       Number(karZarar.value.netKar) || 0
     ],
-    backgroundColor: [GRAFIK.yesil, GRAFIK.kirmizi, GRAFIK.mavi]
+    backgroundColor: [renkler.value.yesil, renkler.value.kirmizi, renkler.value.mavi],
+    borderRadius: 4
   }]
 }))
+
+const karZararGrafikVar = computed(() =>
+  [karZarar.value?.gelirToplam, karZarar.value?.giderToplam, karZarar.value?.netKar].some((v) => (Number(v) || 0) !== 0)
+)
+
+/** Chart.js tooltip'i tema yuzeyi/metni ile iki temada okunur kalir. */
+const tooltipAyarlari = (paletDeger, labelCallback) => ({
+  backgroundColor: paletDeger.yuzey,
+  titleColor: paletDeger.metinBirincil,
+  bodyColor: paletDeger.metin,
+  borderColor: paletDeger.izgara,
+  borderWidth: 1,
+  padding: 10,
+  callbacks: { label: labelCallback }
+})
+
+/** Eksen tiklerinde tam tutar yerine kisa sayi ("1,4 Mn"). */
+const eksenEtiketi = (deger) => formatCompactPara(deger, 'TRY', { sembol: false })
+
+const bilancoOptions = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: lejant(),
+    tooltip: tooltipAyarlari(palet.value, (ctx) => `${ctx.label}: ${formatPara(ctx.raw || 0, 'TRY')}`)
+  }
+}))
+
+const karZararOptions = computed(() => {
+  const paletDeger = palet.value
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: tooltipAyarlari(paletDeger, (ctx) => `${ctx.label}: ${formatPara(ctx.raw || 0, 'TRY')}`)
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        grid: { color: paletDeger.izgara },
+        ticks: {
+          color: paletDeger.metin,
+          callback: (v) => eksenEtiketi(v)
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: paletDeger.metin }
+      }
+    }
+  }
+})
 
 import { formatTarih as formatDate } from '../utils/format.js'
 
@@ -1340,9 +1406,15 @@ const karZararExcelIndir = async () => {
   border: 1px solid var(--border);
   box-shadow: var(--elev-1);
 }
+.grafik-kanvas {
+  height: 220px;
+}
 @media (max-width: 768px) {
   .finansal-grid {
     grid-template-columns: 1fr;
+  }
+  .grafik-kutu {
+    padding: var(--space-4);
   }
 }
 </style>
