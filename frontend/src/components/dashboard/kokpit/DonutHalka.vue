@@ -137,7 +137,7 @@ let sayac = 0
 
 <script setup>
 import { computed, ref } from 'vue'
-import { formatPara } from '../../../utils/format.js'
+import { formatPara, formatCompactPara } from '../../../utils/format.js'
 
 const props = defineProps({
   dilimler: { type: Array, default: () => [] },
@@ -220,16 +220,7 @@ const bicimDeger = (deger) => (
 
 const bicimMerkez = (deger) => {
   if (props.degerBicimi !== 'para') return bicimSayi(deger)
-  try {
-    return new Intl.NumberFormat('tr-TR', {
-      style: 'currency',
-      currency: props.paraBirimi,
-      notation: 'compact',
-      maximumFractionDigits: 1
-    }).format(deger)
-  } catch {
-    return formatPara(deger, props.paraBirimi)
-  }
+  return formatCompactPara(deger, props.paraBirimi)
 }
 
 const bicimPay = (pay) => {

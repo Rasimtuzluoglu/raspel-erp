@@ -1,25 +1,57 @@
 <template>
-  <div
+  <component
+    :is="to ? 'router-link' : 'div'"
+    :to="to || undefined"
     class="kpi-kart"
-    :class="[{ 'kpi-kart--kompakt': compact }, ton ? `kpi-kart--${ton}` : null]"
+    :class="[
+      `kpi-kart--${varyant}`,
+      {
+        'kpi-kart--kompakt': compact && !premium,
+        'kpi-kart--buyuk': premium && boyut === 'buyuk',
+        'kpi-kart--kritik': premium && kritik,
+        'kpi-kart--link': premium && !!to
+      },
+      ton ? `kpi-kart--${ton}` : null
+    ]"
+    :data-test="dataTest || undefined"
   >
     <div class="kpi-ust">
-      <span
-        class="kpi-ikon"
-        :style="ikonStili"
-      >
-        <i :class="ikon" />
-      </span>
-      <span class="kpi-baslik">{{ baslik }}</span>
-      <span
-        v-if="trend !== null && trend !== undefined"
-        class="kpi-trend gizli-veri"
-        :class="trendIyiMi ? 'yukselis' : 'dusus'"
-        :title="$t('dashboard.gecenAyaGore')"
-      >
-        <i :class="trend >= 0 ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-right'" />
-        {{ Math.abs(trend).toFixed(1) }}%
-      </span>
+      <template v-if="premium">
+        <span class="kpi-baslik">{{ baslik }}</span>
+        <i
+          v-if="kritik"
+          class="pi pi-exclamation-triangle kpi-kritik"
+          :title="kritikEtiket"
+          :aria-label="kritikEtiket"
+          role="img"
+        />
+        <span
+          v-if="ikon"
+          class="kpi-ikon"
+          aria-hidden="true"
+        >
+          <i :class="ikon" />
+        </span>
+      </template>
+      <template v-else>
+        <span
+          v-if="ikon"
+          class="kpi-ikon"
+          :style="ikonStili"
+        >
+          <i :class="ikon" />
+        </span>
+        <span class="kpi-baslik">{{ baslik }}</span>
+        <span
+          v-if="trendVar"
+          class="kpi-trend"
+          :class="trendIyiMi ? 'yukselis' : 'dusus'"
+          :title="$t('dashboard.gecenAyaGore')"
+        >
+          <i :class="trendDegeri >= 0 ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-right'" />
+          {{ Math.abs(trendDegeri).toFixed(1) }}%
+        </span>
+      </template>
     </div>
 
     <div class="kpi-deger gizli-veri">
@@ -28,28 +60,65 @@
       </slot>
     </div>
 
-    <SparkLine
-      v-if="sparkline && sparkline.length > 1"
-      :veriler="sparkline"
-      :renk="renk"
-      class="kpi-sparkline gizli-veri"
-    />
+    <template v-if="premium">
+      <MikroGrafik
+        v-if="sparklineVar"
+        :tip="grafikTip"
+        :seriler="sparkline"
+        :renk="sparklineRengi"
+        :yukseklik="sparklineYukseklik"
+        aria-hidden="true"
+        class="kpi-sparkline"
+      />
+      <div
+        v-if="premiumAltVar"
+        class="kpi-alt kpi-alt--premium"
+      >
+        <template v-if="degisimVar">
+          <span
+            class="kpi-trend"
+            :class="degisimSinifi"
+          >
+            <i
+              :class="degisimIkonu"
+              aria-hidden="true"
+            />
+            {{ degisimMetni }}
+          </span>
+          <span
+            v-if="altEtiket"
+            class="kpi-alt-etiket"
+          >{{ altEtiket }}</span>
+        </template>
+        <slot name="alt" />
+      </div>
+    </template>
 
-    <div class="kpi-alt">
-      <slot name="alt" />
-    </div>
-  </div>
+    <template v-else>
+      <SparkLine
+        v-if="sparklineVar"
+        :veriler="sparkline"
+        :renk="renk"
+        class="kpi-sparkline gizli-veri"
+      />
+      <div class="kpi-alt">
+        <slot name="alt" />
+      </div>
+    </template>
+  </component>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, useSlots } from 'vue'
 // SparkLine, vue-chartjs'in ~180 KB'lik chart-vendor chunk'ini getirir. KPI
 // karti her zaman gorunur ama sparkline cogu zaman bos olur (v-if), yani
 // grafik kodu hic kullanilmiyor. Asenkron yukleme sayesinde bu chunk yalnizca
-// sparkline gercekten cizildiginde indirilir.
+// sparkline gercekten cizildiginde indirilir. Premium varyant hafif SVG
+// MikroGrafik kullanir; chart-vendor chunk'ina ihtiyac duymaz.
 const SparkLine = defineAsyncComponent(() => import('./SparkLine.vue'))
-import { useSayac } from '../composables/useSayac.js'
-import { formatCurrency } from '../utils/format.js'
+import MikroGrafik from './dashboard/kokpit/MikroGrafik.vue'
+import { useSayacSayi } from '../composables/useSayac.js'
+import { formatCurrency, formatPara } from '../utils/format.js'
 
 const props = defineProps({
   baslik: { type: String, default: '' },
@@ -58,36 +127,133 @@ const props = defineProps({
   renk: { type: String, default: 'var(--accent)' },
   /**
    * Semantik ton: ham hex yerine tema tokenini kullanir.
-   * 'bilgi' | 'basari' | 'uyari' | 'tehlike'
+   * Eski tonlar: 'bilgi' | 'basari' | 'uyari' | 'tehlike'
+   * Premium tonlar: 'vurgu' | 'bilgi' | 'notr'
    */
   ton: {
     type: String,
     default: null,
-    validator: (v) => v === null || ['bilgi', 'basari', 'uyari', 'tehlike'].includes(v)
+    validator: (v) => v === null || ['bilgi', 'basari', 'uyari', 'tehlike', 'vurgu', 'notr'].includes(v)
   },
   /** Yogun varyant: mobilde 3 kart yan yana sigacak kadar kompakt. */
   compact: { type: Boolean, default: false },
+  /**
+   * Görünüm: `standart` mevcut KpiKart düzeni (29 sayfa); `premium`
+   * dashboard KPI düzeni (tonlu yüzey, büyük değer, delta çipi, SVG sparkline).
+   */
+  varyant: {
+    type: String,
+    default: 'standart',
+    validator: (v) => ['standart', 'premium'].includes(v)
+  },
+  boyut: {
+    type: String,
+    default: 'normal',
+    validator: (v) => ['normal', 'buyuk'].includes(v)
+  },
   trend: { type: Number, default: null },
+  degisimYuzde: { type: [Number, String], default: null },
+  ters: { type: Boolean, default: false },
+  kritik: { type: Boolean, default: false },
+  kritikEtiket: { type: String, default: 'Kritik' },
   sparkline: { type: Array, default: () => [] },
-  paraBirimi: { type: Boolean, default: true },
+  sparklineYukseklik: { type: Number, default: 32 },
+  grafikTip: { type: String, default: 'sparkline' },
+  /** Eski API: boolean (TRUE -> formatCurrency, FALSE -> tam sayi). Dashboard string kod gonderir. */
+  paraBirimi: { type: [Boolean, String], default: true },
+  /** Premium dashboard bicimi: 'para' | 'yuzde' | 'sayi'. Bosken eski davranis korunur. */
+  bicim: { type: String, default: null },
+  altEtiket: { type: String, default: '' },
+  degisimEtiketi: { type: String, default: '' },
+  to: { type: [Object, String], default: null },
+  dataTest: { type: String, default: null },
   // Trend rengi icin "iyi" yonu: maliyet/gecikme gibi metriklerde artis kotudur.
   trendIyiYonu: { type: String, default: 'yukari' } // 'yukari' | 'asagi'
 })
+
+const slots = useSlots()
+const premium = computed(() => props.varyant === 'premium')
+
+const degerSayisi = computed(() => {
+  if (props.deger === null || props.deger === undefined || props.deger === '') {
+    return premium.value ? null : 0
+  }
+  const sayi = Number(props.deger)
+  return Number.isFinite(sayi) ? sayi : (premium.value ? null : 0)
+})
+const { gorunen } = useSayacSayi(degerSayisi)
+
+const paraKodu = computed(() => (typeof props.paraBirimi === 'string' ? props.paraBirimi : 'TRY'))
+
+const bicim = computed(() => {
+  if (props.bicim) return props.bicim
+  if (typeof props.paraBirimi === 'string') return 'para'
+  return props.paraBirimi ? 'legacyPara' : 'sayi'
+})
+
+const bicimliDeger = computed(() => {
+  const deger = gorunen.value
+  if (deger === null || deger === undefined) return '—'
+  if (bicim.value === 'yuzde') {
+    return `${deger.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
+  }
+  if (bicim.value === 'sayi') {
+    return Math.round(deger).toLocaleString('tr-TR')
+  }
+  if (bicim.value === 'para') {
+    return formatPara(deger, paraKodu.value)
+  }
+  return formatCurrency(deger)
+})
+
+const trendVar = computed(() => props.trend !== null && props.trend !== undefined)
+const trendDegeri = computed(() => Number(props.trend) || 0)
 
 /** Trend degeri iyi mi? Artis iyiyse trend>=0, dusus iyiyse trend<0 iyidir. */
 const trendIyiMi = computed(() =>
   props.trendIyiYonu === 'asagi' ? props.trend < 0 : props.trend >= 0
 )
 
-const sayisalDeger = computed(() => Number(props.deger) || 0)
-const { gosterilen } = useSayac(sayisalDeger)
+const hamDegisim = computed(() => {
+  const ham = props.degisimYuzde !== null && props.degisimYuzde !== undefined ? props.degisimYuzde : props.trend
+  if (ham === null || ham === undefined || ham === '') return null
+  const sayi = Number(ham)
+  return Number.isFinite(sayi) ? sayi : null
+})
+const degisimVar = computed(() => hamDegisim.value !== null)
+
+const degisimMetni = computed(() => {
+  const sayi = hamDegisim.value
+  if (sayi === null) return ''
+  const isaret = sayi > 0 ? '+' : ''
+  return `${isaret}${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
+})
+
+const degisimSinifi = computed(() => {
+  const sayi = hamDegisim.value
+  if (sayi === null || sayi === 0) return 'kpi-trend--notr'
+  const olumlu = props.ters ? sayi < 0 : sayi > 0
+  return olumlu ? 'kpi-trend--iyi' : 'kpi-trend--kotu'
+})
+
+const degisimIkonu = computed(() => {
+  const sayi = hamDegisim.value
+  if (sayi === null || sayi === 0) return 'pi pi-minus'
+  return sayi > 0 ? 'pi pi-arrow-up' : 'pi pi-arrow-down'
+})
+
+const sparklineVar = computed(() => Array.isArray(props.sparkline) && props.sparkline.length > 1)
+const sparklineRengi = computed(() => {
+  if (!premium.value) return props.renk
+  return props.ton === 'bilgi' ? 'var(--info)' : props.renk
+})
 
 /**
  * Ikon rengi: semantik `ton` varsa stil uygulanmaz (CSS tokenlari devrede).
  * Ham `renk` verildiginde (eski kullanim) ayni gorunum korunur.
  */
 const ikonStili = computed(() => {
-  if (props.ton) return null
+  if (props.ton || premium.value) return null
   const renk = props.renk || 'var(--accent)'
   return {
     background: renk.startsWith('#')
@@ -97,11 +263,7 @@ const ikonStili = computed(() => {
   }
 })
 
-const bicimliDeger = computed(() =>
-  props.paraBirimi
-    ? formatCurrency(gosterilen.value)
-    : Math.round(gosterilen.value).toLocaleString('tr-TR')
-)
+const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
 </script>
 
 <style scoped>
@@ -111,12 +273,14 @@ const bicimliDeger = computed(() =>
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-5) var(--space-5);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background:
     linear-gradient(180deg, var(--bg-muted), transparent 60%),
     var(--bg-card);
   border: 1px solid var(--border);
   box-shadow: var(--elev-1);
+  color: inherit;
+  text-decoration: none;
   transition: transform var(--dur-base) var(--ease-standard),
     box-shadow var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
   overflow: hidden;
@@ -150,6 +314,160 @@ const bicimliDeger = computed(() =>
   background: var(--kpi-ton-zemin);
   color: var(--kpi-ton);
 }
+
+/* --- Premium (dashboard) varyanti ------------------------------------------ */
+.kpi-kart--premium {
+  height: 100%;
+  min-width: 0;
+  gap: var(--space-3);
+  border-color: var(--surface-border, var(--border));
+  background: var(--kpi-notr-bg, var(--bg-card));
+  box-shadow: var(--surface-shadow);
+}
+.kpi-kart--premium:hover {
+  transform: none;
+  border-color: var(--surface-border, var(--border));
+  box-shadow: var(--surface-shadow);
+}
+.kpi-kart--premium.kpi-kart--vurgu {
+  border-color: var(--kpi-vurgu-kenar, var(--border));
+  background: var(--kpi-vurgu-bg, var(--bg-card));
+}
+.kpi-kart--premium.kpi-kart--bilgi {
+  border-color: var(--kpi-bilgi-kenar, var(--border));
+  background: var(--kpi-bilgi-bg, var(--bg-card));
+}
+.kpi-kart--premium.kpi-kart--notr {
+  border-color: var(--surface-border, var(--border));
+  background: var(--kpi-notr-bg, var(--bg-card));
+}
+.kpi-kart--premium.kpi-kart--link:hover,
+.kpi-kart--premium.kpi-kart--link:focus-visible {
+  border-color: var(--accent-border);
+  box-shadow: var(--elev-2);
+  transform: translateY(-1px);
+}
+.kpi-kart--premium:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.kpi-kart--premium.kpi-kart--kritik {
+  border-color: var(--danger-border);
+}
+.kpi-kart--premium.kpi-kart--kritik::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  background: var(--danger);
+}
+.kpi-kart--premium.kpi-kart--buyuk {
+  padding: var(--space-5) var(--space-6);
+}
+.kpi-kart--premium .kpi-ust {
+  gap: var(--space-2);
+}
+.kpi-kart--premium .kpi-baslik {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--kpi-label);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-muted);
+}
+.kpi-kart--premium .kpi-ikon {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+}
+.kpi-kart--premium.kpi-kart--vurgu .kpi-ikon {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.kpi-kart--premium.kpi-kart--bilgi .kpi-ikon {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+.kpi-kart--premium.kpi-kart--notr .kpi-ikon {
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+}
+.kpi-kritik {
+  flex-shrink: 0;
+  font-size: var(--font-xs);
+  color: var(--danger-text);
+}
+.kpi-kart--premium .kpi-deger {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--kpi-value);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-kart--premium.kpi-kart--buyuk .kpi-deger {
+  font-size: var(--kpi-value-lg);
+  letter-spacing: -0.03em;
+}
+.kpi-kart--premium .kpi-alt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 16px;
+  flex-wrap: wrap;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.kpi-kart--premium .kpi-trend {
+  gap: var(--space-1);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  font-size: var(--font-2xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-kart--premium .kpi-trend i {
+  font-size: var(--font-xs);
+}
+.kpi-kart--premium .kpi-trend--iyi {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+.kpi-kart--premium .kpi-trend--kotu {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+.kpi-kart--premium .kpi-trend--notr {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+}
+.kpi-alt-etiket {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.kpi-kart--premium .kpi-sparkline {
+  margin-top: auto;
+  opacity: 1;
+}
+
 /* Kompakt (mobil yogunluk): ikon yok, etiket ustte, deger altta. */
 .kpi-kart--kompakt {
   padding: var(--space-4);
@@ -250,9 +568,20 @@ const bicimliDeger = computed(() =>
   gap: var(--space-2);
   flex-wrap: wrap;
 }
+@media (max-width: 600px) {
+  .kpi-kart--premium {
+    padding: var(--space-4) var(--space-5);
+    gap: var(--space-1);
+  }
+  .kpi-kart--premium .kpi-deger {
+    font-size: var(--kpi-value);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .kpi-kart,
-  .kpi-kart:hover {
+  .kpi-kart:hover,
+  .kpi-kart--premium.kpi-kart--link:hover,
+  .kpi-kart--premium.kpi-kart--link:focus-visible {
     transition: none;
     transform: none;
   }

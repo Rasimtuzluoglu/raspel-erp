@@ -1001,33 +1001,19 @@ onBeforeUnmount(() => {
   overflow-x: clip;
 }
 .kokpit-sayfa {
-  --kokpit-bosluk: 16px;
+  --dashboard-bosluk: 16px;
   /* Icerik tavani. Degerler CSS px; kirilmalar @media ile fiziksel viewport'a gore degerlendirilir. */
-  --kokpit-icerik-max: 2200px;
+  --dashboard-icerik-max: 2200px;
   display: flex;
   flex-direction: column;
-  gap: var(--kokpit-bosluk);
+  gap: var(--dashboard-bosluk);
   min-width: 0;
-  max-width: var(--kokpit-icerik-max);
+  max-width: var(--dashboard-icerik-max);
   margin: 0 auto;
   /* Ana icerik zaten kenar boslugu veriyor; cift bosluk olmasin. */
   padding: 0 0 4px;
-  background-image: var(--kokpit-ambient, none);
+  background-image: var(--surface-ambient, none);
   background-repeat: no-repeat;
-}
-/* Hızlı işlemler / akış / bekleyen işler kartları aynı premium yüzey dilini kullanır. */
-.kokpit-sayfa :deep(.kart) {
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--kokpit-kenar, var(--border));
-  border-radius: var(--radius-xl);
-  background: var(--kokpit-yuzey, var(--bg-card));
-  box-shadow: var(--kokpit-kart-golge);
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
-}
-.kokpit-sayfa :deep(.kart:hover) {
-  border-color: var(--accent-border);
 }
 .kokpit-grafikler-bolge {
   min-width: 0;
@@ -1036,22 +1022,22 @@ onBeforeUnmount(() => {
    ultrawide'da ~13%. Tavan altındaki viewport'larda kural bağlamaz. */
 @media (min-width: 2300px) {
   .kokpit-sayfa {
-    --kokpit-icerik-max: 2400px;
+    --dashboard-icerik-max: 2400px;
   }
 }
 @media (min-width: 3100px) {
   .kokpit-sayfa {
-    --kokpit-icerik-max: 2600px;
+    --dashboard-icerik-max: 2600px;
   }
 }
 @media (min-width: 3700px) {
   .kokpit-sayfa {
-    --kokpit-icerik-max: 2800px;
+    --dashboard-icerik-max: 2800px;
   }
 }
 /* Kullanıcı tercihi: ferah görünüm. */
 .kokpit-sayfa--ferah {
-  --kokpit-bosluk: 24px;
+  --dashboard-bosluk: 24px;
 }
 .kokpit-sayfa--ferah :deep(.akis-satir),
 .kokpit-sayfa--ferah :deep(.bekleyen-satir) {
@@ -1069,14 +1055,14 @@ onBeforeUnmount(() => {
    ritmi 16px'e çıkar; kullanıcının "ferah" tercihi (24px) korunur. */
 @media (min-width: 2100px) {
   .kokpit-sayfa:not(.kokpit-sayfa--ferah) {
-    --kokpit-bosluk: 16px;
+    --dashboard-bosluk: 16px;
   }
 }
 /* Hero: sol (KPI + kritik), sağ (hızlı işlemler). */
 .kokpit-hero {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(220px, 1fr);
-  gap: var(--kokpit-bosluk);
+  gap: var(--dashboard-bosluk);
   align-items: stretch;
   min-width: 0;
 }
@@ -1093,7 +1079,7 @@ onBeforeUnmount(() => {
 .kokpit-orta {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
-  gap: var(--kokpit-bosluk);
+  gap: var(--dashboard-bosluk);
   align-items: stretch;
   min-width: 0;
 }
@@ -1146,7 +1132,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   min-width: 0;
   padding: var(--space-1);
-  border: 1px solid var(--kokpit-kenar, var(--border));
+  border: 1px solid var(--surface-border, var(--border));
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
 }
@@ -1181,7 +1167,7 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 .kokpit-sekme--aktif {
-  border-color: var(--kokpit-kenar, var(--border));
+  border-color: var(--surface-border, var(--border));
   background: var(--bg-card);
   color: var(--text-primary);
   box-shadow: var(--elev-1);
@@ -1189,7 +1175,7 @@ onBeforeUnmount(() => {
 .kokpit-alt {
   display: flex;
   flex-direction: column;
-  gap: var(--kokpit-bosluk);
+  gap: var(--dashboard-bosluk);
   min-width: 0;
 }
 .kokpit-takvim {
@@ -1240,14 +1226,14 @@ onBeforeUnmount(() => {
 /* 320-380 px: iki kolonlu KPI'da para degerleri kirpilmasin. */
 @media (max-width: 380px) {
   .kokpit-sayfa {
-    --kokpit-deger-buyuk: 19px;
-    --kokpit-deger: 13.5px;
+    --kpi-value-lg: 19px;
+    --kpi-value: 13.5px;
   }
 }
 .kokpit-bolumler {
   display: flex;
   flex-direction: column;
-  gap: var(--kokpit-bosluk);
+  gap: var(--dashboard-bosluk);
   min-width: 0;
 }
 .kokpit-bolum {
@@ -1286,8 +1272,7 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .kokpit-sekme,
-  .kokpit-takvim-ok,
-  .kokpit-sayfa :deep(.kart) {
+  .kokpit-takvim-ok {
     transition: none;
   }
 }

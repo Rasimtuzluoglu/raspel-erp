@@ -3,6 +3,7 @@ import i18n from '../../i18n.js'
 import {
   formatCurrency,
   formatPara,
+  formatCompactPara,
   formatDate,
   formatDateTime,
   durumLabel,
@@ -49,6 +50,25 @@ describe('format.js', () => {
 
   it('formatPara bilinmeyen birimde kodu gosterir', () => {
     expect(formatPara(100, 'XYZ')).toContain('XYZ')
+  })
+
+  it('formatCompactPara kisa para bicimi uretir ve sembolu sonda tutar', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatCompactPara(800198, 'TRY')).toBe('800,2 B ₺')
+    expect(formatCompactPara(1300000, 'TRY')).toBe('1,3 Mn ₺')
+    expect(formatCompactPara(1300000, 'USD')).toBe('1,3 Mn $')
+    expect(formatCompactPara(null)).toBe('0 ₺')
+  })
+
+  it('formatCompactPara eksen icin sembolsuz kisa sayi uretir', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatCompactPara(1300000, 'TRY', { sembol: false })).toBe('1,3 Mn')
+    expect(formatCompactPara(835000, 'TRY', { sembol: false })).toBe('835 B')
+  })
+
+  it('formatCompactPara aktif dile gore bicimlenir', () => {
+    i18n.global.locale.value = 'en'
+    expect(formatCompactPara(1300000, 'TRY').toLowerCase()).toBe('1.3m ₺')
   })
 
   it('formatDate returns empty for invalid', () => {

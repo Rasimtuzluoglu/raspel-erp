@@ -98,4 +98,31 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
   min-width: 0;
   max-width: 100%;
 }
+/* Mobil: aksiyonlar tek satirlik yatay kaydirilabilir arac cubuguna iner.
+   Masaustu sarmalama davranisi ve DOM sirasi degismez. */
+@media (max-width: 640px) {
+  .page-header-main {
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .page-header-actions {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .page-header-actions > :deep(*) {
+    flex: 0 0 auto;
+  }
+  .page-header-actions :deep(.tarih-hizli) {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .page-header-actions :deep(.p-button) {
+    min-height: var(--dokunma-hedef);
+    white-space: nowrap;
+  }
+}
 </style>

@@ -105,7 +105,7 @@ import BuyukGrafik from './BuyukGrafik.vue'
 import { formatPara } from '../../../utils/format.js'
 import { NAKIT_GUVENLI_BANT } from '../../../utils/nakitSabitleri.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
-import { useSayacSayi } from './useSayacSayi.js'
+import { useSayacSayi } from '../../../composables/useSayac.js'
 
 const props = defineProps({
   projeksiyon: { type: Object, default: null },
@@ -204,10 +204,10 @@ const seriler = computed(() => [{
   gap: var(--space-6);
   min-width: 0;
   padding: var(--space-6);
-  border: 1px solid var(--kokpit-kenar, var(--border));
-  border-radius: var(--radius-xl);
-  background: var(--kokpit-yuzey, var(--bg-card));
-  box-shadow: var(--kokpit-kart-golge);
+  border: 1px solid var(--surface-border, var(--border));
+  border-radius: var(--radius-panel);
+  background: var(--surface-bg, var(--bg-card));
+  box-shadow: var(--surface-shadow);
   transition:
     border-color var(--dur-base) var(--ease-standard),
     box-shadow var(--dur-base) var(--ease-standard),
@@ -236,7 +236,7 @@ const seriler = computed(() => [{
 }
 .nakit-serit-deger {
   max-width: 100%;
-  font-size: var(--kokpit-deger-hero, var(--font-3xl));
+  font-size: var(--kpi-value-hero, var(--font-3xl));
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.03em;

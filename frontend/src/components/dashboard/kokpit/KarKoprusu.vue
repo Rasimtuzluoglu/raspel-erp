@@ -150,7 +150,7 @@ const stil = (adim) => {
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background:
-    var(--kokpit-parlaklik),
+    var(--surface-highlight),
     var(--bg-muted);
 }
 .kopru-ust {

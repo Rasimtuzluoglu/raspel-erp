@@ -96,4 +96,11 @@ watch(
   flex-wrap: wrap;
   gap: 4px;
 }
+/* Dokunmatik isaretci: tarih presetleri kokpit donem chipleriyle ayni 44px hedefe cikar. */
+@media (pointer: coarse) {
+  .tarih-hizli :deep(.p-button) {
+    min-height: var(--dokunma-hedef);
+    white-space: nowrap;
+  }
+}
 </style>

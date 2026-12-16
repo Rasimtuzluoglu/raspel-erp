@@ -1,38 +1,53 @@
 <template>
   <section
-    class="fin-kart"
-    :class="{ 'fin-kart--sakin': azaltHareket, 'fin-kart--hata': !!hata }"
+    class="panel-kart"
+    :class="[
+      `panel-kart--${boyut}`,
+      {
+        'panel-kart--sakin': azaltHareket,
+        'panel-kart--hata': !!hata,
+        'panel-kart--kompakt-baslik': kompaktBaslik
+      }
+    ]"
     :data-test="dataTest"
   >
-    <header class="fin-kart-ust">
-      <div class="fin-kart-baslik-grubu">
+    <header
+      v-if="baslikVar"
+      class="panel-kart-ust"
+    >
+      <div class="panel-kart-baslik-grubu">
         <span
           v-if="ikon"
-          class="fin-kart-ikon"
+          class="panel-kart-ikon"
           aria-hidden="true"
         >
           <i :class="ikon" />
         </span>
-        <div class="fin-kart-metin">
-          <h2 class="fin-kart-baslik">
-            {{ baslik }}
-          </h2>
+        <div class="panel-kart-metin">
+          <slot name="baslik">
+            <h2 class="panel-kart-baslik">
+              {{ baslik }}
+            </h2>
+          </slot>
           <p
             v-if="altBaslik"
-            class="fin-kart-alt-baslik"
+            class="panel-kart-alt-baslik"
           >
             {{ altBaslik }}
           </p>
         </div>
       </div>
-      <div class="fin-kart-sag">
+      <div
+        v-if="$slots.ust"
+        class="panel-kart-sag"
+      >
         <slot name="ust" />
       </div>
     </header>
 
     <div
       v-if="hata"
-      class="fin-kart-hata"
+      class="panel-kart-hata"
       role="alert"
     >
       <i
@@ -44,24 +59,24 @@
 
     <div
       v-else-if="yukleniyor"
-      class="fin-kart-iskelet"
+      class="panel-kart-iskelet"
       aria-hidden="true"
     >
-      <span class="fin-iskelet-satir fin-iskelet-satir--genis" />
-      <span class="fin-iskelet-satir" />
-      <span class="fin-iskelet-satir fin-iskelet-satir--kisa" />
+      <span class="panel-iskelet-satir panel-iskelet-satir--genis" />
+      <span class="panel-iskelet-satir" />
+      <span class="panel-iskelet-satir panel-iskelet-satir--kisa" />
     </div>
 
     <div
       v-else
-      class="fin-kart-govde"
+      class="panel-kart-govde"
     >
       <slot />
     </div>
 
     <footer
       v-if="$slots.alt && !yukleniyor && !hata"
-      class="fin-kart-alt"
+      class="panel-kart-alt"
     >
       <slot name="alt" />
     </footer>
@@ -69,22 +84,32 @@
 </template>
 
 <script setup>
-import { useHareketAzaltma } from '../../../composables/useHareketAzaltma.js'
+import { computed, useSlots } from 'vue'
+import { useHareketAzaltma } from '../composables/useHareketAzaltma.js'
 
-defineProps({
-  baslik: { type: String, required: true },
+const props = defineProps({
+  baslik: { type: String, default: '' },
   altBaslik: { type: String, default: '' },
   ikon: { type: String, default: '' },
   yukleniyor: { type: Boolean, default: false },
   hata: { type: String, default: null },
-  dataTest: { type: String, default: 'finans-karti' }
+  dataTest: { type: String, default: 'panel-kart' },
+  /** `kompakt`: dashboard akis/liste kartlari (10/12px dolgu, basliklar ustte). */
+  boyut: {
+    type: String,
+    default: 'standart',
+    validator: (deger) => ['standart', 'kompakt'].includes(deger)
+  },
+  kompaktBaslik: { type: Boolean, default: false }
 })
 
+const slots = useSlots()
 const { azaltHareket } = useHareketAzaltma()
+const baslikVar = computed(() => !!(props.baslik || slots.baslik || slots.ust))
 </script>
 
 <style scoped>
-.fin-kart {
+.panel-kart {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -92,46 +117,59 @@ const { azaltHareket } = useHareketAzaltma()
   height: 100%;
   min-width: 0;
   padding: var(--space-6);
-  border: 1px solid var(--kokpit-kenar, var(--border));
-  border-radius: var(--radius-xl);
-  background: var(--kokpit-yuzey, var(--bg-card));
-  box-shadow: var(--kokpit-kart-golge);
+  border: 1px solid var(--surface-border, var(--border));
+  border-radius: var(--radius-panel);
+  background: var(--surface-bg, var(--bg-card));
+  box-shadow: var(--surface-shadow);
   isolation: isolate;
   transition:
     border-color var(--dur-base) var(--ease-standard),
     box-shadow var(--dur-base) var(--ease-standard),
     transform var(--dur-base) var(--ease-standard);
 }
-.fin-kart::before {
+.panel-kart::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: var(--kokpit-ust-cizgi);
+  background: var(--surface-top-line);
   opacity: 0.6;
   pointer-events: none;
 }
-.fin-kart:hover {
+.panel-kart:hover {
   border-color: var(--accent-border);
   box-shadow: var(--elev-2);
   transform: translateY(-2px);
 }
-.fin-kart--hata {
+.panel-kart--kompakt {
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+.panel-kart--kompakt:hover {
+  transform: none;
+  box-shadow: var(--surface-shadow);
+}
+.panel-kart--hata {
   border-color: var(--danger-border);
 }
-.fin-kart-ust {
+.panel-kart-ust {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-3);
   min-height: 24px;
 }
-.fin-kart-baslik-grubu {
+.panel-kart--kompakt .panel-kart-ust,
+.panel-kart--kompakt-baslik .panel-kart-ust {
+  align-items: center;
+  min-height: 0;
+}
+.panel-kart-baslik-grubu {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   min-width: 0;
 }
-.fin-kart-ikon {
+.panel-kart-ikon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -143,10 +181,10 @@ const { azaltHareket } = useHareketAzaltma()
   color: var(--accent-text);
   font-size: var(--font-xs);
 }
-.fin-kart-metin {
+.panel-kart-metin {
   min-width: 0;
 }
-.fin-kart-baslik {
+.panel-kart-baslik {
   margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -156,7 +194,14 @@ const { azaltHareket } = useHareketAzaltma()
   line-height: 1.2;
   color: var(--text-primary);
 }
-.fin-kart-alt-baslik {
+.panel-kart--kompakt-baslik .panel-kart-baslik {
+  font-size: var(--font-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+.panel-kart-alt-baslik {
   margin: 2px 0 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -165,57 +210,66 @@ const { azaltHareket } = useHareketAzaltma()
   line-height: 1.3;
   color: var(--text-muted);
 }
-.fin-kart-sag {
+.panel-kart-sag {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin-left: auto;
   flex-shrink: 0;
 }
-.fin-kart-govde {
+/* Kompakt basliklarda canli nokta / sayac rozeti baslik metninin hemen yaninda kalir. */
+.panel-kart--kompakt-baslik .panel-kart-sag {
+  margin-left: 0;
+}
+.panel-kart-govde {
   flex: 1 1 auto;
   min-width: 0;
 }
-.fin-kart-alt {
+.panel-kart--kompakt .panel-kart-govde {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.panel-kart-alt {
   display: flex;
   justify-content: flex-end;
   margin-top: auto;
   min-width: 0;
 }
-.fin-kart-hata {
+.panel-kart-hata {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 10px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger-text);
   font-size: var(--font-xs);
 }
-.fin-kart-iskelet {
+.panel-kart-iskelet {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 0;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
 }
-.fin-iskelet-satir {
+.panel-iskelet-satir {
   display: block;
   width: 72%;
   height: 12px;
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
-  animation: fin-pulse 1.4s ease-in-out infinite;
+  animation: panel-pulse 1.4s ease-in-out infinite;
 }
-.fin-iskelet-satir--genis {
+.panel-iskelet-satir--genis {
   width: 100%;
   height: 56px;
   border-radius: var(--radius-sm);
 }
-.fin-iskelet-satir--kisa {
+.panel-iskelet-satir--kisa {
   width: 44%;
 }
-@keyframes fin-pulse {
+@keyframes panel-pulse {
   0%,
   100% {
     opacity: 0.45;
@@ -224,22 +278,22 @@ const { azaltHareket } = useHareketAzaltma()
     opacity: 0.9;
   }
 }
-.fin-kart--sakin .fin-iskelet-satir {
+.panel-kart--sakin .panel-iskelet-satir {
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .fin-iskelet-satir {
+  .panel-iskelet-satir {
     animation: none;
   }
-  .fin-kart {
+  .panel-kart {
     transition: none;
   }
-  .fin-kart:hover {
+  .panel-kart:hover {
     transform: none;
   }
 }
 @media (max-width: 600px) {
-  .fin-kart {
+  .panel-kart:not(.panel-kart--kompakt) {
     padding: var(--space-5);
   }
 }

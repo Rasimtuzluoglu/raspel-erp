@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
-import { useSayacSayi } from '../dashboard/kokpit/useSayacSayi.js'
+import { useSayacSayi } from '../../composables/useSayac.js'
 
 const SayacBileseni = defineComponent({
   props: {

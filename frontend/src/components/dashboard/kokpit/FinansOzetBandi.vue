@@ -40,13 +40,14 @@
         :class="{ 'finans-ust--odakli': birincil.length > 0 }"
         data-test="finans-ust"
       >
-        <MetrikKutu
+        <KpiKart
           v-for="(oge, index) in birincil"
           :key="oge.anahtar"
+          varyant="premium"
           :boyut="index === 0 ? 'buyuk' : 'normal'"
           :grafik-tip="index === 0 ? 'alan' : 'sparkline'"
           :sparkline-yukseklik="index === 0 ? 44 : 28"
-          :etiket="etiket(oge)"
+          :baslik="etiket(oge)"
           :deger="oge.deger"
           :degisim-yuzde="oge.degisimYuzde"
           :sparkline="oge.sparkline || []"
@@ -95,7 +96,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import MetrikKutu from './MetrikKutu.vue'
+import KpiKart from '../../KpiKart.vue'
 import { formatPara } from '../../../utils/format.js'
 
 const props = defineProps({
@@ -209,9 +210,9 @@ const trendSinifi = (yuzde) => {
   gap: var(--space-3);
   min-height: 94px;
   padding: var(--space-5);
-  border: 1px solid var(--kokpit-kenar, var(--border));
-  border-radius: var(--radius-lg);
-  background: var(--kokpit-kpi-notr-bg, var(--bg-card));
+  border: 1px solid var(--surface-border, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--kpi-notr-bg, var(--bg-card));
 }
 .metrik-iskelet-etiket,
 .metrik-iskelet-deger,

@@ -4,7 +4,7 @@ import i18n from '../../i18n.js'
 import KokpitGlobalFiltre from '../dashboard/kokpit/KokpitGlobalFiltre.vue'
 import FinansOzetBandi from '../dashboard/kokpit/FinansOzetBandi.vue'
 import KritikDurumSeridi from '../dashboard/kokpit/KritikDurumSeridi.vue'
-import MetrikKutu from '../dashboard/kokpit/MetrikKutu.vue'
+import KpiKart from '../KpiKart.vue'
 
 const RouterLinkStub = {
   props: ['to'],
@@ -42,7 +42,7 @@ describe('kokpit üst bandı', () => {
       props: { donem: 'BU_AY', paraBirimi: 'TRY', canli: true }
     })
 
-    expect(wrapper.text()).toContain('Finans Masası')
+    expect(wrapper.text()).toContain('Ana Sayfa')
     await wrapper.find('[data-test="donem-GECEN_AY"]').trigger('click')
     expect(wrapper.emitted('update:donem')[0]).toEqual(['GECEN_AY'])
 
@@ -63,7 +63,7 @@ describe('kokpit üst bandı', () => {
     })
 
     // Öncelikli 4 metrik büyük kart olarak, kalan 4 metrik kompakt çip olarak.
-    expect(wrapper.findAllComponents(MetrikKutu)).toHaveLength(4)
+    expect(wrapper.findAllComponents(KpiKart)).toHaveLength(4)
     expect(wrapper.find('[data-test="kpi-netNakit"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="kpi-alt-netNakit"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="kpi-marj"]').text()).toContain('26,6%')

@@ -75,7 +75,7 @@ describe('FinansOzetBandi', () => {
   it('ilk metrigi buyuk odak karti olarak isaretler', () => {
     const wrapper = mountBant({ kpi })
     const ciro = wrapper.find('[data-test="kpi-ciro"]')
-    expect(ciro.classes()).toContain('metrik-kutu--buyuk')
+    expect(ciro.classes()).toContain('kpi-kart--buyuk')
     expect(wrapper.find('[data-test="finans-ust"]').classes()).toContain('finans-ust--odakli')
   })
 
@@ -89,8 +89,8 @@ describe('FinansOzetBandi', () => {
     const wrapper = mountBant({ kpi: [{ anahtar: 'ciro', deger: 0 }] })
     const kart = wrapper.find('[data-test="kpi-ciro"]')
     expect(kart.text()).toContain('0,00')
-    expect(kart.find('.metrik-kutu-degisim').exists()).toBe(false)
-    expect(kart.find('.metrik-kutu-alt').exists()).toBe(false)
+    expect(kart.find('.kpi-trend').exists()).toBe(false)
+    expect(kart.find('.kpi-alt').exists()).toBe(false)
     expect(kart.text()).not.toContain('—')
     expect(kart.text()).not.toContain('-100')
   })
@@ -102,7 +102,7 @@ describe('FinansOzetBandi', () => {
     ))
     const wrapper = mountBant({ kpi: veri })
 
-    expect(wrapper.findAll('.metrik-kutu--buyuk')).toHaveLength(1)
+    expect(wrapper.findAll('.kpi-kart--buyuk')).toHaveLength(1)
 
     const kartlar = wrapper.findAll('.finans-ust > *')
     expect(kartlar[0].find('.mikro-grafik').element.style.height).toBe('44px')
@@ -112,11 +112,11 @@ describe('FinansOzetBandi', () => {
 
   it('gercek degisim yuzdesinde yonlu rozet gosterir', () => {
     const artan = mountBant({ kpi: [{ anahtar: 'ciro', deger: 100, degisimYuzde: 12 }] })
-    expect(artan.find('[data-test="kpi-ciro"] .metrik-kutu-degisim--iyi').exists()).toBe(true)
+    expect(artan.find('[data-test="kpi-ciro"] .kpi-trend--iyi').exists()).toBe(true)
     expect(artan.find('[data-test="kpi-ciro"]').text()).toContain('+12')
 
     const azalan = mountBant({ kpi: [{ anahtar: 'ciro', deger: 100, degisimYuzde: -7.5 }] })
-    expect(azalan.find('[data-test="kpi-ciro"] .metrik-kutu-degisim--kotu').exists()).toBe(true)
+    expect(azalan.find('[data-test="kpi-ciro"] .kpi-trend--kotu').exists()).toBe(true)
     expect(azalan.find('[data-test="kpi-ciro"]').text()).toContain('-7,5')
   })
 

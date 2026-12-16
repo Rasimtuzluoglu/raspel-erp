@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import FinansKarti from '../dashboard/kokpit/FinansKarti.vue'
-import MetrikKutu from '../dashboard/kokpit/MetrikKutu.vue'
+import PanelKart from '../PanelKart.vue'
+import KpiKart from '../KpiKart.vue'
 import MiniTablo from '../dashboard/kokpit/MiniTablo.vue'
 import MikroGrafik from '../dashboard/kokpit/MikroGrafik.vue'
 
@@ -10,58 +10,62 @@ describe('kokpit çekirdek görselleri', () => {
     vi.restoreAllMocks()
   })
 
-  it('finansKartiBaslikVeHataGosterir', () => {
-    const wrapper = mount(FinansKarti, {
+  it('panelKartBaslikVeHataGosterir', () => {
+    const wrapper = mount(PanelKart, {
       props: { baslik: 'Nakit', hata: 'Veri alınamadı' },
       slots: { default: '<p>içerik</p>' }
     })
 
     expect(wrapper.text()).toContain('Nakit')
-    expect(wrapper.find('.fin-kart-hata').attributes('role')).toBe('alert')
+    expect(wrapper.find('.panel-kart-hata').attributes('role')).toBe('alert')
     expect(wrapper.text()).toContain('Veri alınamadı')
-    expect(wrapper.find('.fin-kart-govde').exists()).toBe(false)
+    expect(wrapper.find('.panel-kart-govde').exists()).toBe(false)
   })
 
-  it('finansKartiYukleniyorDurumundaIskeletGosterir', () => {
-    const wrapper = mount(FinansKarti, {
+  it('panelKartYukleniyorDurumundaIskeletGosterir', () => {
+    const wrapper = mount(PanelKart, {
       props: { baslik: 'Nakit', yukleniyor: true },
       slots: { default: '<p>içerik</p>' }
     })
 
-    expect(wrapper.find('.fin-kart-iskelet').exists()).toBe(true)
-    expect(wrapper.find('.fin-kart-govde').exists()).toBe(false)
+    expect(wrapper.find('.panel-kart-iskelet').exists()).toBe(true)
+    expect(wrapper.find('.panel-kart-govde').exists()).toBe(false)
   })
 
-  it('metrikKutuDegisimVeKritikTasiyor', () => {
-    const wrapper = mount(MetrikKutu, {
+  it('kpiKartPremiumDegisimVeKritikTasiyor', () => {
+    const wrapper = mount(KpiKart, {
       props: {
-        etiket: 'Net Nakit',
+        varyant: 'premium',
+        baslik: 'Net Nakit',
         deger: 1234.5,
         degisimYuzde: 12.3,
         kritik: true,
-        sparkline: [1, 2, 3]
+        sparkline: [1, 2, 3],
+        paraBirimi: 'TRY',
+        bicim: 'para'
       }
     })
 
     expect(wrapper.text()).toContain('1.234,50')
-    expect(wrapper.text()).toContain('12,3%')
-    expect(wrapper.classes()).toContain('metrik-kutu--kritik')
-    expect(wrapper.find('.metrik-kutu-kritik').exists()).toBe(true)
+    expect(wrapper.text()).toContain('+12,3%')
+    expect(wrapper.classes()).toContain('kpi-kart--kritik')
+    expect(wrapper.find('.kpi-kritik').exists()).toBe(true)
     expect(wrapper.findComponent(MikroGrafik).exists()).toBe(true)
   })
 
-  it('metrikKutuTersYondeRenkDegistirir', () => {
-    const wrapper = mount(MetrikKutu, {
+  it('kpiKartPremiumTersYondeRenkDegistirir', () => {
+    const wrapper = mount(KpiKart, {
       props: {
-        etiket: 'Vadesi Geçen',
+        varyant: 'premium',
+        baslik: 'Vadesi Geçen',
         deger: 500,
         degisimYuzde: 10,
         ters: true
       }
     })
 
-    expect(wrapper.find('.metrik-kutu-degisim').classes())
-      .toContain('metrik-kutu-degisim--kotu')
+    expect(wrapper.find('.kpi-trend').classes())
+      .toContain('kpi-trend--kotu')
   })
 
   it('miniTabloSatirSecmeOlayiYayar', async () => {
@@ -146,10 +150,10 @@ describe('kokpit çekirdek görselleri', () => {
       dispatchEvent: vi.fn()
     }))
 
-    const wrapper = mount(FinansKarti, {
+    const wrapper = mount(PanelKart, {
       props: { baslik: 'Nakit', yukleniyor: true }
     })
 
-    expect(wrapper.classes()).toContain('fin-kart--sakin')
+    expect(wrapper.classes()).toContain('panel-kart--sakin')
   })
 })

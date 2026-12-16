@@ -1,15 +1,12 @@
 <template>
-  <section
-    class="kokpit-hizli-islemler kart"
+  <PanelKart
+    class="kokpit-hizli-islemler"
     data-test="kokpit-hizli-islemler"
+    boyut="kompakt"
+    kompakt-baslik
+    :baslik="t('dashboard.hizliIslemler')"
     :aria-label="t('dashboard.hizliIslemler')"
   >
-    <header class="hizli-baslik">
-      <h2 class="hizli-baslik-metin">
-        {{ t('dashboard.hizliIslemler') }}
-      </h2>
-    </header>
-
     <div class="hizli-liste">
       <button
         type="button"
@@ -110,11 +107,12 @@
         />
       </button>
     </div>
-  </section>
+  </PanelKart>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import PanelKart from '../../PanelKart.vue'
 
 defineProps({
   bekleyenOnay: { type: Number, default: 0 },
@@ -127,25 +125,8 @@ const { t } = useI18n()
 
 <style scoped>
 .kokpit-hizli-islemler {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   min-width: 0;
   height: 100%;
-}
-.hizli-baslik {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 2px;
-}
-.hizli-baslik-metin {
-  margin: 0;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  text-transform: uppercase;
 }
 .hizli-liste {
   display: grid;
@@ -160,7 +141,7 @@ const { t } = useI18n()
   width: 100%;
   min-height: 40px;
   padding: var(--space-3);
-  border: 1px solid var(--kokpit-kenar, var(--border));
+  border: 1px solid var(--surface-border, var(--border));
   border-radius: var(--radius-md);
   background: var(--bg-muted);
   color: var(--text-secondary);
@@ -178,8 +159,8 @@ const { t } = useI18n()
 .hizli-islem--birincil {
   grid-column: span 2;
   min-height: 56px;
-  border-color: var(--kokpit-kpi-vurgu-kenar, var(--accent-border));
-  background: var(--kokpit-kpi-vurgu-bg, var(--accent-soft));
+  border-color: var(--kpi-vurgu-kenar, var(--accent-border));
+  background: var(--kpi-vurgu-bg, var(--accent-soft));
 }
 .hizli-islem:last-child:nth-child(4) {
   grid-column: span 2;
@@ -193,7 +174,7 @@ const { t } = useI18n()
 }
 .hizli-islem--birincil:hover,
 .hizli-islem--birincil:focus-visible {
-  background: var(--kokpit-kpi-vurgu-bg, var(--bg-secondary));
+  background: var(--kpi-vurgu-bg, var(--bg-secondary));
 }
 .hizli-islem:focus-visible {
   outline: 2px solid var(--accent);

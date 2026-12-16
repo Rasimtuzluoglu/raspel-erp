@@ -160,7 +160,7 @@ const ogeAria = (oge) => {
 }
 .yatay-bar-satir:hover,
 .yatay-bar-satir:focus-visible {
-  background: var(--kokpit-satir-hover, var(--bg-muted));
+  background: var(--surface-row-hover, var(--bg-muted));
 }
 .yatay-bar-satir:focus-visible {
   outline: 2px solid var(--accent);

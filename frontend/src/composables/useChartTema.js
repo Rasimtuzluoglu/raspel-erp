@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useTheme } from './useTheme.js'
+import { temaGrafikPaleti } from '../utils/grafikRenkleri.js'
 
 /**
  * Grafik (Chart.js) renklerini uygulama temasından (CSS değişkenleri) türetir.
@@ -29,5 +30,15 @@ export function useChartTema() {
     labels: { color: palet.value.metin, usePointStyle: true, boxWidth: 8, padding: 14 }
   })
 
-  return { palet, lejant }
+  // Rapor grafikleri icin CSS degiskenlerinden turetilmis tam palet.
+  // isDark'a bagimlidir: tema degisince seri/durum renkleri yeniden okunur.
+  const tema = computed(() => {
+    void isDark.value
+    return temaGrafikPaleti()
+  })
+  const renkler = computed(() => tema.value.renkler)
+  const seri = computed(() => tema.value.seri)
+  const durumRenkleri = computed(() => tema.value.durum)
+
+  return { palet, lejant, renkler, seri, durumRenkleri }
 }

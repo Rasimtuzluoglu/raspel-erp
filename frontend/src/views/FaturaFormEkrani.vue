@@ -2,7 +2,7 @@
   <div class="fatura-form-sayfa">
     <PageHeader
       :title="sayfaBasligi"
-      icon="pi pi-file-invoice"
+      icon="pi pi-file-edit"
     >
       <template #actions>
         <Button

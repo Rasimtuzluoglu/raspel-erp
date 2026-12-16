@@ -46,7 +46,7 @@
   "nav": {
     "kitaplik": "Library",
     "sifreKasasi": "Password Vault",
-    "dashboard": "Dashboard",
+    "dashboard": "Home",
     "finans": "Finance",
     "cari": "Current Accounts",
     "faturalar": "Invoices",
@@ -7204,7 +7204,7 @@
     "kisayolSifirla": "Reset",
     "kisayolKaydet": "Save",
     "kisayolKaydedildi": "Shortcuts saved.",
-    "kokpitBaslik": "Finance Desk",
+    "kokpitBaslik": "Home",
     "kokpitAltBaslik": "Your company's financial position at a glance",
     "kokpitDonem": "Period",
     "kokpitParaBirimi": "Currency",

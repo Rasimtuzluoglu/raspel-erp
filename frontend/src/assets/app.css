@@ -38,6 +38,9 @@
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 18px;
+  /* Iki kademeli kart sozlesmesi: veri yogun kartlar 14px, sunum panelleri 18px. */
+  --radius-card: 14px;
+  --radius-panel: 18px;
   --radius-pill: 999px;
 
   /* Olcek: spacing */
@@ -76,37 +79,36 @@
   --kpi-kompakt-deger-dar: 13.5px;
   --kpi-kompakt-yukseklik: 76px;
 
-  /* Kokpit yüzey dili */
-  --kokpit-glow: radial-gradient(520px 180px at 100% 0%, rgba(20, 184, 166, 0.10), transparent 72%);
-  --kokpit-parlaklik: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 38%);
-  --kokpit-ust-cizgi: linear-gradient(90deg, var(--accent), transparent 72%);
-  --kokpit-kart-golge: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
-  --kokpit-deger-buyuk: clamp(22px, 1.9vw, 28px);
-  --kokpit-deger-hero: clamp(28px, 2.4vw, 36px);
-  --kokpit-deger: clamp(15px, 1.1vw, 18px);
-  --kokpit-etiket: 12px;
-  --kokpit-kart-pad: 13px;
+  /* Ortak yuzey, KPI ve grafik dili (eski kokpit tokenlarinin genel karsiliklari) */
+  --surface-glow: radial-gradient(520px 180px at 100% 0%, rgba(20, 184, 166, 0.10), transparent 72%);
+  --surface-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 38%);
+  --surface-top-line: linear-gradient(90deg, var(--accent), transparent 72%);
+  --surface-shadow: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --surface-shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  --surface-card-pad: 13px;
+  --kpi-value-lg: clamp(22px, 1.9vw, 28px);
+  --kpi-value-hero: clamp(28px, 2.4vw, 36px);
+  --kpi-value: clamp(15px, 1.1vw, 18px);
+  --kpi-label: 12px;
 
-  /* Kokpit premium yüzey dili (Yön A devamı): katmanlı yüzeyler, yumuşak
-     ortam ışığı ve tonlu KPI yüzeyleri. Tümü mevcut tema/tenant tokenlarından
-     türetilir; bileşenler ham renk yazmaz. */
-  --kokpit-ambient:
+  /* Katmanli yuzeyler, yumusak ortam isigi ve tonlu KPI yuzeyleri. Tümü
+     mevcut tema/tenant tokenlarindan turetilir; bilesenler ham renk yazmaz. */
+  --surface-ambient:
     radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
     radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 7%, transparent), transparent 72%);
-  --kokpit-yuzey:
+  --surface-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%),
     var(--bg-card);
-  --kokpit-kenar: color-mix(in srgb, var(--text-primary) 8%, var(--border));
-  --kokpit-golge-premium: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
-  --kokpit-izgara: color-mix(in srgb, var(--text-muted) 22%, transparent);
-  --kokpit-satir-hover: color-mix(in srgb, var(--accent) 8%, transparent);
-  --kokpit-kpi-vurgu-bg:
+  --surface-border: color-mix(in srgb, var(--text-primary) 8%, var(--border));
+  --chart-grid: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  --surface-row-hover: color-mix(in srgb, var(--accent) 8%, transparent);
+  --kpi-vurgu-bg:
     linear-gradient(155deg, color-mix(in srgb, var(--accent) 20%, var(--bg-card)), var(--bg-card) 72%);
-  --kokpit-kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 36%, var(--border));
-  --kokpit-kpi-bilgi-bg:
+  --kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 36%, var(--border));
+  --kpi-bilgi-bg:
     linear-gradient(155deg, color-mix(in srgb, var(--info) 13%, var(--bg-card)), var(--bg-card) 74%);
-  --kokpit-kpi-bilgi-kenar: color-mix(in srgb, var(--info) 28%, var(--border));
-  --kokpit-kpi-notr-bg:
+  --kpi-bilgi-kenar: color-mix(in srgb, var(--info) 28%, var(--border));
+  --kpi-notr-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 38%),
     var(--bg-card);
 
@@ -257,25 +259,25 @@
   --shadow-kart: var(--elev-1);
   --shadow-yukari: var(--elev-2);
   --focus-ring: 0 0 0 2px var(--accent-border);
-  --kokpit-glow: radial-gradient(520px 180px at 100% 0%, rgba(13, 148, 136, 0.08), transparent 72%);
-  --kokpit-parlaklik: linear-gradient(180deg, rgba(15, 23, 42, 0.02), transparent 38%);
-  --kokpit-kart-golge: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --kokpit-ambient:
+  --surface-glow: radial-gradient(520px 180px at 100% 0%, rgba(13, 148, 136, 0.08), transparent 72%);
+  --surface-highlight: linear-gradient(180deg, rgba(15, 23, 42, 0.02), transparent 38%);
+  --surface-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --surface-shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --surface-ambient:
     radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
     radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 4%, transparent), transparent 72%);
-  --kokpit-yuzey:
+  --surface-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 42%),
     var(--bg-card);
-  --kokpit-kenar: color-mix(in srgb, var(--text-primary) 10%, var(--border));
-  --kokpit-golge-premium: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --kokpit-satir-hover: color-mix(in srgb, var(--accent) 7%, transparent);
-  --kokpit-kpi-vurgu-bg:
+  --surface-border: color-mix(in srgb, var(--text-primary) 10%, var(--border));
+  --surface-row-hover: color-mix(in srgb, var(--accent) 7%, transparent);
+  --kpi-vurgu-bg:
     linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, var(--bg-card)), var(--bg-card) 72%);
-  --kokpit-kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 32%, var(--border));
-  --kokpit-kpi-bilgi-bg:
+  --kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 32%, var(--border));
+  --kpi-bilgi-bg:
     linear-gradient(155deg, color-mix(in srgb, var(--info) 9%, var(--bg-card)), var(--bg-card) 74%);
-  --kokpit-kpi-bilgi-kenar: color-mix(in srgb, var(--info) 24%, var(--border));
-  --kokpit-kpi-notr-bg:
+  --kpi-bilgi-kenar: color-mix(in srgb, var(--info) 24%, var(--border));
+  --kpi-notr-bg:
     linear-gradient(180deg, rgba(15, 23, 42, 0.02), transparent 38%),
     var(--bg-card);
   /* Acik temada dolgu renkleri metin icin soluk kaliyor: koyu esdegerler. */
@@ -325,7 +327,7 @@
 .surface {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   box-shadow: var(--elev-1);
   transition: box-shadow var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
 }
@@ -1239,7 +1241,7 @@ img {
 .p-card {
   background: var(--bg-card) !important;
   border: 1px solid var(--border) !important;
-  border-radius: 14px !important;
+  border-radius: var(--radius-card) !important;
   box-shadow: var(--shadow) !important;
 }
 .p-card .p-card-title {

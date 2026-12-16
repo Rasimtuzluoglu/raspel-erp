@@ -1,20 +1,20 @@
 <template>
-  <section
-    class="kokpit-akis kart"
+  <PanelKart
+    class="kokpit-akis"
     data-test="kokpit-akis"
+    boyut="kompakt"
+    kompakt-baslik
+    :baslik="t('dashboard.sonIslemler')"
     :aria-label="t('dashboard.sonIslemler')"
   >
-    <header class="akis-baslik">
-      <h2 class="akis-baslik-metin">
-        {{ t('dashboard.sonIslemler') }}
-      </h2>
+    <template #ust>
       <span
         v-if="canli"
         class="akis-canli"
         :title="t('dashboard.kokpitCanli')"
         aria-hidden="true"
       />
-    </header>
+    </template>
 
     <div
       v-if="turler.length > 1"
@@ -163,12 +163,13 @@
         aria-hidden="true"
       />
     </button>
-  </section>
+  </PanelKart>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PanelKart from '../../PanelKart.vue'
 import { formatPara } from '../../../utils/format.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
 
@@ -308,24 +309,7 @@ const zamanMetni = (tarih) => {
 
 <style scoped>
 .kokpit-akis {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
-  gap: 8px;
-}
-.akis-baslik {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 2px;
-}
-.akis-baslik-metin {
-  margin: 0;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  text-transform: uppercase;
 }
 .akis-canli {
   width: 7px;
@@ -415,7 +399,7 @@ const zamanMetni = (tarih) => {
 }
 .akis-satir:hover,
 .akis-satir:focus-visible {
-  background: var(--kokpit-satir-hover, var(--bg-secondary));
+  background: var(--surface-row-hover, var(--bg-secondary));
 }
 .akis-satir:focus-visible {
   outline: 2px solid var(--accent);
@@ -545,7 +529,7 @@ const zamanMetni = (tarih) => {
   .akis-gruplar {
     display: block;
     columns: 2;
-    column-gap: calc(var(--kokpit-bosluk) + 8px);
+    column-gap: calc(var(--dashboard-bosluk) + 8px);
   }
   .akis-grup-baslik {
     break-after: avoid-column;

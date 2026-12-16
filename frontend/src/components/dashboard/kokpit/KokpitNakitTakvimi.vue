@@ -216,9 +216,9 @@ const gunBasligi = (gun) =>
   border-radius: var(--radius-lg);
   background:
     radial-gradient(700px 150px at 0% 0%, var(--accent-soft), transparent 72%),
-    var(--kokpit-parlaklik),
+    var(--surface-highlight),
     var(--bg-card);
-  box-shadow: var(--kokpit-kart-golge);
+  box-shadow: var(--surface-shadow);
 }
 .nakit-takvim-ust {
   display: flex;

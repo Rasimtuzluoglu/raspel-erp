@@ -1,5 +1,5 @@
 <template>
-  <FinansKarti
+  <PanelKart
     :baslik="t('dashboard.kokpitKarMarjBaslik')"
     ikon="pi pi-chart-line"
     :yukleniyor="yukleniyor"
@@ -210,13 +210,13 @@
         />
       </button>
     </template>
-  </FinansKarti>
+  </PanelKart>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FinansKarti from './FinansKarti.vue'
+import PanelKart from '../../PanelKart.vue'
 import MikroGrafik from './MikroGrafik.vue'
 import BuyukGrafik from './BuyukGrafik.vue'
 import MiniTablo from './MiniTablo.vue'

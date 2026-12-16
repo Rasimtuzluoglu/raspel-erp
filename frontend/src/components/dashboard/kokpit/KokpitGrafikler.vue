@@ -5,7 +5,7 @@
     :aria-busy="yukleniyor && !veriVar ? 'true' : undefined"
   >
     <!-- Satış Kategorileri (4) + Aylık Gelir/Gider (8) -->
-    <FinansKarti
+    <PanelKart
       class="grafik-kart grafik-kart--4"
       :baslik="t('dashboard.kokpitSatisKategorileri')"
       ikon="pi pi-chart-pie"
@@ -68,9 +68,9 @@
           data-test="satis-kategorileri-donut"
         />
       </div>
-    </FinansKarti>
+    </PanelKart>
 
-    <FinansKarti
+    <PanelKart
       class="grafik-kart grafik-kart--8"
       :baslik="t('dashboard.kokpitAylikGelirGider')"
       ikon="pi pi-chart-bar"
@@ -145,10 +145,10 @@
           </span>
         </div>
       </div>
-    </FinansKarti>
+    </PanelKart>
 
     <!-- En Çok Satan Ürünler (8) + Kasa/Banka (4) -->
-    <FinansKarti
+    <PanelKart
       class="grafik-kart grafik-kart--8"
       :baslik="t('dashboard.kokpitEnCokSatanlar')"
       ikon="pi pi-trophy"
@@ -206,9 +206,9 @@
         :aria-label="t('dashboard.kokpitEnCokSatanlar')"
         data-test="en-cok-satanlar-grafik"
       />
-    </FinansKarti>
+    </PanelKart>
 
-    <FinansKarti
+    <PanelKart
       class="grafik-kart grafik-kart--4"
       :baslik="t('dashboard.kokpitKasaBanka')"
       ikon="pi pi-wallet"
@@ -270,10 +270,10 @@
           data-test="kasa-banka-donut"
         />
       </div>
-    </FinansKarti>
+    </PanelKart>
 
     <!-- Son satır: Stok Değeri + (varsa) Hedef Gerçekleşme + (varsa) Bütçe/Gerçekleşen -->
-    <FinansKarti
+    <PanelKart
       :class="['grafik-kart', `grafik-kart--${sonSatirSpan}`]"
       :baslik="t('dashboard.kokpitStokDegeri')"
       ikon="pi pi-box"
@@ -336,9 +336,9 @@
         :aria-label="t('dashboard.kokpitStokDegeri')"
         data-test="stok-deger-grafik"
       />
-    </FinansKarti>
+    </PanelKart>
 
-    <FinansKarti
+    <PanelKart
       v-if="hedefVar"
       :class="['grafik-kart', `grafik-kart--${sonSatirSpan}`]"
       :baslik="t('dashboard.kokpitHedefGerceklesme')"
@@ -373,9 +373,9 @@
           data-test="hedef-kar-gauge"
         />
       </div>
-    </FinansKarti>
+    </PanelKart>
 
-    <FinansKarti
+    <PanelKart
       v-if="butceVar"
       :class="['grafik-kart', `grafik-kart--${sonSatirSpan}`]"
       :baslik="t('dashboard.kokpitButceGerceklesen')"
@@ -413,14 +413,14 @@
           </div>
         </div>
       </div>
-    </FinansKarti>
+    </PanelKart>
   </section>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FinansKarti from './FinansKarti.vue'
+import PanelKart from '../../PanelKart.vue'
 import DonutHalka from './DonutHalka.vue'
 import BuyukGrafik from './BuyukGrafik.vue'
 import YatayBarGrafik from './YatayBarGrafik.vue'
@@ -636,7 +636,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: stretch;
-  gap: var(--kokpit-bosluk, var(--space-6));
+  gap: var(--dashboard-bosluk, var(--space-6));
   min-width: 0;
 }
 .kokpit-grafikler > * {

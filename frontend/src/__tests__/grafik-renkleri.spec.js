@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { GRAFIK, SERI, DURUM_RENK } from '../utils/grafikRenkleri.js'
+import {
+  GRAFIK,
+  SERI,
+  DURUM_RENK,
+  GRAFIK_TOKENLARI,
+  GRAFIK_SERI_TOKENLARI,
+  DURUM_TOKENLARI,
+  temaGrafikPaleti
+} from '../utils/grafikRenkleri.js'
 
 /**
  * Grafik/KPI renk paleti sözleşmesi: renkler tek modülde ve app.css
@@ -46,6 +54,37 @@ describe('Grafik paleti', () => {
 
   it('durum eşlemesi tüm seviyeleri kapsar', () => {
     expect(Object.keys(DURUM_RENK).sort()).toEqual(['basarili', 'bilgi', 'hata', 'notr', 'uyari'])
+  })
+
+  it('tema grafik paleti CSS degiskenlerinden cozulur', () => {
+    const okunan = {
+      '--info': '#1111ff',
+      '--success': '#11aa11',
+      '--warning': '#ffaa00',
+      '--danger': '#ff1111',
+      '--purple': '#aa11ff',
+      '--accent': '#00aaaa',
+      '--text-muted': '#777777'
+    }
+    const tema = temaGrafikPaleti((token, yedek) => okunan[token] || yedek)
+    expect(tema.renkler.mavi).toBe('#1111ff')
+    expect(tema.renkler.yesil).toBe('#11aa11')
+    expect(tema.renkler.teal).toBe('#00aaaa')
+    expect(tema.seri).toEqual([
+      '#1111ff', '#11aa11', '#ffaa00', '#aa11ff', '#ff1111', '#00aaaa', '#777777'
+    ])
+    expect(Object.keys(tema.durum).sort()).toEqual(['basarili', 'bilgi', 'hata', 'notr', 'uyari'])
+    expect(tema.durum.basarili).toBe('#11aa11')
+  })
+
+  it('CSS degiskeni yoksa GRAFIK sabitlerine duser', () => {
+    const tema = temaGrafikPaleti((token, yedek) => yedek)
+    expect(tema.renkler.mavi).toBe(GRAFIK.mavi)
+    expect(tema.seri[0]).toBe(SERI[0])
+    expect(tema.durum.hata).toBe(DURUM_RENK.hata)
+    expect(Object.keys(GRAFIK_TOKENLARI)).toContain('teal')
+    expect(GRAFIK_SERI_TOKENLARI).toHaveLength(7)
+    expect(DURUM_TOKENLARI.notr).toBe('--text-muted')
   })
 })
 

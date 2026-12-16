@@ -1,18 +1,18 @@
 <template>
-  <section
-    class="kokpit-bekleyen kart"
+  <PanelKart
+    class="kokpit-bekleyen"
     data-test="kokpit-bekleyen-isler"
+    boyut="kompakt"
+    kompakt-baslik
+    :baslik="t('dashboard.bekleyenIsler')"
     :aria-label="t('dashboard.bekleyenIsler')"
   >
-    <header class="bekleyen-baslik">
-      <h2 class="bekleyen-baslik-metin">
-        {{ t('dashboard.bekleyenIsler') }}
-      </h2>
+    <template #ust>
       <span
         v-if="ogeSayisi > 0"
         class="bekleyen-rozet"
       >{{ ogeSayisi }}</span>
-    </header>
+    </template>
 
     <div
       v-if="yukleniyor && ogeler.length === 0"
@@ -100,12 +100,13 @@
         aria-hidden="true"
       />
     </button>
-  </section>
+  </PanelKart>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import PanelKart from '../../PanelKart.vue'
 import { formatPara } from '../../../utils/format.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
 
@@ -179,25 +180,8 @@ const degerMetni = (oge) => {
 
 <style scoped>
 .kokpit-bekleyen {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
   height: 100%;
-  gap: 8px;
-}
-.bekleyen-baslik {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 2px;
-}
-.bekleyen-baslik-metin {
-  margin: 0;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  text-transform: uppercase;
 }
 .bekleyen-rozet {
   min-width: 18px;
@@ -237,7 +221,7 @@ const degerMetni = (oge) => {
 }
 .bekleyen-satir:hover,
 .bekleyen-satir:focus-visible {
-  background: var(--kokpit-satir-hover, var(--bg-secondary));
+  background: var(--surface-row-hover, var(--bg-secondary));
 }
 .bekleyen-satir:focus-visible {
   outline: 2px solid var(--accent);

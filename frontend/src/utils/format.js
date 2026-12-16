@@ -31,6 +31,27 @@ export const formatPara = (value, paraBirimi = 'TRY') => {
   return birim === 'GAU' ? `${formatted}${sembol}` : `${formatted} ${sembol}`
 }
 
+/**
+ * Grafik ekseni ve merkez etiketi icin kisa para bicimi (or. "1,3 Mn ₺",
+ * "800,2 B ₺"). Tam tutar bicimi `formatPara` olarak kalir; burada da sembol
+ * sonda yer alir. `sembol: false` yalnizca eksen etiketlerinde birim yazmadan
+ * kisa sayi uretir ("1,3 Mn").
+ */
+export const formatCompactPara = (value, paraBirimi = 'TRY', { sembol = true, basamak = 1 } = {}) => {
+  const ham = value === null || value === undefined || value === '' ? 0 : Number(value)
+  const v = Number.isFinite(ham) ? ham : 0
+  // Intl bazi ortamlarda sayi ile birim arasina kirilmaz bosluk (U+00A0) koyar;
+  // metin karsilastirmalari ve sablonlarda tek bicim icin normal bosluga cevrilir.
+  const formatted = new Intl.NumberFormat(yerel(), {
+    notation: 'compact',
+    maximumFractionDigits: basamak
+  }).format(v).replace(/\u00a0/g, ' ')
+  if (!sembol) return formatted
+  const birim = (paraBirimi || 'TRY').toUpperCase()
+  const sembolMetni = PARA_SEMBOL[birim] || ` ${birim}`
+  return birim === 'GAU' ? `${formatted}${sembolMetni}` : `${formatted} ${sembolMetni}`
+}
+
 const parseDate = (value) => {
   if (!value) return null
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {

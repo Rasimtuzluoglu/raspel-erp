@@ -203,7 +203,7 @@ let sayac = 0
 
 <script setup>
 import { computed, ref } from 'vue'
-import { formatPara } from '../../../utils/format.js'
+import { formatPara, formatCompactPara } from '../../../utils/format.js'
 
 const props = defineProps({
   etiketler: { type: Array, default: () => [] },
@@ -349,10 +349,7 @@ const formatDeger = (deger) => {
 const yEtiketi = (deger) => {
   const sayi = Number(deger)
   if (!Number.isFinite(sayi)) return ''
-  return new Intl.NumberFormat('tr-TR', {
-    notation: 'compact',
-    maximumFractionDigits: 1
-  }).format(sayi)
+  return formatCompactPara(sayi, props.paraBirimi, { sembol: false })
 }
 
 const ilkSeri = computed(() => serilerDuz.value[0] || null)
@@ -419,6 +416,8 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   font-size: 12px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+  /* Sabit genislikte "417,5 B" gibi kisa etiketler iki satira bolunmesin. */
+  white-space: nowrap;
 }
 .buyuk-grafik-cizim {
   position: relative;
@@ -433,7 +432,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   overflow: visible;
 }
 .buyuk-grafik-grid {
-  stroke: var(--kokpit-izgara, var(--border));
+  stroke: var(--chart-grid, var(--border));
   stroke-opacity: 1;
   stroke-width: 1;
   stroke-dasharray: none;

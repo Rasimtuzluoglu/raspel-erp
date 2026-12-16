@@ -1,45 +1,89 @@
-import { ref, watch, onUnmounted } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+
+const testOrtami = typeof import.meta !== 'undefined' && import.meta.env?.MODE === 'test'
+
+const hareketAzaltmaAcik = () =>
+  typeof window !== 'undefined' &&
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
- * Bir sayısal ref'i hedef değere doğru yumuşak biçimde sayar (count-up).
- * `prefers-reduced-motion` tercihinde animasyon atlanır.
+ * Sayisal bir kaynagi (ref/computed/getter) hedef degere yumusakca sayar.
+ *
+ * - Varsayilan sure 500 ms, easeOutCubic.
+ * - `prefers-reduced-motion` veya test ortaminda aninda hedefe gider.
+ * - `aninda` acikca verilirse o kullanilir (false: testte bile animasyon).
+ * - Kaynak degisince mevcut gorunen degerden yeni hedefe akar.
+ * - null/undefined/sayisal olmayan degerde `gorunen` null kalir.
  */
-export function useSayac(hedef, { sure = 800 } = {}) {
-  const gosterilen = ref(0)
+export function useSayacSayi(kaynak, { sure = 500, aninda = null } = {}) {
+  const gorunen = ref(null)
   let rafId = null
+  let baslangicZamani = null
+  let baslangicDeger = 0
+  let hedefDeger = null
 
-  const azHareket = () =>
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  const animasyon = (bitis) => {
-    if (rafId) cancelAnimationFrame(rafId)
-    const baslangic = gosterilen.value
-    if (azHareket() || sure <= 0) {
-      gosterilen.value = bitis
-      return
+  const durdur = () => {
+    if (rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(rafId)
     }
-    const t0 = performance.now()
-    const adim = (now) => {
-      const p = Math.min(1, (now - t0) / sure)
-      const eased = 1 - Math.pow(1 - p, 3)
-      gosterilen.value = baslangic + (bitis - baslangic) * eased
-      if (p < 1) rafId = requestAnimationFrame(adim)
-      else gosterilen.value = bitis
-    }
-    rafId = requestAnimationFrame(adim)
+    rafId = null
+    baslangicZamani = null
   }
 
-  watch(
-    hedef,
-    (yeni) => animasyon(Number(yeni) || 0),
-    { immediate: true }
-  )
+  const ayarla = (deger) => {
+    durdur()
+    if (deger === null || deger === undefined || deger === '') {
+      gorunen.value = null
+      hedefDeger = null
+      return
+    }
+    const hedef = Number(deger)
+    if (!Number.isFinite(hedef)) {
+      gorunen.value = null
+      hedefDeger = null
+      return
+    }
+    hedefDeger = hedef
+    const anlik = aninda !== null ? aninda : (testOrtami || hareketAzaltmaAcik())
+    const rafVar = typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function'
+    if (anlik || sure <= 0 || !rafVar) {
+      gorunen.value = hedef
+      return
+    }
+    baslangicDeger = gorunen.value !== null && Number.isFinite(gorunen.value) ? gorunen.value : 0
+    gorunen.value = baslangicDeger
+    baslangicZamani = null
+    const adim = (zaman) => {
+      if (baslangicZamani === null) baslangicZamani = zaman
+      const oran = Math.min(1, Math.max(0, (zaman - baslangicZamani) / sure))
+      const yumusak = 1 - Math.pow(1 - oran, 3)
+      if (oran >= 1) {
+        gorunen.value = hedefDeger
+        rafId = null
+        return
+      }
+      gorunen.value = baslangicDeger + (hedefDeger - baslangicDeger) * yumusak
+      rafId = window.requestAnimationFrame(adim)
+    }
+    rafId = window.requestAnimationFrame(adim)
+  }
 
-  onUnmounted(() => {
-    if (rafId) cancelAnimationFrame(rafId)
+  watch(kaynak, (yeni) => ayarla(yeni), { immediate: true })
+  onBeforeUnmount(durdur)
+
+  return { gorunen }
+}
+
+/**
+ * Eski KpiKart API'siyle geriye uyumlu sarmalayici: `hedef` ref/computed/sayi
+ * kabul eder, `gosterilen` adiyla ayni sayaci dondurur.
+ */
+export function useSayac(hedef, { sure = 800 } = {}) {
+  const kaynak = computed(() => {
+    const ham = hedef && typeof hedef === 'object' && 'value' in hedef ? hedef.value : hedef
+    return ham
   })
-
-  return { gosterilen }
+  const { gorunen } = useSayacSayi(kaynak, { sure })
+  return { gosterilen: gorunen }
 }

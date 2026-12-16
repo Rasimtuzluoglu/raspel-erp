@@ -1,5 +1,5 @@
 <template>
-  <FinansKarti
+  <PanelKart
     :baslik="t('dashboard.kokpitNakitBaslik')"
     ikon="pi pi-wallet"
     :yukleniyor="yukleniyor"
@@ -190,13 +190,13 @@
         />
       </button>
     </template>
-  </FinansKarti>
+  </PanelKart>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import FinansKarti from './FinansKarti.vue'
+import PanelKart from '../../PanelKart.vue'
 import MikroGrafik from './MikroGrafik.vue'
 import BuyukGrafik from './BuyukGrafik.vue'
 import { formatPara } from '../../../utils/format.js'
@@ -371,8 +371,8 @@ const dagitimEtiketi = computed(() =>
   background: var(--bg-muted);
 }
 .nakit-stat--ana {
-  background: var(--kokpit-kpi-vurgu-bg, var(--accent-soft));
-  border-color: var(--kokpit-kpi-vurgu-kenar, var(--accent-border));
+  background: var(--kpi-vurgu-bg, var(--accent-soft));
+  border-color: var(--kpi-vurgu-kenar, var(--accent-border));
 }
 .nakit-stat-etiket {
   overflow: hidden;

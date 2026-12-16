@@ -27,6 +27,19 @@ describe('useChartTema', () => {
     expect(l.labels.usePointStyle).toBe(true)
   })
 
+  it('tema duyarli renk, seri ve durum paletini dondurur', async () => {
+    document.documentElement.style.setProperty('--success', '#11aa11')
+    document.documentElement.style.setProperty('--accent', '#00aaaa')
+    const { useChartTema } = await import('../useChartTema.js')
+    const { renkler, seri, durumRenkleri } = useChartTema()
+    expect(renkler.value.yesil).toBe('#11aa11')
+    expect(renkler.value.teal).toBe('#00aaaa')
+    expect(seri.value).toHaveLength(7)
+    expect(durumRenkleri.value.basarili).toBe('#11aa11')
+    document.documentElement.style.removeProperty('--success')
+    document.documentElement.style.removeProperty('--accent')
+  })
+
   it('CSS degiskeni yoksa varsayilana duser', async () => {
     vi.resetModules()
     document.documentElement.style.removeProperty('--text-secondary')

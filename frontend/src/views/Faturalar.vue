@@ -2,7 +2,7 @@
   <div class="faturalar-container">
     <PageHeader
       :title="t('faturalar.title')"
-      icon="pi pi-file-invoice"
+      icon="pi pi-file-edit"
     >
       <template #actions>
         <Button
