@@ -122,6 +122,21 @@ SELECT a.stok_min + (i % 2000),
        now()
 FROM generate_series(1, 200000) i, _aralik a;
 
+-- 7) Yuk testi kullanicisi (k6 varsayilanlari: admin_test / Test1234!).
+-- Idempotent: onceki kullanici ve sirket eslesmesi temizlenir. Sifre pgcrypto
+-- bcrypt ile hash'lenir (Spring Security BCryptPasswordEncoder uyumlu).
+DELETE FROM sistem.kullanici_sirket
+ WHERE kullanici_id IN (SELECT id FROM sistem.kullanici WHERE username = 'admin_test');
+DELETE FROM sistem.kullanici WHERE username = 'admin_test';
+INSERT INTO sistem.kullanici
+    (username, password, display_name, company_name, sirket_id, role, active,
+     olusturma_tarihi, two_factor_enabled, token_version, saha_kullanici)
+SELECT 'admin_test', crypt('Test1234!', gen_salt('bf', 10)), 'Yuk Testi Admin',
+       'YUK TESTI', t.sirket_id, 'ADMIN', true, now(), false, 0, false
+FROM _ts t;
+INSERT INTO sistem.kullanici_sirket (kullanici_id, sirket_id)
+SELECT k.id, t.sirket_id FROM sistem.kullanici k, _ts t WHERE k.username = 'admin_test';
+
 COMMIT;
 
 -- Planlayici istatistikleri (gercekci sorgu planlari icin)

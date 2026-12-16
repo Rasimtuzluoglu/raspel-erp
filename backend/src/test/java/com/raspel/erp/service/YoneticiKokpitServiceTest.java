@@ -8,7 +8,10 @@ import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.repository.finans.KasaRepository;
 import com.raspel.erp.repository.finans.MasrafRepository;
 import com.raspel.erp.repository.sistem.SirketHedefRepository;
+import com.raspel.erp.repository.ticaret.FaturaKalemRepository;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
+import com.raspel.erp.repository.ticaret.KarAnalizOzetProjeksiyon;
+import com.raspel.erp.entity.ticaret.Fatura;
 import com.raspel.erp.service.sistem.YoneticiKokpitService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +35,7 @@ class YoneticiKokpitServiceTest {
 
     @Mock private SirketHedefRepository sirketHedefRepository;
     @Mock private FaturaRepository faturaRepository;
+    @Mock private FaturaKalemRepository faturaKalemRepository;
     @Mock private MasrafRepository masrafRepository;
     @Mock private CariHesapRepository cariHesapRepository;
     @Mock private KasaRepository kasaRepository;
@@ -66,6 +70,9 @@ class YoneticiKokpitServiceTest {
         when(cariHesapRepository.toplamNegatifBakiyeBySirketId(1L)).thenReturn(BigDecimal.valueOf(-20000));
         when(faturaRepository.findVadesiGecen(eq(1L), any(), any(), any(), any()))
                 .thenReturn(Collections.emptyList());
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(karOzeti(BigDecimal.ZERO, BigDecimal.ZERO));
 
         YoneticiKokpitDTO result = kokpitService.getKokpitVerileri(1L, 2026, 8);
 
@@ -75,6 +82,46 @@ class YoneticiKokpitServiceTest {
         assertEquals(BigDecimal.valueOf(50000), result.getToplamAlacak());
         assertEquals(BigDecimal.valueOf(20000), result.getToplamBorc());
         assertEquals(31, result.getGunlukCiroTrendi().size());
+    }
+
+    @Test
+    void karVeMarjKalemMaliyetindenHesaplanir_alisFaturalariGiderSayilmaz() {
+        // Anasayfa (DashboardService) ile aynı kaynak: kalem cirosu − kalem maliyeti − masraf.
+        // Eski hatalı formül ALIS faturalarını gider sayıyordu; bu test onu engeller.
+        when(sirketHedefRepository.findBySirketIdAndYilAndAy(1L, 2026, 8)).thenReturn(Optional.empty());
+        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of(
+                        Fatura.builder().tur(Fatura.FaturaTur.SATIS).durum(Fatura.FaturaDurum.KESILDI)
+                                .tarih(LocalDate.of(2026, 8, 10))
+                                .genelToplam(new BigDecimal("10000")).build(),
+                        Fatura.builder().tur(Fatura.FaturaTur.ALIS).durum(Fatura.FaturaDurum.KESILDI)
+                                .tarih(LocalDate.of(2026, 8, 12))
+                                .genelToplam(new BigDecimal("99999")).build()));
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(karOzeti(new BigDecimal("10000"), new BigDecimal("6000")));
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of(com.raspel.erp.entity.finans.Masraf.builder().tutar(new BigDecimal("1000")).build()));
+        when(kasaRepository.findBySirketIdOrderByAd(1L)).thenReturn(Collections.emptyList());
+        when(bankaRepository.findBySirketIdOrderByAd(1L)).thenReturn(Collections.emptyList());
+        when(cariHesapRepository.toplamPozitifBakiyeBySirketId(1L)).thenReturn(BigDecimal.ZERO);
+        when(cariHesapRepository.toplamNegatifBakiyeBySirketId(1L)).thenReturn(BigDecimal.ZERO);
+        when(faturaRepository.findVadesiGecen(eq(1L), any(), any(), any(), any())).thenReturn(Collections.emptyList());
+
+        YoneticiKokpitDTO sonuc = kokpitService.getKokpitVerileri(1L, 2026, 8);
+
+        assertEquals(0, sonuc.getGerceklesenCiro().compareTo(new BigDecimal("10000")));
+        // toplamAlisMaliyeti alanı artık satılan malın maliyetini (COGS) taşır.
+        assertEquals(0, sonuc.getToplamAlisMaliyeti().compareTo(new BigDecimal("6000")));
+        assertEquals(0, sonuc.getGerceklesenKar().compareTo(new BigDecimal("3000")));
+        assertEquals(0, sonuc.getNetKarMarji().compareTo(new BigDecimal("30.0")));
+    }
+
+    private KarAnalizOzetProjeksiyon karOzeti(BigDecimal ciro, BigDecimal maliyet) {
+        return new KarAnalizOzetProjeksiyon() {
+            @Override public BigDecimal getCiro() { return ciro; }
+            @Override public BigDecimal getMaliyet() { return maliyet; }
+        };
     }
 
     @Test

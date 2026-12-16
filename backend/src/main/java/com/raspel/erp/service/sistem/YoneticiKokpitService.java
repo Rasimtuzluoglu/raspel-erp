@@ -17,7 +17,9 @@ import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.repository.finans.KasaRepository;
 import com.raspel.erp.repository.finans.MasrafRepository;
 import com.raspel.erp.repository.sistem.SirketHedefRepository;
+import com.raspel.erp.repository.ticaret.FaturaKalemRepository;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
+import com.raspel.erp.repository.ticaret.KarAnalizOzetProjeksiyon;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -39,6 +41,7 @@ public class YoneticiKokpitService {
 
     private final SirketHedefRepository sirketHedefRepository;
     private final FaturaRepository faturaRepository;
+    private final FaturaKalemRepository faturaKalemRepository;
     private final MasrafRepository masrafRepository;
     private final CariHesapRepository cariHesapRepository;
     private final KasaRepository kasaRepository;
@@ -75,17 +78,18 @@ public class YoneticiKokpitService {
                 .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
                 .collect(Collectors.toList());
 
-        List<Fatura> alisFaturalari = donemFaturalari.stream()
-                .filter(f -> f.getTur() == Fatura.FaturaTur.ALIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList());
-
-        BigDecimal gerceklesenCiro = satisFaturalari.stream()
-                .map(f -> f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal toplamAlisMaliyeti = alisFaturalari.stream()
-                .map(f -> f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Tek doğru kâr kaynağı: DashboardService ile aynı kalem maliyeti
+        // (COGS) özeti. Eski hesap ALIS faturalarını gider sayıp satılan malın
+        // maliyetini yok sayıyordu; anasayfa ile 5.837,50 TL'ye varan kâr
+        // çelişkisi üretiyordu.
+        KarAnalizOzetProjeksiyon kalemOzet = (sirketId != null)
+                ? safeGet(() -> faturaKalemRepository.karAnaliziOzet(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, baslangic, bitis), null)
+                : null;
+        BigDecimal gerceklesenCiro = (kalemOzet != null && kalemOzet.getCiro() != null)
+                ? kalemOzet.getCiro() : BigDecimal.ZERO;
+        BigDecimal toplamAlisMaliyeti = (kalemOzet != null && kalemOzet.getMaliyet() != null)
+                ? kalemOzet.getMaliyet() : BigDecimal.ZERO;
 
         // 3. Masrafları Getir
         List<Masraf> donemMasraflari = (sirketId != null)
@@ -96,7 +100,7 @@ public class YoneticiKokpitService {
                 .map(m -> m.getTutar() != null ? m.getTutar() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // 4. Kâr & Marj Hesaplamaları
+        // 4. Kâr & Marj Hesaplamaları (net kâr = ciro − kalem maliyeti − masraf)
         BigDecimal gerceklesenKar = gerceklesenCiro.subtract(toplamAlisMaliyeti).subtract(toplamMasraflar);
 
         BigDecimal ciroIlerlemeYuzdesi = (hedefCiro.compareTo(BigDecimal.ZERO) > 0)
@@ -319,5 +323,15 @@ public class YoneticiKokpitService {
 
     private BigDecimal safeNull(BigDecimal val) {
         return val != null ? val : BigDecimal.ZERO;
+    }
+
+    private <T> T safeGet(java.util.function.Supplier<T> tedarikci, T varsayilan) {
+        try {
+            T deger = tedarikci.get();
+            return deger != null ? deger : varsayilan;
+        } catch (RuntimeException e) {
+            log.warn("Yönetici kokpiti verisi alınamadı (varsayılan kullanılacak): {}", e.getMessage());
+            return varsayilan;
+        }
     }
 }

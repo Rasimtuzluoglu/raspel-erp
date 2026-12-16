@@ -168,6 +168,35 @@ groups:
       # PostgreSQL tarafı (postgres-exporter). DB havuzu dolduğunda HikariCP
       # uygulama tarafinda gorunur; burada DB'nin kendi limitine yakinlastigi
       # (max_connections) erken uyari verilir.
+      # WAL arşivleme (PITR) sağlığı. Başarısız arşivleme WAL birikmesine ve
+      # felaket kurtarma noktasının kaybolmasına yol açar; sessiz kalmamalı.
+      - alert: PostgresWalArchiveFailed
+        expr: increase(pg_stat_archiver_failed_count[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "PostgreSQL WAL arşivleme başarısız"
+          description: "Son 15 dakikada WAL arşivleme denemeleri başarısız oldu. PITR ve WAL geri dönüşü risk altında; pg_stat_archiver ve /wal-archive diskini/izinlerini kontrol edin."
+
+      - alert: PostgresWalArchiveStale
+        expr: pg_stat_archiver_last_archive_age > 1800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL WAL arşivi 30 dakikadır güncellenmedi"
+          description: "Son başarılı WAL arşivlemesinin üzerinden 30 dakikadan fazla geçti; arşiv komutu veya disk alanı sorunlu olabilir."
+
+      - alert: PostgresWalSizeHigh
+        expr: pg_wal_size_bytes > 2147483648
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL WAL boyutu 2 GB üzerinde"
+          description: "WAL segmentleri 2 GB'ı aştı; arşivleme geride kalmış veya uzun bir işlem/replikasyon gecikmesi olabilir."
+
       - alert: PostgresConnectionsHigh
         expr: sum(pg_stat_activity_count) by (instance) / on(instance) pg_settings_max_connections > 0.8
         for: 5m

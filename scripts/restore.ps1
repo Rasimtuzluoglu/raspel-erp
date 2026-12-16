@@ -2,8 +2,8 @@ param(
     [string]$ContainerName = "raspel-postgres",
     [string]$DbName = "raspelerp",
     [string]$DbUser = "postgres",
-    [Parameter(Mandatory = $true)]
-    [string]$BackupFile
+    # Bos birakilirsa asagida yedek listesi interaktif sunulur (README ile uyumlu).
+    [string]$BackupFile = ""
 )
 
 if ($BackupFile -eq "" -or -not (Test-Path -LiteralPath $BackupFile)) {

@@ -591,11 +591,15 @@ public class DashboardService {
         gorevler.add(gorev("BEKLEYEN_TESLIMAT", "Bekleyen Teslimat", " sipariş teslim edilmeyi bekliyor",
                 bekleyenTeslimat, null, 60, "/teslimatlar", "pi pi-truck", "#14b8a6"));
 
-        return gorevler.stream()
+        // ArrayList: Redis cache serializer'ı (GenericJackson2Json + default typing)
+        // List.of/Stream.toList() gibi final immutable List uygulamalarının kök tip
+        // bilgisini yazamıyor; cache'ten okurken "expected VALUE_STRING" hatası
+        // oluşup her istekte cache miss + log gürültüsü üretiyordu.
+        return new ArrayList<>(gorevler.stream()
                 .filter(g -> g.getAdet() != null && g.getAdet() > 0)
                 .sorted(Comparator.comparing(DashboardGorevDTO::getOncelik).reversed()
                         .thenComparing(DashboardGorevDTO::getTur))
-                .toList();
+                .toList());
     }
 
     private DashboardGorevDTO gorev(String tur, String baslik, String aciklamaEki, long adet, BigDecimal tutar,

@@ -48,6 +48,8 @@ try {
     }
 } catch {
     Write-Host "HATA: $($_.Exception.Message)" -ForegroundColor Red
+    # Zamanlanmis gorev / otomasyon basarisiz yedegi "basarili" sanmasin.
+    exit 1
 } finally {
     docker exec $ContainerName rm -f "/tmp/$stamp.sql.gz" 2>&1 | Out-Null
 }

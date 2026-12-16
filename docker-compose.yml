@@ -78,7 +78,10 @@ services:
       - SETGID
       - SETUID
     # PITR (point-in-time recovery): WAL arsivleme aciktir. Base backup + WAL ile
-    # istenen ana geri donulebilir. archive_command basarisizsa WAL silinmez (test !).
+    # istenen ana geri donulebilir. archive_command basarisizsa WAL silinmez.
+    # ONEMLI: hedef dosya varsa icerigi karsilastirilir (idempotent); yoksa once
+    # .partial'e kopyalanip mv ile atomik yayinlanir. Boylece yarim kalmis bir
+    # kopya (disk/mount kesintisi) sonraki tum WAL arsivini kalici kilitlemez.
     command:
       - "postgres"
       - "-c"
@@ -88,7 +91,7 @@ services:
       - "-c"
       - "archive_timeout=60"
       - "-c"
-      - "archive_command=test ! -f /wal-archive/%f && cp %p /wal-archive/%f"
+      - "archive_command=sh -c 'if [ -f /wal-archive/%f ]; then cmp -s %p /wal-archive/%f; else cp %p /wal-archive/%f.partial && mv /wal-archive/%f.partial /wal-archive/%f; fi'"
       # 8GB VPS hedefi: DB bellegi paylasimli arabelleklere ayrilir (varsayilan 128MB yerine).
       - "-c"
       - "shared_buffers=512MB"

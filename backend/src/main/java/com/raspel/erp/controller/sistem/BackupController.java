@@ -65,6 +65,7 @@ public class BackupController {
     @Operation(summary = "Yedek dosyasını sil", description = "Belirtilen yedek dosyasını siler")
     public ResponseEntity<Void> deleteBackup(@PathVariable String filename) {
         kullaniciService.platformYoneticisiGerekir("yedek silme");
+        backupService.deleteBackup(filename);
         return ResponseEntity.noContent().build();
     }
 
@@ -86,18 +87,21 @@ public class BackupController {
     @GetMapping("/schedule")
     @Operation(summary = "Yedekleme zamanlamasını getir", description = "Otomatik yedekleme zamanlamasını döndürür")
     public ResponseEntity<Map<String, Object>> getSchedule() {
+        kullaniciService.platformYoneticisiGerekir("yedekleme zamanlamasını görüntüleme");
         return ResponseEntity.ok(backupService.getSchedule());
     }
 
     @GetMapping("/dogrula")
     @Operation(summary = "Yedek doğrula", description = "Son yedeğin varlığını, bütünlüğünü ve güncelliğini kontrol eder")
     public ResponseEntity<Map<String, Object>> dogrula() {
+        kullaniciService.platformYoneticisiGerekir("yedek doğrulama");
         return ResponseEntity.ok(backupService.yedekDogrula());
     }
 
     @GetMapping("/cloud-config")
     @Operation(summary = "Bulut yedekleme yapılandırması", description = "Bulut sağlayıcı (AWS S3, Google Drive, Dropbox) yapılandırma ve durumunu getirir")
     public ResponseEntity<Map<String, Object>> getCloudConfig() {
+        kullaniciService.platformYoneticisiGerekir("bulut yedekleme yapılandırmasını görüntüleme");
         return ResponseEntity.ok(backupService.getCloudConfig());
     }
 

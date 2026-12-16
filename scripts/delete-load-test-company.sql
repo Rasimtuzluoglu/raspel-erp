@@ -28,6 +28,9 @@ DELETE FROM sistem.seri_sayac WHERE sirket_id = 5;
 DELETE FROM sistem.audit_log  WHERE sirket_id = 5;
 
 -- Firma kaydı
+DELETE FROM sistem.kullanici_sirket
+ WHERE kullanici_id IN (SELECT id FROM sistem.kullanici WHERE username = 'admin_test');
+DELETE FROM sistem.kullanici WHERE username = 'admin_test';
 DELETE FROM sistem.sirket WHERE id = 5;
 
 COMMIT;

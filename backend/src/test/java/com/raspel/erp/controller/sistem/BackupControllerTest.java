@@ -58,6 +58,7 @@ class BackupControllerTest {
         doNothing().when(backupService).deleteBackup("a.sql");
         mockMvc.perform(delete("/api/backups/a.sql"))
                 .andExpect(status().isNoContent());
+        verify(backupService).deleteBackup("a.sql");
     }
 
     @Test
@@ -66,6 +67,16 @@ class BackupControllerTest {
         mockMvc.perform(get("/api/backups/schedule"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.daily").value(true));
+        verify(kullaniciService).platformYoneticisiGerekir("yedekleme zamanlamasını görüntüleme");
+    }
+
+    @Test
+    void shouldVerifyLastBackup() throws Exception {
+        when(backupService.yedekDogrula()).thenReturn(Map.of("durum", "OK"));
+        mockMvc.perform(get("/api/backups/dogrula"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durum").value("OK"));
+        verify(kullaniciService).platformYoneticisiGerekir("yedek doğrulama");
     }
 
     @Test
@@ -85,6 +96,7 @@ class BackupControllerTest {
         mockMvc.perform(get("/api/backups/cloud-config"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.provider").value("AWS_S3"));
+        verify(kullaniciService).platformYoneticisiGerekir("bulut yedekleme yapılandırmasını görüntüleme");
     }
 
     @Test
