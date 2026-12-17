@@ -51,7 +51,9 @@ export const useAuthStore = defineStore('auth', () => {
         return
       }
       try {
-        const res = await apiClient.get('/yetkiler/roller')
+        // Sessiz: yetki listesi arka plan istegi; 403 durumunda kullaniciya
+        // global hata toast'i firlatilmaz.
+        const res = await apiClient.get('/yetkiler/roller', { meta: { sessiz: true } })
         const roller = res.data || []
         // Rol eşleşmesi önce `role` alanı, olmazsa `ad` üzerinden yapılır;
         // backend roller için `ad` döner, `role` eşleşmesi ileri uyumludur.
@@ -330,9 +332,10 @@ export const useAuthStore = defineStore('auth', () => {
       await yetkileriYukle()
       authKaydet(localStorage.getItem(AUTH_ANAHTAR) != null)
     } catch (err) {
-      // Oturum geçersizse (401/403) sessizce çıkış yap; geçici sunucu hatalarında (5xx) dokunma.
-      // K1: oturum süresi dolduğunda da cihazdaki iş verileri korunur.
-      if (err?.response?.status === 401 || err?.response?.status === 403) {
+      // Oturum gecersizse (401) sessizce cikis yap; gecici sunucu hatalarinda (5xx)
+      // veya rol kaynakli 403'te (or. backend'in kisitladigi bir alt uc) oturumu
+      // kapatma. QA-02: 403 kullaniciyi giris ekranina atip yetkilerini yok etmemeli.
+      if (err?.response?.status === 401) {
         cikisYap({ temizle: false })
       }
     }

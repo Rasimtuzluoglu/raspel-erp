@@ -15,7 +15,7 @@
 | Backend güvenliği | İyi | 86 controller / 778 endpoint; public uçlar sınırlı; JWT cookie HttpOnly+SameSite=Strict; tenant kontrolleri yaygın; dosya yükleme magic-byte/allowlist; SQL injection bulgusu yok. Bazı uçlarda granül yetki ve fail-closed olmayan null guard'lar P2 olarak not edildi. |
 | Operasyon / felaket kurtarma | **Kritik bulgu düzeltildi** | WAL arşivleme 8 Aralık'tan beri yarım kalan hedef dosya nedeniyle takılmıştı (`failed_count=736`, 16,7 GB `pg_wal`). Atomik/idempotent arşiv komutu + alarmlar eklendi, takılan dosyalar temizlendi; 1099 WAL arşivlendi, `pg_wal` 112 MB'a indi. |
 | Yük testi | Sağlıklı | k6 smoke 0 hata / p95 75 ms; correctness %100 (oversell yok, idempotency tek kayıt); detaylı load sonuçları aşağıda. |
-| Frontend kalite | İyi | 3639 Vitest testi yeşil; Lighthouse ana sayfalarda A11y/BP/SEO 100; denetimdeki P1/P2/P3 bulguları düzeltildi. |
+| Frontend kalite | İyi | 3640 Vitest testi yeşil; Lighthouse ana sayfalarda A11y/BP/SEO 100; denetimdeki P1/P2/P3 bulguları düzeltildi. |
 | Son kullanıcı akışları | İyi | Giriş/oturum, navigasyon, Ayarlar hub, POS, fatura formu, cari/stok, raporlar, yönetici kokpiti canlı doğrulandı; `dashboard.cy.js` dahil Cypress spec'leri yeşil. |
 
 **Bu turda düzeltilen başlıca bulgular:**
@@ -72,7 +72,7 @@
 ### 3.1 Envanter
 - 86 controller, **778** HTTP endpoint (GET 412, POST 202, PUT 87, DELETE 73, PATCH 4).
 - 130 servis dosyası, 110 repository, 112 entity, 244 DTO.
-- **2645 test** (251 test dosyası; 1 skipped), JaCoCo eşikleri: instruction ≥%55, branch ≥%35, line ≥%60.
+- **2653 test** (251 test dosyası; 1 skipped), JaCoCo eşikleri: instruction ≥%55, branch ≥%35, line ≥%60.
 
 ### 3.2 Güvenlik / yetki
 - 75/86 controller sınıf düzeyinde `@PreAuthorize`; kalanlar method düzeyinde; public uçlar (`/api/kullanicilar/giris*`, 2FA, passkey, QR, şifre sıfırlama, `/api/durum`, kurulum, şirket logosu) `SecurityConfig.permitAll` ile birebir uyumlu.
@@ -113,7 +113,7 @@
 ## 4. Frontend / Son Kullanıcı Denetimi
 
 ### 4.1 Ölçümler
-- **Vitest:** 354 dosya / **3639 test** geçti.
+- **Vitest:** 354 dosya / **3640 test** geçti.
 - **Cypress:** etkilenen spec'ler yeşil — `dashboard.cy.js` 20/20, `fatura-form.cy.js` 17/17, `navigation.cy.js` 15/15, `a11y-smoke.cy.js` 7/7, `pos-odeme-overlay.cy.js` 5/5, `mobil-dokunma-hedefleri.cy.js` 2/2, ayrıca `role-guard` 7/7, `tahsilat` 5/5, `anomaliler` 32/32, `dialog-layout` 3/3. Toplam 26 spec dosyası.
 - **Lighthouse (desktop/mobile):** Dashboard, Faturalar, Hesap Ayarları, Hızlı Satış, Cari Hesaplar, Faturalar/Yeni, QuickSearch açıkken A11y/BP/SEO **100**.
 - **Responsive:** 375px'te Dashboard, Ayarlar, POS, Faturalar, Cari, Stoklar'da belge düzeyinde yatay taşma yok; mobil 2×2 kompakt KPI ve 44px dokunma hedefleri.
@@ -193,8 +193,8 @@
 
 | Kontrol | Sonuç |
 |---|---|
-| Backend testleri | `mvn -B test`: **2645 test**, 0 failure, 0 error, 1 skipped; build başarılı |
-| Frontend testleri | `npm run test:no-coverage`: **354 dosya / 3639 test**; lint / i18n:strict / design:check temiz; build başarılı |
+| Backend testleri | `mvn -B test`: **2653 test**, 0 failure, 0 error, 1 skipped; build başarılı |
+| Frontend testleri | `npm run test:no-coverage`: **354 dosya / 3640 test**; lint / i18n:strict / design:check temiz; build başarılı |
 | Cypress | Etkilenen spec'ler yeşil (dashboard 20/20, fatura-form 17/17, navigation 12/12, a11y-smoke 7/7, pos-odeme 5/5, mobil-dokunma 2/2, role-guard 7/7, tahsilat 5/5, anomaliler 32/32, dialog-layout 3/3) |
 | Lighthouse | Dashboard / Faturalar / Hesap Ayarları / Hızlı Satış / Cari / Faturalar-Yeni: A11y/BP/SEO 100 |
 | Flyway | 187/187, checksum uyumlu; `validate-on-migrate=true` |

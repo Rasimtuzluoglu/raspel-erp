@@ -927,4 +927,29 @@ class IadeServiceTest {
         // Iade iptalinde geri yuklenen seriler yeniden tuketilir.
         verify(stokSeriService).iadeGeriAl(13L);
     }
+
+    /** QA-05: odenmemis satis faturasinda iade kasadan nakit cikisi yapmaz. */
+    @Test
+    void durumGuncelle_odenmemisSatisIadesiKasadanCikisYapmaz() {
+        hazirla();
+        Iade iade = Iade.builder().id(31L).faturaId(1L).tur("SATIS").kasaId(9L)
+                .tutar(new BigDecimal("150")).durum("TASLAK").sirketId(1L).build();
+        com.raspel.erp.entity.finans.CariHesap cari = new com.raspel.erp.entity.finans.CariHesap();
+        cari.setId(5L);
+        com.raspel.erp.entity.ticaret.Fatura fatura = kesilmisFatura(1L, "300", "SATIS");
+        fatura.setCariHesap(cari);
+        fatura.setOdenenTutar(BigDecimal.ZERO);
+        when(iadeRepository.findById(31L)).thenReturn(Optional.of(iade));
+        when(iadeKalemRepository.findByIadeId(31L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        when(iadeRepository.findByFaturaIdInAndSirketId(any(), eq(1L))).thenReturn(List.of());
+
+        iadeService.durumGuncelle(31L, "TAMAMLANDI");
+
+        verify(cariHesapService).bakiyeGuncelle(5L, new BigDecimal("150"));
+        verify(kasaHareketRepository, never()).save(any());
+        verify(kasaRepository, never()).findByIdForUpdate(any());
+    }
+
 }

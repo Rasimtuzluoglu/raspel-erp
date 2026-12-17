@@ -22,7 +22,7 @@ import com.raspel.erp.entity.sistem.Not;
 @RestController
 @RequestMapping("/api/notlar")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'DRIVER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE', 'DRIVER')")
 public class NotController {
 
     private final NotService notService;
@@ -70,7 +70,7 @@ public class NotController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Not sil", description = "Notu siler (sahibi veya ADMIN)")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
     public ResponseEntity<Void> sil(@PathVariable Long id, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         notService.sil(id, kullaniciId, request.isUserInRole("ADMIN"));

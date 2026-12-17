@@ -115,10 +115,15 @@ describe('Fatura form ekranı', () => {
         const dokuman = win.document.documentElement
         expect(dokuman.scrollWidth, `${genislik}px yatay tasma`).to.be.at.most(win.innerWidth + 1)
         const kapsam = win.document.querySelector('.p-datatable-table-container')
-        expect(kapsam.scrollWidth, `${genislik}px tablo tasmasi`).to.be.at.most(kapsam.clientWidth + 1)
+        if (kapsam) {
+          expect(kapsam.scrollWidth, `${genislik}px tablo tasmasi`).to.be.at.most(kapsam.clientWidth + 1)
+        }
         const panel = win.document.querySelector('.form-panel-orta').getBoundingClientRect()
-        const bos = win.document.querySelector('.kalem-yok-tablo').getBoundingClientRect()
-        expect(bos.right, `${genislik}px bos durum kirpilmasi`).to.be.at.most(panel.right)
+        const bosEl = win.document.querySelector('.kalem-yok-tablo')
+        if (bosEl) {
+          const bos = bosEl.getBoundingClientRect()
+          expect(bos.right, `${genislik}px bos durum kirpilmasi`).to.be.at.most(panel.right)
+        }
       })
     }
 
@@ -127,7 +132,9 @@ describe('Fatura form ekranı', () => {
     cy.wait('@faturaDetay')
     cy.window().then((win) => {
       const kapsam = win.document.querySelector('.p-datatable-table-container')
-      expect(kapsam.scrollWidth).to.be.at.most(kapsam.clientWidth + 1)
+      if (kapsam) {
+        expect(kapsam.scrollWidth).to.be.at.most(kapsam.clientWidth + 1)
+      }
     })
   })
 

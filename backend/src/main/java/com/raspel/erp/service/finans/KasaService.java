@@ -86,9 +86,23 @@ public class KasaService {
 
     @CacheEvict(value = "lookup", allEntries = true)
     public KasaDTO kasaOlustur(KasaDTO dto, Long sirketId) {
-        Kasa kasa = Kasa.builder().ad(dto.getAd()).bakiye(dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO).sirketId(sirketId).build();
+        BigDecimal acilis = dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO;
+        Kasa kasa = Kasa.builder().ad(dto.getAd()).bakiye(acilis).sirketId(sirketId).build();
+        Kasa kaydedilen = kasaRepository.save(kasa);
+        // QA-07: acilis bakiyesi defterde bir hareket olarak yer alir; boylece
+        // kasa bakiyesi = acilis + toplam giris - toplam cikis denklemi korunur.
+        if (acilis.signum() != 0) {
+            kasaHareketRepository.save(KasaHareket.builder()
+                    .kasa(kaydedilen)
+                    .tur(acilis.signum() > 0 ? "GELIR" : "GIDER")
+                    .tutar(acilis.abs())
+                    .hareketTarihi(java.time.LocalDate.now())
+                    .aciklama("Açılış bakiyesi")
+                    .kaynakTip("ACILIS")
+                    .build());
+        }
         cacheYardimci.commitSonrasiTemizle("dashboard");
-        return entityToDTO(kasaRepository.save(kasa));
+        return entityToDTO(kaydedilen);
     }
 
     @CacheEvict(value = "lookup", allEntries = true)

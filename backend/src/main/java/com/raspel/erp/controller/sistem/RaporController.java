@@ -24,7 +24,7 @@ import com.raspel.erp.entity.sistem.Donem;
 @RestController
 @RequestMapping("/api/raporlar")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class RaporController {
 
     private final RaporService raporService;

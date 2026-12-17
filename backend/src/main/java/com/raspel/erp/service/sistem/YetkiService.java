@@ -418,13 +418,13 @@ public List<Yetki> tumYetkileriGetir() {
         List<Rol> list = new ArrayList<>();
 
         // ADMIN: tüm yetkiler. USER: operasyonel kapsam (tüm modüllerin
-        // READ/WRITE'i). Silme ve dışa aktarma yetkileri kasıtlı olarak
-        // verilmez; yetkiler yalnızca YetkiYonetimi ekranından atanır.
-        // Bu kurgu canlı veri ile (USER 19/38) örtüşür, böylece yeni kurulumlar
-        // da aynı en az yetki ilkesiyle başlar.
+        // READ/WRITE'i; QA-03: kasa/banka finansal yazma yetkisi hariç).
+        // Silme ve dışa aktarma yetkileri kasıtlı olarak verilmez; yetkiler
+        // yalnızca YetkiYonetimi ekranından atanır.
         Set<Yetki> adminYetkileri = new HashSet<>(tumYetkiler);
         Set<Yetki> userYetkileri = tumYetkiler.stream()
-                .filter(y -> y.getKod().endsWith("_READ") || y.getKod().endsWith("_WRITE"))
+                .filter(y -> (y.getKod().endsWith("_READ") || y.getKod().endsWith("_WRITE"))
+                        && !"FINANS_WRITE".equals(y.getKod()))
                 .collect(Collectors.toCollection(HashSet::new));
 
         list.add(Rol.builder().ad("ADMIN").aciklama("Tam Yetkili Sistem Yöneticisi").yetkiler(adminYetkileri).build());

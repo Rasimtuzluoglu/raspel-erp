@@ -908,4 +908,16 @@ class CekSenetServiceTest {
         assertThrows(BusinessException.class, () -> cekSenetService.olustur(dto));
         verify(cekSenetRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("QA-08: ayni banka ve cek numarasi mukerrer reddedilir")
+    void olustur_ayniCekNoMukerrerReddedilir() {
+        when(cekSenetRepository.countAyniCekNo(eq(1L), eq("Is Bankasi"), eq("12345"), isNull())).thenReturn(1L);
+        CekSenetDTO dto = CekSenetDTO.builder().tur("CEK").bankaAdi("Is Bankasi").cekNo("12345")
+                .vadeTarihi(LocalDate.now().plusDays(30)).tutar(BigDecimal.TEN).sirketId(1L).build();
+
+        assertThrows(BusinessException.class, () -> cekSenetService.olustur(dto));
+        verify(cekSenetRepository, never()).save(any());
+    }
+
 }

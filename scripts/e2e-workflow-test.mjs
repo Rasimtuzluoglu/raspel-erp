@@ -2,7 +2,7 @@
 // Akış: Giriş → Cari oluştur → Stok oluştur → Sipariş oluştur → Fatura oluştur → Tahsilat → Doğrula
 // Kullanım: node scripts/e2e-workflow-test.mjs
 
-const BASE = 'http://localhost'
+const BASE = process.env.BASE_URL || 'http://localhost'
 let TOKEN = ''
 let hataSayisi = 0
 
@@ -29,13 +29,24 @@ console.log('=== RasPel ERP Uçtan Uca İş Akışı Testi ===\n')
 console.log('[1/8] Giriş')
 let kullanici
 try {
-  const giris = await api('POST', '/api/kullanicilar/giris', { username: 'admin', password: 'admin123', companyName: 'ABC Ön Muhasebe' })
-  TOKEN = giris.token
-  kullanici = giris
-  console.log(`  ✓ Giriş başarılı (${giris.username}, rol: ${giris.role})`)
+  const kullaniciAdi = process.env.E2E_USER || 'admin'
+  const sifre = process.env.E2E_PASSWORD || 'admin123'
+  const giris = await api('POST', '/api/kullanicilar/giris', { username: kullaniciAdi, password: sifre })
+  if (giris.token) {
+    TOKEN = giris.token
+    kullanici = giris
+  } else {
+    // Cok sirketli kullanicilarda once firma secimi tamamlanir.
+    const istenenSirketId = process.env.E2E_SIRKET_ID ? Number(process.env.E2E_SIRKET_ID) : null
+    const secilecek = istenenSirketId || giris.sirketler?.[0]?.id
+    if (!secilecek) throw new Error('Giris yanitinda sirket bulunamadi')
+    const secim = await api('POST', '/api/kullanicilar/giris-sirket', { girisToken: giris.girisToken, sirketId: secilecek })
+    TOKEN = secim.token
+    kullanici = secim
+  }
+  console.log(`  OK Giriş başarılı (${kullanici.username}, rol: ${kullanici.role})`)
 } catch (e) {
-  console.log(`  ✗ Giriş BAŞARISIZ -> ${e.message}`)
-  console.log('  Not: admin/admin123 girişi yapılamadı. Seed verisi kontrol edin.')
+  console.log(`  FAIL Giriş BAŞARISIZ -> ${e.message}`)
   process.exit(1)
 }
 

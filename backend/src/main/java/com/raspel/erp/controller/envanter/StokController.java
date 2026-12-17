@@ -38,7 +38,7 @@ import com.raspel.erp.entity.envanter.Stok;
 @RestController
 @RequestMapping("/api/stoklar")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class StokController {
 
     private final StokService stokService;
@@ -49,7 +49,7 @@ public class StokController {
 
     @GetMapping
     @Operation(summary = "Tüm stokları getir (sayfalı)", description = "Tüm stokları sayfalı olarak listeler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'DRIVER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE', 'DRIVER')")
     public ResponseEntity<Page<StokDTO>> tumu(
             HttpServletRequest request,
             @PageableDefault(size = 50) Pageable pageable) {

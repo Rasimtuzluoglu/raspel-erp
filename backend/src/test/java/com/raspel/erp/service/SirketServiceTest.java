@@ -34,6 +34,7 @@ class SirketServiceTest {
     // davranışı YetkiServiceTest ve H2 entegrasyon testinde doğrulanır).
     @Mock private com.raspel.erp.service.sistem.YetkiService yetkiService;
     @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
+    @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
     @InjectMocks private SirketService sirketService;
 
     /**
@@ -270,4 +271,50 @@ class SirketServiceTest {
 
         assertEquals("5551112233", sonuc.getTelefon());
     }
+
+    private void istekKullanicisi(Long kullaniciId) {
+        org.springframework.mock.web.MockHttpServletRequest req = new org.springframework.mock.web.MockHttpServletRequest();
+        req.setAttribute("kullaniciId", kullaniciId);
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(req));
+    }
+
+    /** QA-01: kiracı ADMIN'i baska bir sirketin ayarlarini okuyamaz. */
+    @Test
+    void getir_baskaKiracininSirketiAdminIcin404() {
+        try {
+            com.raspel.erp.entity.sistem.Kullanici k = new com.raspel.erp.entity.sistem.Kullanici();
+            k.setId(10L);
+            k.setRole("ADMIN");
+            k.setSirketId(1L);
+            when(kullaniciRepository.findById(10L)).thenReturn(Optional.of(k));
+            when(kullaniciService.platformYoneticisiMi()).thenReturn(false);
+            when(sirketRepository.findById(2L)).thenReturn(Optional.of(createSirket(2L)));
+            istekKullanicisi(10L);
+
+            assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                    () -> sirketService.getir(2L));
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
+    /** QA-01: platform yoneticisi tum sirketlere erisebilir. */
+    @Test
+    void getir_platformYoneticisiBaskaSirketiOkuyabilir() {
+        try {
+            com.raspel.erp.entity.sistem.Kullanici k = new com.raspel.erp.entity.sistem.Kullanici();
+            k.setId(1L);
+            k.setRole("ADMIN");
+            when(kullaniciRepository.findById(1L)).thenReturn(Optional.of(k));
+            when(kullaniciService.platformYoneticisiMi()).thenReturn(true);
+            when(sirketRepository.findById(2L)).thenReturn(Optional.of(createSirket(2L)));
+            istekKullanicisi(1L);
+
+            assertEquals("Sirket 2", sirketService.getir(2L).getAd());
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
 }

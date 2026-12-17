@@ -27,7 +27,7 @@ import com.raspel.erp.entity.envanter.Stok;
 @RestController
 @RequestMapping("/api/depolar")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class DepoController {
 
     private final DepoService depoService;

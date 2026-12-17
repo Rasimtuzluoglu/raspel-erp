@@ -463,6 +463,9 @@ public class FaturaService {
             if (sirketId != null && cariHesap.getSirketId() != null && !sirketId.equals(cariHesap.getSirketId())) {
                 throw new ResourceNotFoundException("Cari hesap bu sirkete ait degil");
             }
+            if (Boolean.FALSE.equals(cariHesap.getAktif())) {
+                throw new BusinessException("Pasif cari hesap ile işlem yapılamaz: " + cariHesap.getAd());
+            }
         }
 
         Fatura.FaturaTur tur;
@@ -484,11 +487,18 @@ public class FaturaService {
         Map<Long, Stok> stokHaritasi = stokIdler.isEmpty() ? Map.of()
                 : stokRepository.findAllById(stokIdler).stream()
                         .collect(Collectors.toMap(Stok::getId, s -> s, (a, b) -> a));
-        // Güvenlik: çözülen stokların tamamı isteğin şirketine ait olmalıdır.
+        // Guvenlik: cozulen stoklarin tamami istegin sirketine ait olmalidir.
         for (Stok s : stokHaritasi.values()) {
             tenantChecker.check(s.getSirketId(), "Stok");
             if (sirketId != null && s.getSirketId() != null && !sirketId.equals(s.getSirketId())) {
                 throw new ResourceNotFoundException("Stok bu sirkete ait degil");
+            }
+        }
+        // QA-06: Taslak dahil her faturada var olmayan stok referansi reddedilir;
+        // aksi halde fatura_kalem'de yetim stok_id kayitlari olusabiliyordu.
+        for (FaturaKalemDTO k : dto.getKalemler()) {
+            if (k.getStokId() != null && !stokHaritasi.containsKey(k.getStokId())) {
+                throw new ResourceNotFoundException("Stok bulunamadı: " + k.getStokId());
             }
         }
         Map<Long, BigDecimal> agirlikHaritasi = stokHaritasi.values().stream()
@@ -1342,6 +1352,9 @@ public class FaturaService {
             if (fatura.getSirketId() != null && cariHesap.getSirketId() != null && !fatura.getSirketId().equals(cariHesap.getSirketId())) {
                 throw new ResourceNotFoundException("Cari hesap bu sirkete ait degil");
             }
+            if (Boolean.FALSE.equals(cariHesap.getAktif())) {
+                throw new BusinessException("Pasif cari hesap ile işlem yapılamaz: " + cariHesap.getAd());
+            }
         }
 
         Fatura.FaturaTur tur;
@@ -1368,6 +1381,11 @@ public class FaturaService {
             tenantChecker.check(s.getSirketId(), "Stok");
             if (fatura.getSirketId() != null && s.getSirketId() != null && !fatura.getSirketId().equals(s.getSirketId())) {
                 throw new ResourceNotFoundException("Stok bu sirkete ait degil");
+            }
+        }
+        for (FaturaKalemDTO k : dto.getKalemler()) {
+            if (k.getStokId() != null && !stokHaritasi.containsKey(k.getStokId())) {
+                throw new ResourceNotFoundException("Stok bulunamadı: " + k.getStokId());
             }
         }
 

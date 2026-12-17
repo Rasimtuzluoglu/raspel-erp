@@ -320,11 +320,8 @@ public class KullaniciService {
     /** Platform geneli işlem için yetki yoksa 403 fırlatır. */
     public void platformYoneticisiGerekir(String islem) {
         if (!platformYoneticisiMi()) {
-            throw new com.raspel.erp.exception.BusinessException(
-                    "Bu işlem yalnızca platform yöneticisi tarafından gerçekleştirilebilir: " + islem
-                    + " ( Erişim verilen hesaplar: "
-                    + (platformAdminlar().isEmpty() ? "<yapılandırılmamış>"
-                       : String.join(", ", platformAdminlar())) + ")");
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Bu işlem yalnızca platform yöneticisi tarafından gerçekleştirilebilir: " + islem);
         }
     }
 

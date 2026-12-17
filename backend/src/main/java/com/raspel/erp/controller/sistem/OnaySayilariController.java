@@ -17,7 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/onay-sayilari")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class OnaySayilariController {
 
     private final OnaySayilariService onaySayilariService;

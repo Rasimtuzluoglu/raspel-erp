@@ -414,4 +414,19 @@ class CariHesapServiceTest {
 
         assertEquals(0, donemBasi.compareTo(new BigDecimal("200")));
     }
+
+    @Test
+    void cariHesapOlustur_aktifFalseKorunur() {
+        CariHesapDTO dto = CariHesapDTO.builder().ad("Pasif Cari").aktif(false).build();
+        when(cariHesapRepository.save(any(CariHesap.class))).thenAnswer(inv -> {
+            CariHesap c = inv.getArgument(0);
+            c.setId(5L);
+            return c;
+        });
+
+        CariHesapDTO sonuc = cariHesapService.cariHesapOlustur(dto, 1L);
+
+        assertEquals(Boolean.FALSE, sonuc.getAktif());
+    }
+
 }

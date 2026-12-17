@@ -30,7 +30,7 @@ import com.raspel.erp.entity.ticaret.Fatura;
 @RequestMapping("/api/faturalar")
 @RequiredArgsConstructor
 @Slf4j
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class FaturaController {
 
     private final FaturaService faturaService;
@@ -304,7 +304,7 @@ public class FaturaController {
 
     @PostMapping("/{id}/gonder-email")
     @Operation(summary = "Faturayı e-posta ile gönder", description = "Fatura PDF'ini cari hesabın e-posta adresine gönderir")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
     public ResponseEntity<Void> gonderEmail(@PathVariable Long id) {
         faturaService.gonderEmail(id);
         return ResponseEntity.ok().build();

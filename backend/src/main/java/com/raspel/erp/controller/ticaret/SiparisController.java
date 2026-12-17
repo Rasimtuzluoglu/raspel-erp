@@ -21,7 +21,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/siparisler")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'DRIVER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE', 'DRIVER')")
 public class SiparisController {
 
     private final SiparisService siparisService;

@@ -22,7 +22,7 @@ import com.raspel.erp.entity.ik.Personel;
 @RestController
 @RequestMapping("/api/personel")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class PersonelController {
 
     private final PersonelService personelService;

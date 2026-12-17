@@ -32,7 +32,17 @@ public interface CekSenetRepository extends JpaRepository<CekSenet, Long> {
     @Query("SELECT c FROM CekSenet c WHERE c.id = :id")
     Optional<CekSenet> findByIdForUpdate(@Param("id") Long id);
 
-    long countByCariHesapId(Long cariHesapId);
+    public long countByCariHesapId(Long cariHesapId);
+
+    /** QA-08: ayni sirket + banka + cek/senet numarasi ile mukerrer kayit kontrolu. */
+    @Query("SELECT COUNT(c) FROM CekSenet c WHERE c.sirketId = :sirketId " +
+           "AND (:haricId IS NULL OR c.id <> :haricId) " +
+           "AND UPPER(COALESCE(c.cekNo, '')) = UPPER(:cekNo) " +
+           "AND UPPER(COALESCE(c.bankaAdi, '')) = UPPER(COALESCE(:bankaAdi, ''))")
+    long countAyniCekNo(@Param("sirketId") Long sirketId,
+                        @Param("bankaAdi") String bankaAdi,
+                        @Param("cekNo") String cekNo,
+                        @Param("haricId") Long haricId);
 
     /**
      * Sunucu taraflı çek/senet listesi.

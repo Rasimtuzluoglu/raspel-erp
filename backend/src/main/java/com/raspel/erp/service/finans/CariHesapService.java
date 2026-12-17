@@ -267,6 +267,7 @@ public class CariHesapService {
                 .krediLimiti(dto.getKrediLimiti())
                 .odemeVadesi(dto.getOdemeVadesi())
                 .bakiye(BigDecimal.ZERO)
+                .aktif(dto.getAktif() != null ? dto.getAktif() : true)
                 .sirketId(sirketId)
                 .temsilciId(dto.getTemsilciId())
                 .temsilciAd(dto.getTemsilciAd())

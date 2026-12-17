@@ -2,6 +2,34 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.38.2] - 2026-12-17 (QA Denetimi Düzeltmeleri - P0/P1/P2)
+
+### Güvenlik ve yetkilendirme (P0)
+- **QA-01:** Kiracı ADMIN'i artık başka kiracıların şirket kayıtlarını/ayarlarını okuyup değiştiremez; `SirketService` erişim kontrolü rol adı yerine platform yöneticisi beyaz listesini kullanır, şirket listesi kiracıya göre filtrelenir.
+- **QA-02:** MUHASEBE rolü için `/api/yetkiler`, `/api/yetkiler/roller`, `/api/kullanicilar/ben` ve self-servis kullanıcı uçları açıldı; Fatura/Stok/Sipariş/İrsaliye/Depo/Kategori/Rapor/Proje/Personel/Satınalma/e-Fatura ayrıca kabuk uçları (Bildirim, Onay Sayıları, Ajanda, Notlar) controller'ları MUHASEBE rolüne granül yetkileriyle erişim verir. Frontend'de 403 artık oturumu kapatmaz.
+- **QA-03:** `USER` rolünden `FINANS_WRITE` kaldırıldı (şablon rol + V199 migration ile tüm kiracılar); satış kullanıcısı kasa hesabı açamaz/kasa hareketi giremez.
+- **QA-12:** `/actuator/prometheus` ve `/actuator/metrics` yalnızca platform yöneticisi veya scrape token'ına (`ROLE_PROMETHEUS`) açık; kiracı ADMIN'i erişemez.
+- **QA-11 (kısmi):** Platform yöneticisi gerektiren işlemler artık 400 yerine 403 döner.
+
+### Veri bütünlüğü ve iş kuralları (P1)
+- **QA-04:** Pasif cari ile fatura oluşturma/güncelleme reddedilir; cari oluşturmada `aktif:false` artık korunur (QA-10).
+- **QA-05:** Ödenmemiş/eksik ödenmiş satış faturasında nakit iade faturanın ödenen tutarıyla sınırlanır; kasa/banka çıkışı yalnızca tahsil edilmiş kısım için yapılır.
+- **QA-06:** Taslak dahil tüm faturalarda var olmayan `stokId` reddedilir; V199 migration eski yetim `fatura_kalem.stok_id` kayıtlarını temizleyip FK ekler.
+- **QA-07:** Kasa/banka açılış bakiyesi hareket olarak yazılır; `scripts/reconcile-kasa-banka-opening.sql` mevcut farklar için idempotent mutabakat hareketi üretir.
+- **QA-08:** Aynı şirket + banka + çek/senet numarası için mükerrer kayıt engeli ve benzersiz indeks eklendi.
+
+### API / test altyapısı (P2)
+- **QA-09:** `PUT /api/siparisler/{id}` gövdelerinde `siparisNo` yoksa mevcut numara korunur (409 DB hatası düzeltildi).
+- **QA-13:** Cypress `fatura-form.cy.js` boş durumda null `scrollWidth` test kusuru düzeltildi; `scripts/e2e-workflow-test.mjs` çok şirketli giriş akışına uyarlandı.
+- Backend birim/entegrasyon testlerine yeni regresyon testleri eklendi; V199 Flyway migration eklendi.
+
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2653 test** (0 hata/başarısız, 1 atlanan), JaCoCo kapıları dahil **BUILD SUCCESS**.
+- Frontend: **3640 test** (354 spec) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz.
+- Cypress `fatura-form.cy.js`: **17/17** geçti (önceki null-deref test kusuru düzeltildi).
+- Docker imajları 1.38.2 ile yeniden derlendi; Flyway V199 uygulandı; canlı API/UI doğrulaması yapıldı.
+
 ## [1.38.1] - 2026-12-17 (Kalan Sağlamlaştırma ve P3 Temizliği)
 
 ### Backend / veritabanı

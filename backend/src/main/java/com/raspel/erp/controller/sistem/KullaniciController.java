@@ -85,7 +85,7 @@ public class KullaniciController {
 
     @PutMapping("/sifre-degistir")
     @Operation(summary = "Şifre değiştir", description = "Oturum açmış kullanıcının şifresini değiştirir")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> sifreDegistir(@Valid @RequestBody SifreDegistirRequest req, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         kullaniciService.sifreDegistir(kullaniciId, req);
@@ -119,7 +119,7 @@ public class KullaniciController {
 
     @PostMapping("/setup-2fa")
     @Operation(summary = "2FA Kurulumu", description = "Oturum açmış kullanıcı için gerçek TOTP secret ve otpauth URI üretir")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<com.raspel.erp.dto.sistem.TwoFactorDTO> setup2FA(HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         return ResponseEntity.ok(kullaniciService.setupTwoFactor(kullaniciId));
@@ -128,7 +128,7 @@ public class KullaniciController {
     @GetMapping("/2fa-qr")
     @Operation(summary = "2FA QR görseli",
             description = "otpauth URI'sini taranabilir QR PNG olarak döndürür (authenticator uygulamaları için).")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<byte[]> ikiFaQr(@RequestParam String icerik) {
         if (icerik == null || !icerik.startsWith("otpauth://")) {
             return ResponseEntity.badRequest().build();
@@ -142,7 +142,7 @@ public class KullaniciController {
 
     @PostMapping("/enable-2fa")
     @Operation(summary = "2FA Etkinleştir", description = "TOTP doğrulama kodunu kontrol edip 2FA'yi aktif eder")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> enable2FA(@jakarta.validation.Valid @RequestBody com.raspel.erp.dto.sistem.TwoFactorDTO dto, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         kullaniciService.enableTwoFactor(kullaniciId, dto.getCode());
@@ -151,7 +151,7 @@ public class KullaniciController {
 
     @PostMapping("/disable-2fa")
     @Operation(summary = "2FA Devre Dışı", description = "TOTP kodunu doğrulayıp 2FA'yi kapatır")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> disable2FA(@jakarta.validation.Valid @RequestBody com.raspel.erp.dto.sistem.TwoFactorDTO dto, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         kullaniciService.disableTwoFactor(kullaniciId, dto.getCode());
@@ -160,7 +160,7 @@ public class KullaniciController {
 
     @GetMapping("/ben")
     @Operation(summary = "Mevcut kullanıcı", description = "Oturum açmış kullanıcının bilgilerini getirir")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<KullaniciDTO> ben(HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         return ResponseEntity.ok(kullaniciService.getir(kullaniciId));
@@ -168,7 +168,7 @@ public class KullaniciController {
 
     @PutMapping("/ben")
     @Operation(summary = "Profil güncelle", description = "Oturum açmış kullanıcının kendi profilini güncellemesine izin verir")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<KullaniciDTO> beniGuncelle(@RequestBody KullaniciDTO dto, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         return ResponseEntity.ok(kullaniciService.profilGuncelle(kullaniciId, dto));
@@ -225,7 +225,7 @@ public class KullaniciController {
 
     @GetMapping("/aktif-oturumlar")
     @Operation(summary = "Aktif oturumlar", description = "Oturum açmış kullanıcının veya (admin için) tüm kullanıcıların aktif oturumlarını listeler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<AktifOturumDTO>> aktifOturumlar(HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         boolean admin = request.isUserInRole("ROLE_ADMIN");
@@ -234,7 +234,7 @@ public class KullaniciController {
 
     @DeleteMapping("/oturum/{jti}")
     @Operation(summary = "Oturum sonlandır", description = "Belirtilen oturumu iptal eder (admin veya oturum sahibi)")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> oturumIptal(@PathVariable String jti, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         boolean admin = request.isUserInRole("ROLE_ADMIN");
@@ -249,7 +249,7 @@ public class KullaniciController {
 
     @GetMapping("/bildirim-tercihleri")
     @Operation(summary = "Bildirim tercihlerini getir", description = "Oturum açmış kullanıcının bildirim tercihlerini döndürür")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<String>> bildirimTercihleriGetir(HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         return ResponseEntity.ok(kullaniciService.bildirimTercihleriGetir(kullaniciId));
@@ -257,7 +257,7 @@ public class KullaniciController {
 
     @PutMapping("/bildirim-tercihleri")
     @Operation(summary = "Bildirim tercihlerini güncelle", description = "Oturum açmış kullanıcının bildirim tercihlerini günceller")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<String>> bildirimTercihleriGuncelle(@RequestBody List<String> tercihler, HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         return ResponseEntity.ok(kullaniciService.bildirimTercihleriGuncelle(kullaniciId, tercihler));
@@ -265,7 +265,7 @@ public class KullaniciController {
 
     @GetMapping("/sirketlerim")
     @Operation(summary = "Şirketlerim", description = "Oturum açmış kullanıcının erişebileceği şirketleri döndürür")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<com.raspel.erp.dto.sistem.SirketDTO>> sirketlerim(HttpServletRequest request) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
         return ResponseEntity.ok(kullaniciService.sirketlerim(kullaniciId));
@@ -273,7 +273,7 @@ public class KullaniciController {
 
     @PostMapping("/sirket-degistir")
     @Operation(summary = "Şirket değiştir", description = "Oturum açıkken şirketi değiştirir ve yeni JWT token döndürür")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<LoginResponse> sirketDegistir(@RequestBody java.util.Map<String, Object> req,
                                                         HttpServletRequest request,
                                                         HttpServletResponse response) {
@@ -287,7 +287,7 @@ public class KullaniciController {
 
     @PostMapping("/oturum-uzat")
     @Operation(summary = "Oturumu uzat", description = "Süresi dolmak üzere olan oturuma 30 dakika ekler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE', 'DRIVER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<LoginResponse> oturumUzat(
             @CookieValue(value = "jwt", required = false) String jwtToken,
             HttpServletRequest request,

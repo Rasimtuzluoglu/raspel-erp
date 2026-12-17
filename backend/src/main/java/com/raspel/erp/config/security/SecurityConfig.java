@@ -33,6 +33,7 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final KurulumGuardFilter kurulumGuardFilter;
+    private final ActuatorGuvenlik actuatorGuvenlik;
 
     @Value("${app.cors.allowed-origins:http://localhost:*}")
     private String allowedOrigins;
@@ -74,10 +75,15 @@ public class SecurityConfig {
                 .requestMatchers("/api/uploads/sirket-logos/**").permitAll()
                 // Base health (aggregate UP/DOWN) aciktir; show-details=when-authorized
                 // oldugu icin anonim istek detay gormez. Prometheus metrikleri hassas
-                // altyapi bilgisi tasir; yalnizca ADMIN veya scrape token'i ile erisilir.
+                // altyapi bilgisi tasir; yalnizca platform yoneticisi veya scrape token'i
+                // (ROLE_PROMETHEUS) ile erisilir. QA-12: kiracı ADMIN'i haric tutulur.
                 .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
-                .requestMatchers("/actuator/prometheus").hasAnyRole("ADMIN", "PROMETHEUS")
-                .requestMatchers("/actuator/**").hasRole("ADMIN")
+                .requestMatchers("/actuator/prometheus").access((kimlik, ctx) ->
+                        new org.springframework.security.authorization.AuthorizationDecision(
+                                actuatorGuvenlik.prometheusYetkili(kimlik.get())))
+                .requestMatchers("/actuator/**").access((kimlik, ctx) ->
+                        new org.springframework.security.authorization.AuthorizationDecision(
+                                actuatorGuvenlik.izinli(kimlik.get())))
                 .requestMatchers("/ws/**", "/ws/info").authenticated()
                 .anyRequest().authenticated()
             )

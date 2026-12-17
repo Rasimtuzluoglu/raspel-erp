@@ -23,14 +23,14 @@ public class YetkiController {
 
     @GetMapping
     @Operation(summary = "Tüm yetkileri getir", description = "Sistemdeki tüm modül ve eylem yetkilerini listeler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<Yetki>> tumYetkiler() {
         return ResponseEntity.ok(yetkiService.tumYetkileriGetir());
     }
 
     @GetMapping("/roller")
     @Operation(summary = "Tüm rolleri getir", description = "Tüm tanımlı rolleri ve yetkilerini listeler")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<Rol>> tumRoller() {
         return ResponseEntity.ok(yetkiService.tumRolleriGetir());
     }

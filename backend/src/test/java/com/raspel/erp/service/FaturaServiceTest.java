@@ -94,6 +94,9 @@ class FaturaServiceTest {
     @org.junit.jupiter.api.BeforeEach
     void entityManagerBagla() {
         org.springframework.test.util.ReflectionTestUtils.setField(faturaService, "entityManager", entityManager);
+        // Fatura olusturma/guncelleme artik kalem stoklarini onceden dogrular
+        // (QA-06); testlerde tekrar eden stok stub'i.
+        lenient().when(stokRepository.findAllById(anyList())).thenReturn(List.of(createStok()));
     }
 
     private CariHesap createCariHesap() {
@@ -1755,4 +1758,33 @@ class FaturaServiceTest {
         verify(stokRepository, never()).findAllById(any());
         verify(stokRepository, never()).findById(any());
     }
+
+    @Test
+    void faturaOlustur_pasifCariReddedilir() {
+        com.raspel.erp.entity.finans.CariHesap cari = createCariHesap();
+        cari.setAktif(false);
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(BigDecimal.ONE)
+                .birimFiyat(BigDecimal.TEN).kdvOrani(BigDecimal.valueOf(20)).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("TASLAK").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem)).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_taslaktaOlmayanStokReddedilir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("K").adet(BigDecimal.ONE)
+                .birimFiyat(BigDecimal.TEN).kdvOrani(BigDecimal.valueOf(20)).stokId(999L).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("TASLAK").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem)).build();
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
 }

@@ -90,6 +90,22 @@ public class BankaService {
                 .sirketId(sirketId)
                 .build();
         Banka kaydedilen = bankaRepository.save(banka);
+        // QA-07: acilis bakiyesi banka hareketi olarak da yazilir (bakiye =
+        // acilis + alacak - borc denklemi).
+        BigDecimal acilis = kaydedilen.getBakiye() != null ? kaydedilen.getBakiye() : BigDecimal.ZERO;
+        if (acilis.signum() != 0) {
+            bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()
+                    .bankaId(kaydedilen.getId())
+                    .tarih(java.time.LocalDate.now())
+                    .aciklama("Açılış bakiyesi")
+                    .borc(acilis.signum() < 0 ? acilis.abs() : BigDecimal.ZERO)
+                    .alacak(acilis.signum() > 0 ? acilis : BigDecimal.ZERO)
+                    .bakiye(acilis)
+                    .eslestirildi(false)
+                    .sirketId(sirketId)
+                    .kaynakTip("ACILIS")
+                    .build());
+        }
         cacheYardimci.commitSonrasiTemizle("dashboard");
         dashboardYayinService.yayinla(kaydedilen.getSirketId(), "BANKA", "Yeni banka hesabı: " + kaydedilen.getAd());
         return entityDTOyeCevir(kaydedilen);

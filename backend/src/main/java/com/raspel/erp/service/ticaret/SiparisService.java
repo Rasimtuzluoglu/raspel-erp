@@ -197,16 +197,22 @@ public class SiparisService {
         if (dto.getTarih() != null) {
             donemService.kilitKontrol(s.getSirketId(), dto.getTarih(), "sipariş güncelleme");
         }
-        s.setSiparisNo(dto.getSiparisNo());
-        s.setTarih(dto.getTarih());
-        s.setCariHesapId(dto.getCariHesapId());
+        if (dto.getSiparisNo() != null && !dto.getSiparisNo().isBlank()) {
+            s.setSiparisNo(dto.getSiparisNo());
+        }
+        if (dto.getTarih() != null) {
+            s.setTarih(dto.getTarih());
+        }
+        if (dto.getCariHesapId() != null) {
+            s.setCariHesapId(dto.getCariHesapId());
+        }
         if (dto.getTur() != null) s.setTur(dto.getTur());
         if (dto.getDurum() != null) {
             durumDogrula(dto.getDurum());
             s.setDurum(dto.getDurum());
         }
         if (dto.getTeslimatAdresi() != null) s.setTeslimatAdresi(dto.getTeslimatAdresi());
-        s.setAciklama(dto.getAciklama());
+        if (dto.getAciklama() != null) s.setAciklama(dto.getAciklama());
         if (dto.getKalemler() != null) {
             // Kalemler verildiyse toplamlar sunucuda yeniden hesaplanir (istemciye guvenilmez).
             toplamlariHesapla(s, dto.getKalemler());

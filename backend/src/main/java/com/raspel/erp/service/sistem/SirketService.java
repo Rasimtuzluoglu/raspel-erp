@@ -42,6 +42,17 @@ public class SirketService {
     private final com.raspel.erp.config.TenantChecker tenantChecker;
 
     public Page<SirketDTO> tumunuGetir(Pageable pageable) {
+        // Platform yoneticisi tum sirketleri gorebilir; kiracı ADMIN'i yalnizca
+        // uye oldugu sirketleri gorur. Kimlik baglami yoksa (dahili test/cagri)
+        // eski davranis korunur.
+        Long kullaniciId = mevcutKullaniciId();
+        if (kullaniciId != null) {
+            Kullanici k = kullaniciRepository.findById(kullaniciId).orElse(null);
+            if (k != null && !kullaniciService.platformYoneticisiMi()) {
+                List<SirketDTO> liste = kullanicininSirketleri(k);
+                return new org.springframework.data.domain.PageImpl<>(liste, pageable, liste.size());
+            }
+        }
         return sirketRepository.findAll(pageable).map(this::entityToDTO);
     }
 
@@ -286,7 +297,9 @@ public class SirketService {
     }
 
     private List<SirketDTO> kullanicininSirketleri(Kullanici k) {
-        if ("ADMIN".equals(k.getRole())) {
+        // Yalnizca platform yoneticisi (beyaz liste) tum sirketleri gorur;
+        // kiracı ADMIN'i kendi sirket uyelikleriyle sinirlidir.
+        if (kullaniciService.platformYoneticisiMi()) {
             return sirketRepository.findByAktifTrue().stream().map(this::entityToDTO).collect(Collectors.toList());
         }
         Set<Sirket> uye = new LinkedHashSet<>(k.getSirketler() != null ? k.getSirketler() : Set.of());
@@ -301,9 +314,14 @@ public class SirketService {
 
     private void erisimKontrol(Sirket s) {
         Long kullaniciId = mevcutKullaniciId();
-        if (kullaniciId == null) return; // dahili çağrı / test, request konteksti yok
+        if (kullaniciId == null) return; // dahili cagri / test, request konteksti yok
         Kullanici k = kullaniciRepository.findById(kullaniciId).orElse(null);
-        if (k == null || "ADMIN".equals(k.getRole())) return;
+        if (k == null) {
+            throw new ResourceNotFoundException("Şirket", s.getId());
+        }
+        // Platform yoneticisi (beyaz liste) tum sirketlere erisir; digerleri
+        // (kiracı ADMIN dahil) yalnizca uye oldugu/kendi sirketine erisir.
+        if (kullaniciService.platformYoneticisiMi()) return;
         boolean uye = k.getSirketler() != null && k.getSirketler().stream().anyMatch(x -> x.getId().equals(s.getId()));
         if (uye) return;
         if (k.getSirketId() != null && k.getSirketId().equals(s.getId())) return;

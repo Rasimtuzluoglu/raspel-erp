@@ -294,4 +294,21 @@ class SiparisServiceTest {
         assertEquals(0, captor.getValue().getKalemler().get(0).getBirimFiyat()
                 .compareTo(BigDecimal.valueOf(100)), "Fiyat sipariş kaleminden taşınmalı");
     }
+
+    @Test
+    void guncelle_siparisNoYoksaMevcutNumarayiKorur() {
+        Siparis siparis = createSiparis(1L);
+        when(siparisRepository.findById(1L)).thenReturn(Optional.of(siparis));
+        when(siparisRepository.save(any(Siparis.class))).thenAnswer(inv -> inv.getArgument(0));
+        SiparisKalemDTO kalem = SiparisKalemDTO.builder().aciklama("Kalem").miktar(BigDecimal.ONE)
+                .birimFiyat(BigDecimal.valueOf(100)).kdvOrani(BigDecimal.valueOf(20)).tutar(BigDecimal.valueOf(120)).build();
+        SiparisDTO dto = SiparisDTO.builder().cariHesapId(1L).tarih(LocalDate.now())
+                .durum("SIPARIS").aciklama("guncel").kalemler(List.of(kalem)).build();
+
+        SiparisDTO sonuc = siparisService.guncelle(1L, dto);
+
+        assertEquals("SPR-0001", sonuc.getSiparisNo());
+        assertEquals("guncel", sonuc.getAciklama());
+    }
+
 }

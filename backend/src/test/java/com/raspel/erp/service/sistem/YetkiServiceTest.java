@@ -166,9 +166,11 @@ class YetkiServiceTest {
         Rol user = roller.stream().filter(r -> "USER".equals(r.getAd())).findFirst().orElseThrow();
         // ADMIN: mock'taki TÜM yetkiler (7).
         assertEquals(7, admin.getYetkiler().size());
-        // USER yalnızca READ/WRITE alır; silme yetkisi verilmez (6).
-        assertEquals(6, user.getYetkiler().size());
+        // USER yalnizca READ/WRITE alir; silme ve QA-03 kapsaminda FINANS_WRITE verilmez (5).
+        assertEquals(5, user.getYetkiler().size());
         assertTrue(user.getYetkiler().stream().allMatch(y -> y.getKod().endsWith("_READ") || y.getKod().endsWith("_WRITE")));
+        assertFalse(user.getYetkiler().stream().anyMatch(y -> "FINANS_WRITE".equals(y.getKod())),
+                "USER rolu kasa/banka yazma yetkisi (FINANS_WRITE) almamali");
 
         // MUHASEBE: finans/IK yazma kapsamı; DELETE ve EXPORT verilmez.
         Rol muhasebe = roller.stream().filter(r -> "MUHASEBE".equals(r.getAd())).findFirst().orElseThrow();

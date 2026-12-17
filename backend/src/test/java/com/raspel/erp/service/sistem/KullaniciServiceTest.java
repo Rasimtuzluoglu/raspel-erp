@@ -149,7 +149,7 @@ class KullaniciServiceTest {
 
         assertFalse(kullaniciService.platformYoneticisiMi(),
                 "Sirket admin'i platform yoneticisi sayilmamali (canli kanit: yedek sizintisi)");
-        assertThrows(com.raspel.erp.exception.BusinessException.class,
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
                 () -> kullaniciService.platformYoneticisiGerekir("yedek listeleme"));
     }
 
@@ -166,7 +166,7 @@ class KullaniciServiceTest {
 
             assertFalse(kullaniciService.platformYoneticisiMi(),
                     rol + " rolundeki kullanici platform yoneticisi sayilmamali");
-            assertThrows(com.raspel.erp.exception.BusinessException.class,
+            assertThrows(org.springframework.security.access.AccessDeniedException.class,
                     () -> kullaniciService.platformYoneticisiGerekir("yedek listeleme"));
         }
     }
@@ -191,7 +191,7 @@ class KullaniciServiceTest {
         org.springframework.security.core.context.SecurityContextHolder.clearContext();
 
         assertFalse(kullaniciService.platformYoneticisiMi());
-        assertThrows(com.raspel.erp.exception.BusinessException.class,
+        assertThrows(org.springframework.security.access.AccessDeniedException.class,
                 () -> kullaniciService.platformYoneticisiGerekir("yedek indirme"));
     }
 

@@ -22,7 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/ajanda")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'DRIVER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE', 'DRIVER')")
 public class AjandaController {
 
     private final AjandaService ajandaService;

@@ -523,21 +523,52 @@ public class IadeService {
     private void iadeOdemeYap(Iade iade) {
         BigDecimal tutar = iade.getTutar() != null ? iade.getTutar() : BigDecimal.ZERO;
         if (tutar.signum() <= 0) return;
+        // QA-05: Faturaya bagli iadelerde nakit/banka cikisi, faturanin fiilen
+        // tahsil edilmis (odenen) tutariyla sinirlanir. Odenmemis/eksik odenmis
+        // faturada iade yalnizca cari alacak olarak yazilir; kasadan karsiliksiz
+        // nakit cikisi yapilmaz.
+        boolean alisIadesi = "ALIS".equals(iade.getTur());
+        BigDecimal odemeTutar = tutar;
+        if (!alisIadesi && iade.getFaturaId() != null) {
+            Fatura fatura = faturaRepository.findById(iade.getFaturaId()).orElse(null);
+            if (fatura != null) {
+                BigDecimal odenen = fatura.getOdenenTutar() != null ? fatura.getOdenenTutar() : BigDecimal.ZERO;
+                BigDecimal oncekiIade = BigDecimal.ZERO;
+                if (fatura.getId() != null && iade.getSirketId() != null) {
+                    List<Iade> ayniFaturaIadeleri = iadeRepository
+                            .findByFaturaIdInAndSirketId(List.of(fatura.getId()), iade.getSirketId());
+                    if (ayniFaturaIadeleri != null) {
+                        oncekiIade = ayniFaturaIadeleri.stream()
+                                .filter(x -> x.getId() != null && !x.getId().equals(iade.getId()))
+                                .filter(x -> "TAMAMLANDI".equalsIgnoreCase(x.getDurum()))
+                                .map(x -> x.getTutar() != null ? x.getTutar() : BigDecimal.ZERO)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    }
+                }
+                BigDecimal kullanilabilir = odenen.subtract(oncekiIade);
+                if (kullanilabilir.signum() < 0) kullanilabilir = BigDecimal.ZERO;
+                if (odemeTutar.compareTo(kullanilabilir) > 0) {
+                    log.info("Iade #{} nakit iadesi odenen tutarla sinirlandi: istenen={}, odenen={}, oncekiIade={}, uygulanan={}",
+                            iade.getId(), tutar, odenen, oncekiIade, kullanilabilir);
+                    odemeTutar = kullanilabilir;
+                }
+            }
+        }
+        if (odemeTutar.signum() <= 0) return;
         java.time.LocalDate tarih = iade.getTarih() != null ? iade.getTarih() : LocalDate.now();
         // Satis iadesi = musteriye para cikisi (GIDER); alis iadesi = tedarikciden
         // para girisi (GELIR). Yon tek bir varsayimla yazilirsa alis iadesi kasayi
         // ikinci kez azaltiyordu.
-        boolean alisIadesi = "ALIS".equals(iade.getTur());
         try {
             if (iade.getKasaId() != null) {
                 var kasa = kasaRepository.findByIdForUpdate(iade.getKasaId())
                         .orElseThrow(() -> new ResourceNotFoundException("Kasa", iade.getKasaId()));
                 tenantChecker.check(kasa.getSirketId(), "Kasa");
                 BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
-                kasa.setBakiye(alisIadesi ? mevcut.add(tutar) : mevcut.subtract(tutar));
+                kasa.setBakiye(alisIadesi ? mevcut.add(odemeTutar) : mevcut.subtract(odemeTutar));
                 kasaRepository.save(kasa);
                 kasaHareketRepository.save(com.raspel.erp.entity.finans.KasaHareket.builder()
-                        .kasa(kasa).tur(alisIadesi ? "GELIR" : "GIDER").tutar(tutar)
+                        .kasa(kasa).tur(alisIadesi ? "GELIR" : "GIDER").tutar(odemeTutar)
                         .hareketTarihi(tarih)
                         .aciklama("İade ödemesi #" + iade.getId())
                         .kaynakTip("IADE").kaynakId(iade.getId())
@@ -547,14 +578,14 @@ public class IadeService {
                         .orElseThrow(() -> new ResourceNotFoundException("Banka", iade.getBankaId()));
                 tenantChecker.check(banka.getSirketId(), "Banka");
                 BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
-                banka.setBakiye(alisIadesi ? mevcut.add(tutar) : mevcut.subtract(tutar));
+                banka.setBakiye(alisIadesi ? mevcut.add(odemeTutar) : mevcut.subtract(odemeTutar));
                 bankaRepository.save(banka);
                 bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()
                         .bankaId(banka.getId())
                         .tarih(tarih)
                         .aciklama("İade ödemesi #" + iade.getId())
-                        .borc(alisIadesi ? BigDecimal.ZERO : tutar)
-                        .alacak(alisIadesi ? tutar : BigDecimal.ZERO)
+                        .borc(alisIadesi ? BigDecimal.ZERO : odemeTutar)
+                        .alacak(alisIadesi ? odemeTutar : BigDecimal.ZERO)
                         .bakiye(banka.getBakiye())
                         .kaynakTip("IADE").kaynakId(iade.getId())
                         .build());

@@ -187,6 +187,13 @@ describe('authStore', () => {
       expect(localStorage.getItem(SEPET)).not.toBeNull()
     })
 
+    it('rol kaynakli 403 aldiginda oturum kapatilmaz (QA-02)', async () => {
+      store.kullanici = { id: 2, role: 'MUHASEBE' }
+      kullaniciAPI.ben.mockRejectedValue({ response: { status: 403 } })
+      await store.kullaniciGuncelle()
+      expect(store.isLoggedIn).toBe(true)
+    })
+
     it('kullanıcının kendi "Çıkış" eylemi yerel verileri siler', () => {
       store.cikisYap()
       expect(localStorage.getItem(SEPET)).toBeNull()

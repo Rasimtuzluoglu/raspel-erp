@@ -241,6 +241,7 @@ public class CekSenetService {
         // REDTEAM/O13: cari/fatura bağları tenant ve karşılıklı sahiplik
         // açısından doğrulanmadan yazılıyordu (başka şirketin carisi seçilebiliyordu).
         cariDogrula(dto.getCariHesapId(), dto.getSirketId());
+        cekNoBenzersizDogrula(dto.getSirketId(), dto.getBankaAdi(), dto.getCekNo(), null);
         CekSenet cs = CekSenet.builder()
                 .tur(dto.getTur()).cariHesapId(dto.getCariHesapId())
                 .faturaId(dto.getFaturaId())
@@ -258,6 +259,16 @@ public class CekSenetService {
     }
 
     /** Çek/senede bağlanan carinin aynı tenant'a ait olduğunu doğrular. */
+    private void cekNoBenzersizDogrula(Long sirketId, String bankaAdi, String cekNo, Long haricId) {
+        if (cekNo == null || cekNo.isBlank() || sirketId == null) return;
+        long adet = cekSenetRepository.countAyniCekNo(sirketId,
+                bankaAdi != null ? bankaAdi.trim() : "",
+                cekNo.trim(), haricId);
+        if (adet > 0) {
+            throw new BusinessException("Bu banka ve çek/senet numarası ile kayıtlı bir çek/senet zaten var: " + cekNo.trim());
+        }
+    }
+
     private void cariDogrula(Long cariId, Long sirketId) {
         if (cariId == null) return;
         CariHesap cari = cariHesapRepository.findById(cariId)
@@ -276,6 +287,10 @@ public class CekSenetService {
             throw new BusinessException("Tahsil edilmiş çek/senet kaydı doğrudan düzenlenemez");
         }
         cariDogrula(dto.getCariHesapId(), cs.getSirketId());
+        cekNoBenzersizDogrula(cs.getSirketId(),
+                dto.getBankaAdi() != null ? dto.getBankaAdi() : cs.getBankaAdi(),
+                dto.getCekNo() != null ? dto.getCekNo() : cs.getCekNo(),
+                cs.getId());
         if (dto.getFaturaId() != null) {
             CekSenet kontrol = CekSenet.builder()
                     .cariHesapId(dto.getCariHesapId() != null ? dto.getCariHesapId() : cs.getCariHesapId())

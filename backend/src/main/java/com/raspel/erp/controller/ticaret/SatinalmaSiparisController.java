@@ -20,7 +20,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/satinalma-siparisler")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class SatinalmaSiparisController {
 
     private final SatinalmaSiparisService satinalmaSiparisService;

@@ -21,7 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/kategoriler")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class KategoriController {
 
     private final KategoriService kategoriService;

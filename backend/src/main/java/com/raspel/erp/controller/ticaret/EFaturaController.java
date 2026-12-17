@@ -23,7 +23,7 @@ import com.raspel.erp.entity.ticaret.Fatura;
 @RestController
 @RequestMapping("/api/e-fatura")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class EFaturaController {
 
     private final EFaturaService eFaturaService;

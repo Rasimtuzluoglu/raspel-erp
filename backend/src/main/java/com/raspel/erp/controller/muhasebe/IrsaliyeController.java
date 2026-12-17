@@ -22,7 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/irsaliyeler")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class IrsaliyeController {
 
     private final IrsaliyeService irsaliyeService;

@@ -23,7 +23,7 @@ import com.raspel.erp.entity.sistem.Proje;
 @RestController
 @RequestMapping("/api/projeler")
 @RequiredArgsConstructor
-@PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+@PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
 public class ProjeController {
 
     private final ProjeService projeService;
