@@ -2,9 +2,9 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.38.0)
+## Güncel Durum (v1.38.1)
 
-- Testler: **2645 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3636 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2645 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3639 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V198** uygulanıyor.
 - E2E: **26 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.

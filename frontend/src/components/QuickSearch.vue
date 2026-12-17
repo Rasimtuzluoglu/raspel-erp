@@ -5,10 +5,12 @@
     @click.self="kapat"
   >
     <div
+      ref="modalRef"
       class="qs-modal"
       role="dialog"
       aria-modal="true"
       :aria-label="$t('quickSearch.dialogLabel')"
+      @keydown="handleModalKeydown"
     >
       <div class="qs-input-wrapper">
         <i class="pi pi-search qs-icon" />
@@ -196,6 +198,7 @@ const selectedIndex = ref(0)
 const loading = ref(false)
 const error = ref(null)
 const inputRef = ref(null)
+const modalRef = ref(null)
 const isListening = ref(false)
 let recognition = null
 
@@ -496,6 +499,53 @@ const handleKeydown = (e) => {
     selectedIndex.value = Math.max(selectedIndex.value - 1, 0)
   }
   if (e.key === 'Enter' && duzSonuclar.value[selectedIndex.value]) navigate(duzSonuclar.value[selectedIndex.value])
+}
+
+/** Modal icindeki gorunur ve odaklanabilir ogeler (DOM sirasi). */
+const odaklanabilirOgeler = () => {
+  const modal = modalRef.value
+  if (!modal) return []
+  const secici = [
+    'input:not([disabled])',
+    'textarea:not([disabled])',
+    'select:not([disabled])',
+    'button:not([disabled])',
+    'a[href]',
+    '[tabindex]:not([tabindex="-1"])'
+  ].join(',')
+  return Array.from(modal.querySelectorAll(secici)).filter((el) => {
+    if (el.tabIndex < 0) return false
+    if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false
+    const stil = window.getComputedStyle(el)
+    return stil.display !== 'none' && stil.visibility !== 'hidden'
+  })
+}
+
+/**
+ * Tab/Shift+Tab odagi modal icinde dongusel tutar; ilk/son ogeden veya modal
+ * disindan gelindiginde kacar degil, karsi uca sarar. Ok tuslari/Enter/ESC
+ * input uzerindeki handleKeydown'da kalir.
+ */
+const handleModalKeydown = (e) => {
+  if (e.key !== 'Tab') return
+  const ogeler = odaklanabilirOgeler()
+  if (!ogeler.length) return
+  const ilk = ogeler[0]
+  const son = ogeler[ogeler.length - 1]
+  const aktif = document.activeElement
+  const sira = ogeler.indexOf(aktif)
+  if (sira === -1) {
+    e.preventDefault()
+    ;(e.shiftKey ? son : ilk).focus()
+    return
+  }
+  if (!e.shiftKey && sira === ogeler.length - 1) {
+    e.preventDefault()
+    ilk.focus()
+  } else if (e.shiftKey && sira === 0) {
+    e.preventDefault()
+    son.focus()
+  }
 }
 
 const navigate = (item) => {

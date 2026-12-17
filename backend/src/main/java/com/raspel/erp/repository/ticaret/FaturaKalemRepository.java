@@ -137,8 +137,9 @@ public interface FaturaKalemRepository extends JpaRepository<FaturaKalem, Long> 
     /**
      * Kâr analizi dönem özeti. Ciro kalem tutarı, maliyet ise kalemin maliyet
      * anlık görüntüsüdür ({@code maliyetTutar}; yoksa {@code birimMaliyet × adet}).
-     * Maliyeti olmayan kalemler toplama katılmaz (SUM null'ları atlar); bu
-     * kalemlerin sayısı {@link #maliyetsizKalemSayisi} ile raporlanır.
+     * Maliyeti olmayan kalemlerin maliyeti 0 kabul edilir (ciroya dahil edilir,
+     * SUM null'ları atlar); bu kalemlerin sayısı {@link #maliyetsizKalemSayisi}
+     * ile raporlanır ve UI'da uyarı olarak gösterilir.
      */
     @Query("SELECT SUM(k.tutar) AS ciro, " +
            "SUM(COALESCE(k.maliyetTutar, k.birimMaliyet * k.adet)) AS maliyet " +

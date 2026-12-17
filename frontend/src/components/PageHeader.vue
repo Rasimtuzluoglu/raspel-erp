@@ -23,19 +23,21 @@
         v-if="$slots.actions || $slots.default || yonetimSayfasiMi"
         class="page-header-actions"
       >
-        <button
+        <component
+          :is="geriBileseni"
           v-if="yonetimSayfasiMi"
-          type="button"
+          :type="routerVar ? undefined : 'button'"
           class="page-header-ayarlar"
           data-test="page-header-ayarlar"
-          @click="ayarlaraDon"
+          :to="routerVar ? ayarlaraDonusYolu : undefined"
+          @click="routerVar ? undefined : ayarlaraDon"
         >
           <i
             class="pi pi-arrow-left"
             aria-hidden="true"
           />
           <span>{{ ayarlarEtiketi }}</span>
-        </button>
+        </component>
         <slot name="actions" />
         <slot />
       </div>
@@ -45,6 +47,7 @@
 
 <script setup>
 import { computed, getCurrentInstance } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { YONETIM_BAGLANTILARI } from '../config/ayarlar.js'
 
@@ -73,8 +76,34 @@ try {
   /* i18n eklentisi olmadan mount edilen izole testler */
 }
 const ayarlarEtiketi = computed(() => t('nav.hesapAyarlari'))
+const AYARLAR_YOLU = '/hesap-ayarlari'
+
+// Yalnizca ayni uygulamadaki Ayarlar adresine (query/hash dahil) izin ver;
+// dis origin, protokol veya benzeri baska bir path guvenli fallback'e duser.
+const guvenliAyarlarGeriYolu = () => {
+  try {
+    const geri = window.history?.state?.back
+    if (typeof geri === 'string' && /^\/hesap-ayarlari(?:[?#/]|$)/.test(geri)) {
+      return geri
+    }
+  } catch {
+    /* history erisilemezse fallback */
+  }
+  return AYARLAR_YOLU
+}
+
+const routerVar = computed(() => globalProps?.$router || null)
+const geriBileseni = computed(() => (routerVar.value ? RouterLink : 'button'))
+
+// Route degisiminde yeniden hesaplansin: kullanici Ayarlar'in bir bolumunden
+// (or. ?bolum=guvenlik) yonetim sayfasina gectiyse ayni URL'e geri doner.
+const ayarlaraDonusYolu = computed(() => {
+  void globalProps?.$route?.fullPath
+  return guvenliAyarlarGeriYolu()
+})
+
 const ayarlaraDon = () => {
-  globalProps?.$router?.push('/hesap-ayarlari')
+  globalProps?.$router?.push(guvenliAyarlarGeriYolu())
 }
 </script>
 
@@ -145,6 +174,7 @@ const ayarlaraDon = () => {
   color: var(--text-secondary);
   font-size: var(--font-sm);
   font-weight: var(--weight-medium);
+  text-decoration: none;
   white-space: nowrap;
   flex: 0 0 auto;
   cursor: pointer;

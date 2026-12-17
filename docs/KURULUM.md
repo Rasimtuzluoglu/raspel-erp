@@ -173,7 +173,7 @@ docker-compose up -d --build
 # Backend (2645 test)
 cd backend && mvn test
 
-# Frontend (3636 test)
+# Frontend (3639 test)
 cd frontend && npm run test
 
 # Uçtan uca iş akışı (backend çalışırken)

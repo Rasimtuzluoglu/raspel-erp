@@ -191,7 +191,7 @@ public class TeslimatService {
         }
         Fatura fatura = faturaRepository.findById(dto.getFaturaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Fatura", dto.getFaturaId()));
-        if (sirketId != null && !sirketId.equals(fatura.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(fatura.getSirketId())) {
             throw new BusinessException("Bu faturaya erişim yetkiniz yok");
         }
         Kullanici surucu = kullaniciRepository.findById(dto.getDriverId())
@@ -425,7 +425,7 @@ public class TeslimatService {
     public TeslimatDTO fotoYukle(Long id, MultipartFile file, Long sirketId, Long kullaniciId) {
         Teslimat t = teslimatRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Teslimat", id));
-        if (sirketId != null && !sirketId.equals(t.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
         if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
@@ -465,7 +465,7 @@ public class TeslimatService {
         }
         Teslimat t = teslimatRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Teslimat", id));
-        if (sirketId != null && !sirketId.equals(t.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
         if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
@@ -496,7 +496,7 @@ public class TeslimatService {
     public List<TeslimatDurumLogDTO> gecmis(Long id, Long sirketId, Long kullaniciId) {
         Teslimat t = teslimatRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Teslimat", id));
-        if (sirketId != null && !sirketId.equals(t.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
         if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
@@ -586,7 +586,7 @@ public class TeslimatService {
     public TeslimatDTO teslimEtSiparis(Long siparisId, TeslimIstegi istek, MultipartFile imza, Long sirketId, Long kullaniciId) {
         Siparis s = siparisRepository.findById(siparisId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş", siparisId));
-        if (sirketId != null && !sirketId.equals(s.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(s.getSirketId())) {
             throw new BusinessException("Bu siparişe erişim yetkiniz yok");
         }
         Long driverId = s.getDriverId() != null ? s.getDriverId() : kullaniciId;
@@ -623,7 +623,7 @@ public class TeslimatService {
     private Teslimat teslimatDogrula(Long id, Long sirketId, Long kullaniciId) {
         Teslimat t = teslimatRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Teslimat", id));
-        if (sirketId != null && !sirketId.equals(t.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
         if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {

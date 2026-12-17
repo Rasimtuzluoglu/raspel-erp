@@ -482,7 +482,7 @@ public class OnayService {
         if (kaynakId == null) {
             throw new BusinessException("Kaynak kayıt seçilmelidir");
         }
-        String oncekiDurum = oncekiDurum(tur, kaynakId);
+        String oncekiDurum = oncekiDurum(tur, kaynakId, sirketId);
         String yeniDurum = hedefDurum(tur, karar);
 
         // Önce modül işlemi; başarısızsa aşağıya geçilmez (karar kaydı yok).
@@ -505,18 +505,39 @@ public class OnayService {
         return kayit;
     }
 
-    /** Modül çağrısı öncesi mevcut durum (kayıt yoksa null; modül çağrısı hata verir). */
-    private String oncekiDurum(OnayTur tur, Long kaynakId) {
+    /**
+     * Modül çağrısı öncesi mevcut durum (kayıt yoksa null; modül çağrısı hata verir).
+     * Kaynak kaydın tenant'ı istekteki şirketle eşleşmezse erken reddedilir
+     * (savunma derinliği; modül servisleri ayrıca tenant kontrolü yapar).
+     */
+    private String oncekiDurum(OnayTur tur, Long kaynakId, Long sirketId) {
         return switch (tur) {
             case IZIN -> personelIzinRepository.findById(kaynakId)
-                    .map(PersonelIzin::getDurum).orElse(null);
+                    .map(e -> {
+                        Long personelSirketId = e.getPersonelId() == null ? null
+                                : personelRepository.findById(e.getPersonelId())
+                                        .map(Personel::getSirketId)
+                                        .orElse(null);
+                        kaynakTenantDogrula(personelSirketId, sirketId);
+                        return e.getDurum();
+                    })
+                    .orElse(null);
             case MASRAF -> personelMasrafTalepRepository.findById(kaynakId)
-                    .map(PersonelMasrafTalep::getDurum).orElse(null);
+                    .map(e -> { kaynakTenantDogrula(e.getSirketId(), sirketId); return e.getDurum(); })
+                    .orElse(null);
             case SATINALMA -> satinalmaTalepRepository.findById(kaynakId)
-                    .map(SatinalmaTalep::getDurum).orElse(null);
+                    .map(e -> { kaynakTenantDogrula(e.getSirketId(), sirketId); return e.getDurum(); })
+                    .orElse(null);
             case SIPARIS -> siparisRepository.findById(kaynakId)
-                    .map(Siparis::getDurum).orElse(null);
+                    .map(e -> { kaynakTenantDogrula(e.getSirketId(), sirketId); return e.getDurum(); })
+                    .orElse(null);
         };
+    }
+
+    private void kaynakTenantDogrula(Long kaynakSirketId, Long sirketId) {
+        if (kaynakSirketId == null || !kaynakSirketId.equals(sirketId)) {
+            throw new BusinessException("Bu kaynağa erişim yetkiniz yok");
+        }
     }
 
     private String hedefDurum(OnayTur tur, String karar) {

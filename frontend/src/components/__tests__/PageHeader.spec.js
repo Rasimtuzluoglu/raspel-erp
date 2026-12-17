@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import i18n from '../../i18n.js'
@@ -11,6 +11,7 @@ const kur = async (baslangic = '/sirketler') => {
     history: createMemoryHistory(),
     routes: [
       { path: '/sirketler', component: Bos },
+      { path: '/yedekler', component: Bos },
       { path: '/hesap-ayarlari', component: Bos },
       { path: '/faturalar', component: Bos },
       { path: '/anomaliler', component: Bos }
@@ -26,11 +27,21 @@ const kur = async (baslangic = '/sirketler') => {
 }
 
 describe('PageHeader — merkezî Ayarlar dönüşü', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '')
+  })
+
+  afterEach(() => {
+    window.history.replaceState(null, '')
+  })
+
   it('yönetim sayfasında Ayarlar bağlantısı gösterir ve /hesap-ayarlari adresine gider', async () => {
     i18n.global.locale.value = 'tr'
     const { wrapper, router } = await kur('/sirketler')
     const btn = wrapper.find('[data-test="page-header-ayarlar"]')
     expect(btn.exists()).toBe(true)
+    expect(btn.element.tagName).toBe('A')
+    expect(btn.attributes('href')).toBe('/hesap-ayarlari')
     expect(btn.text()).toContain(i18n.global.t('nav.hesapAyarlari'))
     expect(btn.find('.pi-arrow-left').exists()).toBe(true)
     await btn.trigger('click')
@@ -38,6 +49,35 @@ describe('PageHeader — merkezî Ayarlar dönüşü', () => {
     expect(router.currentRoute.value.path).toBe('/hesap-ayarlari')
     expect(wrapper.find('[data-test="page-header-ayarlar"]').exists()).toBe(false)
     wrapper.unmount()
+  })
+
+  it('Ayarlar bölümünden gelindiyse önceki bölüm URL’ine (query dahil) döner', async () => {
+    window.history.replaceState({ back: '/hesap-ayarlari?bolum=guvenlik' }, '')
+    const { wrapper, router } = await kur('/yedekler')
+    const btn = wrapper.find('[data-test="page-header-ayarlar"]')
+    expect(btn.attributes('href')).toBe('/hesap-ayarlari?bolum=guvenlik')
+    await btn.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/hesap-ayarlari?bolum=guvenlik')
+    wrapper.unmount()
+  })
+
+  it('dış origin veya geçersiz geri adresini kabul etmez, güvenli fallback kullanır', async () => {
+    for (const kotu of [
+      'https://evil.example/hesap-ayarlari',
+      '//evil.example/hesap-ayarlari',
+      'javascript:alert(1)',
+      '/hesap-ayarlari-sahte?bolum=guvenlik'
+    ]) {
+      window.history.replaceState({ back: kotu }, '')
+      const { wrapper, router } = await kur('/sirketler')
+      const btn = wrapper.find('[data-test="page-header-ayarlar"]')
+      expect(btn.attributes('href'), kotu).toBe('/hesap-ayarlari')
+      await btn.trigger('click')
+      await flushPromises()
+      expect(router.currentRoute.value.fullPath, kotu).toBe('/hesap-ayarlari')
+      wrapper.unmount()
+    }
   })
 
   it('Ayarlar ve yönetim dışı sayfalarda görünmez', async () => {

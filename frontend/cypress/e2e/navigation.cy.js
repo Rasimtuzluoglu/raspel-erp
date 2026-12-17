@@ -103,7 +103,24 @@ describe('Navigation', () => {
     cy.visit('/hesap-ayarlari')
     cy.get('[data-test="yonetim-yedekler"]').scrollIntoView().should('be.visible').click()
     cy.url().should('include', '/yedekler')
-    cy.get('[data-test="page-header-ayarlar"]').should('be.visible')
+    cy.get('[data-test="page-header-ayarlar"]')
+      .should('be.visible')
+      .and('have.attr', 'href', '/hesap-ayarlari')
+  })
+
+  it('Ayarlar bölümünden gidilen yönetim sayfasında geri bağlantısı bölümü korur', () => {
+    cy.visit('/hesap-ayarlari?bolum=guvenlik')
+    cy.get('[data-test="yonetim-yedekler"]').scrollIntoView().should('be.visible').click()
+    cy.url().should('include', '/yedekler')
+    cy.get('[data-test="page-header-ayarlar"]')
+      .should('have.attr', 'href', '/hesap-ayarlari?bolum=guvenlik')
+      .click()
+    cy.url().should('include', '/hesap-ayarlari?bolum=guvenlik')
+  })
+
+  it('doğrudan açılan yönetim sayfasında Ayarlar bağlantısı güvenli varsayılana döner', () => {
+    cy.visit('/yedekler')
+    cy.get('[data-test="page-header-ayarlar"]').should('have.attr', 'href', '/hesap-ayarlari')
   })
 
   it('should logout successfully', () => {
@@ -150,6 +167,20 @@ describe('Navigation', () => {
     cy.get('.qs-input')
       .should('have.attr', 'role', 'combobox')
       .and('have.attr', 'aria-label')
+    cy.get('body').type('{esc}')
+    cy.get('.qs-overlay').should('not.exist')
+  })
+
+  it('Ctrl+K hizli aramada Tab odagi modal icinde dongusel kalir', () => {
+    cy.get('body').type('{ctrl}k')
+    cy.get('.qs-modal').should('be.visible')
+    cy.get('.qs-input').should('have.focus')
+    // Ilk odaktan Shift+Tab: son odaklanabilir ogeye sarar, modal disina cikmaz.
+    cy.get('.qs-modal').trigger('keydown', { key: 'Tab', shiftKey: true })
+    cy.get('.qs-modal .qs-komut').last().should('have.focus')
+    // Son ogeden Tab: ilk ogeye (arama kutusu) doner.
+    cy.get('.qs-modal').trigger('keydown', { key: 'Tab' })
+    cy.get('.qs-input').should('have.focus')
     cy.get('body').type('{esc}')
     cy.get('.qs-overlay').should('not.exist')
   })

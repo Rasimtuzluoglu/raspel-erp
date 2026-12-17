@@ -1,6 +1,6 @@
 # RasPel ERP — Detaylı Sistem Analizi (Aralık 2026)
 
-**Sürüm:** 1.38.0
+**Sürüm:** 1.38.1
 **Kapsam:** PostgreSQL veritabanı, Spring Boot backend, Vue 3 frontend, son kullanıcı akışları, yük testi ve felaket senaryoları
 **Yöntem:** Salt okunur kod/DB denetimleri + gerçek PostgreSQL/Redis/RabbitMQ üzerinde tatbikatlar + k6 yük testi + Cypress/Lighthouse/Vitest/Maven doğrulamaları
 **Ortam:** Windows 11 + Docker Desktop; `raspel-postgres` (PostgreSQL 16.16), `raspel-redis` 7, `raspel-rabbitmq` 3, `raspel-backend` (Java 21/Spring Boot 3.5), `raspel-frontend` (Vue 3/Vite 6)
@@ -15,7 +15,7 @@
 | Backend güvenliği | İyi | 86 controller / 778 endpoint; public uçlar sınırlı; JWT cookie HttpOnly+SameSite=Strict; tenant kontrolleri yaygın; dosya yükleme magic-byte/allowlist; SQL injection bulgusu yok. Bazı uçlarda granül yetki ve fail-closed olmayan null guard'lar P2 olarak not edildi. |
 | Operasyon / felaket kurtarma | **Kritik bulgu düzeltildi** | WAL arşivleme 8 Aralık'tan beri yarım kalan hedef dosya nedeniyle takılmıştı (`failed_count=736`, 16,7 GB `pg_wal`). Atomik/idempotent arşiv komutu + alarmlar eklendi, takılan dosyalar temizlendi; 1099 WAL arşivlendi, `pg_wal` 112 MB'a indi. |
 | Yük testi | Sağlıklı | k6 smoke 0 hata / p95 75 ms; correctness %100 (oversell yok, idempotency tek kayıt); detaylı load sonuçları aşağıda. |
-| Frontend kalite | İyi | 3636 Vitest testi yeşil; Lighthouse ana sayfalarda A11y/BP/SEO 100; denetimdeki P1/P2 bulguları düzeltildi. |
+| Frontend kalite | İyi | 3639 Vitest testi yeşil; Lighthouse ana sayfalarda A11y/BP/SEO 100; denetimdeki P1/P2/P3 bulguları düzeltildi. |
 | Son kullanıcı akışları | İyi | Giriş/oturum, navigasyon, Ayarlar hub, POS, fatura formu, cari/stok, raporlar, yönetici kokpiti canlı doğrulandı; `dashboard.cy.js` dahil Cypress spec'leri yeşil. |
 
 **Bu turda düzeltilen başlıca bulgular:**
@@ -85,15 +85,22 @@
 
 **Düzeltilenler:** BackupController delete/guards (yukarıda), Yönetici Kokpit kâr formülü, dashboard cache tipi.
 
-**P2 olarak not edilen (bu turda değiştirilmedi):**
-- `TeslimatService` ve `SohbetOdaService`'de bazı `sirketId != null` null guard'ları fail-open; JWT normalde dolu olduğu için sömürü doğrulanmadı, `TenantChecker.check` ile fail-closed yapılmalı.
-- `IrsaliyeController.faturaya-donustur`, `StokController.etiketler` ve `toplu-fiyat-guncelle` yalnız rol kontrolü kullanıyor; `IRSALIYE_WRITE`/`STOK_WRITE` eklenmeli (granül yetki).
-- `OnayService.tekKarar` kaynak kaydı tenant kontrolü olmadan okuyor; mutasyon modül servislerinde kontrol ediliyor + transaction rollback var, savunma derinliği için kaynak kontrolü eklenmeli.
+**Ek sağlamlaştırmalar (1.38.1 turu):**
+- `TeslimatService` ve `SohbetOdaService`'deki tüm tenant guard'ları fail-closed hale getirildi (`sirketId == null` artık erişimi reddeder).
+- `OnayService.tekKarar` kaynak kaydın tenant'ını modül çağrısından önce doğrular (İZİN için personel → şirket üzerinden); ilgili testler güncellendi.
+- `TenantCacheManager` kapsamına `kokpit`, `sahaOzet`, `faturalar`, `cariHesaplar`, `stoklar` eklendi (tenant izole fiziksel cache adları).
+- `StokController.etiketler` ve `toplu-fiyat-guncelle` artık `STOK_WRITE` granül yetkisi istiyor (`IrsaliyeController.faturaya-donustur` zaten `IRSALIYE_WRITE` ile korunuyordu).
+- `FileUploadController.imzaliUrl` platform yöneticisi olmayan ADMIN'ler için yalnızca kendi `/s<tenantId>` klasörüne sınırlandı.
+- PostgreSQL `timezone=Europe/Istanbul` olarak sabitlendi; DB varsayılanları (`now()/CURRENT_TIMESTAMP`) JVM ile aynı yerel saati yazar (eski UTC satırları için `timestamptz` geçişi hâlâ önerilir).
+- `FaturaKalemRepository.karAnaliziOzet` Javadoc'u maliyetsiz kalemlerin 0 maliyetle ciroya dahil edildiği gerçek davranışla hizalandı.
+
+**P2 olarak not edilen (sonraki işler):**
 - `IdempotencyService` Redis kesintisinde JVM-local map'e düşüyor (tek instance güvenli, çok replikada çift kayıt riski); fatura idempotency TTL'i config'e alınmalı.
-- `faturalar/cariHesaplar/stoklar` cache'leri tenant'a bölünmemiş; `allEntries=true` tüm şirket cache'ini temizliyor.
-- `FileUploadController.imzaliUrl` diğer klasörler için tenant öneki zorlamıyor (UUID adları riski azaltıyor).
-- `FaturaKalemRepository.karAnaliziOzet` maliyetsiz kalemleri 0 maliyetle hesaba katıyor; davranış `maliyetsizKalem` uyarısıyla görünür kılınıyor, Javadoc'un buna göre netleştirilmesi önerilir.
-- Timezone ve dönem kilidi verisi (yukarıda).
+- Zamanlanmış işlerin tenant'sız `CacheYardimci.temizle("dashboard")` çağrıları, fiziksel `dashboard:tN` anahtarlarını hedefleyemiyor; scheduler bağlamında tüm tenant cache'lerini temizleyen bir yardımcı eklenmeli.
+- Timezone geçişi: mevcut `timestamp without time zone` sütunların `timestamptz`'e taşınması ve eski UTC satırların dönüştürülmesi; dönem kilidi verisinin oluşturulması/otomatik kapanış.
+- Yedekler için startup'ta gecikmiş yedek telafisi/ek yaş alarmı; PITR tatbikatının periyodik otomatikleştirilmesi; arşiv disk retention stratejisi.
+- Stok açılış hareketi + depo bakiye senkronu, maliyet defteri yetim/negatif kayıtlarının temizliği ve kademeli FK sıkılaştırması.
+- `YoneticiKokpitService` için aggregate projection (N+1 potansiyeli) ve `karAnaliziOzet` maliyetsiz kalem politikasının ürün kararı.
 
 ### 3.3 Performans
 - Sayfalama varsayılan 20 / maks 200; kritik listelerde `Pageable` kullanılıyor.
@@ -106,11 +113,11 @@
 ## 4. Frontend / Son Kullanıcı Denetimi
 
 ### 4.1 Ölçümler
-- **Vitest:** 354 dosya / **3636 test** geçti.
-- **Cypress:** etkilenen spec'ler yeşil — `dashboard.cy.js` 20/20, `fatura-form.cy.js` 17/17, `navigation.cy.js` 12/12, `a11y-smoke.cy.js` 7/7, `pos-odeme-overlay.cy.js` 5/5, `mobil-dokunma-hedefleri.cy.js` 2/2, ayrıca `role-guard` 7/7, `tahsilat` 5/5, `anomaliler` 32/32, `dialog-layout` 3/3. Toplam 26 spec dosyası.
+- **Vitest:** 354 dosya / **3639 test** geçti.
+- **Cypress:** etkilenen spec'ler yeşil — `dashboard.cy.js` 20/20, `fatura-form.cy.js` 17/17, `navigation.cy.js` 15/15, `a11y-smoke.cy.js` 7/7, `pos-odeme-overlay.cy.js` 5/5, `mobil-dokunma-hedefleri.cy.js` 2/2, ayrıca `role-guard` 7/7, `tahsilat` 5/5, `anomaliler` 32/32, `dialog-layout` 3/3. Toplam 26 spec dosyası.
 - **Lighthouse (desktop/mobile):** Dashboard, Faturalar, Hesap Ayarları, Hızlı Satış, Cari Hesaplar, Faturalar/Yeni, QuickSearch açıkken A11y/BP/SEO **100**.
 - **Responsive:** 375px'te Dashboard, Ayarlar, POS, Faturalar, Cari, Stoklar'da belge düzeyinde yatay taşma yok; mobil 2×2 kompakt KPI ve 44px dokunma hedefleri.
-- **Build:** Başarılı; ana entry chunk ~540 kB (>500 kB uyarısı) ve `YetkiYonetimi.vue` circular `apiClient` chunk uyarısı devam ediyor (P3).
+- **Build:** Başarılı; ana entry chunk ~540 kB (>500 kB uyarısı) devam ediyor; `YetkiYonetimi.vue` circular `apiClient` chunk uyarısı 1.38.1'de giderildi.
 - **Tasarım token ratchet:** hex 773→735, rgb 415→393, fontPxRem 1335→1198, radiusPx 539→509; baseline düşürüldü.
 
 ### 4.2 Düzeltilen son kullanıcı bulguları
@@ -127,12 +134,12 @@
 11. QuickSearch dialog/combobox/listbox semantiği ve `aria-label` eklendi; klavye/sıralama korundu.
 12. `Stoklar.vue loading` yanlış property, `SkeletonLoader` extraneous attrs, e-fatura 404 sessiz meta; mobil sidebar zemini opak yapıldı.
 13. Premium kokpit: Yön A düzeni, bento grafik panosu (Satış Kategorileri, Aylık Gelir/Gider, En Çok Satanlar, Kasa/Banka, Stok Değeri, koşullu Hedef/Bütçe), gradyan alan grafiği, count-up/giriş animasyonları, hover/klavye etkileşimi; metin yükü ve sayfa yüksekliği belirgin azaldı.
+14. Anasayfa filtre/aksiyon şeridindeki sağ ikonlar (yenile, tam ekran, menü) sabit oturum sayacının altında kalıyordu; `kokpit-filtre` sağ boşluğu 901px+ ekranlarda 112px / kritik sayaçta 184px rezerve edilerek çakışma giderildi (930px ve 1440px'te doğrulandı).
 
 ### 4.3 Kalan frontend notları
 - e-fatura 404 ağ konsol satırı (frontend'den gizlenemez; backend kayıt yoksa 200/204 dönmeli).
-- QuickSearch tam Tab focus trap içermiyor.
-- Ayarlar'a dön butonu `?bolum=` bağlamını korumuyor.
-- Ana chunk ~540 kB ve `YetkiYonetimi.vue` circular `apiClient` importu (doğrudan `api/client.js` kullanımı önerilir).
+- Ana chunk ~540 kB (>500 kB uyarısı); chunk bölme/route düzeni ileride ele alınabilir.
+- 1.38.1'de tamamlananlar: `YetkiYonetimi` doğrudan `api/client.js` importu (circular uyarı kalktı), QuickSearch Tab/Shift+Tab focus trap, `PageHeader` "Ayarlar'a dön" bağlantısının önceki `?bolum=` bağlamını koruması (dış/geçersiz yollar güvenli fallback).
 
 ---
 
@@ -187,7 +194,7 @@
 | Kontrol | Sonuç |
 |---|---|
 | Backend testleri | `mvn -B test`: **2645 test**, 0 failure, 0 error, 1 skipped; build başarılı |
-| Frontend testleri | `npm run test:no-coverage`: **354 dosya / 3636 test**; lint / i18n:strict / design:check temiz; build başarılı |
+| Frontend testleri | `npm run test:no-coverage`: **354 dosya / 3639 test**; lint / i18n:strict / design:check temiz; build başarılı |
 | Cypress | Etkilenen spec'ler yeşil (dashboard 20/20, fatura-form 17/17, navigation 12/12, a11y-smoke 7/7, pos-odeme 5/5, mobil-dokunma 2/2, role-guard 7/7, tahsilat 5/5, anomaliler 32/32, dialog-layout 3/3) |
 | Lighthouse | Dashboard / Faturalar / Hesap Ayarları / Hızlı Satış / Cari / Faturalar-Yeni: A11y/BP/SEO 100 |
 | Flyway | 187/187, checksum uyumlu; `validate-on-migrate=true` |
@@ -200,11 +207,11 @@
 
 ## 9. Öncelikli Kalan İşler / Öneriler
 
-1. **P1:** Dönem kilidi verisi/otomatik kapanış; granül yazma yetkileri (`IRSALIYE_WRITE`, `STOK_WRITE`); Redis fail-closed dışındaki `Aktif Oturum` bağımlılığı için çok instance stratejisi netleştirmeli.
-2. **P1/P2:** Stok açılış hareketi + depo stok senkronu; maliyet defteri yetimlerinin temizliği ve kademeli FK sıkılaştırması; iptal/kısmi ödeme veri tutarlılığı.
-3. **P2:** Tenant cache kapsamı (`faturalar/cariHesaplar/stoklar`) ve scheduler invalidation; `OnayService` kaynak tenant kontrolü; fail-closed null guard'lar; timezone standardı; presigned URL tenant klasörü; `karAnaliziOzet` maliyetsiz kalem dokümantasyonu; Yönetici Kokpiti N+1'i için aggregate projection.
+1. **P1:** Dönem kilidi verisi/otomatik kapanış; Redis fail-closed dışındaki `Aktif Oturum` bağımlılığı için çok instance stratejisi netleştirmeli.
+2. **P1/P2:** Stok açılış hareketi + depo stok senkronu; maliyet defteri yetim/negatif kayıtlarının temizliği ve kademeli FK sıkılaştırması; iptal/kısmi ödeme veri tutarlılığı.
+3. **P2:** Scheduler/tenant cache invalidation; `timestamp without time zone` → `timestamptz` geçişi ve eski UTC satırların dönüşümü; `karAnaliziOzet` maliyetsiz kalem politikası; Yönetici Kokpiti için aggregate projection.
 4. **P2:** Yedeklerin 48 saatten eski kalmasını önleyen startup telafisi/ek alarm; PITR tatbikatının periyodik otomatikleştirilmesi; arşiv disk retention stratejisi.
-5. **P3:** Frontend ana chunk küçültme / `YetkiYonetimi` circular importu; e-fatura 404 ağ konsolu için backend 204; Ayarlar'a dönüşte bölüm bağlamı; QuickSearch focus trap.
+5. **P3:** Frontend ana chunk küçültme; e-fatura 404 ağ konsolu için backend 204 (istek sessizleştirildi).
 
 ---
 

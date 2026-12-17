@@ -221,10 +221,20 @@ public class FileUploadController {
         // REDTEAM H-2: `backups/` (ve eski adıyla `yedek/`) tenant'a bölünmemiş
         // TÜM şirketlerin veritabanı dump'unu içerir. Platform geneli içerik
         // yalnızca gerçek platform yöneticisine açık olmalı.
+        boolean platformYoneticisi = kullaniciService != null && kullaniciService.platformYoneticisiMi();
         if (klasor != null && GLOBAL_KLASORLER.contains(klasor.trim().toLowerCase(java.util.Locale.ROOT))) {
-            if (kullaniciService == null || !kullaniciService.platformYoneticisiMi()) {
+            if (!platformYoneticisi) {
                 return ResponseEntity.status(403).body(Map.of(
                         "error", "Bu klasör platform genelidir; erişim yalnızca platform yöneticisine açıktır"));
+            }
+        }
+        // Tenant yöneticisi yalnızca kendi şirket klasörü için imzalı URL alabilir.
+        if (!platformYoneticisi) {
+            Long tenantId = tenantChecker.getCurrentSirketId();
+            String norm = klasor == null ? "" : klasor.trim().replaceAll("/+$", "");
+            if (tenantId == null || !norm.endsWith("/s" + tenantId)) {
+                return ResponseEntity.status(403).body(Map.of(
+                        "error", "Bu klasöre erişim yetkiniz yok"));
             }
         }
         String url = dosyaDepolama.presignedUrl(klasor, dosya, sure);

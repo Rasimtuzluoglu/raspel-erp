@@ -232,7 +232,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useAuthStore } from '../stores/authStore.js'
-import { apiClient } from '../api/index.js'
+import { apiClient } from '../api/client.js'
 
 const { t } = useI18n()
 const authStore = useAuthStore()

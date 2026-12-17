@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import i18n from '../../i18n.js'
@@ -31,7 +32,7 @@ const BosSayfa = { template: '<div />' }
 let wrapper
 let router
 
-const kur = async (rol = 'USER', yetkiler = ['SISTEM_READ']) => {
+const kur = async (rol = 'USER', yetkiler = ['SISTEM_READ'], secenekler = {}) => {
   const pinia = createPinia()
   setActivePinia(pinia)
   const auth = useAuthStore()
@@ -46,6 +47,7 @@ const kur = async (rol = 'USER', yetkiler = ['SISTEM_READ']) => {
   await router.isReady()
   wrapper = mount(QuickSearch, {
     props: { visible: true },
+    ...(secenekler.attachTo ? { attachTo: secenekler.attachTo } : {}),
     global: {
       stubs: { Tag: true },
       plugins: [pinia, router, i18n]
@@ -226,6 +228,35 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
 
     await input.trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+  })
+
+  it('Tab ve Shift+Tab odagi modal icindeki odaklanabilir ogeler arasinda dongusel tutar', async () => {
+    await kur('ADMIN', [], { attachTo: document.body })
+    const input = wrapper.find('.qs-input').element
+    const modal = wrapper.find('.qs-modal')
+    input.focus()
+    await nextTick()
+    expect(document.activeElement).toBe(input)
+
+    // Ilk ogeden Shift+Tab: son odaklanabilir ogeye sarar (modal disina cikmaz).
+    const odaklanabilirler = Array.from(
+      modal.element.querySelectorAll('input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])')
+    )
+    const son = odaklanabilirler[odaklanabilirler.length - 1]
+    expect(son).toBeTruthy()
+    await modal.trigger('keydown', { key: 'Tab', shiftKey: true })
+    expect(document.activeElement).toBe(son)
+    expect(modal.element.contains(document.activeElement)).toBe(true)
+
+    // Son ogeden Tab: ilk ogeye (input) doner.
+    await modal.trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(input)
+
+    // Modal disinda (odak body'de) Tab: yine ilk ogeye girer.
+    input.blur()
+    expect(document.activeElement).toBe(document.body)
+    await modal.trigger('keydown', { key: 'Tab' })
+    expect(document.activeElement).toBe(input)
   })
 
   it('Araçlar grubu sayfaları (Notlar, Şifre Kasası, Kitaplık) aranabilir ve açılabilir', async () => {

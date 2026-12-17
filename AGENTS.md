@@ -20,7 +20,7 @@ npm ci                      # Install deps
 npm run dev                 # Dev server :5173
 npm run build               # Production build
 npm run build:analyze       # Bundle analiz raporu (dist/stats.html, dev-only)
-npm run test                # Run 3636 tests (Vitest) + coverage gate
+npm run test                # Run 3639 tests (Vitest) + coverage gate
 npm run lint                # ESLint
 npm run i18n:check          # i18n bütünlük kontrolü (scripts/check-i18n.mjs)
 npm run i18n:strict         # i18n + bağlanmamış Türkçe metin (CI gate)
@@ -43,7 +43,7 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Auth | JWT + BCrypt + TOTP 2FA |
 | Container | Docker Compose (11 services; adminer/k6 profilli) |
 | CI/CD | GitHub Actions |
-| Tests | JUnit 5 (2645) + Vitest (3636) + Cypress (26 spec) |
+| Tests | JUnit 5 (2645) + Vitest (3639) + Cypress (26 spec) |
 
 ## Project Structure
 
@@ -114,7 +114,7 @@ raspel-erp/
 ## Code Quality
 
 - Backend: 2645 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
-- Frontend: 3636 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
+- Frontend: 3639 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
 - CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build+bundle), e2e (Cypress + axe a11y), security (Trivy, Gitleaks)
 
 ## Dev Setup (Minimal)

@@ -87,6 +87,8 @@ class OnayServiceTest {
         kayitCevabi();
         when(personelIzinRepository.findById(5L)).thenReturn(Optional.of(
                 PersonelIzin.builder().id(5L).personelId(3L).durum("BEKLEMEDE").build()));
+        when(personelRepository.findById(3L)).thenReturn(Optional.of(
+                com.raspel.erp.entity.ik.Personel.builder().id(3L).sirketId(1L).build()));
 
         OnayKararDTO dto = onayService.karar(1L, 7L, "Ali Veli",
                 OnayKararRequest.builder().tur("IZIN").kaynakId(5L).karar("ONAY").build());
@@ -106,7 +108,7 @@ class OnayServiceTest {
     void karar_masrafRed_reddetCagirirVeGerekceyiSaklar() {
         kayitCevabi();
         when(personelMasrafTalepRepository.findById(3L)).thenReturn(Optional.of(
-                PersonelMasrafTalep.builder().id(3L).durum("BEKLEMEDE").build()));
+                PersonelMasrafTalep.builder().id(3L).sirketId(1L).durum("BEKLEMEDE").build()));
 
         OnayKararDTO dto = onayService.karar(1L, 7L, "Ali",
                 OnayKararRequest.builder().tur("MASRAF").kaynakId(3L).karar("RED")
@@ -122,7 +124,7 @@ class OnayServiceTest {
     void karar_satinalmaOnay_durumGuncelleCagirir() {
         kayitCevabi();
         when(satinalmaTalepRepository.findById(8L)).thenReturn(Optional.of(
-                SatinalmaTalep.builder().id(8L).durum("TASLAK").build()));
+                SatinalmaTalep.builder().id(8L).sirketId(1L).durum("TASLAK").build()));
 
         OnayKararDTO dto = onayService.karar(1L, 7L, "Ali",
                 OnayKararRequest.builder().tur("SATINALMA").kaynakId(8L).karar("ONAY").build());
@@ -136,7 +138,7 @@ class OnayServiceTest {
     void karar_siparisRed_iptalEder() {
         kayitCevabi();
         when(siparisRepository.findById(9L)).thenReturn(Optional.of(
-                Siparis.builder().id(9L).durum("TEKLIF").build()));
+                Siparis.builder().id(9L).sirketId(1L).durum("TEKLIF").build()));
 
         OnayKararDTO dto = onayService.karar(1L, 7L, "Ali",
                 OnayKararRequest.builder().tur("SIPARIS").kaynakId(9L).karar("RED")
@@ -313,9 +315,11 @@ class OnayServiceTest {
     void toplu_kismiHata_digerKayitlariIslerVeAtlananlariDoner() {
         kayitCevabi();
         when(personelIzinRepository.findById(1L)).thenReturn(Optional.of(
-                PersonelIzin.builder().id(1L).durum("BEKLEMEDE").build()));
+                PersonelIzin.builder().id(1L).personelId(3L).durum("BEKLEMEDE").build()));
         when(personelIzinRepository.findById(2L)).thenReturn(Optional.of(
-                PersonelIzin.builder().id(2L).durum("BEKLEMEDE").build()));
+                PersonelIzin.builder().id(2L).personelId(3L).durum("BEKLEMEDE").build()));
+        when(personelRepository.findById(3L)).thenReturn(Optional.of(
+                com.raspel.erp.entity.ik.Personel.builder().id(3L).sirketId(1L).build()));
         doThrow(new BusinessException("İzin kaydı bulunamadı"))
                 .when(personelIzinService).durumGuncelle(eq(2L), any(), any());
 

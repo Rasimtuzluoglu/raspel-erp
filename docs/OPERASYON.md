@@ -66,6 +66,8 @@ istemcileri de ağ tekrarına karşı aynı anahtarı yeniden kullanmalıdır.
 | **RabbitMQ** | API istekleri (okuma/yazma) çalışmaya devam eder; yalnızca asenkron bildirim/olay yayını gecikir. `/actuator/health` aşağı kalır; kuyruk geri geldiğinde tüketiciler devam eder. |
 | **PostgreSQL** | Veri gerektiren istekler hata verir, `/actuator/health` 503 döner. PostgreSQL geri geldiğinde HikariCP bağlantıları otomatik yenilenir; ek işlem gerekmez. Restart sonrası fatura sayısı/veri kaybı olmadığı doğrulanmalıdır. |
 
+> **Zaman dilimi:** PostgreSQL `-c timezone=Europe/Istanbul` ile çalışır; böylece `now()`/`CURRENT_TIMESTAMP` varsayılanları JVM (Europe/Istanbul) ile aynı yerel saati yazar. Eski sürümlerden kalan UTC yazılmış `timestamp without time zone` satırlar için ileride `timestamptz` geçişi önerilir.
+
 ## 3. Transaction Hijyeni
 
 E-posta (SMTP), WebSocket/RabbitMQ bildirimleri ve kritik stok e-postaları

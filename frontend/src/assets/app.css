@@ -1713,6 +1713,15 @@ img {
   .app-container:has(> .oturum-sayaci-sabit.kritik) .page-header-actions {
     padding-right: 184px;
   }
+  /* Anasayfa kendi filtre/aksiyon seridini kullanir (PageHeader degil); sabit
+     oturum sayaci sag ustteki ikon butonlarinin (yenile, tam ekran, menus)
+     uzerine biniyordu. Ayni sekilde sagdan yer rezerve edilir. */
+  .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .kokpit-filtre {
+    padding-right: 112px;
+  }
+  .app-container:has(> .oturum-sayaci-sabit.kritik) .kokpit-filtre {
+    padding-right: 184px;
+  }
 }
 @media (max-width: 900px) {
   /* Mobilde oturum sayaci yalniz son 10 dakikada gorunur; aksi halde sabit

@@ -286,7 +286,7 @@ public class SohbetOdaService {
         if (mesaj.getOdaId() == null || !mesaj.getOdaId().equals(odaId)) {
             throw new BusinessException("Mesaj bu odaya ait değil");
         }
-        if (sirketId != null && !sirketId.equals(mesaj.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(mesaj.getSirketId())) {
             throw new BusinessException("Bu mesaja erişim yetkiniz yok");
         }
         mesajRepository.delete(mesaj);
@@ -349,7 +349,7 @@ public class SohbetOdaService {
     private SohbetOda odaBul(Long odaId, Long sirketId) {
         SohbetOda oda = odaRepository.findById(odaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Oda bulunamadı"));
-        if (sirketId != null && !sirketId.equals(oda.getSirketId())) {
+        if (sirketId == null || !sirketId.equals(oda.getSirketId())) {
             throw new BusinessException("Bu odaya erişim yetkiniz yok");
         }
         return oda;

@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.38.1] - 2026-12-17 (Kalan Sağlamlaştırma ve P3 Temizliği)
+
+### Backend / veritabanı
+- `TeslimatService` ve `SohbetOdaService` tenant guard'ları fail-closed yapıldı (`sirketId == null` reddedilir).
+- `OnayService.tekKarar` kaynak kaydın tenant'ını modül çağrısı öncesi doğruluyor (izin kaydı için personel → şirket).
+- `TenantCacheManager` kapsamına `kokpit`, `sahaOzet`, `faturalar`, `cariHesaplar`, `stoklar` eklendi.
+- `StokController.etiketler` ve `toplu-fiyat-guncelle` artık `STOK_WRITE` granül yetkisi istiyor; `FileUploadController.imzaliUrl` tenant yöneticisini kendi `/s<tenantId>` klasörüne sınırlıyor.
+- PostgreSQL `timezone=Europe/Istanbul` (DB `now()` varsayılanları JVM ile aynı yerel saat); `karAnaliziOzet` Javadoc'u gerçek davranışla hizalandı.
+- Yedekleme script'leri ve yük testi veri üreticisi/temizleyicisi güncel şemayla uyumlu; test kullanıcısı `admin_test` ve `hesap_plani`/`muhasebe_fisi` temizliği eklendi.
+
+### Frontend P3
+- `YetkiYonetimi.vue` `apiClient` importu doğrudan `api/client.js`'ten; build'deki circular chunk uyarısı kalktı.
+- QuickSearch tam klavye odak tuzağı (Tab/Shift+Tab) + testleri.
+- `PageHeader` "Ayarlar'a dön" bağlantısı önceki Ayarlar URL'ini (`?bolum=...`) güvenli biçimde koruyor; dış/geçersiz yollar fallback'e düşüyor.
+- Anasayfa filtre/aksiyon şeridi (`kokpit-filtre`) sabit oturum sayacıyla çakışıyordu (yenile/tam ekran/menü ikonları sayacın altında kalıyordu); sağdan 112px (kritik durumda 184px) rezerv eklendi.
+
+### Doğrulama
+- Backend **2645 test**, frontend **3639 test**; lint/i18n:strict/design:check/build temiz; Cypress `navigation.cy.js` 15/15.
+
 ## [1.38.0] - 2026-12-17 (Premium Kokpit, Ayarlar/Navigasyon ve Sistem Sağlamlaştırma)
 
 ### Premium kokpit (Anasayfa)

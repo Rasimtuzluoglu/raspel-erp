@@ -37,7 +37,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class TenantCacheManager implements CacheManager {
 
     /** Anahtar/zaman boyunca tenant'a bağlı olmayan cache'ler. */
-    private static final Set<String> TENANT_KAPSAMLI = Set.of("lookup", "dashboard");
+    private static final Set<String> TENANT_KAPSAMLI = Set.of(
+            "lookup", "dashboard", "kokpit", "sahaOzet", "faturalar", "cariHesaplar", "stoklar");
 
     private final TenantChecker tenantChecker;
     private final CacheManager delegate;

@@ -102,6 +102,7 @@ public class StokController {
     }
 
     @PostMapping("/etiketler")
+    @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_WRITE')")
     @Operation(summary = "Toplu raf etiketi (PDF)", description = "Seçilen stoklar için adetli çok sayfalı etiket PDF'i üretir. tip: BARKOD | QR | IKISI")
     public ResponseEntity<byte[]> etiketler(@RequestBody EtiketIstek istek, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
@@ -331,7 +332,7 @@ public class StokController {
 
     @PostMapping("/toplu-fiyat-guncelle")
     @Operation(summary = "Toplu stok fiyatı güncelle", description = "Seçilen kategori/gruba göre stok fiyatlarını yüzde ile artırır/azaltır")
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_WRITE')")
     public ResponseEntity<Map<String, Object>> topluFiyatGuncelle(
             @RequestBody @jakarta.validation.Valid com.raspel.erp.dto.envanter.TopluFiyatDTO dto,
             HttpServletRequest request) {
