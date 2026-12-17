@@ -58,6 +58,14 @@ docker exec -it raspel-redis redis-cli -a "$REDIS_PASSWORD" KEYS 'idem:*'
 **Önemli:** Frontend `crypto.randomUUID()` ile anahtar üretir. Mobil/entegrasyon
 istemcileri de ağ tekrarına karşı aynı anahtarı yeniden kullanmalıdır.
 
+### 2a. Bağımlılık Kesintileri (Redis / RabbitMQ / PostgreSQL)
+
+| Kesinti | Beklenen davranış |
+|---|---|
+| **Redis** | Cache hataları yutulur, API DB'den okumaya devam eder (yavaşlar). Oturum doğrulaması güvenlik gereği **fail-closed** varsayılandadır: Redis yokken mevcut JWT'ler 401 döner, login uçları çalışmaya devam eder. Kısa kesintide tüm oturumların düşmesini istemiyorsanız `APP_OTURUM_FAIL_CLOSED=false` ayarlayın (iptal edilen oturumların anında etkisi Redis'e bağlı kalır). `/actuator/health` bağımlılık DOWN olduğu için 503 döner. |
+| **RabbitMQ** | API istekleri (okuma/yazma) çalışmaya devam eder; yalnızca asenkron bildirim/olay yayını gecikir. `/actuator/health` aşağı kalır; kuyruk geri geldiğinde tüketiciler devam eder. |
+| **PostgreSQL** | Veri gerektiren istekler hata verir, `/actuator/health` 503 döner. PostgreSQL geri geldiğinde HikariCP bağlantıları otomatik yenilenir; ek işlem gerekmez. Restart sonrası fatura sayısı/veri kaybı olmadığı doğrulanmalıdır. |
+
 ## 3. Transaction Hijyeni
 
 E-posta (SMTP), WebSocket/RabbitMQ bildirimleri ve kritik stok e-postaları
@@ -81,6 +89,17 @@ calistirilamadi`).
 PostgreSQL artık `archive_mode=on` ile çalışır; WAL dosyaları `./backups/wal-archive`
 (container içinde `/wal-archive`) altına arşivlenir. Böylece bir felakette en son
 base backup'tan sonra **istenen ana** kadar geri dönülebilir.
+
+**Atomik ve idempotent arşiv komutu (`docker-compose.yml`):**
+
+```sh
+sh -c 'if [ -f /wal-archive/%f ]; then cmp -s %p /wal-archive/%f; else cp %p /wal-archive/%f.partial && mv /wal-archive/%f.partial /wal-archive/%f; fi'
+```
+
+- Hedef WAL zaten varsa `cmp` ile birebir aynı olduğu doğrulanır; tekrar arşivleme (retry) hata vermez.
+- Yeni WAL önce `.partial` dosyasına kopyalanır, başarılıysa `mv` ile yayınlanır; yarım kalan bir kopya sonraki tüm arşivlemeyi kilitlemez.
+- `pg_stat_archiver.failed_count` artarsa `PostgresWalArchiveFailed` (critical), 30 dk yeni arşiv yoksa `PostgresWalArchiveStale`, WAL boyutu 2 GB'ı aşarsa `PostgresWalSizeHigh` alarmı çalışır.
+- **Arşiv takılmışsa kurtarma:** `SELECT * FROM pg_stat_archiver;` ile `last_failed_wal`'i bulun; `/wal-archive` altındaki bozuk/yarım hedef dosyaları (top-level `0000*` segmentleri; `base/` klasörüne dokunmayın) kaldırıp PostgreSQL'i yeniden başlatın; arşivleme geriye dönük `.ready` WAL'leri sırayla tamamlar. Örnek onarımda 1099 WAL arşivlendi, `.ready` 0'a düştü, `pg_wal` 16,7 GB → 112 MB indi.
 
 - **Base backup** al (öneri: haftada bir, Retention 14 gün):
 

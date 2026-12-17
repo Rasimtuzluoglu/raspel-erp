@@ -2,6 +2,36 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.38.0] - 2026-12-17 (Premium Kokpit, Ayarlar/Navigasyon ve Sistem Sağlamlaştırma)
+
+### Premium kokpit (Anasayfa)
+- Yön A "Manşet + Tek Büyük Grafik": KPI şeridi + Hızlı İşlemler + büyük 30 günlük nakit projeksiyonu (açılış bakiyesinden başlayan çizgi) + Son İşlemler/Bekleyen İşler + sekmeli Detaylı Analiz (Nakit · Cari · Kâr & Marj · Fatura/Sipariş).
+- Bento grafik panosu: Satış Kategorileri donut, Aylık Gelir/Gider bar, En Çok Satan Ürünler yatay bar, Kasa/Banka halkası, Stok Değeri, koşullu Hedef Gerçekleşme gauge ve Bütçe/Gerçekleşen.
+- Premium cilası: katmanlı yüzeyler/ortam ışığı, tonlu KPI kartları, gradyan alan grafikleri, count-up/giriş animasyonları, hover/klavye etkileşimleri; dark + light, mobil 375px.
+- Metin yükü 899 → ~550 kelime; sayfa yüksekliği 3041 → ~2700px (mobil 6095 → ~3400px).
+
+### Ayarlar, navigasyon ve tasarım sistemi
+- Ayarlar URL senkronu (`?bolum=`), tek sticky Kaydet, bölüm bazlı lazy yükleme/hata/boş durum, rol/izin görünürlüğü, async modallar.
+- Bildirim tercihleri tek kaynak (Ayarlar kaynak, zil hızlı erişim); tema paleti tek kaynak; logo yükleme tek yardımcı; `ThemeSwitcher` erişilebilirlik ve scroll-jump düzeltmesi.
+- "Tek kaynak, iki rol" bilgi mimarisi: 12 yönetim/ayar sayfası sol menüden çıkarıldı, Ayarlar > Yönetim'de 4 alt grupta toplandı; sol menüde Araçlar grubu ve İnsan Kaynakları ayrımı; QuickSearch tüm sayfaları kapsıyor; yönetim sayfalarında otomatik "Ayarlar'a dön".
+- Ortak tasarım sözleşmesi: `--surface-*`, `--kpi-*`, `--chart-*`, iki kademeli `--radius-card`/`--radius-panel`; `KpiKart` premium varyantı (MetrikKutu birleşti), `PanelKart` (FinansKarti birleşti); count-up tek kaynak; tema duyarlı `useChartTema` Raporlar/Muhasebe/Yönetici Kokpiti'ne uygulandı; ortak `formatPara`/`formatCompactPara`.
+- Yönetici Kokpiti ayrı detay panosu olarak kaldı; PageHeader/PanelKart/KpiKart/ortak format/tema duyarlı grafiklere geçirildi.
+- Yüksek trafikli sayfalarda (Faturalar, Stoklar, Cari, Tahsilat, İrsaliyeler) mobil 2×2 kompakt KPI, semantik KPI tonları, ortak CTA/PageHeader davranışı; tasarım token borcu hex 773→735, rgb 415→393, font 1335→1198, radius 539→509.
+
+### Backend / veritabanı / operasyon düzeltmeleri
+- Kâr/marj tek kaynağa alındı: Dashboard (`Kokpit`) ve Yönetici Kokpiti satış kalemi maliyetini (COGS) kullanıyor; ALIS faturalarını gider sayma kaldırıldı; net kâr = brüt kâr − dönem masrafları.
+- **WAL arşivleme onarımı:** atomik/idempotent `archive_command`, Prometheus WAL alarmları; takılı yarım WAL temizlenip arşiv yakalandı (1099 WAL, `pg_wal` 16,7 GB → 112 MB).
+- Dashboard `gorevler` Redis cache deserialize hatası (immutable liste) giderildi.
+- `DELETE /api/backups/{file}` artık siliyor; backup schedule/doğrulama/cloud-config platform yöneticisi kontrolüne alındı.
+- Flyway `validate-on-migrate=true` (tüm profiller); `backup.ps1` hata çıkış kodu; `restore.ps1` interaktif kullanım düzeltmesi.
+- Yük testi veri üreticisi güncel şemaya uyarlandı (`sistem.sirket.kod`, `admin_test` kullanıcısı bcrypt ile).
+- Son kullanıcı denetimi düzeltmeleri: `dashboard.cy.js` intercept, `duzenlemeMi` Vue uyarısı, dinamik rota başlık/breadcrumb'ları, fatura formu 1440px tablo sıkışması, çift yıldız, EN'de PrimeVue locale, QuickSearch a11y, POS overlay başlığı, mobil 44px hedefler, konsol uyarıları.
+- Dokümanlar ve sürüm: `docs/SISTEM-ANALIZI-2026-12.md` eklendi; test sayıları/README/AGENTS/ROADMAP/GO-LIVE/KURULUM güncellendi; sürüm **1.37.2 → 1.38.0**.
+
+### Doğrulama
+- Backend **2645 test**, frontend **3636 test** yeşil; lint + i18n:strict + design:check + build + Cypress etkilenen spec'ler + Lighthouse 100.
+- Yedek/geri yükleme: gerçek `raspelerp` dump'ı geçici PostgreSQL 16'ya geri yüklendi (118 tablo, 187 migration, veri birebir); Redis/RabbitMQ/PostgreSQL kesinti senaryoları ve k6 smoke/load/correctness testleri çalıştırıldı (ayrıntılar `docs/SISTEM-ANALIZI-2026-12.md`).
+
 ## [1.37.2] - 2026-12-06 (Tek Tasarım Sistemi — 1–2. Dilim)
 
 ### Tasarım sözleşmesi

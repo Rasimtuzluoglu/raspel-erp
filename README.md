@@ -11,7 +11,7 @@
 İnternet kesilse de satış yapan PWA · Yapay zeka destekli stok tahmini · Çok kiracılı (multi-tenant) veri izolasyonu · Kurumsal düzeyde güvenlik
 
 [![CI](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.37.2-6366f1)
+![Version](https://img.shields.io/badge/version-1.38.0-6366f1)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -142,7 +142,7 @@ Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/
 |---|---|
 | Backend | **2.449** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
 | Frontend | **3.202** test (Vitest) + kapsam eşiği |
-| Uçtan uca | **25** Cypress spec (222 senaryo) + axe erişilebilirlik taraması |
+| Uçtan uca | **26** Cypress spec + axe erişilebilirlik taraması |
 | Kalite | Sıfır ESLint uyarısı · strict i18n · bundle bütçesi · Trivy & Gitleaks güvenlik taraması |
 
 ```bash
@@ -182,7 +182,7 @@ raspel-erp/
 ## 🤝 Katkı & Destek
 
 - 🐛 Hata bildirimi / öneri: [Issues](https://github.com/Rasimtuzluoglu/raspel-erp/issues)
-- 📚 Dokümantasyon: [`docs/`](docs) — [Kurulum](docs/KURULUM.md) · [Kullanım](docs/KULLANIM.md) · [Mimari](docs/MIMARI.md) · [API](docs/API.md) · [Operasyon](docs/OPERASYON.md) · [Yol Haritası](docs/ROADMAP.md)
+- 📚 Dokümantasyon: [`docs/`](docs) — [Kurulum](docs/KURULUM.md) · [Kullanım](docs/KULLANIM.md) · [Mimari](docs/MIMARI.md) · [API](docs/API.md) · [Operasyon](docs/OPERASYON.md) · [Yol Haritası](docs/ROADMAP.md) · [Sistem Analizi](docs/SISTEM-ANALIZI-2026-12.md) · [Yük Testi](docs/YUK-TESTI.md)
 
 ---
 

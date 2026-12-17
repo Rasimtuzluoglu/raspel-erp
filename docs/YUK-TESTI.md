@@ -31,11 +31,12 @@ Parametreler (ortam değişkeni): `BASE_URL` (varsayılan `http://raspel-backend
 
 `scripts/test-data-generator.sql` (idempotent): 5.000 cari, 2.000 stok,
 100.000 fatura + 300.000 kalem, 150.000 cari hareket, 200.000 stok hareket
-(izole `sirket_id`). Yaklaşık 20 saniyede üretilir.
+(izole `sirket_id=5`, "YUK TESTI") ve k6'nın kullandığı `admin_test` kullanıcısı
+(`Test1234!`, pgcrypto bcrypt). Yaklaşık 20 saniyede üretilir.
 
 Temizlemek için `scripts/delete-load-test-company.sql` kullanılır (idempotent;
-fatura/fatura_kalem, cari hareket, stok hareket, seri sayaç, maliyet hareketi ve
-audit kayıtlarını birlikte temizler):
+fatura/fatura_kalem, cari hareket, stok hareket, seri sayaç, maliyet hareketi,
+audit kayıtları ve `admin_test` kullanıcısını birlikte temizler):
 
 ```bash
 docker exec -i raspel-postgres psql -U postgres -d raspelerp -f /dev/stdin \
@@ -46,7 +47,21 @@ docker exec -i raspel-postgres psql -U postgres -d raspelerp -f /dev/stdin \
 > (eksik kalan `fatura_gecmis`/`stok_maliyet_hareket`/`seri_sayac`/`audit_log`
 > temizliği script'te mevcuttur).
 
-## Ölçülen Sonuçlar (tek makine, Docker Desktop)
+## Ölçülen Sonuçlar — Aralık 2026 Yeniden Koşum (v1.38.0, tek makine / Docker Desktop)
+
+Ortam: izole `YUK TESTI` şirketi (5.000 cari, 2.000 stok, 100.000 fatura, 300.000 kalem, 150.000 cari hareket, 200.000 stok hareket); WAL arşiv onarımı ve cache düzeltmesi sonrası. Testler backend'e Docker ağından doğrudan gider.
+
+| Senaryo | Eşzamanlılık | Sonuç |
+|---|---|---|
+| Smoke | 1 VU / 30 sn | 38 istek, 36 check **%100**, hata **%0**, p95 **74,9 ms**, avg 36,5 ms |
+| Load | 0→20 VU / 6 dk | **9.282 istek / 6.640 iterasyon**, 25,76 istek/sn, hata **%0 (0/9.282)**, p95 **20,7 ms**, p99 yaklaşık 100 ms (p90 19,1 ms), max 411,6 ms; 100% check |
+| Correctness | 1 iterasyon | Oversell: 30 eşzamanlı satıştan **10/10** başarılı, kalan stok 0, negatife düşme yok; idempotency: 10 eşzamanlı aynı anahtar → **tek fatura**; check %100 |
+| Write flow (POS satış) | 0→15 VU / 4,5 dk | Bu turda yeniden koşulmadı; önceki referans: 2.207 satış, p95 48 ms, hata %0 |
+| Spike / Soak / Stress | — | Bu turda yeniden koşulmadı; önceki referans değerleri aşağıda korunmuştur |
+
+Yeniden koşumda hata eşikleri (`http_req_failed < %0,5`, `p95 < 1000 ms`, `p99 < 2000 ms`) rahatça sağlandı. Load sonuçları, 20 VU gerçekçi üretim yükünde (3 kasa + 2 depo) sistemin rahat çalıştığını doğruladı.
+
+### Önceki Koşu Referansı (tek makine, Docker Desktop)
 
 | Senaryo | Eşzamanlılık | Sonuç |
 |---|---|---|
