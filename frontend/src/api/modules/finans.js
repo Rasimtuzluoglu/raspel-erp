@@ -356,6 +356,34 @@ export const posAPI = {
   }
 }
 
+// Kasiyer vardiyasi + kasa sayimi (acilis/kapanis, kupur sayimi, X/Z raporu).
+export const posVardiyaAPI = {
+  ac(data) {
+    return apiClient.post('/pos-vardiyalar/ac', data)
+  },
+  listele(params = {}) {
+    return apiClient.get('/pos-vardiyalar', { params })
+  },
+  aktif(kasaId) {
+    return apiClient.get('/pos-vardiyalar/aktif', { params: { kasaId } })
+  },
+  getById(id) {
+    return apiClient.get(`/pos-vardiyalar/${id}`)
+  },
+  kapat(id, data) {
+    return apiClient.post(`/pos-vardiyalar/${id}/kapat`, data)
+  },
+  nakitHareket(id, data) {
+    return apiClient.post(`/pos-vardiyalar/${id}/nakit-hareket`, data)
+  },
+  xRaporu(id) {
+    return apiClient.get(`/pos-vardiyalar/${id}/x-raporu`)
+  },
+  zRaporu(id) {
+    return apiClient.get(`/pos-vardiyalar/${id}/z-raporu`)
+  }
+}
+
 export const muhasebeAPI = {
   getHesapPlani() {
     return apiClient.get('/muhasebe/hesap-plani')

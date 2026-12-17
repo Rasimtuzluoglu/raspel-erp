@@ -12,6 +12,7 @@ export {
   tahsilatAPI,
   taksitAPI,
   posAPI,
+  posVardiyaAPI,
   muhasebeAPI
 } from './modules/finans.js'
 

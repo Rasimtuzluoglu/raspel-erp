@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.39.0] - 2026-12-17 (Faz 1 / İş Paketi 1 — Kasiyer Vardiyası + Kasa Sayımı)
+
+### Backend / veritabanı
+- `muhasebe.kasa_vardiya` + `muhasebe.kasa_vardiya_kupur` (V200): kasa başına tek açık vardiya kısmi benzersiz indeksle güvenceye alınır; açılış/kapanış sayımı, kupür kırılımı, beklenen nakit, fark ve fark açıklaması saklanır.
+- Yeni `/api/pos-vardiyalar` API'si: vardiya listeleme, açık vardiyalar, detay, açma, kapatma, nakit giriş/çıkış, X ve Z raporu. Kapatmada fark varsa en az 3 karakter açıklama zorunludur; vardiyayı kasiyer veya yönetici kapatabilir; dönem kilidi kontrol edilir.
+- Stok kartı oluştururken (tekli ve toplu) açılış miktarı > 0 ise stok defterine `ACILIS` kaynaklı `GIRIS` hareketi yazılır, maliyet ve depo kırılımı güncellenir; kart miktarı ile hareket defteri tutarlı kalır.
+
+### Frontend
+- POS başlığında vardiya durum rozeti (`PosVardiyaRozet`); vardiya paneli, kupür bazlı sayım ızgarası (`PosKupurSayimGrid`), açılış/kapatma diyalogları, nakit giriş-çıkış formu ve X/Z rapor görünümü eklendi.
+- Kasa ekranında kasa kartı menüsünden vardiya geçmişi açılır. Vardiya yokken POS satışı engellenmez (çevrimdışı kuyruk uyumu için yalnızca uyarı gösterilir).
+- `posVardiya` i18n namespace'i (tr/en, 60 anahtar); tüm stiller token-only.
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2663 test** (0 hata/başarısız, 1 atlanan) + JaCoCo kapıları dahil BUILD SUCCESS; `PosVardiyaServiceTest` 8 test, stok açılış hareketi testleri eklendi.
+- Frontend: **3713 test** (359 spec) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz.
+- Docker imajları 1.39.0 ile yeniden derlendi; Flyway V200 uygulandı; canlı API akışı (aç → nakit giriş/çıkış → X → kapat/fark → Z) ve gerçek tarayıcıda vardiya paneli/kupür sayımı/fark zorunluluğu/Z raporu/Kasa vardiya geçmişi doğrulandı; konsol hatası yok.
+- Chrome DevTools Lighthouse (`/hizli-satis`, desktop + mobile): Erişilebilirlik 100, Best Practices 100, SEO 100, 0 başarısız denetim. Canlı PostgreSQL testinde yakalanan açık vardiya sorgu hatası (`NULL` parametre tipi) iki ayrı repository sorgusuna bölünerek düzeltildi; kapatma ekranı beklenen nakit değerini `GET /{id}` üzerinden anlık hesaplıyor.
+- Canlı doğrulama test verileri (vardiya, nakit hareketi, açılış stoğu) temizlendi; demo kasa bakiyeleri korundu.
+
 ## [1.38.2] - 2026-12-17 (QA Denetimi Düzeltmeleri - P0/P1/P2)
 
 ### Güvenlik ve yetkilendirme (P0)

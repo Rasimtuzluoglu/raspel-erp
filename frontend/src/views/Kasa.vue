@@ -645,6 +645,13 @@
     </AppDialog>
 
     <KasaGunSonuDialog ref="gunSonuRef" />
+
+    <PosVardiyaPanel
+      v-model:visible="vardiyaPanelAcik"
+      mode="gecmis"
+      :kasa-id="vardiyaKasaId"
+      :kasa-ad="vardiyaKasaAd"
+    />
   </div>
 </template>
 
@@ -663,6 +670,7 @@ import ListeDurumu from '../components/ListeDurumu.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import KpiKart from '../components/KpiKart.vue'
 import KasaGunSonuDialog from '../components/KasaGunSonuDialog.vue'
+import PosVardiyaPanel from '../components/PosVardiyaPanel.vue'
 import { formatCurrency, getLocalDateString, formatTarih as formatDate } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 
@@ -711,6 +719,16 @@ const transferMenuModel = computed(() => [
   { label: t('kasa.bankayaAktar'), icon: 'pi pi-building', command: () => openBankaAktarDialog() },
   { label: t('kasa.kasaAktar'), icon: 'pi pi-arrow-right-arrow-left', command: () => openAktarDialog() }
 ])
+
+// Kasiyer vardiyasi gecmisi (kasa bazli, salt okunur panel: X/Z raporlari).
+const vardiyaPanelAcik = ref(false)
+const vardiyaKasaId = ref(null)
+const vardiyaKasaAd = ref('')
+const vardiyaGecmisAc = (kasa) => {
+  vardiyaKasaId.value = kasa?.id ?? null
+  vardiyaKasaAd.value = kasa?.ad || ''
+  vardiyaPanelAcik.value = true
+}
 
 const showKasaDialog = ref(false)
 const editingKasaId = ref(null)
@@ -876,7 +894,8 @@ const editKasa = (kasa) => {
 
 // Kart ⋮ menusu: hareketleri gor (sec); duzenle/sil yerlesik gelir.
 const kasaMenuItems = (kasa) => [
-  { etiket: t('kasa.hareketleriGor'), ikon: 'pi pi-list', islem: () => kasaSec(kasa) }
+  { etiket: t('kasa.hareketleriGor'), ikon: 'pi pi-list', islem: () => kasaSec(kasa) },
+  { etiket: t('posVardiya.gecmisVardiyalar'), ikon: 'pi pi-clock', islem: () => vardiyaGecmisAc(kasa) }
 ]
 
 const saveKasa = async () => {

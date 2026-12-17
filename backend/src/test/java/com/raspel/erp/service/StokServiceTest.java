@@ -132,6 +132,45 @@ class StokServiceTest {
     }
 
     @Test
+    void olustur_acilisMiktariVarsaAcilisHareketiYazar() {
+        StokDTO dto = StokDTO.builder().stokKodu("STK-AC").ad("Acilis Urunu").birim("Adet")
+                .fiyat(BigDecimal.valueOf(50)).miktar(BigDecimal.valueOf(120)).build();
+        when(barkodUretService.ean13Uret(1L)).thenReturn("8690000000005");
+        when(stokRepository.save(any(Stok.class))).thenAnswer(inv -> {
+            Stok s = inv.getArgument(0);
+            s.setId(42L);
+            return s;
+        });
+
+        stokService.olustur(dto, 1L);
+
+        var captor = org.mockito.ArgumentCaptor.forClass(StokHareket.class);
+        verify(stokHareketRepository).save(captor.capture());
+        StokHareket h = captor.getValue();
+        assertEquals("GIRIS", h.getTur());
+        assertEquals("ACILIS", h.getKaynakTip());
+        assertEquals(0, h.getMiktar().compareTo(BigDecimal.valueOf(120)));
+        assertEquals("Açılış stoğu", h.getAciklama());
+        verify(maliyetService).girisIsle(any(), any(), any(), any(), eq(1L), eq("ACILIS"), any());
+    }
+
+    @Test
+    void olustur_acilisMiktariSifirsaHareketYazmaz() {
+        StokDTO dto = StokDTO.builder().stokKodu("STK-0").ad("Sifir Urun").birim("Adet")
+                .fiyat(BigDecimal.valueOf(50)).miktar(BigDecimal.ZERO).build();
+        when(barkodUretService.ean13Uret(1L)).thenReturn("8690000000005");
+        when(stokRepository.save(any(Stok.class))).thenAnswer(inv -> {
+            Stok s = inv.getArgument(0);
+            s.setId(43L);
+            return s;
+        });
+
+        stokService.olustur(dto, 1L);
+
+        verify(stokHareketRepository, never()).save(any());
+    }
+
+    @Test
     void guncelle_updates() {
         Stok existing = createStok(1L);
         when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(existing));

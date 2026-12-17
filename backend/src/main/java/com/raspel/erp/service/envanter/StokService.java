@@ -362,7 +362,32 @@ public class StokService {
                 .maliyetYontemi(dto.getMaliyetYontemi()).varsayilanDepoId(dto.getVarsayilanDepoId())
                 .sirketId(sirketId).build();
         Stok kaydedilen = stokRepository.save(s);
+        acilisHareketiKaydet(kaydedilen, sirketId);
         return entityToDTO(kaydedilen, tekTedarikciAdi(kaydedilen));
+    }
+
+    /**
+     * Yeni stok kartinda acilis miktari varsa stok defterine ACILIS (GIRIS)
+     * hareketi yazar, maliyet ve depo kirilimini gunceller. Boylece stok
+     * kartindaki miktar ile hareket defteri toplami her zaman tutarli kalir.
+     */
+    private void acilisHareketiKaydet(Stok stok, Long sirketId) {
+        if (stok == null || stok.getMiktar() == null || stok.getMiktar().signum() <= 0) return;
+        BigDecimal miktar = stok.getMiktar();
+        Long depoId = depoStokService.coz(stok.getVarsayilanDepoId(), sirketId);
+        maliyetService.girisIsle(stok, BigDecimal.ZERO, miktar, null, sirketId, "ACILIS", null);
+        if (stok.getId() != null) {
+            depoStokService.guncelle(depoId, stok.getId(), miktar);
+        }
+        stokHareketRepository.save(StokHareket.builder()
+                .stok(stok)
+                .tur("GIRIS")
+                .miktar(miktar)
+                .hareketTarihi(java.time.LocalDate.now())
+                .aciklama("Açılış stoğu")
+                .depoId(depoId)
+                .kaynakTip("ACILIS")
+                .build());
     }
 
     @CacheEvict(value = "stoklar", allEntries = true)
@@ -393,8 +418,11 @@ public class StokService {
                             .maliyetYontemi(dto.getMaliyetYontemi()).sirketId(sirketId).build();
                 })
                 .collect(Collectors.toList());
-        stokRepository.saveAll(stoklar);
-        return stoklar.size();
+        List<Stok> kaydedilenler = stokRepository.saveAll(stoklar);
+        for (Stok stok : kaydedilenler) {
+            acilisHareketiKaydet(stok, sirketId);
+        }
+        return kaydedilenler.size();
     }
 
     /**

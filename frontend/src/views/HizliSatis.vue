@@ -12,6 +12,11 @@
         </div>
       </div>
       <div class="pos-header-sag">
+        <PosVardiyaRozet
+          :aktif="aktifVardiya"
+          :yukleniyor="vardiyaYukleniyor"
+          @ac="vardiyaPanelAcik = true"
+        />
         <div
           v-if="authStore?.kullanici"
           class="user-info"
@@ -1030,6 +1035,13 @@
         />
       </template>
     </AppDialog>
+
+    <PosVardiyaPanel
+      v-model:visible="vardiyaPanelAcik"
+      :kasa-id="seciliKasa"
+      :kasalar="kasalar"
+      @degisti="aktifVardiyaYukle(seciliKasa)"
+    />
   </div>
 </template>
 
@@ -1053,6 +1065,9 @@ import PosUrunKarti from '../components/PosUrunKarti.vue'
 import PosOdemeOverlay from '../components/PosOdemeOverlay.vue'
 import PosSepetPaneli from '../components/PosSepetPaneli.vue'
 import PosMusteriPaneli from '../components/PosMusteriPaneli.vue'
+import PosVardiyaRozet from '../components/PosVardiyaRozet.vue'
+import PosVardiyaPanel from '../components/PosVardiyaPanel.vue'
+import { usePosVardiya } from '../composables/usePosVardiya.js'
 import { useCariOnerileri, cariHesapCoz } from '../composables/useCariOnerileri.js'
 import { faturaAPI, cariHesapAPI, stokAPI, sirketAPI, teslimatAPI } from '../api/index.js'
 import { useOfflineSatisKuyrugu } from '../composables/useOfflineSatisKuyrugu.js'
@@ -1864,6 +1879,26 @@ const {
     seciliPos: seciliPosTercih
   }
 })
+
+// ---------------------------------------------------------------------------
+// KASIYER VARDIYASI + KASA SAYIMI
+// Header'daki rozet secili kasanin acik vardiyasini gosterir; dokununca
+// panel acilir. Vardiya yokken satis ENGELlenmez (cevrimdisi kuyruk akisi
+// bozulmasin) — yalnizca gosterge uyarir. Kasa degisince aktif vardiya tazelenir.
+// ---------------------------------------------------------------------------
+const vardiyaPanelAcik = ref(false)
+const {
+  aktif: aktifVardiya,
+  yukleniyor: vardiyaYukleniyor,
+  aktifYukle: aktifVardiyaYukle
+} = usePosVardiya()
+watch(
+  seciliKasa,
+  (kasaId) => {
+    aktifVardiyaYukle(kasaId)
+  },
+  { immediate: true }
+)
 
 // ---------------------------------------------------------------------------
 // SATIS SONUCU ve GUNLUK GECMIS. Satisi OLUSTURAN orkestrasyon

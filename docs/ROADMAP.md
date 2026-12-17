@@ -2,14 +2,23 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.38.2)
+## Güncel Durum (v1.39.0)
 
-- Testler: **2653 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3640 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V198** uygulanıyor.
+- Testler: **2663 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3713 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V200** uygulanıyor.
 - E2E: **26 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
+
+## Faz 1 — POS Operasyon Çekirdeği (devam ediyor)
+
+Hedef segment: perakende/POS ağırlıklı KOBİ.
+
+- **İş Paketi 1 — Kasiyer vardiyası + kasa sayımı (tamamlandı, v1.39.0):** kasa başına tek açık vardiya, kupür bazlı açılış/kapanış sayımı, beklenen nakit / fark / gerekçe, nakit giriş-çıkış, X/Z raporu, POS başlığında durum rozeti, Kasa ekranında vardiya geçmişi. Ayrıca stok kartı açılışında `ACILIS` hareketi.
+- **İş Paketi 2 — Stok güvenilirliği + ürün yapısı (planlandı):** ürün varyantı, çoklu barkod, terazi barkodu, raf etiketi, mobil/barkodlu sayım.
+- **İş Paketi 3 — POS kampanya ve indirim motoru (planlandı):** ürün/kategori/marka kampanyaları, 3 al 2 öde, kupon, hediye çeki, öncelik/birleştirme, yönetici onay eşiği.
+- **İş Paketi 4 — İade/değişim + hızlı müşteri (planlandı):** iade nedeni + onay, iade fişi, satılabilir/hasarlı stok ayrımı; POS içinde hızlı müşteri, veresiye ve sadakat puanı.
 
 ## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
 

@@ -37,4 +37,20 @@ public interface KasaHareketRepository extends JpaRepository<KasaHareket, Long> 
     BigDecimal sumBySirketVeTurVeTarih(@Param("sirketId") Long sirketId,
                                        @Param("tur") String tur,
                                        @Param("tarih") LocalDate tarih);
+
+    /** Kasiyer vardiyasi araligindaki kasa hareketleri (olusturma zamanina gore, kapanis dahil). */
+    @Query("SELECT kh FROM KasaHareket kh WHERE kh.kasa.id = :kasaId " +
+           "AND kh.olusturmaTarihi >= :bas " +
+           "AND kh.olusturmaTarihi < :bit " +
+           "ORDER BY kh.olusturmaTarihi ASC, kh.id ASC")
+    List<KasaHareket> vardiyaHareketleri(@Param("kasaId") Long kasaId,
+                                         @Param("bas") java.time.LocalDateTime bas,
+                                         @Param("bit") java.time.LocalDateTime bit);
+
+    /** Acik vardiyanin baslangictan itibaren tum kasa hareketleri. */
+    @Query("SELECT kh FROM KasaHareket kh WHERE kh.kasa.id = :kasaId " +
+           "AND kh.olusturmaTarihi >= :bas " +
+           "ORDER BY kh.olusturmaTarihi ASC, kh.id ASC")
+    List<KasaHareket> vardiyaHareketleriAcik(@Param("kasaId") Long kasaId,
+                                             @Param("bas") java.time.LocalDateTime bas);
 }
