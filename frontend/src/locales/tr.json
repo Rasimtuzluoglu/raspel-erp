@@ -653,7 +653,7 @@
     "tedarikciAra": "Tedarikçi ara ve seç (isim, vergi no, telefon)...",
     "cariAra": "Cari ara ve seç (isim, vergi no, telefon)...",
     "sonFaturaKopyala": "Son Faturayı Kopyala",
-    "faturaTuru": "Fatura Türü *",
+    "faturaTuru": "Fatura Türü",
     "seciniz": "Seçiniz",
     "girisDeposu": "Giriş Deposu",
     "depoSecin": "Depo Seçin",
@@ -3991,6 +3991,13 @@
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",
     "anaSayfa": "Ana Sayfaya Dön"
+  },
+  "rotaBasliklari": {
+    "giris": "Giriş",
+    "yeniFatura": "Yeni Fatura",
+    "faturaDuzenle": "Fatura Düzenle",
+    "faturaDetayi": "Fatura Detayı",
+    "sayfaBulunamadi": "Sayfa Bulunamadı"
   },
   "notlar": {
     "title": "Notlar",
@@ -7419,6 +7426,8 @@
     "canliMod": "Canlı mod"
   },
   "quickSearch": {
+    "dialogLabel": "Hızlı Arama",
+    "sonuclarLabel": "Arama sonuçları",
     "placeholder": "Ara (cari, stok, fatura, personel, proje, depo, şube...)",
     "dinleniyor": "Dinleniyor... Konuşun",
     "sesliArama": "Sesli Arama (Mikrofon)",

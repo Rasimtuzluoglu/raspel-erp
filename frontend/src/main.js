@@ -27,7 +27,7 @@ const RaspelPreset = definePreset(Lara, {
 })
 import App from './App.vue'
 import router, { nprogressRolDuzelt } from './router/index.js'
-import i18n, { dilleriYukle } from './i18n.js'
+import i18n, { dilleriYukle, kayitliDil } from './i18n.js'
 import { unloadDinleyicileriniKapat } from './utils/unloadUyumlulugu.js'
 import { hataRaporlamayiBaslat } from './utils/hataRaporlama.js'
 import { telemetriAPI } from './api/index.js'
@@ -56,7 +56,7 @@ import './assets/tailwind.css'
 import './assets/app.css'
 import { useTheme } from './composables/useTheme.js'
 import { formatCurrency, formatDate, formatDateTime } from './utils/format.js'
-import { pvTr } from './utils/primevueLocales.js'
+import { primeVueLocale } from './utils/primevueLocales.js'
 
 const { initTheme } = useTheme()
 initTheme()
@@ -118,7 +118,8 @@ app.use(PrimeVue, {
       preset: RaspelPreset,
       options: { darkModeSelector: false }
     },
-    locale: pvTr,
+    // Kayitli dil EN ise PrimeVue yerlesik metinleri de ilk render'dan itibaren EN olur.
+    locale: primeVueLocale(kayitliDil),
     // REDTEAM/Faz2.5: Katman merdiveni acikca tanimlandi.
     //
     // Varsayilanlar: overlay=1000, modal=1100. Uygulama ici z-index'ler

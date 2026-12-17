@@ -45,7 +45,7 @@ const routes = [
     path: '/giris',
     name: 'Giris',
     component: () => import('../views/Giris.vue'),
-    meta: { requiresAuth: false }
+    meta: { requiresAuth: false, titleKey: 'rotaBasliklari.giris' }
   },
   {
     path: '/qr-onay/:token',
@@ -93,20 +93,20 @@ const routes = [
     path: '/faturalar/yeni',
     name: 'FaturaYeni',
     component: () => import('../views/FaturaFormEkrani.vue'),
-    meta: { requiresAuth: true, permission: 'FATURA_WRITE' }
+    meta: { requiresAuth: true, permission: 'FATURA_WRITE', titleKey: 'rotaBasliklari.yeniFatura' }
   },
   {
     path: '/faturalar/:id/duzenle',
     name: 'FaturaDuzenle',
     component: () => import('../views/FaturaFormEkrani.vue'),
-    meta: { requiresAuth: true, permission: 'FATURA_WRITE' }
+    meta: { requiresAuth: true, permission: 'FATURA_WRITE', titleKey: 'rotaBasliklari.faturaDuzenle' }
   },
   {
     path: '/faturalar/:id',
     name: 'FaturaDetay',
     component: () => import('../views/FaturaDetay.vue'),
     props: true,
-    meta: { requiresAuth: true, permission: 'FATURA_READ' }
+    meta: { requiresAuth: true, permission: 'FATURA_READ', titleKey: 'rotaBasliklari.faturaDetayi' }
   },
   {
     path: '/tekrarlayan-faturalar',
@@ -549,7 +549,8 @@ const routes = [
   {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
-    component: () => import('../views/NotFound.vue')
+    component: () => import('../views/NotFound.vue'),
+    meta: { titleKey: 'rotaBasliklari.sayfaBulunamadi' }
   }
 ]
 

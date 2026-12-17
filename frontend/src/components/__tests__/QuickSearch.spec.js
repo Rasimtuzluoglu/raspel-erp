@@ -193,6 +193,41 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     }
   })
 
+  it('dialog/combobox/listbox erisilebilirlik semantigi ve klavye secimi korunur', async () => {
+    await kur('ADMIN', [])
+    const modal = wrapper.find('.qs-modal')
+    expect(modal.attributes('role')).toBe('dialog')
+    expect(modal.attributes('aria-modal')).toBe('true')
+    expect(modal.attributes('aria-label')).toBe(i18n.global.t('quickSearch.dialogLabel'))
+
+    const input = wrapper.find('.qs-input')
+    expect(input.attributes('role')).toBe('combobox')
+    expect(input.attributes('aria-label')).toBe(i18n.global.t('quickSearch.placeholder'))
+    expect(input.attributes('aria-expanded')).toBe('false')
+
+    await ara('ayar')
+    const sonuclar = wrapper.find('.qs-results')
+    expect(sonuclar.attributes('role')).toBe('listbox')
+    expect(sonuclar.attributes('aria-label')).toBe(i18n.global.t('quickSearch.sonuclarLabel'))
+
+    const ilk = wrapper.findAll('.qs-item')
+    expect(ilk.length).toBeGreaterThan(1)
+    expect(ilk[0].element.tagName).toBe('BUTTON')
+    expect(ilk[0].attributes('role')).toBe('option')
+    expect(ilk[0].attributes('aria-selected')).toBe('true')
+    expect(input.attributes('aria-expanded')).toBe('true')
+    expect(input.attributes('aria-activedescendant')).toBe(ilk[0].attributes('id'))
+
+    await input.trigger('keydown', { key: 'ArrowDown' })
+    const ikinci = wrapper.findAll('.qs-item')
+    expect(ikinci[1].attributes('aria-selected')).toBe('true')
+    expect(ilk[0].attributes('aria-selected')).toBe('false')
+    expect(input.attributes('aria-activedescendant')).toBe(ikinci[1].attributes('id'))
+
+    await input.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+  })
+
   it('Araçlar grubu sayfaları (Notlar, Şifre Kasası, Kitaplık) aranabilir ve açılabilir', async () => {
     await kur('USER', [])
     for (const [sorgu, anahtar] of [

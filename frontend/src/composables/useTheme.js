@@ -85,6 +85,10 @@ const accentColor = ref(kayitliRenk || VARSAYILAN_RENK)
 // degisiminde bu accent yeniden uygulanir; accentColor her zaman kullanici
 // secimini temsil eder.
 let aktifAksan = { hex: accentColor.value, hover: null }
+// Ekrana gercekten uygulanan aksan (kullanici rengi veya sirket paleti).
+// `accentColor` yalnizca kullanici tercihini tutar; sirket paleti onu ezmeden
+// `--accent` token'ini degistirebilir. UI aktif isareti bunu izlemelidir.
+const etkinAksan = ref(accentColor.value)
 
 let systemMedia = null
 let mediaHandler = null
@@ -293,6 +297,7 @@ function accentTokenlariniUygula(hex, { hover = null, kalici = false } = {}) {
   // Tema degisiminde yeniden uygulanacak aktif accent. Kullanici renginde
   // hover null kalir; her temada yeniden turetilir.
   aktifAksan = { hex, hover: hover && hexDizi(hover) ? hover : null }
+  etkinAksan.value = hex
 
   if (kalici) {
     accentColor.value = hex
@@ -356,5 +361,5 @@ const isDark = computed(() => {
 })
 
 export function useTheme() {
-  return { mode, isDark, accentColor, applyMode, applyColor, applySirketPaleti, initTheme, disposeTheme }
+  return { mode, isDark, accentColor, etkinAksan, applyMode, applyColor, applySirketPaleti, initTheme, disposeTheme }
 }

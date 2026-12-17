@@ -179,7 +179,9 @@ export const eFaturaAPI = {
     return apiClient.get(`/e-fatura/${id}`)
   },
   faturaIleGetir(faturaId) {
-    return apiClient.get(`/e-fatura/fatura/${faturaId}`)
+    // Kaydı henüz oluşturulmamış fatura için 404 beklenen durumdur; global
+    // hata toast'ı üretmesin (çağıran `efaturaYukle` hatayı sessizce yutar).
+    return apiClient.get(`/e-fatura/fatura/${faturaId}`, { meta: { sessiz: true } })
   },
   olustur(faturaId, senaryo = 'TEMELFATURA', tip = 'SATIS') {
     return apiClient.post(`/e-fatura/olustur/${faturaId}`, null, { params: { senaryo, tip } })

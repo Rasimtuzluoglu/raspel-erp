@@ -140,6 +140,34 @@ export const ROTA_BASLIK_ANAHTARLARI = {
   ...EK_ROTA_BASLIKLARI
 }
 
+/**
+ * Parametreli/dinamik rotalar icin baslik desenleri.
+ * `ROTA_BASLIK_ANAHTARLARI` birebir path eslesmelerine ayrilmistir (miktar
+ * sozlesmesi korunur); dinamik rotalar bu ayri listeden cozulur.
+ */
+export const OZEL_ROTA_BASLIKLARI = [
+  {
+    desen: /^\/faturalar\/yeni$/,
+    labelKey: 'rotaBasliklari.yeniFatura',
+    ustYol: '/faturalar'
+  },
+  {
+    desen: /^\/faturalar\/[^/]+\/duzenle$/,
+    labelKey: 'rotaBasliklari.faturaDuzenle',
+    ustYol: '/faturalar'
+  },
+  {
+    desen: /^\/faturalar\/[^/]+$/,
+    labelKey: 'rotaBasliklari.faturaDetayi',
+    ustYol: '/faturalar'
+  }
+]
+
+/** Dinamik rota eslesmesi; bulunamazsa null. */
+export function rotaOzelBasligi(path) {
+  return OZEL_ROTA_BASLIKLARI.find((kayit) => kayit.desen.test(path)) || null
+}
+
 /** Sidebar icin sirali kayitlar. */
 export function sidebarOgeleri() {
   return [...NAV_OGELERI].sort((a, b) => a.order - b.order)
@@ -147,7 +175,7 @@ export function sidebarOgeleri() {
 
 /** Bir path'in i18n baslik anahtari; bilinmiyorsa null. */
 export function rotaBasligi(path) {
-  return ROTA_BASLIK_ANAHTARLARI[path] || null
+  return ROTA_BASLIK_ANAHTARLARI[path] || rotaOzelBasligi(path)?.labelKey || null
 }
 
 /** Bir path'in registry bilgisi; menu degilse yonetim veya baslik-only kayit. */

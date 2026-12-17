@@ -1672,6 +1672,21 @@ h1 {
   }
 }
 
+/* Mobil/dokunmatik: filtre cipleri ve gelismis filtre dugmesi 44px hedef. */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+  .durum-cipleri :deep(.app-cip) {
+    min-height: var(--dokunma-hedef);
+  }
+  .filtre-gelismis-btn {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+    width: var(--dokunma-hedef);
+  }
+  .fatura-filtre-cip {
+    min-height: var(--dokunma-hedef);
+  }
+}
+
 @media (max-width: 768px) {
   .filtre-cubugu {
     gap: 6px;

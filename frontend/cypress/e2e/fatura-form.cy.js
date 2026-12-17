@@ -72,9 +72,63 @@ describe('Fatura form ekranı', () => {
     cy.get('.form-panel-sol').should('be.visible')
     cy.get('.form-panel-orta').should('be.visible')
     cy.get('.form-panel-sag').should('be.visible')
+    cy.get('[data-test="fatura-kaynaktan-doldur"]').should('be.visible')
+    cy.get('label[for="faturaTur"]').invoke('text').should((t) => {
+      expect(t.trim()).to.eq('Fatura Türü *')
+      expect((t.match(/\*/g) || []).length).to.eq(1)
+    })
     cy.get('[data-test="fatura-genel-toplam"]').should('contain', '0')
     cy.get('[data-test="fatura-kaydet"]').click()
     cy.contains('.p-toast-message', 'Fatura türü seçiniz').should('be.visible')
+  })
+
+  it('yeni/duzenle rotalarinda baslik ve breadcrumb anlamli; duzenlemede kaynaktan doldur yok', () => {
+    cy.visit('/faturalar/yeni')
+    cy.title().should('eq', 'Yeni Fatura · RasPel ERP')
+    cy.get('.breadcrumb-item').then(($items) => {
+      const metin = $items.text().replace(/\s+/g, ' ').trim()
+      expect(metin).to.contain('Ana Sayfa')
+      expect(metin).to.contain('Faturalar')
+      expect(metin).to.contain('Yeni Fatura')
+      expect(metin).not.to.contain('Faturalar/Yeni')
+    })
+    cy.get('[data-test="fatura-kaynaktan-doldur"]').should('be.visible')
+
+    cy.visit('/faturalar/2/duzenle')
+    cy.wait('@faturaDetay')
+    cy.title().should('eq', 'Fatura Düzenle · RasPel ERP')
+    cy.get('.breadcrumb-item').then(($items) => {
+      const metin = $items.text().replace(/\s+/g, ' ').trim()
+      expect(metin).to.contain('Fatura Düzenle')
+      expect(metin).not.to.contain('Faturalar/2')
+      expect(metin).not.to.contain('Duzenle')
+    })
+    cy.get('[data-test="fatura-kaynaktan-doldur"]').should('not.exist')
+  })
+
+  it('1440 ve 1280de kalem tablosu yatay tasmaz, bos durum kirpilmaz', () => {
+    for (const [genislik, yukseklik] of [[1440, 900], [1280, 800]]) {
+      cy.viewport(genislik, yukseklik)
+      cy.visit('/faturalar/yeni')
+      cy.get('.kalem-tablo-kapsam').should('be.visible')
+      cy.window().then((win) => {
+        const dokuman = win.document.documentElement
+        expect(dokuman.scrollWidth, `${genislik}px yatay tasma`).to.be.at.most(win.innerWidth + 1)
+        const kapsam = win.document.querySelector('.p-datatable-table-container')
+        expect(kapsam.scrollWidth, `${genislik}px tablo tasmasi`).to.be.at.most(kapsam.clientWidth + 1)
+        const panel = win.document.querySelector('.form-panel-orta').getBoundingClientRect()
+        const bos = win.document.querySelector('.kalem-yok-tablo').getBoundingClientRect()
+        expect(bos.right, `${genislik}px bos durum kirpilmasi`).to.be.at.most(panel.right)
+      })
+    }
+
+    cy.viewport(1440, 900)
+    cy.visit('/faturalar/2/duzenle')
+    cy.wait('@faturaDetay')
+    cy.window().then((win) => {
+      const kapsam = win.document.querySelector('.p-datatable-table-container')
+      expect(kapsam.scrollWidth).to.be.at.most(kapsam.clientWidth + 1)
+    })
   })
 
   it('duzenlemede kayitli kalemler ve toplamlar yuklenir', () => {

@@ -36,7 +36,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { rotaBasligi } from '../config/navigasyon.js'
+import { rotaBasligi, rotaOzelBasligi } from '../config/navigasyon.js'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -51,6 +51,30 @@ function pathLabel(path) {
 }
 
 const items = computed(() => {
+  // 404: ham yol yerine sade "Ana Sayfa > Sayfa Bulunamadı" kirintisi.
+  if (route.name === 'NotFound') {
+    return [
+      { path: '/', label: t('nav.dashboard') },
+      { path: route.fullPath, label: t('rotaBasliklari.sayfaBulunamadi') }
+    ]
+  }
+
+  // Parametreli fatura rotalari: ID'yi kirinti olarak gosterme; anlamli baslik
+  // ve tek ust seviye kullan (Ana Sayfa > Faturalar > Yeni Fatura / Fatura Duzenle).
+  const ozel = rotaOzelBasligi(route.path)
+  if (ozel) {
+    const crumbs = [{ path: '/', label: t('nav.dashboard') }]
+    if (ozel.ustYol) {
+      const ustAnahtar = rotaBasligi(ozel.ustYol)
+      crumbs.push({
+        path: ozel.ustYol,
+        label: ustAnahtar ? t(ustAnahtar) : ozel.ustYol
+      })
+    }
+    crumbs.push({ path: route.path, label: t(ozel.labelKey) })
+    return crumbs
+  }
+
   const segments = route.path.split('/').filter(Boolean)
   if (segments.length === 0) {
     return [{ path: '/', label: t('nav.dashboard') }]

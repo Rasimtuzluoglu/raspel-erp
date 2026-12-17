@@ -686,6 +686,7 @@ const {
   kirli,
   kaydedildi,
   sonKaydedilenId,
+  duzenlemeMi,
   duzenlenebilir,
   kilitNedeni,
   sayfaBasligi,
@@ -1132,18 +1133,36 @@ onMounted(hazirla)
   display: none;
 }
 
-@media (max-width: 1199px) {
+/* Orta panel (kalem tablosu) 1440/1280'de 3 sutunda ~480px'e sikisiyordu;
+   tablo min. ~800px istedigi icin yatay tasma ve kirpilan bos durum olusuyordu.
+   1800px altinda ust satirda bilgi + toplamlar, alt satirda tam genislikte
+   kalemler gosterilir; boylece tablo ve bos durum rahat sigar. */
+@media (max-width: 1799px) {
   .fatura-form-grid {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'sol sag'
+      'orta orta';
+  }
+  .form-panel-sol {
+    grid-area: sol;
   }
   .form-panel-orta {
-    grid-column: 1 / -1;
+    grid-area: orta;
+  }
+  .form-panel-sag {
+    grid-area: sag;
+    position: static;
   }
 }
 
 @media (max-width: 767px) {
   .fatura-form-grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'sol'
+      'orta'
+      'sag';
   }
   .form-panel-sag {
     position: static;

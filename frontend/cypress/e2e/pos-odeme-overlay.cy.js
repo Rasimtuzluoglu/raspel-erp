@@ -61,4 +61,28 @@ describe('POS odeme overlay (posYeniAkis)', () => {
     // Basarili satistan sonra overlay kapanir.
     cy.get('.p-dialog').should('not.be.visible')
   })
+
+  it('basliktaki tutar kapatma dugmesiyle cakismaz ve cok uzun tutar tasmaz', () => {
+    sepetDoldur()
+    cy.get('.yeni-odeme-btn').click()
+    cy.get('.p-dialog').should('be.visible')
+
+    const boslukOlc = () => {
+      cy.get('.odeme-baslik-tutar strong').then(($tutar) => {
+        const tutar = $tutar[0].getBoundingClientRect()
+        cy.get('.p-dialog-close-button').then(($kapat) => {
+          const kapat = $kapat[0].getBoundingClientRect()
+          expect(kapat.left - tutar.right, 'tutar ile kapatma dugmesi arasi bosluk').to.be.at.least(8)
+        })
+      })
+    }
+
+    boslukOlc()
+    // Cok uzun tutar DOM'da tasma/ust uste binme yaratmamali.
+    cy.get('.odeme-baslik-tutar strong').invoke('text', '123.456.789.012,34 ₺')
+    boslukOlc()
+    cy.get('.odeme-baslik').then(($baslik) => {
+      expect($baslik[0].scrollWidth).to.be.at.most($baslik[0].clientWidth + 1)
+    })
+  })
 })

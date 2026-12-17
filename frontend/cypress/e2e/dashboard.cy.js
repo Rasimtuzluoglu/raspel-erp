@@ -122,11 +122,13 @@ const userOturumVerisi = {
 }
 
 const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi) => {
-  cy.intercept('GET', '**/api/**', { statusCode: 200, body: [] }).as('catchAll')
-  cy.intercept('POST', '**/api/**', { statusCode: 200, body: {} }).as('catchAllPost')
-  cy.intercept('PUT', '**/api/**', { statusCode: 200, body: {} }).as('catchAllPut')
+  // Yol-baslı desen kullan: `**/api/**` Vite dev modül URL'sini
+  // (`/src/api/index.js`) de yakalayıp uygulamanın boot'unu bozuyordu.
+  cy.intercept('GET', '/api/**', { statusCode: 200, body: [] }).as('catchAll')
+  cy.intercept('POST', '/api/**', { statusCode: 200, body: {} }).as('catchAllPost')
+  cy.intercept('PUT', '/api/**', { statusCode: 200, body: {} }).as('catchAllPut')
 
-  cy.intercept('GET', '**/api/kullanicilar/ben', {
+  cy.intercept('GET', '/api/kullanicilar/ben', {
     statusCode: 200,
     body: {
       id: 1,
@@ -139,11 +141,11 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi) => {
     }
   }).as('ben')
 
-  cy.intercept('GET', '**/api/dashboard/kokpit*', (req) => {
+  cy.intercept('GET', '/api/dashboard/kokpit*', (req) => {
     req.reply({ statusCode: 200, body: veri })
   }).as('kokpit')
 
-  cy.intercept('GET', '**/api/dashboard/tercihler*', {
+  cy.intercept('GET', '/api/dashboard/tercihler*', {
     statusCode: 200,
     body: { duzen: null }
   }).as('tercihler')
@@ -162,9 +164,9 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi) => {
       renk: '#3b82f6'
     }
   })
-  cy.intercept('GET', '**/api/dashboard/akis*', { statusCode: 200, body: akisVerisi }).as('akis')
+  cy.intercept('GET', '/api/dashboard/akis*', { statusCode: 200, body: akisVerisi }).as('akis')
 
-  cy.intercept('GET', '**/api/dashboard/gorevler*', {
+  cy.intercept('GET', '/api/dashboard/gorevler*', {
     statusCode: 200,
     body: [
       { tur: 'ONAY_IZIN', baslik: 'İzin Onayı', adet: 2, tutar: null, oncelik: 90, route: '/onaylar?tur=IZIN', ikon: 'pi pi-calendar', renk: '#3b82f6' },
@@ -174,11 +176,11 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi) => {
     ]
   }).as('gorevler')
 
-  cy.intercept('PUT', '**/api/dashboard/tercihler*', (req) => {
+  cy.intercept('PUT', '/api/dashboard/tercihler*', (req) => {
     req.reply({ statusCode: 200, body: { duzen: req.body?.duzen || null } })
   }).as('tercihKaydet')
 
-  cy.intercept('GET', '**/api/exports/dashboard*', {
+  cy.intercept('GET', '/api/exports/dashboard*', {
     statusCode: 200,
     headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
     body: 'xlsx'
@@ -212,6 +214,8 @@ const yatayTasmaYok = () => {
 
 /** Tek sayıda kalan detay kartı iki kolonu kaplamalı (yarım satır boşluğu yok). */
 const sonDetayKartiTamGenislik = (anahtar) => {
+  // Detay bolumleri sekme (tabpanel) olarak tek tek gorunur; ilgili sekmeyi ac.
+  cy.get(`[data-test="kokpit-tab-${anahtar}"]`).click()
   cy.get('[data-test="kokpit-bolumler"]').then(($grid) => {
     const genislik = $grid[0].getBoundingClientRect().width
     cy.get(`[data-test="kokpit-bolum-${anahtar}"]`).should(($kart) => {
@@ -240,7 +244,7 @@ const yatayTasmaDenetimi = () => {
     '.kokpit-hizli-islemler',
     '.kokpit-akis',
     '.kokpit-bekleyen',
-    '.fin-kart'
+    '.kpi-kart'
   ]
   for (const secici of seciciler) {
     // Sinif adi degisirse denetim sessizce bos gecmesin: her secici en az bir oge bulmali.
@@ -262,27 +266,32 @@ describe('Anasayfa finans kokpiti', () => {
     cy.viewport(1440, 900)
     anasayfaAc()
 
-    cy.contains('h1', 'Finans Masası').should('be.visible')
+    cy.contains('h1', 'Ana Sayfa').should('be.visible')
     cy.get('[data-test="kokpit-global-filtre"]').should('have.css', 'position', 'relative')
-    // Öncelikli 4 KPI büyük kart; kalan 4 metrik kompakt çip.
+    // Öncelikli 4 KPI büyük kart; vadesi geçen kritik şeritte gösterildiği için
+    // kalan 3 metrik kompakt çip olur (tekrar edilmez).
     cy.get('[data-test="finans-ozet-bandi"] .finans-ust [data-test^="kpi-"]').should('have.length', 4)
-    cy.get('[data-test="finans-ikincil"] [data-test^="kpi-alt-"]').should('have.length', 4)
+    cy.get('[data-test="finans-ikincil"] [data-test^="kpi-alt-"]').should('have.length', 3)
+    cy.get('[data-test="kpi-alt-vadesiGecen"]').should('not.exist')
     cy.get('[data-test="kritik-durum-seridi"]').should('be.visible')
 
     // İlk ekran öncelikleri: hızlı işlemler, son işlemler, bekleyen işler.
     cy.get('[data-test="kokpit-hizli-islemler"]').should('be.visible')
     cy.get('[data-test="kokpit-akis"]').should('be.visible')
     cy.contains('[data-test="kokpit-akis"]', 'TAHSILAT kaydı 1').should('be.visible')
-    cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 8)
+    cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 5)
     cy.get('[data-test="akis-tumunu-gor"]').should('contain', '12')
     cy.get('[data-test="kokpit-bekleyen-isler"]').should('be.visible')
     cy.get('[data-test="bekleyen-oge-ONAY_IZIN"]').should('be.visible')
     cy.get('[data-test="bekleyen-oge-VADESI_GECEN"]').should('be.visible')
 
+    // Detay bölümleri sekmeli: ilk açılışta yalnız aktif sekme (nakit) görünür.
+    cy.get('[data-test="kokpit-sekmeler"] [role="tab"]').should('have.length', 4)
     cy.get('[data-test="kokpit-bolum-nakit"]').should('be.visible')
-    cy.get('[data-test="kokpit-bolum-alacakVerecek"]').should('be.visible')
-    cy.get('[data-test="kokpit-bolum-karMarj"]').should('be.visible')
-    cy.get('[data-test="kokpit-bolum-faturaSiparis"]').should('be.visible')
+    for (const anahtar of ['alacakVerecek', 'karMarj', 'faturaSiparis', 'nakit']) {
+      cy.get(`[data-test="kokpit-tab-${anahtar}"]`).click()
+      cy.get(`[data-test="kokpit-bolum-${anahtar}"]`).should('be.visible')
+    }
     // Nakit takvimi varsayılan kapalı (ikincil bölge).
     cy.get('[data-test="nakit-takvimi"]').should('not.exist')
     yatayTasmaYok()
@@ -319,7 +328,8 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="akis-tumunu-gor"]').click()
     cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 12)
     cy.get('[data-test="akis-tumunu-gor"]').click()
-    cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 8)
+    // Varsayilan (daraltilmis) gorunum 5 kayit gosterir.
+    cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 5)
 
     cy.get('[data-test="akis-filtre-FATURA"]').click()
     cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 3)
@@ -386,13 +396,14 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="ozellestirme-gorunurluk-karMarj"]').uncheck({ force: true })
     cy.get('[data-test="kokpit-bolum-karMarj"]').should('not.exist')
     cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 3)
-    sonDetayKartiTamGenislik('faturaSiparis')
 
     cy.get('[data-test="ozellestirme-kaydet"]').click()
     cy.wait('@tercihKaydet').then(({ request }) => {
       expect(request.body.duzen.gorunurBolumler).not.to.include('karMarj')
     })
     cy.get('[data-test="kokpit-ozellestirme"]').should('not.exist')
+    // Ozellestirme kapandiktan sonra kalan son sekme tam genislikte gorunur.
+    sonDetayKartiTamGenislik('faturaSiparis')
   })
 
   it('kokpit-canli-yenileme: yenile düğmesi kokpiti tazeler', () => {

@@ -653,7 +653,7 @@
     "tedarikciAra": "Search and select supplier (name, tax no, phone)...",
     "cariAra": "Search and select customer (name, tax no, phone)...",
     "sonFaturaKopyala": "Copy Last Invoice",
-    "faturaTuru": "Invoice Type *",
+    "faturaTuru": "Invoice Type",
     "seciniz": "Select",
     "girisDeposu": "Receiving Warehouse",
     "depoSecin": "Select Warehouse",
@@ -3991,6 +3991,13 @@
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",
     "anaSayfa": "Go to Home"
+  },
+  "rotaBasliklari": {
+    "giris": "Login",
+    "yeniFatura": "New Invoice",
+    "faturaDuzenle": "Edit Invoice",
+    "faturaDetayi": "Invoice Details",
+    "sayfaBulunamadi": "Page Not Found"
   },
   "notlar": {
     "title": "Notes",
@@ -7419,6 +7426,8 @@
     "canliMod": "Live mode"
   },
   "quickSearch": {
+    "dialogLabel": "Quick Search",
+    "sonuclarLabel": "Search results",
     "placeholder": "Search (account, stock, invoice, staff, project, warehouse, branch...)",
     "dinleniyor": "Listening... Speak",
     "sesliArama": "Voice Search (Microphone)",

@@ -373,17 +373,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   /* Dialog basligi flex satiri: baslik alani kendi payina kadar KUCULMEZSE
      uzun tutarlarda kapatma dugmesinin altina tasiyordu (320px'te 19px). */
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
+  box-sizing: border-box;
+  /* Kapatma dugmesiyle arada her zaman guvenli bosluk kalsin. */
+  padding-inline-end: var(--space-3);
 }
 .odeme-baslik-metin {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   font-weight: 700;
   font-size: 15px;
   color: var(--text-primary);
@@ -404,6 +408,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
+  min-width: 0;
+  max-width: 100%;
 }
 .odeme-baslik-tutar span {
   font-size: var(--font-xs);
@@ -412,11 +418,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   letter-spacing: 0.5px;
 }
 .odeme-baslik-tutar strong {
+  max-width: 100%;
   font-size: var(--font-2xl);
   font-weight: 800;
   line-height: 1.1;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 /* --------------------------------------------------- TUTAR STAT (ortak) ---

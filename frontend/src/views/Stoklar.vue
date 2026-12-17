@@ -577,7 +577,7 @@
         @sil="confirmDel"
       />
       <Message
-        v-if="!loading && stokStore.stoklar.length === 0"
+        v-if="!stokStore.loading && stokStore.stoklar.length === 0"
         severity="info"
         :text="t('stoklar.eslesenYok')"
         class="full-width"

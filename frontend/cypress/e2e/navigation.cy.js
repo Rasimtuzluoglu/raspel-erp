@@ -111,4 +111,46 @@ describe('Navigation', () => {
     cy.url().should('include', '/giris')
     cy.contains('Giriş Yap').should('be.visible')
   })
+
+  it('gorunum ayarlari menusu acilirken sayfa kaymaz', () => {
+    cy.viewport(1440, 520)
+    cy.visit('/hesap-ayarlari')
+    cy.get('.theme-toggle-btn').should('be.visible')
+    cy.window().then((win) => {
+      win.scrollTo(0, 0)
+      expect(win.scrollY).to.eq(0)
+    })
+    cy.get('.theme-toggle-btn').click()
+    cy.get('#theme-menu').should('be.visible')
+    cy.get('#theme-menu .mode-btn').first().should('have.focus')
+    cy.window().then((win) => {
+      expect(win.scrollY, 'menu acilirken scrollY degismemeli').to.eq(0)
+    })
+    cy.get('body').type('{esc}')
+    cy.get('#theme-menu').should('not.exist')
+  })
+
+  it('bilinmeyen rota 404 basligi ve sade breadcrumb gosterir', () => {
+    cy.visit('/olmayan-sayfa-xyz')
+    cy.title().should('eq', 'Sayfa Bulunamadı · RasPel ERP')
+    cy.get('.breadcrumb-item').then(($items) => {
+      const metin = $items.text().replace(/\s+/g, ' ').trim()
+      expect(metin).to.contain('Ana Sayfa')
+      expect(metin).to.contain('Sayfa Bulunamadı')
+      expect(metin).not.to.contain('Olmayan')
+    })
+  })
+
+  it('Ctrl+K hizli arama dialogu erisilebilir semantik tasir', () => {
+    cy.get('body').type('{ctrl}k')
+    cy.get('.qs-modal')
+      .should('have.attr', 'role', 'dialog')
+      .and('have.attr', 'aria-modal', 'true')
+      .and('have.attr', 'aria-label', 'Hızlı Arama')
+    cy.get('.qs-input')
+      .should('have.attr', 'role', 'combobox')
+      .and('have.attr', 'aria-label')
+    cy.get('body').type('{esc}')
+    cy.get('.qs-overlay').should('not.exist')
+  })
 })

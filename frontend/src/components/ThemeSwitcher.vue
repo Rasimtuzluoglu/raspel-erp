@@ -99,11 +99,11 @@
               :key="p.id"
               type="button"
               class="color-dot"
-              :class="{ active: accentColor === p.accent }"
+              :class="{ active: ayniRenk(etkinAksan, p.accent) }"
               :style="{ background: p.accent }"
               :title="p.label"
               :aria-label="p.label"
-              :aria-pressed="accentColor === p.accent"
+              :aria-pressed="ayniRenk(etkinAksan, p.accent)"
               @click="applyColor(p.accent)"
             />
             <label
@@ -112,7 +112,7 @@
             >
               <input
                 type="color"
-                :value="accentColor"
+                :value="etkinAksan"
                 :aria-label="$t('theme.customColor')"
                 @input="applyColor($event.target.value)"
               >
@@ -160,12 +160,14 @@ const wrapperRef = ref(null)
 const toggleRef = ref(null)
 const menuRef = ref(null)
 const menuStil = ref({})
-const { isDark, mode, accentColor, applyMode, applyColor, initTheme, disposeTheme } = useTheme()
+const { isDark, mode, etkinAksan, applyMode, applyColor, initTheme, disposeTheme } = useTheme()
 const { aktifDil, dilDegistir } = useLocale()
 
 const paletler = computed(() =>
   TEMA_PALETLERI.map((palet) => ({ ...palet, label: t(palet.labelKey) }))
 )
+
+const ayniRenk = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase()
 
 const konumHesapla = () => {
   const rect = wrapperRef.value?.getBoundingClientRect()
@@ -182,14 +184,15 @@ const konumHesapla = () => {
 
 const odakIlkKontrole = () => {
   const hedef = menuRef.value?.querySelector('.mode-btn') || menuRef.value?.querySelector('button, input')
-  hedef?.focus?.()
+  // preventScroll: odak, tarayicinin sayfayi odaklanan ogeye kaydirmasini engeller.
+  hedef?.focus?.({ preventScroll: true })
 }
 
 const menuKapat = ({ odagaDon = false } = {}) => {
   if (!menuAcik.value) return
   menuAcik.value = false
   if (odagaDon) {
-    nextTick(() => toggleRef.value?.focus?.())
+    nextTick(() => toggleRef.value?.focus?.({ preventScroll: true }))
   }
 }
 
@@ -199,9 +202,12 @@ const menuAc = () => {
     return
   }
   menuAcik.value = true
+  // 1) Menu DOM'a eklenir; 2) konumHesapla'nin fixed stil degisikligi DOM'a
+  // uygulanir; 3) ancak ondan sonra odak verilir. Aksi halde body sonundaki
+  // menu normal akista odaklanip sayfayi sona kaydiriyordu.
   nextTick(() => {
     konumHesapla()
-    odakIlkKontrole()
+    nextTick(odakIlkKontrole)
   })
 }
 

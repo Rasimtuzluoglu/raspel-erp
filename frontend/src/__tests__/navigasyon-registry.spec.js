@@ -252,6 +252,29 @@ describe('Navigasyon registry', () => {
     expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(75)
   })
 
+  it('parametreli fatura ve giris/404 rotalari anlamli baslik anahtari tasir', () => {
+    expect(rotaBasligi('/faturalar/yeni')).toBe('rotaBasliklari.yeniFatura')
+    expect(rotaBasligi('/faturalar/42/duzenle')).toBe('rotaBasliklari.faturaDuzenle')
+    expect(rotaBasligi('/faturalar/42')).toBe('rotaBasliklari.faturaDetayi')
+
+    const titleKeyler = {
+      '/faturalar/yeni': 'rotaBasliklari.yeniFatura',
+      '/faturalar/:id/duzenle': 'rotaBasliklari.faturaDuzenle',
+      '/faturalar/:id': 'rotaBasliklari.faturaDetayi',
+      '/giris': 'rotaBasliklari.giris'
+    }
+    for (const [path, key] of Object.entries(titleKeyler)) {
+      const rota = router.getRoutes().find((r) => r.path === path)
+      expect(rota?.meta?.titleKey, `${path} titleKey`).toBe(key)
+      expect(deger(tr, key), `tr ${key}`).toBeTruthy()
+      expect(deger(en, key), `en ${key}`).toBeTruthy()
+    }
+    const bulunamadi = router.getRoutes().find((r) => r.name === 'NotFound')
+    expect(bulunamadi?.meta?.titleKey).toBe('rotaBasliklari.sayfaBulunamadi')
+    expect(deger(tr, 'rotaBasliklari.sayfaBulunamadi')).toBe('Sayfa Bulunamadı')
+    expect(deger(en, 'rotaBasliklari.sayfaBulunamadi')).toBe('Page Not Found')
+  })
+
   it('rotaBilgisi menu ve ek route icin dogru kayit doner', () => {
     expect(rotaBilgisi('/faturalar')?.labelKey).toBe('nav.faturalar')
     expect(rotaBilgisi('/faturalar')?.group).toBe('finans')
@@ -276,5 +299,12 @@ describe('Navigasyon registry', () => {
     const kaynak = oku('components/AppSidebar.vue')
     expect(kaynak).toContain('sidebarOgeleri()')
     expect(kaynak).not.toMatch(/const tumMenuler = \[\s*\{ path:/)
+  })
+
+  it('AppBreadcrumb parametreli fatura rotalarinda ID yerine anlamli etiket kullanir', () => {
+    const kaynak = oku('components/AppBreadcrumb.vue')
+    expect(kaynak).toContain('rotaOzelBasligi(route.path)')
+    expect(kaynak).toContain("route.name === 'NotFound'")
+    expect(kaynak).toContain("t('rotaBasliklari.sayfaBulunamadi')")
   })
 })

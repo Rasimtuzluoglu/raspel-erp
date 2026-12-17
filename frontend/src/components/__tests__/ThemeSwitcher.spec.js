@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
@@ -18,6 +18,9 @@ const menu = () => document.getElementById('theme-menu')
 
 const ac = async () => {
   await wrapper.find('.theme-toggle-btn').trigger('click')
+  await nextTick()
+  // menuAc: 1) menu DOM'a girer, 2) fixed stil uygulanir, 3) odak verilir.
+  await nextTick()
   await nextTick()
 }
 
@@ -80,6 +83,47 @@ describe('ThemeSwitcher', () => {
     menu().querySelector('.close-btn').click()
     await nextTick()
     expect(menu()).toBeNull()
+  })
+
+  it('menu acilirken odak preventScroll ile verilir (sayfa kaymaz)', async () => {
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus')
+    try {
+      wrapper = kur()
+      await ac()
+      const preventScrollCagrisi = focusSpy.mock.calls.some(
+        ([secenek]) => secenek && secenek.preventScroll === true
+      )
+      expect(preventScrollCagrisi).toBe(true)
+      expect(document.activeElement?.classList.contains('mode-btn')).toBe(true)
+    } finally {
+      focusSpy.mockRestore()
+    }
+  })
+
+  it('sirket paleti aktifken dogru renk noktasi secili gorunur; kullanici secimi korunur', async () => {
+    wrapper = kur()
+    const { applySirketPaleti, accentColor, etkinAksan } = useTheme()
+    const kullaniciTercihi = accentColor.value
+
+    applySirketPaleti(TEMA_PALETLERI[1].accent, TEMA_PALETLERI[1].accentHover)
+    await nextTick()
+    await ac()
+
+    let noktalar = menu().querySelectorAll('button.color-dot')
+    expect(noktalar[1].getAttribute('aria-pressed')).toBe('true')
+    expect(noktalar[0].getAttribute('aria-pressed')).toBe('false')
+    expect(etkinAksan.value).toBe(TEMA_PALETLERI[1].accent)
+    // Kullanici tercihi sirket paleti yuzunden degismez.
+    expect(accentColor.value).toBe(kullaniciTercihi)
+
+    // Kullanici baska renk secerse kalici tercih ve aktif isaret birlikte guncellenir.
+    noktalar[4].click()
+    await nextTick()
+    noktalar = menu().querySelectorAll('button.color-dot')
+    expect(noktalar[4].getAttribute('aria-pressed')).toBe('true')
+    expect(noktalar[1].getAttribute('aria-pressed')).toBe('false')
+    expect(accentColor.value).toBe(TEMA_PALETLERI[4].accent)
+    expect(etkinAksan.value).toBe(TEMA_PALETLERI[4].accent)
   })
 
   it('tema modu ve dil seçimi işlevini korur', async () => {

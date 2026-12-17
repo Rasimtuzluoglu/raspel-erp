@@ -4,7 +4,12 @@
     class="qs-overlay"
     @click.self="kapat"
   >
-    <div class="qs-modal">
+    <div
+      class="qs-modal"
+      role="dialog"
+      aria-modal="true"
+      :aria-label="$t('quickSearch.dialogLabel')"
+    >
       <div class="qs-input-wrapper">
         <i class="pi pi-search qs-icon" />
         <input
@@ -12,6 +17,12 @@
           v-model="query"
           type="text"
           class="qs-input"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-label="$t('quickSearch.placeholder')"
+          :aria-expanded="results.length > 0 && !loading ? 'true' : 'false'"
+          aria-controls="qs-sonuclar"
+          :aria-activedescendant="aktifSonucId"
           :placeholder="$t('quickSearch.placeholder')"
           autofocus
           @keydown="handleKeydown"
@@ -92,7 +103,10 @@
       </div>
       <div
         v-if="results && results.length > 0 && !loading"
+        id="qs-sonuclar"
         class="qs-results"
+        role="listbox"
+        :aria-label="$t('quickSearch.sonuclarLabel')"
       >
         <template v-for="grup in grupluSonuclar">
           <div
@@ -105,12 +119,16 @@
               <span>{{ grupEtiketi(grup.type) }}</span>
               <span class="qs-grup-sayi">{{ grup.items.length }}</span>
             </div>
-            <div
+            <button
               v-for="item in grup.items"
-              :key="`${item.type}-${item.id}`"
-              :class="['qs-item', { active: selectedIndex === grup.indexMap[item.id + item.type] }]"
+              :id="'qs-sonuc-' + item._qsIndex"
+              :key="'qs-' + item._qsIndex"
+              type="button"
+              role="option"
+              :aria-selected="selectedIndex === item._qsIndex ? 'true' : 'false'"
+              :class="['qs-item', { active: selectedIndex === item._qsIndex }]"
               @click="navigate(item)"
-              @mouseenter="selectedIndex = grup.indexMap[item.id + item.type]"
+              @mouseenter="selectedIndex = item._qsIndex"
             >
               <i
                 :class="item.icon"
@@ -124,7 +142,7 @@
                 :value="item.type"
                 :severity="item.severity"
               />
-            </div>
+            </button>
           </div>
         </template>
       </div>
@@ -200,6 +218,9 @@ const grupEtiketi = (type) => {
   return etiketler[type] || type
 }
 
+// Gorsel gruplama sirasina gore duz liste: klavye gezinmesi (Arrow/Enter) ve
+// aria-activedescendant ayni sirayi kullanir. `_qsIndex` her ogeye benzersiz
+// sira numarasi verir (modul sonuclarinda `id` olmadigindan cakisma olmaz).
 const grupluSonuclar = computed(() => {
   const gruplar = []
   let globalIndex = 0
@@ -219,16 +240,19 @@ const grupluSonuclar = computed(() => {
     'belge'
   ]
   for (const type of siraliTipler) {
-    const items = results.value.filter((i) => i.type === type)
-    if (items.length === 0) continue
-    const indexMap = {}
-    items.forEach((item) => {
-      indexMap[item.id + item.type] = globalIndex
-      globalIndex++
-    })
-    gruplar.push({ type, items, indexMap })
+    const ham = results.value.filter((i) => i.type === type)
+    if (ham.length === 0) continue
+    const items = ham.map((item) => ({ ...item, _qsIndex: globalIndex++ }))
+    gruplar.push({ type, items })
   }
   return gruplar
+})
+
+const duzSonuclar = computed(() => grupluSonuclar.value.flatMap((grup) => grup.items))
+
+const aktifSonucId = computed(() => {
+  const item = duzSonuclar.value[selectedIndex.value]
+  return item ? `qs-sonuc-${item._qsIndex}` : undefined
 })
 
 const toggleVoiceRecognition = () => {
@@ -465,13 +489,13 @@ const handleKeydown = (e) => {
   if (e.key === 'Escape') return kapat()
   if (e.key === 'ArrowDown') {
     e.preventDefault()
-    selectedIndex.value = Math.min(selectedIndex.value + 1, results.value.length - 1)
+    selectedIndex.value = Math.min(selectedIndex.value + 1, duzSonuclar.value.length - 1)
   }
   if (e.key === 'ArrowUp') {
     e.preventDefault()
     selectedIndex.value = Math.max(selectedIndex.value - 1, 0)
   }
-  if (e.key === 'Enter' && results.value[selectedIndex.value]) navigate(results.value[selectedIndex.value])
+  if (e.key === 'Enter' && duzSonuclar.value[selectedIndex.value]) navigate(duzSonuclar.value[selectedIndex.value])
 }
 
 const navigate = (item) => {
@@ -999,15 +1023,25 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   min-height: var(--dokunma-hedef);
   padding: 10px 12px;
+  border: 0;
   border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: all 0.1s;
 }
 .qs-item.active,
 .qs-item:hover {
   background: var(--accent-soft);
+}
+.qs-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .qs-item-icon {
   font-size: 16px;

@@ -110,3 +110,13 @@ export const pvEn = {
   emptySearchMessage: 'No results found',
   searchMessage: '{0} results are available'
 }
+
+/**
+ * Kayitli/aktif dile gore PrimeVue dil paketini dondurur.
+ * Uygulama baslangicinda (main.js) ve runtime dil degisiminde (useLocale) ayni
+ * kural kullanilir; boylece `lang=en` ile yenilenen sayfada PrimeVue bilesenleri
+ * (AutoComplete bos mesaji, DatePicker ay adlari...) Turkce kalmaz.
+ */
+export function primeVueLocale(dil) {
+  return dil === 'en' ? pvEn : pvTr
+}

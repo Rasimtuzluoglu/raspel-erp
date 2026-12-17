@@ -1,7 +1,7 @@
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { usePrimeVue } from 'primevue/config'
-import { pvTr, pvEn } from '../utils/primevueLocales.js'
+import { primeVueLocale } from '../utils/primevueLocales.js'
 import { ingilizceYukle } from '../i18n.js'
 
 const LANG_KEY = 'lang'
@@ -32,7 +32,7 @@ export function useLocale() {
     if (typeof document !== 'undefined') document.documentElement.setAttribute('lang', hedef)
     try {
       const primevue = usePrimeVue()
-      if (primevue?.config) primevue.config.locale = hedef === 'en' ? pvEn : pvTr
+      if (primevue?.config) primevue.config.locale = primeVueLocale(hedef)
     } catch {
       /* PrimeVue kurulu değil (birim test) - yoksay */
     }

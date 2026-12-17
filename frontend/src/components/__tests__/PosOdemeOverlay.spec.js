@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import i18n from '../../i18n.js'
@@ -115,6 +117,13 @@ describe('PosOdemeOverlay.vue', () => {
     const w = mountOverlay({ odemeDurumu: 'tam', odemeYontemi: 'NAKIT', genelToplam: 500, odenenTutar: 500 })
     expect(w.find('.odeme-ozet').exists()).toBe(true)
     expect(w.find('.odeme-ozet').text()).toContain('500')
+  })
+
+  it('baslik stilleri kapatma dugmesiyle guvenli bosluk ve tasma korumasi icerir', () => {
+    const kaynak = readFileSync(join(process.cwd(), 'src', 'components', 'PosOdemeOverlay.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.odeme-baslik\s*\{[\s\S]*?padding-inline-end:\s*var\(--space-3\)/)
+    expect(kaynak).toMatch(/\.odeme-baslik-tutar\s*\{[\s\S]*?min-width:\s*0/)
+    expect(kaynak).toMatch(/\.odeme-baslik-tutar strong\s*\{[\s\S]*?overflow-wrap:\s*anywhere/)
   })
 
   it('klavyeden rakam girisi alinan nakit tutarini gunceller', () => {

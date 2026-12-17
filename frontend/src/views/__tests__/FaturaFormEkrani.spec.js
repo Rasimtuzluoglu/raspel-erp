@@ -62,7 +62,24 @@ describe('FaturaFormEkrani — Faz B', () => {
     expect(ekran).toContain('onBeforeRouteLeave')
     expect(ekran).toContain('kirliMesaj')
     expect(ekran).toContain('@media (max-width: 767px)')
-    expect(ekran).toContain('@media (max-width: 1199px)')
+    expect(ekran).toContain('@media (max-width: 1799px)')
+    expect(ekran).toContain("'orta orta'")
+  })
+
+  it('duzenleme modu destructuring\'de duzenlemeMi vardir; kaynaktan doldur yalniz yeni faturada gorunur', () => {
+    expect(ekran).toMatch(/const \{[\s\S]*?\bduzenlemeMi\b[\s\S]*?\} = useFaturaForm\(\)/)
+    expect(ekran).toContain('v-if="!duzenlemeMi"')
+    expect(ekran).toContain('data-test="fatura-kaynaktan-doldur"')
+  })
+
+  it('faturaTuru etiketinde cift yildiz yok (template zorunlu span ekler)', () => {
+    const trDil = JSON.parse(oku('locales/tr.json'))
+    const enDil = JSON.parse(oku('locales/en.json'))
+    expect(trDil.faturalar.faturaTuru).toBe('Fatura Türü')
+    expect(enDil.faturalar.faturaTuru).toBe('Invoice Type')
+    expect(trDil.faturalar.faturaTuru).not.toContain('*')
+    expect(enDil.faturalar.faturaTuru).not.toContain('*')
+    expect(ekran).toMatch(/t\('faturalar\.faturaTuru'\)[\s\S]{0,120}<span class="zorunlu">\*<\/span>/)
   })
 
   it('duzenlenemez fatura icin kilit mesaji gosterir', () => {

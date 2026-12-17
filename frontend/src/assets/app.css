@@ -2001,7 +2001,8 @@ img {
     border-right: none;
     border-bottom: 1px solid var(--border);
     overflow: visible;
-    background: rgba(18, 24, 33, 0.98);
+    /* Tam ekran mobil cekmecede alttaki sayfa metni sizmasin (opak zemin). */
+    background: var(--bg-primary);
   }
   .sidebar-ust {
     padding: 0;
@@ -2061,8 +2062,10 @@ img {
   .main-content {
     max-width: 100%;
     min-width: 0;
-    /* PWA kurulum bandi gorunurse icerigi ortmesin diye ek alt bosluk. */
-    padding: 60px 12px calc(72px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
+    /* Sabit mobil ust bar (44px hedef + 16px bosluk) + 1px alt kenarlik:
+       icerik basligi ust barla 1px cakismasin. PWA kurulum bandi gorunurse
+       icerigi ortmesin diye ek alt bosluk. */
+    padding: calc(var(--dokunma-hedef) + var(--space-6) + 1px) 12px calc(72px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
   }
   .main-content.giris-sayfasi {
     padding: 0;
@@ -2160,7 +2163,7 @@ img {
 }
 
 [data-theme='light'] .sidebar.mobil-acik {
-  background: rgba(255, 255, 255, 0.98);
+  background: var(--bg-primary);
 }
 
 @media (min-width: 600px) and (max-width: 900px) {
@@ -2242,6 +2245,11 @@ img {
   .p-button {
     min-height: 44px;
   }
+  .p-button.p-button-icon-only,
+  .p-button.p-button-rounded {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+  }
   .p-datatable-tbody .p-button,
   .p-toolbar .p-button.p-button-rounded {
     min-width: 44px;
@@ -2264,6 +2272,17 @@ img {
   .color-dot {
     width: 36px !important;
     height: 36px !important;
+  }
+}
+
+/* Mobil genislikte (pointer:fine olsa bile) ikon-only ve yuvarlak aksiyon
+   butonlari 44px dokunma hedefinin altina dusmesin. Tablo satir aksiyonlari,
+   toolbar filtre/gorunum butonlari ve kart islem butonlari bu kapsamdadir. */
+@media (max-width: 768px) {
+  .p-button.p-button-icon-only,
+  .p-button.p-button-rounded {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
   }
 }
 

@@ -128,10 +128,12 @@ describe('sirket paletleri', () => {
   }
 
   it('sirket paleti localStorage ve kullanici accentColor degerini degistirmez', () => {
-    const { accentColor, applySirketPaleti } = useTheme()
+    const { accentColor, etkinAksan, applySirketPaleti } = useTheme()
     const onceki = accentColor.value
     applySirketPaleti('#3b82f6', '#2563eb')
     expect(accentColor.value).toBe(onceki)
+    // Ekrana uygulanan aksan sirket paletini izler; UI aktif isareti bunu kullanir.
+    expect(etkinAksan.value).toBe('#3b82f6')
     expect(localStorage.getItem('raspel_primary_color')).toBeNull()
     expect(localStorage.getItem('raspel_primary_color_user')).toBeNull()
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#3b82f6')
