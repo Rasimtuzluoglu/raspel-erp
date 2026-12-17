@@ -31,6 +31,9 @@ DELETE FROM sistem.audit_log  WHERE sirket_id = 5;
 DELETE FROM sistem.kullanici_sirket
  WHERE kullanici_id IN (SELECT id FROM sistem.kullanici WHERE username = 'admin_test');
 DELETE FROM sistem.kullanici WHERE username = 'admin_test';
+-- Test sirketi olusturulurken otomatik uretilen muhasebe kayitlari
+DELETE FROM muhasebe.muhasebe_fisi WHERE sirket_id = 5;
+DELETE FROM muhasebe.hesap_plani WHERE sirket_id = 5;
 DELETE FROM sistem.sirket WHERE id = 5;
 
 COMMIT;

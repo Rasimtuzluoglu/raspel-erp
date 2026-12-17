@@ -9,10 +9,13 @@
 
 BEGIN;
 
--- Test sirketi (yoksa olustur)
-INSERT INTO sistem.sirket (ad, vergi_no, aktif, olusturma_tarihi, tur)
-SELECT 'YUK TESTI', '0000000000', true, now(), 'GAYRIRESMI'
-WHERE NOT EXISTS (SELECT 1 FROM sistem.sirket WHERE ad = 'YUK TESTI');
+-- Test sirketi (yoksa olustur). id=5 sabittir: loadtest/lib.js ve
+-- delete-load-test-company.sql bu id'yi bekler. kod NOT NULL'dir (V91+).
+INSERT INTO sistem.sirket (id, ad, vergi_no, aktif, olusturma_tarihi, tur, kod)
+SELECT 5, 'YUK TESTI', '0000000000', true, now(), 'GAYRIRESMI', 'yuktesti'
+WHERE NOT EXISTS (SELECT 1 FROM sistem.sirket WHERE ad = 'YUK TESTI' OR id = 5);
+-- Sequence'i test sirketinin otesine tasimak; baska bir olusturma id=5'e carpmasin.
+SELECT setval('sistem.sirket_id_seq', GREATEST((SELECT COALESCE(MAX(id), 4) FROM sistem.sirket), 5));
 
 CREATE TEMP TABLE _ts ON COMMIT DROP AS
 SELECT id AS sirket_id FROM sistem.sirket WHERE ad = 'YUK TESTI' LIMIT 1;
