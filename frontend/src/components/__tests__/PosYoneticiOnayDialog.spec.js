@@ -75,6 +75,17 @@ describe('PosYoneticiOnayDialog — gorunum', () => {
     expect(girdiler[1].attributes('autocomplete')).toBe('off')
   })
 
+  it('baslik/aciklama/bilgiMetni verilirse varsayilan metinler yerine kullanilir (iade ekrani)', () => {
+    const w = kur({
+      baslik: 'Yönetici Onayı Gerekli',
+      aciklama: 'Bu iadeyi tamamlamak için onay gerekir.',
+      bilgiMetni: 'İade tutarı: 1.250,00 ₺'
+    })
+    expect(w.find('.hd').text()).toBe('Yönetici Onayı Gerekli')
+    expect(w.find('.yonetici-aciklama').text()).toBe('Bu iadeyi tamamlamak için onay gerekir.')
+    expect(w.findAll('.yonetici-bilgi').map((x) => x.text()).join(' ')).toContain('İade tutarı')
+  })
+
   it('visible false iken dialog icerigi render edilmez', () => {
     const w = kur({ visible: false })
     expect(w.find('.dlg').exists()).toBe(false)

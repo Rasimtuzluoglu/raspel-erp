@@ -53,6 +53,7 @@ class IadeServiceTest {
     @Mock private com.raspel.erp.repository.finans.KasaRepository kasaRepository;
     @Mock private com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
+    @Mock private PosKampanyaMotoruService posKampanyaMotoruService;
     @InjectMocks private IadeService iadeService;
 
     private void hazirla() {
@@ -950,6 +951,94 @@ class IadeServiceTest {
         verify(cariHesapService).bakiyeGuncelle(5L, new BigDecimal("150"));
         verify(kasaHareketRepository, never()).save(any());
         verify(kasaRepository, never()).findByIdForUpdate(any());
+    }
+
+    @Test
+    void olustur_hasarliKalemSatilabilirStogaEklenmezHasarMiktarinaYazilir() {
+        hazirla();
+        when(posKampanyaMotoruService.iadeOnayEsigiTutar(1L)).thenReturn(new BigDecimal("0"));
+        IadeDTO dto = IadeDTO.builder()
+                .tarih(LocalDate.now()).durum("TAMAMLANDI").nedenKodu("KUSURLU_URUN")
+                .kalemler(List.of(IadeKalemDTO.builder()
+                        .stokId(1L).aciklama("Kırık ürün").miktar(new BigDecimal("3"))
+                        .birimFiyat(new BigDecimal("10")).kdvOrani(new BigDecimal("20"))
+                        .stokDurumu("HASARLI").hasarAciklama("Kutu ezik").build()))
+                .build();
+        Stok stok = Stok.builder().id(1L).ad("Test Ürün").miktar(new BigDecimal("10"))
+                .hasarMiktar(BigDecimal.ZERO).build();
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> {
+            Iade i = inv.getArgument(0);
+            i.setId(1L);
+            return i;
+        });
+        when(iadeKalemRepository.findByIadeId(1L)).thenReturn(List.of(
+                IadeKalem.builder().iadeId(1L).stokId(1L).miktar(new BigDecimal("3"))
+                        .stokDurumu("HASARLI").hasarAciklama("Kutu ezik").build()));
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(stok));
+        when(stokRepository.save(any(Stok.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        iadeService.olustur(dto, 1L);
+
+        assertEquals(0, stok.getMiktar().compareTo(new BigDecimal("10")));
+        assertEquals(0, stok.getHasarMiktar().compareTo(new BigDecimal("3")));
+        verify(stokHareketRepository, never()).save(any());
+        verify(maliyetService, never()).girisIsle(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void olustur_digerNedenAciklamasizReddedilir() {
+        hazirla();
+        IadeDTO dto = IadeDTO.builder()
+                .tarih(LocalDate.now()).nedenKodu("DIGER").tutar(new BigDecimal("100"))
+                .build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        verify(iadeRepository, never()).save(any());
+    }
+
+    @Test
+    void olustur_hasarliKalemHasarAciklamasizReddedilir() {
+        hazirla();
+        IadeDTO dto = IadeDTO.builder()
+                .tarih(LocalDate.now()).nedenKodu("KUSURLU_URUN")
+                .kalemler(List.of(IadeKalemDTO.builder()
+                        .stokId(null).aciklama("Kırık ürün").miktar(BigDecimal.ONE)
+                        .birimFiyat(new BigDecimal("10")).kdvOrani(new BigDecimal("20"))
+                        .stokDurumu("HASARLI").build()))
+                .build();
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> {
+            Iade i = inv.getArgument(0);
+            i.setId(1L);
+            return i;
+        });
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.olustur(dto, 1L));
+        verify(iadeKalemRepository, never()).save(any());
+    }
+
+    @Test
+    void durumGuncelle_esikAsanIadeYoneticiOnayiOlmadanTamamlanamaz() {
+        hazirla();
+        Iade iade = ornekIade(40L);
+        when(iadeRepository.findById(40L)).thenReturn(Optional.of(iade));
+        when(posKampanyaMotoruService.iadeOnayEsigiTutar(anyLong())).thenReturn(new BigDecimal("1000"));
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> iadeService.durumGuncelle(40L, "TAMAMLANDI"));
+        verify(iadeRepository, never()).save(any());
+
+        when(posKampanyaMotoruService.yoneticiOnaylayanId(1L, "ONAY-TOKEN")).thenReturn(7L);
+        when(iadeKalemRepository.findByIadeId(40L)).thenReturn(List.of());
+        when(iadeRepository.save(any(Iade.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(kesilmisFatura(1L, "1200", "SATIS")));
+
+        var sonuc = iadeService.durumGuncelle(40L, "TAMAMLANDI", "ONAY-TOKEN");
+
+        assertEquals("TAMAMLANDI", sonuc.getDurum());
+        assertEquals(7L, iade.getYoneticiOnaylayanId());
+        assertNotNull(iade.getYoneticiOnayTarihi());
     }
 
 }

@@ -44,6 +44,20 @@
         <span>{{ t('hizliSatis.fisModu') }}</span>
         <strong>{{ satisOzet.fisModu === false ? t('hizliSatis.fiyatsizFis') : t('hizliSatis.fiyatliFis') }}</strong>
       </div>
+      <div
+        v-if="Number(satisOzet.sadakatKullanilanPuan) > 0"
+        class="satis-ozet-satir"
+      >
+        <span>{{ t('hizliSatis.puanKullanilan') }}</span>
+        <strong class="puan">{{ Number(satisOzet.sadakatKullanilanPuan) }}</strong>
+      </div>
+      <div
+        v-if="Number(satisOzet.sadakatKazanilanPuan) > 0"
+        class="satis-ozet-satir"
+      >
+        <span>{{ t('hizliSatis.puanKazanilan') }}</span>
+        <strong class="para">+{{ Math.floor(Number(satisOzet.sadakatKazanilanPuan)) }}</strong>
+      </div>
     </div>
     <template #footer>
       <Button
@@ -80,27 +94,30 @@ const { t } = useI18n()
 .satis-ozet {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .satis-ozet-baslik {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  font-weight: 700;
+  gap: var(--space-3);
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
   color: var(--success-text);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-3);
 }
 .satis-ozet-baslik i {
-  font-size: 22px;
+  font-size: var(--font-2xl);
 }
 .satis-ozet-satir {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 0;
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--font-lg);
+}
+.satis-ozet-satir .puan {
+  color: var(--accent-text);
 }
 .satis-ozet-satir span {
   color: var(--text-muted);

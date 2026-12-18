@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.41.0)
+## Güncel Durum (v1.42.0)
 
-- Testler: **2715 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3913 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V202** uygulanıyor.
+- Testler: **2728 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3967 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V203** uygulanıyor.
 - E2E: **26 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -18,7 +18,9 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 1 — Kasiyer vardiyası + kasa sayımı (tamamlandı, v1.39.0):** kasa başına tek açık vardiya, kupür bazlı açılış/kapanış sayımı, beklenen nakit / fark / gerekçe, nakit giriş-çıkış, X/Z raporu, POS başlığında durum rozeti, Kasa ekranında vardiya geçmişi. Ayrıca stok kartı açılışında `ACILIS` hareketi.
 - **İş Paketi 2 — Stok güvenilirliği + ürün yapısı (tamamlandı, v1.40.0):** çoklu (ek) barkod yönetimi ve tüm tarama/arama/sayım akışlarında eşleşme; terazi barkodu (EAN-13 prefix 2, 5 hane PLU + 6 hane gömülü fiyat/gram) PLU eşleşmesiyle POS'ta satış ve sayım; üst ürün altında satılabilir varyant oluşturma/listeleme; ek barkod seçilebilen raf etiketi PDF/QR; depo bazlı barkodlu sayım taraması.
 - **İş Paketi 3 — POS kampanya ve indirim motoru (tamamlandı, v1.41.0):** kampanya CRUD (yüzde/tutar/X al Y öde; tüm sepet/ürün/kategori/marka kapsamı, kupon, öncelik, birleşebilirlik, min tutar/adet, maksimum indirim, tarih aralığı), hediye çeki yönetimi ve bakiye kullanımı, manuel indirim için yönetici onay eşiği + kısa süreli token, POS sepet panelinde kupon/hediye çeki/kampanya önizlemesi ve fiş satırları, yönetim ekranı `/pos-kampanyalar`.
-- **İş Paketi 4 — İade/değişim + hızlı müşteri (planlandı):** iade nedeni + onay, iade fişi, satılabilir/hasarlı stok ayrımı; POS içinde hızlı müşteri, veresiye ve sadakat puanı.
+- **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
+
+**Faz 1 – POS Operasyon Çekirdeği tamamlandı (v1.39.0 → v1.42.0).** Sıradaki faz: Faz 2 (şube/mağaza kapsamı, roller, şubeler arası transfer, tedarikçi sipariş önerisi, perakende rapor paketi).
 
 ## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
 

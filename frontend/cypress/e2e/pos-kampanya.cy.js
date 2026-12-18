@@ -54,7 +54,7 @@ describe('POS Kampanya ve Indirim Motoru', () => {
     }
   ]
 
-  const ayarlar = { yoneticiOnayEsigiTutar: 100, yoneticiOnayEsigiYuzde: 20 }
+  const ayarlar = { yoneticiOnayEsigiTutar: 100, yoneticiOnayEsigiYuzde: 20, iadeOnayEsigiTutar: 1000 }
 
   // ---------------------------------------------------------------- YONETIM ---
   describe('Yonetici ekrani (/pos-kampanyalar)', () => {
@@ -134,10 +134,15 @@ describe('POS Kampanya ve Indirim Motoru', () => {
       cy.contains('.sekme-satiri button', 'Ayarlar').click()
       cy.get('[data-test="ayar-tutar"] input').clear().type('250')
       cy.get('[data-test="ayar-yuzde"] input').clear().type('15')
+      cy.get('[data-test="ayar-iade-esik"] input').clear().type('750')
       cy.get('[data-test="pos-ayarlar-kaydet"]').click()
 
       cy.wait('@ayarKaydet').then(({ request }) => {
-        expect(request.body).to.deep.eq({ yoneticiOnayEsigiTutar: 250, yoneticiOnayEsigiYuzde: 15 })
+        expect(request.body).to.deep.eq({
+          yoneticiOnayEsigiTutar: 250,
+          yoneticiOnayEsigiYuzde: 15,
+          iadeOnayEsigiTutar: 750
+        })
       })
     })
   })

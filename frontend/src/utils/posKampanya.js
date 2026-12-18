@@ -118,7 +118,9 @@ export function cevrimdisiEngelNedeni({
   onayGerekli = false,
   manuelIndirim = 0,
   araToplam = 0,
-  ayarlar = null
+  ayarlar = null,
+  sadakatKullanPuan = 0,
+  veresiye = false
 } = {}) {
   if (kodNormalle(kuponKodu)) return 'hizliSatis.cevrimdisiKuponEngel'
   if (kodNormalle(hediyeCekiKodu)) return 'hizliSatis.cevrimdisiHediyeCekiEngel'
@@ -129,6 +131,10 @@ export function cevrimdisiEngelNedeni({
     if (yerel === true) return 'hizliSatis.cevrimdisiYoneticiOnayEngel'
     if (yerel === null) return 'hizliSatis.cevrimdisiIndirimOnayEngel'
   }
+  // Puan kullanimi ve veresiye bakiye/kredi dogrulamasi gerektirir; cevrimdisi
+  // kuyrukta sonradan sessizce yanlis bakiyeyle kayit olusmamasi icin engellenir.
+  if (sayi(sadakatKullanPuan) > 0) return 'hizliSatis.cevrimdisiPuanEngel'
+  if (veresiye) return 'hizliSatis.cevrimdisiVeresiyeEngel'
   return null
 }
 

@@ -27,6 +27,7 @@
            riski tasiyan bir ara durum. Tekrar tiklama artik secimi bozmaz;
            "Odeme Yok" zaten ayri bir secenek. -->
       <AppSegment
+        v-if="!veresiyeAktif"
         :model-value="odemeDurumu"
         :options="odemeTipleri"
         boyut="md"
@@ -59,8 +60,18 @@
           </button>
         </div>
       </div>
+      <p
+        v-if="veresiyeAktif"
+        class="veresiye-not"
+      >
+        <i
+          class="pi pi-file-edit"
+          aria-hidden="true"
+        />
+        {{ t('hizliSatis.veresiyeIpucu') }}
+      </p>
       <div
-        v-if="odemeAktif && !odenenGirisGizle"
+        v-if="odemeAktif && !odenenGirisGizle && !veresiyeAktif"
         class="odenen-satir"
       >
         <label>{{ t('hizliSatis.odenenTutar') }}</label>
@@ -167,7 +178,10 @@
         </div>
       </div>
 
-      <div class="odenen-satir">
+      <div
+        v-if="!veresiyeAktif"
+        class="odenen-satir"
+      >
         <label>{{ t('hizliSatis.kasa') }}</label>
         <Dropdown
           :model-value="seciliKasa"
@@ -269,7 +283,8 @@ const props = defineProps({
 
 // REDTEAM/Faz5: ayni kosul ("odeme yok degil") alti yerde tekrarlaniyordu.
 // Adlandirilmis kosul okunurlugu artirir; DAVRANIS AYNIDIR.
-const odemeAktif = computed(() => props.odemeDurumu !== 'yok')
+const veresiyeAktif = computed(() => props.odemeYontemi === 'VERESIYE')
+const odemeAktif = computed(() => props.odemeDurumu !== 'yok' || veresiyeAktif.value)
 
 defineEmits([
   'toggle',
@@ -301,6 +316,19 @@ const { t } = useI18n()
   .odeme-icerik :deep(.p-inputtext) {
     min-height: 44px;
   }
+}
+.veresiye-not {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  background: var(--info-soft);
+  color: var(--info-text);
+  font-size: var(--font-xs);
+  line-height: 1.45;
 }
 /* Hizli nakit cipleri: tutar etiketi asla kirpilmaz; dar panelde alt satira
    sarar. (Overlay nakit modunda kendi seridini kullanir.) */

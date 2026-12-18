@@ -60,6 +60,10 @@ public class IadeService {
     private final com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     private final com.raspel.erp.service.finans.TaksitService taksitService;
     private final com.raspel.erp.service.finans.HareketService hareketService;
+    private final PosKampanyaMotoruService posKampanyaMotoruService;
+
+    private static final java.util.Set<String> IADE_NEDENLERI = java.util.Set.of(
+            "YANLIS_URUN", "KUSURLU_URUN", "DEGISIM", "MEMNUN_KALMADI", "DIGER");
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
     private BigDecimal varsayilanKdvOrani;
@@ -110,6 +114,14 @@ public class IadeService {
             throw new BusinessException("Geçersiz iade türü: " + dto.getTur());
         }
         dto.setTur(tur);
+        String nedenKodu = normalizeNedenKodu(dto.getNedenKodu());
+        String nedenAciklama = trimToNull(dto.getNedenAciklama());
+        if ("DIGER".equals(nedenKodu) && nedenAciklama == null) {
+            throw new BusinessException("Diğer iade nedeni için açıklama zorunludur");
+        }
+        if (nedenAciklama != null && nedenAciklama.length() > 500) {
+            throw new BusinessException("İade nedeni açıklaması en fazla 500 karakter olabilir");
+        }
         iadeSiniriDogrula(dto, null);
         BigDecimal toplamTutar = BigDecimal.ZERO;
         if (dto.getKalemler() != null && !dto.getKalemler().isEmpty()) {
@@ -134,9 +146,15 @@ public class IadeService {
                 .tutar(toplamTutar)
                 .aciklama(dto.getAciklama())
                 .durum(dto.getDurum() != null ? dto.getDurum() : "TASLAK")
+                .nedenKodu(nedenKodu)
+                .nedenAciklama(trimToNull(dto.getNedenAciklama()))
                 .sirketId(sirketId)
                 .build();
         iade = iadeRepository.save(iade);
+        if (iade.getId() != null && iade.getIadeFisNo() == null) {
+            iade.setIadeFisNo(String.format("IAD-%06d", iade.getId()));
+            iade = iadeRepository.save(iade);
+        }
 
         if (dto.getKalemler() != null) {
             for (IadeKalemDTO k : dto.getKalemler()) {
@@ -144,21 +162,75 @@ public class IadeService {
                 BigDecimal kdvOrani = k.getKdvOrani() != null ? k.getKdvOrani() : varsayilanKdvOrani;
                 BigDecimal kalemTutar = com.raspel.erp.util.FaturaTutar
                         .satir(k.getBirimFiyat(), k.getMiktar(), BigDecimal.ZERO, kdvOrani).brut();
+                String hasarAciklama = trimToNull(k.getHasarAciklama());
+                String stokDurumu = normalizeStokDurumu(k.getStokDurumu());
+                if ("HASARLI".equals(stokDurumu) && hasarAciklama == null) {
+                    throw new BusinessException("Hasarlı iade kalemi için hasar açıklaması zorunludur");
+                }
+                if (hasarAciklama != null && hasarAciklama.length() > 200) {
+                    throw new BusinessException("Hasar açıklaması en fazla 200 karakter olabilir");
+                }
                 iadeKalemRepository.save(IadeKalem.builder()
                         .iadeId(iade.getId()).stokId(k.getStokId())
                         .aciklama(k.getAciklama()).miktar(k.getMiktar())
                         .birim(k.getBirim()).birimFiyat(k.getBirimFiyat())
                         .kdvOrani(kdvOrani).tutar(kalemTutar)
+                        .stokDurumu(stokDurumu)
+                        .hasarAciklama(hasarAciklama)
                         .build());
             }
         }
 
         if ("TAMAMLANDI".equals(iade.getDurum())) {
+            yoneticiOnayUygula(iade, sirketId, dto.getYoneticiOnayToken());
+            iade = iadeRepository.save(iade);
             stokHareketleriIsle(iade);
             otomatikMuhasebeService.iadeIsle(iade);
         }
 
         return entityToDTO(iade);
+    }
+
+    private String normalizeNedenKodu(String nedenKodu) {
+        if (nedenKodu == null || nedenKodu.isBlank()) return null;
+        String n = nedenKodu.trim().toUpperCase(Locale.ROOT);
+        if (!IADE_NEDENLERI.contains(n)) {
+            throw new BusinessException("Geçersiz iade nedeni kodu: " + nedenKodu);
+        }
+        return n;
+    }
+
+    private String normalizeStokDurumu(String stokDurumu) {
+        if (stokDurumu == null || stokDurumu.isBlank()) return "SATILABILIR";
+        String s = stokDurumu.trim().toUpperCase(Locale.ROOT);
+        if (!"SATILABILIR".equals(s) && !"HASARLI".equals(s)) {
+            throw new BusinessException("Geçersiz stok durumu: " + stokDurumu);
+        }
+        return s;
+    }
+
+    private String trimToNull(String metin) {
+        if (metin == null) return null;
+        String t = metin.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    private boolean yoneticiOnayGerekli(Long sirketId, BigDecimal tutar) {
+        if (sirketId == null || tutar == null || tutar.signum() <= 0 || posKampanyaMotoruService == null) return false;
+        BigDecimal esik = posKampanyaMotoruService.iadeOnayEsigiTutar(sirketId);
+        return esik != null && esik.signum() > 0 && tutar.compareTo(esik) >= 0;
+    }
+
+    private void yoneticiOnayUygula(Iade iade, Long sirketId, String token) {
+        BigDecimal tutar = iade.getTutar() != null ? iade.getTutar() : BigDecimal.ZERO;
+        if (!yoneticiOnayGerekli(sirketId, tutar)) return;
+        Long onaylayan = posKampanyaMotoruService.yoneticiOnaylayanId(sirketId, token);
+        if (onaylayan == null || onaylayan <= 0) {
+            throw new BusinessException("Bu tutardaki iade için yönetici onayı gerekir ("
+                    + tutar + " TL). Yönetici kullanıcı adı ve şifresiyle onay alın.");
+        }
+        iade.setYoneticiOnaylayanId(onaylayan);
+        iade.setYoneticiOnayTarihi(java.time.LocalDateTime.now());
     }
 
     /**
@@ -322,6 +394,29 @@ public class IadeService {
         if (dto.getTarih() != null) iade.setTarih(dto.getTarih());
         if (dto.getAciklama() != null) iade.setAciklama(dto.getAciklama());
         if (dto.getDurum() != null) iade.setDurum(dto.getDurum());
+        if (dto.getNedenKodu() != null) {
+            String nedenKodu = normalizeNedenKodu(dto.getNedenKodu());
+            String nedenAciklama = dto.getNedenAciklama() != null
+                    ? trimToNull(dto.getNedenAciklama()) : iade.getNedenAciklama();
+            if ("DIGER".equals(nedenKodu) && nedenAciklama == null) {
+                throw new BusinessException("Diğer iade nedeni için açıklama zorunludur");
+            }
+            iade.setNedenKodu(nedenKodu);
+            iade.setNedenAciklama(nedenAciklama);
+        }
+        if (dto.getNedenKodu() == null && dto.getNedenAciklama() != null) {
+            String nedenAciklama = trimToNull(dto.getNedenAciklama());
+            if ("DIGER".equals(iade.getNedenKodu()) && nedenAciklama == null) {
+                throw new BusinessException("Diğer iade nedeni için açıklama zorunludur");
+            }
+            if (nedenAciklama != null && nedenAciklama.length() > 500) {
+                throw new BusinessException("İade nedeni açıklaması en fazla 500 karakter olabilir");
+            }
+            iade.setNedenAciklama(nedenAciklama);
+        }
+        if (iade.getId() != null && iade.getIadeFisNo() == null) {
+            iade.setIadeFisNo(String.format("IAD-%06d", iade.getId()));
+        }
 
         BigDecimal toplamTutar = BigDecimal.ZERO;
         if (dto.getKalemler() != null && !dto.getKalemler().isEmpty()) {
@@ -333,11 +428,21 @@ public class IadeService {
                 BigDecimal kalemTutar = com.raspel.erp.util.FaturaTutar
                         .satir(k.getBirimFiyat(), k.getMiktar(), BigDecimal.ZERO, kdvOrani).brut();
                 toplamTutar = toplamTutar.add(kalemTutar);
+                String hasarAciklama = trimToNull(k.getHasarAciklama());
+                String stokDurumu = normalizeStokDurumu(k.getStokDurumu());
+                if ("HASARLI".equals(stokDurumu) && hasarAciklama == null) {
+                    throw new BusinessException("Hasarlı iade kalemi için hasar açıklaması zorunludur");
+                }
+                if (hasarAciklama != null && hasarAciklama.length() > 200) {
+                    throw new BusinessException("Hasar açıklaması en fazla 200 karakter olabilir");
+                }
                 iadeKalemRepository.save(IadeKalem.builder()
                         .iadeId(iade.getId()).stokId(k.getStokId())
                         .aciklama(k.getAciklama()).miktar(k.getMiktar())
                         .birim(k.getBirim()).birimFiyat(k.getBirimFiyat())
                         .kdvOrani(kdvOrani).tutar(kalemTutar)
+                        .stokDurumu(stokDurumu)
+                        .hasarAciklama(hasarAciklama)
                         .build());
             }
             iade.setTutar(toplamTutar);
@@ -348,6 +453,7 @@ public class IadeService {
         boolean yeniTamamlandi = "TAMAMLANDI".equals(iade.getDurum()) && !"TAMAMLANDI".equals(eskiDurum);
         boolean iptalEdildi = "IPTAL".equals(iade.getDurum()) && "TAMAMLANDI".equals(eskiDurum);
         if (yeniTamamlandi) {
+            yoneticiOnayUygula(iade, iade.getSirketId(), dto.getYoneticiOnayToken());
             stokHareketleriIsle(iade);
             otomatikMuhasebeService.iadeIsle(iade);
             cacheYardimci.commitSonrasiTemizle("stoklar", "dashboard");
@@ -418,6 +524,10 @@ public class IadeService {
     }
 
     public IadeDTO durumGuncelle(Long id, String yeniDurum) {
+        return durumGuncelle(id, yeniDurum, null);
+    }
+
+    public IadeDTO durumGuncelle(Long id, String yeniDurum, String yoneticiOnayToken) {
         Iade iade = iadeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Iade", id));
         tenantChecker.check(iade.getSirketId(), "Iade");
@@ -458,6 +568,8 @@ public class IadeService {
         }
 
         if ("TAMAMLANDI".equals(yeniDurum) && !"TAMAMLANDI".equals(eskiDurum)) {
+            // Yönetici onay eşiği aşılmışsa tamamlama öncesi onay zorunludur.
+            yoneticiOnayUygula(iade, iade.getSirketId(), yoneticiOnayToken);
             // Tamamlama etkileri yalnızca TAMAMLANDI -> IPTAL ile geri alınabilir.
             stokHareketleriIsle(iade);
             iade.setDurum(yeniDurum);
@@ -486,6 +598,15 @@ public class IadeService {
             if (iade.getSirketId() != null && stok.getSirketId() != null && !iade.getSirketId().equals(stok.getSirketId())) {
                 throw new ResourceNotFoundException("Stok bu sirkete ait degil");
             }
+            if (!alisIadesi && "HASARLI".equalsIgnoreCase(k.getStokDurumu())) {
+                // Hasarlı iade satılabilir stoğa ve depo kırılımına eklenmez;
+                // yalnızca ayrı hasar miktarında izlenir.
+                BigDecimal hasar = (stok.getHasarMiktar() != null ? stok.getHasarMiktar() : BigDecimal.ZERO)
+                        .add(k.getMiktar());
+                stok.setHasarMiktar(hasar);
+                stokRepository.save(stok);
+                continue;
+            }
             if (alisIadesi) {
                 if (stok.getMiktar().compareTo(k.getMiktar()) < 0)
                     throw new BusinessException("Yetersiz stok! Ürün: " + stok.getAd() + ", Mevcut: " + stok.getMiktar());
@@ -508,9 +629,13 @@ public class IadeService {
             depoStokService.guncelle(depoId, stok.getId(),
                     alisIadesi ? k.getMiktar().negate() : k.getMiktar());
         }
-        // Satis/degisim iadesinde seri/lot miktarlari da geri yuklenir.
+        // Satis/degisim iadesinde seri/lot miktarlari da geri yuklenir
+        // (hasarlı kalemler satılabilir stoğa dönmediği için hariç tutulur).
         if (!alisIadesi) {
-            seriIadeleriGeriYukle(iade, kalemler);
+            List<IadeKalem> saglamKalemler = kalemler.stream()
+                    .filter(k -> !"HASARLI".equalsIgnoreCase(k.getStokDurumu()))
+                    .collect(Collectors.toList());
+            if (!saglamKalemler.isEmpty()) seriIadeleriGeriYukle(iade, saglamKalemler);
         }
         cariBakiyeUygula(iade, false);
         iadeOdemeYap(iade);
@@ -661,6 +786,13 @@ public class IadeService {
             tenantChecker.check(stok.getSirketId(), "Stok");
             if (iade.getSirketId() != null && stok.getSirketId() != null && !iade.getSirketId().equals(stok.getSirketId())) {
                 throw new ResourceNotFoundException("Stok bu sirkete ait degil");
+            }
+            if (!alisIadesi && "HASARLI".equalsIgnoreCase(k.getStokDurumu())) {
+                BigDecimal hasar = (stok.getHasarMiktar() != null ? stok.getHasarMiktar() : BigDecimal.ZERO)
+                        .subtract(k.getMiktar()).max(BigDecimal.ZERO);
+                stok.setHasarMiktar(hasar);
+                stokRepository.save(stok);
+                continue;
             }
             if (alisIadesi) {
                 BigDecimal eskiMiktar = stok.getMiktar() != null ? stok.getMiktar() : BigDecimal.ZERO;
@@ -846,6 +978,8 @@ public class IadeService {
                             .aciklama(k.getAciklama()).miktar(k.getMiktar())
                             .birim(k.getBirim()).birimFiyat(k.getBirimFiyat())
                             .kdvOrani(k.getKdvOrani()).tutar(k.getTutar())
+                            .stokDurumu(k.getStokDurumu() != null ? k.getStokDurumu() : "SATILABILIR")
+                            .hasarAciklama(k.getHasarAciklama())
                             .build();
                 }).collect(Collectors.toList());
 
@@ -871,6 +1005,11 @@ public class IadeService {
                 .cariHesapId(cariId).cariHesapAd(cariAd)
                 .kasaId(i.getKasaId()).bankaId(i.getBankaId())
                 .sirketId(i.getSirketId()).olusturmaTarihi(i.getOlusturmaTarihi())
+                .nedenKodu(i.getNedenKodu()).nedenAciklama(i.getNedenAciklama())
+                .yoneticiOnaylayanId(i.getYoneticiOnaylayanId())
+                .yoneticiOnayTarihi(i.getYoneticiOnayTarihi())
+                .iadeFisNo(i.getIadeFisNo())
+                .yoneticiOnayGerekli(yoneticiOnayGerekli(i.getSirketId(), i.getTutar()))
                 .kalemler(kalemler)
                 .build();
     }

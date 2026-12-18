@@ -68,6 +68,32 @@
             </button>
           </div>
           <div
+            v-if="seciliMusteri"
+            class="musteri-ozet"
+          >
+            <span
+              v-if="musteriBakiyeMetni"
+              class="musteri-ozet-kalem"
+              :class="musteriBakiyeSinifi"
+            >
+              <i
+                class="pi pi-wallet"
+                aria-hidden="true"
+              />
+              {{ musteriBakiyeMetni }}
+            </span>
+            <span
+              v-if="seciliMusteri.sadakatPuan != null"
+              class="musteri-ozet-kalem musteri-puan"
+            >
+              <i
+                class="pi pi-star"
+                aria-hidden="true"
+              />
+              {{ t('hizliSatis.sadakatPuan', { puan: musteriPuanDegeri }) }}
+            </span>
+          </div>
+          <div
             v-if="musteriBakiyeUyarisi"
             class="musteri-bakiye-uyari"
             :class="musteriBakiyeUyarisi.seviye"
@@ -218,11 +244,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppSegment from './AppSegment.vue'
+import { formatCurrency } from '../utils/format.js'
 
-defineProps({
+const props = defineProps({
   musteriAcik: { type: Boolean, default: true },
   musteriModu: { type: String, default: 'perakende' },
   musteriModlari: { type: Array, default: () => [] },
@@ -253,9 +280,64 @@ defineEmits([
 const { t } = useI18n()
 const musteriAutoRef = ref(null)
 defineExpose({ musteriAutoRef })
+
+const musteriBakiye = computed(() => {
+  const b = props.seciliMusteri?.bakiye
+  return b === null || b === undefined || b === '' ? null : Number(b)
+})
+const musteriBakiyeMetni = computed(() => {
+  const b = musteriBakiye.value
+  if (b === null || Number.isNaN(b)) return ''
+  if (b < 0) return t('hizliSatis.borc', { tutar: formatCurrency(Math.abs(b)) })
+  if (b > 0) return t('hizliSatis.alacak', { tutar: formatCurrency(b) })
+  return t('hizliSatis.bakiyeYok')
+})
+const musteriBakiyeSinifi = computed(() => {
+  const b = musteriBakiye.value
+  if (b === null || Number.isNaN(b) || b === 0) return 'notr'
+  return b < 0 ? 'borc' : 'alacak'
+})
+const musteriPuanDegeri = computed(() =>
+  Math.max(0, Math.floor(Number(props.seciliMusteri?.sadakatPuan) || 0))
+)
 </script>
 
 <style scoped>
+.musteri-ozet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.musteri-ozet-kalem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.musteri-ozet-kalem.borc {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+.musteri-ozet-kalem.alacak {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+.musteri-ozet-kalem.musteri-puan {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
 /* DOKUNMA HEDEFLERI: katlanir basliklar 40px, mod/teslim secimleri 42px
    yuksekligindeydi. Kasa tabletinde 44px'e cikarilir; masaustu degismez. */
 @media (pointer: coarse) {

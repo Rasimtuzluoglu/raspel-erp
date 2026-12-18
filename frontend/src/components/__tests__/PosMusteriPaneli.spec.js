@@ -88,6 +88,33 @@ describe('PosMusteriPaneli — seçili müşteri', () => {
     expect(w.emitted('musteri-temizle')).toBeTruthy()
   })
 
+  it('secili musterinin bakiyesi (borc/alacak) ve sadakat puani ozet satirinda gorunur', () => {
+    const w = kur(
+      musteriModlu({
+        seciliMusteri: { id: 5, ad: 'ABC', bakiye: -250, krediLimiti: 1000, sadakatPuan: 120 }
+      })
+    )
+    const ozet = w.find('.musteri-ozet')
+    expect(ozet.exists()).toBe(true)
+    expect(ozet.text()).toContain('250,00')
+    expect(ozet.text()).toContain('120')
+    expect(w.find('.musteri-ozet-kalem.borc').exists()).toBe(true)
+    expect(w.find('.musteri-puan').exists()).toBe(true)
+  })
+
+  it('alacak bakiyesi yesil tonla; perakendede musteri ozeti gorunmez', () => {
+    const alacak = kur(
+      musteriModlu({ seciliMusteri: { id: 5, ad: 'ABC', bakiye: 40, sadakatPuan: 0 } })
+    )
+    expect(alacak.find('.musteri-ozet-kalem.alacak').exists()).toBe(true)
+    const perakende = kur({
+      musteriModu: 'perakende',
+      musteriModlari: MODLAR,
+      seciliMusteri: { id: 5, ad: 'ABC', bakiye: -250, sadakatPuan: 10 }
+    })
+    expect(perakende.find('.musteri-ozet').exists()).toBe(false)
+  })
+
   it('bakiye uyarisi seviyesiyle gosterilir', () => {
     const w = kur(
       musteriModlu({

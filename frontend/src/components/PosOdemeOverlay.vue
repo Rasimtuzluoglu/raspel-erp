@@ -132,7 +132,7 @@
     <template #footer>
       <div class="odeme-footer">
         <div
-          v-if="kalanTutar > 0"
+          v-if="kalanTutar > 0 && !veresiyeAktif"
           class="odeme-footer-kalan"
         >
           <span>{{ t('hizliSatis.kalan') }}:</span>
@@ -209,6 +209,7 @@ const kalanTutar = computed(() => sayi(attr('kalanTutar')))
 const nakitAktif = computed(
   () => odemeDurumu.value !== 'yok' && odemeYontemi.value === 'NAKIT'
 )
+const veresiyeAktif = computed(() => odemeYontemi.value === 'VERESIYE')
 const nakitEksik = computed(() => Boolean(attr('nakitEksik')))
 const kaydediliyor = computed(() => Boolean(attr('kaydediliyor')))
 const hizliNakit = computed(() => {

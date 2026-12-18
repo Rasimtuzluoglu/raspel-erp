@@ -20,6 +20,8 @@ public class StokDTO {
     private BigDecimal fiyat;
     private BigDecimal satisFiyati;
     private BigDecimal miktar;
+    /** Satılabilir olmayan hasarlı stok miktarı (iade sonrası). */
+    private BigDecimal hasarMiktar;
     private BigDecimal minMiktar;
     private BigDecimal kdvOrani;
     private String stokGrubu;

@@ -161,6 +161,18 @@ describe('posKampanya — cevrimdisiEngelNedeni', () => {
       cevrimdisiEngelNedeni({ manuelIndirim: 10, araToplam: 1000, ayarlar: null })
     ).toBe('hizliSatis.cevrimdisiIndirimOnayEngel')
   })
+
+  it('puan kullanimi ve veresiye cevrimdisi kuyrukta engellenir', () => {
+    expect(
+      cevrimdisiEngelNedeni({ sadakatKullanPuan: 5, araToplam: 1000, ayarlar })
+    ).toBe('hizliSatis.cevrimdisiPuanEngel')
+    expect(
+      cevrimdisiEngelNedeni({ veresiye: true, araToplam: 1000, ayarlar })
+    ).toBe('hizliSatis.cevrimdisiVeresiyeEngel')
+    expect(
+      cevrimdisiEngelNedeni({ sadakatKullanPuan: 0, veresiye: false, araToplam: 1000, ayarlar })
+    ).toBeNull()
+  })
 })
 
 describe('posKampanya — faturaKampanyaAlanlari', () => {

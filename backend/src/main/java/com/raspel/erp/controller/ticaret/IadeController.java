@@ -57,7 +57,7 @@ public class IadeController {
     @Operation(summary = "İade durum güncelle", description = "İade durumunu günceller (TASLAK/TAMAMLANDI/IPTAL)")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FATURA_WRITE')")
     public ResponseEntity<IadeDTO> durumGuncelle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid com.raspel.erp.dto.sistem.DurumGuncelleRequest body) {
-        return ResponseEntity.ok(iadeService.durumGuncelle(id, body.getDurum()));
+        return ResponseEntity.ok(iadeService.durumGuncelle(id, body.getDurum(), body.getYoneticiOnayToken()));
     }
 
     @DeleteMapping("/{id}")

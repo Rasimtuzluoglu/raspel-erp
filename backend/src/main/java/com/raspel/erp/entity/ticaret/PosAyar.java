@@ -29,6 +29,11 @@ public class PosAyar {
     @Builder.Default
     private BigDecimal yoneticiOnayEsigiYuzde = new BigDecimal("20.00");
 
+    /** Bu tutara ulasan iadelerde tamamlama icin yonetici onayi gerekir; 0 = devre disi. */
+    @Column(name = "iade_onay_esigi_tutar", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal iadeOnayEsigiTutar = new BigDecimal("1000.00");
+
     @Column(name = "guncelleme_tarihi", nullable = false)
     private LocalDateTime guncellemeTarihi;
 
@@ -38,5 +43,6 @@ public class PosAyar {
         if (guncellemeTarihi == null) guncellemeTarihi = LocalDateTime.now();
         if (yoneticiOnayEsigiTutar == null) yoneticiOnayEsigiTutar = BigDecimal.ZERO;
         if (yoneticiOnayEsigiYuzde == null) yoneticiOnayEsigiYuzde = BigDecimal.ZERO;
+        if (iadeOnayEsigiTutar == null) iadeOnayEsigiTutar = BigDecimal.ZERO;
     }
 }

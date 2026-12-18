@@ -11,4 +11,5 @@ import java.math.BigDecimal;
 public class PosAyarDTO {
     private BigDecimal yoneticiOnayEsigiTutar;
     private BigDecimal yoneticiOnayEsigiYuzde;
+    private BigDecimal iadeOnayEsigiTutar;
 }

@@ -345,6 +345,37 @@
         </span>
         <span class="ozet-ek-indirim">-{{ formatCurrency(hediyeCekiTutari) }}</span>
       </div>
+      <div
+        v-if="maksimumPuan > 0"
+        class="ozet-satir ozet-puan-satir"
+      >
+        <span class="ozet-puan-etiket">
+          {{ t('hizliSatis.puanKullan') }}
+          <small class="ozet-puan-ipucu">{{ t('hizliSatis.puanKullanilabilir', { puan: maksimumPuan }) }}</small>
+        </span>
+        <div class="ozet-puan-girdi">
+          <InputNumber
+            :input-id="puanGirdiId"
+            :model-value="sadakatKullanPuan"
+            :min="0"
+            :max="maksimumPuan"
+            :min-fraction-digits="0"
+            :max-fraction-digits="0"
+            :show-buttons="false"
+            :suffix="' ' + t('hizliSatis.puanKisa')"
+            class="puan-input"
+            @update:model-value="$emit('update:sadakatKullanPuan', $event ?? 0)"
+          />
+          <label
+            class="sr-only"
+            :for="puanGirdiId"
+          >{{ t('hizliSatis.puanKullan') }}</label>
+          <span
+            v-if="puanIndirimi > 0"
+            class="ozet-ek-indirim"
+          >-{{ formatCurrency(puanIndirimi) }}</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -352,10 +383,11 @@
 <script>
 // Modul kapsaminda sayac: her panel ornegine benzersiz id verir.
 let indirimSayaci = 0
+let puanSayaci = 0
 </script>
 
 <script setup>
-import { ref, onMounted, nextTick, watch } from 'vue'
+import { computed, ref, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import SatirEylemleri from './SatirEylemleri.vue'
@@ -370,6 +402,7 @@ const URUN_PANEL_STILI = Object.freeze({ minWidth: '380px' })
 // Indirim girdisi icin benzersiz id: ayni sayfada birden fazla panel olsa da
 // <label for> eslesmesi bozulmaz (Vue 3.3'te useId yok).
 const indirimGirdiId = `pos-indirim-${(indirimSayaci += 1)}`
+const puanGirdiId = `pos-puan-${(puanSayaci += 1)}`
 
 const props = defineProps({
   sepet: { type: Array, required: true },
@@ -398,7 +431,10 @@ const props = defineProps({
   hediyeCekiTutari: { type: Number, default: 0 },
   kuponSonuc: { type: Object, default: null },
   hediyeCekiSonuc: { type: Object, default: null },
-  onizlemeDurumu: { type: String, default: 'bos' }
+  onizlemeDurumu: { type: String, default: 'bos' },
+  /** Musterinin kullanilabilir puanindan ve toplamdan sinirlanmis ust sinir. */
+  maksimumPuan: { type: Number, default: 0 },
+  sadakatKullanPuan: { type: Number, default: 0 }
 })
 
 const emit = defineEmits([
@@ -408,13 +444,17 @@ const emit = defineEmits([
   'surukleme-basla', 'surukleme-uzerine', 'surukleme-birak', 'surukleme-bitir',
   'fiyat-tipi-degisti', 'detay-toggle', 'adedi-sifirla',
   'update:indirimTipi', 'update:indirimDegeri',
-  'update:kuponKodu', 'update:hediyeCekiKodu',
+  'update:hediyeCekiKodu', 'update:sadakatKullanPuan',
+  'update:kuponKodu',
   'kupon-uygula', 'kupon-temizle', 'hediye-ceki-uygula', 'hediye-ceki-temizle'
 ])
 
-void props
 const { t } = useI18n()
 const listeRef = ref(null)
+
+const puanIndirimi = computed(() =>
+  Math.min(Math.max(0, Math.floor(Number(props.sadakatKullanPuan) || 0)), props.maksimumPuan)
+)
 
 // Satır eylem menüsü. `SatirEylemleri` `duzenle`/`cogalt`/`sil` olaylarını ayrı
 // ayrı yayar; `sil` için panelde zaten ayrı bir ✕ düğmesi var (daha erişilebilir),
@@ -576,6 +616,30 @@ onMounted(() => nextTick(() => {}))
   }
 }
 
+.ozet-puan-satir {
+  align-items: flex-start;
+}
+.ozet-puan-etiket {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ozet-puan-ipucu {
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+}
+.ozet-puan-girdi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+}
+.ozet-puan-girdi .puan-input {
+  width: 8em;
+  max-width: 100%;
+}
+
 /* Dokunma hedefleri (kasa tableti / telefon).
    NOT: `.ozet-detay-btn` burada AYNI dosyada `min-height: 44px` aliyordu ama
    global `pos-panels.css` icindeki `.pos-container .ozet-detay-btn`
@@ -592,7 +656,8 @@ onMounted(() => nextTick(() => {}))
     min-height: 44px;
     min-width: 44px;
   }
-  .ozet-indirim :deep(.p-inputnumber-input) {
+  .ozet-indirim :deep(.p-inputnumber-input),
+  .ozet-puan-girdi :deep(.p-inputnumber-input) {
     min-height: 44px;
   }
   /* Satir ici kucuk kontroller (olcum, 390px cekmece):

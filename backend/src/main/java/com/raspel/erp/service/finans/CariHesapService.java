@@ -614,6 +614,7 @@ public class CariHesapService {
                 .krediLimiti(cariHesap.getKrediLimiti())
                 .odemeVadesi(cariHesap.getOdemeVadesi())
                 .bakiye(cariHesap.getBakiye())
+                .sadakatPuan(cariHesap.getSadakatPuan())
                 .temsilciId(cariHesap.getTemsilciId())
                 .temsilciAd(cariHesap.getTemsilciAd())
                 .olusturmaTarihi(cariHesap.getOlusturmaTarihi())

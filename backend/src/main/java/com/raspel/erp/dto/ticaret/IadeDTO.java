@@ -26,5 +26,14 @@ public class IadeDTO {
     private String durum;
     private Long sirketId;
     private LocalDateTime olusturmaTarihi;
+    private String nedenKodu;
+    private String nedenAciklama;
+    private Long yoneticiOnaylayanId;
+    private LocalDateTime yoneticiOnayTarihi;
+    private String iadeFisNo;
+    /** Onay esigi asan iadelerde TAMAMLANDI icin yonetici onay token'i (istek). */
+    private String yoneticiOnayToken;
+    /** Sunucu hesaplar: bu iade icin yonetici onayi gerekiyor mu? */
+    private Boolean yoneticiOnayGerekli;
     private List<IadeKalemDTO> kalemler;
 }

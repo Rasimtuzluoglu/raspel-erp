@@ -340,21 +340,37 @@ public class PosKampanyaMotoruService {
 
     @Transactional(readOnly = true)
     public boolean yoneticiOnayiDogrula(Long sirketId, String token) {
-        if (sirketId == null || token == null || token.isBlank()) return false;
+        Long id = yoneticiOnaylayanId(sirketId, token);
+        return id != null && id > 0;
+    }
+
+    /** Token gecerliyse onaylayan yonetici kullanici id'sini, degilse null doner. */
+    @Transactional(readOnly = true)
+    public Long yoneticiOnaylayanId(Long sirketId, String token) {
+        if (sirketId == null || token == null || token.isBlank()) return null;
         try {
-            if (!jwtUtil.validateToken(token)) return false;
+            if (!jwtUtil.validateToken(token)) return null;
             Long tokenSirket = jwtUtil.getSirketIdFromToken(token);
-            if (tokenSirket != null && !tokenSirket.equals(sirketId)) return false;
+            if (tokenSirket != null && !tokenSirket.equals(sirketId)) return null;
             Long userId = jwtUtil.getUserIdFromToken(token);
-            if (userId == null) return false;
+            if (userId == null) return null;
             Kullanici kullanici = kullaniciRepository.findById(userId).orElse(null);
-            if (kullanici == null || Boolean.FALSE.equals(kullanici.getActive())) return false;
-            if (!"ADMIN".equalsIgnoreCase(kullanici.getRole())) return false;
-            return sirketeUyeMi(kullanici, sirketId);
+            if (kullanici == null || Boolean.FALSE.equals(kullanici.getActive())) return null;
+            if (!"ADMIN".equalsIgnoreCase(kullanici.getRole())) return null;
+            return sirketeUyeMi(kullanici, sirketId) ? userId : null;
         } catch (Exception e) {
             log.debug("Yönetici onay token doğrulaması başarısız: {}", e.getMessage());
-            return false;
+            return null;
         }
+    }
+
+    /** Iade tamamlama icin yonetici onay esigi (TL); kayit yoksa varsayilan 1000 TL. */
+    @Transactional(readOnly = true)
+    public BigDecimal iadeOnayEsigiTutar(Long sirketId) {
+        if (sirketId == null) return PosKampanyaService.VARSAYILAN_IADE_ONAY_ESIGI;
+        PosAyar ayar = posAyarRepository.findById(sirketId).orElse(null);
+        BigDecimal esik = ayar != null ? ayar.getIadeOnayEsigiTutar() : null;
+        return esik != null ? esik : PosKampanyaService.VARSAYILAN_IADE_ONAY_ESIGI;
     }
 
     private boolean sirketeUyeMi(Kullanici kullanici, Long sirketId) {

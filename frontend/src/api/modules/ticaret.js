@@ -294,8 +294,10 @@ export const iadeAPI = {
   update(id, data) {
     return apiClient.put(`/iadeler/${id}`, data)
   },
-  durumGuncelle(id, durum) {
-    return apiClient.put(`/iadeler/${id}/durum`, { durum })
+  durumGuncelle(id, durum, yoneticiOnayToken = null) {
+    const govde = { durum }
+    if (yoneticiOnayToken) govde.yoneticiOnayToken = yoneticiOnayToken
+    return apiClient.put(`/iadeler/${id}/durum`, govde)
   },
   delete(id) {
     return apiClient.delete(`/iadeler/${id}`)

@@ -26,6 +26,18 @@
     >
       <span>{{ t('hizliSatis.fisMusteri') }} {{ musteriAdi }}</span>
     </div>
+    <div
+      v-if="musteriAdi && musteriBakiye != null"
+      class="fis-musteri"
+    >
+      <span>{{ t('hizliSatis.fisMusteriBakiye') }} {{ formatCurrency(musteriBakiye) }}</span>
+    </div>
+    <div
+      v-if="musteriAdi && musteriSadakatPuan != null"
+      class="fis-musteri"
+    >
+      <span>{{ t('hizliSatis.sadakatPuan', { puan: Math.max(0, Math.floor(Number(musteriSadakatPuan) || 0)) }) }}</span>
+    </div>
     <div class="fis-ayrac">
       ---
     </div>
@@ -75,6 +87,13 @@
         <span>{{ t('hizliSatis.hediyeCekiTutari') }}<template v-if="hediyeCekiKodu"> · {{ hediyeCekiKodu }}</template></span>
         <span>-{{ formatCurrency(hediyeCekiTutari) }}</span>
       </div>
+      <div
+        v-if="Number(sadakatKullanilanPuan) > 0"
+        class="fis-indirim"
+      >
+        <span>{{ t('hizliSatis.puanKullanilan') }}</span>
+        <span>-{{ formatCurrency(Number(sadakatKullanilanPuan)) }}</span>
+      </div>
       <div class="fis-genel-toplam">
         <span>{{ t('hizliSatis.fisGenelToplam') }}</span>
         <span class="fis-toplam-deger">{{ formatCurrency(genelToplam) }}</span>
@@ -105,6 +124,13 @@
       <div class="fis-odeme-satir fis-odeme-durum">
         <span>{{ t('common.status') }}</span>
         <span>{{ odemeDurumText }}</span>
+      </div>
+      <div
+        v-if="Number(sadakatKazanilanPuan) > 0"
+        class="fis-odeme-satir"
+      >
+        <span>{{ t('hizliSatis.puanKazanilan') }}</span>
+        <span>+{{ Math.floor(Number(sadakatKazanilanPuan)) }}</span>
       </div>
     </div>
     <div class="fis-footer">
@@ -151,7 +177,11 @@ defineProps({
   fisAltNotu: { type: String, default: '' },
   kampanyaIndirimi: { type: Number, default: 0 },
   hediyeCekiTutari: { type: Number, default: 0 },
-  hediyeCekiKodu: { type: String, default: '' }
+  hediyeCekiKodu: { type: String, default: '' },
+  sadakatKullanilanPuan: { type: Number, default: 0 },
+  sadakatKazanilanPuan: { type: Number, default: 0 },
+  musteriBakiye: { type: Number, default: null },
+  musteriSadakatPuan: { type: Number, default: null }
 })
 </script>
 

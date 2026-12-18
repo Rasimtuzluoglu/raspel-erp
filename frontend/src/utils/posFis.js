@@ -110,6 +110,7 @@ const ozetBlogu = ({
   kampanyaIndirimi = 0,
   hediyeCekiTutari = 0,
   hediyeCekiKodu = '',
+  sadakatKullanilanPuan = 0,
   genelToplam,
   odenenTutar,
   kalanTutar
@@ -127,12 +128,17 @@ const ozetBlogu = ({
     Number(hediyeCekiTutari) > 0
       ? `<div class="satir"><span class="ad">${t('hizliSatis.fisHediyeCeki')}${hediyeCekiKodu ? ' (' + escapeHtml(hediyeCekiKodu) + ')' : ''}</span><span class="tutar">-${formatCurrency(hediyeCekiTutari)}</span></div>`
       : ''
+  const puanSatiri =
+    Number(sadakatKullanilanPuan) > 0
+      ? `<div class="satir"><span class="ad">${t('hizliSatis.puanKullanilan')}</span><span class="tutar">-${formatCurrency(sadakatKullanilanPuan)}</span></div>`
+      : ''
   return `
     <div class="ayrac">${AYRAC}</div>
     <div class="satir"><span class="ad">${t('hizliSatis.araToplam')}</span><span class="tutar">${formatCurrency(toplam)}</span></div>
     ${indirimSatiri}
     ${kampanyaSatiri}
     ${hediyeSatiri}
+    ${puanSatiri}
     <div class="satir genel"><span class="ad">${t('hizliSatis.fisGenelToplam')}</span><span class="tutar">${formatCurrency(genelToplam)}</span></div>
     <div class="ayrac">${AYRAC}</div>
     <div class="satir"><span class="ad">${t('hizliSatis.fisOdenen')}</span><span class="tutar">${formatCurrency(odenenTutar)}</span></div>
@@ -158,6 +164,10 @@ const ozetBlogu = ({
  * @param {number} [p.kampanyaIndirimi] Kampanya motoru indirimi (0 = yok)
  * @param {number} [p.hediyeCekiTutari] Hediye ceki kullanilan tutar (0 = yok)
  * @param {string} [p.hediyeCekiKodu]
+ * @param {number} [p.sadakatKullanilanPuan] Kullanilan sadakat puani (1 puan = 1 TL)
+ * @param {number} [p.sadakatKazanilanPuan] Satis sonrasi kazanilan puan
+ * @param {number|null} [p.musteriBakiye] Musteri bakiyesi (negatif = borc)
+ * @param {number|null} [p.musteriSadakatPuan] Musterinin kullanilabilir puani
  * @param {string} [p.sirketLogosu]
  * @param {string} [p.sirketAdi]
  * @param {string} [p.simdikiTarih]
@@ -197,7 +207,11 @@ export function posFisHtml(p) {
     fisGenislik = '80',
     kampanyaIndirimi = 0,
     hediyeCekiTutari = 0,
-    hediyeCekiKodu = ''
+    hediyeCekiKodu = '',
+    sadakatKullanilanPuan = 0,
+    sadakatKazanilanPuan = 0,
+    musteriBakiye = null,
+    musteriSadakatPuan = null
   } = p
 
   const agirlikSatiri =
@@ -208,6 +222,18 @@ export function posFisHtml(p) {
   const musteriSatiri = musteriAdi
     ? `<div class="musteri">${t('hizliSatis.fisMusteri')} ${escapeHtml(musteriAdi)}</div>`
     : ''
+  const musteriBakiyeSatiri =
+    musteriAdi && musteriBakiye != null
+      ? `<div class="musteri">${t('hizliSatis.fisMusteriBakiye')} ${formatCurrency(musteriBakiye)}</div>`
+      : ''
+  const musteriPuanSatiri =
+    musteriAdi && musteriSadakatPuan != null
+      ? `<div class="musteri">${t('hizliSatis.sadakatPuan', { puan: Math.max(0, Math.floor(Number(musteriSadakatPuan) || 0)) })}</div>`
+      : ''
+  const kazanilanPuanSatiri =
+    Number(sadakatKazanilanPuan) > 0
+      ? `<div class="satir"><span class="ad">${t('hizliSatis.puanKazanilan')}</span><span class="tutar">+${Math.floor(Number(sadakatKazanilanPuan))}</span></div>`
+      : ''
 
   return `<!DOCTYPE html>
 <html>
@@ -227,15 +253,18 @@ export function posFisHtml(p) {
     <div class="tarih">${simdikiTarih}</div>
     <div class="fisno">${t('hizliSatis.fisNo')} ${escapeHtml(fisNo || '')}</div>
     ${musteriSatiri}
+    ${musteriBakiyeSatiri}
+    ${musteriPuanSatiri}
     ${teslimEden ? `<div class="musteri">${t('hizliSatis.teslimEden')}: ${escapeHtml(teslimEden)}</div>` : ''}
     ${teslimDurumu && teslimDurumu !== 'BEKLIYOR' ? `<div class="musteri">${t('hizliSatis.teslimEtiketi')}: ${teslimDurumEtiketi(teslimDurumu, t)}</div>` : ''}
     ${teslimNotu ? `<div class="musteri">${t('hizliSatis.not')}: ${escapeHtml(teslimNotu)}</div>` : ''}
     <div class="ayrac">${AYRAC}</div>
     ${kalemSatirlari({ sepet, fiyatli })}
     ${agirlikSatiri}
-    ${ozetBlogu({ t, fiyatli, toplam, indirimDegeri, indirimTipi, indirimTutari, kampanyaIndirimi, hediyeCekiTutari, hediyeCekiKodu, genelToplam, odenenTutar, kalanTutar })}
+    ${ozetBlogu({ t, fiyatli, toplam, indirimDegeri, indirimTipi, indirimTutari, kampanyaIndirimi, hediyeCekiTutari, hediyeCekiKodu, sadakatKullanilanPuan, genelToplam, odenenTutar, kalanTutar })}
     <div class="satir"><span class="ad">${t('hizliSatis.toplamUrun')}</span><span class="tutar">${sepet.length}</span></div>
     <div class="satir"><span class="ad">${t('common.status')}</span><span class="tutar">${odemeDurumText}</span></div>
+    ${kazanilanPuanSatiri}
     <div class="ayrac">${AYRAC}</div>
     <div class="tesekkur">${t('hizliSatis.islemYapan')} ${escapeHtml(saticiAdi || '-')}</div>
     <div class="tesekkur">${t('hizliSatis.iyiGunlerDileriz')}</div>

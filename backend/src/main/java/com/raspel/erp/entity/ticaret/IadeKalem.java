@@ -44,6 +44,14 @@ public class IadeKalem {
     @Builder.Default
     private BigDecimal tutar = BigDecimal.ZERO;
 
+    /** SATILABILIR | HASARLI; hasarlı kalemler satılabilir stoğa eklenmez. */
+    @Column(name = "stok_durumu", nullable = false, length = 20)
+    @Builder.Default
+    private String stokDurumu = "SATILABILIR";
+
+    @Column(name = "hasar_aciklama", length = 200)
+    private String hasarAciklama;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 

@@ -73,6 +73,7 @@ class FaturaServiceTest {
     @Mock private com.raspel.erp.service.ticaret.IskontoMotoruService iskontoMotoruService;
     @Mock private com.raspel.erp.service.ticaret.PosKampanyaMotoruService posKampanyaMotoruService;
     @Mock private com.raspel.erp.service.ticaret.HediyeCekiService hediyeCekiService;
+    @Mock private com.raspel.erp.service.ticaret.SadakatService sadakatService;
     @Mock private com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     @Mock private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
     @Mock private com.raspel.erp.repository.ticaret.SatinalmaSiparisRepository satinalmaSiparisRepository;
@@ -348,6 +349,70 @@ class FaturaServiceTest {
         assertThrows(com.raspel.erp.exception.BusinessException.class,
                 () -> faturaService.faturaOlustur(dto, 1L, null, null));
         verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_veresiyeCariYoksaReddedilir() {
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Kalem 1")
+                .adet(BigDecimal.ONE).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").tarih(LocalDate.now()).durum("KESILDI")
+                .odemeYontemi("VERESIYE").kalemler(List.of(kalem)).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_veresiyePesinTahsilatKabulEtmez() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Kalem 1")
+                .adet(BigDecimal.ONE).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").tarih(LocalDate.now()).durum("KESILDI")
+                .cariHesapId(1L).odemeYontemi("VERESIYE").odenenTutar(BigDecimal.TEN)
+                .kalemler(List.of(kalem)).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_sadakatPuanKullanirVeKazandirir() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Kalem 1")
+                .adet(BigDecimal.valueOf(2)).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").tarih(LocalDate.now()).durum("KESILDI")
+                .cariHesapId(1L).kampanyaUygula(true).odemeYontemi("NAKIT")
+                .sadakatKullanPuan(BigDecimal.valueOf(30)).kalemler(List.of(kalem)).build();
+        var hesap = com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaDTO.builder()
+                .araToplam(new BigDecimal("200.00")).kampanyaIndirimi(BigDecimal.ZERO)
+                .manuelIndirim(BigDecimal.ZERO).hediyeCekiTutari(BigDecimal.ZERO)
+                .genelToplam(new BigDecimal("200.00")).build();
+        when(posKampanyaMotoruService.hesapla(eq(1L), any())).thenReturn(hesap);
+        when(sadakatService.puanKullan(eq(1L), any())).thenAnswer(inv -> inv.getArgument(1));
+        when(sadakatService.puanKazandir(eq(1L), any())).thenReturn(new BigDecimal("17"));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(99L);
+            return f;
+        });
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        org.mockito.ArgumentCaptor<Fatura> captor = org.mockito.ArgumentCaptor.forClass(Fatura.class);
+        verify(faturaRepository).save(captor.capture());
+        Fatura kaydedilen = captor.getValue();
+        assertEquals(0, kaydedilen.getGenelToplam().compareTo(new BigDecimal("170.00")));
+        assertEquals(0, kaydedilen.getSadakatKullanilanPuan().compareTo(new BigDecimal("30")));
+        assertEquals(0, kaydedilen.getSadakatKazanilanPuan().compareTo(new BigDecimal("17")));
+        verify(sadakatService).puanKullan(1L, new BigDecimal("30"));
+        verify(sadakatService).puanKazandir(1L, new BigDecimal("170.00"));
     }
 
     @Test

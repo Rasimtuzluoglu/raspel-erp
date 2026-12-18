@@ -89,6 +89,21 @@ describe('PosSatisOzetDialog', () => {
     expect(w.text()).toMatch(/fiyats[ıi]z/i)
   })
 
+  it('kullanilan ve kazanilan sadakat puani varsa satirlar gorunur; yoksa gizlenir', () => {
+    const w = kur(PosSatisOzetDialog, {
+      visible: true,
+      satisOzet: { ...ozet.satisOzet, sadakatKullanilanPuan: 25, sadakatKazanilanPuan: 12 }
+    })
+    expect(w.text()).toContain(i18n.global.t('hizliSatis.puanKullanilan'))
+    expect(w.text()).toContain('25')
+    expect(w.text()).toContain(i18n.global.t('hizliSatis.puanKazanilan'))
+    expect(w.text()).toContain('+12')
+
+    const bos = kur(PosSatisOzetDialog, { visible: true, ...ozet })
+    expect(bos.text()).not.toContain(i18n.global.t('hizliSatis.puanKullanilan'))
+    expect(bos.text()).not.toContain(i18n.global.t('hizliSatis.puanKazanilan'))
+  })
+
   it('ozet yoksa govde render edilmez (dialog bos acilmaz)', () => {
     const w = kur(PosSatisOzetDialog, { visible: true, satisOzet: null })
     expect(w.find('.satis-ozet').exists()).toBe(false)

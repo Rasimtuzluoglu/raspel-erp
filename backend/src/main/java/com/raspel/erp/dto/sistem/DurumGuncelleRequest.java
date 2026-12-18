@@ -21,4 +21,7 @@ public class DurumGuncelleRequest {
 
     /** Çek/senet tahsilatında bağlanacak fatura (opsiyonel). */
     private Long faturaId;
+
+    /** Yönetici onayı gereken iade/diğer durum geçişleri için kısa süreli onay token'ı. */
+    private String yoneticiOnayToken;
 }

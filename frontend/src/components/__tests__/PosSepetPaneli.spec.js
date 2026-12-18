@@ -21,7 +21,13 @@ const stubs = {
   // PrimeVue `Button` metni `label` prop'undan alir; stub slot'a birakirsa
   // dugmelerin etiketi kaybolur ve "Temizle" gibi butonlar bulunamaz.
   Button: { name: 'Button', props: ['label', 'icon'], template: '<button><i v-if="icon" :class="icon" /><slot />{{ label }}</button>' },
-  InputNumber: { template: '<input class="inputnumber" />' },
+  InputNumber: {
+    name: 'InputNumber',
+    props: ['modelValue', 'inputId'],
+    emits: ['update:modelValue'],
+    template:
+      '<input class="inputnumber" :id="inputId" :value="modelValue" @input="$emit(\'update:modelValue\', Number($event.target.value))" />'
+  },
   SelectButton: { template: '<div class="selectbutton"><slot /></div>' },
   AutoComplete: { template: '<div class="autocomplete"><slot /></div>' },
   // REDTEAM/Faz2: Adet kontrolu `PosAdetGirisi`ye tasindi. Bu test panelin
@@ -337,6 +343,21 @@ describe('PosSepetPaneli — kampanya / kupon / hediye ceki', () => {
     const w = kur({ sepet: [urun()] })
     expect(w.find('.ozet-indirim-satir').exists()).toBe(true)
     expect(w.find('.indirim-input').exists()).toBe(true)
+  })
+
+  it('maksimum puan varsa puan kullan satiri gorunur ve degisim yayar', async () => {
+    const w = kur({ sepet: [urun()], maksimumPuan: 120, sadakatKullanPuan: 20 })
+    const satir = w.find('.ozet-puan-satir')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toContain('120')
+    expect(satir.text()).toContain('20,00')
+    await satir.find('input').setValue('35')
+    expect(w.emitted('update:sadakatKullanPuan')).toEqual([[35]])
+  })
+
+  it('maksimum puan 0 ise puan satiri gizlenir', () => {
+    const w = kur({ sepet: [urun()], maksimumPuan: 0 })
+    expect(w.find('.ozet-puan-satir').exists()).toBe(false)
   })
 })
 

@@ -1005,6 +1005,36 @@
 .ym-form-grid .full-width {
   grid-column: span 2;
 }
+.ym-opsiyonel {
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  text-transform: none;
+}
+.ym-detay-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  text-align: left;
+}
+.ym-detay-toggle:hover {
+  border-color: var(--accent-border);
+  color: var(--text-primary);
+}
+.ym-detay-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
 .dialog-footer-btns {
   display: flex;
   gap: 8px;

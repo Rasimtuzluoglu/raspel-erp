@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.42.0] - 2026-12-18 (Faz 1 / İş Paketi 4 — İade/Değişim + Hızlı Müşteri)
+
+### Backend / veritabanı
+- **V203 migration:** `ticaret.iade` tablosuna `neden_kodu`, `neden_aciklama`, `yonetici_onaylayan_id`, `yonetici_onay_tarihi`, `iade_fis_no` (şirket içi benzersiz); `ticaret.iade_kalem` tablosuna `stok_durumu` (`SATILABILIR`/`HASARLI`) ve `hasar_aciklama`; `ticaret.pos_ayar` tablosuna `iade_onay_esigi_tutar` (varsayılan 1000 TL); `stok.stok` tablosuna `hasar_miktar`; `cari.cari_hesap` tablosuna `sadakat_puan`; `fatura.fatura` tablosuna `sadakat_kullanilan_puan` ve `sadakat_kazanilan_puan` eklendi.
+- **İade/değişim:** neden kodu doğrulaması (`YANLIS_URUN`, `KUSURLU_URUN`, `DEGISIM`, `MEMNUN_KALMADI`, `DIGER`; DIGER’de açıklama zorunlu), kalem bazında stok durumu; `HASARLI` iadeler satılabilir stoğa ve depo kırılımına eklenmez, yalnızca `hasar_miktar` alanında izlenir (iptalde geri alınır); iade fiş numarası otomatik üretilir; eşik aşan iadelerde tamamlama/oluşturma yönetici onay token’ı olmadan reddedilir, onaylayan kullanıcı ve zaman kaydedilir. `PUT /api/iadeler/{id}/durum` gövdesine opsiyonel `yoneticiOnayToken` eklendi.
+- **Hızlı müşteri / veresiye / sadakat:** `CariHesapDTO.sadakatPuan`; POS faturasında `odemeYontemi=VERESIYE` için cari hesap zorunlu ve peşin tahsilat reddedilir; `sadakatKullanPuan` kilitli bakiyeden düşülür (1 puan = 1 TL, kampanya/manuel indirim/hediye çekinden sonra), her 10 TL net satışta 1 puan kazandırılır; fatura DTO’sunda `sadakatKullanilanPuan` / `sadakatKazanilanPuan` döner; fatura iptalinde kullanılan puan geri verilir, kazanılan puan geri alınır. `StokDTO.hasarMiktar` eklendi.
+- Kampanya ayarlarına `iadeOnayEsigiTutar` eklendi (0 = devre dışı).
+
+### Frontend
+- **İadeler ekranı:** neden kodu/açıklaması alanları, kalem başına Satılabilir/Hasarlı seçimi ve hasar açıklaması (zorunlu kurallar), listede iade fiş no/neden/stok durumu, yazdırılabilir `PosIadeFisiDialog` ve `utils/iadeFis.js` HTML fişi, eşik aşılınca mevcut `PosYoneticiOnayDialog` (genelleştirilmiş başlık/açıklama/bilgi props’ları) ile token alınıp durum güncellemesine eklenmesi.
+- **POS:** seçili müşteride bakiye + sadakat puanı bilgisi, sadeleştirilmiş hızlı müşteri formu (Ad/Telefon önde, detaylar katlanır), yalnız müşteri seçiliyken görünen Veresiye ödeme yöntemi (kasa/banka/POS alanları gizli, ödenen 0), sepette “Puan Kullan” alanı (tam sayı, 1 puan = 1 TL), satış özeti ve fişte kullanılan/kazanılan puan satırları; müşteri seçiminde `getById` ile bakiye/puan tazeleme.
+- Çevrimdışı kuyrukta puan kullanımı ve Veresiye satışı engellenir; puan kullanımı için taze önizleme zorunlu.
+- Admin `/pos-kampanyalar` ayarlarına “İade Onay Eşiği” alanı; stok detayında hasarlı stok bilgisi; tr/en simetrik i18n ve token-only stiller (font baseline 1198→1193 iyileşti).
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2728 test** (0 hata/başarısız, 1 atlanan) + JaCoCo kapıları **BUILD SUCCESS** (iade neden/hasar doğrulaması, yönetici onay eşiği, veresiye ve sadakat puanı akışları dahil yeni testler).
+- Frontend: **3967 test** (380 dosya) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz.
+- Docker imajları 1.42.0 ile yeniden derlendi; Flyway V203 uygulandı; canlı API’de sadakat kazanımı/kullanımı, Veresiye doğrulaması, hasarlı iade stok ayrımı ve yönetici onay eşiği; tarayıcıda iade formu/fiş, yönetici onay diyaloğu, POS veresiye/puan akışı; Cypress ve Lighthouse (desktop/mobile 100) kontrolleri yapıldı, test verileri temizlendi.
+
 ## [1.41.0] - 2026-12-18 (Faz 1 / İş Paketi 3 — POS Kampanya ve İndirim Motoru)
 
 ### Backend / veritabanı

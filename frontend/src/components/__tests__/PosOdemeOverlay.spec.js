@@ -39,6 +39,18 @@ describe('PosOdemeOverlay.vue', () => {
     expect(w.find('.odeme-keypad').exists()).toBe(false)
   })
 
+  it('VERESIYE yonteminde tus takimi ve footer kalan tutari gizlenir', () => {
+    const w = mountOverlay({
+      odemeDurumu: 'tam',
+      odemeYontemi: 'VERESIYE',
+      genelToplam: 500,
+      odenenTutar: 0,
+      kalanTutar: 500
+    })
+    expect(w.find('.odeme-keypad').exists()).toBe(false)
+    expect(w.find('.odeme-footer-kalan').exists()).toBe(false)
+  })
+
   it('rakam tuslari alinan nakit tutarini (update:alinanNakit) gunceller', async () => {
     const onUpdate = vi.fn()
     const w = mountOverlay({ odemeDurumu: 'tam', odemeYontemi: 'NAKIT', alinanNakit: 0, 'onUpdate:alinanNakit': onUpdate })

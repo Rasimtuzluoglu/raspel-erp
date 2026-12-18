@@ -337,7 +337,7 @@ export function usePosKampanya({
    * Cevrimdisi kuyruk engeli: satis kuyruga yazilamayacaksa i18n anahtari,
    * yazilabilirse null.
    */
-  function cevrimdisiEngel() {
+  function cevrimdisiEngel(ek = {}) {
     const durum = yoneticiOnayiDurumu()
     return cevrimdisiEngelNedeni({
       kuponKodu: kuponKodu.value,
@@ -347,7 +347,8 @@ export function usePosKampanya({
       onayGerekli: durum.gerekli && !durum.bilinmiyor,
       manuelIndirim: manuelIndirim.value,
       araToplam: araToplam.value,
-      ayarlar: ayarlar.value
+      ayarlar: ayarlar.value,
+      ...ek
     })
   }
 

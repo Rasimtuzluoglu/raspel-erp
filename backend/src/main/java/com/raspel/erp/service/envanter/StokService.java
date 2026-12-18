@@ -1335,7 +1335,7 @@ public class StokService {
                 : List.of();
         return StokDTO.builder().id(s.getId()).stokKodu(s.getStokKodu()).ad(s.getAd())
                 .birim(s.getBirim()).fiyat(s.getFiyat()).satisFiyati(s.getSatisFiyati())
-                .miktar(s.getMiktar()).minMiktar(s.getMinMiktar()).kdvOrani(s.getKdvOrani())
+                .miktar(s.getMiktar()).hasarMiktar(s.getHasarMiktar()).minMiktar(s.getMinMiktar()).kdvOrani(s.getKdvOrani())
                 .stokGrubu(s.getStokGrubu()).barkod(s.getBarkod()).rafNo(s.getRafNo())
                 .marka(s.getMarka()).agirlik(s.getAgirlik()).kategori(s.getKategori())
                 .kategoriId(s.getKategoriId())

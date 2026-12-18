@@ -54,6 +54,16 @@ describe('usePosSatisGecmisi — satis ozeti', () => {
     expect(ozet.fisModu).toBe(true)
   })
 
+  it('yanittaki kullanilan/kazanilan puan ozete tasinir', () => {
+    const s = kur()
+    const ozet = s.satisOzetiOlustur(
+      { data: { faturaNumarasi: 'FTR-2', sadakatKullanilanPuan: 15, sadakatKazanilanPuan: 7 } },
+      TUTARLAR
+    )
+    expect(ozet.sadakatKullanilanPuan).toBe(15)
+    expect(ozet.sadakatKazanilanPuan).toBe(7)
+  })
+
   it('yanit eksikse (offline) faturaNo undefined kalir, cokmez', () => {
     const s = kur()
     const ozet = s.satisOzetiOlustur(undefined, TUTARLAR)

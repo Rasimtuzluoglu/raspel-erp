@@ -208,10 +208,12 @@ describe('HizliSatis — cevrimdisi kuyruk engeli', () => {
   it('ag hatasinda once cevrimdisiEngel kontrol edilir; engel yoksa kuyruga yazilir', () => {
     const agBlok = tamamlaOnaysiz.slice(tamamlaOnaysiz.indexOf('if (!e?.response) {'))
     const engelIdx = agBlok.indexOf('const kuyrukEngeli = cevrimdisiEngel()')
+    const ekIdx = agBlok.indexOf('const kuyrukEngeliSon = cevrimdisiEkEngeli(kuyrukEngeli, puanKullanimi, veresiyeMi)')
     const ekleIdx = agBlok.indexOf('offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)')
     expect(engelIdx).toBeGreaterThan(-1)
-    expect(ekleIdx).toBeGreaterThan(engelIdx)
-    expect(agBlok).toMatch(/if \(kuyrukEngeli\) \{\s*toastBildirim\.uyari\(t\(kuyrukEngeli\)\)\s*\} else \{/)
+    expect(ekIdx).toBeGreaterThan(engelIdx)
+    expect(ekleIdx).toBeGreaterThan(ekIdx)
+    expect(agBlok).toMatch(/if \(kuyrukEngeliSon\) \{\s*toastBildirim\.uyari\(t\(kuyrukEngeliSon\)\)\s*\} else \{/)
     // Engel durumunda kuyruk/sep temizligi/print yok (else icinde).
     const ifBlokSonu = agBlok.indexOf('} else {')
     expect(agBlok.slice(engelIdx, ifBlokSonu)).not.toContain('offlineKuyruk.ekle')

@@ -197,13 +197,13 @@ beforeEach(() => {
   posKampanyaAPI.getAll.mockResolvedValue({ data: [ornekKampanya()] })
   posKampanyaAPI.hediyeCekleriGetAll.mockResolvedValue({ data: [ornekCek()] })
   posKampanyaAPI.ayarlarGet.mockResolvedValue({
-    data: { yoneticiOnayEsigiTutar: 100, yoneticiOnayEsigiYuzde: 20 }
+    data: { yoneticiOnayEsigiTutar: 100, yoneticiOnayEsigiYuzde: 20, iadeOnayEsigiTutar: 1000 }
   })
   posKampanyaAPI.create.mockResolvedValue({ data: ornekKampanya({ id: 2 }) })
   posKampanyaAPI.update.mockResolvedValue({ data: ornekKampanya() })
   posKampanyaAPI.delete.mockResolvedValue({})
   posKampanyaAPI.ayarlarUpdate.mockResolvedValue({
-    data: { yoneticiOnayEsigiTutar: 250, yoneticiOnayEsigiYuzde: 15 }
+    data: { yoneticiOnayEsigiTutar: 250, yoneticiOnayEsigiYuzde: 15, iadeOnayEsigiTutar: 750 }
   })
   posKampanyaAPI.hediyeCekiOlustur.mockResolvedValue({ data: ornekCek({ id: 6 }) })
   posKampanyaAPI.hediyeCekiGuncelle.mockResolvedValue({ data: ornekCek() })
@@ -419,17 +419,20 @@ describe('PosKampanyalar — ayarlar sekmesi', () => {
     await flushPromises()
     await w.find('[data-seg="ayarlar"]').trigger('click')
     const girdiler = w.findAll('.num-input')
-    expect(girdiler).toHaveLength(2)
+    expect(girdiler).toHaveLength(3)
     expect(girdiler[0].element.value).toBe('100')
     expect(girdiler[1].element.value).toBe('20')
+    expect(girdiler[2].element.value).toBe('1000')
 
     await girdiler[0].setValue('250')
     await girdiler[1].setValue('15')
+    await girdiler[2].setValue('750')
     await w.find('[data-test="pos-ayarlar-kaydet"]').trigger('click')
     await flushPromises()
     expect(posKampanyaAPI.ayarlarUpdate).toHaveBeenCalledWith({
       yoneticiOnayEsigiTutar: 250,
-      yoneticiOnayEsigiYuzde: 15
+      yoneticiOnayEsigiYuzde: 15,
+      iadeOnayEsigiTutar: 750
     })
     expect(toastMock.basarili).toHaveBeenCalledWith(
       i18n.global.t('posKampanyalar.ayarlarKaydedildi')

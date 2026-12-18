@@ -32,6 +32,11 @@ public class Stok {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal miktar;
 
+    /** İade sonrası satılabilir olmayan (hasarlı) stok miktarı; satış stoğuna dahil değildir. */
+    @Column(name = "hasar_miktar", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal hasarMiktar = BigDecimal.ZERO;
+
     @Column(name = "min_miktar", precision = 19, scale = 2)
     private BigDecimal minMiktar;
 

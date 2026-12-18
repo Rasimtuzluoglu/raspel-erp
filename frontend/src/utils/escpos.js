@@ -119,6 +119,14 @@ export function escPosFisiUret(veri) {
   if (veri.toplamAgirlik != null && Number(veri.toplamAgirlik) > 0) {
     parcalar.push(normal('Toplam Ağırlık: ' + agirlikMetni(veri.toplamAgirlik)))
   }
+  if (Number(veri.sadakatKullanilanPuan) > 0) {
+    const etiket = veri.puanKullanilanEtiket || 'Kullanilan Puan'
+    parcalar.push(normal(etiket + ': -' + Number(veri.sadakatKullanilanPuan).toFixed(2)))
+  }
+  if (Number(veri.sadakatKazanilanPuan) > 0) {
+    const etiket = veri.puanKazanilanEtiket || 'Kazanilan Puan'
+    parcalar.push(normal(etiket + ': +' + Math.floor(Number(veri.sadakatKazanilanPuan))))
+  }
   if (veri.toplam != null) {
     parcalar.push(ciftGenislik('GENEL TOPLAM: ' + Number(veri.toplam).toFixed(2)))
   }

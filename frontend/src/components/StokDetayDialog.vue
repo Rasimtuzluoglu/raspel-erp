@@ -110,6 +110,15 @@
               </span>
             </div>
             <div class="detail-item">
+              <span class="detail-label">{{ $t('stoklar.hasarMiktar') }}</span>
+              <span
+                class="detail-value"
+                :class="sayi(stok.hasarMiktar) > 0 ? 'kritik' : 'normal'"
+              >
+                {{ sayi(stok.hasarMiktar) }} {{ stok.birim || '' }}
+              </span>
+            </div>
+            <div class="detail-item">
               <span class="detail-label">{{ $t('stoklar.alisFiyati') }}</span>
               <span class="detail-value gizli-veri">{{ formatCurrency(stok.fiyat) }}</span>
             </div>

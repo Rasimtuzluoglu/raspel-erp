@@ -68,6 +68,38 @@ describe('PosFisOnizleme — fis basligi', () => {
     const w = kur({ ...temel, musteriAdi: '' })
     expect(w.find('.fis-musteri').exists()).toBe(false)
   })
+
+  it('musteri bakiyesi ve sadakat puani fis ustunde gorunur', () => {
+    const w = kur({
+      ...temel,
+      musteriAdi: 'ABC Ltd',
+      musteriBakiye: -150,
+      musteriSadakatPuan: 80
+    })
+    const satirlar = w.findAll('.fis-musteri').map((x) => x.text()).join(' | ')
+    expect(satirlar).toContain('ABC Ltd')
+    expect(satirlar).toContain('Müşteri Bakiyesi')
+    expect(satirlar).toContain('150,00')
+    expect(satirlar).toContain('80')
+  })
+
+  it('kullanilan ve kazanilan puan satirlari opsiyoneldir', () => {
+    const w = kur({
+      ...temel,
+      indirimTutari: 0,
+      sadakatKullanilanPuan: 20,
+      sadakatKazanilanPuan: 8,
+      genelToplam: 20
+    })
+    expect(w.text()).toContain(i18n.global.t('hizliSatis.puanKullanilan'))
+    expect(w.text()).toContain('20,00')
+    expect(w.text()).toContain(i18n.global.t('hizliSatis.puanKazanilan'))
+    expect(w.text()).toContain('+8')
+
+    const bos = kur(temel)
+    expect(bos.text()).not.toContain(i18n.global.t('hizliSatis.puanKullanilan'))
+    expect(bos.text()).not.toContain(i18n.global.t('hizliSatis.puanKazanilan'))
+  })
 })
 
 describe('PosFisOnizleme — kalemler', () => {

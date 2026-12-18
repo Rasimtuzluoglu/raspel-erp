@@ -594,6 +594,7 @@
               v-model:indirim-degeri="indirimDegeri"
               v-model:kupon-kodu="kuponKodu"
               v-model:hediye-ceki-kodu="hediyeCekiKodu"
+              v-model:sadakat-kullan-puan="sadakatKullanPuan"
               :sepet="sepet"
               :acik="sepetAcik"
               :aktif-satir="aktifSatir"
@@ -615,6 +616,7 @@
               :kupon-sonuc="kuponSonuc"
               :hediye-ceki-sonuc="hediyeCekiSonuc"
               :onizleme-durumu="onizlemeDurumu"
+              :maksimum-puan="maksimumPuan"
               @toggle="sepetAcikDegistir"
               @kupon-uygula="kuponUygula"
               @kupon-temizle="kuponTemizle"
@@ -796,6 +798,10 @@
                   :odenen-tutar="fisOzeti.odenenTutar"
                   :kalan-tutar="fisOzeti.kalanTutar"
                   :odeme-durum-text="fisOzeti.odemeDurumText"
+                  :sadakat-kullanilan-puan="fisOzeti.sadakatKullanilanPuan || 0"
+                  :sadakat-kazanilan-puan="fisOzeti.sadakatKazanilanPuan || 0"
+                  :musteri-bakiye="fisOzeti.musteriBakiye ?? null"
+                  :musteri-sadakat-puan="fisOzeti.musteriSadakatPuan ?? null"
                   :fis-alt-notu="fisAltNotu"
                 />
               </div>
@@ -843,56 +849,77 @@
             v-model="yeniMusteri.ad"
             :placeholder="t('hizliSatis.adFirmaPlaceholder')"
             class="w-full"
+            data-test="ym-ad"
           />
         </div>
-        <div class="field">
-          <label for="ym-telefon">{{ t('hizliSatis.telefon') }}</label>
+        <div class="field full-width">
+          <label for="ym-telefon">{{ t('hizliSatis.telefon') }} <small class="ym-opsiyonel">({{ t('hizliSatis.telefonOpsiyonel') }})</small></label>
           <InputText
             id="ym-telefon"
             v-model="yeniMusteri.telefon"
             placeholder="05XX XXX XX XX"
             class="w-full"
+            data-test="ym-telefon"
           />
         </div>
-        <div class="field">
-          <label for="ym-email">{{ t('hizliSatis.eposta') }}</label>
-          <InputText
-            id="ym-email"
-            v-model="yeniMusteri.email"
-            placeholder="ornek@domain.com"
-            class="w-full"
+        <button
+          type="button"
+          class="ym-detay-toggle full-width"
+          :aria-expanded="yeniMusteriDetayAcik"
+          data-test="ym-detay-toggle"
+          @click="yeniMusteriDetayAcik = !yeniMusteriDetayAcik"
+        >
+          <span>{{ t('hizliSatis.detayliBilgiler') }}</span>
+          <i
+            class="pi katlanir-ok"
+            :class="yeniMusteriDetayAcik ? 'pi-chevron-down' : 'pi-chevron-right'"
+            aria-hidden="true"
           />
-        </div>
-        <div class="field">
-          <label for="ym-vergi">{{ t('hizliSatis.vergiNo') }}</label>
-          <InputText
-            id="ym-vergi"
-            v-model="yeniMusteri.vergiNo"
-            :placeholder="t('hizliSatis.vergiPlaceholder')"
-            class="w-full"
-          />
-        </div>
-        <div class="field">
-          <label for="ym-tur">{{ t('hizliSatis.cariTuru') }}</label>
-          <Dropdown
-            id="ym-tur"
-            v-model="yeniMusteri.tur"
-            :options="cariTurSecenekleri"
-            option-label="label"
-            option-value="value"
-            :placeholder="$t('hizliSatis.musteriPlaceholder')"
-            class="w-full"
-          />
-        </div>
-        <div class="field full-width">
-          <label for="ym-adres">{{ t('hizliSatis.adres') }}</label>
-          <Textarea
-            id="ym-adres"
-            v-model="yeniMusteri.adres"
-            rows="2"
-            :placeholder="t('hizliSatis.adresPlaceholder')"
-            class="w-full"
-          />
+        </button>
+        <div
+          v-show="yeniMusteriDetayAcik"
+          class="ym-detay-grid full-width"
+        >
+          <div class="field">
+            <label for="ym-email">{{ t('hizliSatis.eposta') }}</label>
+            <InputText
+              id="ym-email"
+              v-model="yeniMusteri.email"
+              placeholder="ornek@domain.com"
+              class="w-full"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-vergi">{{ t('hizliSatis.vergiNo') }}</label>
+            <InputText
+              id="ym-vergi"
+              v-model="yeniMusteri.vergiNo"
+              :placeholder="t('hizliSatis.vergiPlaceholder')"
+              class="w-full"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-tur">{{ t('hizliSatis.cariTuru') }}</label>
+            <Dropdown
+              id="ym-tur"
+              v-model="yeniMusteri.tur"
+              :options="cariTurSecenekleri"
+              option-label="label"
+              option-value="value"
+              :placeholder="$t('hizliSatis.musteriPlaceholder')"
+              class="w-full"
+            />
+          </div>
+          <div class="field full-width">
+            <label for="ym-adres">{{ t('hizliSatis.adres') }}</label>
+            <Textarea
+              id="ym-adres"
+              v-model="yeniMusteri.adres"
+              rows="2"
+              :placeholder="t('hizliSatis.adresPlaceholder')"
+              class="w-full"
+            />
+          </div>
         </div>
       </div>
       <template #footer>
@@ -1195,7 +1222,7 @@ const bugunkuSatislariAc = () => {
 // yazdirilmasi bu yoldan yapilir, `sonSatis` uzerinden).
 const fisOnizlemeToggle = () => {
   if (!fisAcik.value) {
-    fisAcik.value = true
+    fisAcik.value = true
     nextTick(() => {
       const kok = fisDetayRef.value?.$el || fisDetayRef.value
       kok?.querySelector?.('.fis-detay-ozet')?.scrollIntoView?.({ block: 'nearest' })
@@ -1636,7 +1663,11 @@ watch(musteriModu, (mod) => {
 })
 const yeniMusteriDialog = ref(false)
 const yeniMusteri = ref({ ad: '', telefon: '', email: '', adres: '', vergiNo: '', tur: 'Musteri' })
+const yeniMusteriDetayAcik = ref(false)
 const musteriKaydediliyor = ref(false)
+watch(yeniMusteriDialog, (acik) => {
+  if (!acik) yeniMusteriDetayAcik.value = false
+})
 
 const kaydediliyor = ref(false)
 const fisNo = ref('')
@@ -1783,6 +1814,12 @@ const musteriAdi = computed(() => {
   return seciliMusteri.value?.ad || ''
 })
 
+/** Gercek cari secili mi? (perakende/anlik satista veresiye ve puan yoktur.) */
+const musteriVarMi = computed(() => Boolean(seciliMusteri.value) && !anlikMusteri.value)
+const musteriSadakatPuan = computed(() =>
+  Math.max(0, Number(seciliMusteri.value?.sadakatPuan) || 0)
+)
+
 const musteriBakiyeUyarisi = computed(() => {
   if (!seciliMusteri.value) return null
   const bakiye = seciliMusteri.value.bakiye
@@ -1927,6 +1964,9 @@ const {
   odenenTutar,
   odemeYontemi,
   odemeYontemleri,
+  sadakatKullanPuan,
+  maksimumPuan,
+  puanIndirimi,
   taksitKurum,
   taksitTutar,
   taksitSayisi,
@@ -1956,7 +1996,9 @@ const {
     odemeYontemi: odemeYontemiTercih,
     seciliKasa: seciliKasaTercih,
     seciliBanka: seciliBankaTercih,
-    seciliPos: seciliPosTercih
+    seciliPos: seciliPosTercih,
+    musteriVar: musteriVarMi,
+    sadakatPuan: musteriSadakatPuan
   },
   onizleme: kampanyaOnizleme
 })
@@ -2456,7 +2498,13 @@ const degisimSorgusunuUygula = async () => {
     // Once onbellek, olmazsa tek kayit: liste 50 kayitla sinirli oldugu icin
     // cari listede yoksa musteri sessizce secilmemis kaliyordu.
     const c = await cariHesapCoz(qCari, musteriOnerileri.value)
-    if (c) seciliMusteri.value = c
+    if (c) {
+      // Musteri moduna gecmeden secim yapilirsa panel gizli kalir ve satis
+      // perakende olarak (carisiz) gonderilir; derin baglantida modu da kur.
+      musteriModu.value = 'musteri'
+      seciliMusteri.value = c
+      await musteriTazele(c.id)
+    }
   }
   if (route.query.degisim) {
     degisimIadeId.value = route.query.degisim
@@ -2538,11 +2586,26 @@ watch([seciliSofor, seciliMusteri], () => {
 // musterinin bulunmamasi kullaniciyi "yeni cari" yoluna zorluyordu.
 const { oneriler: musteriOnerileri, ara: musteriAra, hemenAra: musteriOnerileriYukle } = useCariOnerileri()
 
+/** Secili musterinin guncel bakiyesini ve sadakat puanini sunucudan tazeler. */
+const musteriTazele = async (cariId) => {
+  if (!cariId) return
+  try {
+    const r = await cariHesapAPI.getById(cariId)
+    if (r?.data && seciliMusteri.value?.id === cariId) {
+      seciliMusteri.value = { ...seciliMusteri.value, ...r.data }
+    }
+  } catch {
+    /* tazeleme basarisizsa eldeki musteri bilgisi korunur */
+  }
+}
+
 const musteriSec = (event) => {
-  seciliMusteri.value = event.value
+  const secilen = event?.value || null
+  seciliMusteri.value = secilen
   musteriGiris.value = ''
   sepeteCariFiyatUygula()
   cariOzelFiyatlariYukle()
+  musteriTazele(secilen?.id)
 }
 
 const musteriTemizle = () => {
@@ -2579,8 +2642,10 @@ const musteriKaydet = async () => {
     seciliMusteri.value = r.data
     musteriGiris.value = ''
     yeniMusteriDialog.value = false
+    yeniMusteriDetayAcik.value = false
     yeniMusteri.value = { ad: '', telefon: '', email: '', adres: '', vergiNo: '', tur: 'Musteri' }
     toastBildirim.basarili(t('hizliSatis.cariHesapOlusturuldu'))
+    musteriTazele(r.data?.id)
   } catch (e) {
     toastBildirim.hata(e?.response?.data?.message || t('hizliSatis.kayitBasarisiz'))
   }
@@ -2610,7 +2675,11 @@ const fisOzeti = computed(() => {
       fisModu: fisFiyatliGecici.value,
       kampanyaIndirimi: kampanyaIndirimi.value,
       hediyeCekiTutari: hediyeCekiTutari.value,
-      hediyeCekiKodu: hediyeCekiKodu.value
+      hediyeCekiKodu: hediyeCekiKodu.value,
+      sadakatKullanilanPuan: puanIndirimi.value,
+      sadakatKazanilanPuan: 0,
+      musteriBakiye: musteriVarMi.value ? (seciliMusteri.value?.bakiye ?? null) : null,
+      musteriSadakatPuan: musteriVarMi.value ? (seciliMusteri.value?.sadakatPuan ?? null) : null
     }
   }
   return sonFisOzet.value || {}
@@ -2641,6 +2710,10 @@ const fisiYazdir = (gercekFaturaNo, fiyatliOverride = null) => {
       kampanyaIndirimi: ozet.kampanyaIndirimi,
       hediyeCekiTutari: ozet.hediyeCekiTutari,
       hediyeCekiKodu: ozet.hediyeCekiKodu,
+      sadakatKullanilanPuan: ozet.sadakatKullanilanPuan || 0,
+      sadakatKazanilanPuan: ozet.sadakatKazanilanPuan || 0,
+      musteriBakiye: ozet.musteriBakiye ?? null,
+      musteriSadakatPuan: ozet.musteriSadakatPuan ?? null,
       genelToplam: ozet.genelToplam,
       odenenTutar: ozet.odenenTutar,
       kalanTutar: ozet.kalanTutar,
@@ -2674,6 +2747,10 @@ const termalYazdir = async () => {
     genislik: fisGenislik.value,
     kalemler: fisSepeti.value.map((i) => ({ ad: i.ad, adet: i.miktar, tutar: i.miktar * i.fiyat })),
     toplamAgirlik: agirlikVarMi.value ? ozet.toplamAgirlik : undefined,
+    sadakatKullanilanPuan: ozet.sadakatKullanilanPuan || 0,
+    sadakatKazanilanPuan: ozet.sadakatKazanilanPuan || 0,
+    puanKullanilanEtiket: t('hizliSatis.puanKullanilan'),
+    puanKazanilanEtiket: t('hizliSatis.puanKazanilan'),
     toplam: ozet.genelToplam,
     altNot: fisAltNotu.value || undefined
   })
@@ -2826,6 +2903,14 @@ const yoneticiOnayGonder = async ({ kullaniciAdi, sifre }) => {
  *     onizleme gerekiyorsa token yoksa `onay` doner (dialog acilir).
  * @returns {{tur: 'uyari'|'onay', anahtar?: string}|null}
  */
+/** Cevrimdisi kuyrukta puan kullanimi ve veresiye de engellenir (bakiye dogrulanamaz). */
+const cevrimdisiEkEngeli = (temelEngel, puanKullanimi, veresiye) => {
+  if (temelEngel) return temelEngel
+  if (puanKullanimi > 0) return 'hizliSatis.cevrimdisiPuanEngel'
+  if (veresiye) return 'hizliSatis.cevrimdisiVeresiyeEngel'
+  return null
+}
+
 const satisOncesiKampanyaEngeli = () => {
   const kodVar = Boolean(
     String(kuponKodu.value || '').trim() || String(hediyeCekiKodu.value || '').trim()
@@ -2836,6 +2921,17 @@ const satisOncesiKampanyaEngeli = () => {
       anahtar:
         onizlemeDurumu.value === 'cevrimdisi'
           ? 'hizliSatis.cevrimdisiKampanyaYok'
+          : 'hizliSatis.onizlemeHatasi'
+    }
+  }
+  // Puan kullanimi backend'de `kampanyaUygula=true` + taze onizleme ile islenir;
+  // bakiye dogrulanamadigi icin cevrimdisi/hata durumunda satis engellenir.
+  if (puanIndirimi.value > 0 && !onizlemeGecerli.value) {
+    return {
+      tur: 'uyari',
+      anahtar:
+        onizlemeDurumu.value === 'cevrimdisi'
+          ? 'hizliSatis.cevrimdisiPuanEngel'
           : 'hizliSatis.onizlemeHatasi'
     }
   }
@@ -2949,6 +3045,12 @@ const satisiTamamlaOnaysiz = async () => {
     toastBildirim.uyari(t('hizliSatis.taksitZorunlu'))
     return
   }
+  // Veresiye yalniz gercek cari seciliyken gecerlidir (anlik/perakende satista yok).
+  if (odemeYontemi.value === 'VERESIYE' && !musteriVarMi.value) {
+    hataGoster('musteri')
+    toastBildirim.uyari(t('hizliSatis.musteriGerekli'))
+    return
+  }
   // Sofor secildiyse teslimat adresi zorunlu; soforsuz satista adres sorulmaz.
   if (seciliSofor.value && !teslimatAdresi.value.trim()) {
     hataGoster('teslimatAdresi')
@@ -2984,6 +3086,8 @@ const satisiTamamlaOnaysiz = async () => {
   // eklenirken uretiliyordu; sunucu kaydi olusturup yanit kaybolursa kuyruk
   // YENI anahtarla tekrar gonderiliyor, iki fatura + iki stok cikisi olusuyordu.
   const satisAnahtari = idempotencyAnahtari()
+  const veresiyeMi = odemeYontemi.value === 'VERESIYE'
+  const puanKullanimi = Math.max(0, Math.floor(Number(puanIndirimi.value) || 0))
   const satisVerisi = satisPayloadUret({
     cariHesapId: anlikMusteri.value ? null : seciliMusteri.value.id,
     cariHesapAdi: anlikMusteri.value ? t('hizliSatis.perakendeMusteri') : seciliMusteri.value.ad,
@@ -2993,7 +3097,8 @@ const satisiTamamlaOnaysiz = async () => {
     aciklama: t('hizliSatis.hizliSatisAciklama'),
     indirim: indirimTutari.value,
     ...kampanyaAlanlari,
-    odenenTutar: odenenTutar.value,
+    ...(puanKullanimi > 0 ? { sadakatKullanPuan: puanKullanimi } : {}),
+    odenenTutar: veresiyeMi ? 0 : odenenTutar.value,
     odemeDurumu: odemeDurumEnum.value,
     odemeYontemi: odemeYontemi.value,
     kalemler: sepet.value.map((i) => ({ stokId: i.id, aciklama: i.ad, adet: i.miktar, birimFiyat: i.fiyat, kdvOrani: i.kdvOrani ?? 0 })),
@@ -3026,8 +3131,9 @@ const satisiTamamlaOnaysiz = async () => {
       // Kupon/hediye ceki/yonetici onayi gerektiren satis cevrimdisiyken
       // kuyruga YAZILMAZ (veri butunlugu): kullanici uyarilir, sepet korunur.
       const kuyrukEngeli = cevrimdisiEngel()
-      if (kuyrukEngeli) {
-        toastBildirim.uyari(t(kuyrukEngeli))
+      const kuyrukEngeliSon = cevrimdisiEkEngeli(kuyrukEngeli, puanKullanimi, veresiyeMi)
+      if (kuyrukEngeliSon) {
+        toastBildirim.uyari(t(kuyrukEngeliSon))
       } else {
         // Once KUYRUĞA YAZ; ancak yazım başarılıysa kullanıcıya bildir ve sepeti
         // temizle. Böylece "kuyruğa alındı" mesajı yazılamamış bir satış için
@@ -3075,8 +3181,9 @@ const satisiTamamlaOnaysiz = async () => {
           } catch (e2) {
             if (!e2?.response) {
               const kuyrukEngeli2 = cevrimdisiEngel()
-              if (kuyrukEngeli2) {
-                toastBildirim.uyari(t(kuyrukEngeli2))
+              const kuyrukEngeli2Son = cevrimdisiEkEngeli(kuyrukEngeli2, puanKullanimi, veresiyeMi)
+              if (kuyrukEngeli2Son) {
+                toastBildirim.uyari(t(kuyrukEngeli2Son))
               } else {
                 let kuyruklandi = false
                 try {
@@ -3112,6 +3219,11 @@ const satisiTamamlaOnaysiz = async () => {
 const satisBasarili = (yanit) => {
   // Yeni akista odeme overlay'i basarili satistan sonra kapanir.
   odemeOverlayAcik.value = false
+  // Puan sonuclari yanittan gelir; yoksa istemci tarafindaki kullanim yedek.
+  const kullanilanPuan = Number(yanit?.data?.sadakatKullanilanPuan ?? puanIndirimi.value) || 0
+  const kazanilanPuan = Number(yanit?.data?.sadakatKazanilanPuan ?? 0) || 0
+  const musteriBakiyeSnap = musteriVarMi.value ? (seciliMusteri.value?.bakiye ?? null) : null
+  const musteriPuanSnap = musteriVarMi.value ? (seciliMusteri.value?.sadakatPuan ?? null) : null
   // Fis anlik goruntusu: sepet temizlendikten sonra da yeniden yazdirilabilir.
   sonSepet.value = sepet.value.map((i) => ({ ...i }))
   sonFisOzet.value = {
@@ -3131,7 +3243,11 @@ const satisBasarili = (yanit) => {
     fisModu: fisFiyatliGecici.value,
     kampanyaIndirimi: kampanyaIndirimi.value,
     hediyeCekiTutari: hediyeCekiTutari.value,
-    hediyeCekiKodu: hediyeCekiKodu.value
+    hediyeCekiKodu: hediyeCekiKodu.value,
+    sadakatKullanilanPuan: kullanilanPuan,
+    sadakatKazanilanPuan: kazanilanPuan,
+    musteriBakiye: musteriBakiyeSnap,
+    musteriSadakatPuan: musteriPuanSnap
   }
   fisNo.value = yanit.data?.faturaNumarasi || fisNo.value
   simdikiTarih.value = formatDateTime(new Date())
@@ -3142,7 +3258,9 @@ const satisBasarili = (yanit) => {
     kalanTutar: kalanTutar.value,
     odemeYontemi: odemeYontemi.value,
     paraUstu: paraUstu.value,
-    fisModu: fisFiyatliGecici.value
+    fisModu: fisFiyatliGecici.value,
+    sadakatKullanilanPuan: kullanilanPuan,
+    sadakatKazanilanPuan: kazanilanPuan
   })
   toastBildirim.basarili(t('hizliSatis.satisTamamlandi') + ' - ' + formatCurrency(genelToplam.value))
   // Sofor secimi/tutarlar sepet temizlenince sifirlanacagi icin teslimat

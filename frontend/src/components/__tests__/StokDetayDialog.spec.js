@@ -216,4 +216,23 @@ describe('StokDetayDialog.vue', () => {
     await btn.trigger('click')
     expect(wrapper.emitted('etiket')).toBeTruthy()
   })
+
+  it('hasarli stok miktari (hasarMiktar) detay kartinda gosterilir', async () => {
+    const StokDetayDialog = (await import('../StokDetayDialog.vue')).default
+    const wrapper = mount(StokDetayDialog, {
+      props: {
+        visible: false,
+        stok: { id: 1, ad: 'PVC Bant Beyaz', birim: 'Rulo', miktar: 20, hasarMiktar: 3 }
+      },
+      global: { stubs, plugins: [createPinia(), ToastService, i18n] }
+    })
+    await wrapper.setProps({ visible: true })
+    await flushPromises()
+    const satir = wrapper.findAll('.detail-item').find((x) =>
+      x.text().includes(i18n.global.t('stoklar.hasarMiktar'))
+    )
+    expect(satir).toBeTruthy()
+    expect(satir.text()).toContain('3')
+    expect(satir.find('.kritik').exists()).toBe(true)
+  })
 })

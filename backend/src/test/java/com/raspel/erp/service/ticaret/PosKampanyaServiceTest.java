@@ -124,6 +124,7 @@ class PosKampanyaServiceTest {
         PosAyarDTO dto = service.ayarGetir(1L);
         assertEquals(0, dto.getYoneticiOnayEsigiTutar().compareTo(new BigDecimal("100.00")));
         assertEquals(0, dto.getYoneticiOnayEsigiYuzde().compareTo(new BigDecimal("20.00")));
+        assertEquals(0, dto.getIadeOnayEsigiTutar().compareTo(new BigDecimal("1000.00")));
     }
 
     @Test

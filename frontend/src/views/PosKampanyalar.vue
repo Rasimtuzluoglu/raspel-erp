@@ -339,6 +339,25 @@
             />
           </template>
         </FormField>
+        <FormField
+          :label="t('posKampanyalar.iadeOnayEsigiTutar')"
+          :hint="t('posKampanyalar.sifirDevreDisi')"
+          :error="ayarlarHatalar.iadeEsik"
+        >
+          <template #default="{ id, hatali }">
+            <InputNumber
+              v-model="ayarlarForm.iadeOnayEsigiTutar"
+              data-test="ayar-iade-esik"
+              :input-id="id"
+              :min="0"
+              mode="currency"
+              currency="TRY"
+              locale="tr-TR"
+              class="w-full"
+              :invalid="hatali"
+            />
+          </template>
+        </FormField>
       </div>
 
       <div
@@ -601,7 +620,8 @@ const ayarlarHatasi = ref('')
 const ayarlarHatalar = ref({})
 const ayarlarForm = ref({
   yoneticiOnayEsigiTutar: 0,
-  yoneticiOnayEsigiYuzde: 0
+  yoneticiOnayEsigiYuzde: 0,
+  iadeOnayEsigiTutar: 0
 })
 
 const ayarlariYukle = async () => {
@@ -612,7 +632,8 @@ const ayarlariYukle = async () => {
     const d = r?.data || {}
     ayarlarForm.value = {
       yoneticiOnayEsigiTutar: d.yoneticiOnayEsigiTutar != null ? Number(d.yoneticiOnayEsigiTutar) : 0,
-      yoneticiOnayEsigiYuzde: d.yoneticiOnayEsigiYuzde != null ? Number(d.yoneticiOnayEsigiYuzde) : 0
+      yoneticiOnayEsigiYuzde: d.yoneticiOnayEsigiYuzde != null ? Number(d.yoneticiOnayEsigiYuzde) : 0,
+      iadeOnayEsigiTutar: d.iadeOnayEsigiTutar != null ? Number(d.iadeOnayEsigiTutar) : 0
     }
   } catch (e) {
     ayarlarHatasi.value = e?.response?.data?.message || t('posKampanyalar.ayarlarHata')
@@ -625,9 +646,11 @@ const ayarlariKaydet = async () => {
   if (ayarlarKaydediliyor.value) return
   const tutar = Number(ayarlarForm.value.yoneticiOnayEsigiTutar) || 0
   const yuzde = Number(ayarlarForm.value.yoneticiOnayEsigiYuzde) || 0
+  const iadeEsik = Number(ayarlarForm.value.iadeOnayEsigiTutar) || 0
   const hatalar = {}
   if (tutar < 0) hatalar.tutar = t('posKampanyalar.dogrulamaEsikTutar')
   if (yuzde < 0 || yuzde > 100) hatalar.yuzde = t('posKampanyalar.dogrulamaEsikYuzde')
+  if (iadeEsik < 0) hatalar.iadeEsik = t('posKampanyalar.dogrulamaEsikTutar')
   ayarlarHatalar.value = hatalar
   if (Object.keys(hatalar).length) return
 
@@ -636,13 +659,15 @@ const ayarlariKaydet = async () => {
   try {
     const r = await posKampanyaAPI.ayarlarUpdate({
       yoneticiOnayEsigiTutar: kurusYuvarla(tutar),
-      yoneticiOnayEsigiYuzde: kurusYuvarla(yuzde)
+      yoneticiOnayEsigiYuzde: kurusYuvarla(yuzde),
+      iadeOnayEsigiTutar: kurusYuvarla(iadeEsik)
     })
     const d = r?.data
     if (d) {
       ayarlarForm.value = {
         yoneticiOnayEsigiTutar: d.yoneticiOnayEsigiTutar != null ? Number(d.yoneticiOnayEsigiTutar) : 0,
-        yoneticiOnayEsigiYuzde: d.yoneticiOnayEsigiYuzde != null ? Number(d.yoneticiOnayEsigiYuzde) : 0
+        yoneticiOnayEsigiYuzde: d.yoneticiOnayEsigiYuzde != null ? Number(d.yoneticiOnayEsigiYuzde) : 0,
+        iadeOnayEsigiTutar: d.iadeOnayEsigiTutar != null ? Number(d.iadeOnayEsigiTutar) : 0
       }
     }
     toastBildirim.basarili(t('posKampanyalar.ayarlarKaydedildi'))

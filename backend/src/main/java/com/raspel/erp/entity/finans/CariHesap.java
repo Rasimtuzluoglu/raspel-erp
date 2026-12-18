@@ -99,6 +99,11 @@ public class CariHesap {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal bakiye;
 
+    /** POS sadakat puanı (1 puan = 1 TL indirim; her 10 TL net satışta 1 puan). */
+    @Column(name = "sadakat_puan", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal sadakatPuan = BigDecimal.ZERO;
+
     /** Es zamanli bakiye guncellemelerinde kayip guncellemeyi onler. */
     @jakarta.persistence.Version
     private Integer version;

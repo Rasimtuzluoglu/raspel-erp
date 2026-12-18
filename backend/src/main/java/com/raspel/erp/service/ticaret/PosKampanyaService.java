@@ -37,6 +37,7 @@ public class PosKampanyaService {
     private static final BigDecimal YUZ = BigDecimal.valueOf(100);
     public static final BigDecimal VARSAYILAN_ONAY_TUTAR = new BigDecimal("100.00");
     public static final BigDecimal VARSAYILAN_ONAY_YUZDE = new BigDecimal("20.00");
+    public static final BigDecimal VARSAYILAN_IADE_ONAY_ESIGI = new BigDecimal("1000.00");
 
     private final PosKampanyaRepository posKampanyaRepository;
     private final PosAyarRepository posAyarRepository;
@@ -96,7 +97,8 @@ public class PosKampanyaService {
         if (sirketId == null) {
             return PosAyarDTO.builder()
                     .yoneticiOnayEsigiTutar(VARSAYILAN_ONAY_TUTAR)
-                    .yoneticiOnayEsigiYuzde(VARSAYILAN_ONAY_YUZDE).build();
+                    .yoneticiOnayEsigiYuzde(VARSAYILAN_ONAY_YUZDE)
+                    .iadeOnayEsigiTutar(VARSAYILAN_IADE_ONAY_ESIGI).build();
         }
         PosAyar ayar = posAyarRepository.findById(sirketId).orElse(null);
         return ayarDto(ayar);
@@ -113,13 +115,21 @@ public class PosKampanyaService {
         if (yuzde.signum() < 0 || yuzde.compareTo(YUZ) > 0) {
             throw new BusinessException("Yönetici onay eşiği yüzde 0-100 arasında olmalıdır");
         }
+        BigDecimal iadeEsik = dto.getIadeOnayEsigiTutar() != null
+                ? dto.getIadeOnayEsigiTutar().setScale(2, RoundingMode.HALF_UP)
+                : (posAyarRepository.findById(sirketId).map(PosAyar::getIadeOnayEsigiTutar)
+                        .orElse(VARSAYILAN_IADE_ONAY_ESIGI));
+        if (iadeEsik == null) iadeEsik = VARSAYILAN_IADE_ONAY_ESIGI;
+        if (iadeEsik.signum() < 0) throw new BusinessException("İade onay eşiği negatif olamaz");
         PosAyar ayar = posAyarRepository.findById(sirketId).orElseGet(() -> PosAyar.builder().sirketId(sirketId).build());
         ayar.setYoneticiOnayEsigiTutar(tutar);
         ayar.setYoneticiOnayEsigiYuzde(yuzde);
+        ayar.setIadeOnayEsigiTutar(iadeEsik);
         PosAyar kaydedilen = posAyarRepository.save(ayar);
         return PosAyarDTO.builder()
                 .yoneticiOnayEsigiTutar(kaydedilen.getYoneticiOnayEsigiTutar())
-                .yoneticiOnayEsigiYuzde(kaydedilen.getYoneticiOnayEsigiYuzde()).build();
+                .yoneticiOnayEsigiYuzde(kaydedilen.getYoneticiOnayEsigiYuzde())
+                .iadeOnayEsigiTutar(kaydedilen.getIadeOnayEsigiTutar()).build();
     }
 
     /** Kilitli hesaplama icin ham ayar; kayit yoksa varsayilanlar. */
@@ -129,7 +139,8 @@ public class PosKampanyaService {
         return posAyarRepository.findById(sirketId).orElseGet(() -> PosAyar.builder()
                 .sirketId(sirketId)
                 .yoneticiOnayEsigiTutar(VARSAYILAN_ONAY_TUTAR)
-                .yoneticiOnayEsigiYuzde(VARSAYILAN_ONAY_YUZDE).build());
+                .yoneticiOnayEsigiYuzde(VARSAYILAN_ONAY_YUZDE)
+                .iadeOnayEsigiTutar(VARSAYILAN_IADE_ONAY_ESIGI).build());
     }
 
     private void uygula(PosKampanya k, PosKampanyaDTO dto, Long sirketId, Long mevcutId) {
@@ -288,11 +299,14 @@ public class PosKampanyaService {
         if (ayar == null) {
             return PosAyarDTO.builder()
                     .yoneticiOnayEsigiTutar(VARSAYILAN_ONAY_TUTAR)
-                    .yoneticiOnayEsigiYuzde(VARSAYILAN_ONAY_YUZDE).build();
+                    .yoneticiOnayEsigiYuzde(VARSAYILAN_ONAY_YUZDE)
+                    .iadeOnayEsigiTutar(VARSAYILAN_IADE_ONAY_ESIGI).build();
         }
         return PosAyarDTO.builder()
                 .yoneticiOnayEsigiTutar(ayar.getYoneticiOnayEsigiTutar())
-                .yoneticiOnayEsigiYuzde(ayar.getYoneticiOnayEsigiYuzde()).build();
+                .yoneticiOnayEsigiYuzde(ayar.getYoneticiOnayEsigiYuzde())
+                .iadeOnayEsigiTutar(ayar.getIadeOnayEsigiTutar() != null
+                        ? ayar.getIadeOnayEsigiTutar() : VARSAYILAN_IADE_ONAY_ESIGI).build();
     }
 
     private String trimToNull(String s) {

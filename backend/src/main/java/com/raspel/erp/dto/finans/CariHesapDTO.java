@@ -65,6 +65,7 @@ public class CariHesapDTO {
     private Integer odemeVadesi;
     @Digits(integer = 17, fraction = 2, message = "Bakiye en fazla 2 ondalık basamak olabilir")
     private BigDecimal bakiye;
+    private BigDecimal sadakatPuan;
     private Long temsilciId;
     private String temsilciAd;
     private LocalDateTime olusturmaTarihi;

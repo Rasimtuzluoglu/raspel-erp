@@ -72,6 +72,14 @@ public class Fatura {
     @Builder.Default
     private BigDecimal hediyeCekiTutari = BigDecimal.ZERO;
 
+    @Column(name = "sadakat_kullanilan_puan", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal sadakatKullanilanPuan = BigDecimal.ZERO;
+
+    @Column(name = "sadakat_kazanilan_puan", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal sadakatKazanilanPuan = BigDecimal.ZERO;
+
     @Column(name = "odeme_durumu", nullable = false, length = 20)
     @Builder.Default
     private String odemeDurumu = "ODENMEDI";

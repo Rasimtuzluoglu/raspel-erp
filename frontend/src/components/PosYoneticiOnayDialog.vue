@@ -1,7 +1,7 @@
 <template>
   <AppDialog
     :visible="visible"
-    :header="t('hizliSatis.yoneticiOnayBaslik')"
+    :header="baslikMetni"
     modal
     size="xs"
     :closable="!yukleniyor"
@@ -11,7 +11,13 @@
   >
     <div class="yonetici-onay">
       <p class="yonetici-aciklama">
-        {{ t('hizliSatis.yoneticiOnayAciklama') }}
+        {{ aciklamaMetni }}
+      </p>
+      <p
+        v-if="bilgiMetni"
+        class="yonetici-bilgi"
+      >
+        {{ bilgiMetni }}
       </p>
       <p
         v-if="indirimBilgiMetni"
@@ -130,7 +136,11 @@ const props = defineProps({
   esikTutar: { type: Number, default: null },
   esikYuzde: { type: Number, default: null },
   manuelIndirim: { type: Number, default: null },
-  manuelIndirimOrani: { type: Number, default: null }
+  manuelIndirimOrani: { type: Number, default: null },
+  /** Farkli ekranlarda (orn. iade) ayni diyalog kullanilirken ozel metinler. */
+  baslik: { type: String, default: '' },
+  aciklama: { type: String, default: '' },
+  bilgiMetni: { type: String, default: '' }
 })
 
 const emit = defineEmits(['update:visible', 'onayla'])
@@ -146,6 +156,8 @@ const yerelHata = ref('')
 const sifreInputRef = ref(null)
 
 const gosterilenHata = computed(() => props.hata || yerelHata.value)
+const baslikMetni = computed(() => props.baslik || t('hizliSatis.yoneticiOnayBaslik'))
+const aciklamaMetni = computed(() => props.aciklama || t('hizliSatis.yoneticiOnayAciklama'))
 
 const esikMetni = computed(() => {
   const parcalar = []

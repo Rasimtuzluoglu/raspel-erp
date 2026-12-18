@@ -52,6 +52,23 @@ public class Iade {
     @Column(name = "sirket_id", nullable = false)
     private Long sirketId;
 
+    /** İade nedeni kodu: YANLIS_URUN | KUSURLU_URUN | DEGISIM | MEMNUN_KALMADI | DIGER. */
+    @Column(name = "neden_kodu", length = 30)
+    private String nedenKodu;
+
+    @Column(name = "neden_aciklama", length = 500)
+    private String nedenAciklama;
+
+    /** Eşik aşıldığında iadeyi onaylayan yönetici. */
+    @Column(name = "yonetici_onaylayan_id")
+    private Long yoneticiOnaylayanId;
+
+    @Column(name = "yonetici_onay_tarihi")
+    private LocalDateTime yoneticiOnayTarihi;
+
+    @Column(name = "iade_fis_no", length = 50)
+    private String iadeFisNo;
+
     /** İyimser kilitleme. */
     @Version
     private Long version;

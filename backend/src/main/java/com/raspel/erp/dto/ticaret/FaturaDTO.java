@@ -50,6 +50,10 @@ public class FaturaDTO {
     private BigDecimal kampanyaIndirimi;
     /** Sunucunun hesapladığı/uyguladığı hediye çeki tutarı (KDV dahil). */
     private BigDecimal hediyeCekiTutari;
+    /** POS sadakat puanı: kullanılacak puan (istek; 1 puan = 1 TL). */
+    private BigDecimal sadakatKullanPuan;
+    private BigDecimal sadakatKullanilanPuan;
+    private BigDecimal sadakatKazanilanPuan;
     private BigDecimal toplamAgirlik;
     private String odemeDurumu;
     private BigDecimal odenenTutar;

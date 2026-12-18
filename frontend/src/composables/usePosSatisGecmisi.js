@@ -38,6 +38,11 @@ export function usePosSatisGecmisi({ t, bildir, router }) {
    * @param {object} yanit `faturaAPI.create` yaniti
    * @param {object} tutarlar `genelToplam/odenenTutar/kalanTutar/odemeYontemi/paraUstu/fisModu`
    */
+  const sayiAl = (v) => {
+    const n = Number(v)
+    return Number.isFinite(n) ? n : 0
+  }
+
   const satisOzetiOlustur = (yanit, tutarlar) => ({
     faturaNo: yanit?.data?.faturaNumarasi,
     toplam: tutarlar.genelToplam,
@@ -45,7 +50,13 @@ export function usePosSatisGecmisi({ t, bildir, router }) {
     kalan: tutarlar.kalanTutar,
     yontem: tutarlar.odemeYontemi,
     paraUstu: tutarlar.paraUstu,
-    fisModu: tutarlar.fisModu
+    fisModu: tutarlar.fisModu,
+    sadakatKullanilanPuan: sayiAl(
+      yanit?.data?.sadakatKullanilanPuan ?? tutarlar.sadakatKullanilanPuan
+    ),
+    sadakatKazanilanPuan: sayiAl(
+      yanit?.data?.sadakatKazanilanPuan ?? tutarlar.sadakatKazanilanPuan
+    )
   })
 
   /** Basarili satistan sonra sonuc durumunu isler ve ozeti gosterir. */

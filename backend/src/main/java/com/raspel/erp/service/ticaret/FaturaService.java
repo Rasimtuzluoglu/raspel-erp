@@ -113,6 +113,7 @@ public class FaturaService {
     private final com.raspel.erp.service.ticaret.IskontoMotoruService iskontoMotoruService;
     private final PosKampanyaMotoruService posKampanyaMotoruService;
     private final HediyeCekiService hediyeCekiService;
+    private final SadakatService sadakatService;
     private final com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
     private final com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
@@ -478,6 +479,17 @@ public class FaturaService {
         } catch (IllegalArgumentException e) {
             throw new BusinessException("Geçersiz fatura türü: " + dto.getTur());
         }
+        if ("VERESIYE".equalsIgnoreCase(dto.getOdemeYontemi())) {
+            if (tur != Fatura.FaturaTur.SATIS) {
+                throw new BusinessException("Veresiye yalnızca satış faturalarında kullanılabilir");
+            }
+            if (cariHesap == null) {
+                throw new BusinessException("Veresiye satış için cari hesap seçilmelidir");
+            }
+            if (dto.getOdenenTutar() != null && dto.getOdenenTutar().signum() > 0) {
+                throw new BusinessException("Veresiye satışta peşin tahsilat alınamaz");
+            }
+        }
 
         String faturaNo = dto.getFaturaNumarasi() != null && !dto.getFaturaNumarasi().isBlank()
                 ? dto.getFaturaNumarasi()
@@ -615,11 +627,45 @@ public class FaturaService {
                 hediyeCekiKodu = dto.getHediyeCekiKodu().trim().toUpperCase(java.util.Locale.ROOT);
             }
         }
-        BigDecimal genelIskonto = manuelIndirim.add(kampanyaIndirimi).add(hediyeCekiTutari);
+        BigDecimal sadakatKullanilan = BigDecimal.ZERO;
+        BigDecimal sadakatKazanilan = BigDecimal.ZERO;
+        boolean kesilecekFatura = dto.getDurum() != null
+                && "KESILDI".equalsIgnoreCase(dto.getDurum().trim());
+        if (tur == Fatura.FaturaTur.SATIS && Boolean.TRUE.equals(dto.getKampanyaUygula())
+                && kesilecekFatura) {
+            if ("VERESIYE".equalsIgnoreCase(dto.getOdemeYontemi()) && cariHesap == null) {
+                throw new BusinessException("Veresiye satış için cari hesap seçilmelidir");
+            }
+            if (cariHesap != null && dto.getSadakatKullanPuan() != null
+                    && dto.getSadakatKullanPuan().signum() > 0) {
+                BigDecimal brutHesap = satirlar.stream()
+                        .map(com.raspel.erp.util.FaturaTutar.Satir::brut)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal kalanPuan = brutHesap.subtract(kampanyaIndirimi).subtract(manuelIndirim)
+                        .subtract(hediyeCekiTutari).max(BigDecimal.ZERO);
+                BigDecimal istek = dto.getSadakatKullanPuan().min(kalanPuan);
+                if (istek.signum() > 0) {
+                    sadakatKullanilan = sadakatService.puanKullan(cariHesap.getId(), istek);
+                }
+            }
+        }
+        BigDecimal genelIskonto = manuelIndirim.add(kampanyaIndirimi)
+                .add(hediyeCekiTutari).add(sadakatKullanilan);
         com.raspel.erp.util.FaturaTutar.Belge belge = com.raspel.erp.util.FaturaTutar.belge(satirlar, genelIskonto);
         BigDecimal araToplam = belge.araToplam();
         BigDecimal kdv = belge.kdv();
         BigDecimal genelToplam = belge.genelToplam();
+        if (tur == Fatura.FaturaTur.SATIS && Boolean.TRUE.equals(dto.getKampanyaUygula())
+                && kesilecekFatura && cariHesap != null && genelToplam.signum() > 0) {
+            // Sade sadakat: her 10 TL net satış için 1 puan (indirimler sonrası toplam).
+            sadakatKazanilan = sadakatService.puanKazandir(cariHesap.getId(), genelToplam);
+        }
+
+        if (cariHesap != null && Boolean.TRUE.equals(dto.getKampanyaUygula())
+                && "VERESIYE".equalsIgnoreCase(dto.getOdemeYontemi())
+                && dto.getOdenenTutar() != null && dto.getOdenenTutar().signum() > 0) {
+            throw new BusinessException("Veresiye satışta peşin tahsilat alınamaz");
+        }
 
         BigDecimal odenenTutar = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
         if (odenenTutar.signum() < 0) odenenTutar = BigDecimal.ZERO;
@@ -672,6 +718,8 @@ public class FaturaService {
                 .kampanyaIndirimi(kampanyaIndirimi)
                 .hediyeCekiKodu(hediyeCekiKodu)
                 .hediyeCekiTutari(hediyeCekiTutari)
+                .sadakatKullanilanPuan(sadakatKullanilan)
+                .sadakatKazanilanPuan(sadakatKazanilan)
                 .odemeDurumu(odemeDurumu)
                 .odenenTutar(odenenTutar)
                 .kalanTutar(kalanTutar)
@@ -1154,6 +1202,24 @@ public class FaturaService {
             } else if (durum == Fatura.FaturaDurum.KESILDI && eskiDurumEnum == Fatura.FaturaDurum.IPTAL) {
                 hediyeCekiService.kullan(fatura.getHediyeCekiKodu(), fatura.getSirketId(),
                         fatura.getHediyeCekiTutari());
+            }
+        }
+        // Sadakat puanı fatura durumuyla birlikte hareket eder: iptalde kullanılan
+        // puan geri verilir, kazanılan puan geri alınır; iptalden geri almada tersi.
+        if (fatura.getCariHesap() != null && fatura.getSirketId() != null) {
+            Long sadakatCariId = fatura.getCariHesap().getId();
+            BigDecimal kullanilanPuan = fatura.getSadakatKullanilanPuan() != null
+                    ? fatura.getSadakatKullanilanPuan() : BigDecimal.ZERO;
+            BigDecimal kazanilanPuan = fatura.getSadakatKazanilanPuan() != null
+                    ? fatura.getSadakatKazanilanPuan() : BigDecimal.ZERO;
+            if (kullanilanPuan.signum() > 0 || kazanilanPuan.signum() > 0) {
+                if (durum == Fatura.FaturaDurum.IPTAL && eskiDurumEnum != Fatura.FaturaDurum.IPTAL) {
+                    sadakatService.puanGeriVer(sadakatCariId, kullanilanPuan);
+                    sadakatService.puanGeriAl(sadakatCariId, kazanilanPuan);
+                } else if (durum == Fatura.FaturaDurum.KESILDI && eskiDurumEnum == Fatura.FaturaDurum.IPTAL) {
+                    if (kullanilanPuan.signum() > 0) sadakatService.puanKullan(sadakatCariId, kullanilanPuan);
+                    sadakatService.puanEkle(sadakatCariId, kazanilanPuan);
+                }
             }
         }
         fatura.setDurum(durum);
@@ -2199,6 +2265,8 @@ public class FaturaService {
                 .kampanyaIndirimi(fatura.getKampanyaIndirimi())
                 .hediyeCekiKodu(fatura.getHediyeCekiKodu())
                 .hediyeCekiTutari(fatura.getHediyeCekiTutari())
+                .sadakatKullanilanPuan(fatura.getSadakatKullanilanPuan())
+                .sadakatKazanilanPuan(fatura.getSadakatKazanilanPuan())
                 .toplamAgirlik(toplamAgirlik)
                 .odemeDurumu(fatura.getOdemeDurumu())
                 .odenenTutar(fatura.getOdenenTutar())

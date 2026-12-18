@@ -18,4 +18,7 @@ public class IadeKalemDTO {
     private BigDecimal birimFiyat;
     private BigDecimal kdvOrani;
     private BigDecimal tutar;
+    /** SATILABILIR | HASARLI */
+    private String stokDurumu;
+    private String hasarAciklama;
 }

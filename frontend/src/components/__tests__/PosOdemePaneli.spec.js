@@ -238,6 +238,42 @@ describe('PosOdemePaneli — kasa, banka ve POS hedefleri', () => {
   })
 })
 
+describe('PosOdemePaneli — veresiye', () => {
+  const veresiyeYontemleri = [
+    ...ODEME_YONTEMLERI,
+    { label: 'Veresiye', value: 'VERESIYE', icon: 'pi pi-file-edit' }
+  ]
+
+  it('VERESIYE yontemi listede gorunur ve secilebilir', async () => {
+    const w = kur({
+      ...temel,
+      odemeDurumu: 'tam',
+      odemeYontemi: 'NAKIT',
+      odemeYontemleri: veresiyeYontemleri
+    })
+    const btn = w.findAll('.odeme-yontem-btn').find((b) => b.text().includes('Veresiye'))
+    expect(btn).toBeTruthy()
+    await btn.trigger('click')
+    expect(w.emitted('update:odemeYontemi')).toEqual([['VERESIYE']])
+  })
+
+  it('VERESIYE seciliyken kasa, odenen tutar ve nakit alanlari gizli; bilgi notu ve yontemler gorunur', () => {
+    const w = kur({
+      ...temel,
+      odemeDurumu: 'tam',
+      odemeYontemi: 'VERESIYE',
+      odemeYontemleri: veresiyeYontemleri,
+      kasalar: [{ id: 1, ad: 'Kasa 1' }]
+    })
+    expect(w.find('.veresiye-not').exists()).toBe(true)
+    expect(w.find('select.dropdown').exists()).toBe(false)
+    expect(w.findAll('input.inputnumber')).toHaveLength(0)
+    const aktif = w.findAll('.odeme-yontem-btn').filter((b) => b.classes().includes('active'))
+    expect(aktif).toHaveLength(1)
+    expect(aktif[0].text()).toContain('Veresiye')
+  })
+})
+
 describe('PosOdemePaneli — kalan tutar ve katlama', () => {
   it('kalan tutar satiri panelde GOSTERILMEZ (kalan overlay footerinda tek)', () => {
     const w = kur({ ...temel, kalanTutar: 150 })
