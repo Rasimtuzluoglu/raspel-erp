@@ -119,7 +119,7 @@
               />
               <span class="donut-lejant-metin">
                 <span class="donut-lejant-etiket">{{ dilim.etiket }}</span>
-                <span class="donut-lejant-pay">{{ bicimPay(dilim.pay) }}</span>
+                <span class="donut-lejant-pay">{{ bicimPay(dilim.pay) }}<template v-if="dilim.altMetin"> · {{ dilim.altMetin }}</template></span>
               </span>
               <strong class="donut-lejant-deger">{{ bicimDeger(dilim.deger) }}</strong>
             </button>
@@ -178,7 +178,9 @@ const gorunurDilimler = computed(() => {
       anahtar: dilim?.anahtar ?? `dilim-${index}`,
       etiket: dilim?.etiket || '',
       deger: sayi(dilim?.deger),
-      ton: GECERLI_TONLAR.includes(dilim?.ton) ? dilim.ton : 'ana'
+      ton: GECERLI_TONLAR.includes(dilim?.ton) ? dilim.ton : 'ana',
+      // Istege bagli ikincil bilgi (or. "12 adet"); lejantta payin yaninda yazar.
+      altMetin: typeof dilim?.altMetin === 'string' ? dilim.altMetin : ''
     }))
     .filter((dilim) => dilim.deger > 0)
   const toplamDeger = gecerli.reduce((acc, dilim) => acc + dilim.deger, 0)
@@ -232,7 +234,9 @@ const bicimPay = (pay) => {
 const ozetEtiket = computed(() => {
   if (props.ariaLabel) return props.ariaLabel
   return gorunurDilimler.value
-    .map((dilim) => `${dilim.etiket}: ${bicimDeger(dilim.deger)} (${bicimPay(dilim.pay)})`)
+    .map((dilim) => (
+      `${dilim.etiket}: ${bicimDeger(dilim.deger)} (${bicimPay(dilim.pay)}${dilim.altMetin ? `, ${dilim.altMetin}` : ''})`
+    ))
     .join(', ')
 })
 
@@ -435,6 +439,12 @@ const secimDegistir = (anahtar) => {
   text-align: center;
   font-size: var(--font-xs);
   color: var(--text-muted);
+}
+/* Dokunmatik isaretci: lejant ogeleri secilebilir buton; 44px hedefe cikar. */
+@media (pointer: coarse) {
+  .donut-lejant-oge {
+    min-height: 44px;
+  }
 }
 @media (max-width: 600px) {
   .donut-govde {

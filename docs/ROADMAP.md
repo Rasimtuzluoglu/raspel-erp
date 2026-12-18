@@ -2,11 +2,11 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.42.0)
+## Güncel Durum (v1.43.0)
 
-- Testler: **2728 backend** (JUnit 5 + H2/Postgres entegrasyon) + **3967 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2732 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4011 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V203** uygulanıyor.
-- E2E: **26 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
+- E2E: **29 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
@@ -21,6 +21,14 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 1 – POS Operasyon Çekirdeği tamamlandı (v1.39.0 → v1.42.0).** Sıradaki faz: Faz 2 (şube/mağaza kapsamı, roller, şubeler arası transfer, tedarikçi sipariş önerisi, perakende rapor paketi).
+
+### Anasayfa Kokpit İyileştirmeleri (tamamlandı, v1.43.0)
+
+- **Erişilebilirlik/kontrast:** koyu temada `--danger-on-soft`/`--warning-on-soft`, açık temada birincil buton ve hover kontrastları AA; mobilde çift yatay dolgu kaldırıldı; `pointer: coarse` 44px dokunma hedefleri tamamlandı.
+- **Performans/CLS:** iskelet yükseklikleri gerçek içerikle hizalandı, gözlemciler ilk `await` öncesinde kuruldu, sayaç animasyonu yalnız ilk yüklemede çalışıyor, `Intl.NumberFormat` önbelleği eklendi.
+- **Görsel dil:** üst seviye 24px ritim, tek başlık sözleşmesi, tek solid aksan birincil CTA (Tahsilat), ham `px` değerleri token'a çevrildi.
+- **Etkileşim:** `<details>` menü kapanışları, üç durumlu “Canlı” düğmesi, `KokpitOzellestirme` focus trap + odak iadesi, rota/sorgu ayrıştırma birleştirmesi, nakit takvimi `role="img"` + `aria-label`.
+- **Yeni grafikler:** `/api/dashboard/grafikler` yanıtına son 30 gün `gunlukSatisTrendi`, `kategoriKarliligi` (ADMIN/MUHASEBE yetkili), `odemeYontemiDagilimi` eklendi; kokpitte “Son 30 Gün Satış Trendi”, “Kategori Kârlılığı” ve “Ödeme Yöntemi Dağılımı” kartları gösteriliyor.
 
 ## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
 

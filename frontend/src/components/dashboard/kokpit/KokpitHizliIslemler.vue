@@ -156,11 +156,14 @@ const { t } = useI18n()
     color var(--dur-fast) var(--ease-standard),
     box-shadow var(--dur-fast) var(--ease-standard);
 }
+/* Birincil eylem (Tahsilat) hero'daki tek solid aksan: KPI kartlari notr
+   yuzeyde kalir, goz once buraya gider. */
 .hizli-islem--birincil {
   grid-column: span 2;
   min-height: 56px;
-  border-color: var(--kpi-vurgu-kenar, var(--accent-border));
-  background: var(--kpi-vurgu-bg, var(--accent-soft));
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 .hizli-islem:last-child:nth-child(4) {
   grid-column: span 2;
@@ -174,7 +177,10 @@ const { t } = useI18n()
 }
 .hizli-islem--birincil:hover,
 .hizli-islem--birincil:focus-visible {
-  background: var(--kpi-vurgu-bg, var(--bg-secondary));
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+  color: var(--accent-contrast);
+  box-shadow: var(--elev-1);
 }
 .hizli-islem:focus-visible {
   outline: 2px solid var(--accent);
@@ -196,12 +202,16 @@ const { t } = useI18n()
   color: var(--text-secondary);
 }
 .hizli-islem--birincil .hizli-ikon {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent-contrast) 14%, transparent);
+  color: var(--accent-contrast);
 }
 .hizli-islem--birincil .hizli-etiket {
   font-size: var(--font-md);
   font-weight: 700;
+  color: var(--accent-contrast);
+}
+.hizli-islem--birincil .hizli-ok {
+  color: var(--accent-contrast);
 }
 .hizli-etiket {
   flex: 1;
@@ -220,7 +230,7 @@ const { t } = useI18n()
   padding: 1px 5px;
   border-radius: var(--radius-pill);
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--danger-on-soft);
   font-size: var(--font-xs);
   font-weight: 700;
   text-align: center;

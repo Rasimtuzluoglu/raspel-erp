@@ -14,6 +14,7 @@
           v-for="n in 4"
           :key="`kpi-iskelet-${n}`"
           class="metrik-iskelet"
+          :class="{ 'metrik-iskelet--buyuk': n === 1 }"
           aria-hidden="true"
         >
           <span class="metrik-iskelet-etiket" />
@@ -149,12 +150,11 @@ const hedef = (oge) => {
 
 const bicim = (oge) => (oge?.anahtar === 'marj' ? 'yuzde' : 'para')
 
-/** KPI kartı tonu: Ciro vurgu, Kâr Marjı bilgi (lavanta/mavi), diğerleri nötr. */
-const metrikTonu = (oge, index) => {
-  if (oge?.anahtar === 'marj') return 'bilgi'
-  if (index === 0 || oge?.anahtar === 'ciro') return 'vurgu'
-  return 'notr'
-}
+/**
+ * KPI kartı tonu: hero'daki tek aksan birincil eylemde (Tahsilat) kalır.
+ * Kartlar nötr yüzey kullanır; hiyerarşi kart boyutuyla (odak kartı) kurulur.
+ */
+const metrikTonu = () => 'notr'
 
 const IKONLAR = {
   ciro: 'pi pi-chart-line',
@@ -204,11 +204,13 @@ const trendSinifi = (yuzde) => {
   gap: var(--space-3);
   min-width: 0;
 }
+/* Yukseklik yuklu KpiKart premium ile ayni: etiket + deger + sparkline + alt
+   satir + dolgular. Boylece veri gelince izgara buyumez (CLS). */
 .metrik-iskelet {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 94px;
+  min-height: 168px;
   padding: var(--space-5);
   border: 1px solid var(--surface-border, var(--border));
   border-radius: var(--radius-card);
@@ -332,6 +334,14 @@ const trendSinifi = (yuzde) => {
     /* Mobilde 4 KPI tek kolon yerine 2x2: ilk ekranda daha az kaydirma,
        iskelet ile yuklenmis yukseklik de birbirine yakin kalir (CLS). */
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Mobilde KpiKart premium dolgu/bosluklari kuculur; iskelet de ayni
+     yukseklige iner (ilk kart odak karti oldugu icin bir kademe yuksek). */
+  .metrik-iskelet {
+    min-height: 121px;
+  }
+  .metrik-iskelet--buyuk {
+    min-height: 145px;
   }
   /* Dar ekranda ikincil metrikler ince özet şeridi olarak 2 kolona sarılır. */
   .finans-ikincil {

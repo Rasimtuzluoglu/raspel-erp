@@ -139,5 +139,9 @@ describe('KokpitNakitSerit', () => {
     expect(serit.attributes('aria-busy')).toBe('true')
     expect(wrapper.find('.nakit-serit-iskelet').exists()).toBe(true)
     expect(wrapper.find('[data-test="kokpit-nakit-serit-grafik"]').exists()).toBe(false)
+    // Iskelet gercek metin sutununun tum satirlarini rezerve eder (CLS).
+    for (const parca of ['durum', 'meta', 'band', 'link']) {
+      expect(wrapper.find(`.nakit-serit-iskelet--${parca}`).exists(), parca).toBe(true)
+    }
   })
 })

@@ -249,8 +249,10 @@
      `--bg-muted` zemininde 4.95 ile AA esigini gecer (koyu tema degismez). */
   --text-muted: #5b6b80;
   --accent: #0d9488;
-  --accent-hover: #0f766e;
-  --accent-contrast: #ffffff;
+  /* #0f766e uzerinde beyaz metin 4.5:1'in altinda kaliyordu; useTheme.js
+     ile ayni kural: koyu murekkep + acik tonlu guvenli hover (AA >= 4.5). */
+  --accent-hover: #2fa399;
+  --accent-contrast: #0f172a;
   --border: rgba(148, 163, 184, 0.24);
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   --elev-1: 0 2px 10px rgba(15, 23, 42, 0.06);

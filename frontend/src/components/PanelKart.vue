@@ -244,7 +244,7 @@ const baslikVar = computed(() => !!(props.baslik || slots.baslik || slots.ust))
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--danger-on-soft);
   font-size: var(--font-xs);
 }
 .panel-kart-iskelet {

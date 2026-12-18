@@ -180,7 +180,8 @@ const degerSayisi = computed(() => {
   const sayi = Number(props.deger)
   return Number.isFinite(sayi) ? sayi : (premium.value ? null : 0)
 })
-const { gorunen } = useSayacSayi(degerSayisi)
+// Canli yenilemede sayac her seferinde bastan akmasin: yalnizca ilk deger animasyonlu.
+const { gorunen } = useSayacSayi(degerSayisi, { sadeceIlkAnimasyon: true })
 
 const paraKodu = computed(() => (typeof props.paraBirimi === 'string' ? props.paraBirimi : 'TRY'))
 
@@ -459,7 +460,7 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
 }
 .kpi-kart--premium .kpi-trend--kotu {
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--danger-on-soft);
 }
 .kpi-kart--premium .kpi-trend--notr {
   background: var(--bg-muted);

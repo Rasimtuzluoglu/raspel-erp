@@ -338,13 +338,13 @@ watch(
 }
 .onay-baslik {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-xl);
   font-weight: 700;
   color: var(--text-primary);
 }
 .onay-alt {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .onay-kapat {
@@ -364,7 +364,7 @@ watch(
 .onay-kapat:hover,
 .onay-kapat:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .onay-kapat:focus-visible {
   outline: 2px solid var(--accent);
@@ -398,7 +398,7 @@ watch(
   gap: 7px;
   margin: 0;
   padding: 12px 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .onay-hata {
@@ -431,17 +431,17 @@ watch(
   min-width: 0;
 }
 .onay-tur {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .onay-satir-baslik {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--font-xs);
   color: var(--text-primary);
 }
 .onay-satir-alt,
@@ -449,7 +449,7 @@ watch(
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .onay-meta {
@@ -459,7 +459,7 @@ watch(
 }
 .onay-tutar {
   flex-shrink: 0;
-  font-size: 12.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -478,14 +478,14 @@ watch(
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .onay-buton:hover:not(:disabled),
 .onay-buton:focus-visible:not(:disabled) {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .onay-buton:disabled {
   opacity: 0.6;
@@ -515,7 +515,7 @@ watch(
   background: var(--danger-soft);
 }
 .onay-red-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--danger-text);
 }
@@ -526,7 +526,7 @@ watch(
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   resize: vertical;
 }
 .onay-red-alan:focus-visible {
@@ -535,7 +535,7 @@ watch(
 }
 .onay-red-hata {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--danger-text);
 }
 .onay-red-eylemler {

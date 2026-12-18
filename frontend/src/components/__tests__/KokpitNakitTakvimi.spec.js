@@ -29,6 +29,10 @@ describe('KokpitNakitTakvimi', () => {
     const wrapper = mountTakvim()
 
     expect(wrapper.findAll('[data-test="nakit-takvim-gun"]')).toHaveLength(14)
+    const ilkGun = wrapper.find('[data-test="nakit-takvim-gun"]')
+    expect(ilkGun.attributes('role')).toBe('img')
+    expect(ilkGun.attributes('aria-label')).toContain('Giriş')
+    expect(ilkGun.attributes('aria-label')).toContain('Çıkış')
     expect(wrapper.find('[data-test="nakit-takvim-ozet"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('14 Günlük Nakit Takvimi')
     expect(wrapper.text()).toContain('Giriş')

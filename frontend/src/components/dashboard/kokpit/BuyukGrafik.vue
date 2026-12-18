@@ -217,6 +217,8 @@ const props = defineProps({
   paraBirimi: { type: String, default: 'TRY' },
   hedefBand: { type: Object, default: null },
   sifirCizgisi: { type: Boolean, default: false },
+  /** X ekseni etiket adımı; 0 = otomatik (<=12 noktada tümü). */
+  etiketAdimi: { type: Number, default: 0 },
   /** Son noktada değer etiketi + nokta göster. */
   sonEtiket: { type: Boolean, default: false },
   sonEtiketRiskli: { type: Boolean, default: false },
@@ -325,6 +327,12 @@ const xKonumu = (index) => {
 
 const etiketGoster = (index) => {
   const adet = props.etiketler.length
+  const ozelAdim = Math.round(Number(props.etiketAdimi) || 0)
+  if (ozelAdim > 1) {
+    // Seyrek mod (ör. mobilde 30 noktalı trend): yalnız adım katları + son nokta.
+    if (index === adet - 1) return true
+    return index % ozelAdim === 0 && (adet - 1 - index) >= Math.max(1, Math.floor(ozelAdim / 2))
+  }
   if (adet <= 12) return true
   if (index === adet - 1) return true
   const adim = Math.ceil(adet / 6)
@@ -386,7 +394,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .buyuk-grafik-legend-oge {
@@ -413,7 +421,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   flex-shrink: 0;
   padding: 1px 0 1px;
   text-align: right;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   /* Sabit genislikte "417,5 B" gibi kisa etiketler iki satira bolunmesin. */
@@ -512,7 +520,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 .buyuk-grafik-son-etiket--risk {
   border-color: var(--danger-border);
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--danger-on-soft);
 }
 .buyuk-grafik-ipucu {
   position: absolute;
@@ -528,14 +536,14 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   background: var(--bg-card);
   color: var(--text-secondary);
   box-shadow: var(--elev-2);
-  font-size: 12px;
+  font-size: var(--font-xs);
   pointer-events: none;
   transform: translateX(-50%);
   white-space: nowrap;
 }
 .buyuk-grafik-ipucu strong {
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .buyuk-grafik-ipucu span {
   display: inline-flex;
@@ -557,7 +565,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   position: absolute;
   top: 0;
   transform: translateX(-50%);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -573,7 +581,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 @media (max-width: 640px) {
   .buyuk-grafik-y {
     width: var(--y-etiket-genislik, 34px);
-    font-size: 12px;
+    font-size: var(--font-xs);
   }
   .buyuk-grafik-x {
     margin-left: calc(var(--y-etiket-genislik, 34px) + 6px);

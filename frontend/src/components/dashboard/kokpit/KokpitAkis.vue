@@ -46,17 +46,28 @@
       </button>
     </div>
 
-    <div
-      v-if="yukleniyor && olaylar.length === 0"
-      class="akis-iskeletler"
-      aria-hidden="true"
-    >
-      <span
-        v-for="n in 4"
-        :key="`akis-iskelet-${n}`"
-        class="akis-iskelet"
-      />
-    </div>
+    <template v-if="yukleniyor && olaylar.length === 0">
+      <div
+        class="akis-filtreler akis-filtreler--iskelet"
+        aria-hidden="true"
+      >
+        <span
+          v-for="n in 4"
+          :key="`akis-filtre-iskelet-${n}`"
+          class="akis-filtre-iskelet"
+        />
+      </div>
+      <div
+        class="akis-iskeletler"
+        aria-hidden="true"
+      >
+        <span
+          v-for="n in 4"
+          :key="`akis-iskelet-${n}`"
+          class="akis-iskelet"
+        />
+      </div>
+    </template>
 
     <p
       v-else-if="hata"
@@ -283,8 +294,26 @@ watch(() => props.olaylar, () => {
   if (tur.value !== 'TUMU' && !turler.value.includes(tur.value)) tur.value = 'TUMU'
 })
 
+// Islem turune gore semantik ton: backend'in gonderdigi ham renk degeri
+// (hex) dogrudan stile yazilmaz; token-only stil ve tema kontrasti korunur.
+const TUR_TONU = {
+  TAHSILAT: 'var(--success)',
+  ODEME: 'var(--danger)',
+  FATURA: 'var(--info)',
+  SIPARIS: 'var(--accent)',
+  STOK: 'var(--warning)',
+  ONAY: 'var(--purple)'
+}
+
+const guvenliRenk = (olay) => {
+  const ham = typeof olay?.renk === 'string' ? olay.renk.trim() : ''
+  // Yalnizca tema token'i kabul edilir (or. 'var(--success)').
+  if (/^var\(--[a-z0-9-]+\)$/i.test(ham)) return ham
+  return TUR_TONU[olay?.tur] || 'var(--accent)'
+}
+
 const ikonStili = (olay) => {
-  const renk = olay?.renk || 'var(--accent)'
+  const renk = guvenliRenk(olay)
   return {
     background: `color-mix(in srgb, ${renk} 16%, transparent)`,
     color: renk
@@ -314,7 +343,7 @@ const zamanMetni = (tarih) => {
 .akis-canli {
   width: 7px;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--success);
   box-shadow: 0 0 0 3px var(--success-soft);
 }
@@ -330,10 +359,10 @@ const zamanMetni = (tarih) => {
   flex-shrink: 0;
   padding: 3px 9px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -366,7 +395,7 @@ const zamanMetni = (tarih) => {
 .akis-grup-baslik {
   display: block;
   padding: 6px 6px 2px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -391,7 +420,7 @@ const zamanMetni = (tarih) => {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   transition: background var(--dur-fast) var(--ease-standard);
 }
 .akis-liste li:last-child .akis-satir {
@@ -412,8 +441,8 @@ const zamanMetni = (tarih) => {
   width: 30px;
   height: 30px;
   flex-shrink: 0;
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
 }
 .akis-metin {
   display: flex;
@@ -423,7 +452,7 @@ const zamanMetni = (tarih) => {
   flex: 1;
 }
 .akis-metin-baslik {
-  font-size: 12.5px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -431,7 +460,7 @@ const zamanMetni = (tarih) => {
   white-space: nowrap;
 }
 .akis-metin-aciklama {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -445,13 +474,13 @@ const zamanMetni = (tarih) => {
   flex-shrink: 0;
 }
 .akis-tutar {
-  font-size: 12.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .akis-zaman {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .akis-bos,
@@ -461,7 +490,7 @@ const zamanMetni = (tarih) => {
   gap: 6px;
   margin: 6px 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .akis-hata {
   color: var(--danger-text);
@@ -470,10 +499,10 @@ const zamanMetni = (tarih) => {
   margin-left: auto;
   padding: 2px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   cursor: pointer;
 }
 .akis-tumu {
@@ -484,21 +513,32 @@ const zamanMetni = (tarih) => {
   width: 100%;
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .akis-tumu:hover,
 .akis-tumu:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .akis-tumu:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.akis-filtreler--iskelet {
+  overflow: hidden;
+}
+.akis-filtre-iskelet {
+  flex-shrink: 0;
+  width: 56px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary);
+  animation: akis-nabiz 1.4s ease-in-out infinite;
 }
 .akis-iskeletler {
   display: flex;
@@ -507,7 +547,7 @@ const zamanMetni = (tarih) => {
 }
 .akis-iskelet {
   height: 40px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   animation: akis-nabiz 1.4s ease-in-out infinite;
 }
@@ -545,7 +585,7 @@ const zamanMetni = (tarih) => {
   .akis-ikon {
     width: 26px;
     height: 26px;
-    font-size: 12px;
+    font-size: var(--font-xs);
   }
   .akis-metin-aciklama {
     display: none;
@@ -563,9 +603,19 @@ const zamanMetni = (tarih) => {
     padding-left: 6px;
     padding-right: 6px;
   }
+  .akis-tumu,
+  .akis-yenile {
+    min-height: 44px;
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+  }
+  .akis-filtre-iskelet {
+    height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .akis-iskelet {
+  .akis-iskelet,
+  .akis-filtre-iskelet {
     animation: none;
   }
   .akis-satir,

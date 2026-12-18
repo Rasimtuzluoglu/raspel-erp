@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import i18n from '../../i18n.js'
 import KokpitOzellestirme from '../dashboard/kokpit/KokpitOzellestirme.vue'
 
@@ -67,5 +68,49 @@ describe('KokpitOzellestirme', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
     expect(wrapper.emitted('kapat')).toHaveLength(1)
+  })
+
+  it('odak panel icine tasinir, Tab dongude kalir ve kapaninca geri doner', async () => {
+    const acan = document.createElement('button')
+    document.body.appendChild(acan)
+    acan.focus()
+    expect(document.activeElement).toBe(acan)
+
+    const wrapper = mount(KokpitOzellestirme, {
+      attachTo: document.body,
+      global: { plugins: [i18n] },
+      props: {
+        bolumler: BOLUMLER,
+        gorunurBolumler: [...BOLUMLER],
+        kaydediliyor: false
+      }
+    })
+    await nextTick()
+    await nextTick()
+
+    const panel = wrapper.find('.ozellestirme-panel').element
+    expect(panel.getAttribute('role')).toBe('dialog')
+    expect(panel.contains(document.activeElement)).toBe(true)
+
+    const odaklar = Array.from(panel.querySelectorAll('button:not([disabled]), input:not([disabled])'))
+    expect(odaklar.length).toBeGreaterThan(1)
+    const ilk = odaklar[0]
+    const son = odaklar[odaklar.length - 1]
+
+    son.focus()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+    expect(document.activeElement).toBe(ilk)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true }))
+    expect(document.activeElement).toBe(son)
+
+    // Panel disina odaklanmis olsa bile Tab geri panel icine ceker.
+    acan.focus()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+    expect(document.activeElement).toBe(ilk)
+
+    wrapper.unmount()
+    expect(document.activeElement).toBe(acan)
+    acan.remove()
   })
 })

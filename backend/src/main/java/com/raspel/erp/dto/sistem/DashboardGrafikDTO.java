@@ -20,6 +20,12 @@ public class DashboardGrafikDTO {
 
     private List<DashboardDTO.AylikGelirGiderDTO> aylikGelirGider;
     private List<DashboardDTO.GunlukNakitAkisiDTO> gunlukNakitAkisi;
+    /** Son 30 günün günlük satış toplamları (SATIS + KESILDI); boş günler 0 ile tamamlanır. */
+    private List<GunlukSatisDTO> gunlukSatisTrendi;
+    /** Son 30 günün kategori bazlı ciro / maliyet / kâr / marj kırılımı (en fazla 6 kategori). */
+    private List<KategoriKarlilikDTO> kategoriKarliligi;
+    /** Son 30 günün ödeme yöntemine göre satış dağılımı (SATIS + KESILDI). */
+    private List<OdemeYontemiDTO> odemeYontemiDagilimi;
     private List<DashboardDTO.EnCokSatanDTO> enCokSatanlar;
     private List<DashboardDTO.KategoriSatisDTO> kategoriSatislari;
     private List<DashboardDTO.AlacakYasDTO> alacakYaslandirma;
@@ -33,6 +39,39 @@ public class DashboardGrafikDTO {
     private List<ButceGerceklesenDTO> butceGerceklesen;
     /** Stok değeri özeti ve kategori dağılımı (en fazla 6). */
     private StokDegeriDTO stokDegeri;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class GunlukSatisDTO {
+        private String tarih;
+        private BigDecimal tutar;
+        private Long adet;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class KategoriKarlilikDTO {
+        private String kategori;
+        private BigDecimal ciro;
+        private BigDecimal maliyet;
+        private BigDecimal kar;
+        private BigDecimal marj;
+        private Long adet;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class OdemeYontemiDTO {
+        private String yontem;
+        private BigDecimal tutar;
+        private Long adet;
+    }
 
     @Data
     @NoArgsConstructor

@@ -14,14 +14,17 @@ const hareketAzaltmaAcik = () =>
  * - `prefers-reduced-motion` veya test ortaminda aninda hedefe gider.
  * - `aninda` acikca verilirse o kullanilir (false: testte bile animasyon).
  * - Kaynak degisince mevcut gorunen degerden yeni hedefe akar.
+ * - `sadeceIlkAnimasyon: true` ise yalnizca ilk sayisal hedef animasyonla
+ *   yazilir; sonraki guncellemeler (canli yenileme) aninda deger gosterir.
  * - null/undefined/sayisal olmayan degerde `gorunen` null kalir.
  */
-export function useSayacSayi(kaynak, { sure = 500, aninda = null } = {}) {
+export function useSayacSayi(kaynak, { sure = 500, aninda = null, sadeceIlkAnimasyon = false } = {}) {
   const gorunen = ref(null)
   let rafId = null
   let baslangicZamani = null
   let baslangicDeger = 0
   let hedefDeger = null
+  let ilkHedefUygulandi = false
 
   const durdur = () => {
     if (rafId !== null && typeof window !== 'undefined' && typeof window.cancelAnimationFrame === 'function') {
@@ -45,7 +48,10 @@ export function useSayacSayi(kaynak, { sure = 500, aninda = null } = {}) {
       return
     }
     hedefDeger = hedef
-    const anlik = aninda !== null ? aninda : (testOrtami || hareketAzaltmaAcik())
+    const ilkAnimasyon = !sadeceIlkAnimasyon || !ilkHedefUygulandi
+    ilkHedefUygulandi = true
+    // sadeceIlkAnimasyon sonraki guncellemelerde aninda gecisi garanti eder.
+    const anlik = !ilkAnimasyon || (aninda !== null ? aninda : (testOrtami || hareketAzaltmaAcik()))
     const rafVar = typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function'
     if (anlik || sure <= 0 || !rafVar) {
       gorunen.value = hedef
@@ -79,11 +85,11 @@ export function useSayacSayi(kaynak, { sure = 500, aninda = null } = {}) {
  * Eski KpiKart API'siyle geriye uyumlu sarmalayici: `hedef` ref/computed/sayi
  * kabul eder, `gosterilen` adiyla ayni sayaci dondurur.
  */
-export function useSayac(hedef, { sure = 800 } = {}) {
+export function useSayac(hedef, { sure = 800, aninda = null, sadeceIlkAnimasyon = false } = {}) {
   const kaynak = computed(() => {
     const ham = hedef && typeof hedef === 'object' && 'value' in hedef ? hedef.value : hedef
     return ham
   })
-  const { gorunen } = useSayacSayi(kaynak, { sure })
+  const { gorunen } = useSayacSayi(kaynak, { sure, aninda, sadeceIlkAnimasyon })
   return { gosterilen: gorunen }
 }

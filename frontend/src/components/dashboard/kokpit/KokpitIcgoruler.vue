@@ -121,11 +121,14 @@ const hedef = (icgoru) => {
   align-items: center;
   gap: 8px;
 }
+/* Kart ici kompakt baslik: PanelKart--kompakt-baslik ile ayni tarif. */
 .icgoru-baslik {
   margin: 0;
-  font-size: var(--font-sm);
+  font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 .icgoru-grid {
   display: grid;

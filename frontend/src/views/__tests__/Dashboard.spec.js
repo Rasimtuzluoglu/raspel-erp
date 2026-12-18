@@ -5,7 +5,7 @@ import { nextTick } from 'vue'
 import i18n from '../../i18n.js'
 import Dashboard from '../Dashboard.vue'
 import { dashboardAPI, excelAPI } from '../../api/index.js'
-import { __sonOlay, __bagli } from '../../composables/useDashboardCanli.js'
+import { __sonOlay, __bagli, __aktif } from '../../composables/useDashboardCanli.js'
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }))
 
@@ -49,12 +49,14 @@ vi.mock('../../composables/useDashboardCanli.js', async () => {
   const { ref } = await import('vue')
   const sonOlay = ref(null)
   const bagli = ref(true)
+  const aktif = ref(true)
   return {
     CANLI_YENILEME_GECIKME_MS: 2000,
     __sonOlay: sonOlay,
     __bagli: bagli,
+    __aktif: aktif,
     useDashboardCanli: () => ({
-      aktif: ref(true),
+      aktif,
       bagli,
       sonOlay,
       yenidenBaglandi: ref(0),
@@ -187,6 +189,7 @@ describe('Dashboard kokpiti', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     __sonOlay.value = null
     __bagli.value = true
+    __aktif.value = true
     dashboardAPI.kokpit.mockResolvedValue({ data: kokpitVerisi() })
     dashboardAPI.tercihGetir.mockResolvedValue({ data: { duzen: null } })
     dashboardAPI.tercihKaydet.mockResolvedValue({ data: { duzen: null } })
@@ -222,7 +225,18 @@ describe('Dashboard kokpiti', () => {
           kategoriler: [{ kategori: 'Gıda', deger: 95080, adet: 5 }]
         },
         hedef: { ciro: 0, gerceklesen: 0, kar: 0, hedefKar: 0 },
-        butceGerceklesen: []
+        butceGerceklesen: [],
+        gunlukSatisTrendi: [
+          { tarih: '2026-11-01', tutar: 1000, adet: 1 },
+          { tarih: '2026-11-02', tutar: 3000, adet: 2 }
+        ],
+        kategoriKarliligi: [
+          { kategori: 'Gıda', ciro: 4000, maliyet: 2500, kar: 1500, marj: 37.5, adet: 3 }
+        ],
+        odemeYontemiDagilimi: [
+          { yontem: 'NAKIT', tutar: 3000, adet: 2 },
+          { yontem: 'KART', tutar: 1000, adet: 1 }
+        ]
       }
     })
     excelAPI.dashboard.mockResolvedValue({ data: new Blob(['x']) })
@@ -468,11 +482,25 @@ describe('Dashboard kokpiti', () => {
     expect(wrapper.find('[data-test="hizli-tahsilat-katman"]').exists()).toBe(true)
   })
 
-  it('kritikOgedenTahsilatDialogAcar', async () => {
+  it('kritikOgeHedefRotayaYonlendirir (gorevSec ile ayni kural)', async () => {
     const wrapper = mountDashboard()
     await flushPromises()
 
     await wrapper.find('[data-test="kritik-oge-vadesiGecen"]').trigger('click')
+    expect(routerPush).toHaveBeenCalledWith({ path: '/tahsilat', query: {} })
+    expect(wrapper.find('[data-test="hizli-tahsilat-katman"]').exists()).toBe(false)
+  })
+
+  it('hedef rotasi olmayan kritik oge tahsilat dialogunu acar', async () => {
+    const veri = kokpitVerisi()
+    delete veri.kritikDurum[0].hedef
+    dashboardAPI.kokpit.mockResolvedValue({ data: veri })
+    const wrapper = mountDashboard()
+    await flushPromises()
+    routerPush.mockClear()
+
+    await wrapper.find('[data-test="kritik-oge-vadesiGecen"]').trigger('click')
+    expect(routerPush).not.toHaveBeenCalled()
     expect(wrapper.find('[data-test="hizli-tahsilat-katman"]').exists()).toBe(true)
   })
 
@@ -568,6 +596,96 @@ describe('Dashboard kokpiti', () => {
     expect(wrapper.find('[data-test="kasa-banka-donut"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="stok-deger-grafik"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-hedef-karti"]').exists()).toBe(false)
+    // Yeni metriklerle gelen 3 grafik: trend, ödeme dağılımı, kategori kârlılığı.
+    expect(wrapper.find('[data-test="grafik-trend-karti"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="gunluk-satis-trendi-grafik"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-odeme-karti"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="odeme-yontemi-donut"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-kategori-karlilik-karti"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="kategori-karliligi-liste"]').exists()).toBe(true)
+  })
+
+  it('yeni grafik alanlarinin tutarlari secili para birimine cevrilir; marj yuzde kalir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    await wrapper.find('[data-test="para-birimi"]').setValue('USD')
+    await nextTick()
+
+    for (const secici of [
+      '[data-test="grafik-trend-karti"]',
+      '[data-test="grafik-odeme-karti"]',
+      '[data-test="grafik-kategori-karlilik-karti"]'
+    ]) {
+      const kart = wrapper.find(secici)
+      expect(kart.text(), secici).toContain('$')
+      expect(kart.text(), secici).not.toContain('₺')
+    }
+    // Marj yüzdedir; kur dönüşümünden etkilenmez.
+    expect(wrapper.find('[data-test="grafik-kategori-karlilik-karti"]').text()).toContain('%37,5')
+  })
+
+  it('kategori karliligi yetkisiz rolde veri yerine yetki notu gosterir', async () => {
+    // Varsayılan test kullanıcısı ADMIN; bileşenin yetkisiz dalı KokpitGrafikler
+    // testinde karGorebilir=false ile doğrulanır, burada prop'un bağlandığı kontrol edilir.
+    const wrapper = mountDashboard()
+    await flushPromises()
+    expect(wrapper.find('[data-test="kategori-karliligi-liste"]').exists()).toBe(true)
+    // Auth mock'u sabit ADMIN döndürdüğü için kart yetkili kullanıcıda görünür kalır.
+    expect(wrapper.find('[data-test="grafik-kategori-karlilik-bos"]').exists()).toBe(false)
+  })
+
+  it('akis rotasindaki sorgu parametresini ayristirir', async () => {
+    dashboardAPI.akis.mockResolvedValue({
+      data: [
+        { tur: 'FATURA', baslik: 'Fatura kesildi', tutar: 200, tarih: new Date().toISOString(), route: '/faturalar?yeni=1', ikon: 'pi pi-file' }
+      ]
+    })
+    const wrapper = mountDashboard()
+    await flushPromises()
+    routerPush.mockClear()
+
+    await wrapper.find('[data-test="akis-oge-0"]').trigger('click')
+
+    expect(routerPush).toHaveBeenCalledWith({ path: '/faturalar', query: { yeni: '1' } })
+  })
+
+  it('gozlemciler veri isteklerini beklemeden kurulur; grafikler istegi beklemez', async () => {
+    let coz
+    dashboardAPI.kokpit.mockReturnValue(new Promise((resolve) => { coz = resolve }))
+    const wrapper = mountDashboard()
+    await nextTick()
+    await Promise.resolve()
+
+    // Kokpit istegi hala beklerken bolge gozlemcisi kurulmus ve gorunurdeki
+    // grafik bolgesi icin veri istegi tetiklenmis olmali.
+    expect(dashboardAPI.grafikler).toHaveBeenCalled()
+
+    coz({ data: kokpitVerisi() })
+    await flushPromises()
+    expect(wrapper.find('[data-test="finans-ozet-bandi"]').exists()).toBe(true)
+  })
+
+  it('canli dugmesi uc durumludur: acik+bekliyor ve kapali', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+    const dugme = wrapper.find('[data-test="canli-durum"]')
+
+    expect(dugme.attributes('aria-pressed')).toBe('true')
+    expect(dugme.classes()).not.toContain('kokpit-canli--bekliyor')
+
+    __bagli.value = false
+    await nextTick()
+    expect(dugme.attributes('aria-pressed')).toBe('true')
+    expect(dugme.classes()).toContain('kokpit-canli--bekliyor')
+    expect(dugme.attributes('aria-label')).toContain('Bağlantı yok')
+
+    __aktif.value = false
+    await nextTick()
+    expect(dugme.attributes('aria-pressed')).toBe('false')
+    expect(dugme.classes()).toContain('kokpit-canli--kapali')
+    expect(dugme.classes()).not.toContain('kokpit-canli--bekliyor')
+    expect(dugme.attributes('aria-label')).toContain('Canlı kapalı')
   })
 
   it('grafik hatasi zarif hata gosterir ve yeniden dener', async () => {

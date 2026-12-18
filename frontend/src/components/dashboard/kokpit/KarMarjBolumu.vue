@@ -336,7 +336,7 @@ const cariDetay = (satir) => {
   padding: 22px 8px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kar-bos-premium {
@@ -360,10 +360,10 @@ const cariDetay = (satir) => {
   width: 40px;
   height: 40px;
   border: 1px solid var(--accent-border);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 17px;
+  font-size: var(--font-xl);
 }
 .kar-bos-metin {
   display: flex;
@@ -372,11 +372,11 @@ const cariDetay = (satir) => {
   max-width: 340px;
 }
 .kar-bos-metin strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .kar-bos-metin span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -395,7 +395,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -403,7 +403,7 @@ const cariDetay = (satir) => {
 .kar-bos-buton:hover,
 .kar-bos-buton:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kar-bos-buton--ana {
   border-color: var(--accent-border);
@@ -433,11 +433,11 @@ const cariDetay = (satir) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kar-gauge-ust strong {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -469,14 +469,14 @@ const cariDetay = (satir) => {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .bolum-hizli-link {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: none;
@@ -517,7 +517,7 @@ const cariDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -525,7 +525,7 @@ const cariDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 700;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -543,7 +543,7 @@ const cariDetay = (satir) => {
   gap: 6px;
 }
 .kar-bolum-baslik {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -551,7 +551,7 @@ const cariDetay = (satir) => {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kar-legend-item {
@@ -578,7 +578,7 @@ const cariDetay = (satir) => {
   margin: 0;
   padding: 10px 6px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kar-marj-trend {
@@ -588,7 +588,7 @@ const cariDetay = (satir) => {
 }
 .kar-marj-trend-etiket {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kar-marj-trend .mikro-grafik {
@@ -603,7 +603,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .kar-tablolar {
   display: grid;
@@ -627,7 +627,7 @@ const cariDetay = (satir) => {
   border: 0;
   background: transparent;
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -641,7 +641,7 @@ const cariDetay = (satir) => {
   outline-offset: 2px;
 }
 .finans-detay-buton i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 @media (max-width: 600px) {
   .finans-detay-buton {

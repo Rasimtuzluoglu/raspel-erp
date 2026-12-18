@@ -13,8 +13,10 @@
       >
         <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
         <span class="nakit-serit-iskelet nakit-serit-iskelet--deger" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
+        <span class="nakit-serit-iskelet nakit-serit-iskelet--durum" />
+        <span class="nakit-serit-iskelet nakit-serit-iskelet--meta" />
+        <span class="nakit-serit-iskelet nakit-serit-iskelet--band" />
+        <span class="nakit-serit-iskelet nakit-serit-iskelet--link" />
       </div>
       <div
         class="nakit-serit-grafik"
@@ -127,7 +129,8 @@ const veriVar = computed(() => gunluk.value.length > 1)
 const iskelet = computed(() => props.yukleniyor && !veriVar.value)
 const gorunur = computed(() => veriVar.value || iskelet.value)
 const tahminiBitis = computed(() => Number(props.projeksiyon?.tahminiBitisBakiyesi) || 0)
-const { gorunen: gosterilenBitis } = useSayacSayi(tahminiBitis)
+// Ilk yuklemede sayim animasyonu; canli guncellemelerde dogrudan yeni deger.
+const { gorunen: gosterilenBitis } = useSayacSayi(tahminiBitis, { sadeceIlkAnimasyon: true })
 const gecerliSayi = (deger) => {
   if (deger === null || deger === undefined || deger === '') return null
   const sayi = Number(deger)
@@ -226,11 +229,12 @@ const seriler = computed(() => [{
   gap: var(--space-2);
   min-width: 0;
 }
+/* Kart ici kompakt baslik: PanelKart--kompakt-baslik ile ayni tarif. */
 .nakit-serit-baslik {
   margin: 0;
   font-size: var(--font-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -316,15 +320,36 @@ const seriler = computed(() => [{
   background: var(--bg-muted);
   animation: nakit-serit-nabiz 1.4s ease-in-out infinite;
 }
+/* Iskelet gercek metin sutununun satirlarini birebir rezerve eder: baslik,
+   deger, durum, meta (2 satir), hedef bant ve detay linki (CLS onlenir). */
 .nakit-serit-iskelet--kisa {
   width: 120px;
   max-width: 100%;
-  height: 10px;
+  height: 12px;
 }
 .nakit-serit-iskelet--deger {
   width: 180px;
   max-width: 100%;
-  height: 28px;
+  height: 38px;
+}
+.nakit-serit-iskelet--durum {
+  width: 140px;
+  max-width: 100%;
+  height: 16px;
+}
+.nakit-serit-iskelet--meta {
+  width: 100%;
+  height: 34px;
+}
+.nakit-serit-iskelet--band {
+  width: 72%;
+  max-width: 100%;
+  height: 16px;
+}
+.nakit-serit-iskelet--link {
+  width: 92px;
+  max-width: 100%;
+  height: 18px;
 }
 .nakit-serit-iskelet--grafik {
   width: 100%;
@@ -361,6 +386,9 @@ const seriler = computed(() => [{
   .nakit-serit-deger {
     font-size: var(--font-2xl);
   }
+  .nakit-serit-iskelet--deger {
+    height: 22px;
+  }
   .nakit-serit-iskelet--grafik {
     height: 168px;
   }
@@ -370,6 +398,9 @@ const seriler = computed(() => [{
   .nakit-serit-link {
     min-height: 44px;
     align-items: center;
+  }
+  .nakit-serit-iskelet--link {
+    height: 44px;
   }
 }
 </style>

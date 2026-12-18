@@ -376,13 +376,13 @@ describe('Anasayfa finans kokpiti', () => {
     })
   })
 
-  it('kokpit-kritik-serit-detay: kritik öğe tahsilat diyaloğunu açar', () => {
+  it('kokpit-kritik-serit-detay: kritik öğe hedef rotaya yönlendirir (gorevSec ile aynı kural)', () => {
     cy.viewport(1440, 900)
     anasayfaAc()
 
     cy.get('[data-test="kritik-oge-vadesiGecen"]').click()
-    cy.get('[data-test="hizli-tahsilat-katman"]').should('be.visible')
-    cy.get('[data-test="hizli-tahsilat-kapat"]').click()
+    cy.url().should('include', '/tahsilat')
+    cy.get('[data-test="hizli-tahsilat-katman"]').should('not.exist')
   })
 
   it('kokpit-ozellestirme: bölüm gizlenir ve düzen kaydedilir', () => {

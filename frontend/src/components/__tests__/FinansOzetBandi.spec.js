@@ -64,6 +64,8 @@ describe('FinansOzetBandi', () => {
 
     expect(wrapper.find('[data-test="finans-ust"]').findAll('.metrik-iskelet')).toHaveLength(4)
     expect(wrapper.findAll('.ikincil-iskelet')).toHaveLength(3)
+    // Odak (buyuk) kartin iskeleti de bir kademe yuksek rezerve edilir.
+    expect(wrapper.findAll('.metrik-iskelet--buyuk')).toHaveLength(1)
   })
 
   it('marj degerini yuzde olarak bicimler', () => {

@@ -259,6 +259,9 @@ const degerMetni = (oge) => {
     min-height: 44px;
     padding: 4px 10px;
   }
+  .kritik-serit-iskelet {
+    height: 44px;
+  }
 }
 @keyframes kritik-pulse {
   0%,

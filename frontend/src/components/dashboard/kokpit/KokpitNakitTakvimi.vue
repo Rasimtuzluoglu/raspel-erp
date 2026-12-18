@@ -72,6 +72,7 @@
         :key="`nakit-takvim-${gun.tarih || index}`"
         class="nakit-takvim-gun"
         :class="{ 'nakit-takvim-gun--negatif': gun.net < 0 }"
+        role="img"
         :title="gunBasligi(gun)"
         :aria-label="gunBasligi(gun)"
         data-test="nakit-takvim-gun"
@@ -228,18 +229,18 @@ const gunBasligi = (gun) =>
 }
 .nakit-takvim-baslik {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 700;
   color: var(--text-primary);
 }
 .nakit-takvim-alt {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-takvim-adet {
   margin: 1px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-takvim-ozet {
@@ -259,11 +260,11 @@ const gunBasligi = (gun) =>
   background: var(--bg-muted);
 }
 .nakit-ozet-kutu > span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-ozet-kutu strong {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -280,7 +281,7 @@ const gunBasligi = (gun) =>
 .nakit-takvim-lejant {
   display: flex;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .nakit-lejant-nokta {
@@ -316,13 +317,13 @@ const gunBasligi = (gun) =>
   border-color: var(--danger-border);
 }
 .nakit-takvim-gun-adi {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-muted);
   text-transform: uppercase;
 }
 .nakit-takvim-gun-tarih {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -340,7 +341,7 @@ const gunBasligi = (gun) =>
   width: 38%;
   max-width: 12px;
   min-height: 2px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--radius-xs) 2px 0 0;
   transition: height var(--dur-base) var(--ease-standard);
 }
 .nakit-takvim-bar--giris {
@@ -354,7 +355,7 @@ const gunBasligi = (gun) =>
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -377,7 +378,7 @@ const gunBasligi = (gun) =>
   margin: 0;
   padding: 18px 8px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 @keyframes nakit-takvim-parla {

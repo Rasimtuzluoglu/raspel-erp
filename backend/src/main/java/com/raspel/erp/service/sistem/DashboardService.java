@@ -84,6 +84,12 @@ public class DashboardService {
     private static final String DONEM_VARSAYILAN = "BU_AY";
     /** Finans masası grafiklerinde dönen en fazla kategori dilimi. */
     private static final int GRAFIK_KATEGORI_LIMIT = 6;
+    /** Günlük satış trendi ve son dönem kırılımlarının kapsadığı gün sayısı. */
+    private static final int GRAFIK_TREND_GUN = 30;
+    /** Ödeme yöntemi boş olan satışların grafik etiketi. */
+    private static final String ODEME_YONTEMI_BELIRTILMEMIS = "BELIRTILMEMIS";
+    /** Kategorisi olmayan kalemlerin grafik etiketi. */
+    private static final String GRAFIK_KATEGORI_BELIRTILMEMIS = "Kategorisiz";
     /** Bütçe türü: gider (GELIR/GIDER). */
     private static final String BUTCE_TUR_GIDER = "GIDER";
     /** Durumu tanımsız siparişlerin grafik etiketi. */
@@ -621,19 +627,31 @@ public class DashboardService {
     // Grafikler
     // ==================================================================
 
+    @Transactional(readOnly = true)
+    public DashboardGrafikDTO grafiklerGetir(Long sirketId) {
+        return grafiklerGetir(sirketId, null);
+    }
+
     /**
      * Ana + genişletilmiş grafik verileri. Legacy uçtaki hesapların aynısını
-     * kullanır (tek kaynak), ancak 30 günlük nakit akışı döner.
+     * kullanır (tek kaynak), ancak 30 günlük nakit akışı ve son 30 günün satış /
+     * kârlılık / ödeme dağılımı kırılımlarını döner. Kârlılık kırılımı yalnız
+     * ADMIN/MUHASEBE rollerine açıktır; diğer rollerde boş liste döner.
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'grafikler:' + #sirketId")
-    public DashboardGrafikDTO grafiklerGetir(Long sirketId) {
+    @Cacheable(value = "dashboard", key = "'grafikler:' + #sirketId + ':' + (#rol == null ? 'ALL' : #rol)")
+    public DashboardGrafikDTO grafiklerGetir(Long sirketId, String rol) {
+        boolean karGorebilir = rol == null || "ADMIN".equals(rol) || "MUHASEBE".equals(rol);
         HedefVerisi hedef = hedefVerisiHesapla(sirketId);
         KasaBanka kasaBanka = kasaBankaHesapla(sirketId);
 
         return DashboardGrafikDTO.builder()
                 .aylikGelirGider(aylikGelirGiderHesapla(sirketId))
                 .gunlukNakitAkisi(gunlukNakitAkisiHesapla(sirketId, 30))
+                .gunlukSatisTrendi(gunlukSatisTrendiHesapla(sirketId))
+                .kategoriKarliligi(karGorebilir
+                        ? kategoriKarliligiHesapla(sirketId) : Collections.emptyList())
+                .odemeYontemiDagilimi(odemeYontemiDagilimiHesapla(sirketId))
                 .enCokSatanlar(enCokSatanlarHesapla(sirketId, 5))
                 .kategoriSatislari(kategoriSatislariHesapla(sirketId))
                 .alacakYaslandirma(alacakYaslandirmaHesapla(sirketId))
@@ -1017,6 +1035,91 @@ public class DashboardService {
                         .gelir((BigDecimal) row[1])
                         .gider((BigDecimal) row[2])
                         .build())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Son 30 günün günlük satış toplamları (SATIS + KESILDI). Kayıt yoksa boş liste
+     * döner (UI boş durumu gösterir); varsa eksik günler 0 ile tamamlanır.
+     */
+    private List<DashboardGrafikDTO.GunlukSatisDTO> gunlukSatisTrendiHesapla(Long sirketId) {
+        LocalDate bugun = LocalDate.now();
+        LocalDate baslangic = bugun.minusDays(GRAFIK_TREND_GUN - 1L);
+        List<Object[]> satirlar = safeGetList(() -> faturaRepository.gunlukSatisTrendi(
+                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI, baslangic, bugun),
+                Collections.emptyList());
+        if (satirlar.isEmpty()) return Collections.emptyList();
+
+        Map<String, DashboardGrafikDTO.GunlukSatisDTO> gunler = new HashMap<>();
+        for (Object[] satir : satirlar) {
+            String tarih = satir[0] instanceof LocalDate ld ? ld.toString() : String.valueOf(satir[0]);
+            gunler.put(tarih, DashboardGrafikDTO.GunlukSatisDTO.builder()
+                    .tarih(tarih)
+                    .tutar(nz((BigDecimal) satir[1]))
+                    .adet(uzun(satir[2]))
+                    .build());
+        }
+        List<DashboardGrafikDTO.GunlukSatisDTO> seri = new ArrayList<>(GRAFIK_TREND_GUN);
+        for (int i = GRAFIK_TREND_GUN - 1; i >= 0; i--) {
+            String tarih = bugun.minusDays(i).toString();
+            seri.add(gunler.getOrDefault(tarih, DashboardGrafikDTO.GunlukSatisDTO.builder()
+                    .tarih(tarih)
+                    .tutar(BigDecimal.ZERO)
+                    .adet(0L)
+                    .build()));
+        }
+        return seri;
+    }
+
+    /** Son 30 günün kategori bazlı ciro / maliyet / kâr / marj kırılımı (en fazla 6 kategori). */
+    private List<DashboardGrafikDTO.KategoriKarlilikDTO> kategoriKarliligiHesapla(Long sirketId) {
+        LocalDate bugun = LocalDate.now();
+        LocalDate baslangic = bugun.minusDays(GRAFIK_TREND_GUN - 1L);
+        return safeGetList(() -> faturaKalemRepository.kategoriKarliligi(
+                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI, baslangic, bugun),
+                Collections.emptyList())
+                .stream()
+                .limit(GRAFIK_KATEGORI_LIMIT)
+                .map(satir -> {
+                    String ham = satir[0] != null ? String.valueOf(satir[0]).trim() : "";
+                    String kategori = ham.isEmpty() ? GRAFIK_KATEGORI_BELIRTILMEMIS : ham;
+                    BigDecimal ciro = nz((BigDecimal) satir[1]);
+                    BigDecimal maliyet = nz((BigDecimal) satir[2]);
+                    BigDecimal kar = ciro.subtract(maliyet);
+                    BigDecimal marj = ciro.signum() > 0
+                            ? kar.multiply(BigDecimal.valueOf(100))
+                                    .divide(ciro, 2, java.math.RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO;
+                    return DashboardGrafikDTO.KategoriKarlilikDTO.builder()
+                            .kategori(kategori)
+                            .ciro(ciro)
+                            .maliyet(maliyet)
+                            .kar(kar)
+                            .marj(marj)
+                            .adet(uzun(satir[3]))
+                            .build();
+                })
+                .collect(Collectors.toList());
+    }
+
+    /** Son 30 günün ödeme yöntemi dağılımı (tutar azalan). */
+    private List<DashboardGrafikDTO.OdemeYontemiDTO> odemeYontemiDagilimiHesapla(Long sirketId) {
+        LocalDate bugun = LocalDate.now();
+        LocalDate baslangic = bugun.minusDays(GRAFIK_TREND_GUN - 1L);
+        return safeGetList(() -> faturaRepository.odemeYontemiDagilimi(
+                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI, baslangic, bugun),
+                Collections.emptyList())
+                .stream()
+                .map(satir -> {
+                    String ham = satir[0] != null ? String.valueOf(satir[0]).trim() : "";
+                    return DashboardGrafikDTO.OdemeYontemiDTO.builder()
+                            .yontem(ham.isEmpty()
+                                    ? ODEME_YONTEMI_BELIRTILMEMIS
+                                    : ham.toUpperCase(java.util.Locale.ROOT))
+                            .tutar(nz((BigDecimal) satir[1]))
+                            .adet(uzun(satir[2]))
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 

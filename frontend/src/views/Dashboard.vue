@@ -7,7 +7,8 @@
     <KokpitGlobalFiltre
       :donem="kokpitStore.donem"
       :para-birimi="kokpitStore.paraBirimi"
-      :canli="canliGosterge"
+      :canli="canliAktif"
+      :bagli="canliBagli"
       :yogunluk="yogunluk"
       :son-guncelleme="kokpitStore.sonGuncelleme"
       :yukleniyor="kokpitStore.yukleniyor"
@@ -93,6 +94,7 @@
         :yukleniyor="grafikBekliyor"
         :hata="kokpitStore.grafiklerHata"
         :para-birimi="kokpitStore.paraBirimi"
+        :kar-gorebilir="karGorebilir"
         @yenile="grafikleriYukle"
       />
     </div>
@@ -383,6 +385,21 @@ const gosterilenGrafikler = computed(() => {
       ...kalem,
       butce: cevir(kalem.butce),
       gerceklesen: cevir(kalem.gerceklesen)
+    })),
+    gunlukSatisTrendi: (Array.isArray(veri.gunlukSatisTrendi) ? veri.gunlukSatisTrendi : []).map((gun) => ({
+      ...gun,
+      tutar: cevir(gun.tutar)
+    })),
+    // Marj yüzdedir; yalnız parasal alanlar (ciro/maliyet/kâr) çevrilir.
+    kategoriKarliligi: (Array.isArray(veri.kategoriKarliligi) ? veri.kategoriKarliligi : []).map((kalem) => ({
+      ...kalem,
+      ciro: cevir(kalem.ciro),
+      maliyet: cevir(kalem.maliyet),
+      kar: cevir(kalem.kar)
+    })),
+    odemeYontemiDagilimi: (Array.isArray(veri.odemeYontemiDagilimi) ? veri.odemeYontemiDagilimi : []).map((kalem) => ({
+      ...kalem,
+      tutar: cevir(kalem.tutar)
     }))
   }
 })
@@ -397,6 +414,12 @@ const grafikleriYukle = () => {
 }
 const ilkYukleme = computed(() => kokpitStore.yukleniyor && !kokpit.value)
 const onayGorebilir = computed(() => {
+  const rol = authStore.kullanici?.role
+  return rol === 'ADMIN' || rol === 'MUHASEBE'
+})
+// Kârlılık grafiği yalnız yetkili rollerde gösterilir; backend yetkisizde []
+// dönse de ekran ilk boyamada sahte veri yerine yetki notu gösterir.
+const karGorebilir = computed(() => {
   const rol = authStore.kullanici?.role
   return rol === 'ADMIN' || rol === 'MUHASEBE'
 })
@@ -665,6 +688,9 @@ const canli = useDashboardCanli({
   yedekYenile: () => yenile()
 })
 const canliGosterge = computed(() => canli.aktif.value && canli.bagli.value)
+// Uc durumlu gosterge icin tercih ve baglanti ayri iletilir.
+const canliAktif = computed(() => canli.aktif.value)
+const canliBagli = computed(() => canli.bagli.value)
 
 // Canlı olaylarını 2 saniyelik tek pencereye indirger; art arda gelen
 // STOMP mesajları tek kokpit isteği üretir.
@@ -770,22 +796,24 @@ const rotaCoz = (rota) => {
   return { path: path || '/', query }
 }
 
+/** `route` stringini ayrıştırıp ek query ile birlikte yönlendirir. */
+const rotaGit = (rota, ekQuery = null) => {
+  if (!rota) return false
+  const coz = rotaCoz(rota)
+  if (!coz) return false
+  router.push({ path: coz.path, query: { ...coz.query, ...(ekQuery || {}) } })
+  return true
+}
+
 const gorevSec = (oge) => {
-  const hedef = rotaCoz(oge?.route)
-  if (hedef) {
-    router.push(hedef)
-    return
-  }
+  if (rotaGit(oge?.route)) return
   // Route yoksa eski davranış: tahsilat/onay diyaloğu veya türe göre ekran.
   kritikOgeSec(oge)
 }
 
-/** Akış satırı: backend'in verdiği hedefe git; yoksa türe göre makul ekran. */
+/** Akış satırı: backend'in verdiği hedefe git (sorgu dahil); yoksa türe göre makul ekran. */
 const akisSec = (olay) => {
-  if (olay?.route) {
-    router.push({ path: olay.route, query: {} })
-    return
-  }
+  if (rotaGit(olay?.route)) return
   const TUR_ROTA = {
     FATURA: '/faturalar',
     TAHSILAT: '/hareketler',
@@ -820,6 +848,8 @@ const hizliIslem = (tip, cariId = null) => {
 }
 
 const kritikOgeSec = (oge) => {
+  // GorevSec ile ayni kural: backend hedef rota verdiyse once oraya gidilir.
+  if (rotaGit(oge?.hedef?.route, oge?.hedef?.query)) return
   switch (oge?.anahtar) {
     case 'vadesiGecen':
       hizliTahsilatAc('TAHSILAT')
@@ -923,65 +953,77 @@ watch(
   }
 )
 
-onMounted(async () => {
-  kokpitStore.donem = kayitliDeger(DONEM_ANAHTAR, DONEMLER, 'BU_AY')
-  yogunluk.value = kayitliDeger(YOGUNLUK_ANAHTAR, YOGUNLUKLAR, 'kompakt')
-  const baslangicPara = kayitliDeger(PARA_ANAHTAR, PARALAR, 'TRY')
-  kokpitStore.paraBirimiDegistir(baslangicPara)
-  dovizStore.aktifParaBirimi = baslangicPara
-  const kurlariYukle = Array.isArray(dovizStore.kurlar) && dovizStore.kurlar.length > 0
-    ? Promise.resolve()
-    : dovizStore.kurlariYukle()
-  await Promise.all([
-    kokpitStore.getKokpit(),
-    kokpitStore.akisYukle(20),
-    kokpitStore.gorevlerYukle(),
-    kokpitStore.tercihYukle(),
-    kurlariYukle
-  ])
-
-  // Alt bölgeleri görünür olunca (300px önce) mount et. Eleman zaten
-  // görünürdeyse (kısa sayfa / test ortamı) beklemeden aç.
+// Alt bölgeleri görünür olunca (300px önce) mount et. Eleman zaten
+// görünürdeyse (kısa sayfa / test ortamı) beklemeden aç.
+const altBolgeGozlemle = () => {
   if (typeof IntersectionObserver !== 'function' || !altBolge.value) {
     altGorunur.value = true
-  } else {
-    const konum = altBolge.value.getBoundingClientRect()
-    if (konum.height === 0 || konum.top < window.innerHeight) {
-      altGorunur.value = true
-    } else {
-      altGozlemci = new IntersectionObserver((girdiler) => {
-        if (girdiler.some((girdi) => girdi.isIntersecting)) {
-          altGorunur.value = true
-          altGozlemci?.disconnect()
-          altGozlemci = null
-        }
-      }, { rootMargin: '300px 0px' })
-      altGozlemci.observe(altBolge.value)
-    }
+    return
   }
+  const konum = altBolge.value.getBoundingClientRect()
+  if (konum.height === 0 || konum.top < window.innerHeight) {
+    altGorunur.value = true
+    return
+  }
+  altGozlemci = new IntersectionObserver((girdiler) => {
+    if (girdiler.some((girdi) => girdi.isIntersecting)) {
+      altGorunur.value = true
+      altGozlemci?.disconnect()
+      altGozlemci = null
+    }
+  }, { rootMargin: '300px 0px' })
+  altGozlemci.observe(altBolge.value)
+}
 
-  // Grafik verilerini ilk boyayı bloklamadan, bölge görünür olunca yükle.
+// Grafik verilerini ilk boyayı bloklamadan, bölge görünür olunca yükle.
+const grafikBolgeGozlemle = () => {
   const grafikYuklemeyiBaslat = () => {
     if (grafikYuklendi) return
     grafikleriYukle()
   }
   if (typeof IntersectionObserver !== 'function' || !grafikBolge.value) {
     grafikYuklemeyiBaslat()
-  } else {
-    const konum = grafikBolge.value.getBoundingClientRect()
-    if (konum.height === 0 || konum.top < window.innerHeight + 300) {
-      grafikYuklemeyiBaslat()
-    } else {
-      grafikGozlemci = new IntersectionObserver((girdiler) => {
-        if (girdiler.some((girdi) => girdi.isIntersecting)) {
-          grafikYuklemeyiBaslat()
-          grafikGozlemci?.disconnect()
-          grafikGozlemci = null
-        }
-      }, { rootMargin: '300px 0px' })
-      grafikGozlemci.observe(grafikBolge.value)
-    }
+    return
   }
+  const konum = grafikBolge.value.getBoundingClientRect()
+  if (konum.height === 0 || konum.top < window.innerHeight + 300) {
+    grafikYuklemeyiBaslat()
+    return
+  }
+  grafikGozlemci = new IntersectionObserver((girdiler) => {
+    if (girdiler.some((girdi) => girdi.isIntersecting)) {
+      grafikYuklemeyiBaslat()
+      grafikGozlemci?.disconnect()
+      grafikGozlemci = null
+    }
+  }, { rootMargin: '300px 0px' })
+  grafikGozlemci.observe(grafikBolge.value)
+}
+
+/** Kritik olmayan istek: ilk boyayı bloklamaz, hatası sayfayı düşürmez. */
+const arkaPlanYukle = (islev) => Promise.resolve().then(islev).catch(() => {})
+
+onMounted(async () => {
+  kokpitStore.donem = kayitliDeger(DONEM_ANAHTAR, DONEMLER, 'BU_AY')
+  yogunluk.value = kayitliDeger(YOGUNLUK_ANAHTAR, YOGUNLUKLAR, 'kompakt')
+  const baslangicPara = kayitliDeger(PARA_ANAHTAR, PARALAR, 'TRY')
+  kokpitStore.paraBirimiDegistir(baslangicPara)
+  dovizStore.aktifParaBirimi = baslangicPara
+
+  // Gözlemciler veri isteklerini beklemeden kurulur: en yavaş uç yanıtı
+  // grafiklerin ve alt bölgenin lazy yüklenmesini geciktirmesin.
+  altBolgeGozlemle()
+  grafikBolgeGozlemle()
+
+  const kurlarHazir = Array.isArray(dovizStore.kurlar) && dovizStore.kurlar.length > 0
+  if (!kurlarHazir) arkaPlanYukle(() => dovizStore.kurlariYukle())
+  arkaPlanYukle(() => kokpitStore.tercihYukle())
+
+  await Promise.all([
+    kokpitStore.getKokpit(),
+    kokpitStore.akisYukle(20),
+    kokpitStore.gorevlerYukle()
+  ])
 })
 
 onBeforeUnmount(() => {
@@ -1001,7 +1043,9 @@ onBeforeUnmount(() => {
   overflow-x: clip;
 }
 .kokpit-sayfa {
-  --dashboard-bosluk: 16px;
+  /* Ust seviye bolumler arasi bosluk kart ici ritimden (12-16px) bir kademe
+     buyuk: bolumler net ayrilir. */
+  --dashboard-bosluk: var(--space-8);
   /* Icerik tavani. Degerler CSS px; kirilmalar @media ile fiziksel viewport'a gore degerlendirilir. */
   --dashboard-icerik-max: 2200px;
   display: flex;
@@ -1011,7 +1055,7 @@ onBeforeUnmount(() => {
   max-width: var(--dashboard-icerik-max);
   margin: 0 auto;
   /* Ana icerik zaten kenar boslugu veriyor; cift bosluk olmasin. */
-  padding: 0 0 4px;
+  padding: 0 0 var(--space-1);
   background-image: var(--surface-ambient, none);
   background-repeat: no-repeat;
 }
@@ -1037,7 +1081,7 @@ onBeforeUnmount(() => {
 }
 /* Kullanıcı tercihi: ferah görünüm. */
 .kokpit-sayfa--ferah {
-  --dashboard-bosluk: 24px;
+  --dashboard-bosluk: calc(var(--space-8) + var(--space-3));
 }
 .kokpit-sayfa--ferah :deep(.akis-satir),
 .kokpit-sayfa--ferah :deep(.bekleyen-satir) {
@@ -1050,13 +1094,6 @@ onBeforeUnmount(() => {
 /* Birincil karo ferah modda da destek karolardan belirgin yüksek kalır. */
 .kokpit-sayfa--ferah :deep(.hizli-islem--birincil) {
   min-height: 58px;
-}
-/* Geniş ekranda 14px kart aralığı ince kalıyor: yalnız kompakt yoğunlukta
-   ritmi 16px'e çıkar; kullanıcının "ferah" tercihi (24px) korunur. */
-@media (min-width: 2100px) {
-  .kokpit-sayfa:not(.kokpit-sayfa--ferah) {
-    --dashboard-bosluk: 16px;
-  }
 }
 /* Hero: sol (KPI + kritik), sağ (hızlı işlemler). */
 .kokpit-hero {
@@ -1105,22 +1142,25 @@ onBeforeUnmount(() => {
   gap: var(--space-3);
   min-width: 0;
 }
+/* Başlık sözleşmesi: sayfa düzeyi h2'ler PanelKart standart başlığıyla aynı
+   ölçekte (17px / 700 / 1.2 / metin birincil); kart içi kompakt etiketler
+   12px uppercase + hafif izleme kullanır (PanelKart--kompakt-baslik). */
 .kokpit-bolum-baslik {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   margin: 0;
-  font-size: var(--font-md);
+  font-size: var(--font-xl);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  text-transform: uppercase;
+  line-height: 1.2;
+  letter-spacing: normal;
+  color: var(--text-primary);
 }
 .kokpit-bolum-baslik::before {
   content: '';
   width: 16px;
   height: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--accent);
 }
 .kokpit-sekmeler {
@@ -1203,7 +1243,7 @@ onBeforeUnmount(() => {
 .kokpit-takvim-baslik:hover,
 .kokpit-takvim-baslik:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kokpit-takvim-baslik:focus-visible {
   outline: 2px solid var(--accent);
@@ -1247,7 +1287,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-md);
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--danger-on-soft);
   font-size: var(--font-xs);
 }
 .kokpit-hata-buton {
@@ -1277,9 +1317,8 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-width: 600px) {
-  .kokpit-sayfa {
-    padding: var(--space-3) var(--space-5) var(--space-8);
-  }
+  /* Yatay/dikey kenar boslugunu .main-content (app.css) zaten veriyor;
+     burada tekrar padding eklemek 320px'te icerigi ~%15 daraltiyordu. */
   .kokpit-sekmeler {
     gap: var(--space-2);
   }

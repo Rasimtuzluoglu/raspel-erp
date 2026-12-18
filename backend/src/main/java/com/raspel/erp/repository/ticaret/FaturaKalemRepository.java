@@ -168,6 +168,25 @@ public interface FaturaKalemRepository extends JpaRepository<FaturaKalem, Long> 
                                @Param("bitis") java.time.LocalDate bitis);
 
     /**
+     * Son 30 günün kategori bazlı ciro / maliyet / adet kırılımı (SATIS + KESILDI).
+     * Maliyet anlık görüntüsü ({@code maliyetTutar}) yoksa {@code birimMaliyet * adet};
+     * ikisi de yoksa 0 kabul edilir.
+     */
+    @Query("SELECT COALESCE(s.kategori, 'Kategorisiz') AS kategori, COALESCE(SUM(k.tutar), 0) AS ciro, " +
+           "COALESCE(SUM(COALESCE(k.maliyetTutar, k.birimMaliyet * k.adet)), 0) AS maliyet, " +
+           "COALESCE(SUM(k.adet), 0) AS adet " +
+           "FROM FaturaKalem k JOIN k.fatura f LEFT JOIN Stok s ON s.id = k.stokId " +
+           "WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+           "AND f.tarih BETWEEN :baslangic AND :bitis " +
+           "GROUP BY COALESCE(s.kategori, 'Kategorisiz') " +
+           "ORDER BY COALESCE(SUM(k.tutar), 0) DESC")
+    List<Object[]> kategoriKarliligi(@Param("sirketId") Long sirketId,
+                                     @Param("tur") com.raspel.erp.entity.ticaret.Fatura.FaturaTur tur,
+                                     @Param("durum") com.raspel.erp.entity.ticaret.Fatura.FaturaDurum durum,
+                                     @Param("baslangic") java.time.LocalDate baslangic,
+                                     @Param("bitis") java.time.LocalDate bitis);
+
+    /**
      * En kârlı ürünler (kâr azalan). Ciro 0 olan gruplar atlanır; LIMIT
      * {@link org.springframework.data.domain.Pageable} ile verilir.
      */

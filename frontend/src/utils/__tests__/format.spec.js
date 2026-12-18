@@ -41,6 +41,17 @@ describe('format.js', () => {
     expect(formatCurrency(1000)).toContain('1.000')
   })
 
+  it('onbellekli sayi bicimlendirici dil degisimini dogru izler', () => {
+    i18n.global.locale.value = 'tr'
+    const tr = formatPara(1234.5, 'TRY')
+    i18n.global.locale.value = 'en'
+    const en = formatPara(1234.5, 'TRY')
+    expect(tr).toBe('1.234,50 ₺')
+    expect(en).toBe('1,234.50 ₺')
+    i18n.global.locale.value = 'tr'
+    expect(formatPara(1234.5, 'TRY')).toBe(tr)
+  })
+
   it('formatPara para birimine gore sembol kullanir', () => {
     expect(formatPara(1000, 'TRY')).toContain('₺')
     expect(formatPara(1000, 'USD')).toContain('$')

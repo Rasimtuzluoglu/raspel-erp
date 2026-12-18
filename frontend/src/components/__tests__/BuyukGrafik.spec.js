@@ -94,6 +94,20 @@ describe('BuyukGrafik', () => {
     expect(yBlok).toContain('white-space: nowrap')
   })
 
+  it('etiketAdimi ile x ekseni etiketleri seyreltilir (30 noktali trend)', () => {
+    const etiketler = Array.from({ length: 30 }, (_, i) => `G${i + 1}`)
+    const seriler = [{ ad: 'Seri', degerler: etiketler.map((_, i) => i + 1), renk: 'var(--accent)' }]
+
+    const tam = mountGrafik({ etiketler, seriler })
+    const gorunurTam = tam.findAll('.buyuk-grafik-x span').filter((s) => !s.classes().includes('buyuk-grafik-x--gizli'))
+    expect(gorunurTam).toHaveLength(7)
+
+    const seyrek = mountGrafik({ etiketler, seriler, etiketAdimi: 10 })
+    const gorunurSeyrek = seyrek.findAll('.buyuk-grafik-x span').filter((s) => !s.classes().includes('buyuk-grafik-x--gizli'))
+    expect(gorunurSeyrek).toHaveLength(4)
+    expect(gorunurSeyrek.map((s) => s.text())).toEqual(['G1', 'G11', 'G21', 'G30'])
+  })
+
   it('yTikSayisi ile eksen tik sayisini ayarlar (varsayilan 5)', () => {
     expect(mountGrafik().findAll('.buyuk-grafik-y-etiket')).toHaveLength(5)
     expect(mountGrafik({ yTikSayisi: 3 }).findAll('.buyuk-grafik-y-etiket')).toHaveLength(3)

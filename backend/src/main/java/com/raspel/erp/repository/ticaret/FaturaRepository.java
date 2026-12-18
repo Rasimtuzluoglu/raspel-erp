@@ -214,6 +214,31 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
                                                            @Param("bitis") java.time.LocalDate bitis);
 
     /**
+     * Son 30 günün günlük satış serisi (SATIS + KESILDI). Yalnız kayıt olan günler
+     * döner; eksik günleri servis sıfırla tamamlar.
+     */
+    @Query("SELECT f.tarih, COALESCE(SUM(f.genelToplam), 0), COUNT(f) FROM Fatura f " +
+            "WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+            "AND f.tarih BETWEEN :baslangic AND :bitis " +
+            "GROUP BY f.tarih ORDER BY f.tarih ASC")
+    List<Object[]> gunlukSatisTrendi(@Param("sirketId") Long sirketId,
+                                     @Param("tur") Fatura.FaturaTur tur,
+                                     @Param("durum") Fatura.FaturaDurum durum,
+                                     @Param("baslangic") java.time.LocalDate baslangic,
+                                     @Param("bitis") java.time.LocalDate bitis);
+
+    /** Son 30 günün ödeme yöntemi dağılımı (tutar azalan). */
+    @Query("SELECT f.odemeYontemi, COALESCE(SUM(f.genelToplam), 0), COUNT(f) FROM Fatura f " +
+            "WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+            "AND f.tarih BETWEEN :baslangic AND :bitis " +
+            "GROUP BY f.odemeYontemi ORDER BY COALESCE(SUM(f.genelToplam), 0) DESC")
+    List<Object[]> odemeYontemiDagilimi(@Param("sirketId") Long sirketId,
+                                        @Param("tur") Fatura.FaturaTur tur,
+                                        @Param("durum") Fatura.FaturaDurum durum,
+                                        @Param("baslangic") java.time.LocalDate baslangic,
+                                        @Param("bitis") java.time.LocalDate bitis);
+
+    /**
      * Vadesi geçmiş faturaların kalan tutar toplamı (yalnızca toplam gerektiğinde;
      * entity listesi yüklenmez, bellek/OOM riski oluşmaz).
      */

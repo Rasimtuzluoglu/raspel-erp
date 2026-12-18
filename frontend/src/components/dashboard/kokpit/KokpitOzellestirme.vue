@@ -5,10 +5,12 @@
     @click.self="emit('kapat')"
   >
     <aside
+      ref="panel"
       class="ozellestirme-panel"
       role="dialog"
       aria-modal="true"
       aria-labelledby="kokpit-ozellestirme-baslik"
+      tabindex="-1"
     >
       <header class="ozellestirme-ust">
         <div>
@@ -129,7 +131,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
@@ -171,16 +173,65 @@ const tasi = (index, yon) => {
   emit('sira-degistir', sira.filter((anahtar) => gorunurMu(anahtar)))
 }
 
+// Odak yonetimi: panel acilinca odak icine tasinir, Tab panel icinde
+// dongude kalir (focus trap), kapaninca odak acan ogeye geri doner.
+const panel = ref(null)
+let oncekiOdak = null
+const ODAK_SECICI = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+const odaklanabilirler = () => Array.from(panel.value?.querySelectorAll(ODAK_SECICI) || [])
+
 const tusKacisi = (olay) => {
-  if (olay?.key === 'Escape') emit('kapat')
+  if (olay?.key === 'Escape') {
+    emit('kapat')
+    return
+  }
+  if (olay?.key !== 'Tab') return
+  const odaklar = odaklanabilirler()
+  if (odaklar.length === 0) {
+    olay.preventDefault?.()
+    panel.value?.focus?.()
+    return
+  }
+  const ilk = odaklar[0]
+  const son = odaklar[odaklar.length - 1]
+  const aktif = typeof document !== 'undefined' ? document.activeElement : null
+  if (!panel.value?.contains(aktif)) {
+    olay.preventDefault?.()
+    ilk.focus?.()
+    return
+  }
+  if (olay.shiftKey && aktif === ilk) {
+    olay.preventDefault?.()
+    son.focus?.()
+    return
+  }
+  if (!olay.shiftKey && aktif === son) {
+    olay.preventDefault?.()
+    ilk.focus?.()
+  }
 }
 
 onMounted(() => {
+  if (typeof document !== 'undefined') oncekiOdak = document.activeElement
   if (typeof window !== 'undefined') window.addEventListener('keydown', tusKacisi)
+  nextTick(() => {
+    const odaklar = odaklanabilirler()
+    ;(odaklar[0] || panel.value)?.focus?.()
+  })
 })
 
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') window.removeEventListener('keydown', tusKacisi)
+  if (
+    oncekiOdak &&
+    typeof oncekiOdak.focus === 'function' &&
+    typeof document !== 'undefined' &&
+    document.contains(oncekiOdak)
+  ) {
+    oncekiOdak.focus()
+  }
+  oncekiOdak = null
 })
 </script>
 
@@ -215,13 +266,13 @@ onBeforeUnmount(() => {
 }
 .ozellestirme-baslik {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-lg);
   font-weight: 700;
   color: var(--text-primary);
 }
 .ozellestirme-alt {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ozellestirme-kapat {
@@ -241,7 +292,7 @@ onBeforeUnmount(() => {
 .ozellestirme-kapat:hover,
 .ozellestirme-kapat:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ozellestirme-kapat:focus-visible {
   outline: 2px solid var(--accent);
@@ -281,7 +332,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .ozellestirme-sira {
@@ -299,13 +350,13 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   cursor: pointer;
 }
 .ozellestirme-ok:hover:not(:disabled),
 .ozellestirme-ok:focus-visible:not(:disabled) {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ozellestirme-ok:disabled {
   opacity: 0.35;
@@ -324,8 +375,8 @@ onBeforeUnmount(() => {
   border: 1px solid var(--warning-border);
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
-  color: var(--warning-text);
-  font-size: 12px;
+  color: var(--warning-on-soft);
+  font-size: var(--font-xs);
 }
 .ozellestirme-alt-bar {
   display: flex;
@@ -344,14 +395,14 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .ozellestirme-buton:hover:not(:disabled),
 .ozellestirme-buton:focus-visible:not(:disabled) {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ozellestirme-buton:disabled {
   opacity: 0.6;
@@ -364,11 +415,33 @@ onBeforeUnmount(() => {
 }
 .ozellestirme-buton--ana:hover:not(:disabled),
 .ozellestirme-buton--ana:focus-visible:not(:disabled) {
+  border-color: var(--accent-hover);
   background: var(--accent-hover);
   color: var(--accent-contrast);
 }
 .ozellestirme-buton:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* Dokunmatik isaretci: kapat, sira oklari, satir ve alt butonlar 44px hedefe cikar. */
+@media (pointer: coarse) {
+  .ozellestirme-kapat {
+    width: 44px;
+    height: 44px;
+  }
+  .ozellestirme-ok {
+    width: 44px;
+    height: 44px;
+  }
+  .ozellestirme-gorunurluk {
+    min-height: 44px;
+  }
+  .ozellestirme-gorunurluk input {
+    width: 20px;
+    height: 20px;
+  }
+  .ozellestirme-buton {
+    min-height: 44px;
+  }
 }
 </style>

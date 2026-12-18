@@ -151,7 +151,7 @@ const sec = (satir) => {
 .mini-tablo th {
   padding: 4px 7px 6px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -164,7 +164,7 @@ const sec = (satir) => {
   height: 33px;
   padding: 0 7px;
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -195,7 +195,7 @@ const sec = (satir) => {
   margin: 0;
   padding: 14px 8px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .mini-tablo-iskelet {

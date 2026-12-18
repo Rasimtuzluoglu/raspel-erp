@@ -329,6 +329,9 @@ class DashboardServiceTest {
 
         assertTrue(grafik.getAylikGelirGider().isEmpty());
         assertTrue(grafik.getGunlukNakitAkisi().isEmpty());
+        assertTrue(grafik.getGunlukSatisTrendi().isEmpty());
+        assertTrue(grafik.getKategoriKarliligi().isEmpty());
+        assertTrue(grafik.getOdemeYontemiDagilimi().isEmpty());
         assertTrue(grafik.getEnCokSatanlar().isEmpty());
         assertTrue(grafik.getKategoriSatislari().isEmpty());
         assertEquals(4, grafik.getAlacakYaslandirma().size());
@@ -475,6 +478,67 @@ class DashboardServiceTest {
         assertEquals(0, grafik.getHedef().getCiro().compareTo(BigDecimal.valueOf(20000)));
         assertEquals(0, grafik.getHedef().getKar().compareTo(BigDecimal.valueOf(10000)));
         assertEquals(0, grafik.getHedef().getHedefKar().compareTo(BigDecimal.valueOf(5000)));
+    }
+
+    @Test
+    void grafikler_gunlukSatisKategoriKarVeOdemeDagilimiHesaplar() {
+        LocalDate bugun = LocalDate.now();
+        when(faturaRepository.gunlukSatisTrendi(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(java.util.Collections.singletonList(new Object[]{bugun, BigDecimal.valueOf(1500), 3L}));
+        when(faturaKalemRepository.kategoriKarliligi(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(List.of(
+                        new Object[]{"Gıda", BigDecimal.valueOf(1000), BigDecimal.valueOf(400), 5L},
+                        new Object[]{"Temizlik", BigDecimal.valueOf(500), BigDecimal.valueOf(650), 2L},
+                        new Object[]{"Mobilya", BigDecimal.valueOf(300), null, 1L},
+                        new Object[]{"Tekstil", BigDecimal.valueOf(200), BigDecimal.valueOf(100), 1L},
+                        new Object[]{"Kırtasiye", BigDecimal.valueOf(150), BigDecimal.valueOf(50), 1L},
+                        new Object[]{"Kozmetik", BigDecimal.valueOf(100), BigDecimal.valueOf(40), 1L},
+                        new Object[]{"Hobi", BigDecimal.valueOf(50), BigDecimal.valueOf(10), 1L}));
+        when(faturaRepository.odemeYontemiDagilimi(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
+                .thenReturn(List.of(
+                        new Object[]{"NAKIT", BigDecimal.valueOf(900), 2L},
+                        new Object[]{null, BigDecimal.valueOf(100), 1L}));
+
+        var grafik = dashboardService.grafiklerGetir(1L);
+
+        // 30 günlük seri; kayıt olan gün dolu, diğer günler 0.
+        assertEquals(30, grafik.getGunlukSatisTrendi().size());
+        var sonGun = grafik.getGunlukSatisTrendi().get(29);
+        assertEquals(bugun.toString(), sonGun.getTarih());
+        assertEquals(0, sonGun.getTutar().compareTo(BigDecimal.valueOf(1500)));
+        assertEquals(3L, sonGun.getAdet());
+        assertEquals(0, grafik.getGunlukSatisTrendi().get(0).getTutar().compareTo(BigDecimal.ZERO));
+
+        // Kategori kârlılığı: en fazla 6 dilim, kâr/marj hesaplanır.
+        var kategoriler = grafik.getKategoriKarliligi();
+        assertEquals(6, kategoriler.size());
+        assertEquals("Gıda", kategoriler.get(0).getKategori());
+        assertEquals(0, kategoriler.get(0).getKar().compareTo(BigDecimal.valueOf(600)));
+        assertEquals(0, kategoriler.get(0).getMarj().compareTo(BigDecimal.valueOf(60)));
+        assertEquals(5L, kategoriler.get(0).getAdet());
+        assertEquals(0, kategoriler.get(1).getKar().compareTo(BigDecimal.valueOf(-150)));
+        assertEquals(0, kategoriler.get(1).getMarj().compareTo(BigDecimal.valueOf(-30)));
+        assertEquals("Mobilya", kategoriler.get(2).getKategori());
+        assertEquals(0, kategoriler.get(2).getMaliyet().compareTo(BigDecimal.ZERO));
+        assertEquals(0, kategoriler.get(2).getMarj().compareTo(BigDecimal.valueOf(100)));
+
+        // Ödeme yöntemi dağılımı: boş yöntem BELIRTILMEMIS olarak normalize edilir.
+        var odemeler = grafik.getOdemeYontemiDagilimi();
+        assertEquals(2, odemeler.size());
+        assertEquals("NAKIT", odemeler.get(0).getYontem());
+        assertEquals(0, odemeler.get(0).getTutar().compareTo(BigDecimal.valueOf(900)));
+        assertEquals("BELIRTILMEMIS", odemeler.get(1).getYontem());
+    }
+
+    @Test
+    void grafikler_karGorebilirOlmayanRoldeKategoriKarliliginiMaskele() {
+        var grafik = dashboardService.grafiklerGetir(1L, "USER");
+
+        assertTrue(grafik.getKategoriKarliligi().isEmpty());
+        verify(faturaKalemRepository, never()).kategoriKarliligi(any(), any(), any(), any(), any());
     }
 
     // ------------------------------------------------------------------

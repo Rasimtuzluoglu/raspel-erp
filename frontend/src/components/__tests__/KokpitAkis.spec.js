@@ -136,6 +136,19 @@ describe('KokpitAkis', () => {
     expect(wrapper.find('[data-test="akis-grup-DAHA_ESKI"] [data-test="akis-oge-1"]').exists()).toBe(true)
   })
 
+  it('ikon rengi ham hex yerine tur bazli token tonuna eslenir', () => {
+    const wrapper = mountAkis({ olaylar: [olay({ tur: 'TAHSILAT', renk: '#10b981' })] })
+    const stil = wrapper.find('.akis-ikon').attributes('style') || ''
+    expect(stil).toContain('var(--success)')
+    expect(stil).not.toContain('#10b981')
+
+    // Gecerli token degeri dogrudan korunur; bilinmeyen deger accent'e duser.
+    const tokenli = mountAkis({ olaylar: [olay({ tur: 'FATURA', renk: 'var(--purple)' })] })
+    expect(tokenli.find('.akis-ikon').attributes('style')).toContain('var(--purple)')
+    const bilinmeyen = mountAkis({ olaylar: [olay({ tur: 'BILINMEYEN', renk: 'javascript:alert(1)' })] })
+    expect(bilinmeyen.find('.akis-ikon').attributes('style')).toContain('var(--accent)')
+  })
+
   it('tur filtresi gruplari yalnizca filtrelenmis olaylardan kurar', async () => {
     const bugun = new Date().toISOString()
     const dun = new Date(Date.now() - 86400000).toISOString()

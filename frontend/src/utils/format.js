@@ -10,11 +10,24 @@ const aktifDil = () => {
 }
 const yerel = () => (aktifDil() === 'en' ? 'en-GB' : 'tr-TR')
 
+// Intl.NumberFormat olusturmak pahalidir; sayac animasyonu (useSayacSayi) her
+// karede formatPara cagirdigi icin bicimlendiriciler yerel + secenek bazinda
+// onbelleklenir. Anahtar kucuk bir kume oldugundan sinirsiz buyume riski yok.
+const sayiBicimOnbellek = new Map()
+const sayiBicimAl = (dil, secenekler) => {
+  const anahtar = secenekler ? `${dil}|${JSON.stringify(secenekler)}` : dil
+  let bicim = sayiBicimOnbellek.get(anahtar)
+  if (!bicim) {
+    bicim = new Intl.NumberFormat(dil, secenekler)
+    sayiBicimOnbellek.set(anahtar, bicim)
+  }
+  return bicim
+}
+const PARA_SECENEKLERI = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+
 export const formatCurrency = (value) => {
-  const sayi = new Intl.NumberFormat(yerel(), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  }).format(value === null || value === undefined || isNaN(value) ? 0 : value)
+  const sayi = sayiBicimAl(yerel(), PARA_SECENEKLERI)
+    .format(value === null || value === undefined || isNaN(value) ? 0 : value)
   // Para birimi simgesi korunur. TR'de "1.234,50 ₺", EN'de "₺1,234.50".
   return aktifDil() === 'en' ? `₺${sayi}` : `${sayi} ₺`
 }
@@ -27,7 +40,7 @@ export const formatPara = (value, paraBirimi = 'TRY') => {
   const v = value === null || value === undefined || isNaN(value) ? 0 : value
   const birim = (paraBirimi || 'TRY').toUpperCase()
   const sembol = PARA_SEMBOL[birim] || ` ${birim}`
-  const formatted = new Intl.NumberFormat(yerel(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)
+  const formatted = sayiBicimAl(yerel(), PARA_SECENEKLERI).format(v)
   return birim === 'GAU' ? `${formatted}${sembol}` : `${formatted} ${sembol}`
 }
 
@@ -42,7 +55,7 @@ export const formatCompactPara = (value, paraBirimi = 'TRY', { sembol = true, ba
   const v = Number.isFinite(ham) ? ham : 0
   // Intl bazi ortamlarda sayi ile birim arasina kirilmaz bosluk (U+00A0) koyar;
   // metin karsilastirmalari ve sablonlarda tek bicim icin normal bosluga cevrilir.
-  const formatted = new Intl.NumberFormat(yerel(), {
+  const formatted = sayiBicimAl(yerel(), {
     notation: 'compact',
     maximumFractionDigits: basamak
   }).format(v).replace(/\u00a0/g, ' ')

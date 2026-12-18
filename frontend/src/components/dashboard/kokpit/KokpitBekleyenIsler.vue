@@ -186,10 +186,10 @@ const degerMetni = (oge) => {
 .bekleyen-rozet {
   min-width: 18px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--danger-soft);
-  color: var(--danger-text);
-  font-size: 12px;
+  color: var(--danger-on-soft);
+  font-size: var(--font-xs);
   font-weight: 700;
   text-align: center;
 }
@@ -213,7 +213,7 @@ const degerMetni = (oge) => {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   transition: background var(--dur-fast) var(--ease-standard);
 }
 .bekleyen-liste li:last-child .bekleyen-satir {
@@ -234,12 +234,12 @@ const degerMetni = (oge) => {
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border-radius: 9px;
-  font-size: 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-xs);
 }
 .bekleyen-ikon--kritik {
   background: var(--danger-soft);
-  color: var(--danger-text);
+  color: var(--danger-on-soft);
 }
 .bekleyen-ikon--uyari {
   background: var(--warning-soft);
@@ -252,20 +252,20 @@ const degerMetni = (oge) => {
 .bekleyen-metin {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bekleyen-deger {
-  font-size: 12.5px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .bekleyen-ok {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .bekleyen-bos {
@@ -274,7 +274,7 @@ const degerMetni = (oge) => {
   gap: 6px;
   margin: 6px 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .bekleyen-alt {
   display: inline-flex;
@@ -284,10 +284,10 @@ const degerMetni = (oge) => {
   margin-top: auto;
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -299,22 +299,22 @@ const degerMetni = (oge) => {
   width: 100%;
   padding: 6px 10px;
   border: 1px dashed var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .bekleyen-tumu:hover,
 .bekleyen-tumu:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .bekleyen-alt:hover,
 .bekleyen-alt:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .bekleyen-iskeletler {
   display: flex;
@@ -323,7 +323,7 @@ const degerMetni = (oge) => {
 }
 .bekleyen-iskelet {
   height: 34px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   animation: bekleyen-nabiz 1.4s ease-in-out infinite;
 }
@@ -334,6 +334,14 @@ const degerMetni = (oge) => {
   }
   50% {
     opacity: 0.9;
+  }
+}
+/* Dokunmatik isaretci: satirlar, "Tumunu gor" ve onay merkezi 44px hedefe cikar. */
+@media (pointer: coarse) {
+  .bekleyen-satir,
+  .bekleyen-tumu,
+  .bekleyen-alt {
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -154,14 +154,14 @@ const renkSinifi = (anahtar) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 .pipeline-kova-adet {
-  font-size: 17px;
+  font-size: var(--font-xl);
   font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary);
@@ -171,7 +171,7 @@ const renkSinifi = (anahtar) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -183,7 +183,7 @@ const renkSinifi = (anahtar) => {
   padding: 14px 8px;
   border: 1px dashed var(--border);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 @media (prefers-reduced-motion: reduce) {

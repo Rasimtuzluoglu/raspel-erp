@@ -2,6 +2,35 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.43.0] - 2026-12-19 (Anasayfa Kokpit UI/UX İyileştirmeleri + Yeni Grafikler)
+
+### Backend
+- `GET /api/dashboard/grafikler` yanıtına üç yeni veri seti eklendi (`DashboardGrafikDTO`):
+  - `gunlukSatisTrendi`: son 30 günün günlük satış tutarı ve fatura adedi (SATIS + KESILDI; veri varsa eksik günler sıfırla tamamlanır).
+  - `kategoriKarliligi`: son 30 günün kategori bazlı ciro, maliyet, kâr, marj ve adet kırılımı (en fazla 6 kategori; maliyet anlık görüntüsü yoksa `birimMaliyet × adet`, o da yoksa 0).
+  - `odemeYontemiDagilimi`: son 30 günün ödeme yöntemine göre tutar/adet dağılımı (boş yöntem `BELIRTILMEMIS`).
+- `kategoriKarliligi` yalnız `ADMIN`/`MUHASEBE` rollerine döner; diğer rollerde boş liste (cache anahtarı rol içerir).
+- Yeni JPQL sorguları için H2 repository testleri ve servis/controller testleri eklendi.
+
+### Frontend
+- **Erişilebilirlik/kontrast:** soft zemin üzeri metinler `--danger-on-soft` / `--warning-on-soft` / `--info-on-soft`; açık temada `--accent-contrast` ve hover kontrastları AA; hover metinleri `--accent-text`; mobilde çift yatay dolgu kaldırıldı.
+- **Dokunma hedefleri:** `pointer: coarse` altında “Canlı” düğmesi, menü öğeleri, donut lejantı, kokpit akış/bekleyen işler ve özelleştirme kontrolleri ≥44px.
+- **CLS/performans:** nakit şerit ve özet bant iskeletleri gerçek yüksekliklere hizalandı; gözlemciler ilk `await` öncesinde kuruldu; `useSayac` yalnızca ilk yüklemede animasyon yapar; `Intl.NumberFormat` önbelleğe alındı.
+- **Görsel dil:** üst seviye boşluk 24px, tek başlık sözleşmesi, birincil CTA “Tahsilat” solid aksan, KPI vurguları nötr; kokpit bileşenlerinde ham `px` değerleri token'a çevrildi (design baseline: fontPxRem 1198→1091, radiusPx 509→493, rgb 393→392).
+- **Etkileşim:** `<details>` menüsü dışarı tıklama/Escape/seçimle kapanır; üç durumlu “Canlı” düğmesi; `KokpitOzellestirme` focus trap + odak iadesi; `akisSec`/`gorevSec`/`kritikOgeSec` ortak rota+sorgu çözümü; nakit takvimi `role="img"` + `aria-label`; akış renkleri güvenli token eşlemesine geçti.
+- **Yeni grafik kartları (`KokpitGrafikler`):**
+  - “Son 30 Gün Satış Trendi” — alan dolgulu çizgi grafik, toplam ve günlük ortalama, mobilde seyrek tarih etiketleri.
+  - “Ödeme Yöntemi Dağılımı” — `DonutHalka`, yöntem çevirileri, tutar + adet lejantı.
+  - “Kategori Kârlılığı” — ciro/kâr karşılaştırmalı bar listesi, marj rozeti, negatif kârda danger tonu, rol/yetki ve boş durum yönetimi.
+- Para birimi dönüşümü yeni grafik alanlarına uygulanır (`marj` dönüştürülmez); tr/en i18n anahtarları simetrik; yeni grafikler için Vitest testleri eklendi.
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2732 test** (0 hata/başarısız, 1 atlanan) + JaCoCo kapıları **BUILD SUCCESS**.
+- Frontend: **4011 test** (381 dosya, coverage eşikleri üstünde) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz; ilk yük JS 211.7 KB / 220 KB, CSS 21.7 KB / 30 KB.
+- Cypress: `dashboard.cy.js` **20/20**, `a11y-smoke.cy.js` **8/8** (axe ihlali yok).
+- Docker imajları 1.43.0 ile yeniden derlendi (backend/frontend healthy, `/api/durum` 1.43.0); canlı `/api/dashboard/grafikler` yanıtında 30 günlük trend, kategori kârlılığı ve ödeme yöntemi dağılımı doğrulandı.
+- Gerçek tarayıcıda Ana Sayfa masaüstü + mobil (390/500px) görsel kontrol, yeni grafik kartları ve yatay taşma yokluğu; `/` Lighthouse desktop + mobile tüm kategoriler **100**.
+
 ## [1.42.0] - 2026-12-18 (Faz 1 / İş Paketi 4 — İade/Değişim + Hızlı Müşteri)
 
 ### Backend / veritabanı

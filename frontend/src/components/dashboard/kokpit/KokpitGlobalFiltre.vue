@@ -30,7 +30,7 @@
       </div>
 
       <label class="kokpit-para">
-        <span class="kokpit-gizli">{{ t('dashboard.kokpitParaBirimi') }}</span>
+        <span class="sr-only">{{ t('dashboard.kokpitParaBirimi') }}</span>
         <select
           class="kokpit-para-secim"
           name="paraBirimi"
@@ -52,10 +52,13 @@
       <button
         type="button"
         class="kokpit-canli"
-        :class="{ 'kokpit-canli--kapali': !canli }"
+        :class="{
+          'kokpit-canli--kapali': !canli,
+          'kokpit-canli--bekliyor': canli && !bagli
+        }"
         :aria-pressed="canli"
-        :aria-label="canli ? t('dashboard.kokpitCanli') : `${t('dashboard.kokpitCanli')} — ${t('dashboard.kokpitCanliKapali')}`"
-        :title="canli ? t('dashboard.kokpitCanli') : t('dashboard.kokpitCanliKapali')"
+        :aria-label="canliDurumEtiketi"
+        :title="canliDurumBasligi"
         data-test="canli-durum"
         @click="emit('canli-degistir')"
       >
@@ -105,7 +108,11 @@
             aria-hidden="true"
           />
         </button>
-        <details class="kokpit-menu">
+        <details
+          ref="menuRef"
+          class="kokpit-menu"
+          @keydown.esc.stop="menuyeKapat"
+        >
           <summary
             class="kokpit-ikon-buton kokpit-menu-ozet"
             :aria-label="t('dashboard.kokpitMenu')"
@@ -123,7 +130,7 @@
               class="kokpit-menu-oge"
               :aria-label="t('dashboard.kokpitExcel')"
               data-test="kokpit-excel"
-              @click="emit('excel')"
+              @click="menuIslem('excel')"
             >
               <i
                 class="pi pi-file-excel"
@@ -136,7 +143,7 @@
               class="kokpit-menu-oge"
               :aria-label="t('dashboard.kokpitPdf')"
               data-test="kokpit-pdf"
-              @click="emit('pdf')"
+              @click="menuIslem('pdf')"
             >
               <i
                 class="pi pi-file-pdf"
@@ -149,7 +156,7 @@
               class="kokpit-menu-oge"
               :aria-label="t('dashboard.kokpitOzellestir')"
               data-test="kokpit-ozellestir"
-              @click="emit('ozellestir')"
+              @click="menuIslem('ozellestir')"
             >
               <i
                 class="pi pi-sliders-h"
@@ -165,13 +172,17 @@
 </template>
 
 <script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '../../../utils/format.js'
 
-defineProps({
+const props = defineProps({
   donem: { type: String, default: 'BU_AY' },
   paraBirimi: { type: String, default: 'TRY' },
+  /** Canli mod kullanicinin tercihi (acik/kapali). */
   canli: { type: Boolean, default: true },
+  /** Canli mod acikken STOMP baglantisi kuruldu mu (uc durumlu gosterge). */
+  bagli: { type: Boolean, default: true },
   yogunluk: { type: String, default: 'kompakt' },
   sonGuncelleme: { type: [Date, String], default: null },
   yukleniyor: { type: Boolean, default: false }
@@ -189,6 +200,57 @@ const emit = defineEmits([
 ])
 
 const { t } = useI18n()
+
+// Uc durum: acik+bagli / acik+bekliyor / kapali. Gorunen etiket her zaman
+// "Canli" kalir; durum aria-label, title ve nokta rengiyle bildirilir.
+const canliDurumEtiketi = computed(() => {
+  if (!props.canli) return `${t('dashboard.kokpitCanli')} — ${t('dashboard.kokpitCanliKapatildi')}`
+  if (!props.bagli) return `${t('dashboard.kokpitCanli')} — ${t('dashboard.kokpitCanliKapali')}`
+  return t('dashboard.kokpitCanli')
+})
+const canliDurumBasligi = computed(() => {
+  if (!props.canli) return t('dashboard.kokpitCanliKapatildi')
+  if (!props.bagli) return t('dashboard.kokpitCanliBekliyor')
+  return t('dashboard.kokpitCanli')
+})
+
+// "..." menusu (<details>): disari tiklamada, Escape'te ve bir islem
+// secildiginde kapanir.
+const menuRef = ref(null)
+
+const menuyeKapat = () => {
+  if (menuRef.value) menuRef.value.open = false
+}
+
+const menuIslem = (olay) => {
+  menuyeKapat()
+  emit(olay)
+}
+
+const disariTiklandi = (olay) => {
+  const menu = menuRef.value
+  if (!menu || !menu.open) return
+  if (olay?.target instanceof Node && menu.contains(olay.target)) return
+  menu.open = false
+}
+
+const disariTuslandi = (olay) => {
+  if (olay?.key === 'Escape') menuyeKapat()
+}
+
+onMounted(() => {
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', disariTiklandi)
+    document.addEventListener('keydown', disariTuslandi)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('pointerdown', disariTiklandi)
+    document.removeEventListener('keydown', disariTuslandi)
+  }
+})
 
 const DONEMLER = [
   { kod: 'BU_AY', anahtar: 'dashboard.donemBuAy' },
@@ -315,6 +377,11 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   background: var(--bg-muted);
   color: var(--text-muted);
 }
+.kokpit-canli--bekliyor {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+}
 .kokpit-canli-nokta {
   width: 6px;
   height: 6px;
@@ -322,7 +389,8 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   background: currentColor;
   animation: kokpit-nabiz 1.8s ease-in-out infinite;
 }
-.kokpit-canli--kapali .kokpit-canli-nokta {
+.kokpit-canli--kapali .kokpit-canli-nokta,
+.kokpit-canli--bekliyor .kokpit-canli-nokta {
   animation: none;
 }
 .kokpit-guncelleme {
@@ -361,7 +429,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg-card);
-  box-shadow: var(--elev-2, 0 12px 32px rgba(0, 0, 0, 0.35));
+  box-shadow: var(--elev-2);
 }
 .kokpit-menu-oge {
   display: flex;
@@ -379,7 +447,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 .kokpit-menu-oge:hover,
 .kokpit-menu-oge:focus-visible {
   background: var(--bg-secondary);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kokpit-menu-oge:focus-visible {
   outline: 2px solid var(--accent);
@@ -401,22 +469,11 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 .kokpit-ikon-buton:hover,
 .kokpit-ikon-buton:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kokpit-ikon-buton:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-.kokpit-gizli {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 @keyframes kokpit-nabiz {
   0%,
@@ -499,6 +556,14 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   .kokpit-ikon-buton {
     width: 44px;
     height: 44px;
+  }
+  .kokpit-canli {
+    min-height: 44px;
+    padding: 4px 12px;
+  }
+  .kokpit-menu-oge {
+    min-height: 44px;
+    padding: 8px 12px;
   }
 }
 </style>

@@ -221,7 +221,7 @@ class DashboardControllerTest {
 
     @Test
     void grafikler_veriyiDoner() throws Exception {
-        when(dashboardService.grafiklerGetir(1L)).thenReturn(DashboardGrafikDTO.builder()
+        when(dashboardService.grafiklerGetir(1L, "USER")).thenReturn(DashboardGrafikDTO.builder()
                 .alacakYaslandirma(List.of(DashboardDTO.AlacakYasDTO.builder()
                         .aralik("Vadesi Geçti").tutar(BigDecimal.TEN).build()))
                 .kasaBanka(DashboardGrafikDTO.KasaBankaDTO.builder()

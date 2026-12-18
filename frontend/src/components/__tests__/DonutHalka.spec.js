@@ -54,6 +54,22 @@ describe('DonutHalka', () => {
     expect(wrapper.find('.donut-segment').classes()).toContain('donut-ton--ana')
   })
 
+  it('dilim altMetin tasirsa lejantta payin yaninda ve ozet aria-labelinde gosterir', () => {
+    const wrapper = mount(DonutHalka, {
+      props: {
+        dilimler: [
+          { anahtar: 'NAKIT', etiket: 'Nakit', deger: 600, ton: 'ana', altMetin: '3 adet' },
+          { anahtar: 'KART', etiket: 'Kart', deger: 400, ton: 'bilgi' }
+        ]
+      }
+    })
+
+    expect(wrapper.find('[data-test="donut-lejant-NAKIT"] .donut-lejant-pay').text()).toBe('%60 · 3 adet')
+    expect(wrapper.find('[data-test="donut-lejant-KART"] .donut-lejant-pay').text()).toBe('%40')
+    expect(wrapper.find('.donut-gorsel').attributes('aria-label')).toContain('Nakit: 600 (%60, 3 adet)')
+    expect(wrapper.find('.donut-gorsel').attributes('aria-label')).toContain('Kart: 400 (%40)')
+  })
+
   it('lejant gosterilmeden de ozet ve halka kalir', () => {
     const wrapper = mount(DonutHalka, {
       props: { dilimler, lejantGoster: false }

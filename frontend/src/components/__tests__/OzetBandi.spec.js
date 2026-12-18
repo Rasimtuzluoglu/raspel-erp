@@ -116,4 +116,64 @@ describe('kokpit üst bandı', () => {
 
     expect(wrapper.find('[data-test="kritik-serit-bos"]').exists()).toBe(true)
   })
+
+  it('para birimi etiketi global sr-only sinifini kullanir', () => {
+    const wrapper = mount(KokpitGlobalFiltre, {
+      ...mountOptions,
+      props: { donem: 'BU_AY', paraBirimi: 'TRY', canli: true }
+    })
+
+    expect(wrapper.find('label.kokpit-para .sr-only').exists()).toBe(true)
+    expect(wrapper.find('.kokpit-gizli').exists()).toBe(false)
+  })
+
+  it('canli dugmesi uc durumludur (acik / baglanti bekliyor / kapali)', async () => {
+    const wrapper = mount(KokpitGlobalFiltre, {
+      ...mountOptions,
+      props: { donem: 'BU_AY', paraBirimi: 'TRY', canli: true, bagli: true }
+    })
+    const dugme = wrapper.find('[data-test="canli-durum"]')
+    expect(dugme.attributes('aria-pressed')).toBe('true')
+    expect(dugme.attributes('aria-label')).toBe('Canlı')
+
+    await wrapper.setProps({ bagli: false })
+    expect(dugme.attributes('aria-pressed')).toBe('true')
+    expect(dugme.classes()).toContain('kokpit-canli--bekliyor')
+    expect(dugme.attributes('aria-label')).toContain('Bağlantı yok')
+
+    await wrapper.setProps({ canli: false })
+    expect(dugme.attributes('aria-pressed')).toBe('false')
+    expect(dugme.classes()).toContain('kokpit-canli--kapali')
+    expect(dugme.classes()).not.toContain('kokpit-canli--bekliyor')
+    expect(dugme.attributes('aria-label')).toContain('Canlı kapalı')
+  })
+
+  it('uc nokta menuesu islem secilince, Escape ve disari tiklamada kapanir', async () => {
+    const wrapper = mount(KokpitGlobalFiltre, {
+      ...mountOptions,
+      attachTo: document.body,
+      props: { donem: 'BU_AY', paraBirimi: 'TRY', canli: true, bagli: true }
+    })
+    const details = wrapper.find('details.kokpit-menu')
+    details.element.open = true
+
+    await wrapper.find('[data-test="kokpit-excel"]').trigger('click')
+    expect(details.element.open).toBe(false)
+    expect(wrapper.emitted('excel')).toHaveLength(1)
+
+    details.element.open = true
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(details.element.open).toBe(false)
+
+    details.element.open = true
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(details.element.open).toBe(false)
+
+    // Menu icindeki tiklamalar paneli kapatmaz.
+    details.element.open = true
+    details.element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(details.element.open).toBe(true)
+
+    wrapper.unmount()
+  })
 })

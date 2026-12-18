@@ -381,13 +381,13 @@ watch(
 }
 .hizli-baslik {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-xl);
   font-weight: 700;
   color: var(--text-primary);
 }
 .hizli-alt {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .hizli-kapat {
@@ -407,7 +407,7 @@ watch(
 .hizli-kapat:hover,
 .hizli-kapat:focus-visible {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hizli-kapat:focus-visible {
   outline: 2px solid var(--accent);
@@ -431,7 +431,7 @@ watch(
   gap: 8px;
 }
 .hizli-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -443,7 +443,7 @@ watch(
   border-radius: var(--radius-sm);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .hizli-girdi:focus-visible {
   border-color: var(--accent-border);
@@ -473,7 +473,7 @@ watch(
   border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -487,7 +487,7 @@ watch(
 }
 .hizli-oneri-bos {
   padding: 6px 7px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .hizli-secili-cari {
@@ -500,7 +500,7 @@ watch(
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .hizli-secili-cari span {
   overflow: hidden;
@@ -532,7 +532,7 @@ watch(
   border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .hizli-eylemler {
   display: flex;
@@ -550,14 +550,14 @@ watch(
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
 .hizli-buton:hover:not(:disabled),
 .hizli-buton:focus-visible:not(:disabled) {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hizli-buton:disabled {
   opacity: 0.6;
