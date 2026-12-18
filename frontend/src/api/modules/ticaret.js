@@ -341,6 +341,45 @@ export const fiyatListesiAPI = {
     }
   }
 
+export const posKampanyaAPI = {
+  getAll() {
+    return apiClient.get('/pos-kampanyalar')
+  },
+  create(data) {
+    return apiClient.post('/pos-kampanyalar', data)
+  },
+  update(id, data) {
+    return apiClient.put(`/pos-kampanyalar/${id}`, data)
+  },
+  delete(id) {
+    return apiClient.delete(`/pos-kampanyalar/${id}`)
+  },
+  hesapla(data) {
+    return apiClient.post('/pos-kampanyalar/hesapla', data)
+  },
+  yoneticiOnay(data) {
+    return apiClient.post('/pos-kampanyalar/yonetici-onay', data)
+  },
+  ayarlarGet() {
+    return apiClient.get('/pos-kampanyalar/ayarlar')
+  },
+  ayarlarUpdate(data) {
+    return apiClient.put('/pos-kampanyalar/ayarlar', data)
+  },
+  hediyeCekleriGetAll() {
+    return apiClient.get('/pos-kampanyalar/hediye-cekleri')
+  },
+  hediyeCekiOlustur(data) {
+    return apiClient.post('/pos-kampanyalar/hediye-cekleri', data)
+  },
+  hediyeCekiGuncelle(id, data) {
+    return apiClient.put(`/pos-kampanyalar/hediye-cekleri/${id}`, data)
+  },
+  hediyeCekiKodGetir(kod) {
+    return apiClient.get(`/pos-kampanyalar/hediye-cekleri/kod/${encodeURIComponent(kod)}`)
+  }
+}
+
 export const crmAPI = {
   getFirsatlar(params) {
     return apiClient.get('/crm/firsatlar', { params })

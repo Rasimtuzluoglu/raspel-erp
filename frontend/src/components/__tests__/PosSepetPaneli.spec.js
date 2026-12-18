@@ -254,6 +254,92 @@ describe('PosSepetPaneli — ozet', () => {
   })
 })
 
+describe('PosSepetPaneli — kampanya / kupon / hediye ceki', () => {
+  it('sepette urun varken kampanya bolumu gorunur, bosken gorunmez', () => {
+    expect(kur({ sepet: [] }).find('.kampanya-bolumu').exists()).toBe(false)
+    expect(kur({ sepet: [urun()] }).find('.kampanya-bolumu').exists()).toBe(true)
+  })
+
+  it('kupon girisi update:kuponKodu yayar', async () => {
+    const w = kur({ sepet: [urun()] })
+    const girdiler = w.findAll('.kampanya-girdi')
+    expect(girdiler).toHaveLength(2)
+    await girdiler[0].setValue('INDIRIM10')
+    expect(w.emitted('update:kuponKodu')).toEqual([['INDIRIM10']])
+  })
+
+  it('hediye ceki girisi update:hediyeCekiKodu yayar', async () => {
+    const w = kur({ sepet: [urun()] })
+    const girdiler = w.findAll('.kampanya-girdi')
+    await girdiler[1].setValue('CEK5')
+    expect(w.emitted('update:hediyeCekiKodu')).toEqual([['CEK5']])
+  })
+
+  it('uygula ve temizle dugmeleri olaylari yayar', async () => {
+    const w = kur({ sepet: [urun()], kuponKodu: 'A1', hediyeCekiKodu: 'C1' })
+    const uygula = w.findAll('.kampanya-uygula-btn')
+    expect(uygula).toHaveLength(2)
+    await uygula[0].trigger('click')
+    await uygula[1].trigger('click')
+    expect(w.emitted('kupon-uygula')).toBeTruthy()
+    expect(w.emitted('hediye-ceki-uygula')).toBeTruthy()
+
+    const temizle = w.findAll('.kampanya-temizle-btn')
+    expect(temizle).toHaveLength(2)
+    await temizle[0].trigger('click')
+    await temizle[1].trigger('click')
+    expect(w.emitted('kupon-temizle')).toBeTruthy()
+    expect(w.emitted('hediye-ceki-temizle')).toBeTruthy()
+  })
+
+  it('Enter kupon ve hediye ceki uygulama olaylarini yayar', async () => {
+    const w = kur({ sepet: [urun()] })
+    const girdiler = w.findAll('.kampanya-girdi')
+    await girdiler[0].trigger('keydown.enter')
+    await girdiler[1].trigger('keydown.enter')
+    expect(w.emitted('kupon-uygula')).toBeTruthy()
+    expect(w.emitted('hediye-ceki-uygula')).toBeTruthy()
+  })
+
+  it('uygulanan kampanyalar etiket olarak listelenir', () => {
+    const w = kur({
+      sepet: [urun()],
+      kampanyalar: [
+        { id: 1, ad: '3 Al 2 Öde', indirimTutari: 10 },
+        { id: 2, ad: 'Sepette %5', indirimTutari: 2.5 }
+      ],
+      kampanyaIndirimi: 12.5
+    })
+    expect(w.findAll('.kampanya-satir')).toHaveLength(2)
+    expect(w.find('.kampanya-liste').text()).toContain('3 Al 2 Öde')
+    expect(w.find('.ozet-kampanya-satir').text()).toContain('-12,50')
+  })
+
+  it('kampanya indirimi 0 ve kampanya yoksa ozet satiri gizlenir', () => {
+    const w = kur({ sepet: [urun()] })
+    expect(w.find('.ozet-kampanya-satir').exists()).toBe(false)
+    expect(w.find('.ozet-hediye-satir').exists()).toBe(false)
+  })
+
+  it('hediye ceki satiri tutar ve kodu gosterir', () => {
+    const w = kur({
+      sepet: [urun()],
+      hediyeCekiKodu: 'CEK5',
+      hediyeCekiTutari: 7.5
+    })
+    const satir = w.find('.ozet-hediye-satir')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toContain('CEK5')
+    expect(satir.text()).toContain('-7,50')
+  })
+
+  it('mevcut manuel indirim alani korunur', () => {
+    const w = kur({ sepet: [urun()] })
+    expect(w.find('.ozet-indirim-satir').exists()).toBe(true)
+    expect(w.find('.indirim-input').exists()).toBe(true)
+  })
+})
+
 describe('PosSepetPaneli — satir eylem menusu', () => {
   it('menudeki "adedi sifirla" adedi-sifirla yayar', async () => {
     const w = kur({ sepet: [urun()] })

@@ -592,6 +592,8 @@
               ref="sepetListeRef"
               v-model:indirim-tipi="indirimTipi"
               v-model:indirim-degeri="indirimDegeri"
+              v-model:kupon-kodu="kuponKodu"
+              v-model:hediye-ceki-kodu="hediyeCekiKodu"
               :sepet="sepet"
               :acik="sepetAcik"
               :aktif-satir="aktifSatir"
@@ -607,7 +609,17 @@
               :toplam="toplam"
               :musteri-adi="seciliMusteri?.ad || ''"
               :indirim-tipleri="indirimTipleri"
+              :kampanyalar="kampanyalar"
+              :kampanya-indirimi="kampanyaIndirimi"
+              :hediye-ceki-tutari="hediyeCekiTutari"
+              :kupon-sonuc="kuponSonuc"
+              :hediye-ceki-sonuc="hediyeCekiSonuc"
+              :onizleme-durumu="onizlemeDurumu"
               @toggle="sepetAcikDegistir"
+              @kupon-uygula="kuponUygula"
+              @kupon-temizle="kuponTemizle"
+              @hediye-ceki-uygula="hediyeCekiUygula"
+              @hediye-ceki-temizle="hediyeCekiTemizle"
               @kaydet="sepetKaydet"
               @yukle="sepetYukle"
               @temizle="sepetiGeriAlinabilirTemizle()"
@@ -777,6 +789,9 @@
                   :indirim-degeri="fisOzeti.indirimDegeri"
                   :indirim-tipi="fisOzeti.indirimTipi"
                   :indirim-tutari="fisOzeti.indirimTutari"
+                  :kampanya-indirimi="fisOzeti.kampanyaIndirimi || 0"
+                  :hediye-ceki-tutari="fisOzeti.hediyeCekiTutari || 0"
+                  :hediye-ceki-kodu="fisOzeti.hediyeCekiKodu || ''"
                   :genel-toplam="fisOzeti.genelToplam"
                   :odenen-tutar="fisOzeti.odenenTutar"
                   :kalan-tutar="fisOzeti.kalanTutar"
@@ -1042,11 +1057,23 @@
       :kasalar="kasalar"
       @degisti="aktifVardiyaYukle(seciliKasa)"
     />
+
+    <!-- Yonetici onayi (manuel indirim esigi): sifre/token kalici depoya yazilmaz. -->
+    <PosYoneticiOnayDialog
+      v-model:visible="yoneticiOnayDialog"
+      :yukleniyor="yoneticiOnayYukleniyor"
+      :hata="yoneticiOnayHatasi"
+      :esik-tutar="esikTutar"
+      :esik-yuzde="esikYuzde"
+      :manuel-indirim="gosterilenManuelIndirim"
+      :manuel-indirim-orani="manuelIndirimOrani"
+      @onayla="yoneticiOnayGonder"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted, shallowRef } from 'vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -1064,6 +1091,7 @@ import PosBugunkuSatislarDialog from '../components/PosBugunkuSatislarDialog.vue
 import PosUrunKarti from '../components/PosUrunKarti.vue'
 import PosOdemeOverlay from '../components/PosOdemeOverlay.vue'
 import PosSepetPaneli from '../components/PosSepetPaneli.vue'
+import PosYoneticiOnayDialog from '../components/PosYoneticiOnayDialog.vue'
 import PosMusteriPaneli from '../components/PosMusteriPaneli.vue'
 import PosVardiyaRozet from '../components/PosVardiyaRozet.vue'
 import PosVardiyaPanel from '../components/PosVardiyaPanel.vue'
@@ -1080,6 +1108,7 @@ import { usePosSepetParklari } from '../composables/usePosSepetParklari.js'
 import { usePosKatalog } from '../composables/usePosKatalog.js'
 import { usePosSepet } from '../composables/usePosSepet.js'
 import { usePosOdeme } from '../composables/usePosOdeme.js'
+import { usePosKampanya } from '../composables/usePosKampanya.js'
 import { usePosSatisGecmisi } from '../composables/usePosSatisGecmisi.js'
 import { formatCurrency, formatDateTime, getLocalDateString } from '../utils/format.js'
 import { escPosFisiUret, escPosYazdir } from '../utils/escpos.js'
@@ -1137,6 +1166,7 @@ useKisayollar({
     if (yeniMusteriDialog.value) yeniMusteriDialog.value = false
     else if (scannerAcik.value) scannerAcik.value = false
     else if (satisOzetDialog.value) satisOzetDialog.value = false
+    else if (yoneticiOnayDialog.value) yoneticiOnayDialog.value = false
     else if (odemeOverlayAcik.value) odemeOverlayAcik.value = false
     else if (sepetDrawerAcik.value) sepetDrawerAcik.value = false
     else if (adetPopoverUrun.value) adetPopoverKapat()
@@ -1227,6 +1257,13 @@ const {
 
 // Odeme sag panelde yigilmak yerine odakli bir katmanda (overlay) acilir.
 const odemeOverlayAcik = ref(false)
+// Odeme oncesi onizleme/onay hazirligi surerken cift tiklama ikinci katman acmasin.
+const odemeHazirlaniyor = ref(false)
+// Yonetici onayi (manuel indirim esigi) — sifre/token kalici depoya yazilmaz.
+const yoneticiOnayDialog = ref(false)
+const yoneticiOnayHatasi = ref('')
+const yoneticiOnayYukleniyor = ref(false)
+let yoneticiOnayBekleyen = null
 
 // Tablet/telefon: sepet sagda yer kaplamak yerine cekmece (drawer) olarak acilir.
 const sepetDrawerAcik = ref(false)
@@ -1368,6 +1405,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('online', offlineKuyruguSenkronizeEt)
+  kampanyaMotoru.value?.durdur?.()
 })
 
 
@@ -1865,6 +1903,19 @@ const geriAlYap = () => {
 // ODEME / INDIRIM: odeme yontemi, taksit, kasa/banka/POS, indirim ve
 // bunlardan turetilen tutarlar. `genelToplam` sepet toplamina bagli oldugu
 // icin `toplam` disaridan verilir (tek bag).
+// ---------------------------------------------------------------------------
+// KAMPANYA / KUPON / HEDIYE CEKI / YONETICI ONAYI
+// ---------------------------------------------------------------------------
+// `usePosOdeme` onizleme tutarlarini okur; `usePosKampanya` ise `usePosOdeme`
+// icindeki manuel indirim girdisini (`indirimTipi`/`indirimDegeri`) okur.
+// Dairesel tanim olmamasi icin onizleme tek bir computed uzerinden gecilir.
+// KRITIK: `kampanyaMotoru` REAKTIF bir shallowRef olmalidir. `usePosOdeme`
+// setup sirasinda `genelToplam`/`onizlemeDegeri` computed'lerini degerlendirir;
+// motor henuz atanmamisken bu computed `null` okur ve cache'lenir. Duz `let`
+// ile sonradan atama bu cache'i gecersiz kilmaz ve onizleme sonsuza kadar
+// null kalir (kampanya/hediye satirlari gorunur ama genel toplam degismez).
+const kampanyaMotoru = shallowRef(null)
+const kampanyaOnizleme = computed(() => kampanyaMotoru.value?.odemeOnizlemesi?.value ?? null)
 const {
   indirimTipi,
   indirimTipleri,
@@ -1906,8 +1957,44 @@ const {
     seciliKasa: seciliKasaTercih,
     seciliBanka: seciliBankaTercih,
     seciliPos: seciliPosTercih
-  }
+  },
+  onizleme: kampanyaOnizleme
 })
+
+kampanyaMotoru.value = usePosKampanya({
+  t,
+  sepet,
+  toplam,
+  indirimTipi,
+  indirimDegeri
+})
+const {
+  kuponKodu,
+  hediyeCekiKodu,
+  kampanyalar,
+  kampanyaIndirimi,
+  hediyeCekiTutari,
+  kuponSonuc,
+  hediyeCekiSonuc,
+  onizlemeDurumu,
+  onizlemeGecerli,
+  yoneticiOnayiDurumu,
+  onayTokenGecerli,
+  ayarlariYukle,
+  onizlemeTazele,
+  kuponUygula,
+  kuponTemizle,
+  hediyeCekiUygula,
+  hediyeCekiTemizle,
+  onayTokenAl,
+  faturaAlanlari,
+  cevrimdisiEngel,
+  esikTutar,
+  esikYuzde,
+  gosterilenManuelIndirim,
+  manuelIndirimOrani,
+  sifirla: kampanyaSifirla
+} = kampanyaMotoru.value
 
 // ---------------------------------------------------------------------------
 // KASIYER VARDIYASI + KASA SAYIMI
@@ -2351,7 +2438,8 @@ onMounted(async () => {
       kasalariYukle(),
       bankalariYukle(),
       poslariYukle(),
-      gunlukSatislariYukle()
+      gunlukSatislariYukle(),
+      ayarlariYukle()
     ])
     kayitliSepetVar.value = !!localStorage.getItem('raspel_kayitli_sepet')
     await fisAyarlariSunucudanYukle()
@@ -2519,7 +2607,10 @@ const fisOzeti = computed(() => {
       teslimDurumu: teslimDurumu.value,
       teslimNotu: teslimNotu.value,
       odemeDurumText: odemeDurumText.value,
-      fisModu: fisFiyatliGecici.value
+      fisModu: fisFiyatliGecici.value,
+      kampanyaIndirimi: kampanyaIndirimi.value,
+      hediyeCekiTutari: hediyeCekiTutari.value,
+      hediyeCekiKodu: hediyeCekiKodu.value
     }
   }
   return sonFisOzet.value || {}
@@ -2547,6 +2638,9 @@ const fisiYazdir = (gercekFaturaNo, fiyatliOverride = null) => {
       indirimDegeri: ozet.indirimDegeri,
       indirimTipi: ozet.indirimTipi,
       indirimTutari: ozet.indirimTutari,
+      kampanyaIndirimi: ozet.kampanyaIndirimi,
+      hediyeCekiTutari: ozet.hediyeCekiTutari,
+      hediyeCekiKodu: ozet.hediyeCekiKodu,
       genelToplam: ozet.genelToplam,
       odenenTutar: ozet.odenenTutar,
       kalanTutar: ozet.kalanTutar,
@@ -2688,8 +2782,82 @@ watch(musteriModu, (m) => {
   if (m === 'perakende') hataTemizle('musteri')
 })
 
+// --- Yonetici onayi (manuel indirim esigi) ---
+const yoneticiOnayAc = (bekleyen) => {
+  yoneticiOnayBekleyen = bekleyen
+  yoneticiOnayHatasi.value = ''
+  yoneticiOnayDialog.value = true
+}
+
+watch(yoneticiOnayDialog, (acik) => {
+  if (!acik) {
+    yoneticiOnayHatasi.value = ''
+    yoneticiOnayBekleyen = null
+  }
+})
+
+const yoneticiOnayGonder = async ({ kullaniciAdi, sifre }) => {
+  if (yoneticiOnayYukleniyor.value) return
+  yoneticiOnayYukleniyor.value = true
+  yoneticiOnayHatasi.value = ''
+  let sonuc
+  try {
+    sonuc = await onayTokenAl({ kullaniciAdi, sifre })
+  } catch {
+    sonuc = { ok: false, hata: t('hizliSatis.yoneticiOnayAlinamadi') }
+  }
+  yoneticiOnayYukleniyor.value = false
+  if (!sonuc?.ok) {
+    yoneticiOnayHatasi.value = sonuc?.hata || t('hizliSatis.yoneticiOnayAlinamadi')
+    return
+  }
+  const bekleyen = yoneticiOnayBekleyen
+  yoneticiOnayBekleyen = null
+  yoneticiOnayDialog.value = false
+  if (bekleyen === 'odeme') await odemeAc()
+  else if (bekleyen === 'tamamla') await satisiTamamlaOnaysiz()
+}
+
+/**
+ * Odeme/tamamlama oncesi kampanya kapisi:
+ *   - Kupon/hediye ceki girilmisse ve onizleme tazelenemediyse satis engellenir
+ *     (gecersiz kod ya da dogrulanamamis cek sessizce yok sayilmaz).
+ *   - Yonetici onayi gerekiyorsa ve taze onizleme yoksa engellenir; taze
+ *     onizleme gerekiyorsa token yoksa `onay` doner (dialog acilir).
+ * @returns {{tur: 'uyari'|'onay', anahtar?: string}|null}
+ */
+const satisOncesiKampanyaEngeli = () => {
+  const kodVar = Boolean(
+    String(kuponKodu.value || '').trim() || String(hediyeCekiKodu.value || '').trim()
+  )
+  if (kodVar && !onizlemeGecerli.value) {
+    return {
+      tur: 'uyari',
+      anahtar:
+        onizlemeDurumu.value === 'cevrimdisi'
+          ? 'hizliSatis.cevrimdisiKampanyaYok'
+          : 'hizliSatis.onizlemeHatasi'
+    }
+  }
+  const durum = yoneticiOnayiDurumu()
+  if (durum.gerekli) {
+    if (!onizlemeGecerli.value) {
+      let anahtar = 'hizliSatis.onizlemeHatasi'
+      if (onizlemeDurumu.value === 'cevrimdisi') {
+        anahtar = durum.bilinmiyor
+          ? 'hizliSatis.cevrimdisiIndirimOnayEngel'
+          : 'hizliSatis.yoneticiOnayCevrimdisi'
+      }
+      return { tur: 'uyari', anahtar }
+    }
+    if (!onayTokenGecerli.value) return { tur: 'onay' }
+  }
+  return null
+}
+
 /** Ödeme katmanını açar; doğrulamalar burada yapılır (tek tamamlama yolu). */
-const odemeAc = () => {
+const odemeAc = async () => {
+  if (odemeHazirlaniyor.value || odemeOverlayAcik.value) return
   if (!anlikMusteri.value && !seciliMusteri.value) {
     hataGoster('musteri')
     toastBildirim.uyari(t('hizliSatis.musteriGerekli'))
@@ -2698,6 +2866,23 @@ const odemeAc = () => {
   if (sepet.value.length === 0) {
     toast.add({ severity: 'warn', summary: t('hizliSatis.sepetBos'), detail: t('hizliSatis.onceUrunEkleyin'), life: 2500 })
     return
+  }
+  // Odeme oncesi kampanya onizlemesini tazele (yetkili tutarlar + onay karari).
+  odemeHazirlaniyor.value = true
+  try {
+    await onizlemeTazele()
+    if (sepet.value.length === 0) return
+    const engel = satisOncesiKampanyaEngeli()
+    if (engel?.tur === 'onay') {
+      yoneticiOnayAc('odeme')
+      return
+    }
+    if (engel?.tur === 'uyari') {
+      toastBildirim.uyari(t(engel.anahtar))
+      return
+    }
+  } finally {
+    odemeHazirlaniyor.value = false
   }
   // Odeme ekrani HER ZAMAN gecerli bir tur/yontemle acilir. Segmente tekrar
   // tiklamak artik secimi temizlemiyor (allow-empty=false), ancak eski bir
@@ -2771,6 +2956,29 @@ const satisiTamamlaOnaysiz = async () => {
     return
   }
   kaydediliyor.value = true
+  // Kampanya onizlemesini tazele: gonderilecek kampanya/kupon/hediye alanlari
+  // ve yonetici onayi karari yalniz TAZE onizlemeden uretilir.
+  await onizlemeTazele()
+  if (sepet.value.length === 0) {
+    kaydediliyor.value = false
+    return
+  }
+  const kampanyaEngeli = satisOncesiKampanyaEngeli()
+  if (kampanyaEngeli) {
+    kaydediliyor.value = false
+    if (kampanyaEngeli.tur === 'onay') yoneticiOnayAc('tamamla')
+    else toastBildirim.uyari(t(kampanyaEngeli.anahtar))
+    return
+  }
+  // Onizleme sonrasi toplam degisimini `usePosOdeme` watcher'lari (odenenTutar
+  // senkronu) islesin; nakit yetersiz kaldiysa satis tamamlanmasin.
+  await nextTick()
+  if (nakitEksik.value) {
+    kaydediliyor.value = false
+    toastBildirim.uyari(t('hizliSatis.nakitEksikUyari'))
+    return
+  }
+  const kampanyaAlanlari = faturaAlanlari()
   // Idempotency anahtari satis BASLARKEN uretilir: hem ilk POST'a hem de ag
   // kopmasinda kuyruk kaydina AYNI anahtar gider. Once yalnizca kuyruga
   // eklenirken uretiliyordu; sunucu kaydi olusturup yanit kaybolursa kuyruk
@@ -2784,6 +2992,7 @@ const satisiTamamlaOnaysiz = async () => {
     tarih: getLocalDateString(),
     aciklama: t('hizliSatis.hizliSatisAciklama'),
     indirim: indirimTutari.value,
+    ...kampanyaAlanlari,
     odenenTutar: odenenTutar.value,
     odemeDurumu: odemeDurumEnum.value,
     odemeYontemi: odemeYontemi.value,
@@ -2814,31 +3023,38 @@ const satisiTamamlaOnaysiz = async () => {
     // taşınır; bağlantı gelince fatura oluşup teslimat kaydı otomatik açılır.
     // Kuyruk kaydı ILK POST'un anahtarını taşır (mükerrer fatura yok).
     if (!e?.response) {
-      // Once KUYRUĞA YAZ; ancak yazım başarılıysa kullanıcıya bildir ve sepeti
-      // temizle. Böylece "kuyruğa alındı" mesajı yazılamamış bir satış için
-      // gösterilmez (Y6).
-      let kuyruklandi = false
-      try {
-        offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)
-        kuyruklandi = true
-      } catch {
-        // Depolama yazılamadı (kota dolu / gizli mod): satış ne sunucuda ne
-        // kuyrukta. Sepet KORUNUR, "kuyruğa alındı" denmez; bloklayıcı hata.
-        kuyrukHatasiAc(satisVerisi, satisAnahtari)
-      }
-      if (kuyruklandi) {
-        toast.add({
-          severity: 'warn',
-          summary: t('hizliSatis.cevrimdisiKuyruk'),
-          detail: t('hizliSatis.baglantiGelince'),
-          life: 4000
-        })
+      // Kupon/hediye ceki/yonetici onayi gerektiren satis cevrimdisiyken
+      // kuyruga YAZILMAZ (veri butunlugu): kullanici uyarilir, sepet korunur.
+      const kuyrukEngeli = cevrimdisiEngel()
+      if (kuyrukEngeli) {
+        toastBildirim.uyari(t(kuyrukEngeli))
+      } else {
+        // Once KUYRUĞA YAZ; ancak yazım başarılıysa kullanıcıya bildir ve sepeti
+        // temizle. Böylece "kuyruğa alındı" mesajı yazılamamış bir satış için
+        // gösterilmez (Y6).
+        let kuyruklandi = false
         try {
-          fisiYazdir()
+          offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)
+          kuyruklandi = true
         } catch {
-          /* empty */
+          // Depolama yazılamadı (kota dolu / gizli mod): satış ne sunucuda ne
+          // kuyrukta. Sepet KORUNUR, "kuyruğa alındı" denmez; bloklayıcı hata.
+          kuyrukHatasiAc(satisVerisi, satisAnahtari)
         }
-        sepetiTemizle()
+        if (kuyruklandi) {
+          toast.add({
+            severity: 'warn',
+            summary: t('hizliSatis.cevrimdisiKuyruk'),
+            detail: t('hizliSatis.baglantiGelince'),
+            life: 4000
+          })
+          try {
+            fisiYazdir()
+          } catch {
+            /* empty */
+          }
+          sepetiTemizle()
+        }
       }
     } else if (krediLimitiHatasiMi(e)) {
       // Kredi limiti sunucu tarafında engellendi; açık onayla bayrak gönderilerek
@@ -2858,21 +3074,26 @@ const satisiTamamlaOnaysiz = async () => {
             satisBasarili(await faturaAPI.create(krediVerisi, krediOnayAnahtari))
           } catch (e2) {
             if (!e2?.response) {
-              let kuyruklandi = false
-              try {
-                offlineKuyruk.ekle(krediVerisi, teslimatMetaUret(), krediOnayAnahtari)
-                kuyruklandi = true
-              } catch {
-                kuyrukHatasiAc(krediVerisi, krediOnayAnahtari)
-              }
-              if (kuyruklandi) {
-                toast.add({
-                  severity: 'warn',
-                  summary: t('hizliSatis.cevrimdisiKuyruk'),
-                  detail: t('hizliSatis.baglantiGelince'),
-                  life: 4000
-                })
-                sepetiTemizle()
+              const kuyrukEngeli2 = cevrimdisiEngel()
+              if (kuyrukEngeli2) {
+                toastBildirim.uyari(t(kuyrukEngeli2))
+              } else {
+                let kuyruklandi = false
+                try {
+                  offlineKuyruk.ekle(krediVerisi, teslimatMetaUret(), krediOnayAnahtari)
+                  kuyruklandi = true
+                } catch {
+                  kuyrukHatasiAc(krediVerisi, krediOnayAnahtari)
+                }
+                if (kuyruklandi) {
+                  toast.add({
+                    severity: 'warn',
+                    summary: t('hizliSatis.cevrimdisiKuyruk'),
+                    detail: t('hizliSatis.baglantiGelince'),
+                    life: 4000
+                  })
+                  sepetiTemizle()
+                }
               }
             } else {
               toastBildirim.hata(hataMesaji(e2) || t('hizliSatis.satisBasarisiz'))
@@ -2907,7 +3128,10 @@ const satisBasarili = (yanit) => {
     teslimDurumu: teslimDurumu.value,
     teslimNotu: teslimNotu.value,
     odemeDurumText: odemeDurumText.value,
-    fisModu: fisFiyatliGecici.value
+    fisModu: fisFiyatliGecici.value,
+    kampanyaIndirimi: kampanyaIndirimi.value,
+    hediyeCekiTutari: hediyeCekiTutari.value,
+    hediyeCekiKodu: hediyeCekiKodu.value
   }
   fisNo.value = yanit.data?.faturaNumarasi || fisNo.value
   simdikiTarih.value = formatDateTime(new Date())
@@ -2977,6 +3201,7 @@ const sepetiTemizle = () => {
   // sifirlanir.
   sepetiSifirla()
   odemeSifirla()
+  kampanyaSifirla()
   seciliMusteri.value = null
   musteriGiris.value = ''
   seciliSofor.value = null
@@ -2996,6 +3221,7 @@ const sepetiTemizle = () => {
 const overlayAcik = computed(
   () =>
     odemeOverlayAcik.value ||
+    yoneticiOnayDialog.value ||
     yeniMusteriDialog.value ||
     scannerAcik.value ||
     satisOzetDialog.value ||

@@ -8,7 +8,8 @@ const SAYFALAR = [
   { yol: '/faturalar', ad: 'Faturalar' },
   { yol: '/onaylar', ad: 'Onaylar' },
   { yol: '/sohbet', ad: 'Sohbet' },
-  { yol: '/hizli-satis', ad: 'Hizli satis' }
+  { yol: '/hizli-satis', ad: 'Hizli satis' },
+  { yol: '/pos-kampanyalar', ad: 'POS kampanyalari' }
 ]
 
 // Projenin kendi kural seti: WCAG 2.1 A/AA. PrimeVue'nun kendi bilesenleri

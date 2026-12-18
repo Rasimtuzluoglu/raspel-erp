@@ -23,7 +23,7 @@ export const HIZLI_NAKIT = [50, 100, 200, 500]
 
 const GECERLI_ODEME_YONTEMLERI = ['NAKIT', 'KART', 'HAVALE', 'TAKSIT']
 
-export function usePosOdeme({ t, toplam, tercihler = {} }) {
+export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   // --- indirim ---
   const indirimTipi = ref('tutar')
   const indirimTipleri = ref([
@@ -32,16 +32,41 @@ export function usePosOdeme({ t, toplam, tercihler = {} }) {
   ])
   const indirimDegeri = ref(0)
 
+  // Kampanya onizlemesi (usePosKampanya `odemeOnizlemesi` computed'i):
+  // { kampanyaIndirimi, hediyeCekiTutari, manuelIndirim, genelToplam } | null
+  // Verilmezse (veya null ise) eski davranis aynen korunur.
+  const onizlemeDegeri = computed(() => onizleme?.value || null)
+  const kampanyaTutari = computed(() =>
+    Math.max(0, Number(onizlemeDegeri.value?.kampanyaIndirimi) || 0)
+  )
+  const hediyeCekiTutari = computed(() =>
+    Math.max(0, Number(onizlemeDegeri.value?.hediyeCekiTutari) || 0)
+  )
+
   const indirimTutari = computed(() => {
-    if (indirimDegeri.value <= 0) return 0
-    if (indirimTipi.value === 'yuzde') {
-      return toplam.value * (Math.min(indirimDegeri.value, 100) / 100)
+    // Onizleme TAZE ise sunucunun manuel indirimi esastir.
+    if (onizlemeDegeri.value?.taze && onizlemeDegeri.value?.manuelIndirim != null) {
+      return Math.max(0, Number(onizlemeDegeri.value.manuelIndirim) || 0)
     }
-    return Math.min(indirimDegeri.value, toplam.value)
+    if (indirimDegeri.value <= 0) return 0
+    // Manuel indirim kampanyadan kalan tutarla sinirlanir.
+    const kalan = Math.max(0, toplam.value - kampanyaTutari.value)
+    if (indirimTipi.value === 'yuzde') {
+      return kalan * (Math.min(indirimDegeri.value, 100) / 100)
+    }
+    return Math.min(indirimDegeri.value, kalan)
   })
 
-  /** Indirim sonrasi tahsil edilecek toplam. */
-  const genelToplam = computed(() => Math.max(0, toplam.value - indirimTutari.value))
+  /** Kampanya + manuel indirim + hediye ceki sonrasi tahsil edilecek toplam. */
+  const genelToplam = computed(() => {
+    if (onizlemeDegeri.value?.taze && onizlemeDegeri.value?.genelToplam != null) {
+      return Math.max(0, Number(onizlemeDegeri.value.genelToplam) || 0)
+    }
+    return Math.max(
+      0,
+      toplam.value - kampanyaTutari.value - indirimTutari.value - hediyeCekiTutari.value
+    )
+  })
 
   // --- odeme durumu ---
   const odemeDurumu = ref('tam')

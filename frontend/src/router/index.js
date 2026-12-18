@@ -349,6 +349,12 @@ const routes = [
     meta: { requiresAuth: true, permission: 'STOK_READ' }
   },
   {
+    path: '/pos-kampanyalar',
+    name: 'PosKampanyalar',
+    component: () => import('../views/PosKampanyalar.vue'),
+    meta: { requiresAuth: true, roller: ['ADMIN', 'MUHASEBE'] }
+  },
+  {
     path: '/crm-merkezi',
     name: 'CrmMerkezi',
     component: () => import('../views/CrmMerkezi.vue'),

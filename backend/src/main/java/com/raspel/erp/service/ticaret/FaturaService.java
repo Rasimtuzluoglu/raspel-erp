@@ -8,6 +8,8 @@ import com.raspel.erp.dto.ticaret.FaturaTopluHesaplaDTO;
 import com.raspel.erp.dto.ticaret.FaturaKalemDTO;
 import com.raspel.erp.dto.ticaret.CariSonUrunDTO;
 import com.raspel.erp.dto.ticaret.CariUrunFiyatDTO;
+import com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaDTO;
+import com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaIstek;
 import com.raspel.erp.repository.ticaret.CariUrunFiyatProjeksiyon;
 import com.raspel.erp.dto.envanter.StokFiyatGecmisiDTO;
 import com.raspel.erp.repository.ticaret.StokFiyatGecmisiProjeksiyon;
@@ -109,6 +111,8 @@ public class FaturaService {
     private final com.raspel.erp.service.envanter.MaliyetService maliyetService;
     private final com.raspel.erp.service.sistem.DonemService donemService;
     private final com.raspel.erp.service.ticaret.IskontoMotoruService iskontoMotoruService;
+    private final PosKampanyaMotoruService posKampanyaMotoruService;
+    private final HediyeCekiService hediyeCekiService;
     private final com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
     private final com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
@@ -515,6 +519,7 @@ public class FaturaService {
         // Birim fiyat KDV DAHİL kabul edilir; KDV matrahtan ayrıştırılır (FaturaTutar).
         List<FaturaKalem> kalemler = new ArrayList<>();
         List<com.raspel.erp.util.FaturaTutar.Satir> satirlar = new ArrayList<>();
+        List<PosKampanyaHesaplamaIstek.Kalem> kampanyaKalemleri = new ArrayList<>();
         for (FaturaKalemDTO k : dto.getKalemler()) {
             Stok kalemStok = k.getStokId() != null ? stokHaritasi.get(k.getStokId()) : null;
             // KDV oranı verilmediyse stok kartındaki oran, o da yoksa varsayılan kullanılır.
@@ -543,6 +548,9 @@ public class FaturaService {
             com.raspel.erp.util.FaturaTutar.Satir satir = com.raspel.erp.util.FaturaTutar.satir(
                     birimFiyat, k.getAdet(), iskontoOrani, kdvOrani);
             satirlar.add(satir);
+            kampanyaKalemleri.add(PosKampanyaHesaplamaIstek.Kalem.builder()
+                    .stokId(k.getStokId()).adet(k.getAdet())
+                    .birimFiyat(birimFiyat).kdvOrani(kdvOrani).build());
             kalemler.add(FaturaKalem.builder()
                     .aciklama(k.getAciklama())
                     .adet(k.getAdet())
@@ -555,9 +563,59 @@ public class FaturaService {
                     .build());
         }
 
-        // Genel iskonto: öncelik genelIskontoTutari, yoksa (POS) indirim alanı.
-        BigDecimal genelIskonto = dto.getGenelIskontoTutari() != null ? dto.getGenelIskontoTutari()
+        // Genel iskonto: oncelik genelIskontoTutari, yoksa (POS) indirim alani.
+        BigDecimal manuelIndirim = dto.getGenelIskontoTutari() != null ? dto.getGenelIskontoTutari()
                 : (dto.getIndirim() != null ? dto.getIndirim() : BigDecimal.ZERO);
+        if (manuelIndirim.signum() < 0) {
+            throw new BusinessException("İndirim negatif olamaz");
+        }
+        BigDecimal kampanyaIndirimi = BigDecimal.ZERO;
+        BigDecimal hediyeCekiTutari = BigDecimal.ZERO;
+        String hediyeCekiKodu = null;
+        // POS kampanya/indirim motoru: yalnizca POS'un acikca istedigi satis
+        // faturalarinda calisir; tutarlar istemciden degil sunucuda hesaplanir.
+        if (tur == Fatura.FaturaTur.SATIS && Boolean.TRUE.equals(dto.getKampanyaUygula())) {
+            PosKampanyaHesaplamaIstek hesapIstek = PosKampanyaHesaplamaIstek.builder()
+                    .kalemler(kampanyaKalemleri)
+                    .kuponKodu(dto.getKuponKodu())
+                    .hediyeCekiKodu(dto.getHediyeCekiKodu())
+                    .manuelIndirim(manuelIndirim)
+                    .build();
+            PosKampanyaHesaplamaDTO hesap = posKampanyaMotoruService.hesapla(sirketId, hesapIstek);
+            if (dto.getKuponKodu() != null && !dto.getKuponKodu().isBlank()) {
+                PosKampanyaHesaplamaDTO.KuponSonuc kupon = hesap.getKupon();
+                if (kupon == null || !kupon.isGecerli() || !kupon.isUygulandi()) {
+                    throw new BusinessException(kupon != null && kupon.getMesaj() != null
+                            ? kupon.getMesaj() : "Kupon bu sepet için geçerli değil");
+                }
+            }
+            if (hesap.isYoneticiOnayiGerekli()
+                    && !posKampanyaMotoruService.yoneticiOnayiDogrula(sirketId, dto.getYoneticiOnayToken())) {
+                throw new BusinessException("Manuel indirim yönetici onay eşiğini aşıyor. Yönetici onayı gerekli.");
+            }
+            kampanyaIndirimi = hesap.getKampanyaIndirimi() != null
+                    ? hesap.getKampanyaIndirimi().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+            manuelIndirim = hesap.getManuelIndirim() != null
+                    ? hesap.getManuelIndirim().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+            if (dto.getHediyeCekiKodu() != null && !dto.getHediyeCekiKodu().isBlank()) {
+                PosKampanyaHesaplamaDTO.HediyeCekiSonuc cek = hesap.getHediyeCeki();
+                if (cek == null || !cek.isGecerli()) {
+                    throw new BusinessException(cek != null && cek.getMesaj() != null
+                            ? cek.getMesaj() : "Hediye çeki geçersiz");
+                }
+                BigDecimal brutToplamHesap = satirlar.stream()
+                        .map(com.raspel.erp.util.FaturaTutar.Satir::brut)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal kalanHesap = brutToplamHesap.subtract(kampanyaIndirimi)
+                        .subtract(manuelIndirim).max(BigDecimal.ZERO);
+                BigDecimal ustSinir = kalanHesap.min(cek.getKullanilacakTutar() != null
+                        ? cek.getKullanilacakTutar() : BigDecimal.ZERO);
+                hediyeCekiTutari = hediyeCekiService.kullan(
+                        dto.getHediyeCekiKodu(), sirketId, ustSinir);
+                hediyeCekiKodu = dto.getHediyeCekiKodu().trim().toUpperCase(java.util.Locale.ROOT);
+            }
+        }
+        BigDecimal genelIskonto = manuelIndirim.add(kampanyaIndirimi).add(hediyeCekiTutari);
         com.raspel.erp.util.FaturaTutar.Belge belge = com.raspel.erp.util.FaturaTutar.belge(satirlar, genelIskonto);
         BigDecimal araToplam = belge.araToplam();
         BigDecimal kdv = belge.kdv();
@@ -611,6 +669,9 @@ public class FaturaService {
                 .kdv(kdv)
                 .genelToplam(genelToplam)
                 .genelIskontoTutari(genelIskonto)
+                .kampanyaIndirimi(kampanyaIndirimi)
+                .hediyeCekiKodu(hediyeCekiKodu)
+                .hediyeCekiTutari(hediyeCekiTutari)
                 .odemeDurumu(odemeDurumu)
                 .odenenTutar(odenenTutar)
                 .kalanTutar(kalanTutar)
@@ -1082,6 +1143,19 @@ public class FaturaService {
             }
         }
 
+        // Hediye ceki bakiyesi fatura durumu ile birlikte hareket eder:
+        // iptal edilen faturada kullanilan tutar ceke geri yuklenir, iptalden
+        // geri alinan faturada ayni tutar tekrar dusulur.
+        if (fatura.getHediyeCekiKodu() != null && fatura.getHediyeCekiTutari() != null
+                && fatura.getHediyeCekiTutari().signum() > 0) {
+            if (durum == Fatura.FaturaDurum.IPTAL && eskiDurumEnum != Fatura.FaturaDurum.IPTAL) {
+                hediyeCekiService.geriYukle(fatura.getHediyeCekiKodu(), fatura.getSirketId(),
+                        fatura.getHediyeCekiTutari());
+            } else if (durum == Fatura.FaturaDurum.KESILDI && eskiDurumEnum == Fatura.FaturaDurum.IPTAL) {
+                hediyeCekiService.kullan(fatura.getHediyeCekiKodu(), fatura.getSirketId(),
+                        fatura.getHediyeCekiTutari());
+            }
+        }
         fatura.setDurum(durum);
         Fatura guncellenen = faturaRepository.save(fatura);
         // Satinalma siparisi faturanin durumunu izler: fatura iptal edilirse siparis
@@ -2122,6 +2196,9 @@ public class FaturaService {
                 .kdv(fatura.getKdv())
                 .genelToplam(fatura.getGenelToplam())
                 .genelIskontoTutari(fatura.getGenelIskontoTutari())
+                .kampanyaIndirimi(fatura.getKampanyaIndirimi())
+                .hediyeCekiKodu(fatura.getHediyeCekiKodu())
+                .hediyeCekiTutari(fatura.getHediyeCekiTutari())
                 .toplamAgirlik(toplamAgirlik)
                 .odemeDurumu(fatura.getOdemeDurumu())
                 .odenenTutar(fatura.getOdenenTutar())

@@ -121,10 +121,34 @@ describe('posFisHtml — fiyatli ozet', () => {
     const html = posFisHtml({ ...temel, odenenTutar: 30, kalanTutar: 0 })
     expect(html).not.toContain('[hizliSatis.fisKalan]')
   })
+
+  it('kampanya indirimi pozitifse satir yazilir', () => {
+    const html = posFisHtml({ ...temel, kampanyaIndirimi: 5, genelToplam: 25 })
+    expect(html).toContain('[hizliSatis.kampanyaIndirimi]')
+    expect(html).toContain('-5,00 ₺')
+  })
+
+  it('hediye ceki tutari ve kodu varsa satir yazilir', () => {
+    const html = posFisHtml({ ...temel, hediyeCekiTutari: 12, hediyeCekiKodu: 'CEK5', genelToplam: 18 })
+    expect(html).toContain('[hizliSatis.fisHediyeCeki] (CEK5)')
+    expect(html).toContain('-12,00 ₺')
+  })
+
+  it('kampanya/hediye ceki yoksa yeni satirlar yazilmaz', () => {
+    const html = posFisHtml(temel)
+    expect(html).not.toContain('[hizliSatis.kampanyaIndirimi]')
+    expect(html).not.toContain('[hizliSatis.fisHediyeCeki]')
+  })
 })
 
 describe('posFisHtml — fiyatsiz ozet (KRITIK kural)', () => {
   const fiyatsiz = { ...temel, fiyatli: false }
+
+  it('kampanya indirimi ve hediye ceki satirlari da yazilmaz', () => {
+    const html = posFisHtml({ ...fiyatsiz, kampanyaIndirimi: 5, hediyeCekiTutari: 10, hediyeCekiKodu: 'C1' })
+    expect(html).not.toContain('[hizliSatis.kampanyaIndirimi]')
+    expect(html).not.toContain('[hizliSatis.fisHediyeCeki]')
+  })
 
   it('hicbir tutar satiri yazilmaz', () => {
     const html = posFisHtml({ ...fiyatsiz, toplam: 30, odenenTutar: 20, kalanTutar: 10, indirimDegeri: 5 })

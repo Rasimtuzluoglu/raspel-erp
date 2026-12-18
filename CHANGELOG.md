@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.41.0] - 2026-12-18 (Faz 1 / İş Paketi 3 — POS Kampanya ve İndirim Motoru)
+
+### Backend / veritabanı
+- **V202 migration:** `ticaret.pos_kampanya` (yüzde/tutar/X al Y öde; tüm sepet/ürün/kategori/marka kapsamı; kupon kodu benzersiz; öncelik/birleşebilirlik; min tutar/adet, maksimum indirim, tarih aralığı), `ticaret.hediye_ceki` (şirket içi benzersiz kod, tutar/kalan bakiye, geçerlilik, aktiflik) ve `ticaret.pos_ayar` (yönetici onay eşikleri) tabloları; `fatura.fatura` tablosuna `kampanya_indirimi`, `hediye_ceki_kodu`, `hediye_ceki_tutari` eklendi.
+- **Yeni `/api/pos-kampanyalar` API’si:** kampanya CRUD, kuponlu/hediye çekli sepet önizlemesi (`POST /hesapla`), yönetici onay token’ı (`POST /yonetici-onay`, 5 dk geçerli JWT), ayarlar (`GET/PUT /ayarlar`, varsayılan 100 TL / %20) ve hediye çeki CRUD + kod sorgusu.
+- **Motor:** kampanyalar öncelik yüksekten düşüğe uygulanır; `birlesebilir=false` kampanya yalnız tek başına uygulanır ve sonrasında başka kampanya devreye girmez; yüzde/tutar indirimi kapsamdaki kalan tutara oransal dağıtılır; X al Y öde’de kapsam ürünlerinden en ucuz `floor(adet/X)*(X-Y)` birim bedava sayılır; kupon kodlu kampanya yalnız kod eşleşince katılır. Hesaplama hem önizlemede hem fatura oluşturulurken sunucuda çalışır; istemci tutarına güvenilmez.
+- **Fatura entegrasyonu:** POS’un `kampanyaUygula` bayrağıyla çalışan motorda kampanya + manuel indirim + hediye çeki birlikte genel iskontoya eklenir; eşik aşımında yönetici onay token’ı doğrulanır; hediye çeki kilitli satırda bakiyeden düşülür; fatura iptalinde bakiye geri yüklenir, iptalden geri alınmada yeniden düşülür. Fatura DTO’sunda `kampanyaIndirimi`, `hediyeCekiKodu`, `hediyeCekiTutari` döner.
+
+### Frontend
+- Yeni yönetim ekranı `/pos-kampanyalar` (ADMIN/MUHASEBE): Kampanyalar, Hediye Çekleri ve Ayarlar sekmeleri; kampanya formu tür/kapsama göre koşullu alanlar ve doğrulamalar; hediye çeki oluşturma/düzenleme; onay eşikleri.
+- POS: `usePosKampanya` debounce’lu önizleme, kupon/hediye çeki girişleri ve uygulanan kampanya etiketleri (`PosKampanyaBolumu`), sepet özeti ve fiş önizleme/HTML fişte kampanya indirimi ve hediye çeki satırları; sunucunun `manuelIndirim`/`genelToplam` değerleri taze önizlemede esas alınır.
+- Yönetici onayı gerektiğinde `PosYoneticiOnayDialog` ile kullanıcı adı/şifre alınır, token yalnız bellekte tutulur; şifre/token kalıcı depoya veya offline kuyruğa yazılmaz. Kupon/hediye çeki girilmiş ya da onay gereken satışlarda çevrimdışı kuyruk engellenir; normal çevrimdışı satış akışı korunur.
+- tr/en simetrik i18n anahtarları ve token-only stiller.
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2715 test** (0 hata/başarısız, 1 atlanan) + JaCoCo kapıları **BUILD SUCCESS**; motor/hediye çeki/kampanya servisleri ve fatura entegrasyonu için yeni testler eklendi.
+- Frontend: **3913 test** (374 dosya) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz.
+- Docker imajları 1.41.0 ile yeniden derlendi; Flyway V202 uygulandı; canlı API’de birleşik kampanya/kupon/hediye çeki önizlemesi, onaysız indirimin reddi ve onay token’ıyla satış doğrulandı; tarayıcı/Cypress/Lighthouse kontrolleri yapıldı, test verileri temizlendi.
+
 ## [1.40.0] - 2026-12-18 (Faz 1 / İş Paketi 2 — Stok Güvenilirliği + Ürün Yapısı)
 
 ### Backend / veritabanı

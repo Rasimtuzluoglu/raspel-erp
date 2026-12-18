@@ -65,6 +65,14 @@ const MENU_TANIMLARI = [
   { path: '/irsaliyeler', labelKey: 'nav.irsaliye', icon: 'pi pi-truck', group: 'ticaret', permission: 'IRSALIYE_READ', advanced: true },
   { path: '/fiyat-listesi', labelKey: 'nav.fiyatListesi', icon: 'pi pi-tag', group: 'ticaret', permission: 'STOK_READ', advanced: true },
   { path: '/iskonto-kurallari', labelKey: 'nav.iskontoKurallari', icon: 'pi pi-percentage', group: 'ticaret', permission: 'STOK_READ', advanced: true },
+  {
+    path: '/pos-kampanyalar',
+    labelKey: 'nav.posKampanyalar',
+    icon: 'pi pi-ticket',
+    group: 'ticaret',
+    roller: ['ADMIN', 'MUHASEBE'],
+    advanced: true
+  },
   { path: '/iadeler', labelKey: 'nav.iade', icon: 'pi pi-replay', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
 
   { path: '/stoklar', labelKey: 'nav.stok', icon: 'pi pi-box', group: 'envanter', permission: 'STOK_READ' },

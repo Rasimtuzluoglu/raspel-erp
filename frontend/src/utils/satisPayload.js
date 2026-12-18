@@ -45,6 +45,10 @@ export function satisPayloadUret({
   cariHesapAdi,
   genelIskontoTutari,
   indirim,
+  kampanyaUygula,
+  kuponKodu,
+  hediyeCekiKodu,
+  yoneticiOnayToken,
   ekstra = {},
   ...cekirdek
 } = {}) {
@@ -60,6 +64,12 @@ export function satisPayloadUret({
   }
   if (genelIskontoTutari !== undefined) payload.genelIskontoTutari = genelIskontoTutari
   if (indirim !== undefined) payload.indirim = indirim
+  // POS kampanya motoru alanlari yalniz ANLAMLI oldugunda eklenir; bos deger
+  // veya tanimsiz alan gonderilmez (backend "kampanyaUygula yok" = eski akis).
+  if (kampanyaUygula === true) payload.kampanyaUygula = true
+  if (kuponKodu) payload.kuponKodu = kuponKodu
+  if (hediyeCekiKodu) payload.hediyeCekiKodu = hediyeCekiKodu
+  if (yoneticiOnayToken) payload.yoneticiOnayToken = yoneticiOnayToken
   payload.kalemler = kalemler.map(normalizeKalem)
   Object.assign(payload, ekstra)
   return payload

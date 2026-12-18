@@ -376,3 +376,80 @@ describe('usePosOdeme — odemeSifirla', () => {
     expect(o.odenenTutar.value).toBe(0)
   })
 })
+
+describe('usePosOdeme — kampanya / hediye ceki onizlemesi', () => {
+  const kurOnizleme = (onizlemeDeger, toplamDeger = 1000) => {
+    const toplam = ref(toplamDeger)
+    const onizleme = ref(onizlemeDeger)
+    const o = usePosOdeme({ t: (k) => `[${k}]`, toplam, onizleme })
+    return { ...o, toplam, onizleme }
+  }
+
+  it('onizleme verilmezse (null) eski davranis aynen korunur', () => {
+    const o = kurOnizleme(null, 1000)
+    o.indirimDegeri.value = 100
+    expect(o.indirimTutari.value).toBe(100)
+    expect(o.genelToplam.value).toBe(900)
+  })
+
+  it('TAZE onizlemede manuel indirim ve genel toplam sunucudan alinir', () => {
+    const o = kurOnizleme(
+      { kampanyaIndirimi: 100, hediyeCekiTutari: 50, manuelIndirim: 80, genelToplam: 770, taze: true },
+      1000
+    )
+    o.indirimDegeri.value = 500
+    expect(o.indirimTutari.value).toBe(80)
+    expect(o.genelToplam.value).toBe(770)
+  })
+
+  it('taze olmayan onizlemede kampanya/hediye korunur, manuel indirim yerel hesaplanir', () => {
+    const o = kurOnizleme(
+      { kampanyaIndirimi: 100, hediyeCekiTutari: 50, manuelIndirim: 80, genelToplam: 770, taze: false },
+      1000
+    )
+    o.indirimTipi.value = 'tutar'
+    o.indirimDegeri.value = 950 // kampanyadan kalan 900 ile sinirlanir
+    expect(o.indirimTutari.value).toBe(900)
+    expect(o.genelToplam.value).toBe(0)
+
+    o.indirimDegeri.value = 300
+    expect(o.indirimTutari.value).toBe(300)
+    expect(o.genelToplam.value).toBe(550)
+  })
+
+  it('yuzde indirim kampanyadan kalan tutar uzerinden hesaplanir', () => {
+    const o = kurOnizleme(
+      { kampanyaIndirimi: 200, hediyeCekiTutari: 0, manuelIndirim: 0, genelToplam: 800, taze: false },
+      1000
+    )
+    o.indirimTipi.value = 'yuzde'
+    o.indirimDegeri.value = 10
+    expect(o.indirimTutari.value).toBe(80)
+    expect(o.genelToplam.value).toBe(720)
+  })
+
+  it('onizleme sonradan tazelenince tutarlar reaktif guncellenir', async () => {
+    const o = kurOnizleme(null, 1000)
+    o.indirimDegeri.value = 100
+    expect(o.genelToplam.value).toBe(900)
+    o.onizleme.value = {
+      kampanyaIndirimi: 100,
+      hediyeCekiTutari: 0,
+      manuelIndirim: 100,
+      genelToplam: 800,
+      taze: true
+    }
+    await nextTick()
+    expect(o.indirimTutari.value).toBe(100)
+    expect(o.genelToplam.value).toBe(800)
+    expect(o.odenenTutar.value).toBe(800)
+  })
+
+  it('toplam sifirin altina dusmez', () => {
+    const o = kurOnizleme(
+      { kampanyaIndirimi: 900, hediyeCekiTutari: 500, manuelIndirim: 100, genelToplam: 0, taze: true },
+      1000
+    )
+    expect(o.genelToplam.value).toBe(0)
+  })
+})

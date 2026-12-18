@@ -92,4 +92,40 @@ describe('satisPayload.js', () => {
     expect(payload.kasaId).toBe(9)
     expect(payload.kartaBankaAktar).toBe(true)
   })
+
+  it('kampanya alanlari yalniz anlamli deger varsa eklenir', () => {
+    const yok = satisPayloadUret({
+      kalemler: [],
+      kampanyaUygula: false,
+      kuponKodu: '',
+      hediyeCekiKodu: null,
+      yoneticiOnayToken: ''
+    })
+    expect('kampanyaUygula' in yok).toBe(false)
+    expect('kuponKodu' in yok).toBe(false)
+    expect('hediyeCekiKodu' in yok).toBe(false)
+    expect('yoneticiOnayToken' in yok).toBe(false)
+
+    const var_ = satisPayloadUret({
+      kalemler: [],
+      kampanyaUygula: true,
+      kuponKodu: 'K1',
+      hediyeCekiKodu: 'C1',
+      yoneticiOnayToken: 'tok-1'
+    })
+    expect(var_.kampanyaUygula).toBe(true)
+    expect(var_.kuponKodu).toBe('K1')
+    expect(var_.hediyeCekiKodu).toBe('C1')
+    expect(var_.yoneticiOnayToken).toBe('tok-1')
+  })
+
+  it('kampanya alanlari ekstra nesnesiyle ezilmez (bilinen parametreler)', () => {
+    const payload = satisPayloadUret({
+      kalemler: [],
+      kampanyaUygula: true,
+      indirim: 10
+    })
+    expect(payload.indirim).toBe(10)
+    expect(payload.kampanyaUygula).toBe(true)
+  })
 })

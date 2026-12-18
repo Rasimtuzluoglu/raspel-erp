@@ -71,6 +71,8 @@ class FaturaServiceTest {
     @Mock private com.raspel.erp.repository.ticaret.FaturaKalemRepository faturaKalemRepository;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.service.ticaret.IskontoMotoruService iskontoMotoruService;
+    @Mock private com.raspel.erp.service.ticaret.PosKampanyaMotoruService posKampanyaMotoruService;
+    @Mock private com.raspel.erp.service.ticaret.HediyeCekiService hediyeCekiService;
     @Mock private com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     @Mock private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
     @Mock private com.raspel.erp.repository.ticaret.SatinalmaSiparisRepository satinalmaSiparisRepository;
@@ -283,6 +285,69 @@ class FaturaServiceTest {
         var result = faturaService.faturaOlustur(dto, 1L, null, null);
         assertNotNull(result);
         verify(dashboardYayinService).yayinla(eq(1L), eq("FATURA"), contains("Yeni fatura"));
+    }
+
+    @Test
+    void faturaOlustur_kampanyaVeHediyeCekiSunucudaUygulanir() {
+        CariHesap cari = createCariHesap();
+        cari.setKrediLimiti(null);
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Kalem 1")
+                .stokId(null).adet(BigDecimal.valueOf(2)).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem))
+                .kampanyaUygula(true).indirim(BigDecimal.TEN).hediyeCekiKodu("gc1").build();
+        com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaDTO hesap =
+                com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaDTO.builder()
+                        .araToplam(new BigDecimal("200.00"))
+                        .kampanyaIndirimi(new BigDecimal("20.00"))
+                        .manuelIndirim(new BigDecimal("10.00"))
+                        .hediyeCekiTutari(new BigDecimal("30.00"))
+                        .genelToplam(new BigDecimal("140.00"))
+                        .hediyeCeki(com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaDTO.HediyeCekiSonuc.builder()
+                                .kod("GC1").gecerli(true).kullanilacakTutar(new BigDecimal("30.00")).build())
+                        .build();
+        when(posKampanyaMotoruService.hesapla(eq(1L), any())).thenReturn(hesap);
+        when(hediyeCekiService.kullan(eq("gc1"), eq(1L), any())).thenReturn(new BigDecimal("30.00"));
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(99L);
+            return f;
+        });
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        org.mockito.ArgumentCaptor<Fatura> captor = org.mockito.ArgumentCaptor.forClass(Fatura.class);
+        verify(faturaRepository).save(captor.capture());
+        Fatura kaydedilen = captor.getValue();
+        assertEquals(0, kaydedilen.getGenelToplam().compareTo(new BigDecimal("140.00")));
+        assertEquals(0, kaydedilen.getKampanyaIndirimi().compareTo(new BigDecimal("20.00")));
+        assertEquals(0, kaydedilen.getHediyeCekiTutari().compareTo(new BigDecimal("30.00")));
+        assertEquals(0, kaydedilen.getGenelIskontoTutari().compareTo(new BigDecimal("60.00")));
+        assertEquals("GC1", kaydedilen.getHediyeCekiKodu());
+    }
+
+    @Test
+    void faturaOlustur_yoneticiOnayiGerekenIndirimdeOnaysizReddedilir() {
+        CariHesap cari = createCariHesap();
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(cari));
+        FaturaKalemDTO kalem = FaturaKalemDTO.builder().aciklama("Kalem 1")
+                .adet(BigDecimal.ONE).birimFiyat(BigDecimal.valueOf(100))
+                .kdvOrani(BigDecimal.valueOf(20)).build();
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").tarih(LocalDate.now())
+                .cariHesapId(1L).kalemler(List.of(kalem))
+                .kampanyaUygula(true).indirim(new BigDecimal("30")).build();
+        var hesap = com.raspel.erp.dto.ticaret.PosKampanyaHesaplamaDTO.builder()
+                .araToplam(new BigDecimal("100.00")).kampanyaIndirimi(BigDecimal.ZERO)
+                .manuelIndirim(new BigDecimal("30.00")).hediyeCekiTutari(BigDecimal.ZERO)
+                .genelToplam(new BigDecimal("70.00")).yoneticiOnayiGerekli(true).build();
+        when(posKampanyaMotoruService.hesapla(eq(1L), any())).thenReturn(hesap);
+        when(posKampanyaMotoruService.yoneticiOnayiDogrula(eq(1L), any())).thenReturn(false);
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
     }
 
     @Test

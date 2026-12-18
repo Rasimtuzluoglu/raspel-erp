@@ -261,6 +261,23 @@
           {{ item.sonAldigiTarih ? '(' + formatDate(item.sonAldigiTarih) + ')' : '' }} {{ $t('hizliSatis.sonAlisSonrasi') }}
         </div>
       </div>
+      <!-- Kupon / hediye ceki / uygulanan kampanyalar. Manuel indirim alani
+           asagida aynen korunur. -->
+      <PosKampanyaBolumu
+        v-if="sepet && sepet.length"
+        :kupon-kodu="kuponKodu"
+        :hediye-ceki-kodu="hediyeCekiKodu"
+        :kampanyalar="kampanyalar"
+        :kupon-sonuc="kuponSonuc"
+        :hediye-ceki-sonuc="hediyeCekiSonuc"
+        :onizleme-durumu="onizlemeDurumu"
+        @update:kupon-kodu="$emit('update:kuponKodu', $event)"
+        @update:hediye-ceki-kodu="$emit('update:hediyeCekiKodu', $event)"
+        @kupon-uygula="$emit('kupon-uygula')"
+        @kupon-temizle="$emit('kupon-temizle')"
+        @hediye-ceki-uygula="$emit('hediye-ceki-uygula')"
+        @hediye-ceki-temizle="$emit('hediye-ceki-temizle')"
+      />
       <hr class="ozet-ayrac">
       <button
         type="button"
@@ -311,6 +328,23 @@
           >{{ t('hizliSatis.indirim') }}</label>
         </div>
       </div>
+      <div
+        v-if="kampanyaIndirimi > 0 || kampanyalar.length"
+        class="ozet-satir ozet-kampanya-satir"
+      >
+        <span>{{ t('hizliSatis.kampanyaIndirimi') }}</span>
+        <span class="ozet-ek-indirim">-{{ formatCurrency(kampanyaIndirimi) }}</span>
+      </div>
+      <div
+        v-if="hediyeCekiTutari > 0 || (hediyeCekiKodu && hediyeCekiKodu.trim())"
+        class="ozet-satir ozet-hediye-satir"
+      >
+        <span>
+          {{ t('hizliSatis.hediyeCekiTutari') }}
+          <template v-if="hediyeCekiKodu && hediyeCekiKodu.trim()"> · {{ hediyeCekiKodu.trim() }}</template>
+        </span>
+        <span class="ozet-ek-indirim">-{{ formatCurrency(hediyeCekiTutari) }}</span>
+      </div>
     </div>
   </div>
 </template>
@@ -326,6 +360,7 @@ import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import SatirEylemleri from './SatirEylemleri.vue'
 import PosAdetGirisi from './PosAdetGirisi.vue'
+import PosKampanyaBolumu from './PosKampanyaBolumu.vue'
 import AppSegment from './AppSegment.vue'
 
 // REDTEAM/Faz2.2: SABIT referans; her render'da yeni obje olusturmak panelin
@@ -354,7 +389,16 @@ const props = defineProps({
   musteriAdi: { type: String, default: '' },
   indirimTipi: { type: String, default: 'tutar' },
   indirimDegeri: { type: Number, default: 0 },
-  indirimTipleri: { type: Array, default: () => [] }
+  indirimTipleri: { type: Array, default: () => [] },
+  // Kampanya / kupon / hediye ceki (onizleme `HizliSatis` -> `usePosKampanya`)
+  kuponKodu: { type: String, default: '' },
+  hediyeCekiKodu: { type: String, default: '' },
+  kampanyalar: { type: Array, default: () => [] },
+  kampanyaIndirimi: { type: Number, default: 0 },
+  hediyeCekiTutari: { type: Number, default: 0 },
+  kuponSonuc: { type: Object, default: null },
+  hediyeCekiSonuc: { type: Object, default: null },
+  onizlemeDurumu: { type: String, default: 'bos' }
 })
 
 const emit = defineEmits([
@@ -363,7 +407,9 @@ const emit = defineEmits([
   'urun-degistir-ara', 'urun-degistir-sec', 'urun-degistir-vazgec',
   'surukleme-basla', 'surukleme-uzerine', 'surukleme-birak', 'surukleme-bitir',
   'fiyat-tipi-degisti', 'detay-toggle', 'adedi-sifirla',
-  'update:indirimTipi', 'update:indirimDegeri'
+  'update:indirimTipi', 'update:indirimDegeri',
+  'update:kuponKodu', 'update:hediyeCekiKodu',
+  'kupon-uygula', 'kupon-temizle', 'hediye-ceki-uygula', 'hediye-ceki-temizle'
 ])
 
 void props
@@ -401,6 +447,13 @@ onMounted(() => nextTick(() => {}))
 </script>
 
 <style scoped>
+.ozet-ek-indirim {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--success-text);
+  white-space: nowrap;
+}
+
 /* Urun adi: 3 satir siniri <span> uzerinde uygulanir. `-webkit-line-clamp`
    <button> elemaninda calismiyordu (hesaplanan display `flow-root`), bu yuzden
    uzun adlar satir yuksekligini sinirsiz buyutuyordu. */

@@ -61,6 +61,20 @@
         <span>{{ t('hizliSatis.fisIndirim', { n: indirimTipi === 'yuzde' ? indirimDegeri + '%' : '' }) }}</span>
         <span>-{{ formatCurrency(indirimTutari) }}</span>
       </div>
+      <div
+        v-if="kampanyaIndirimi > 0"
+        class="fis-kampanya-indirim"
+      >
+        <span>{{ t('hizliSatis.kampanyaIndirimi') }}</span>
+        <span>-{{ formatCurrency(kampanyaIndirimi) }}</span>
+      </div>
+      <div
+        v-if="hediyeCekiTutari > 0"
+        class="fis-hediye-ceki"
+      >
+        <span>{{ t('hizliSatis.hediyeCekiTutari') }}<template v-if="hediyeCekiKodu"> · {{ hediyeCekiKodu }}</template></span>
+        <span>-{{ formatCurrency(hediyeCekiTutari) }}</span>
+      </div>
       <div class="fis-genel-toplam">
         <span>{{ t('hizliSatis.fisGenelToplam') }}</span>
         <span class="fis-toplam-deger">{{ formatCurrency(genelToplam) }}</span>
@@ -134,7 +148,10 @@ defineProps({
   odenenTutar: { type: Number, default: 0 },
   kalanTutar: { type: Number, default: 0 },
   odemeDurumText: { type: String, default: '' },
-  fisAltNotu: { type: String, default: '' }
+  fisAltNotu: { type: String, default: '' },
+  kampanyaIndirimi: { type: Number, default: 0 },
+  hediyeCekiTutari: { type: Number, default: 0 },
+  hediyeCekiKodu: { type: String, default: '' }
 })
 </script>
 
@@ -206,7 +223,9 @@ defineProps({
   padding: 3px 0;
   font-size: 12px;
 }
-.fis-indirim {
+.fis-indirim,
+.fis-kampanya-indirim,
+.fis-hediye-ceki {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);

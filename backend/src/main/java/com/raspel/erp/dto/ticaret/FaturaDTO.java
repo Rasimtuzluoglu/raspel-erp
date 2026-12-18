@@ -40,6 +40,16 @@ public class FaturaDTO {
     private BigDecimal genelIskontoTutari;
     /** POS/hızlı satış iskontosu (KDV dahil tutar). genelIskontoTutari yoksa bu kullanılır. */
     private BigDecimal indirim;
+    /** POS kampanya/indirim motoru bu faturada çalıştırılsın mı? (yalnız POS gönderir) */
+    private Boolean kampanyaUygula;
+    private String kuponKodu;
+    private String hediyeCekiKodu;
+    /** Yönetici onayı gerektiğinde /yonetici-onay ucundan alınan kısa süreli token. */
+    private String yoneticiOnayToken;
+    /** Sunucunun hesapladığı kampanya indirimi (KDV dahil). */
+    private BigDecimal kampanyaIndirimi;
+    /** Sunucunun hesapladığı/uyguladığı hediye çeki tutarı (KDV dahil). */
+    private BigDecimal hediyeCekiTutari;
     private BigDecimal toplamAgirlik;
     private String odemeDurumu;
     private BigDecimal odenenTutar;

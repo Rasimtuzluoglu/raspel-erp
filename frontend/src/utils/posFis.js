@@ -97,19 +97,42 @@ const kalemSatirlari = ({ sepet, fiyatli }) =>
     .join('')
 
 /**
- * Fis ozet blogu: ara toplam, indirim, genel toplam, odenen, kalan.
- * `fiyatli` degilse TAMAMEN bos doner.
+ * Fis ozet blogu: ara toplam, manuel indirim, kampanya indirimi, hediye ceki,
+ * genel toplam, odenen, kalan. `fiyatli` degilse TAMAMEN bos doner.
  */
-const ozetBlogu = ({ t, fiyatli, toplam, indirimDegeri, indirimTipi, indirimTutari, genelToplam, odenenTutar, kalanTutar }) => {
+const ozetBlogu = ({
+  t,
+  fiyatli,
+  toplam,
+  indirimDegeri,
+  indirimTipi,
+  indirimTutari,
+  kampanyaIndirimi = 0,
+  hediyeCekiTutari = 0,
+  hediyeCekiKodu = '',
+  genelToplam,
+  odenenTutar,
+  kalanTutar
+}) => {
   if (!fiyatli) return ''
   const indirimSatiri =
     indirimDegeri > 0
       ? `<div class="satir"><span class="ad">${t('hizliSatis.indirim')}${indirimTipi === 'yuzde' ? ' (' + indirimDegeri + '%)' : ''}</span><span class="tutar">-${formatCurrency(indirimTutari)}</span></div>`
       : ''
+  const kampanyaSatiri =
+    Number(kampanyaIndirimi) > 0
+      ? `<div class="satir"><span class="ad">${t('hizliSatis.kampanyaIndirimi')}</span><span class="tutar">-${formatCurrency(kampanyaIndirimi)}</span></div>`
+      : ''
+  const hediyeSatiri =
+    Number(hediyeCekiTutari) > 0
+      ? `<div class="satir"><span class="ad">${t('hizliSatis.fisHediyeCeki')}${hediyeCekiKodu ? ' (' + escapeHtml(hediyeCekiKodu) + ')' : ''}</span><span class="tutar">-${formatCurrency(hediyeCekiTutari)}</span></div>`
+      : ''
   return `
     <div class="ayrac">${AYRAC}</div>
     <div class="satir"><span class="ad">${t('hizliSatis.araToplam')}</span><span class="tutar">${formatCurrency(toplam)}</span></div>
     ${indirimSatiri}
+    ${kampanyaSatiri}
+    ${hediyeSatiri}
     <div class="satir genel"><span class="ad">${t('hizliSatis.fisGenelToplam')}</span><span class="tutar">${formatCurrency(genelToplam)}</span></div>
     <div class="ayrac">${AYRAC}</div>
     <div class="satir"><span class="ad">${t('hizliSatis.fisOdenen')}</span><span class="tutar">${formatCurrency(odenenTutar)}</span></div>
@@ -132,6 +155,9 @@ const ozetBlogu = ({ t, fiyatli, toplam, indirimDegeri, indirimTipi, indirimTuta
  * @param {number} p.odenenTutar
  * @param {number} p.kalanTutar
  * @param {number} [p.toplamAgirlik]
+ * @param {number} [p.kampanyaIndirimi] Kampanya motoru indirimi (0 = yok)
+ * @param {number} [p.hediyeCekiTutari] Hediye ceki kullanilan tutar (0 = yok)
+ * @param {string} [p.hediyeCekiKodu]
  * @param {string} [p.sirketLogosu]
  * @param {string} [p.sirketAdi]
  * @param {string} [p.simdikiTarih]
@@ -168,7 +194,10 @@ export function posFisHtml(p) {
     teslimNotu = '',
     odemeDurumText = '',
     saticiAdi = '',
-    fisGenislik = '80'
+    fisGenislik = '80',
+    kampanyaIndirimi = 0,
+    hediyeCekiTutari = 0,
+    hediyeCekiKodu = ''
   } = p
 
   const agirlikSatiri =
@@ -204,7 +233,7 @@ export function posFisHtml(p) {
     <div class="ayrac">${AYRAC}</div>
     ${kalemSatirlari({ sepet, fiyatli })}
     ${agirlikSatiri}
-    ${ozetBlogu({ t, fiyatli, toplam, indirimDegeri, indirimTipi, indirimTutari, genelToplam, odenenTutar, kalanTutar })}
+    ${ozetBlogu({ t, fiyatli, toplam, indirimDegeri, indirimTipi, indirimTutari, kampanyaIndirimi, hediyeCekiTutari, hediyeCekiKodu, genelToplam, odenenTutar, kalanTutar })}
     <div class="satir"><span class="ad">${t('hizliSatis.toplamUrun')}</span><span class="tutar">${sepet.length}</span></div>
     <div class="satir"><span class="ad">${t('common.status')}</span><span class="tutar">${odemeDurumText}</span></div>
     <div class="ayrac">${AYRAC}</div>

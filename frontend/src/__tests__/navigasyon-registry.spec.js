@@ -21,11 +21,11 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 61
-const GORUNUR_SAYISI = 60
+const SIDEBAR_SAYISI = 62
+const GORUNUR_SAYISI = 61
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
-// Advanced: 39 - 10 (tasinan advanced sayfalar) = 29.
-const ADVANCED_SAYISI = 29
+// Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) = 30.
+const ADVANCED_SAYISI = 30
 // Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) = 3.
 const ADMIN_SAYISI = 3
 // Permission: 54 - 9 (tasinan izinli sayfalar) = 45.
@@ -231,8 +231,8 @@ describe('Navigasyon registry', () => {
       'rapor',
       'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([13, 16, 7, 6, 1, 9, 3])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(55)
+    expect(gruplar.map((g) => g.items.length)).toEqual([13, 17, 7, 6, 1, 9, 3])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(56)
   })
 
   it('sidebarOgeleri order ile sirali ve 73 kayit', () => {
@@ -249,7 +249,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(75)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(76)
   })
 
   it('parametreli fatura ve giris/404 rotalari anlamli baslik anahtari tasir', () => {

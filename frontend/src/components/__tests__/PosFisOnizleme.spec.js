@@ -111,6 +111,30 @@ describe('PosFisOnizleme — fiyatli fis', () => {
     expect(w.find('.fis-indirim').text()).toContain('10%')
   })
 
+  it('kampanya indirimi satiri gosterilir; 0 ise gizlenir', () => {
+    const w = kur({ ...temel, kampanyaIndirimi: 6, genelToplam: 34 })
+    const satir = w.find('.fis-kampanya-indirim')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toContain('6,00')
+    expect(kur({ ...temel, kampanyaIndirimi: 0 }).find('.fis-kampanya-indirim').exists()).toBe(false)
+  })
+
+  it('hediye ceki satiri kodu ve tutariyla gosterilir; 0 ise gizlenir', () => {
+    const w = kur({
+      ...temel,
+      hediyeCekiTutari: 8,
+      hediyeCekiKodu: 'CEK5',
+      genelToplam: 32
+    })
+    const satir = w.find('.fis-hediye-ceki')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toContain('CEK5')
+    expect(satir.text()).toContain('8,00')
+    expect(
+      kur({ ...temel, hediyeCekiTutari: 0, hediyeCekiKodu: 'CEK5' }).find('.fis-hediye-ceki').exists()
+    ).toBe(false)
+  })
+
   it('kalan tutar pozitifse kalan satiri gosterilir', () => {
     const w = kur({ ...temel, odenenTutar: 25, kalanTutar: 15 })
     expect(w.text()).toContain('15,00')
@@ -138,6 +162,12 @@ describe('PosFisOnizleme — fiyatsiz fis (Kritik kural)', () => {
   it('kalem tutarlari gosterilmez', () => {
     const w = kur(fiyatsiz)
     expect(w.find('.fis-kalem-tutar').exists()).toBe(false)
+  })
+
+  it('fiyatsiz modda kampanya/hediye satirlari da gizlenir', () => {
+    const w = kur({ ...fiyatsiz, kampanyaIndirimi: 5, hediyeCekiTutari: 5, hediyeCekiKodu: 'C1' })
+    expect(w.find('.fis-kampanya-indirim').exists()).toBe(false)
+    expect(w.find('.fis-hediye-ceki').exists()).toBe(false)
   })
 
   it('ara toplam, indirim ve genel toplam bloklari gizlenir', () => {
