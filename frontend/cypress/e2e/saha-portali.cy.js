@@ -51,8 +51,10 @@ const teslimatlar = [
 ]
 
 const apiMockla = () => {
-  // Bilinmeyen çağrılar saha testini düşürmesin; özel intercept'ler sonra tanımlanır.
-  cy.intercept('**/api/**', { statusCode: 200, body: {} })
+  // Bilinmeyen cagrilar saha testini dusurmesin; ozel intercept'ler sonra tanimlanir.
+  // Yalniz sunucu API yolu (/api/...) eslesir; Vite'in /src/api/... modul
+  // isteklerini yakalamamali (aksi halde uygulama acilista yuklenemez).
+  cy.intercept({ method: 'GET', url: /^https?:\/\/[^/]+\/api\// }, { statusCode: 200, body: {} })
 
   // Oturum doğrulaması: /ben boş dönerse authStore kullanıcıyı kaybeder ve
   // sürücü kimliği olmadığı için teslimat isteği hiç atılmaz.

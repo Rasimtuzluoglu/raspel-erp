@@ -39,7 +39,7 @@
     </div>
 
     <div class="filtre-cubugu">
-      <!-- REDTEAM/Faz3.3: `p-input-icon-left` PrimeVue 4'te kaldirildi. -->
+      <!-- REDTEAM/Faz3.3: PrimeVue 4 ikon alani kullanilir; eski kaldirilmis sinif yok. -->
       <IconField class="arama-kutu">
         <InputIcon class="pi pi-search" />
         <InputText

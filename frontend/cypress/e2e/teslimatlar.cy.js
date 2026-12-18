@@ -95,7 +95,8 @@ const gecmisVerisi = [
 
 const apiHazirla = (rol = 'ADMIN') => {
   // Catch-all once tanimlanir; sonraki spesifik mock'lar kazanir.
-  cy.intercept('GET', '**/api/**', { statusCode: 200, body: [] })
+  // Vite'in /src/api/... modul isteklerini yakalamamak icin yalniz /api/ koku.
+  cy.intercept({ method: 'GET', url: /^https?:\/\/[^/]+\/api\// }, { statusCode: 200, body: [] })
   cy.intercept('GET', '**/api/kullanicilar/ben', {
     statusCode: 200,
     body: oturum(rol).kullanici
