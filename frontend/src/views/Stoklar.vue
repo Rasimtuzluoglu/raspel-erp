@@ -651,6 +651,57 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
+            <label for="stok-plu-kodu">{{ t('stoklar.pluKodu') }}</label>
+            <InputText
+              id="stok-plu-kodu"
+              v-model="form.pluKodu"
+              :placeholder="t('stoklar.pluPlaceholder')"
+              inputmode="numeric"
+              maxlength="5"
+              class="w-full"
+              :class="{ 'p-invalid': formHatalar.plu }"
+              autocomplete="off"
+              @input="formHatalar.plu = ''"
+            />
+            <small
+              v-if="formHatalar.plu"
+              class="p-error"
+            >{{ formHatalar.plu }}</small>
+            <small
+              v-else
+              class="alan-ipucu"
+            >{{ t('stoklar.pluIpucu') }}</small>
+          </div>
+          <div class="form-grup">
+            <label for="stok-terazi-tipi">{{ t('stoklar.teraziTipi') }}</label>
+            <Select
+              v-model="form.teraziTipi"
+              input-id="stok-terazi-tipi"
+              :options="teraziTipiSecenekleri"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+            />
+          </div>
+        </div>
+        <div
+          v-if="form.ustStokId"
+          class="form-row"
+        >
+          <div class="form-grup flex-2">
+            <label for="stok-varyant-ozellikleri">{{ t('stoklar.varyantOzellikleri') }}</label>
+            <InputText
+              id="stok-varyant-ozellikleri"
+              v-model="form.varyantOzellikleri"
+              :placeholder="t('stoklar.varyantOzellikOrnek')"
+              class="w-full"
+              autocomplete="off"
+            />
+            <small class="alan-ipucu">{{ t('stoklar.ustUrun') }} #{{ form.ustStokId }}</small>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-grup">
             <label>{{ t('stoklar.marka') }}</label>
             <InputText
               v-model="form.marka"
@@ -985,11 +1036,25 @@
       @hareket-sil="delHareket"
       @transfer-tamam="transferSonrasiYenile"
       @etiket="detailStok && barkodEtiket(detailStok)"
+      @ek-barkod="detailStok && openBarkodYonetim(detailStok)"
+      @varyant="detailStok && openVaryantYonetim(detailStok)"
     />
 
     <BarkodEtiketDialog
       v-model:visible="etiketDialog"
       :stok="etiketStok"
+    />
+
+    <StokBarkodYonetimi
+      v-model:visible="barkodYonetimDialog"
+      :stok="barkodYonetimStok"
+    />
+
+    <StokVaryantDialog
+      v-model:visible="varyantDialog"
+      :stok="varyantStok"
+      @degisti="varyantSonrasiYenile"
+      @duzenle="editStok"
     />
 
     <AppDialog
@@ -1025,6 +1090,25 @@
           :max="100"
           class="w-full"
         />
+      </div>
+      <div
+        v-if="topluEtiketTekUrun"
+        class="form-grup"
+      >
+        <label for="toplu-etiket-barkod">{{ t('stoklar.etiketBarkodSec') }}</label>
+        <Select
+          v-if="topluEtiketEkBarkodlar.length"
+          v-model="topluEtiketBarkod"
+          input-id="toplu-etiket-barkod"
+          :options="topluEtiketBarkodSecenekleri"
+          option-label="label"
+          option-value="value"
+          class="w-full"
+        />
+        <small
+          v-else
+          class="alan-ipucu"
+        >{{ topluEtiketBarkodYukleniyor ? '…' : t('stoklar.ekBarkodYok') }}</small>
       </div>
       <template #footer>
         <Button
@@ -1072,6 +1156,8 @@ import StokTopluFiyatDialog from '../components/StokTopluFiyatDialog.vue'
 import StokDetayDialog from '../components/StokDetayDialog.vue'
 import StokKart from '../components/StokKart.vue'
 import BarkodEtiketDialog from '../components/BarkodEtiketDialog.vue'
+import StokBarkodYonetimi from '../components/StokBarkodYonetimi.vue'
+import StokVaryantDialog from '../components/StokVaryantDialog.vue'
 import StokRaporDialoglari from '../components/StokRaporDialoglari.vue'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import { useMobilEkran } from '../composables/useMobilEkran.js'
@@ -1079,6 +1165,7 @@ import { useFormKorumasi } from '../composables/useFormKorumasi.js'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { resimDogrula } from '../utils/dosyaDogrula.js'
 import { resimSikistir } from '../utils/resimSikistir.js'
+import { topluEtiketKalemleri } from '../utils/etiketKalemleri.js'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 
 const toast = useToast()
@@ -1187,6 +1274,23 @@ const barkodEtiket = (stok) => {
   etiketDialog.value = true
 }
 
+const barkodYonetimDialog = ref(false)
+const barkodYonetimStok = ref(null)
+const openBarkodYonetim = (s) => {
+  barkodYonetimStok.value = s
+  barkodYonetimDialog.value = true
+}
+
+const varyantDialog = ref(false)
+const varyantStok = ref(null)
+const openVaryantYonetim = (s) => {
+  varyantStok.value = s
+  varyantDialog.value = true
+}
+const varyantSonrasiYenile = async () => {
+  await Promise.allSettled([stoklariYukle(), ozetYukle()])
+}
+
 // Otomatik barkod: barkodu bos urunlere sirket ici EAN-13 uretir/kaydeder.
 const barkodUretTek = async (stok) => {
   try {
@@ -1231,6 +1335,43 @@ const etiketTipSecenekleri = computed(() => [
   { label: t('stoklar.etiketQr'), value: 'QR' }
 ])
 
+// Toplu etikette ek barkod secimi yalnizca TEK urun seciliyken sunulur; coklu
+// secimde birincil barkod kullanilir (istek sayisini ve karmasikligi sinirlar).
+const topluEtiketTekUrun = computed(() => (seciliStoklar.value || []).length === 1)
+const topluEtiketBarkod = ref('')
+const topluEtiketEkBarkodlar = ref([])
+const topluEtiketBarkodYukleniyor = ref(false)
+const topluEtiketBarkodSecenekleri = computed(() => [
+  { label: t('stoklar.etiketBarkodBirincil'), value: '' },
+  ...topluEtiketEkBarkodlar.value.map((b) => ({ label: b.barkod, value: b.barkod }))
+])
+
+const topluEtiketBarkodlariYukle = async () => {
+  topluEtiketBarkod.value = ''
+  topluEtiketEkBarkodlar.value = []
+  if (!topluEtiketTekUrun.value) return
+  const stok = seciliStoklar.value[0]
+  if (!stok?.id || typeof stokAPI.barkodlar !== 'function') return
+  topluEtiketBarkodYukleniyor.value = true
+  try {
+    const r = await stokAPI.barkodlar(stok.id)
+    topluEtiketEkBarkodlar.value = unwrapList(r).filter(
+      (b) => b?.barkod && b.barkod !== stok.barkod
+    )
+  } catch {
+    topluEtiketEkBarkodlar.value = []
+  } finally {
+    topluEtiketBarkodYukleniyor.value = false
+  }
+}
+
+watch(
+  () => [topluEtiketDialog.value, (seciliStoklar.value || []).map((s) => s.id).join(',')],
+  ([acik]) => {
+    if (acik) topluEtiketBarkodlariYukle()
+  }
+)
+
 const topluEtiketIndir = async () => {
   const secili = seciliStoklar.value || []
   if (!secili.length) return
@@ -1238,7 +1379,11 @@ const topluEtiketIndir = async () => {
   try {
     const payload = {
       tip: topluEtiketTip.value,
-      kalemler: secili.map((s) => ({ stokId: s.id, adet: topluEtiketAdet.value }))
+      kalemler: topluEtiketKalemleri(
+        secili,
+        topluEtiketAdet.value,
+        topluEtiketBarkod.value
+      )
     }
     const { data } = await stokAPI.topluEtiket(payload)
     const url = URL.createObjectURL(data)
@@ -1261,6 +1406,11 @@ const maliyetYontemiSecenekleri = computed(() => [
   { label: t('stoklar.ortalamaMaliyet'), value: 'ORTALAMA' },
   { label: t('stoklar.fifo'), value: 'FIFO' },
   { label: t('stoklar.lifo'), value: 'LIFO' }
+])
+const teraziTipiSecenekleri = computed(() => [
+  { label: t('stoklar.teraziYok'), value: '' },
+  { label: t('stoklar.teraziFiyat'), value: 'FIYAT' },
+  { label: t('stoklar.teraziAgirlik'), value: 'AGIRLIK' }
 ])
 const form = ref({
   stokKodu: '',
@@ -1287,10 +1437,14 @@ const form = ref({
   aciklama: '',
   fotoUrl: '',
   fotoThumbUrl: '',
+  pluKodu: '',
+  teraziTipi: '',
+  ustStokId: null,
+  varyantOzellikleri: '',
   fiyatlar: []
 })
 
-const formHatalar = ref({ ad: '' })
+const formHatalar = ref({ ad: '', plu: '' })
 
 const { temizle: formTemizle } = useFormKorumasi(form)
 const { silVeGeriAl } = useGeriAl()
@@ -1545,6 +1699,12 @@ const openDialog = () => {
     maliyetYontemi: 'ORTALAMA',
     varsayilanDepoId: null,
     aciklama: '',
+    fotoUrl: '',
+    fotoThumbUrl: '',
+    pluKodu: '',
+    teraziTipi: '',
+    ustStokId: null,
+    varyantOzellikleri: '',
     fiyatlar: [
       { ad: 'Perakende', fiyat: 0 },
       { ad: 'Toptan', fiyat: 0 },
@@ -1557,8 +1717,12 @@ const openDialog = () => {
 
 const stokEylemleri = (s) => {
   const eylemler = [
-    { etiket: t('stoklar.barkodEtiket'), ikon: 'pi pi-barcode', islem: () => barkodEtiket(s) }
+    { etiket: t('stoklar.barkodEtiket'), ikon: 'pi pi-barcode', islem: () => barkodEtiket(s) },
+    { etiket: t('stoklar.ekBarkodlar'), ikon: 'pi pi-list', islem: () => openBarkodYonetim(s) }
   ]
+  if (!s.ustStokId) {
+    eylemler.push({ etiket: t('stoklar.varyantlar'), ikon: 'pi pi-sitemap', islem: () => openVaryantYonetim(s) })
+  }
   if (!s.barkod) {
     eylemler.push({ etiket: t('stoklar.barkodUret'), ikon: 'pi pi-sparkles', islem: () => barkodUretTek(s) })
   }
@@ -1593,6 +1757,10 @@ const editStok = (s) => {
     aciklama: s.aciklama || '',
     fotoUrl: s.fotoUrl || '',
     fotoThumbUrl: s.fotoThumbUrl || '',
+    pluKodu: s.pluKodu || '',
+    teraziTipi: s.teraziTipi || '',
+    ustStokId: s.ustStokId || null,
+    varyantOzellikleri: s.varyantOzellikleri || '',
     fiyatlar: (s.fiyatlar || []).map((f) => ({ ...f }))
   }
   formTemizle()
@@ -1632,19 +1800,34 @@ const barkodOnerForma = async () => {
 }
 
 const saveStok = async () => {
-  formHatalar.value = { ad: '' }
+  formHatalar.value = { ad: '', plu: '' }
   if (!form.value.ad.trim()) {
     formHatalar.value.ad = t('stoklar.urunAdiGiriniz')
     return
   }
+  const plu = String(form.value.pluKodu ?? '').trim()
+  if (plu && !/^\d{1,5}$/.test(plu)) {
+    formHatalar.value.plu = t('stoklar.pluGecersiz')
+    return
+  }
+  if (form.value.teraziTipi && !plu) {
+    formHatalar.value.plu = t('stoklar.teraziPluZorunlu')
+    return
+  }
+  const payload = {
+    ...form.value,
+    pluKodu: plu || null,
+    teraziTipi: form.value.teraziTipi || null,
+    varyantOzellikleri: String(form.value.varyantOzellikleri ?? '').trim() || null
+  }
   saving.value = true
   try {
     if (editingId.value) {
-      await stokStore.updateStok(editingId.value, form.value)
+      await stokStore.updateStok(editingId.value, payload)
       await fiyatlariKaydet(editingId.value)
       toastBildirim.basarili(t('stoklar.urunGuncellendi'))
     } else {
-      const yeniStok = await stokStore.addStok(form.value)
+      const yeniStok = await stokStore.addStok(payload)
       // Yeni stokun ID'siyle fiyatları kaydet
       if (yeniStok?.id) {
         await fiyatlariKaydet(yeniStok.id)

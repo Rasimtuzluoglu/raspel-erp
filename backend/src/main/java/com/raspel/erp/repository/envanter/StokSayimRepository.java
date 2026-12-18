@@ -17,7 +17,15 @@ public interface StokSayimRepository extends JpaRepository<StokSayim, Long> {
     java.util.Optional<StokSayim> findFirstBySirketIdAndStokIdAndDurumOrderByOlusturmaTarihiDesc(
             Long sirketId, Long stokId, String durum);
 
-    /** Barkod taraması için aynı güne ait TASLAK sayım. */
+    /** Barkod taraması için aynı güne ait TASLAK sayım (depo seçilmeden). */
+    java.util.Optional<StokSayim> findFirstBySirketIdAndStokIdAndDepoIdIsNullAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+            Long sirketId, Long stokId, String durum, LocalDate tarih);
+
+    /** Depo bazlı barkod taraması için aynı güne ait TASLAK sayım. */
+    java.util.Optional<StokSayim> findFirstBySirketIdAndStokIdAndDepoIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+            Long sirketId, Long stokId, Long depoId, String durum, LocalDate tarih);
+
+    /** Barkod taraması için aynı güne ait TASLAK sayım (geriye uyumluluk). */
     java.util.Optional<StokSayim> findFirstBySirketIdAndStokIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(
             Long sirketId, Long stokId, String durum, LocalDate tarih);
 

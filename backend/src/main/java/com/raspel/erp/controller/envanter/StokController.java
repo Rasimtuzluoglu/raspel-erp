@@ -4,6 +4,9 @@ import com.raspel.erp.dto.envanter.StokDTO;
 import com.raspel.erp.dto.envanter.StokHareketDTO;
 import com.raspel.erp.dto.envanter.KritikStokDTO;
 import com.raspel.erp.dto.envanter.StokOzetDTO;
+import com.raspel.erp.dto.envanter.StokBarkodDTO;
+import com.raspel.erp.dto.envanter.BarkodCozumDTO;
+import com.raspel.erp.dto.envanter.StokVaryantIstek;
 import com.raspel.erp.service.envanter.StokService;
 import com.raspel.erp.service.envanter.StokAnalizService;
 import com.raspel.erp.service.sistem.QRService;
@@ -65,7 +68,7 @@ public class StokController {
     }
 
     @GetMapping("/barkod/{kod}")
-    @Operation(summary = "Barkod ile stok bul", description = "Barkoda göre eşleşen ilk stoğu döndürür (tarama akışları için)")
+    @Operation(summary = "Barkod ile stok bul", description = "Ana barkod, ek barkod veya stok koduna göre eşleşen ilk stoğu döndürür (tarama akışları için)")
     public ResponseEntity<StokDTO> barkodIleBul(@PathVariable String kod, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         StokDTO dto = stokService.barkodIleBul(kod, sirketId);
@@ -75,30 +78,107 @@ public class StokController {
         return ResponseEntity.ok(dto);
     }
 
+    @GetMapping("/barkod-cozumle/{kod}")
+    @Operation(summary = "Barkod çözümle (POS)", description = "Normal/ek barkod veya 13 haneli terazi barkodunu çözer; terazi barkodunda miktar ve birim fiyat döner")
+    public ResponseEntity<BarkodCozumDTO> barkodCozumle(@PathVariable String kod, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(stokService.barkodCozumle(kod, sirketId));
+    }
+
+    @GetMapping("/{id}/barkodlar")
+    @Operation(summary = "Ek barkodları listele", description = "Stok kartına bağlı ek barkodları döndürür")
+    public ResponseEntity<List<StokBarkodDTO>> barkodlariGetir(@PathVariable Long id, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(stokService.barkodlariGetir(id, sirketId));
+    }
+
+    @PostMapping("/{id}/barkodlar")
+    @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_WRITE')")
+    @Operation(summary = "Ek barkod ekle", description = "Stoğa alternatif/tedarikçi barkodu ekler")
+    public ResponseEntity<StokBarkodDTO> barkodEkle(
+            @PathVariable Long id,
+            @RequestBody BarkodIstek istek,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        if (istek == null) throw new BusinessException("Barkod bilgisi zorunludur");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(stokService.barkodEkle(id, sirketId, istek.barkod(), istek.tip(), istek.aciklama()));
+    }
+
+    @DeleteMapping("/barkodlar/{barkodId}")
+    @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_WRITE')")
+    @Operation(summary = "Ek barkod sil", description = "Stoğa bağlı ek barkodu siler")
+    public ResponseEntity<Void> barkodSil(@PathVariable Long barkodId, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        stokService.barkodSil(barkodId, sirketId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{id}/varyantlar")
+    @Operation(summary = "Varyantları listele", description = "Üst ürüne bağlı varyantları döndürür")
+    public ResponseEntity<List<StokDTO>> varyantlariGetir(@PathVariable Long id, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(stokService.varyantlariGetir(id, sirketId));
+    }
+
+    @PostMapping("/{id}/varyantlar")
+    @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_WRITE')")
+    @Operation(summary = "Varyant oluştur", description = "Üst ürün altında yeni satılabilir varyant stok kartları oluşturur")
+    public ResponseEntity<List<StokDTO>> varyantOlustur(
+            @PathVariable Long id,
+            @jakarta.validation.Valid @RequestBody StokVaryantIstek istek,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(stokService.varyantOlustur(id, sirketId, istek != null ? istek.getVaryantlar() : null));
+    }
+
     @GetMapping("/{id}/etiket-qr")
-    @Operation(summary = "Stok QR kodu (PNG)", description = "Stoğun barkod/kod bilgisini içeren QR kodu görüntüsü üretir")
-    public ResponseEntity<byte[]> etiketQr(@PathVariable Long id) {
+    @Operation(summary = "Stok QR kodu (PNG)", description = "Stoğun barkod/kod bilgisini içeren QR kodu görüntüsü üretir; opsiyonel ek barkod seçilebilir")
+    public ResponseEntity<byte[]> etiketQr(@PathVariable Long id,
+                                           @RequestParam(required = false) String barkod) {
         Stok stok = stokService.entityGetir(id);
-        String icerik = EtiketIcerikUtil.qrIcerik(stok);
+        String secilen = barkod == null ? null : barkod.trim();
+        if (secilen != null && !secilen.isEmpty() && !stokService.stokBarkoduMu(stok.getId(), secilen)) {
+            throw new BusinessException("Seçilen barkod bu stoğa ait değil: " + secilen);
+        }
+        String[] icerik = etiketIcerikleri(stok, secilen);
         return ResponseEntity.ok()
                 .contentType(MediaType.IMAGE_PNG)
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                .body(qrService.qrPng(icerik, 300));
+                .body(qrService.qrPng(icerik[0], 300));
     }
 
     @GetMapping("/{id}/etiket")
-    @Operation(summary = "Raf etiketi (PDF)", description = "Ürün adı, kod, barkod, QR, raf no ve fiyat içeren etiket PDF'i üretir")
+    @Operation(summary = "Raf etiketi (PDF)", description = "Ürün adı, kod, barkod, QR, raf no ve fiyat içeren etiket PDF'i üretir. Opsiyonel barkod ile ek barkod seçilebilir.")
     public ResponseEntity<byte[]> etiketPdf(
             @PathVariable Long id,
             @RequestParam(defaultValue = "IKISI") String tip,
+            @RequestParam(required = false) String barkod,
             HttpServletRequest request) {
         Stok stok = stokService.entityGetir(id);
-        byte[] qr = qrService.qrPng(EtiketIcerikUtil.qrIcerik(stok), 600);
-        byte[] barkod = barkodService.barkodPng(EtiketIcerikUtil.barkodIcerik(stok), 1200, 300);
+        String secilen = barkod == null ? null : barkod.trim();
+        if (secilen != null && !secilen.isEmpty() && !stokService.stokBarkoduMu(stok.getId(), secilen)) {
+            throw new BusinessException("Seçilen barkod bu stoğa ait değil: " + secilen);
+        }
+        String[] icerik = etiketIcerikleri(stok, secilen);
+        byte[] qr = qrService.qrPng(icerik[0], 600);
+        byte[] barkodPng = barkodService.barkodPng(icerik[1], 1200, 300);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=etiket-" + stok.getId() + ".pdf")
-                .body(pdfRaporService.stokEtiketi(stok, qr, barkod, tip, PdfMetin.of(request.getHeader("Accept-Language"))));
+                .body(pdfRaporService.stokEtiketi(stok, qr, barkodPng, tip, PdfMetin.of(request.getHeader("Accept-Language"))));
+    }
+
+    /** Etiket QR ve CODE128 icerigi: secilen ek barkod varsa onu, yoksa stokun birincil etiket kodunu kullanir. */
+    private String[] etiketIcerikleri(Stok stok, String secilenBarkod) {
+        if (secilenBarkod != null && !secilenBarkod.isBlank()) {
+            String kod = secilenBarkod.trim();
+            String sadelesmis = EtiketIcerikUtil.asciiSadelestir(kod);
+            if (sadelesmis.isBlank()) sadelesmis = "STK" + stok.getId();
+            return new String[]{kod, sadelesmis};
+        }
+        return new String[]{EtiketIcerikUtil.qrIcerik(stok), EtiketIcerikUtil.barkodIcerik(stok)};
     }
 
     @PostMapping("/etiketler")
@@ -114,9 +194,14 @@ public class StokController {
                 if (k == null || k.stokId() == null || veriler.size() >= limit) continue;
                 Stok stok = stokService.entityGetir(k.stokId());
                 if (sirketId != null && !sirketId.equals(stok.getSirketId())) continue;
+                String secilen = k.barkod() == null ? null : k.barkod().trim();
+                if (secilen != null && !secilen.isEmpty() && !stokService.stokBarkoduMu(stok.getId(), secilen)) {
+                    throw new BusinessException("Seçilen barkod bu stoğa ait değil: " + secilen);
+                }
                 int adet = k.adet() != null ? Math.max(1, Math.min(k.adet(), 100)) : 1;
-                byte[] qr = qrService.qrPng(EtiketIcerikUtil.qrIcerik(stok), 600);
-                byte[] barkod = barkodService.barkodPng(EtiketIcerikUtil.barkodIcerik(stok), 1200, 300);
+                String[] icerik = etiketIcerikleri(stok, secilen);
+                byte[] qr = qrService.qrPng(icerik[0], 600);
+                byte[] barkod = barkodService.barkodPng(icerik[1], 1200, 300);
                 for (int i = 0; i < adet && veriler.size() < limit; i++) {
                     veriler.add(new PdfRaporService.EtiketVeri(stok, qr, barkod, tip));
                 }
@@ -148,9 +233,10 @@ public class StokController {
         return ResponseEntity.ok(Map.of("uretildi", uretildi));
     }
 
-    record EtiketKalem(Long stokId, Integer adet) {}
+    record EtiketKalem(Long stokId, Integer adet, String barkod) {}
     record EtiketIstek(String tip, List<EtiketKalem> kalemler) {}
     record BarkodUretIstek(List<Long> idler) {}
+    record BarkodIstek(String barkod, String tip, String aciklama) {}
 
     @GetMapping("/filtreli")
     @Operation(summary = "Stokları filtrele (sayfalı)", description = "Arama, kategori, marka, stok grubu, fiyat aralığı ve stokta olma durumuna göre sunucu tarafında filtreler")

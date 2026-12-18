@@ -40,6 +40,7 @@ class StokServiceTest {
 
     @Mock private StokRepository stokRepository;
     @Mock private StokHareketRepository stokHareketRepository;
+    @Mock private com.raspel.erp.repository.envanter.StokBarkodRepository stokBarkodRepository;
     @Mock private CariHesapRepository cariHesapRepository;
     @Mock private BildirimService bildirimService;
     @Mock private TenantChecker tenantChecker;

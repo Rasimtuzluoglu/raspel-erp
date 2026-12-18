@@ -65,6 +65,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
     }, 700)
   }
 
+  // Depo seciliyse depo bazli, secilmediyse depo-disi (null) TASLAK aranir.
   const sepetteAdet = (id) => sepetteToplamAdet(sepet.value, id)
   const sepetSatiriBul = (id, fiyatTipi) => posSatiriBul(sepet.value, id, fiyatTipi)
   const urunFiyatTipleri = (id) => kullanilanFiyatTipleri(sepet.value, id)
@@ -92,24 +93,54 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
 
   // Sepet satiri benzersizligi: (stokId + fiyatTipi). Ayni urunun farkli fiyat
   // tipleri AYRI satirdir; karttan ekleme daima varsayilan (ilk) fiyat tipiyle
-  // yapilir ve o satira birikir.
-  const sepeteEkle = async (u, adet = 1) => {
-    const birim = u.birim || 'adet'
+  // yapilir ve o satira birikir. Terazi satirlarinda anahtar birim fiyati da
+  // icerir (ayni PLU farkli gomulu fiyatla ayri satir olur).
+  //
+  // `secenekler` (opsiyonel, terazi barkodu icin):
+  //   - `terazi: true` / `tip` / `plu`: satir kilitli terazi satiri
+  //   - `sabitMiktar`: miktar dogrulama/adim yuvarlamasini atlar (gomulu kg)
+  //   - `birimFiyat`: gomulu birim fiyat (kilitli); fiyat listesi zenginlestirmesi atlanir
+  //   - `birim`: satir birimi (AGIRLIK icin sabit 'kg')
+  //   - `fiyatTipi`: satir fiyat tipi etiketi
+  const sepeteEkle = async (u, adet = 1, secenekler = null) => {
+    const terazi = Boolean(secenekler?.terazi)
+    const birim = secenekler?.birim || u.birim || 'adet'
     // Sepete giren her satir depodaki MIKTARI biriktirir. Backend
     // `FaturaService` satista `Stok.miktar` ile karsilastirip yetersizse
     // reddeder; ayni sayiyi tutmak hatayi kasada gormeyi saglar.
     const stokMiktari = Number(u.miktar) || 0
+    const sabitMiktar = secenekler?.sabitMiktar != null ? Number(secenekler.sabitMiktar) : null
+    const gomuluFiyat = secenekler?.birimFiyat != null ? Number(secenekler.birimFiyat) : null
+    const teraziFiyatTipi = secenekler?.fiyatTipi || t('hizliSatis.fiyatTerazi')
+    const anahtarFiyat = terazi && gomuluFiyat != null ? gomuluFiyat : undefined
 
-    if (stokMiktari <= 0) {
+    if (!terazi && stokMiktari <= 0) {
       // Barkod ile okutmada once `stokYokMu` kontrolu yoktu; stoksuz urun
       // sepete girebiliyordu ve hata ancak satis aninda cikiyordu.
       bildir.uyari(t('hizliSatis.stokYokUyari', { ad: u.ad }))
       return
     }
+    if (terazi && (stokMiktari <= 0 || (sabitMiktar != null && sabitMiktar > stokMiktari))) {
+      // Onayli karar: terazi satirinda istemci yalniz uyarir; engelleme satis
+      // anindaki backend dogrulamasindadir.
+      bildir.uyari(t('hizliSatis.teraziStokAsimi', { ad: u.ad }))
+    }
 
-    const hedefFiyatTipi = u.fiyatlar?.[0]?.ad || t('hizliSatis.fiyatPerakende')
-    const varOlan = sepetSatiriBul(u.id, hedefFiyatTipi)
+    const hedefFiyatTipi = terazi
+      ? teraziFiyatTipi
+      : u.fiyatlar?.[0]?.ad || t('hizliSatis.fiyatPerakende')
+    const varOlan =
+      anahtarFiyat !== undefined
+        ? posSatiriBul(sepet.value, u.id, hedefFiyatTipi, anahtarFiyat)
+        : sepetSatiriBul(u.id, hedefFiyatTipi)
     if (varOlan) {
+      if (terazi) {
+        const eklenecek = sabitMiktar != null ? sabitMiktar : Number(adet) || 1
+        varOlan.stokMiktari = stokMiktari
+        varOlan.miktar = Number((varOlan.miktar + eklenecek).toFixed(4))
+        satiriVurgula(u.id)
+        return
+      }
       // Tavan TOPLAM uzerinden kontrol edilir (sepette 2, stok 3 -> 5 istenirse 3).
       varOlan.stokMiktari = stokMiktari
       const dogrulama = miktarDogrula({
@@ -123,18 +154,28 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       return
     }
 
-    const ilkDogrulama = miktarDogrula({ istenen: adet, stokMiktari, birim })
-    if (ilkDogrulama.asim) stokAsimiUyar(u, ilkDogrulama)
-    const miktar = ilkDogrulama.miktar
+    let miktar
+    if (terazi) {
+      // Terazi: miktar gomulu (AGIRLIK kg) veya adet (FIYAT) olarak kesindir;
+      // miktarDogrula adim yuvarlamasi (0.5) ve stok tavani UYGULANMAZ.
+      if (sabitMiktar != null) miktar = sabitMiktar > 0 ? sabitMiktar : (Number(adet) || 1)
+      else miktar = Number(adet) > 0 ? Number(adet) : 1
+    } else {
+      const ilkDogrulama = miktarDogrula({ istenen: adet, stokMiktari, birim })
+      if (ilkDogrulama.asim) stokAsimiUyar(u, ilkDogrulama)
+      miktar = ilkDogrulama.miktar
+    }
     const stdFiyat = Number(u.satisFiyati || u.fiyat || 0)
     const cokluFiyatVar = !!(u.fiyatlar && u.fiyatlar.length > 0)
-    const temelFiyatlar = cokluFiyatVar
-      ? u.fiyatlar.map((f) => ({ ad: f.ad, fiyat: f.fiyat }))
-      : [
-          { ad: t('hizliSatis.fiyatPerakende'), fiyat: stdFiyat },
-          { ad: t('hizliSatis.fiyatToptan'), fiyat: Math.round(stdFiyat * 0.9 * 100) / 100 },
-          { ad: t('hizliSatis.fiyatOzel'), fiyat: Math.round(stdFiyat * 0.8 * 100) / 100 }
-        ]
+    const temelFiyatlar = terazi
+      ? [{ ad: teraziFiyatTipi, fiyat: gomuluFiyat ?? stdFiyat }]
+      : cokluFiyatVar
+        ? u.fiyatlar.map((f) => ({ ad: f.ad, fiyat: f.fiyat }))
+        : [
+            { ad: t('hizliSatis.fiyatPerakende'), fiyat: stdFiyat },
+            { ad: t('hizliSatis.fiyatToptan'), fiyat: Math.round(stdFiyat * 0.9 * 100) / 100 },
+            { ad: t('hizliSatis.fiyatOzel'), fiyat: Math.round(stdFiyat * 0.8 * 100) / 100 }
+          ]
 
     // IYIMSER EKLEME: satir aninda sepete girer (gecikme/cift tiklama sorunu
     // yok); fiyat listesi ve cari gecmisi arka planda zenginlestirilir.
@@ -147,7 +188,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       fiyat: temelFiyatlar[0]?.fiyat ?? stdFiyat,
       fiyatlar: temelFiyatlar,
       fiyatTipi: temelFiyatlar[0]?.ad ?? t('hizliSatis.fiyatPerakende'),
-      birim: u.birim || 'adet',
+      birim,
       stokMiktari,
       // Stogun KDV orani sepete tasinir; tanimli degilse 0 kalir.
       kdvOrani: u.kdvOrani != null ? Number(u.kdvOrani) : 0,
@@ -157,8 +198,21 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       sonAldigiTarih: null,
       sonAldigiBilgisiYukleniyor: false
     }
+    if (terazi) {
+      yeniItem.terazi = {
+        tip: secenekler?.tip || u.teraziTipi || '',
+        plu: secenekler?.plu || u.pluKodu || '',
+        // FIYAT: miktar serbest, fiyat kilitli. AGIRLIK: ikisi de kilitli.
+        fiyatKilitli: true,
+        miktarKilitli: secenekler?.tip !== 'FIYAT'
+      }
+    }
     sepet.value.push(yeniItem)
     satiriVurgula(u.id)
+
+    // Terazi satirinda gomulu fiyat ve miktar kesindir; fiyat listesi / cari
+    // gecmisi zenginlestirmesi bu satiri ezmemelidir.
+    if (terazi) return
 
     try {
       let fiyatlar = temelFiyatlar
@@ -204,6 +258,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
   }
 
   const fiyatTipiDegisti = (item) => {
+    if (item?.terazi?.fiyatKilitli) return
     const secili = item.fiyatlar?.find((f) => f.ad === item.fiyatTipi)
     if (secili) item.fiyat = secili.fiyat
   }
@@ -214,6 +269,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
     if (!cariId || !sepet.value.length) return
     await Promise.all(
       sepet.value.map(async (item) => {
+        if (item.terazi?.fiyatKilitli) return
         try {
           const r = await cariUrunFiyatGecmisi(cariId, item.id)
           const data = r.data
@@ -247,6 +303,12 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
   const miktarDegistir = (idx, istenen, mod = 'tam') => {
     const satir = sepet.value[idx]
     if (!satir) return { uygulandi: false, miktar: 0, sorun: null }
+
+    // Terazi AGIRLIK satirinda miktar tartidaki gomulu kg degeridir; kilitli.
+    if (satir.terazi?.miktarKilitli) {
+      bildir.uyari(t('hizliSatis.teraziKilidi'))
+      return { uygulandi: false, miktar: satir.miktar, sorun: null }
+    }
 
     const birim = satir.birim || 'adet'
     const stokMiktari = satir.stokMiktari ?? null
@@ -308,6 +370,11 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
   const satiriCogalt = (idx) => {
     const kaynak = sepet.value[idx]
     if (!kaynak) return false
+    if (kaynak.terazi) {
+      // Terazi satirinin fiyati/miktari gomuludur; alternatif fiyat tipi yoktur.
+      bildir.uyari(t('hizliSatis.teraziCogaltilamaz', { ad: kaynak.ad }))
+      return false
+    }
     const alternatif = sonrakiFiyatTipi(kaynak.fiyatlar, urunFiyatTipleri(kaynak.id))
     if (!alternatif) {
       bildir.uyari(t('hizliSatis.cogaltFiyatTipiYok', { ad: kaynak.ad }))

@@ -99,6 +99,22 @@ public class Stok {
     @Column(name = "maliyet_yontemi", length = 20)
     private String maliyetYontemi;
 
+    /** Ust urun (varyant ise dolu). Variantlar ayri satilabilir stok satiridir. */
+    @Column(name = "ust_stok_id")
+    private Long ustStokId;
+
+    /** Varyant ozellikleri serbest metin (orn. "Beden=M, Renk=Kirmizi"). */
+    @Column(name = "varyant_ozellikleri", length = 1000)
+    private String varyantOzellikleri;
+
+    /** Terazi barkodundaki 5 haneli PLU kodu (1-5 hane sayi). */
+    @Column(name = "plu_kodu", length = 10)
+    private String pluKodu;
+
+    /** FIYAT | AGIRLIK; PLU tanimliysa varsayilan FIYAT. */
+    @Column(name = "terazi_tipi", length = 20)
+    private String teraziTipi;
+
     @Version
     private Integer version;
 

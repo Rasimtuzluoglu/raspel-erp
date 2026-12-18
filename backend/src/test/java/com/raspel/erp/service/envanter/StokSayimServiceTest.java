@@ -4,6 +4,7 @@ import com.raspel.erp.config.CacheYardimci;
 import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.dto.envanter.StokSayimDTO;
 import com.raspel.erp.entity.envanter.Stok;
+import com.raspel.erp.entity.envanter.StokBarkod;
 import com.raspel.erp.entity.envanter.StokSayim;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.repository.envanter.StokRepository;
@@ -40,6 +41,7 @@ class StokSayimServiceTest {
     @Mock private StokSayimRepository stokSayimRepository;
     @Mock private StokRepository stokRepository;
     @Mock private com.raspel.erp.repository.envanter.StokHareketRepository stokHareketRepository;
+    @Mock private com.raspel.erp.repository.envanter.StokBarkodRepository stokBarkodRepository;
     @Mock private TenantChecker tenantChecker;
     @Mock private CacheYardimci cacheYardimci;
     @Mock private BildirimService bildirimService;
@@ -136,7 +138,7 @@ class StokSayimServiceTest {
                 .id(1L).stok(stok).sirketId(1L)
                 .beklenenMiktar(BigDecimal.TEN).sayilanMiktar(BigDecimal.ONE).durum("TASLAK")
                 .build();
-        when(stokSayimRepository.findFirstBySirketIdAndStokIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+        when(stokSayimRepository.findFirstBySirketIdAndStokIdAndDepoIdIsNullAndDurumAndTarihOrderByOlusturmaTarihiDesc(
                 eq(1L), eq(10L), eq("TASLAK"), any())).thenReturn(Optional.of(sayim));
         when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -291,5 +293,67 @@ class StokSayimServiceTest {
         assertEquals(0, sonuc.getBeklenenMiktar().compareTo(BigDecimal.valueOf(50)),
                 "Depo temizlenince beklenen toplam stoğa dönmeli");
         assertEquals(0, sonuc.getFark().compareTo(BigDecimal.valueOf(-32)));
+    }
+
+    // ---------- IS PAKETI 2: depo bazli tarama, ek barkod, terazi ----------
+
+    @Test
+    void tara_depoSeciliyseDepoBazliTaslakOlusturur() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.valueOf(100)).sirketId(1L).build();
+        com.raspel.erp.entity.sube.Depo depo = com.raspel.erp.entity.sube.Depo.builder()
+                .id(2L).ad("Depo").sirketId(1L).build();
+        when(stokRepository.findBySirketIdAndBarkod(1L, "123")).thenReturn(List.of(stok));
+        when(depoRepository.findById(2L)).thenReturn(Optional.of(depo));
+        when(depoStokService.miktarKilitle(2L, 10L)).thenReturn(BigDecimal.valueOf(7));
+        when(stokSayimRepository.findFirstBySirketIdAndStokIdAndDepoIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+                eq(1L), eq(10L), eq(2L), eq("TASLAK"), any())).thenReturn(Optional.empty());
+        when(stokSayimRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        StokSayimDTO sonuc = stokSayimService.tara("123", BigDecimal.ONE, 2L, 1L);
+
+        assertEquals(2L, sonuc.getDepoId());
+        assertEquals(0, sonuc.getBeklenenMiktar().compareTo(BigDecimal.valueOf(7)));
+        assertEquals(0, sonuc.getSayilanMiktar().compareTo(BigDecimal.ONE));
+    }
+
+    @Test
+    void tara_ekBarkoddanStokBulur() {
+        Stok stok = Stok.builder().id(10L).ad("Masa").miktar(BigDecimal.TEN).sirketId(1L).build();
+        when(stokRepository.findBySirketIdAndBarkod(1L, "EK-9")).thenReturn(List.of());
+        when(stokBarkodRepository.findBySirketIdAndBarkod(1L, "EK-9"))
+                .thenReturn(Optional.of(StokBarkod.builder().id(5L).stokId(10L).barkod("EK-9").build()));
+        when(stokRepository.findById(10L)).thenReturn(Optional.of(stok));
+        StokSayim sayim = StokSayim.builder().id(1L).stok(stok).sirketId(1L)
+                .beklenenMiktar(BigDecimal.TEN).sayilanMiktar(BigDecimal.ONE).durum("TASLAK").build();
+        when(stokSayimRepository.findFirstBySirketIdAndStokIdAndDepoIdIsNullAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+                eq(1L), eq(10L), eq("TASLAK"), any())).thenReturn(Optional.of(sayim));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        StokSayimDTO sonuc = stokSayimService.tara("EK-9", BigDecimal.ONE, 1L);
+
+        assertEquals(0, sonuc.getSayilanMiktar().compareTo(BigDecimal.valueOf(2)));
+    }
+
+    @Test
+    void tara_teraziAgirlikBarkoduKgOlarakEklenir() {
+        Stok stok = Stok.builder().id(10L).ad("Kirmizi Et").miktar(BigDecimal.TEN).sirketId(1L)
+                .pluKodu("42").teraziTipi("AGIRLIK").build();
+        String kod = com.raspel.erp.util.TeraziBarkoduUtil.uret("42", 1250);
+        when(stokRepository.findBySirketIdAndBarkod(1L, kod)).thenReturn(List.of());
+        when(stokRepository.findBySirketIdAndStokKodu(1L, kod)).thenReturn(Optional.empty());
+        when(stokRepository.findBySirketIdAndPluKodu(1L, "42")).thenReturn(Optional.of(stok));
+        StokSayim sayim = StokSayim.builder().id(1L).stok(stok).sirketId(1L)
+                .beklenenMiktar(BigDecimal.TEN).sayilanMiktar(BigDecimal.ZERO).durum("TASLAK").build();
+        when(stokSayimRepository.findFirstBySirketIdAndStokIdAndDepoIdIsNullAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+                eq(1L), eq(10L), eq("TASLAK"), any())).thenReturn(Optional.of(sayim));
+        when(stokSayimRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        StokSayimDTO sonuc = stokSayimService.tara(kod, null, 1L);
+
+        assertEquals(Boolean.TRUE, sonuc.getTerazi());
+        assertEquals("42", sonuc.getPluKodu());
+        assertEquals(0, sonuc.getSayilanMiktar().compareTo(new BigDecimal("1.25")));
+        assertEquals(0, sonuc.getFark().compareTo(new BigDecimal("-8.75")));
     }
 }

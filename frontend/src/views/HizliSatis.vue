@@ -1087,6 +1087,7 @@ import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
 import { satisPayloadUret } from '../utils/satisPayload.js'
 import { krediLimitiHatasiMi, hataMesaji } from '../utils/hataKodu.js'
 import { posFisHtml } from '../utils/posFis.js'
+import { teraziSepetParametreleri } from '../utils/posTerazi.js'
 import { useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 
@@ -1467,6 +1468,16 @@ const komutSec = (o) => {
   globalBarkod.value = ''
 }
 
+// Terazi barkodu (EAN-13, gomulu fiyat/agirlik): backend `barkod-cozumle`
+// yanitindaki `terazi`, `miktar`, `birimFiyat` sepete enjekte edilir.
+// Parametre uretimi `utils/posTerazi.js` icinde (saf, test edilebilir).
+const teraziSepeteEkle = async (cozum, adet = 1) => {
+  const parametre = teraziSepetParametreleri(cozum, adet, t)
+  if (!parametre) return false
+  await sepeteEkle(parametre.urun, parametre.adet, parametre.secenekler)
+  return true
+}
+
 const barkodTarandi = async (barkod, adet = 1) => {
   if (!barkod) return
   // REDTEAM/Faz5: basarili ekleme toast'i KALDIRILDI. Hizli bir kasada 5-6
@@ -1494,41 +1505,59 @@ const barkodTarandi = async (barkod, adet = 1) => {
   if (urun) {
     sepeteEkle(urun, adet)
     komutTemizle()
-  } else {
-    // Sunucuda ara (büyük envanterde tümü yüklenmemiş olabilir)
+    return
+  }
+
+  // Yerel katalogda yok: kod-benzeri girdide once sunucu barkod cozumleme
+  // (ek barkod + terazi). 404/hata olursa asagidaki eski akis aynen calisir.
+  if (kodBenzeri) {
     try {
-      const r = await stokAPI.ara(barkod)
-      const liste = r.data || []
-      const bulunan = liste.find(eslesir)
-      if (bulunan) {
-        sepeteEkle(bulunan, adet)
+      const r = await stokAPI.barkodCozumle(barkod)
+      const cozum = r?.data
+      if (cozum?.stok) {
+        if (cozum.terazi) await teraziSepeteEkle(cozum, adet)
+        else sepeteEkle(cozum.stok, adet)
         komutTemizle()
         return
       }
-      // Ad aramasinda kullanici zaten oneri listesinden secim yapmis gibi
-      // davranilir: ILK sonuc sepete eklenir. Boylece "vida" yazip Enter'a
-      // basan kasiyer urunu alir; bos "yeni urun" formuyla karsilasmaz.
-      if (adAramasi) {
-        const ilk = liste[0] || urunOnerileri.value[0]
-        if (ilk) {
-          if (stokYokMu(ilk)) toastBildirim.uyari(t('hizliSatis.stokYokUyari', { ad: ilk.ad }))
-          else sepeteEkle(ilk, adet)
-          komutTemizle()
-          return
-        }
-      }
     } catch {
-      /* sunucu araması başarısız olabilir */
+      /* barkod cozumlenemedi: eski arama / ad aramasi / yeni urun akisina dus */
     }
-    if (adAramasi) {
-      // Ad aramasinda sonuc yok: yeni urun formu ACILMAZ, yalnizca bilgi verilir.
-      toast.add({ severity: 'warn', summary: t('hizliSatis.bulunamadi'), detail: t('hizliSatis.urunAdiBulunamadi', { metin: barkod }), life: 3000 })
+  }
+
+  // Sunucuda ara (büyük envanterde tümü yüklenmemiş olabilir)
+  try {
+    const r = await stokAPI.ara(barkod)
+    const liste = r.data || []
+    const bulunan = liste.find(eslesir)
+    if (bulunan) {
+      sepeteEkle(bulunan, adet)
+      komutTemizle()
       return
     }
-    toast.add({ severity: 'warn', summary: t('hizliSatis.bulunamadi'), detail: t('hizliSatis.barkodluUrunBulunamadi', { barkod }), life: 3000 })
-    hizliUrun.value = { barkod, ad: '', fiyat: 0, miktar: 1 }
-    hizliUrunDialog.value = true
+    // Ad aramasinda kullanici zaten oneri listesinden secim yapmis gibi
+    // davranilir: ILK sonuc sepete eklenir. Boylece "vida" yazip Enter'a
+    // basan kasiyer urunu alir; bos "yeni urun" formuyla karsilasmaz.
+    if (adAramasi) {
+      const ilk = liste[0] || urunOnerileri.value[0]
+      if (ilk) {
+        if (stokYokMu(ilk)) toastBildirim.uyari(t('hizliSatis.stokYokUyari', { ad: ilk.ad }))
+        else sepeteEkle(ilk, adet)
+        komutTemizle()
+        return
+      }
+    }
+  } catch {
+    /* sunucu araması başarısız olabilir */
   }
+  if (adAramasi) {
+    // Ad aramasinda sonuc yok: yeni urun formu ACILMAZ, yalnizca bilgi verilir.
+    toast.add({ severity: 'warn', summary: t('hizliSatis.bulunamadi'), detail: t('hizliSatis.urunAdiBulunamadi', { metin: barkod }), life: 3000 })
+    return
+  }
+  toast.add({ severity: 'warn', summary: t('hizliSatis.bulunamadi'), detail: t('hizliSatis.barkodluUrunBulunamadi', { barkod }), life: 3000 })
+  hizliUrun.value = { barkod, ad: '', fiyat: 0, miktar: 1 }
+  hizliUrunDialog.value = true
 }
 
 // REDTEAM/Faz3: `siralama`, `filtreKategori` / `filtreMarka` /
@@ -2265,6 +2294,8 @@ const urunDegistirSec = async ({ idx, urun }) => {
   kalem.ad = urun.ad
   kalem.stokKodu = urun.stokKodu
   kalem.barkod = urun.barkod
+  // Terazi satiri normal urunle degistirilirse gomulu fiyat/miktar kilidi kalkar.
+  delete kalem.terazi
   kalem.kdvOrani = urun.kdvOrani != null ? Number(urun.kdvOrani) : 0
   kalem.birim = urun.birim || kalem.birim
   kalem.birimHacim = urun.birimHacim || kalem.birimHacim

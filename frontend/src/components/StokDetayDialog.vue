@@ -37,6 +37,19 @@
             class="p-button-sm p-button-outlined"
             @click="$emit('etiket')"
           />
+          <Button
+            :label="$t('stoklar.ekBarkodlar')"
+            icon="pi pi-list"
+            class="p-button-sm p-button-outlined"
+            @click="$emit('ek-barkod')"
+          />
+          <Button
+            v-if="!stok?.ustStokId"
+            :label="$t('stoklar.varyantlar')"
+            icon="pi pi-sitemap"
+            class="p-button-sm p-button-outlined"
+            @click="$emit('varyant')"
+          />
         </div>
       </div>
     </template>
@@ -67,6 +80,21 @@
             <div class="detail-item">
               <span class="detail-label">{{ $t('stoklar.barkod') }}</span>
               <span class="detail-value">{{ stok.barkod || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">{{ $t('stoklar.pluKodu') }}</span>
+              <span class="detail-value">{{ stok.pluKodu || '-' }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">{{ $t('stoklar.teraziTipi') }}</span>
+              <span class="detail-value">{{ teraziTipiEtiketi(stok.teraziTipi) }}</span>
+            </div>
+            <div
+              v-if="stok.varyantOzellikleri"
+              class="detail-item"
+            >
+              <span class="detail-label">{{ $t('stoklar.varyantOzellikleri') }}</span>
+              <span class="detail-value">{{ stok.varyantOzellikleri }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">{{ $t('stoklar.birim') }}</span>
@@ -632,9 +660,15 @@ const props = defineProps({
   depolar: { type: Array, default: () => [] }
 })
 
-const emit = defineEmits(['update:visible', 'etiket', 'giris', 'cikis', 'hareket-sil', 'transfer-tamam'])
+const emit = defineEmits(['update:visible', 'etiket', 'giris', 'cikis', 'hareket-sil', 'transfer-tamam', 'ek-barkod', 'varyant'])
 
 const { t } = useI18n()
+
+const teraziTipiEtiketi = (tip) => {
+  if (tip === 'FIYAT') return t('stoklar.teraziFiyat')
+  if (tip === 'AGIRLIK') return t('stoklar.teraziAgirlik')
+  return t('stoklar.teraziYok')
+}
 const toastBildirim = useToastBildirim()
 
 // Depolar arasi transfer: kaynak/hedef + miktar.

@@ -46,6 +46,12 @@ public class StokDTO {
     private String maliyetYontemi;
     private LocalDateTime olusturmaTarihi;
     private java.util.List<StokFiyatDTO> fiyatlar;
+    private Long ustStokId;
+    private String varyantOzellikleri;
+    private String pluKodu;
+    private String teraziTipi;
+    /** Detay ve barkod uclarinda doldurulur; liste uclarinda null kalabilir. */
+    private java.util.List<StokBarkodDTO> barkodlar;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

@@ -5,8 +5,12 @@ import com.raspel.erp.config.CacheYardimci;
 import com.raspel.erp.dto.envanter.StokDTO;
 import com.raspel.erp.dto.envanter.StokHareketDTO;
 import com.raspel.erp.dto.envanter.KritikStokDTO;
+import com.raspel.erp.dto.envanter.StokBarkodDTO;
+import com.raspel.erp.dto.envanter.BarkodCozumDTO;
+import com.raspel.erp.dto.envanter.StokVaryantKalemDTO;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
+import com.raspel.erp.util.TeraziBarkoduUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -32,9 +36,11 @@ import com.raspel.erp.entity.finans.CariHesap;
 import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.entity.finans.Hareket;
 import com.raspel.erp.entity.envanter.Stok;
+import com.raspel.erp.entity.envanter.StokBarkod;
 import com.raspel.erp.entity.envanter.StokHareket;
 import com.raspel.erp.entity.envanter.StokFiyat;
 import com.raspel.erp.dto.envanter.StokFiyatDTO;
+import com.raspel.erp.repository.envanter.StokBarkodRepository;
 import com.raspel.erp.repository.envanter.StokHareketRepository;
 import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.envanter.StokFiyatRepository;
@@ -49,6 +55,7 @@ public class StokService {
 
     private final StokRepository stokRepository;
     private final StokHareketRepository stokHareketRepository;
+    private final StokBarkodRepository stokBarkodRepository;
     private final CariHesapRepository cariHesapRepository;
     private final BildirimService bildirimService;
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
@@ -252,10 +259,12 @@ public class StokService {
     @Transactional(readOnly = true)
     public List<StokDTO> ara(String q, Long sirketId) {
         if (sirketId == null) return List.of();
-        List<Stok> sonuc = stokRepository.findBySirketIdAndBarkod(sirketId, q);
-        if (sonuc.isEmpty()) {
-            sonuc = stokRepository.findBySirketIdAndAdContainingIgnoreCase(sirketId, q);
-        }
+        String temiz = q == null ? "" : q.trim();
+        if (temiz.isEmpty()) return List.of();
+        Optional<Stok> tam = barkodluStokBul(sirketId, temiz);
+        List<Stok> sonuc = tam.isPresent()
+                ? List.of(tam.get())
+                : stokRepository.findBySirketIdAndAdContainingIgnoreCase(sirketId, temiz);
         Map<Long, String> tedarikciAdlari = tedarikciAdlari(sonuc);
         Map<Long, List<StokFiyatDTO>> fiyatlar = fiyatHaritasi(sonuc);
         return sonuc.stream().map(s -> entityToDTO(s, tedarikciAdlari, fiyatlar)).collect(Collectors.toList());
@@ -287,21 +296,349 @@ public class StokService {
         return secilen.stream().map(s -> entityToDTO(s, tedarikciAdlari, fiyatlar)).collect(Collectors.toList());
     }
 
+    /**
+     * Barkod, ek barkod veya stok kodu ile stok bulur. Once ana barkod,
+     * sonra ek barkodlar ({@code stok_barkod}), en son stok kodu denenir.
+     */
+    private Optional<Stok> barkodluStokBul(Long sirketId, String kod) {
+        Optional<Stok> ana = stokRepository.findBySirketIdAndBarkod(sirketId, kod).stream().findFirst();
+        if (ana.isPresent()) return ana;
+        Optional<Stok> ek = stokBarkodRepository.findBySirketIdAndBarkod(sirketId, kod)
+                .flatMap(b -> stokRepository.findById(b.getStokId()));
+        if (ek.isPresent()) return ek;
+        // Barkodu bos urunlerin etiketinde stok kodu kodlanir; etiket taramasi
+        // (QR/barkod) stok koduyla da urunu bulabilmeli.
+        return stokRepository.findBySirketIdAndStokKodu(sirketId, kod);
+    }
+
     @Transactional(readOnly = true)
     public StokDTO barkodIleBul(String barkod, Long sirketId) {
         if (sirketId == null) return null;
-        List<Stok> eslesenler = stokRepository.findBySirketIdAndBarkod(sirketId, barkod);
-        if (eslesenler.size() > 1) {
-            log.warn("Barkod '{}' sirket '{}' icin {} stok ile eslesiyor; ilki secildi (V88 unique kısıt sonrası bu durum olmamalı)",
-                    barkod, sirketId, eslesenler.size());
+        Stok bulunan = barkodluStokBul(sirketId, barkod).orElse(null);
+        if (bulunan == null) return null;
+        StokDTO dto = entityToDTO(bulunan, tekTedarikciAdi(bulunan));
+        if (bulunan.getId() != null && bulunan.getSirketId() != null) {
+            dto.setBarkodlar(barkodlariDTO(bulunan.getSirketId(), bulunan.getId()));
         }
-        Stok bulunan = eslesenler.stream().findFirst().orElse(null);
-        if (bulunan == null) {
-            // Barkodu bos urunlerin etiketinde stok kodu kodlanir; etiket taramasi
-            // (QR/barkod) stok koduyla da urunu bulabilmeli.
-            bulunan = stokRepository.findBySirketIdAndStokKodu(sirketId, barkod).orElse(null);
+        return dto;
+    }
+
+    /**
+     * POS/kasa taramasi icin barkod cozumleme: normal barkod, ek barkod, stok
+     * kodu veya 13 haneli terazi barkodu (prefix 2) cozumlenir. Terazi
+     * barkodunda PLU ile eslesen urun bulunur; FIYAT tipinde gomulu kurus
+     * birim fiyat, AGIRLIK tipinde gomulu gram miktar (kg) olur.
+     */
+    @Transactional(readOnly = true)
+    public BarkodCozumDTO barkodCozumle(String kod, Long sirketId) {
+        if (sirketId == null) throw new BusinessException("Şirket bilgisi eksik");
+        String temiz = kod == null ? "" : kod.trim();
+        if (temiz.isEmpty()) throw new BusinessException("Barkod boş olamaz");
+
+        Optional<Stok> normal = barkodluStokBul(sirketId, temiz);
+        if (normal.isPresent()) {
+            Stok s = normal.get();
+            StokDTO dto = entityToDTO(s, tekTedarikciAdi(s));
+            if (s.getId() != null && s.getSirketId() != null) {
+                dto.setBarkodlar(barkodlariDTO(s.getSirketId(), s.getId()));
+            }
+            return BarkodCozumDTO.builder()
+                    .barkod(temiz).terazi(false).stok(dto)
+                    .miktar(BigDecimal.ONE).birimFiyat(null).pluKodu(s.getPluKodu())
+                    .build();
         }
-        return bulunan != null ? entityToDTO(bulunan, tekTedarikciAdi(bulunan)) : null;
+
+        TeraziBarkoduUtil.Cozum cozum = TeraziBarkoduUtil.cozumle(temiz);
+        if (cozum == null) {
+            throw new ResourceNotFoundException("Barkod eşleşen stok bulunamadı: " + temiz);
+        }
+        Stok s = stokRepository.findBySirketIdAndPluKodu(sirketId, cozum.pluKodu())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Terazi barkodundaki PLU için ürün bulunamadı: " + cozum.pluKodu()));
+        if (cozum.deger() <= 0) {
+            throw new BusinessException("Terazi barkodundaki değer geçersiz");
+        }
+        String tip = s.getTeraziTipi() == null || s.getTeraziTipi().isBlank()
+                ? "FIYAT" : s.getTeraziTipi().trim().toUpperCase(java.util.Locale.ROOT);
+        BigDecimal miktar;
+        BigDecimal birimFiyat;
+        if ("AGIRLIK".equals(tip)) {
+            miktar = BigDecimal.valueOf(cozum.deger())
+                    .divide(BigDecimal.valueOf(1000), 2, java.math.RoundingMode.HALF_UP);
+            if (miktar.signum() <= 0) miktar = BigDecimal.ONE;
+            BigDecimal fiyat = s.getSatisFiyati() != null ? s.getSatisFiyati() : s.getFiyat();
+            birimFiyat = fiyat != null ? fiyat : BigDecimal.ZERO;
+        } else {
+            miktar = BigDecimal.ONE;
+            birimFiyat = BigDecimal.valueOf(cozum.deger())
+                    .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+        }
+        StokDTO dto = entityToDTO(s, tekTedarikciAdi(s));
+        if (s.getId() != null && s.getSirketId() != null) {
+            dto.setBarkodlar(barkodlariDTO(s.getSirketId(), s.getId()));
+        }
+        return BarkodCozumDTO.builder()
+                .barkod(temiz).terazi(true).stok(dto)
+                .miktar(miktar).birimFiyat(birimFiyat).pluKodu(cozum.pluKodu())
+                .build();
+    }
+
+    // ---------- EK BARKODLAR ----------
+
+    @Transactional(readOnly = true)
+    public List<StokBarkodDTO> barkodlariGetir(Long stokId, Long sirketId) {
+        Stok stok = tenantliStok(stokId, sirketId);
+        return barkodlariDTO(stok.getSirketId(), stok.getId());
+    }
+
+    @CacheEvict(value = "stoklar", allEntries = true)
+    public StokBarkodDTO barkodEkle(Long stokId, Long sirketId, String barkod, String tip, String aciklama) {
+        Stok stok = tenantliStok(stokId, sirketId);
+        String temiz = barkod == null ? "" : barkod.trim();
+        if (temiz.isEmpty()) throw new BusinessException("Barkod boş olamaz");
+        if (temiz.length() > 100) throw new BusinessException("Barkod en fazla 100 karakter olabilir");
+        if (stok.getBarkod() != null && temiz.equals(stok.getBarkod().trim())) {
+            throw new BusinessException("Bu barkod ürünün ana barkodu olarak zaten kayıtlı");
+        }
+        if (stokRepository.existsBySirketIdAndBarkod(stok.getSirketId(), temiz)
+                || stokBarkodRepository.existsBySirketIdAndBarkod(stok.getSirketId(), temiz)) {
+            throw new BusinessException("Bu barkod başka bir üründe kullanılıyor: " + temiz);
+        }
+        String tipTemiz = normalizeBarkodTipi(tip);
+        StokBarkod kaydedilen = stokBarkodRepository.save(StokBarkod.builder()
+                .sirketId(stok.getSirketId())
+                .stokId(stok.getId())
+                .barkod(temiz)
+                .tip(tipTemiz)
+                .aciklama(aciklama != null && !aciklama.isBlank() ? aciklama.trim() : null)
+                .build());
+        return barkodToDTO(kaydedilen);
+    }
+
+    @CacheEvict(value = "stoklar", allEntries = true)
+    public void barkodSil(Long barkodId, Long sirketId) {
+        StokBarkod b = stokBarkodRepository.findByIdAndSirketId(barkodId, sirketId)
+                .orElseThrow(() -> new ResourceNotFoundException("StokBarkod", barkodId));
+        Stok stok = stokRepository.findById(b.getStokId())
+                .orElseThrow(() -> new ResourceNotFoundException("Stok", b.getStokId()));
+        tenantChecker.check(stok.getSirketId(), "Stok");
+        stokBarkodRepository.delete(b);
+    }
+
+    /** Verilen barkod bu stoga ait mi (ana barkod, stok kodu veya ek barkod)? */
+    @Transactional(readOnly = true)
+    public boolean stokBarkoduMu(Long stokId, String barkod) {
+        if (stokId == null || barkod == null || barkod.isBlank()) return false;
+        Stok stok = tenantliStok(stokId, null);
+        String temiz = barkod.trim();
+        if (temiz.equals(stok.getBarkod()) || temiz.equals(stok.getStokKodu())) return true;
+        return stokBarkodRepository.existsBySirketIdAndStokIdAndBarkod(stok.getSirketId(), stokId, temiz);
+    }
+
+    private List<StokBarkodDTO> barkodlariDTO(Long sirketId, Long stokId) {
+        if (sirketId == null || stokId == null) return List.of();
+        return stokBarkodRepository.findBySirketIdAndStokIdOrderByIdAsc(sirketId, stokId)
+                .stream().map(this::barkodToDTO).collect(Collectors.toList());
+    }
+
+    private StokBarkodDTO barkodToDTO(StokBarkod b) {
+        return StokBarkodDTO.builder()
+                .id(b.getId()).stokId(b.getStokId()).barkod(b.getBarkod())
+                .tip(b.getTip()).aciklama(b.getAciklama())
+                .olusturmaTarihi(b.getOlusturmaTarihi()).build();
+    }
+
+    private String normalizeBarkodTipi(String tip) {
+        if (tip == null || tip.isBlank()) return "PERAKENDE";
+        String t = tip.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!Set.of("PERAKENDE", "TEDARIKCI", "TERAZI", "DIGER").contains(t)) {
+            throw new BusinessException("Geçersiz barkod tipi: " + tip);
+        }
+        return t;
+    }
+
+    /** Tenant kontrollü stok getirir; verilen sirketId doluysa onunla da eşleşmeli. */
+    private Stok tenantliStok(Long stokId, Long sirketId) {
+        Stok stok = stokRepository.findById(stokId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stok", stokId));
+        tenantChecker.check(stok.getSirketId(), "Stok");
+        if (sirketId != null && stok.getSirketId() != null && !sirketId.equals(stok.getSirketId())) {
+            throw new ResourceNotFoundException("Stok", stokId);
+        }
+        return stok;
+    }
+
+    /** PLU kodu 1-5 hane sayi; canonical olarak bastaki sifirlar atilir. */
+    private String pluNormalize(String plu) {
+        if (plu == null) return null;
+        String t = plu.trim();
+        if (t.isEmpty()) return null;
+        if (!t.matches("\\d{1,5}")) {
+            throw new BusinessException("PLU kodu 1-5 haneli sayı olmalıdır");
+        }
+        int deger = Integer.parseInt(t);
+        if (deger <= 0) throw new BusinessException("PLU kodu 0'dan büyük olmalıdır");
+        return String.valueOf(deger);
+    }
+
+    private String pluKontrol(Long sirketId, String plu, Long mevcutStokId) {
+        String normalize = pluNormalize(plu);
+        if (normalize == null) return null;
+        Optional<Stok> var = stokRepository.findBySirketIdAndPluKodu(sirketId, normalize);
+        if (var.isPresent() && (mevcutStokId == null || !var.get().getId().equals(mevcutStokId))) {
+            throw new BusinessException("Bu PLU kodu başka bir üründe kullanılıyor: " + normalize);
+        }
+        return normalize;
+    }
+
+    private String teraziTipiNormalize(String tip, String plu) {
+        if (plu == null) return null;
+        if (tip == null || tip.isBlank()) return "FIYAT";
+        String t = tip.trim().toUpperCase(java.util.Locale.ROOT);
+        if (!Set.of("FIYAT", "AGIRLIK").contains(t)) {
+            throw new BusinessException("Geçersiz terazi tipi: " + tip);
+        }
+        return t;
+    }
+
+    /** Varyant üst ürün doğrulaması: aynı şirket, üst ürünün kendisi varyant değil. */
+    private Long ustStokDogrula(Long ustStokId, Long sirketId, Long mevcutStokId) {
+        if (ustStokId == null) return null;
+        if (mevcutStokId != null && ustStokId.equals(mevcutStokId)) {
+            throw new BusinessException("Ürün kendi varyantı olamaz");
+        }
+        Stok ust = stokRepository.findById(ustStokId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stok", ustStokId));
+        if (sirketId != null && ust.getSirketId() != null && !sirketId.equals(ust.getSirketId())) {
+            throw new ResourceNotFoundException("Stok", ustStokId);
+        }
+        if (ust.getUstStokId() != null) {
+            throw new BusinessException("Varyantın altında yeni varyant oluşturulamaz");
+        }
+        return ustStokId;
+    }
+
+    // ---------- URUN VARYANTLARI ----------
+
+    @Transactional(readOnly = true)
+    public List<StokDTO> varyantlariGetir(Long ustStokId, Long sirketId) {
+        Stok ust = tenantliStok(ustStokId, sirketId);
+        List<Stok> liste = stokRepository.findBySirketIdAndUstStokIdOrderByAd(ust.getSirketId(), ustStokId);
+        Map<Long, String> tedarikciAdlari = tedarikciAdlari(liste);
+        Map<Long, List<StokFiyatDTO>> fiyatlar = fiyatHaritasi(liste);
+        return liste.stream().map(s -> entityToDTO(s, tedarikciAdlari, fiyatlar)).collect(Collectors.toList());
+    }
+
+    @CacheEvict(value = "stoklar", allEntries = true)
+    public List<StokDTO> varyantOlustur(Long ustStokId, Long sirketId, List<StokVaryantKalemDTO> kalemler) {
+        if (kalemler == null || kalemler.isEmpty()) {
+            throw new BusinessException("En az bir varyant girilmelidir");
+        }
+        Stok ust = stokRepository.findByIdForUpdate(ustStokId)
+                .orElseThrow(() -> new ResourceNotFoundException("Stok", ustStokId));
+        tenantChecker.check(ust.getSirketId(), "Stok");
+        if (sirketId != null && ust.getSirketId() != null && !sirketId.equals(ust.getSirketId())) {
+            throw new ResourceNotFoundException("Stok", ustStokId);
+        }
+        if (ust.getUstStokId() != null) {
+            throw new BusinessException("Varyantın altında yeni varyant oluşturulamaz");
+        }
+        Long sirket = ust.getSirketId();
+        List<Stok> mevcutlar = stokRepository.findBySirketIdAndUstStokIdOrderByAd(sirket, ustStokId);
+        Set<String> kullanilanOzellikler = mevcutlar.stream()
+                .map(s -> s.getVaryantOzellikleri() == null ? "" : s.getVaryantOzellikleri().trim().toLowerCase(java.util.Locale.forLanguageTag("tr")))
+                .collect(Collectors.toCollection(java.util.HashSet::new));
+        Set<String> kullanilanKodlar = new java.util.HashSet<>();
+        Set<String> uretilenBarkodlar = new java.util.HashSet<>();
+        Set<String> kullanilanBarkodlar = new java.util.HashSet<>();
+        mevcutlar.stream().map(Stok::getStokKodu).filter(java.util.Objects::nonNull).forEach(kullanilanKodlar::add);
+
+        List<Stok> kaydedilenler = new ArrayList<>();
+        int sira = mevcutlar.size();
+        for (StokVaryantKalemDTO kalem : kalemler) {
+            if (kalem == null) continue;
+            String ozellik = kalem.getVaryantOzellikleri() == null ? "" : kalem.getVaryantOzellikleri().trim();
+            if (ozellik.isEmpty()) throw new BusinessException("Varyant özelliği boş olamaz");
+            if (ozellik.length() > 1000) throw new BusinessException("Varyant özelliği en fazla 1000 karakter olabilir");
+            String anahtar = ozellik.toLowerCase(java.util.Locale.forLanguageTag("tr"));
+            if (!kullanilanOzellikler.add(anahtar)) {
+                throw new BusinessException("Aynı varyant özellikleri zaten var: " + ozellik);
+            }
+            String stokKodu = kalem.getStokKodu() == null ? null : kalem.getStokKodu().trim();
+            if (stokKodu == null || stokKodu.isEmpty()) {
+                String kok = ust.getStokKodu() == null || ust.getStokKodu().isBlank() ? "STK" : ust.getStokKodu();
+                if (kok.length() > 42) kok = kok.substring(0, 42);
+                int deneme = sira + 1;
+                do {
+                    stokKodu = kok + "-V" + deneme;
+                    deneme++;
+                } while (kullanilanKodlar.contains(stokKodu)
+                        || stokRepository.existsBySirketIdAndStokKodu(sirket, stokKodu));
+            } else {
+                if (stokKodu.length() > 50) {
+                    throw new BusinessException("Stok kodu en fazla 50 karakter olabilir");
+                }
+                if (kullanilanKodlar.contains(stokKodu)
+                        || stokRepository.existsBySirketIdAndStokKodu(sirket, stokKodu)) {
+                    throw new BusinessException("Bu stok kodu zaten kullanılıyor: " + stokKodu);
+                }
+            }
+            kullanilanKodlar.add(stokKodu);
+            String barkod = kalem.getBarkod() == null ? null : kalem.getBarkod().trim();
+            if (barkod == null || barkod.isEmpty()) {
+                barkod = barkodUretService.ean13Uret(sirket, uretilenBarkodlar);
+                uretilenBarkodlar.add(barkod);
+            } else {
+                if (barkod.length() > 100) throw new BusinessException("Barkod en fazla 100 karakter olabilir");
+                if (kullanilanBarkodlar.contains(barkod)
+                        || stokRepository.existsBySirketIdAndBarkod(sirket, barkod)
+                        || stokBarkodRepository.existsBySirketIdAndBarkod(sirket, barkod)) {
+                    throw new BusinessException("Bu barkod başka bir üründe kullanılıyor: " + barkod);
+                }
+            }
+            kullanilanBarkodlar.add(barkod);
+            Stok yeni = Stok.builder()
+                    .stokKodu(stokKodu)
+                    .ad(ust.getAd() + " - " + ozellik)
+                    .birim(ust.getBirim())
+                    .fiyat(kalem.getFiyat() != null ? kalem.getFiyat()
+                            : (ust.getFiyat() != null ? ust.getFiyat() : BigDecimal.ZERO))
+                    .satisFiyati(kalem.getSatisFiyati() != null ? kalem.getSatisFiyati() : ust.getSatisFiyati())
+                    .miktar(kalem.getMiktar() != null ? kalem.getMiktar() : BigDecimal.ZERO)
+                    .minMiktar(kalem.getMinMiktar() != null ? kalem.getMinMiktar() : ust.getMinMiktar())
+                    .kdvOrani(ust.getKdvOrani())
+                    .stokGrubu(ust.getStokGrubu())
+                    .barkod(barkod)
+                    .rafNo(ust.getRafNo())
+                    .marka(ust.getMarka())
+                    .agirlik(ust.getAgirlik())
+                    .kategori(ust.getKategori())
+                    .kategoriId(ust.getKategoriId())
+                    .aciklama(ust.getAciklama())
+                    .fotoUrl(ust.getFotoUrl())
+                    .fotoThumbUrl(ust.getFotoThumbUrl())
+                    .birim2(ust.getBirim2())
+                    .cevrimKatsayisi(ust.getCevrimKatsayisi())
+                    .tedarikciId(ust.getTedarikciId())
+                    .tedarikciStokKodu(ust.getTedarikciStokKodu())
+                    .tedarikciFiyat(ust.getTedarikciFiyat())
+                    .maliyetYontemi(ust.getMaliyetYontemi())
+                    .varsayilanDepoId(ust.getVarsayilanDepoId())
+                    .ustStokId(ust.getId())
+                    .varyantOzellikleri(ozellik)
+                    .sirketId(sirket)
+                    .build();
+            Stok kaydedilen = stokRepository.save(yeni);
+            acilisHareketiKaydet(kaydedilen, sirket);
+            kaydedilenler.add(kaydedilen);
+            sira++;
+        }
+        if (kaydedilenler.isEmpty()) {
+            throw new BusinessException("Geçerli varyant girilmedi");
+        }
+        Map<Long, String> tedarikciAdlari = tedarikciAdlari(kaydedilenler);
+        Map<Long, List<StokFiyatDTO>> fiyatlar = fiyatHaritasi(kaydedilenler);
+        return kaydedilenler.stream().map(s -> entityToDTO(s, tedarikciAdlari, fiyatlar)).collect(Collectors.toList());
     }
 
     /** Boş/null stok kodunu trim eder; zorunlu olduğundan eksikse STK-<8hex> üretir. */
@@ -336,7 +673,9 @@ public class StokService {
         Stok stok = stokRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Stok", id));
         tenantChecker.check(stok.getSirketId(), "Stok");
-        return entityToDTO(stok, tekTedarikciAdi(stok));
+        StokDTO dto = entityToDTO(stok, tekTedarikciAdi(stok));
+        dto.setBarkodlar(barkodlariDTO(stok.getSirketId(), stok.getId()));
+        return dto;
     }
 
     @CacheEvict(value = "stoklar", allEntries = true)
@@ -348,6 +687,17 @@ public class StokService {
         // Kategori adi registry'de get-or-create edilir; legacy ad senkron tutulur.
         com.raspel.erp.entity.sistem.Kategori kategori = kategoriService.resolve(
                 sirketId, com.raspel.erp.entity.sistem.KategoriKapsam.STOK, dto.getKategori());
+        String plu = pluKontrol(sirketId, dto.getPluKodu(), null);
+        String teraziTipi = teraziTipiNormalize(dto.getTeraziTipi(), plu);
+        Long ustStokId = ustStokDogrula(dto.getUstStokId(), sirketId, null);
+        String varyantOzellik = dto.getVaryantOzellikleri() != null ? dto.getVaryantOzellikleri().trim() : null;
+        if (varyantOzellik != null && varyantOzellik.isEmpty()) varyantOzellik = null;
+        if (varyantOzellik != null && varyantOzellik.length() > 1000) {
+            throw new BusinessException("Varyant özelliği en fazla 1000 karakter olabilir");
+        }
+        if (barkod != null && stokBarkodRepository.existsBySirketIdAndBarkod(sirketId, barkod)) {
+            throw new BusinessException("Bu barkod ek barkod olarak kullanılıyor: " + barkod);
+        }
         Stok s = Stok.builder().stokKodu(stokKodu).ad(dto.getAd())
                 .birim(dto.getBirim()).fiyat(dto.getFiyat()).satisFiyati(dto.getSatisFiyati())
                 .miktar(dto.getMiktar() != null ? dto.getMiktar() : BigDecimal.ZERO)
@@ -360,6 +710,8 @@ public class StokService {
                 .cevrimKatsayisi(dto.getCevrimKatsayisi()).tedarikciId(dto.getTedarikciId())
                 .tedarikciStokKodu(dto.getTedarikciStokKodu()).tedarikciFiyat(dto.getTedarikciFiyat())
                 .maliyetYontemi(dto.getMaliyetYontemi()).varsayilanDepoId(dto.getVarsayilanDepoId())
+                .ustStokId(ustStokId).varyantOzellikleri(varyantOzellik)
+                .pluKodu(plu).teraziTipi(teraziTipi)
                 .sirketId(sirketId).build();
         Stok kaydedilen = stokRepository.save(s);
         acilisHareketiKaydet(kaydedilen, sirketId);
@@ -465,7 +817,12 @@ public class StokService {
         s.setAd(dto.getAd()); s.setBirim(dto.getBirim());
         s.setFiyat(dto.getFiyat()); s.setSatisFiyati(dto.getSatisFiyati());
         s.setMinMiktar(dto.getMinMiktar()); s.setKdvOrani(dto.getKdvOrani());
-        s.setStokGrubu(dto.getStokGrubu()); s.setBarkod(normalizeBarkod(dto.getBarkod()));
+        String yeniBarkod = normalizeBarkod(dto.getBarkod());
+        if (yeniBarkod != null && !yeniBarkod.equals(s.getBarkod())
+                && stokBarkodRepository.existsBySirketIdAndBarkod(s.getSirketId(), yeniBarkod)) {
+            throw new BusinessException("Bu barkod ek barkod olarak kullanılıyor: " + yeniBarkod);
+        }
+        s.setStokGrubu(dto.getStokGrubu()); s.setBarkod(yeniBarkod);
         s.setRafNo(dto.getRafNo()); s.setMarka(dto.getMarka());
         s.setAgirlik(dto.getAgirlik());
         com.raspel.erp.entity.sistem.Kategori kategori = kategoriService.resolve(
@@ -482,6 +839,31 @@ public class StokService {
         if (dto.getTedarikciFiyat() != null) s.setTedarikciFiyat(dto.getTedarikciFiyat());
         if (dto.getMaliyetYontemi() != null) s.setMaliyetYontemi(dto.getMaliyetYontemi());
         if (dto.getVarsayilanDepoId() != null) s.setVarsayilanDepoId(dto.getVarsayilanDepoId());
+        if (dto.getPluKodu() != null || dto.getTeraziTipi() != null) {
+            String plu = dto.getPluKodu() != null
+                    ? pluKontrol(s.getSirketId(), dto.getPluKodu(), s.getId())
+                    : s.getPluKodu();
+            String tip = dto.getTeraziTipi() != null ? dto.getTeraziTipi() : s.getTeraziTipi();
+            s.setPluKodu(plu);
+            s.setTeraziTipi(teraziTipiNormalize(tip, plu));
+        }
+        if (dto.getUstStokId() != null && !dto.getUstStokId().equals(s.getUstStokId())) {
+            s.setUstStokId(ustStokDogrula(dto.getUstStokId(), s.getSirketId(), s.getId()));
+        }
+        if (dto.getVaryantOzellikleri() != null) {
+            String oz = dto.getVaryantOzellikleri().trim();
+            if (oz.isEmpty()) {
+                if (s.getUstStokId() != null) {
+                    throw new BusinessException("Varyant özelliği boş olamaz");
+                }
+                s.setVaryantOzellikleri(null);
+            } else {
+                if (oz.length() > 1000) {
+                    throw new BusinessException("Varyant özelliği en fazla 1000 karakter olabilir");
+                }
+                s.setVaryantOzellikleri(oz);
+            }
+        }
 
         // Miktar doğrudan ezilmez: stok hareket defterine "DUZELTME" kaydı düşülür
         BigDecimal yeniMiktar = dto.getMiktar() != null ? dto.getMiktar() : s.getMiktar();
@@ -592,6 +974,8 @@ public class StokService {
         }
         if (stokHareketRepository.countByStokId(id) > 0)
             throw new BusinessException("Bu stoğa ait hareketler var, önce hareketleri silin");
+        if (stokRepository.countByUstStokId(id) > 0)
+            throw new BusinessException("Bu ürünün varyantları var; önce varyantları silin");
         stokRepository.deleteById(id);
     }
 
@@ -815,11 +1199,7 @@ public class StokService {
 
         // Barkod/stok kodu okutma akisi: tam eslesme varsa SADECE o doner.
         // (Barkod alaninda birden fazla satir donmesi kasa operatorunu yaniltir.)
-        Optional<Stok> tam = stokRepository.findBySirketIdAndBarkod(sirketId, temiz)
-                .stream().findFirst();
-        if (tam.isEmpty()) {
-            tam = stokRepository.findBySirketIdAndStokKodu(sirketId, temiz);
-        }
+        Optional<Stok> tam = barkodluStokBul(sirketId, temiz);
         if (tam.isPresent()) {
             List<Stok> tek = List.of(tam.get());
             return List.of(entityToDTO(tam.get(), tedarikciAdlari(tek), fiyatHaritasi(tek)));
@@ -965,6 +1345,10 @@ public class StokService {
                 .tedarikciStokKodu(s.getTedarikciStokKodu()).tedarikciFiyat(s.getTedarikciFiyat())
                 .maliyetYontemi(s.getMaliyetYontemi())
                 .varsayilanDepoId(s.getVarsayilanDepoId())
+                .ustStokId(s.getUstStokId())
+                .varyantOzellikleri(s.getVaryantOzellikleri())
+                .pluKodu(s.getPluKodu())
+                .teraziTipi(s.getTeraziTipi())
                 .fiyatlar(fiyatlar)
                 .olusturmaTarihi(s.getOlusturmaTarihi()).build();
     }

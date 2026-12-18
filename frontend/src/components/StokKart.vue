@@ -32,6 +32,14 @@
         class="grup-eti"
       >{{ stok.stokGrubu }}</span>
       <span
+        v-if="stok.ustStokId"
+        class="varyant-eti"
+      >{{ t('stoklar.varyantRozeti') }}<template v-if="stok.varyantOzellikleri"> · {{ stok.varyantOzellikleri }}</template></span>
+      <span
+        v-if="stok.teraziTipi"
+        class="terazi-eti"
+      >{{ t('stoklar.teraziRozeti') }}<template v-if="stok.pluKodu"> · {{ stok.pluKodu }}</template></span>
+      <span
         v-if="stok.minMiktar && stok.miktar <= stok.minMiktar"
         class="uyari-eti"
       ><i class="pi pi-exclamation-triangle" /> {{ t('stoklar.colKritik') }}</span>
@@ -152,6 +160,8 @@ const marj = computed(() => {
 }
 .kart-ust {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
   justify-content: space-between;
   align-items: center;
   margin-bottom: var(--space-4);
@@ -172,6 +182,19 @@ const marj = computed(() => {
   display: flex;
   align-items: center;
   gap: 3px;
+}
+.varyant-eti,
+.terazi-eti {
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
 }
 .grup-eti {
   font-size: var(--font-xs);

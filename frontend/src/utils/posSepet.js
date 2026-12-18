@@ -13,9 +13,19 @@
  * KURAL: bir sepet satirinin kimligi `(stokId + fiyatTipi)` ciftidir.
  */
 
-/** Sepette belirli bir urun + fiyat tipi satirini bulur. */
-export const sepetSatiriBul = (sepet, id, fiyatTipi) =>
-  sepet.find((i) => i.id === id && i.fiyatTipi === fiyatTipi)
+/**
+ * Sepette belirli bir urun + fiyat tipi satirini bulur.
+ *
+ * `anahtarFiyat` verilirse satir yalniz ayni birim fiyatla da eslesir; terazi
+ * barkodunda ayni PLU'nun farkli gomulu fiyatlari ayri satirlarda kalir.
+ */
+export const sepetSatiriBul = (sepet, id, fiyatTipi, anahtarFiyat) =>
+  sepet.find(
+    (i) =>
+      i.id === id &&
+      i.fiyatTipi === fiyatTipi &&
+      (anahtarFiyat === undefined || Number(i.fiyat) === Number(anahtarFiyat))
+  )
 
 /** Bir urunun sepette kullandigi fiyat tipleri kumesi. */
 export const kullanilanFiyatTipleri = (sepet, id) =>

@@ -148,6 +148,18 @@
             class="sepet-kod"
             :title="item.barkod || item.stokKodu"
           >{{ item.barkod || item.stokKodu }}</span>
+          <span
+            v-if="item.terazi"
+            class="sepet-terazi-rozet"
+            :title="item.terazi.plu ? `PLU ${item.terazi.plu}` : t('hizliSatis.teraziSatiri')"
+          >
+            <i
+              class="pi pi-sliders-h"
+              aria-hidden="true"
+            />
+            {{ t('hizliSatis.teraziSatiri') }}
+            <template v-if="item.terazi.plu"> · {{ item.terazi.plu }}</template>
+          </span>
           <div class="sepet-adet-grup">
             <!-- ADET: buton, girdi ve klavye TEK yoldan gider. Bilesen
                  kendi adedini degistirmez; ust taraf (`miktarDegistir`)
@@ -196,6 +208,11 @@
                 <i class="pi pi-times" />
               </button>
             </div>
+            <span
+              v-else-if="item.terazi?.miktarKilitli"
+              class="sepet-miktar-kilitli"
+              :title="t('hizliSatis.teraziKilidi')"
+            >{{ item.miktar }} {{ item.birim }}</span>
             <PosAdetGirisi
               v-else
               :miktar="item.miktar"
@@ -209,6 +226,8 @@
           <select
             v-model="item.fiyatTipi"
             class="fiyat-tip-select"
+            :disabled="item.terazi?.fiyatKilitli"
+            :title="item.terazi?.fiyatKilitli ? t('hizliSatis.teraziKilidi') : undefined"
             @change="$emit('fiyat-tipi-degisti', item)"
           >
             <option
@@ -226,7 +245,9 @@
             enterkeyhint="done"
             step="0.01"
             class="fiyat-giris-input"
-            :title="t('hizliSatis.birimFiyati')"
+            :readonly="item.terazi?.fiyatKilitli"
+            :disabled="item.terazi?.fiyatKilitli"
+            :title="item.terazi?.fiyatKilitli ? t('hizliSatis.teraziKilidi') : t('hizliSatis.birimFiyati')"
             @keydown.enter.prevent="$event.target.blur()"
           >
         </div>
@@ -406,6 +427,41 @@ onMounted(() => nextTick(() => {}))
 .sepet-ust .urun-degistir-ikon {
   flex: 0 0 auto;
   margin-top: 2px;
+}
+
+.sepet-terazi-rozet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.sepet-miktar-kilitli {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--dokunma-hedef);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sepet-kontroller .fiyat-tip-select:disabled,
+.sepet-kontroller .fiyat-giris-input:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
 /* Fiyat tipi secimi satirda en son sikisan oge; 59px'e inince "Perakende"

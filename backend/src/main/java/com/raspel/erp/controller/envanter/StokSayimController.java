@@ -60,10 +60,10 @@ public class StokSayimController {
     }
 
     @PostMapping("/tarama")
-    @Operation(summary = "Barkod taraması", description = "Barkod ile TASLAK sayımın sayılan miktarını artırır; yoksa yeni sayım başlatır")
+    @Operation(summary = "Barkod taraması", description = "Barkod (ana/ek/terazi) ile TASLAK sayımın sayılan miktarını artırır; yoksa yeni sayım başlatır. depoId verilirse depo bazlı sayar.")
     public ResponseEntity<StokSayimDTO> tara(@jakarta.validation.Valid @RequestBody com.raspel.erp.dto.envanter.BarkodTaramaDTO body, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(stokSayimService.tara(body.getBarkod(), body.getAdet(), sirketId));
+        return ResponseEntity.ok(stokSayimService.tara(body.getBarkod(), body.getAdet(), body.getDepoId(), sirketId));
     }
 
     @GetMapping("/{id}")

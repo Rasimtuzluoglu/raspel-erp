@@ -6,6 +6,21 @@
       icon="pi pi-clipboard"
     >
       <template #actions>
+        <div class="tarama-depo">
+          <label for="stok-sayim-tarama-depo">{{ t('stokSayim.taramaDepo') }}</label>
+          <Select
+            v-model="taramaDepoId"
+            input-id="stok-sayim-tarama-depo"
+            :options="depoSecenekleri"
+            option-label="ad"
+            option-value="id"
+            :placeholder="t('stokSayim.tumDepolar')"
+            :aria-label="t('stokSayim.taramaDepo')"
+            filter
+            show-clear
+            class="tarama-depo-select"
+          />
+        </div>
         <div class="tarama-adet">
           <label for="stok-sayim-tarama-adet">{{ t('stokSayim.taramaAdet') }}</label>
           <InputNumber
@@ -82,13 +97,28 @@
     >
       <div class="tarama-paneli-baslik">
         <i class="pi pi-check-circle" />
-        <span>{{ t('stokSayim.tarananEklendi', { stok: sonTaramalar[0].ad, adet: sonTaramalar[0].adet, toplam: sonTaramalar[0].toplam }) }}</span>
+        <span v-if="sonTaramalar[0].terazi">
+          {{ t('stokSayim.teraziTarandi', {
+            stok: sonTaramalar[0].ad,
+            miktar: formatNumber(sonTaramalar[0].toplam),
+            depo: depoAdi(sonTaramalar[0].depoId)
+          }) }}
+          <template v-if="sonTaramalar[0].pluKodu"> · PLU {{ sonTaramalar[0].pluKodu }}</template>
+        </span>
+        <span v-else>
+          {{ t('stokSayim.tarananEklendi', {
+            stok: sonTaramalar[0].ad,
+            adet: sonTaramalar[0].adet,
+            toplam: sonTaramalar[0].toplam
+          }) }}
+          · {{ depoAdi(sonTaramalar[0].depoId) }}
+        </span>
       </div>
       <div class="tarama-chips">
         <Tag
           v-for="(tarama, i) in sonTaramalar"
           :key="i"
-          :value="`${tarama.ad}: ${tarama.toplam}`"
+          :value="taramaEtiketi(tarama)"
           severity="success"
           class="tarama-chip"
         />
@@ -469,6 +499,7 @@ const dialog = ref(false)
 const duzenleme = ref(false)
 const taramaModu = ref(false)
 const taramaAdet = ref(1)
+const taramaDepoId = ref(null)
 const sonTaramalar = ref([])
 const detayDrawer = ref(false)
 const seciliSayim = ref(null)
@@ -647,13 +678,40 @@ onMounted(async () => {
   await Promise.all([depoYukle(), yukle()])
 })
 
+const taramaEtiketi = (tarama) => {
+  const temel = `${tarama.ad}: ${formatNumber(tarama.toplam)}`
+  const parcalar = []
+  if (tarama.terazi) parcalar.push(t('stokSayim.teraziRozeti'))
+  if (tarama.pluKodu) parcalar.push(`PLU ${tarama.pluKodu}`)
+  if (tarama.depoId) parcalar.push(depoAdi(tarama.depoId))
+  return parcalar.length ? `${temel} · ${parcalar.join(' · ')}` : temel
+}
+
 const barkodOkundu = async (kod) => {
   try {
-    const res = await stokSayimAPI.tara({ barkod: kod, adet: taramaAdet.value })
-    const sayim = res.data
-    sonTaramalar.value.unshift({ ad: sayim.stokAdi || kod, adet: taramaAdet.value, toplam: sayim.sayilanMiktar })
+    const payload = { barkod: kod, adet: taramaAdet.value }
+    if (taramaDepoId.value != null) payload.depoId = taramaDepoId.value
+    const res = await stokSayimAPI.tara(payload)
+    const sayim = res.data || {}
+    const kayit = {
+      ad: sayim.stokAdi || kod,
+      adet: taramaAdet.value,
+      toplam: sayim.sayilanMiktar,
+      depoId: sayim.depoId ?? taramaDepoId.value ?? null,
+      terazi: Boolean(sayim.terazi),
+      pluKodu: sayim.pluKodu || ''
+    }
+    sonTaramalar.value.unshift(kayit)
     if (sonTaramalar.value.length > 6) sonTaramalar.value.length = 6
-    toastBildirim.basarili(t('stokSayim.tarananEklendi', { stok: sayim.stokAdi || kod, adet: taramaAdet.value, toplam: sayim.sayilanMiktar }))
+    toastBildirim.basarili(
+      kayit.terazi
+        ? t('stokSayim.teraziTarandi', {
+            stok: kayit.ad,
+            miktar: formatNumber(kayit.toplam),
+            depo: depoAdi(kayit.depoId)
+          })
+        : t('stokSayim.tarananEklendi', { stok: kayit.ad, adet: kayit.adet, toplam: kayit.toplam })
+    )
     await yukle()
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('stokSayim.barkodBulunamadi'))
@@ -968,6 +1026,32 @@ const sil = (data) => {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+}
+.tarama-depo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.tarama-depo-select {
+  min-width: 160px;
+}
+.tarama-depo-select :deep(.p-select) {
+  min-height: var(--dokunma-hedef);
+}
+@media (max-width: 640px) {
+  .tarama-depo {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+    width: 100%;
+  }
+  .tarama-depo-select {
+    width: 100%;
+    min-width: 0;
+  }
 }
 .tarama-adet {
   display: flex;

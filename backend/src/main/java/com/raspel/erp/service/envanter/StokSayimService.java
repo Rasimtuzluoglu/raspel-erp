@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import com.raspel.erp.exception.BusinessException;
+import com.raspel.erp.util.TeraziBarkoduUtil;
 
 @Service
 @Transactional
@@ -30,6 +31,7 @@ public class StokSayimService {
     private final StokSayimRepository stokSayimRepository;
     private final StokRepository stokRepository;
     private final StokHareketRepository stokHareketRepository;
+    private final com.raspel.erp.repository.envanter.StokBarkodRepository stokBarkodRepository;
     private final TenantChecker tenantChecker;
     private final CacheYardimci cacheYardimci;
     private final BildirimService bildirimService;
@@ -340,29 +342,80 @@ public class StokSayimService {
      * yoksa beklenen miktar stok mevcudu olacak şekilde yeni bir TASLAK sayım başlatır.
      */
     public StokSayimDTO tara(String barkod, BigDecimal adet, Long sirketId) {
+        return tara(barkod, adet, null, sirketId);
+    }
+
+    public StokSayimDTO tara(String barkod, BigDecimal adet, Long depoId, Long sirketId) {
         if (barkod == null || barkod.isBlank()) {
             throw new BusinessException("Barkod boş olamaz");
         }
         if (sirketId == null) {
             throw new BusinessException("Şirket bilgisi eksik");
         }
-        Stok stok = stokRepository.findBySirketIdAndBarkod(sirketId, barkod).stream().findFirst()
-                .orElseGet(() -> stokRepository.findBySirketIdAndStokKodu(sirketId, barkod).orElse(null));
+        String temiz = barkod.trim();
+        // Ana barkod -> ek barkod -> stok kodu
+        Stok stok = stokRepository.findBySirketIdAndBarkod(sirketId, temiz).stream().findFirst()
+                .orElseGet(() -> stokBarkodRepository.findBySirketIdAndBarkod(sirketId, temiz)
+                        .flatMap(b -> stokRepository.findById(b.getStokId()))
+                        .orElseGet(() -> stokRepository.findBySirketIdAndStokKodu(sirketId, temiz).orElse(null)));
+        BigDecimal miktar = (adet != null && adet.compareTo(BigDecimal.ZERO) > 0) ? adet : null;
+        boolean terazi = false;
+        String pluKodu = null;
         if (stok == null) {
-            throw new BusinessException("Barkod eşleşen stok bulunamadı: " + barkod);
+            TeraziBarkoduUtil.Cozum cozum = TeraziBarkoduUtil.cozumle(temiz);
+            if (cozum != null) {
+                stok = stokRepository.findBySirketIdAndPluKodu(sirketId, cozum.pluKodu()).orElse(null);
+                if (stok != null) {
+                    terazi = true;
+                    pluKodu = cozum.pluKodu();
+                    if (cozum.deger() <= 0) {
+                        throw new BusinessException("Terazi barkodundaki değer geçersiz");
+                    }
+                    String tip = stok.getTeraziTipi() == null || stok.getTeraziTipi().isBlank()
+                            ? "FIYAT" : stok.getTeraziTipi().trim().toUpperCase(java.util.Locale.ROOT);
+                    if ("AGIRLIK".equals(tip)) {
+                        // Gomulu gram miktari kg olarak sayima eklenir; acik adet verilmediyse
+                        // tartilan miktar kullanilir, verildiyse kasiyer adedi esas alinir.
+                        if (miktar == null) {
+                            miktar = BigDecimal.valueOf(cozum.deger())
+                                    .divide(BigDecimal.valueOf(1000), 2, java.math.RoundingMode.HALF_UP);
+                            if (miktar.signum() <= 0) miktar = BigDecimal.ONE;
+                        }
+                    } else if (miktar == null) {
+                        miktar = BigDecimal.ONE;
+                    }
+                }
+            }
         }
-        BigDecimal miktar = (adet != null && adet.compareTo(BigDecimal.ZERO) > 0) ? adet : BigDecimal.ONE;
+        if (stok == null) {
+            throw new BusinessException("Barkod eşleşen stok bulunamadı: " + temiz);
+        }
+        final Stok stokSon = stok;
+        if (miktar == null) miktar = BigDecimal.ONE;
+        Long depo = depoDogrula(depoId, sirketId);
         java.time.LocalDate bugun = java.time.LocalDate.now();
         donemService.kilitKontrol(sirketId, bugun, "stok sayımı tarama");
+        BigDecimal beklenen;
+        if (depo != null) {
+            beklenen = depoStokService.miktarKilitle(depo, stokSon.getId());
+        } else {
+            beklenen = stokSon.getMiktar() != null ? stokSon.getMiktar() : BigDecimal.ZERO;
+        }
         // Yalnızca BUGÜNKÜ TASLAK sayıma eklenir; dünkü taslak sessizce büyümez.
-        StokSayim sayim = stokSayimRepository
-                .findFirstBySirketIdAndStokIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(
-                        sirketId, stok.getId(), "TASLAK", bugun)
+        // Depo seçiliyse aynı deponun taslağı, seçili değilse depo-dışı taslak bulunur.
+        final Long depoIdSon = depo;
+        final BigDecimal beklenenSon = beklenen;
+        StokSayim sayim = (depoIdSon != null
+                ? stokSayimRepository.findFirstBySirketIdAndStokIdAndDepoIdAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+                        sirketId, stokSon.getId(), depoIdSon, "TASLAK", bugun)
+                : stokSayimRepository.findFirstBySirketIdAndStokIdAndDepoIdIsNullAndDurumAndTarihOrderByOlusturmaTarihiDesc(
+                        sirketId, stokSon.getId(), "TASLAK", bugun))
                 .orElseGet(() -> {
                     StokSayim yeni = StokSayim.builder()
                             .tarih(bugun)
-                            .stok(stok)
-                            .beklenenMiktar(stok.getMiktar() != null ? stok.getMiktar() : BigDecimal.ZERO)
+                            .stok(stokSon)
+                            .depoId(depoIdSon)
+                            .beklenenMiktar(beklenenSon)
                             .sayilanMiktar(BigDecimal.ZERO)
                             .durum("TASLAK")
                             .sirketId(sirketId)
@@ -374,7 +427,12 @@ public class StokSayimService {
         sayim.setSayilanMiktar(sayim.getSayilanMiktar().add(miktar));
         sayim.setFark(sayim.getSayilanMiktar()
                 .subtract(sayim.getBeklenenMiktar() != null ? sayim.getBeklenenMiktar() : BigDecimal.ZERO));
-        return entityToDTO(stokSayimRepository.save(sayim));
+        StokSayimDTO dto = entityToDTO(stokSayimRepository.save(sayim));
+        if (terazi) {
+            dto.setTerazi(true);
+            dto.setPluKodu(pluKodu);
+        }
+        return dto;
     }
 
     private void kritikStokBildirimiGonder(Stok stok) {

@@ -26,6 +26,11 @@ public interface StokRepository extends JpaRepository<Stok, Long> {
     List<Stok> findBySirketIdOrderByAd(Long sirketId);    List<Stok> findBySirketIdAndAdContainingIgnoreCase(Long sirketId, String q);
     List<Stok> findBySirketIdAndBarkod(Long sirketId, String barkod);
     Optional<Stok> findBySirketIdAndStokKodu(Long sirketId, String stokKodu);
+    boolean existsBySirketIdAndStokKodu(Long sirketId, String stokKodu);
+    List<Stok> findBySirketIdAndUstStokIdOrderByAd(Long sirketId, Long ustStokId);
+    long countByUstStokId(Long ustStokId);
+    Optional<Stok> findBySirketIdAndPluKodu(Long sirketId, String pluKodu);
+    boolean existsBySirketIdAndPluKodu(Long sirketId, String pluKodu);
 
     /**
      * Satış ekranı (POS / yeni satış) için yazarken ürün önerisi.

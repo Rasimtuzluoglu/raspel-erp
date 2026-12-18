@@ -2,6 +2,29 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.40.0] - 2026-12-18 (Faz 1 / İş Paketi 2 — Stok Güvenilirliği + Ürün Yapısı)
+
+### Backend / veritabanı
+- **V201 migration:** `stok.stok` tablosuna `ust_stok_id`, `varyant_ozellikleri`, `plu_kodu` (şirket içi benzersiz) ve `terazi_tipi` eklendi; `stok.stok_barkod` (ek barkodlar, şirket+barkod benzersiz, tip kısıtı) tablosu oluşturuldu.
+- **Çoklu barkod API’si:** `GET/POST /api/stoklar/{id}/barkodlar`, `DELETE /api/stoklar/barkodlar/{barkodId}`; ana barkod/ek barkod/stok kodu eşleşmesi `barkodIleBul`, `ara`, `satisOnerileri`, POS çözümleme ve sayım taramasında ortak kullanılır.
+- **Terazi barkodu:** `TeraziBarkoduUtil` (13 hane EAN-13, ilk hane `2`, 2-6 hane PLU, 7-12 hane 6 haneli değer) ve `GET /api/stoklar/barkod-cozumle/{kod}`. `FIYAT` tipinde değer kuruş → birim fiyat (miktar 1); `AGIRLIK` tipinde değer gram → kg miktar, birim fiyat ürün satış fiyatı. PLU 1-5 hane, baştaki sıfırlar kanonikleştirilir.
+- **Ürün varyantları:** `GET/POST /api/stoklar/{id}/varyantlar`; varyantlar üst ürün alanlarını devralan, kendi barkodu/fiyatı/stoğu olan satılabilir stok satırlarıdır (`ust_stok_id`). Özellik tekrarı reddedilir, otomatik stok kodu (`ÜST-V{n}`) ve barkod üretilir; açılış miktarı varsa `ACILIS` hareketi yazılır; varyantı olan üst ürün silinemez.
+- **Raf etiketi:** `GET /api/stoklar/{id}/etiket` ve `/{id}/etiket-qr` opsiyonel `barkod` parametresi; toplu etiket kalemlerine opsiyonel `barkod`. Seçilen barkodun stoğa ait olması doğrulanır.
+- **Depo bazlı barkodlu sayım:** `POST /api/stok-sayim/tarama` gövdesine opsiyonel `depoId`; depo seçiliyse aynı günün depo bazlı taslağına eklenir, beklenen depo miktarıdır; yanıt `terazi` ve `pluKodu` alanlarını döndürür. Ek barkod ve terazi barkodu desteklenir (AGIRLIK’ta kg miktarı eklenir).
+
+### Frontend
+- Stok formunda PLU/terazi tipi alanları (`inputmode="numeric"`, 1-5 hane doğrulaması); detay ve kartlarda varyant/terazi çipleri.
+- Yeni `StokBarkodYonetimi` (ek barkod listeleme/ekleme/iki adımlı silme, tip seçimi) ve `StokVaryantDialog` (çoklu satırla varyant oluşturma, listeleme, düzenlemeye yönlendirme) bileşenleri.
+- `BarkodEtiketDialog` ek barkod seçimi: seçilen barkod SVG/QR/PDF ve yazdırmada kullanılır; toplu etikette yalnız tek ürün seçiliyken ek barkod seçici görünür.
+- POS: `barkodTarandi` yerel eşleşme yoksa `barkod-cozumle` çağırır; terazi barkodunda sepete terazi rozeti + PLU ile ekler (FIYAT: miktar serbest/fiyat kilitli; AGIRLIK: kg miktar ve fiyat kilitli; stok aşımında uyarı verip ekler, engelleme satış anındadır); `sepetSatiriBul` farklı gömülü fiyatları ayrı satırda tutar.
+- Stok sayım ekranında “Sayım Deposu” seçici; tarama isteğine `depoId`; panelde depo adı, terazi rozeti ve PLU bilgisi.
+- tr/en simetrik yeni i18n anahtarları; tüm yeni stiller token-only. `StokSayim` tarama iddiası depo-dışı/depo bazlı sorguları ayrı doğrulayacak şekilde güncellendi.
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2683 test** (0 hata/başarısız, 1 atlanan) + JaCoCo kapıları **BUILD SUCCESS**; yeni `TeraziBarkoduUtilTest` ve ek barkod/terazi/varyant/sayım testleri eklendi.
+- Frontend: **3753 test** (366 spec) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz; hedefli Cypress `pos-terazi.cy.js` dahil E2E ve tarayıcı/Lighthouse doğrulaması yapıldı.
+- Docker imajları 1.40.0 ile yeniden derlendi; Flyway V201 uygulandı; canlı API’de ek barkod, terazi çözümleme, varyant, etiket PDF/QR ve depo bazlı sayım; gerçek tarayıcıda stok formu/etiket/POS/sayım akışları doğrulandı; test verileri temizlendi.
+
 ## [1.39.0] - 2026-12-17 (Faz 1 / İş Paketi 1 — Kasiyer Vardiyası + Kasa Sayımı)
 
 ### Backend / veritabanı

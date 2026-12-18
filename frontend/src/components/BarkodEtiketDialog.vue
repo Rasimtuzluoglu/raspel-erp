@@ -11,6 +11,29 @@
       </div>
     </template>
     <div class="etiket-govde">
+      <div
+        v-if="barkodSecenekleri.length > 1"
+        class="etiket-barkod-secim"
+      >
+        <label for="etiket-barkod-sec">{{ t('stoklar.etiketBarkodSec') }}</label>
+        <select
+          id="etiket-barkod-sec"
+          v-model="seciliBarkod"
+          class="etiket-barkod-select"
+          @change="barkodSecildi"
+        >
+          <option value="">
+            {{ t('stoklar.etiketBarkodBirincil') }}
+          </option>
+          <option
+            v-for="b in ekBarkodlar"
+            :key="b.id || b.barkod"
+            :value="b.barkod"
+          >
+            {{ b.barkod }}
+          </option>
+        </select>
+      </div>
       <div class="etiket-tip-secim">
         <button
           type="button"
@@ -33,7 +56,7 @@
           {{ stok?.ad }}
         </div>
         <div class="etiket-kod">
-          {{ stok?.stokKodu || stok?.barkod }}
+          {{ etkinBarkod || stok?.stokKodu }}
         </div>
         <div
           v-if="stok?.rafNo"
@@ -48,7 +71,7 @@
         />
         <!-- Barkod alani bos urunlerde de etiket uretilir; cubuklar stok kodunu kodlar. -->
         <div
-          v-if="stok && !stok.barkod"
+          v-if="stok && !etkinBarkod"
           class="etiket-uyari"
         >
           {{ t('stoklar.barkodYerineKod') }}
@@ -100,6 +123,7 @@ import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 import { barkodIcerik } from '../utils/barkodIcerik.js'
 import { stokAPI } from '../api/index.js'
+import { unwrapList } from '../api/utils/unwrap.js'
 import AppDialog from './AppDialog.vue'
 
 const { t } = useI18n()
@@ -115,9 +139,39 @@ const qrUrl = ref(null)
 const qrDataUrl = ref(null)
 const pdfYukleniyor = ref(false)
 const barkodHata = ref(false)
+const ekBarkodlar = ref([])
+const seciliBarkod = ref('')
 
-// Etikette kodlanacak icerik: barkod varsa barkod, yoksa stok kodu (backend ile ayni).
-const icerik = computed(() => (props.stok ? barkodIcerik(props.stok) : ''))
+// Birincil barkod + ek barkodlar. Birincil secim '' ile temsil edilir.
+const barkodSecenekleri = computed(() => [
+  { deger: '', etiket: props.stok?.barkod || props.stok?.stokKodu || '' },
+  ...ekBarkodlar.value.map((b) => ({ deger: b.barkod, etiket: b.barkod }))
+])
+const etkinBarkod = computed(() => seciliBarkod.value || props.stok?.barkod || '')
+
+// Etikette kodlanacak icerik: secili ek barkod, yoksa barkod, yoksa stok kodu
+// (backend ile ayni). Secim degisince SVG ve QR ayni barkodu kullanir.
+const icerik = computed(() => {
+  if (!props.stok) return ''
+  if (seciliBarkod.value) return barkodIcerik({ ...props.stok, barkod: seciliBarkod.value })
+  return barkodIcerik(props.stok)
+})
+
+const barkodlariYukle = async () => {
+  ekBarkodlar.value = []
+  seciliBarkod.value = ''
+  const id = props.stok?.id
+  if (!id || typeof stokAPI.barkodlar !== 'function') return
+  try {
+    const r = await stokAPI.barkodlar(id)
+    const liste = unwrapList(r)
+    // Birincil barkodla ayni olani tekrar gosterme.
+    ekBarkodlar.value = liste.filter((b) => b?.barkod && b.barkod !== props.stok?.barkod)
+  } catch {
+    // Ek barkod listesi opsiyoneldir; hata etiketi engellemez.
+    ekBarkodlar.value = []
+  }
+}
 
 // Son seçilen etiket türü hatırlanır; ilk kullanımda barkod. Eski sürümlerdeki
 // "ikisi" seçimi artık desteklenmiyor; barkoda düşer.
@@ -170,7 +224,9 @@ const barkodCiz = async () => {
 const qrYukle = async () => {
   if (!qrGoster.value || !props.stok?.id) return
   try {
-    const { data } = await stokAPI.etiketQr(props.stok.id)
+    const { data } = seciliBarkod.value
+      ? await stokAPI.etiketQr(props.stok.id, seciliBarkod.value)
+      : await stokAPI.etiketQr(props.stok.id)
     qrTemizle()
     qrUrl.value = URL.createObjectURL(data)
     // Yazdirma penceresi blob URL'e bagimli kalmasin; data URL'e de cevrilir.
@@ -191,13 +247,18 @@ const tipSec = (yeni) => {
   nextTick(() => hazirla())
 }
 
+const barkodSecildi = () => {
+  nextTick(() => hazirla())
+}
+
 watch(visible, async (acik) => {
   if (!acik) {
     qrTemizle()
     return
   }
   await nextTick()
-  hazirla()
+  await barkodlariYukle()
+  await hazirla()
 })
 
 const tipKodu = () => (tip.value === 'qr' ? 'QR' : 'BARKOD')
@@ -220,7 +281,7 @@ const etiketYazdir = () => {
     </head>
     <body>
       <div style="font-size: 22px; font-weight: 700;">${escapeHtml(props.stok?.ad || '')}</div>
-      <div style="font-size: 16px; color: #555;">${escapeHtml(props.stok?.stokKodu || props.stok?.barkod || '')}</div>
+      <div style="font-size: 16px; color: #555;">${escapeHtml(etkinBarkod.value || props.stok?.stokKodu || '')}</div>
       ${props.stok?.rafNo ? `<div style="font-size: 14px; color: #555;">${escapeHtml(t('stoklar.raf'))}: ${escapeHtml(props.stok.rafNo)}</div>` : ''}
       ${barkodSvg ? `<div style="margin-top: 10px;">${barkodSvg}</div>` : ''}
       ${qrGoster.value && qrKaynak ? `<img src="${qrKaynak}" width="180" height="180" />` : ''}
@@ -259,7 +320,9 @@ const etiketPdfIndir = async () => {
   if (!props.stok?.id) return
   pdfYukleniyor.value = true
   try {
-    const { data } = await stokAPI.etiketPdf(props.stok.id, tipKodu())
+    const { data } = seciliBarkod.value
+      ? await stokAPI.etiketPdf(props.stok.id, tipKodu(), seciliBarkod.value)
+      : await stokAPI.etiketPdf(props.stok.id, tipKodu())
     const url = URL.createObjectURL(data)
     const win = window.open(url, '_blank')
     if (!win) {
@@ -279,6 +342,31 @@ const etiketPdfIndir = async () => {
 .etiket-govde {
   display: flex;
   flex-direction: column;
+}
+.etiket-barkod-secim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.etiket-barkod-secim label {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.etiket-barkod-select {
+  width: 100%;
+  min-height: var(--dokunma-hedef);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+}
+.etiket-barkod-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .dialog-baslik {
   display: flex;

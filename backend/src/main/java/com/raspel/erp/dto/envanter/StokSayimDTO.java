@@ -23,4 +23,7 @@ public class StokSayimDTO {
     private Long sirketId;
     private String aciklama;
     private LocalDateTime olusturmaTarihi;
+    /** Barkod taramasinda terazi barkodu cozumlendiyse true (kalici alan degil). */
+    private Boolean terazi;
+    private String pluKodu;
 }

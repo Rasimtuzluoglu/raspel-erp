@@ -18,4 +18,6 @@ public class BarkodTaramaDTO {
     private String barkod;
     @DecimalMin(value = "0.01", message = "Adet sıfırdan büyük olmalıdır")
     private BigDecimal adet;
+    /** Verilirse sayım depo bazlı yapılır (beklenen miktar depodaki stoktan alınır). */
+    private Long depoId;
 }

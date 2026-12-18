@@ -22,11 +22,34 @@ export const stokAPI = {
   barkodIleBul(kod) {
     return apiClient.get(`/stoklar/barkod/${encodeURIComponent(kod)}`)
   },
-  etiketQr(id) {
-    return apiClient.get(`/stoklar/${id}/etiket-qr`, { responseType: 'blob' })
+  // Barkod cozumleme: birincil + ek barkod + terazi (EAN-13 gomulu fiyat/agirlik).
+  // Bulunamazsa 404 doner; cagiran taraf eski arama akisina duser.
+  barkodCozumle(kod) {
+    return apiClient.get(`/stoklar/barkod-cozumle/${encodeURIComponent(kod)}`)
   },
-  etiketPdf(id, tip) {
-    return apiClient.get(`/stoklar/${id}/etiket`, { params: { tip }, responseType: 'blob' })
+  barkodlar(id) {
+    return apiClient.get(`/stoklar/${id}/barkodlar`)
+  },
+  barkodEkle(id, data) {
+    return apiClient.post(`/stoklar/${id}/barkodlar`, data)
+  },
+  barkodSil(barkodId) {
+    return apiClient.delete(`/stoklar/barkodlar/${barkodId}`)
+  },
+  varyantlar(id) {
+    return apiClient.get(`/stoklar/${id}/varyantlar`)
+  },
+  varyantEkle(id, varyantlar) {
+    return apiClient.post(`/stoklar/${id}/varyantlar`, { varyantlar })
+  },
+  etiketQr(id, barkod) {
+    const params = barkod ? { barkod } : undefined
+    return apiClient.get(`/stoklar/${id}/etiket-qr`, { params, responseType: 'blob' })
+  },
+  etiketPdf(id, tip, barkod) {
+    const params = { tip }
+    if (barkod) params.barkod = barkod
+    return apiClient.get(`/stoklar/${id}/etiket`, { params, responseType: 'blob' })
   },
   topluEtiket(payload) {
     return apiClient.post('/stoklar/etiketler', payload, { responseType: 'blob' })

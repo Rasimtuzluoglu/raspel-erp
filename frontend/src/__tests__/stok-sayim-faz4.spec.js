@@ -25,7 +25,8 @@ const repo = readFileSync(
 describe('StokSayim — Faz 4', () => {
   it('aynı gün TASLAK taraması', () => {
     expect(repo).toMatch(/findFirstBySirketIdAndStokIdAndDurumAndTarihOrderByOlusturmaTarihiDesc/)
-    expect(service).toMatch(/findFirstBySirketIdAndStokIdAndDurumAndTarihOrderByOlusturmaTarihiDesc/)
+    expect(service).toMatch(/findFirstBySirketIdAndStokIdAndDepoIdAndDurumAndTarihOrderByOlusturmaTarihiDesc/)
+    expect(service).toMatch(/findFirstBySirketIdAndStokIdAndDepoIdIsNullAndDurumAndTarihOrderByOlusturmaTarihiDesc/)
     expect(service).toMatch(/java\.time\.LocalDate bugun = java\.time\.LocalDate\.now\(\)/)
   })
 

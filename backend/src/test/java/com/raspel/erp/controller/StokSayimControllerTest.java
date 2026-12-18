@@ -100,7 +100,7 @@ class StokSayimControllerTest {
 
     @Test
     void shouldTarama() throws Exception {
-        when(stokSayimService.tara(eq("BAR123"), any(), eq(1L))).thenReturn(ornek());
+        when(stokSayimService.tara(eq("BAR123"), any(), any(), eq(1L))).thenReturn(ornek());
         mockMvc.perform(post("/api/stok-sayim/tarama")
                         .requestAttr("sirketId", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
