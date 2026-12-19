@@ -662,25 +662,27 @@ const rozetleriYukle = async () => {
 .firma-secici {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 8px 10px;
-  margin-bottom: 8px;
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-3);
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-primary);
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: all 0.15s;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
 }
 .firma-secici:hover {
   background: var(--accent-soft-strong);
 }
 .firma-secici i:first-child {
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .firma-secici-ad {
   flex: 1;
