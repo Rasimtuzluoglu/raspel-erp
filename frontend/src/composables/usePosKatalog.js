@@ -36,7 +36,11 @@ import { usePosKatalogCache } from './usePosKatalogCache.js'
 /** Varsayilan sayfa boyutu: bir ekrana sigacak kadar, dokunmatik kartlar icin. */
 export const VARSAYILAN_SAYFA_BOYUTU = 60
 
-export function usePosKatalog({ sayfaBoyutu = VARSAYILAN_SAYFA_BOYUTU, aramaGecikmeMs = 250 } = {}) {
+export function usePosKatalog({
+  sayfaBoyutu = VARSAYILAN_SAYFA_BOYUTU,
+  aramaGecikmeMs = 250,
+  onbellekKimligi = null
+} = {}) {
   /** Sayfalar biriktirilerek gosterilir ("daha fazla" butonu). */
   const urunler = ref([])
   const sayfa = ref(0)
@@ -51,7 +55,9 @@ export function usePosKatalog({ sayfaBoyutu = VARSAYILAN_SAYFA_BOYUTU, aramaGeci
   const onbellekten = ref(false)
 
   /** Cevrimdisi katalog anlik goruntusu (Faz F). */
-  const katalogOnbellek = usePosKatalogCache()
+  const katalogOnbellek = usePosKatalogCache({
+    anahtar: () => (typeof onbellekKimligi === 'function' ? onbellekKimligi() : onbellekKimligi)
+  })
 
   // --- filtreler ---
   const aramaMetni = ref('')
@@ -105,7 +111,7 @@ export function usePosKatalog({ sayfaBoyutu = VARSAYILAN_SAYFA_BOYUTU, aramaGeci
       sayfa.value = hedefSayfa
       onbellekten.value = false
       // Ilk sayfa basariyla geldi: sonraki cevrimdisi acilis icin sakla.
-      if (!ekle && hedefSayfa === 0) katalogOnbellek.kaydet(gelen)
+      if (!ekle && hedefSayfa === 0) await katalogOnbellek.kaydet(gelen)
       return hedefSayfa
     } catch (e) {
       if (benimSeq === istekSeq) {
@@ -113,7 +119,7 @@ export function usePosKatalog({ sayfaBoyutu = VARSAYILAN_SAYFA_BOYUTU, aramaGeci
         // Basarisiz ilk denemede: once CEVRIMDISI ONBELLEGE dus (kasiyer son
         // bildigi urunleri gormeye devam etsin); onbellek de yoksa bosalt.
         if (!ekle && ilkYukleme.value) {
-          const onbellekli = katalogOnbellek.yukle()
+          const onbellekli = await katalogOnbellek.yukle()
           if (onbellekli.length) {
             urunler.value = onbellekli
             toplam.value = onbellekli.length

@@ -387,12 +387,30 @@ describe('POS Kampanya ve Indirim Motoru', () => {
       cy.contains('.p-dialog button', 'Satışı Tamamla').click()
       cy.wait('@satisAgHatasi')
       cy.get('.p-toast-message').should('contain', 'Çevrimdışı satış kuyruğa alındı')
-      cy.window().then((win) => {
-        const kuyruk = JSON.parse(win.localStorage.getItem('raspel_offline_satis_kuyrugu') || '[]')
+      cy.window().then((win) => new Promise((resolve, reject) => {
+        const istek = win.indexedDB.open('raspel-pos', 1)
+        istek.onupgradeneeded = () => {
+          const db = istek.result
+          if (!db.objectStoreNames.contains('satis_kuyrugu')) db.createObjectStore('satis_kuyrugu', { keyPath: 'id' })
+          if (!db.objectStoreNames.contains('katalog')) db.createObjectStore('katalog', { keyPath: 'anahtar' })
+        }
+        istek.onsuccess = () => {
+          const db = istek.result
+          if (!db.objectStoreNames.contains('satis_kuyrugu')) return resolve([])
+          const req = db.transaction('satis_kuyrugu', 'readonly').objectStore('satis_kuyrugu').getAll()
+          req.onsuccess = () => resolve(req.result || [])
+          req.onerror = () => reject(req.error)
+        }
+        istek.onerror = () => reject(istek.error)
+      })).then((kuyruk) => {
         expect(kuyruk).to.have.length(1)
         expect(kuyruk[0].satis).to.not.have.property('yoneticiOnayToken')
         expect(kuyruk[0].satis).to.not.have.property('kuponKodu')
         expect(kuyruk[0].satis).to.not.have.property('hediyeCekiKodu')
+        expect(kuyruk[0].sirketId).to.eq(1)
+        cy.window().then((win) => {
+          expect(win.localStorage.getItem('raspel_offline_satis_kuyrugu')).to.be.null
+        })
       })
     })
 

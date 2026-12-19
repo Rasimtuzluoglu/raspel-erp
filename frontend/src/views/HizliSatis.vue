@@ -1151,7 +1151,13 @@ const toast = useToast()
 const toastBildirim = useToastBildirim()
 const authStore = useAuthStore()
 const stokStore = useStokStore()
-const offlineKuyruk = useOfflineSatisKuyrugu()
+const offlineKuyruk = useOfflineSatisKuyrugu({
+  baglam: () => ({
+    sirketId: authStore.sirketId ?? null,
+    subeId: authStore.aktifSubeId ?? null,
+    kullaniciId: authStore.kullanici?.id ?? null
+  })
+})
 // `online` olayi hem App.vue hem bu ekran tarafindan dinleniyor; ayni sekme
 // iki kez senkronlamasin (mukerrer istek trafigi). Anahtar sabit oldugu icin
 // sunucuda mukerrer fatura olusmaz, ama gereksiz ikinci POST atilir.
@@ -1398,14 +1404,14 @@ const kuyrukHatasiKapat = () => {
   bekleyenKuyrukKaydi.value = null
 }
 
-const kuyrukHatasiTekrarDene = () => {
+const kuyrukHatasiTekrarDene = async () => {
   const kayit = bekleyenKuyrukKaydi.value
   if (!kayit) {
     kuyrukHatasiDialog.value = false
     return
   }
   try {
-    offlineKuyruk.ekle(kayit.satis, teslimatMetaUret(), kayit.anahtar)
+    await offlineKuyruk.ekle(kayit.satis, teslimatMetaUret(), kayit.anahtar)
   } catch {
     return // hâlâ yazılamıyor; diyalog açık kalır, sepet korunur
   }
@@ -1427,6 +1433,7 @@ const kuyrukHatasiTekrarDene = () => {
 
 onMounted(() => {
   window.addEventListener('online', offlineKuyruguSenkronizeEt)
+  offlineKuyruk.yenile()
   if (navigator.onLine) offlineKuyruguSenkronizeEt()
 })
 
@@ -1873,7 +1880,13 @@ const {
   dahaFazlaYukle,
   filtreTemizle,
   dagilimYukle
-} = usePosKatalog()
+} = usePosKatalog({
+  onbellekKimligi: () => ({
+    sirketId: authStore.sirketId ?? null,
+    subeId: authStore.aktifSubeId ?? null,
+    fiyatListesi: 'varsayilan'
+  })
+})
 
 // ---------------------------------------------------------------------------
 // SEPET CEKIRDEGI: satir durumu, islemler, geri alma ve toplamlar.
@@ -3140,7 +3153,7 @@ const satisiTamamlaOnaysiz = async () => {
         // gösterilmez (Y6).
         let kuyruklandi = false
         try {
-          offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)
+          await offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)
           kuyruklandi = true
         } catch {
           // Depolama yazılamadı (kota dolu / gizli mod): satış ne sunucuda ne
@@ -3148,6 +3161,7 @@ const satisiTamamlaOnaysiz = async () => {
           kuyrukHatasiAc(satisVerisi, satisAnahtari)
         }
         if (kuyruklandi) {
+          odemeOverlayAcik.value = false
           toast.add({
             severity: 'warn',
             summary: t('hizliSatis.cevrimdisiKuyruk'),
@@ -3187,12 +3201,13 @@ const satisiTamamlaOnaysiz = async () => {
               } else {
                 let kuyruklandi = false
                 try {
-                  offlineKuyruk.ekle(krediVerisi, teslimatMetaUret(), krediOnayAnahtari)
+                  await offlineKuyruk.ekle(krediVerisi, teslimatMetaUret(), krediOnayAnahtari)
                   kuyruklandi = true
                 } catch {
                   kuyrukHatasiAc(krediVerisi, krediOnayAnahtari)
                 }
                 if (kuyruklandi) {
+                  odemeOverlayAcik.value = false
                   toast.add({
                     severity: 'warn',
                     summary: t('hizliSatis.cevrimdisiKuyruk'),

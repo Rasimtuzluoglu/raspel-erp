@@ -251,7 +251,14 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   : t('app.cevrimdisiMod'))
 
 // Çevrimdışı satış kuyruğu: bekleyen sayısı görünür ve elle gönderilebilir.
-const { bekleyen: bekleyenSatis, senkronizeEt: kuyrukSenkronizeEt, yenile: kuyrukYenile } = useOfflineSatisKuyrugu()
+const offlineKuyruk = useOfflineSatisKuyrugu({
+  baglam: () => ({
+    sirketId: authStore.sirketId ?? null,
+    subeId: authStore.aktifSubeId ?? null,
+    kullaniciId: authStore.kullanici?.id ?? null
+  })
+})
+const { bekleyen: bekleyenSatis, senkronizeEt: kuyrukSenkronizeEt, yenile: kuyrukYenile } = offlineKuyruk
 const kuyrukGonderiliyor = ref(false)
 const kuyruguGonder = async () => {
   if (kuyrukGonderiliyor.value) return
@@ -273,8 +280,15 @@ const kuyruguGonder = async () => {
 }
 // Sekmeler arasi senkron: baska sekmede kuyruk degisirse sayaci tazele.
 const kuyrukDepoDinleyici = (e) => {
-  if (e.key === 'raspel_offline_satis_kuyrugu') kuyrukYenile()
+  if (e.key === 'raspel_offline_satis_kuyrugu' || e.key === 'raspel_pos_kuyruk_sinyali') kuyrukYenile()
 }
+let kuyrukKanali = null
+watch(
+  () => [authStore.isLoggedIn, authStore.sirketId, authStore.kullanici?.id],
+  () => {
+    kuyrukYenile()
+  }
+)
 
 // Klavye Kisayollari (Ctrl+K / Cmd+K aramayi acar)
 watch([ctrl_k, cmd_k], ([ctrl, cmd]) => {
@@ -350,6 +364,12 @@ onMounted(() => {
   window.addEventListener('keydown', handleGlobalShortcuts)
   window.addEventListener('storage', kuyrukDepoDinleyici)
   window.addEventListener('raspel:hizli-ara', hizliAraDinleyici)
+  if (typeof BroadcastChannel !== 'undefined') {
+    kuyrukKanali = new BroadcastChannel('raspel-pos-kuyruk')
+    kuyrukKanali.onmessage = (e) => {
+      if (e.data?.tur === 'kuyruk-degisti') kuyrukYenile()
+    }
+  }
   // Giris oncesi kuyrukta bekleyen satis olabilir (onceki oturumdan); sayaci tazele.
   kuyrukYenile()
 })
@@ -359,6 +379,8 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalShortcuts)
   window.removeEventListener('storage', kuyrukDepoDinleyici)
   window.removeEventListener('raspel:hizli-ara', hizliAraDinleyici)
+  kuyrukKanali?.close?.()
+  kuyrukKanali = null
 })
 
 const sirketTemasiniUygula = (sirketId) => {

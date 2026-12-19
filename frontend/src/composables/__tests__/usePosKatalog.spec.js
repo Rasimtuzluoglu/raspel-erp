@@ -356,8 +356,7 @@ describe('usePosKatalog — sonuc ozeti', () => {
     const k = kur()
     k.aramaMetni.value = 'vida'
     await nextTick()
-    await nextTick()
-    expect(k.sonucOzeti.value).toBe(1)
+    await vi.waitFor(() => expect(k.sonucOzeti.value).toBe(1))
   })
 
   it('yukleniyorken ozet null (yanlis sayi gosterilmez)', async () => {
@@ -443,5 +442,15 @@ describe('usePosKatalog — cevrimdisi onbellek (Faz F)', () => {
     await k.katalogYukle()
     expect(k.urunler.value).toEqual([])
     expect(k.onbellekten.value).toBe(false)
+  })
+
+  it('onbellek sirket/sube baglam anahtariyla yazilir', async () => {
+    stokAPI.filtreli.mockResolvedValue(sayfa([urun(1), urun(2)], 2))
+    const k = kur({ onbellekKimligi: { sirketId: 4, subeId: 9 } })
+    await k.katalogYukle()
+    const ham = JSON.parse(
+      localStorage.getItem('raspel_pos_katalog_onbellek:sirket:4|sube:9|fiyat:varsayilan')
+    )
+    expect(ham.urunler.map((u) => u.id)).toEqual([1, 2])
   })
 })

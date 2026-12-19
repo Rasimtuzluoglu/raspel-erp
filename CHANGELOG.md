@@ -2,6 +2,22 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.44.0] - 2026-12-19 (POS Offline-First — IndexedDB kuyruk ve katalog önbelleği)
+
+### Frontend / depolama
+- **Ortak POS depolama adaptörü (`posDeposu.js`):** `raspel-pos` IndexedDB veritabanı (`satis_kuyrugu`, `katalog` store’ları), bellek test adaptörü ve bloklu/kapalı IndexedDB durumunda `localStorage` yedeği.
+- **Çevrimdışı satış kuyruğu (`useOfflineSatisKuyrugu.js`):** IndexedDB’ye kalıcı yazım; `sirketId`, `subeId`, `kullaniciId` etiketleri; şirket/şube bağlamına uymayan kayıtların senkronlanmaması; `navigator.locks` veya `localStorage` kilidiyle sekmeler arası tek gönderim; `KUYRUK_YAZMA_HATASI` sözleşmesi; çoklu sekme `BroadcastChannel` + sinyal anahtarı ile sayaç senkronu.
+- **Migration:** Eski `raspel_offline_satis_kuyrugu` localStorage kayıtları IndexedDB’ye `id`/`anahtar` korunarak taşınır; başarı doğrulanmadan eski anahtar silinmez.
+- **POS katalog önbelleği (`usePosKatalogCache.js`):** IndexedDB + şirket/şube/fiyat listesi bağlam anahtarı; limit 2000 ürüne çıkarıldı; eski `raspel_pos_katalog_onbellek` kaydı migrate edilir; `localStorage` yedeği korunur.
+- **POS akışı:** Çevrimdışı satış kuyruğa alındığında ödeme overlay’i kapanır, sepet temizlenir, fiş yazdırma ve bloklayıcı hata diyaloğu korunur. `App.vue` oturum/şirket değişiminde bekleyen sayacı tazeler; kuyruk gönderimi `await`’li API ile yapılır.
+- `fake-indexeddb` geliştirme bağımlılığı eklendi.
+
+### Doğrulama
+- Backend değişmedi: `mvn -B clean verify` **2732 test** (BUILD SUCCESS).
+- Frontend: **4023 test** (382 dosya) + lint + i18n:strict + design:check + docs:check + build + bundle:check temiz.
+- Cypress: yeni `pos-offline-indexeddb.cy.js` **2/2** (IndexedDB kalıcılığı, reload sonrası kuyruk, idempotency anahtarıyla gönderim ve eski localStorage migrasyonu), `pos-kampanya.cy.js` **9/9**, `iade-sadakat.cy.js` **4/4**.
+- Docker imajları 1.44.0 ile yeniden derlendi (backend/frontend healthy, `/api/durum` 1.44.0); gerçek tarayıcıda `/hizli-satis` çevrimdışı satışın kuyruğa alındığı ve bekleyen sayaç uyarısının göründüğü doğrulandı; reload sonrası kalıcılık, idempotency anahtarıyla gönderim ve eski localStorage migrasyonu Cypress ile doğrulandı.
+
 ## [1.43.0] - 2026-12-19 (Anasayfa Kokpit UI/UX İyileştirmeleri + Yeni Grafikler)
 
 ### Backend

@@ -2,11 +2,11 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.43.0)
+## Güncel Durum (v1.44.0)
 
-- Testler: **2732 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4011 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2732 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4023 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V203** uygulanıyor.
-- E2E: **29 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
+- E2E: **30 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
@@ -31,6 +31,13 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **Yeni grafikler:** `/api/dashboard/grafikler` yanıtına son 30 gün `gunlukSatisTrendi`, `kategoriKarliligi` (ADMIN/MUHASEBE yetkili), `odemeYontemiDagilimi` eklendi; kokpitte “Son 30 Gün Satış Trendi”, “Kategori Kârlılığı” ve “Ödeme Yöntemi Dağılımı” kartları gösteriliyor.
 
 ## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
+
+### POS Offline-First (tamamlandı, v1.44.0)
+
+- **Kalıcı kuyruk:** POS çevrimdışı satış kuyruğu `localStorage`’dan IndexedDB’ye (`raspel-pos`) taşındı; şirket/şube/kullanıcı etiketleri, eski kayıt migrasyonu, çoklu sekme kilidi ve sinyal senkronizasyonu eklendi.
+- **Katalog önbelleği:** IndexedDB + şirket/şube/fiyat listesi bağlam anahtarı; 2000 ürün limiti; eski localStorage kaydının migrasyonu.
+- **POS UX:** Çevrimdışı satış başarıyla kuyruğa alındığında ödeme overlay’i kapanır; kuyruk yazma hatasında sepet korunur ve bloklayıcı diyalog gösterilir.
+- **Doğrulama:** Frontend **4023 test**, Cypress `pos-offline-indexeddb` 2/2 + `pos-kampanya` 9/9 + `iade-sadakat` 4/4; lint/i18n/design/docs/build/bundle temiz.
 
 - **Mobil CLS:** tablo `data-label` etiketlerinin 200 ms gecikmesi kaldırıldı (CLS 0.20 → ~0); görünüm modu/dar ekran modu ilk render'da seçiliyor; KPI/özet alanları yükleme sırasında yer tutuyor; kokpit canlı etiket genişliği sabitlendi. `/hizli-satis` 0.088, `/muhasebe` 0.075 (good aralığı).
 - **Erişilebilirlik:** takvim grid/row semantiği, fatura formu etiketleri, yedek switch'leri, ikon buton adları, mesaj/tabview tokenları; açık temada accent-soft ve success/danger/warning/info metinleri `-text`/`-on-soft` tokenlarına taşındı (47+43 dosya).
