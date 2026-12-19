@@ -10,6 +10,7 @@ import java.util.List;
 @Repository
 public interface FaturaKalemRepository extends JpaRepository<FaturaKalem, Long> {
     List<FaturaKalem> findByFaturaId(Long faturaId);
+    List<FaturaKalem> findByFaturaIdIn(java.util.Collection<Long> faturaIdler);
 
     /**
      * Bir cari hesabin son aldigi urunleri, en son alis tarihine gore

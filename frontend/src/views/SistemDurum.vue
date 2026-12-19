@@ -58,13 +58,13 @@
         <h2>{{ t('sistemDurum.bilesenler') }}</h2>
         <div class="bilesenler">
           <div
-            v-for="(v, k) in durum?.bilesenler || {}"
-            :key="k"
+            v-for="b in bilesenListesi"
+            :key="b.anahtar"
             class="bilesen"
           >
-            <span>{{ bilesenAdi(k) }}</span>
+            <span>{{ b.ad }}</span>
             <i
-              :class="v === 'UP' ? 'pi pi-check-circle iyi' : 'pi pi-exclamation-circle kotu'"
+              :class="b.durum === 'UP' ? 'pi pi-check-circle iyi' : 'pi pi-exclamation-circle kotu'"
               aria-hidden="true"
             />
           </div>
@@ -161,7 +161,7 @@
           class="hata-satir"
         >
           <div class="hata-bilgi">
-            <strong>{{ h.tur }}</strong>
+            <strong>{{ hataTuruEtiketi(h.tur) }}</strong>
             <p>{{ h.mesaj }}</p>
             <small>{{ h.endpoint }} ·
               {{ formatTarihSaat(h.olusturmaTarihi, '') }}</small>
@@ -191,8 +191,68 @@ const yukleniyor = ref(false)
 const yedekleniyor = ref(false)
 const temizleniyor = ref(false)
 
-const bilesenAdi = (k) =>
-  ({ db: t('sistemDurum.veritabani'), redis: 'Redis', rabbit: 'RabbitMQ', diskSpace: 'Disk', ping: 'Ping', mail: t('sistemDurum.eposta') })[k] || k
+const BILESEN_ETIKET_ANAHTARLARI = {
+  db: 'veritabani',
+  veritabani: 'veritabani',
+  database: 'veritabani',
+  disk: 'disk',
+  diskspace: 'disk',
+  livenessstate: 'canlilik',
+  liveness: 'canlilik',
+  readinessstate: 'hazirlik',
+  readiness: 'hazirlik',
+  ping: 'ping',
+  rabbit: 'rabbitmq',
+  rabbitmq: 'rabbitmq',
+  redis: 'redis',
+  ssl: 'ssl',
+  mail: 'eposta',
+  email: 'eposta'
+}
+
+const bilesenNormalize = (k) => {
+  const ham = String(k ?? '').trim()
+  return BILESEN_ETIKET_ANAHTARLARI[ham] || BILESEN_ETIKET_ANAHTARLARI[ham.toLowerCase()] || ham.toLowerCase()
+}
+
+const bilesenAdi = (k) => {
+  const norm = bilesenNormalize(k)
+  const etiketler = {
+    veritabani: t('sistemDurum.veritabani'),
+    disk: t('sistemDurum.diskEtiket'),
+    canlilik: t('sistemDurum.bilesenCanlilik'),
+    hazirlik: t('sistemDurum.bilesenHazirlik'),
+    ping: t('sistemDurum.bilesenPing'),
+    rabbitmq: t('sistemDurum.bilesenRabbit'),
+    redis: t('sistemDurum.bilesenRedis'),
+    ssl: t('sistemDurum.bilesenSsl'),
+    eposta: t('sistemDurum.eposta')
+  }
+  return etiketler[norm] || String(k)
+}
+
+// Bilesen adlarini tekillestir (orn. `rabbit` ve `rabbitMQ` ayni satirda);
+// ayni ada dusen bilesenlerden biri UP degilse satir UP gosterilmez.
+const bilesenListesi = computed(() => {
+  const kaynak = durum.value?.bilesenler || {}
+  const gruplar = new Map()
+  for (const [k, v] of Object.entries(kaynak)) {
+    const anahtar = bilesenNormalize(k)
+    const mevcut = gruplar.get(anahtar)
+    if (!mevcut) {
+      gruplar.set(anahtar, { anahtar, ad: bilesenAdi(k), durum: v })
+    } else if (v !== 'UP' && mevcut.durum === 'UP') {
+      mevcut.durum = v
+    }
+  }
+  return [...gruplar.values()]
+})
+
+const hataTuruEtiketi = (tur) => {
+  const deger = String(tur || '').trim()
+  if (!deger || /exception|sql|jdbc|hibernate/i.test(deger)) return t('sistemDurum.hataTuruSistem')
+  return deger
+}
 
 const bellekYuzde = computed(() => {
   if (!durum.value?.bellek?.toplam) return 0
@@ -218,13 +278,23 @@ const formatByte = (b) => {
 }
 
 const formatSure = (ms) => {
-  if (ms == null) return '-'
-  const sn = Math.floor(ms / 1000)
-  const g = Math.floor(sn / 3600)
-  const dk = Math.floor((sn % 3600) / 60)
-  const gun = Math.floor(g / 24)
-  if (gun > 0) return `${gun}g ${g % 24}s`
-  return `${g}s ${dk}dk`
+  if (ms == null || isNaN(ms)) return '-'
+  const sn = Math.max(0, Math.floor(ms / 1000))
+  if (sn < 60) return t('sistemDurum.sureSaniye', { n: sn })
+  const dk = Math.floor(sn / 60)
+  if (dk < 60) return t('sistemDurum.sureDakika', { n: dk })
+  const sa = Math.floor(dk / 60)
+  if (sa < 24) {
+    const kalanDk = dk % 60
+    return kalanDk > 0
+      ? t('sistemDurum.sureSaatDakika', { saat: sa, dakika: kalanDk })
+      : t('sistemDurum.sureSaat', { n: sa })
+  }
+  const gun = Math.floor(sa / 24)
+  const kalanSa = sa % 24
+  return kalanSa > 0
+    ? t('sistemDurum.sureGunSaat', { gun, saat: kalanSa })
+    : t('sistemDurum.sureGun', { n: gun })
 }
 
 const yukle = async () => {

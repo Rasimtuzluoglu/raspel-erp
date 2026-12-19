@@ -121,6 +121,24 @@ describe('YoneticiKokpiti.vue', () => {
     expect(wrapper.text()).toContain('AI Yönetici Özeti')
   })
 
+  it('hedef belirlenmemisse oran yerine hedef yok durumu gosterir', async () => {
+    const eski = { hedefCiro: KOKPIT_VERISI.hedefCiro, ciroIlerlemeYuzdesi: KOKPIT_VERISI.ciroIlerlemeYuzdesi }
+    KOKPIT_VERISI.hedefCiro = 0
+    KOKPIT_VERISI.ciroIlerlemeYuzdesi = 0
+    try {
+      const wrapper = await mountKokpit()
+      const ciro = wrapper.find('[data-test="yonetici-kpi-ciro"]').text()
+      expect(ciro).toContain(i18n.global.t('yoneticiKokpiti.hedefYokRozet'))
+      expect(ciro).toContain(i18n.global.t('yoneticiKokpiti.hedefBelirlenmediIpucu'))
+      expect(ciro).not.toContain('%0.0')
+      expect(wrapper.find('[data-test="yonetici-ai-panel"]').text()).toContain('ciro hedefi belirlenmemi')
+      expect(wrapper.find('.yk-ilerleme--hedefsiz').exists()).toBe(true)
+    } finally {
+      KOKPIT_VERISI.hedefCiro = eski.hedefCiro
+      KOKPIT_VERISI.ciroIlerlemeYuzdesi = eski.ciroIlerlemeYuzdesi
+    }
+  })
+
   it('tutarlari ortak formatPara ile sembol sonda bicimler', async () => {
     const wrapper = await mountKokpit()
     const ciro = wrapper.find('[data-test="yonetici-kpi-ciro"]').text()

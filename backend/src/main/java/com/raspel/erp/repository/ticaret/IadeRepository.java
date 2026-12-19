@@ -31,4 +31,6 @@ public interface IadeRepository extends JpaRepository<Iade, Long> {
 
     List<Iade> findBySirketIdAndTurAndDurumAndTarihBetween(Long sirketId, String tur, String durum,
                                                            LocalDate bas, LocalDate bit);
+
+    List<Iade> findBySirketIdAndTarihBetween(Long sirketId, LocalDate bas, LocalDate bit);
 }

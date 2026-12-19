@@ -81,6 +81,7 @@ const MENU_TANIMLARI = [
   { path: '/stok-seriler', labelKey: 'nav.serilot', icon: 'pi pi-qrcode', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/stok-sayim', labelKey: 'nav.stokSayim', icon: 'pi pi-sort-alt', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/stok-duzeltmeler', labelKey: 'nav.stokDuzeltmeler', icon: 'pi pi-sliders-h', group: 'envanter', permission: 'STOK_READ', advanced: true },
+  { path: '/sube-transferleri', labelKey: 'nav.subeTransferleri', icon: 'pi pi-truck', group: 'envanter', permission: 'STOK_READ' },
   { path: '/uretim', labelKey: 'nav.uretim', icon: 'pi pi-cog', group: 'envanter' },
 
   { path: '/personel', labelKey: 'nav.personel', icon: 'pi pi-id-card', group: 'yonetim', permission: 'IK_READ' },
@@ -108,6 +109,7 @@ const MENU_TANIMLARI = [
   { path: '/raporlar/gorunumler-360', labelKey: 'nav.gorunum360', icon: 'pi pi-compass', group: 'rapor', permission: 'RAPOR_READ' },
   { path: '/raporlar/karlilik-analizi', labelKey: 'nav.karlilikAnalizi', icon: 'pi pi-chart-pie', group: 'rapor', permission: 'RAPOR_READ' },
   { path: '/raporlar/fatura-gecmis', labelKey: 'nav.faturaGecmisRaporu', icon: 'pi pi-history', group: 'rapor', permission: 'RAPOR_READ' },
+  { path: '/perakende-raporlari', labelKey: 'nav.perakendeRaporlari', icon: 'pi pi-shop', group: 'rapor', permission: 'RAPOR_READ' },
   { path: '/vergi-raporlari', labelKey: 'nav.vergiRaporlari', icon: 'pi pi-file-edit', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
   { path: '/anomaliler', labelKey: 'nav.anomaliler', icon: 'pi pi-exclamation-triangle', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
   { path: '/hareketler', labelKey: 'nav.hareket', icon: 'pi pi-chart-line', group: 'rapor', permission: 'RAPOR_READ' },

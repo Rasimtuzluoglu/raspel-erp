@@ -35,7 +35,9 @@ export {
   satinalmaSiparisAPI,
   tekrarlayanFaturaAPI,
   teslimatAPI,
-  siparisTakipAPI
+  siparisTakipAPI,
+  subeTransferAPI,
+  tedarikSiparisOneriAPI
 } from './modules/ticaret.js'
 
 export { stokAPI, depoAPI, kategoriAPI, stokSeriAPI, stokSayimAPI, depoTransferAPI, uretimAPI, stokDuzeltmeAPI } from './modules/stok.js'
@@ -70,7 +72,7 @@ export {
   sifreKasaAPI,
   kitaplikAPI
 } from './modules/sistem.js'
-export { dashboardAPI, raporAPI, yoneticiKokpitAPI } from './modules/rapor.js'
+export { dashboardAPI, raporAPI, yoneticiKokpitAPI, perakendeRaporAPI } from './modules/rapor.js'
 export { sahaAPI } from './modules/saha.js'
 export { telemetriAPI } from './modules/sistem.js'
 

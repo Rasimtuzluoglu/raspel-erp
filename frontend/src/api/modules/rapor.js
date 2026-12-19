@@ -150,6 +150,24 @@ export const raporAPI = {
   }
 }
 
+export const perakendeRaporAPI = {
+  zRaporu(params = {}) {
+    return apiClient.get('/raporlar/perakende/z-raporu', { params })
+  },
+  subePerformansi(params = {}) {
+    return apiClient.get('/raporlar/perakende/sube-performansi', { params })
+  },
+  stokDevir(params = {}) {
+    return apiClient.get('/raporlar/perakende/stok-devir', { params })
+  },
+  kampanyaSadakat(params = {}) {
+    return apiClient.get('/raporlar/perakende/kampanya-sadakat', { params })
+  },
+  kasiyerPerformansi(params = {}) {
+    return apiClient.get('/raporlar/perakende/kasiyer-performansi', { params })
+  }
+}
+
 export const yoneticiKokpitAPI = {
   getVeriler(params) {
     return apiClient.get('/yonetici-kokpit', { params })

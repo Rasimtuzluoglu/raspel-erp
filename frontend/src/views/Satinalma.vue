@@ -196,6 +196,10 @@
           </Column>
         </DataTable>
       </TabPanel>
+
+      <TabPanel :header="t('tedarikOneri.tab')">
+        <TedarikSiparisOneriPaneli />
+      </TabPanel>
     </TabView>
 
     <AppDialog
@@ -501,6 +505,7 @@ import { satinalmaTalepAPI, satinalmaSiparisAPI, cariHesapAPI } from '../api/ind
 import { useStokOnerileri } from '../composables/useStokOnerileri.js'
 import AppDialog from '../components/AppDialog.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
+import TedarikSiparisOneriPaneli from '../components/TedarikSiparisOneriPaneli.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv } from '../utils/faturaHesapla.js'
 import { useI18n } from 'vue-i18n'

@@ -193,7 +193,8 @@ public class SistemDurumService {
     private HataLogDTO toDTO(HataLog h) {
         return HataLogDTO.builder()
                 .id(h.getId()).sirketId(h.getSirketId()).tur(h.getTur())
-                .mesaj(h.getMesaj()).endpoint(h.getEndpoint())
+                .mesaj(com.raspel.erp.util.HataMesajiMaskeleyici.maskele(h.getTur(), h.getMesaj()))
+                .endpoint(h.getEndpoint())
                 .olusturmaTarihi(h.getOlusturmaTarihi()).build();
     }
 }

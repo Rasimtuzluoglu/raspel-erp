@@ -40,6 +40,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
      */
     private boolean raporKapsamiReddedilir(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String uri = request.getRequestURI();
+        // İP7 perakende rapor uçları şube kapsamını servis içinde uygular; kısıtlı
+        // kullanıcılar bu pakete erişebilir. Eski şirket geneli uçlar 403 kalır.
+        if (uri != null && uri.startsWith("/api/raporlar/perakende")) return false;
         if (uri == null || !(uri.startsWith("/api/raporlar") || uri.startsWith("/api/dashboard"))) return false;
         if (subeErisimService == null) return false;
         Object kid = request.getAttribute("kullaniciId");

@@ -233,12 +233,14 @@ public class GlobalExceptionHandler {
         } catch (Exception ignored) {}
 
         String endpoint = request.getMethod() + " " + request.getRequestURI();
+        // Ham SQL/istisna ayrıntısı sunucu logunda kalır; kalıcı kayıt dostu özet tutar.
+        String guvenliMesaj = com.raspel.erp.util.HataMesajiMaskeleyici.maskele(tur, mesaj);
 
         try {
             HataLogRepository repo = hataLogRepositoryProvider.getIfAvailable();
             if (repo != null) {
                 repo.save(HataLog.builder()
-                        .sirketId(sirketId).tur(tur).mesaj(mesaj).endpoint(endpoint).build());
+                        .sirketId(sirketId).tur(tur).mesaj(guvenliMesaj).endpoint(endpoint).build());
             }
         } catch (Exception e) {
             log.warn("Hata kaydı yazılamadı: {}", e.getMessage());
@@ -247,7 +249,7 @@ public class GlobalExceptionHandler {
         try {
             HataBildirimService bildirim = hataBildirimServiceProvider.getIfAvailable();
             if (bildirim != null) {
-                bildirim.hataBildir(sirketId, tur, mesaj, endpoint);
+                bildirim.hataBildir(sirketId, tur, guvenliMesaj, endpoint);
             }
         } catch (Exception e) {
             log.warn("Hata uyarısı gönderilemedi: {}", e.getMessage());

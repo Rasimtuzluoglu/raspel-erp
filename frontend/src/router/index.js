@@ -392,6 +392,18 @@ const routes = [
     meta: { requiresAuth: true, permission: 'STOK_READ' }
   },
   {
+    path: '/sube-transferleri',
+    name: 'SubeTransferleri',
+    component: () => import('../views/SubeTransferleri.vue'),
+    meta: { requiresAuth: true, permission: 'STOK_READ' }
+  },
+  {
+    path: '/perakende-raporlari',
+    name: 'PerakendeRaporlari',
+    component: () => import('../views/PerakendeRaporlari.vue'),
+    meta: { requiresAuth: true, permission: 'RAPOR_READ' }
+  },
+  {
     path: '/maas-bordro',
     name: 'MaasBordro',
     component: () => import('../views/MaasBordro.vue'),

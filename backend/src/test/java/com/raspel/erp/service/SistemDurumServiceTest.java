@@ -94,6 +94,20 @@ class SistemDurumServiceTest {
     }
 
     @Test
+    void sonHatalar_hamSqlMaskeleyerekDoner() {
+        com.raspel.erp.entity.sistem.HataLog hata = com.raspel.erp.entity.sistem.HataLog.builder()
+                .id(1L).tur("RuntimeException")
+                .mesaj("JDBC exception executing SQL [select kh.id from muhasebe.kasa_hareket kh]")
+                .endpoint("POST /api/pos-vardiyalar/1/nakit-hareket").build();
+        when(hataLogRepository.findTop50ByOrderByOlusturmaTarihiDesc()).thenReturn(List.of(hata));
+
+        var liste = sistemDurumService.sonHatalar(5);
+
+        assertEquals(1, liste.size());
+        assertEquals(com.raspel.erp.util.HataMesajiMaskeleyici.GENEL_MESAJ, liste.get(0).getMesaj());
+    }
+
+    @Test
     void eskiDenetimKayitlariniTemizle_auditVeTokenTemizler() {
         ReflectionTestUtils.setField(sistemDurumService, "auditRetentionGun", 730L);
         when(auditLogRepository.deleteByTarihBefore(any())).thenReturn(5L);

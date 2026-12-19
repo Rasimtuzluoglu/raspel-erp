@@ -2,11 +2,11 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.46.0)
+## Güncel Durum (v1.47.0)
 
-- Testler: **2780 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4054 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V205** uygulanıyor (`V205__sadakat_segment_degisim_ai.sql`).
-- E2E: **32 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2802 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4083 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V206** uygulanıyor (`V206__sube_transfer_ve_siparis_onerisi.sql`).
+- E2E: **33 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
@@ -20,7 +20,7 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 3 — POS kampanya ve indirim motoru (tamamlandı, v1.41.0):** kampanya CRUD (yüzde/tutar/X al Y öde; tüm sepet/ürün/kategori/marka kapsamı, kupon, öncelik, birleşebilirlik, min tutar/adet, maksimum indirim, tarih aralığı), hediye çeki yönetimi ve bakiye kullanımı, manuel indirim için yönetici onay eşiği + kısa süreli token, POS sepet panelinde kupon/hediye çeki/kampanya önizlemesi ve fiş satırları, yönetim ekranı `/pos-kampanyalar`.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
-**Faz 1 – POS Operasyon Çekirdeği tamamlandı (v1.39.0 → v1.42.0).** Sıradaki faz: Faz 2 (şube/mağaza kapsamı, roller, şubeler arası transfer, tedarikçi sipariş önerisi, perakende rapor paketi).
+**Faz 2 tamamlandı (v1.45.0 → v1.47.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi ve perakende rapor paketi devreye alındı.
 
 ### Anasayfa Kokpit İyileştirmeleri (tamamlandı, v1.43.0)
 
@@ -31,6 +31,28 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **Yeni grafikler:** `/api/dashboard/grafikler` yanıtına son 30 gün `gunlukSatisTrendi`, `kategoriKarliligi` (ADMIN/MUHASEBE yetkili), `odemeYontemiDagilimi` eklendi; kokpitte “Son 30 Gün Satış Trendi”, “Kategori Kârlılığı” ve “Ödeme Yöntemi Dağılımı” kartları gösteriliyor.
 
 ## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
+
+### Hızlı Kazanımlar — Sistem Durumu, Kokpit Hedefi, AI Kullanımı, Değişim Kredisi (tamamlandı, v1.47.0)
+
+- **Sistem Durumu:** `HataMesajiMaskeleyici` ile ham SQL/JDBC/exception mesajları kullanıcıya gösterilmeden güvenli özete indirilir (hem yeni kayıtlarda hem eski kayıtların DTO dönüşümünde); bileşen adları tekilleştirilir/çevrilir (`Canlılık`, `Hazırlık`, `SSL Sertifikası`); uptime `1 sa 6 dk` biçiminde.
+- **Yönetici Kokpiti:** ciro hedefi yokken `%0.0` yerine “Hedef belirlenmedi” rozeti ve yönlendirme metni; AI özeti hedef yokken farklı mesaj üretir.
+- **AI Kullanımı:** `AiKullanimKarti` Yönetici Kokpiti'nde günlük sorgu limiti, aylık tahmini maliyet/bütçe, kalan bütçe, bütçe oranı çubuğu, %80/limit uyarıları ve son kullanım bilgisini gösterir.
+- **Değişim Kredileri:** `CariHesaplar` işlem menüsüne “Değişim Kredileri” eklendi; müşterinin toplam/açık/kullanılan kredileri, durum ve kaynak iade geçmişi diyalogda listelenir.
+
+### Faz 2 / İP6 — Çok Kalemli Şube Transferi + Tedarikçi Bazlı Sipariş Önerisi (tamamlandı, v1.47.0)
+
+- **Veri modeli (V206):** `sube.sube_transfer` + `sube.sube_transfer_kalem`; `TASLAK → ONAYLANDI → SEVK_EDILDI → KISMI_TESLIM/TESLIM_ALINDI`, `REDDEDILDI`, `IPTAL` durumları; seri/lot/SKT ve fire alanları.
+- **Transfer akışı:** kaynak/hedef depo + şube kapsamı doğrulaması, kaynak stok yeterlilik kontrolü, ADMIN onay/red, kısmi sevk, kaynak depodan düşüm + transit stok görünümü, barkod/kodla kabul, kısmi teslim ve fire/fark kaydı.
+- **Tedarik önerisi:** son N gün tüketim hızı, min stok, tedarik süresi, emniyet günü, açık sipariş mahsubu, tedarikçi gruplaması ve “Tedarikçi ata” uyarısı; seçilen gruptan taslak satınalma siparişi.
+- **Frontend:** `/sube-transferleri` ekranı (KPI, filtre, çok kalemli form, detay işlemleri, barkodlu kabul, transit özet) ve `Satinalma` içinde “Sipariş Önerileri” sekmesi.
+- **Doğrulama:** Yeni `SubeTransferServiceTest`, `TedarikSiparisOneriServiceTest`, `SubeTransferleri.spec.js`, `TedarikSiparisOneriPaneli.spec.js`, Cypress `v147-ozellikler`.
+
+### Faz 2 / İP7 — Perakende Rapor Paketi + Şube Kapsamlı Rapor Erişimi (tamamlandı, v1.47.0)
+
+- **Raporlar:** Z raporu (vardiya, nakit/kart/veresiye, iade, iptal, kasa farkı), şube performansı (ciro, sepet, maliyet, brüt kâr, marj, iade, iptal), stok devir hızı + hasar oranı, kampanya-sadakat ROI ve kasiyer performansı; `/api/raporlar/perakende/**`.
+- **Şube kapsamı:** tüm perakende raporları `SubeErisimService.Kapsam` uygular; kısıtlı kullanıcılar bu pakete erişebilir, eski şirket geneli `/api/raporlar/**` ve `/api/dashboard/**` uçları 403 kalmaya devam eder.
+- **Frontend:** `/perakende-raporlari` ekranı; tarih aralığı, 5 sekme ve yazdırma.
+- **Doğrulama:** `PerakendeRaporServiceTest` (Z, şube, stok devir, kampanya, kasiyer, yetki), `PerakendeRaporlari.spec.js`, Cypress `v147-ozellikler`.
 
 ### Backlog Paketi — Sadakat, Segment, Değişim Kredisi, AI Maliyet, Tatbikat, Güvenlik Başlıkları (tamamlandı, v1.46.0)
 

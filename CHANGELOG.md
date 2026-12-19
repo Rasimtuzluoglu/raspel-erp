@@ -2,6 +2,29 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.47.0] - 2026-12-19 (İP6 şube transferi + tedarikçi sipariş önerisi, İP7 perakende rapor paketi + hızlı kazanımlar)
+
+### Backend
+- **V206 migration:** `sube.sube_transfer` (çok kalemli şube/depo transferi başlığı; `TASLAK → ONAYLANDI → SEVK_EDILDI → KISMI_TESLIM/TESLIM_ALINDI`, `REDDEDILDI`, `IPTAL`) ve `sube.sube_transfer_kalem` (istenen/sevk/teslim/fire miktarları, seri/lot/SKT, transfer/kalem indeksleri); `Sistem Durumu` hata mesajı maskeleme ve hata günlüğünde ham SQL saklamama (`HataMesajiMaskeleyici`).
+- **Çok kalemli şube transferi:** `SubeTransferService` + `SubeTransferController` (`/api/sube-transferler`): kaynak/hedef depo ve şube doğrulaması (tenant + `SubeErisimService` kapsamı), kaynak depo stok yeterlilik kontrolü, tekil stok doğrulaması, ADMIN onay/red (gerekçe zorunlu), kısmi sevk, barkod/kodla kabul, kısmi teslim + fire/fark kaydı; sevk edilen miktar kaynak depodan düşülür ve kabul edilene kadar transit stok olarak izlenir (`GET /transit`); tüm işlemler kilitli transfer satırı ve kapsam kontrolü ile yapılır.
+- **Tedarikçi bazlı otomatik sipariş önerisi:** `TedarikSiparisOneriService` + `TedarikSiparisOneriController` (`/api/tedarik-siparis-onerileri`): son N gün `CIKIS` tüketim hızı, min stok, tedarik süresi, emniyet günü, açık satınalma siparişleri (mükerrer engeli) ve tedarikçi gruplamasıyla öneri; tedarikçisi atanmamış grupta uyarı; `POST /taslak` seçilen gruptan `TASLAK` satınalma siparişi oluşturur.
+- **İP7 perakende rapor paketi:** `PerakendeRaporService` + `PerakendeRaporController` (`/api/raporlar/perakende`): Z raporu (vardiya, nakit/kart/veresiye/diğer, iade, iptal, kasa farkı), şube performansı (ciro, sepet, COGS/maliyet, brüt kâr, marj, iade, iptal), stok devir hızı + hasar oranı, kampanya-sadakat ROI (indirim, hediye çeki, puan, değişim kredisi, net etki), kasiyer performansı (vardiya, ciro, sepet, kasa farkı, iptal). Tüm raporlar `SubeErisimService.Kapsam` uygular; `JwtAuthFilter` yalnız `/api/raporlar/perakende` uçlarını şube kısıtlı kullanıcılara açar, eski şirket geneli uçlar 403 kalır.
+- **Testler:** `SubeTransferServiceTest`, `TedarikSiparisOneriServiceTest`, `PerakendeRaporServiceTest`, `HataMesajiMaskeleyiciTest`, `SistemDurumServiceTest` (hata maskeleme).
+
+### Frontend
+- **Şube Transferleri ekranı (`/sube-transferleri`):** KPI’lar, arama/durum filtresi, çok kalemli yeni transfer formu (kaynak/hedef depo, ürün/miktar/seri/lot/SKT), detay diyaloğunda onay/red/iptal, kısmi sevk ve teslim/fire girişi; barkod/kod okutarak kabul satırı eşleştirme; yolda (transit) özet.
+- **Sipariş Önerileri sekmesi (`Satinalma`):** gün/tedarik süresi/emniyet günü parametreleri, tedarikçi grupları, ürün seçimi, “Tedarikçi ata” uyarısı ve tek tıkla taslak sipariş oluşturma.
+- **Perakende Raporları ekranı (`/perakende-raporlari`):** tarih aralığı, Z raporu / şube performansı / stok devir / kampanya-sadakat / kasiyer performansı sekmeleri; yazdırma.
+- **Hızlı kazanımlar:** `SistemDurumu` ham SQL/exception maskeleme, bileşen adlarını tekilleştirme/çevirme (`Canlılık`, `Hazırlık`, `SSL Sertifikası`), uptime `1 sa 6 dk` biçimi; `Yönetici Kokpiti` hedef yokken “Hedef belirlenmedi” durumu ve AI özeti; `AiKullanimKarti` (günlük sorgu, aylık maliyet/bütçe, kalan bütçe, limit/uyarı); `CariHesaplar` → “Değişim Kredileri” geçmiş/mahsup diyaloğu.
+- **i18n:** `subeTransfer.*`, `tedarikOneri.*`, `perakendeRapor.*`, `sistemDurum.*`, `yoneticiKokpiti.*`, `aiKullanim.*`, `degisimKredi.*` ve nav anahtarları tr+en.
+- **Testler:** `PerakendeRaporlari.spec.js`, `SubeTransferleri.spec.js`, `TedarikSiparisOneriPaneli.spec.js`, `AiKullanimKarti.spec.js`, `DegisimKrediDialog.spec.js`, `YoneticiKokpiti.spec.js` (hedefsiz durum), navigasyon registry sayıları; Cypress `v147-ozellikler.cy.js`.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` **2802 test** (0 hata, 1 atlanmış), JaCoCo kapıları dahil BUILD SUCCESS.
+- Frontend: **4083 test** (391 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` temiz.
+- Docker imajları 1.47.0 ile yeniden derlendi (backend/frontend healthy); Flyway **V206** uygulandı (`sube_transfer`, `sube_transfer_kalem`), `/api/durum` → **1.47.0**. Canlıda `/api/raporlar/perakende/{z-raporu,sube-performansi,stok-devir,kampanya-sadakat,kasiyer-performansi}`, `/api/tedarik-siparis-onerileri`, `/api/sube-transferler{,/transit}`, `/api/ai/kullanim` 200 döndü; `Sistem Durumu` ham SQL göstermeden maskelendi, bileşenler tekilleşti/çevrildi; `Yönetici Kokpiti` AI kullanım kartı ve hedefsiz durum, `Satınalma → Sipariş Önerileri`, `/perakende-raporlari`, `/sube-transferleri` canlıda doğrulandı.
+- Cypress: `v147-ozellikler` 2/2, regresyon `a11y-smoke` 8/8, `navigation` 15/15, `sube-kapsami` 1/1; Lighthouse (`/perakende-raporlari`, desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
+
 ## [1.46.0] - 2026-12-19 (Backlog paketi — Sadakat ekstresi, segmentli kampanya, değişim kredisi, AI maliyet kontrolü, nakit senaryosu, tatbikat, güvenlik başlıkları)
 
 ### Backend

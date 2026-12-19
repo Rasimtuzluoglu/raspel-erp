@@ -404,6 +404,45 @@ export const degisimKrediAPI = {
   }
 }
 
+export const subeTransferAPI = {
+  listele(params = {}) {
+    return apiClient.get('/sube-transferler', { params })
+  },
+  transit() {
+    return apiClient.get('/sube-transferler/transit')
+  },
+  detay(id) {
+    return apiClient.get(`/sube-transferler/${id}`)
+  },
+  olustur(data) {
+    return apiClient.post('/sube-transferler', data)
+  },
+  onayla(id) {
+    return apiClient.post(`/sube-transferler/${id}/onayla`)
+  },
+  reddet(id, sebep) {
+    return apiClient.post(`/sube-transferler/${id}/reddet`, { sebep })
+  },
+  iptal(id) {
+    return apiClient.post(`/sube-transferler/${id}/iptal`)
+  },
+  sevkEt(id, data = {}) {
+    return apiClient.post(`/sube-transferler/${id}/sevk`, data)
+  },
+  kabulEt(id, data = {}) {
+    return apiClient.post(`/sube-transferler/${id}/kabul`, data)
+  }
+}
+
+export const tedarikSiparisOneriAPI = {
+  oneriler(params = {}) {
+    return apiClient.get('/tedarik-siparis-onerileri', { params })
+  },
+  taslakOlustur(data) {
+    return apiClient.post('/tedarik-siparis-onerileri/taslak', data)
+  }
+}
+
 export const crmAPI = {
   getFirsatlar(params) {
     return apiClient.get('/crm/firsatlar', { params })

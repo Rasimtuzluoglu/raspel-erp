@@ -346,7 +346,7 @@ public class DepoService {
         return stokEkle(depoId, stokId, miktar, kullaniciId, null, null);
     }
 
-    private DepoStokDTO stokEkle(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId,
+    public DepoStokDTO stokEkle(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId,
                                  String kaynakTip, Long kaynakId) {
         Depo d = depoRepository.findById(depoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Depo", depoId));
@@ -371,7 +371,7 @@ public class DepoService {
         return stokCikar(depoId, stokId, miktar, kullaniciId, null, null);
     }
 
-    private DepoStokDTO stokCikar(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId,
+    public DepoStokDTO stokCikar(Long depoId, Long stokId, BigDecimal miktar, Long kullaniciId,
                                   String kaynakTip, Long kaynakId) {
         Depo d = depoRepository.findById(depoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Depo", depoId));

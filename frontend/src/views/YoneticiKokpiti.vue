@@ -120,6 +120,8 @@
       </div>
     </PanelKart>
 
+    <AiKullanimKarti />
+
     <!-- 1. TEMEL 4 FINANSAL KPI KARTI -->
     <div class="yk-kpi-grid">
       <KpiKart
@@ -137,27 +139,35 @@
           <div class="yk-kpi-ek">
             <div class="yk-kpi-ust-satir">
               <span
+                v-if="ciroHedefiVar"
                 class="yk-rozet"
                 :class="`yk-rozet--${progressDurumu}`"
               >%{{ (kokpit?.ciroIlerlemeYuzdesi || 0).toFixed(1) }}</span>
+              <span
+                v-else
+                class="yk-rozet yk-rozet--bilgi"
+              >{{ t('yoneticiKokpiti.hedefYokRozet') }}</span>
               <span class="yk-kpi-not">{{ t('yoneticiKokpiti.gunKaldi', { n: kokpit?.kalanGun || 0 }) }}</span>
             </div>
             <div
               class="yk-ilerleme"
+              :class="{ 'yk-ilerleme--hedefsiz': !ciroHedefiVar }"
               role="progressbar"
               :aria-label="t('yoneticiKokpiti.aylikCiroGerceklesme')"
-              :aria-valuenow="Math.round(ciroIlerleme)"
+              :aria-valuenow="ciroHedefiVar ? Math.round(ciroIlerleme) : 0"
               aria-valuemin="0"
               aria-valuemax="100"
             >
               <div
+                v-if="ciroHedefiVar"
                 class="yk-ilerleme-dolgu"
                 :class="`yk-ilerleme-dolgu--${progressDurumu}`"
                 :style="{ width: `${ciroIlerleme}%` }"
               />
             </div>
             <div class="yk-kpi-alt-satir">
-              <span>{{ t('yoneticiKokpiti.hedef') }} {{ formatPara(kokpit?.hedefCiro || 0) }}</span>
+              <span v-if="ciroHedefiVar">{{ t('yoneticiKokpiti.hedef') }} {{ formatPara(kokpit?.hedefCiro || 0) }}</span>
+              <span v-else>{{ t('yoneticiKokpiti.hedefBelirlenmediIpucu') }}</span>
             </div>
           </div>
         </template>
@@ -569,6 +579,7 @@ import { useI18n } from 'vue-i18n'
 import { yoneticiKokpitAPI } from '../api/index.js'
 import { useToast } from 'primevue/usetoast'
 import AiOzetKarti from '../components/AiOzetKarti.vue'
+import AiKullanimKarti from '../components/AiKullanimKarti.vue'
 import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
@@ -674,13 +685,16 @@ const verileriYukle = async () => {
 
 const ayAdi = (ay) => aySecenekleri.value.find((a) => a.deger === ay)?.ad || ay
 
+const ciroHedefiVar = computed(() => Number(kokpit.value?.hedefCiro) > 0)
+
 const ciroIlerleme = computed(() => {
   const y = Number(kokpit.value?.ciroIlerlemeYuzdesi)
-  if (!Number.isFinite(y)) return 0
+  if (!Number.isFinite(y) || !ciroHedefiVar.value) return 0
   return Math.min(100, Math.max(0, y))
 })
 
 const progressDurumu = computed(() => {
+  if (!ciroHedefiVar.value) return 'bilgi'
   const y = Number(kokpit.value?.ciroIlerlemeYuzdesi) || 0
   if (y >= 100) return 'iyi'
   if (y >= 70) return 'bilgi'
@@ -885,7 +899,9 @@ const aiYorumOlustur = () => {
   const risk = kokpit.value?.vadesiGecenAlacak || 0
   const likidite = kokpit.value?.kasaBankaToplam || 0
 
-  let metin = t('yoneticiKokpiti.aiOzet1', { yuzde: yuzde.toFixed(1), marj: marj.toFixed(1) })
+  let metin = ciroHedefiVar.value
+    ? t('yoneticiKokpiti.aiOzet1', { yuzde: yuzde.toFixed(1), marj: marj.toFixed(1) })
+    : t('yoneticiKokpiti.aiOzetHedefYok', { marj: marj.toFixed(1) })
   if (risk > 0) {
     metin += t('yoneticiKokpiti.aiOzetRisk', { tutar: formatPara(risk) })
   } else if (likidite > 0) {
@@ -1119,6 +1135,10 @@ const hatirlatWhatsApp = (cari) => {
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
+}
+.yk-ilerleme--hedefsiz {
+  border: 1px dashed var(--border);
+  background: transparent;
 }
 .yk-ilerleme-dolgu {
   height: 100%;
