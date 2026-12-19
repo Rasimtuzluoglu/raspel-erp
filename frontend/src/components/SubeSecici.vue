@@ -67,13 +67,14 @@ const degistir = (event) => {
 .sube-secici {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
   width: 100%;
 }
 
 .sube-secici-etiket {
   font-size: var(--font-xs);
   font-weight: var(--weight-semibold);
+  line-height: 1.3;
   color: var(--text-secondary);
 }
 
@@ -81,8 +82,8 @@ const degistir = (event) => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: var(--dokunma-hedef);
+  gap: var(--space-2);
+  min-height: var(--sidebar-kontrol-h);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -106,7 +107,7 @@ const degistir = (event) => {
 .sube-secici-select {
   flex: 1;
   min-width: 0;
-  min-height: var(--dokunma-hedef);
+  min-height: calc(var(--sidebar-kontrol-h) - 2px);
   padding: 0;
   border: 0;
   background: transparent;
@@ -114,6 +115,9 @@ const degistir = (event) => {
   font-size: var(--font-md);
   font-weight: var(--weight-semibold);
   appearance: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -138,6 +142,15 @@ const degistir = (event) => {
   color: var(--text-muted);
   font-size: var(--font-xs);
   pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  .sube-secici-kutu {
+    min-height: var(--dokunma-hedef);
+  }
+  .sube-secici-select {
+    min-height: calc(var(--dokunma-hedef) - 2px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

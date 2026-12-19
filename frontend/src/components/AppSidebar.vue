@@ -662,10 +662,10 @@ const rozetleriYukle = async () => {
 .firma-secici {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   width: 100%;
-  min-height: var(--dokunma-hedef);
-  padding: var(--space-3);
+  min-height: var(--sidebar-kontrol-h);
+  padding: 0 var(--space-3);
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
   border-radius: var(--radius-md);
@@ -762,5 +762,10 @@ const rozetleriYukle = async () => {
   font-size: 28px;
   display: block;
   margin-bottom: 8px;
+}
+@media (pointer: coarse) {
+  .firma-secici {
+    min-height: var(--dokunma-hedef);
+  }
 }
 </style>
