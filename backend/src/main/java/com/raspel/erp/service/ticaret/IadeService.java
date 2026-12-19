@@ -61,6 +61,7 @@ public class IadeService {
     private final com.raspel.erp.service.finans.TaksitService taksitService;
     private final com.raspel.erp.service.finans.HareketService hareketService;
     private final PosKampanyaMotoruService posKampanyaMotoruService;
+    private final DegisimKrediService degisimKrediService;
 
     private static final java.util.Set<String> IADE_NEDENLERI = java.util.Set.of(
             "YANLIS_URUN", "KUSURLU_URUN", "DEGISIM", "MEMNUN_KALMADI", "DIGER");
@@ -194,6 +195,7 @@ public class IadeService {
             iade = iadeRepository.save(iade);
             stokHareketleriIsle(iade);
             otomatikMuhasebeService.iadeIsle(iade);
+            if (degisimKrediService != null) degisimKrediService.olustur(iade);
         }
 
         return entityToDTO(iade);
@@ -472,8 +474,10 @@ public class IadeService {
             yoneticiOnayUygula(iade, iade.getSirketId(), dto.getYoneticiOnayToken());
             stokHareketleriIsle(iade);
             otomatikMuhasebeService.iadeIsle(iade);
+            if (degisimKrediService != null) degisimKrediService.olustur(iade);
             cacheYardimci.commitSonrasiTemizle("stoklar", "dashboard");
         } else if (iptalEdildi) {
+            if (degisimKrediService != null) degisimKrediService.iptalEt(iade);
             stokHareketleriniTersineCevir(iade);
             otomatikMuhasebeService.kaynakFisIptal(iade.getSirketId(),
                     com.raspel.erp.service.muhasebe.OtomatikMuhasebeService.KAYNAK_IADE, iade.getId());
@@ -590,8 +594,10 @@ public class IadeService {
             stokHareketleriIsle(iade);
             iade.setDurum(yeniDurum);
             otomatikMuhasebeService.iadeIsle(iade);
+            if (degisimKrediService != null) degisimKrediService.olustur(iade);
             cacheYardimci.commitSonrasiTemizle("stoklar", "dashboard");
         } else if ("IPTAL".equals(yeniDurum) && "TAMAMLANDI".equals(eskiDurum)) {
+            if (degisimKrediService != null) degisimKrediService.iptalEt(iade);
             stokHareketleriniTersineCevir(iade);
             otomatikMuhasebeService.kaynakFisIptal(iade.getSirketId(),
                     com.raspel.erp.service.muhasebe.OtomatikMuhasebeService.KAYNAK_IADE, iade.getId());

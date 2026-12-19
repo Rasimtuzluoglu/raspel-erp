@@ -88,8 +88,19 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   })
 
   /** Puan indirimi sonrasi tahsil edilecek toplam. */
-  const genelToplam = computed(() =>
+  const puanSonrasiToplam = computed(() =>
     Math.max(0, araGenelToplam.value - puanIndirimi.value)
+  )
+  /**
+   * Değişim kredisi (tercihler.degisimKredisi): kalan kredi, puan sonrası
+   * ödenecek tutarı aşmayacak şekilde otomatik mahsup edilir.
+   */
+  const degisimKredisiUygulanan = computed(() => {
+    const kalan = Math.max(0, Number(deger(tercihler.degisimKredisi)) || 0)
+    return Math.min(kalan, puanSonrasiToplam.value)
+  })
+  const genelToplam = computed(() =>
+    Math.max(0, puanSonrasiToplam.value - degisimKredisiUygulanan.value)
   )
 
   // --- odeme durumu ---
@@ -301,6 +312,7 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
     araGenelToplam,
     puanIndirimi,
     genelToplam,
+    degisimKredisiUygulanan,
     // sadakat puani
     sadakatKullanPuan,
     maksimumPuan,

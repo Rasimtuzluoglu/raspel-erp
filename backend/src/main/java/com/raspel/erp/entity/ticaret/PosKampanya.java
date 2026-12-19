@@ -67,6 +67,13 @@ public class PosKampanya {
     @Column(name = "kupon_kodu", length = 50)
     private String kuponKodu;
 
+    /**
+     * Müşteri segmenti hedefi: null/TUM_MUSTERILER, YENI_MUSTERI, SADIK_MUSTERI,
+     * BORCLU_MUSTERI, PUANLI_MUSTERI. Seçili cari segmenti uymuyorsa kampanya uygulanmaz.
+     */
+    @Column(name = "hedef_segment", length = 40)
+    private String hedefSegment;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer oncelik = 100;

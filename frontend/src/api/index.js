@@ -28,6 +28,8 @@ export {
   fiyatListesiAPI,
   iskontoKuraliAPI,
   posKampanyaAPI,
+  sadakatAPI,
+  degisimKrediAPI,
   crmAPI,
   satinalmaTalepAPI,
   satinalmaSiparisAPI,

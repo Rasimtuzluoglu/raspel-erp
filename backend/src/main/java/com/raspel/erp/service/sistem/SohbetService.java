@@ -42,6 +42,7 @@ public class SohbetService {
     private final DosyaDepolamaService dosyaDepolama;
     private final com.raspel.erp.config.TenantChecker tenantChecker;
     private final SohbetHizSiniri hizSiniri;
+    private final AiMaliyetKontrolService aiMaliyetKontrolService;
 
     private static final String DOSYA_KLASOR = "sohbet";
     private static final java.util.Set<String> IZINLI_UZANTILAR = java.util.Set.of(
@@ -165,12 +166,12 @@ public class SohbetService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AISorguSonucDTO aiSorgula(String soru, Long sirketId) {
         return aiSorgula(soru, sirketId, null);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AISorguSonucDTO aiSorgula(String soru, Long sirketId, Long kullaniciId) {
         if (soru == null || soru.isBlank()) {
             return AISorguSonucDTO.builder()
@@ -185,24 +186,44 @@ public class SohbetService {
         hizSiniri.kontrolEt("sohbet-ai:" + kullaniciId, 15, 60_000,
                 "Çok sık soru gönderdiniz, lütfen bir dakika bekleyin.");
 
+        String maliyetUyarisi = null;
         try {
             com.raspel.erp.dto.sistem.AiConfigDTO aiConfig = aiConfigService.getConfig(sirketId);
             if (aiConfig != null && Boolean.TRUE.equals(aiConfig.getAktif()) && !"YAPILANDIRILMADI".equals(aiConfig.getDurum())) {
-                String apiKey = aiConfigService.getDecryptedKey(sirketId);
-                String veriBaglami = veriBaglamiOlustur(sirketId);
-                String systemPrompt = "Sen RasPel ERP sisteminin yapay zeka asistanısın. Aşağıda şirketin güncel özet verileri var. "
-                        + "Soruları bu verilere dayanarak, Türkçe, profesyonel ve net cevapla. "
-                        + "Sayısal cevaplarda para birimi TL, adet vb. belirt.\n\n"
-                        + "ŞİRKET VERİLERİ:\n" + veriBaglami + "\n\n" + hafizaBaglami(sirketId, kullaniciId);
-                String response = llmClientService.sendQuery(aiConfig.getProvider(), aiConfig.getModel(), apiKey, systemPrompt, soru);
-                hafizaEkle(sirketId, kullaniciId, soru, response);
-                
-                return AISorguSonucDTO.builder()
-                        .soru(soru)
-                        .cevapMetni(response)
-                        .grafikTipi("none")
-                        .intent("LLM_YANIT")
-                        .build();
+                boolean maliyetIzinli = true;
+                String uyari = null;
+                if (aiMaliyetKontrolService != null) {
+                    try {
+                        aiMaliyetKontrolService.kontrolEt(sirketId, kullaniciId, "SORGU");
+                    } catch (com.raspel.erp.exception.BusinessException be) {
+                        maliyetIzinli = false;
+                        uyari = be.getMessage();
+                    }
+                }
+                if (maliyetIzinli) {
+                    String apiKey = aiConfigService.getDecryptedKey(sirketId);
+                    String veriBaglami = veriBaglamiOlustur(sirketId);
+                    String systemPrompt = "Sen RasPel ERP sisteminin yapay zeka asistanısın. Aşağıda şirketin güncel özet verileri var. "
+                            + "Soruları bu verilere dayanarak, Türkçe, profesyonel ve net cevapla. "
+                            + "Sayısal cevaplarda para birimi TL, adet vb. belirt.\n\n"
+                            + "ŞİRKET VERİLERİ:\n" + veriBaglami + "\n\n" + hafizaBaglami(sirketId, kullaniciId);
+                    String response = llmClientService.sendQuery(aiConfig.getProvider(), aiConfig.getModel(), apiKey, systemPrompt, soru);
+                    hafizaEkle(sirketId, kullaniciId, soru, response);
+                    java.math.BigDecimal tahminiMaliyet = aiMaliyetKontrolService == null ? null
+                            : aiMaliyetKontrolService.kaydet(sirketId, kullaniciId, "SORGU", aiConfig.getModel(),
+                            systemPrompt + soru, response, true, "Doğal dil sorgu");
+                    return AISorguSonucDTO.builder()
+                            .soru(soru)
+                            .cevapMetni(response)
+                            .grafikTipi("none")
+                            .intent("LLM_YANIT")
+                            .kaynak("LLM")
+                            .tahminiMaliyet(tahminiMaliyet)
+                            .build();
+                }
+                maliyetUyarisi = uyari;
+                log.info("AI maliyet/kontrol limiti nedeniyle kural tabanli yanita geciliyor: sirket={}, kullanici={}, sebep={}",
+                        sirketId, kullaniciId, uyari);
             }
         } catch (Exception e) {
             log.error("LLM sorgusu basarisiz oldu, kural tabanli sisteme geciliyor: {}", e.getMessage());
@@ -256,6 +277,7 @@ public class SohbetService {
                     .grafikVerisi(sirali.isEmpty() ? null : grafik)
                     .tabloVerisi(tablo)
                     .intent("CIRO_MUSTERI")
+                    .maliyetUyarisi(maliyetUyarisi)
                     .build();
         }
 
@@ -304,6 +326,7 @@ public class SohbetService {
                     .grafikVerisi(grafik)
                     .tabloVerisi(tablo)
                     .intent("VADESI_GELEN")
+                    .maliyetUyarisi(maliyetUyarisi)
                     .build();
         }
 
@@ -334,6 +357,7 @@ public class SohbetService {
                     .grafikVerisi(grafik)
                     .tabloVerisi(tablo)
                     .intent("LIKIDITE")
+                    .maliyetUyarisi(maliyetUyarisi)
                     .build();
         }
 
@@ -376,6 +400,7 @@ public class SohbetService {
                     .grafikVerisi(grafik)
                     .tabloVerisi(tablo)
                     .intent("STOK_DURUM")
+                    .maliyetUyarisi(maliyetUyarisi)
                     .build();
         }
 
@@ -430,6 +455,7 @@ public class SohbetService {
                     .grafikVerisi(enKarlilar.isEmpty() ? null : grafik)
                     .tabloVerisi(enKarlilar)
                     .intent("KARLILIK")
+                    .maliyetUyarisi(maliyetUyarisi)
                     .build();
         }
 
@@ -439,6 +465,7 @@ public class SohbetService {
                 .cevapMetni("Sorunuzu tam olarak anlayamadım. Aşağıdaki gibi soruları deneyebilirsiniz:\n- 'Bu ay en çok ciro yaptığımız müşteriler kimler?'\n- 'Gelecek hafta vadesi gelen ödemelerim neler?'\n- 'Kasa ve banka toplam bakiyemiz nedir?'\n- 'Kritik seviyede stoklarım hangileri?'\n- 'En kârlı ürünlerim hangileri?'")
                 .grafikTipi("none")
                 .intent("GENEL")
+                .maliyetUyarisi(maliyetUyarisi)
                 .build();
     }
 
@@ -460,6 +487,14 @@ public class SohbetService {
         try {
             com.raspel.erp.dto.sistem.AiConfigDTO aiConfig = aiConfigService.getConfig(sirketId);
             if (aiConfig != null && Boolean.TRUE.equals(aiConfig.getAktif()) && !"YAPILANDIRILMADI".equals(aiConfig.getDurum())) {
+                if (aiMaliyetKontrolService != null) {
+                    try {
+                        aiMaliyetKontrolService.kontrolEt(sirketId, kullaniciId, "SORGU");
+                    } catch (com.raspel.erp.exception.BusinessException be) {
+                        log.info("AI akis sorgusu maliyet limiti nedeniyle kural tabanli yanita dusuruldu: {}", be.getMessage());
+                        throw be;
+                    }
+                }
                 String apiKey = aiConfigService.getDecryptedKey(sirketId);
                 String veriBaglami = veriBaglamiOlustur(sirketId);
                 String systemPrompt = "Sen RasPel ERP sisteminin yapay zeka asistanısın. Aşağıda şirketin güncel özet verileri var. "
@@ -472,6 +507,10 @@ public class SohbetService {
                     onToken.accept(token);
                 });
                 hafizaEkle(sirketId, kullaniciId, soru, toplanan.toString());
+                if (aiMaliyetKontrolService != null) {
+                    aiMaliyetKontrolService.kaydet(sirketId, kullaniciId, "SORGU", aiConfig.getModel(),
+                            systemPrompt + soru, toplanan.toString(), true, "Doğal dil sorgu (akis)");
+                }
                 return;
             }
         } catch (Exception e) {

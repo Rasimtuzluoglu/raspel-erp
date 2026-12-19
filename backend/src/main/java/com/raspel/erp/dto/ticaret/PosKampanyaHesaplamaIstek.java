@@ -21,6 +21,8 @@ public class PosKampanyaHesaplamaIstek {
 
     private String kuponKodu;
     private String hediyeCekiKodu;
+    /** Seçili cari; segment hedefli kampanyalar için segment kontrolünde kullanılır. */
+    private Long cariHesapId;
     @DecimalMin(value = "0.00", message = "Manuel indirim negatif olamaz")
     private BigDecimal manuelIndirim;
 

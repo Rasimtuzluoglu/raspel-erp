@@ -87,6 +87,12 @@ export const raporAPI = {
   nakitAkisiProjeksiyonu(gun = 30) {
     return apiClient.get('/raporlar/nakit-akisi-projeksiyonu', { params: { gun } })
   },
+  nakitAkisiSenaryosu(data) {
+    return apiClient.post('/ai/nakit-akisi-senaryosu', data)
+  },
+  aiKullanim() {
+    return apiClient.get('/ai/kullanim', { meta: { sessiz: true } })
+  },
   butceGerceklesen(params) {
     return apiClient.get('/raporlar/butce-gerceklesen', { params })
   },

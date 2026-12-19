@@ -190,6 +190,12 @@
       @tahsilat="tahsilatAc"
       @fatura="yeniFatura"
     />
+
+    <SadakatEkstreDialog
+      v-model:visible="sadakatDialogAcik"
+      :cari-hesap-id="sadakatCari?.id ?? null"
+      :cari-hesap-ad="sadakatCari?.ad || ''"
+    />
   </div>
 </template>
 
@@ -223,6 +229,7 @@ import CariKpiBandi from '../components/cari/CariKpiBandi.vue'
 import CariListePaneli from '../components/cari/CariListePaneli.vue'
 import CariYardimciDiyaloglar from '../components/cari/CariYardimciDiyaloglar.vue'
 import CariKartDialog from '../components/cari/CariKartDialog.vue'
+import SadakatEkstreDialog from '../components/SadakatEkstreDialog.vue'
 
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
@@ -292,6 +299,8 @@ const showHareketlerDialog = ref(false)
 const kartDialogAcik = ref(false)
 const kartCariId = ref(null)
 const kartCari = ref(null)
+const sadakatDialogAcik = ref(false)
+const sadakatCari = ref(null)
 
 const loading = ref(false)
 const ilkYukleme = ref(true)
@@ -693,6 +702,7 @@ const cariEylemleri = (c) => {
     },
     { grup: t('cariHesaplar.grupKayit') },
     { etiket: t('cariHesaplar.detay360'), ikon: 'pi pi-id-card', islem: () => kartAc(c) },
+    { etiket: t('sadakat.ekstre'), ikon: 'pi pi-star', islem: () => sadakatAc(c) },
     { etiket: t('common.edit'), ikon: 'pi pi-pencil', islem: () => editCariHesap(c) },
     { etiket: t('cariHesaplar.yeniFatura'), ikon: 'pi pi-file-plus', islem: () => yeniFatura(c) },
     { grup: t('cariHesaplar.grupIletisim') },
@@ -926,6 +936,11 @@ const borclandirmaSonrasiYenile = async () => {
   if (showHareketlerDialog.value && selectedCariHesap.value) {
     await viewHareketler(selectedCariHesap.value)
   }
+}
+
+const sadakatAc = (cariHesap) => {
+  sadakatCari.value = cariHesap
+  sadakatDialogAcik.value = true
 }
 
 const kartAc = (cariHesap) => {

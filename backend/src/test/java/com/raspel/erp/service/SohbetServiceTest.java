@@ -51,6 +51,7 @@ class SohbetServiceTest {
     @Mock private com.raspel.erp.service.sistem.DosyaDepolamaService dosyaDepolama;
     @Mock private SohbetHizSiniri hizSiniri;
     @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
+    @Mock private com.raspel.erp.service.sistem.AiMaliyetKontrolService aiMaliyetKontrolService;
 
     @InjectMocks private SohbetService sohbetService;
 
@@ -310,6 +311,44 @@ class SohbetServiceTest {
         AISorguSonucDTO res = sohbetService.aiSorgula("Kasa ve banka toplam bakiyemiz nedir?", 1L);
         assertEquals("LIKIDITE", res.getIntent());
         assertTrue(res.getCevapMetni().contains("175000"));
+    }
+
+    @Test
+    void aiSorgula_llmCagrisiMaliyetKaydederVeKaynakLlmDoner() {
+        com.raspel.erp.dto.sistem.AiConfigDTO aiConfig = com.raspel.erp.dto.sistem.AiConfigDTO.builder()
+                .provider("OPENAI").model("gpt-4o").durum("AKTIF").aktif(true).build();
+        when(aiConfigService.getConfig(1L)).thenReturn(aiConfig);
+        when(aiConfigService.getDecryptedKey(1L)).thenReturn("key");
+        when(llmClientService.sendQuery(eq("OPENAI"), eq("gpt-4o"), eq("key"), anyString(), eq("ozel soru")))
+                .thenReturn("LLM cevabi");
+        when(aiMaliyetKontrolService.kaydet(eq(1L), eq(10L), eq("SORGU"), eq("gpt-4o"),
+                anyString(), eq("LLM cevabi"), eq(true), anyString()))
+                .thenReturn(new BigDecimal("0.0123"));
+
+        AISorguSonucDTO res = sohbetService.aiSorgula("ozel soru", 1L, 10L);
+
+        assertEquals("LLM", res.getKaynak());
+        assertEquals(0, res.getTahminiMaliyet().compareTo(new BigDecimal("0.0123")));
+        verify(aiMaliyetKontrolService).kontrolEt(1L, 10L, "SORGU");
+        verify(aiMaliyetKontrolService).kaydet(eq(1L), eq(10L), eq("SORGU"), eq("gpt-4o"),
+                anyString(), eq("LLM cevabi"), eq(true), anyString());
+    }
+
+    @Test
+    void aiSorgula_butceDoluncaLlmeGitmedenKuralYanitiDoner() {
+        com.raspel.erp.dto.sistem.AiConfigDTO aiConfig = com.raspel.erp.dto.sistem.AiConfigDTO.builder()
+                .provider("OPENAI").model("gpt-4o").durum("AKTIF").aktif(true).build();
+        when(aiConfigService.getConfig(1L)).thenReturn(aiConfig);
+        doThrow(new com.raspel.erp.exception.BusinessException("AI_AYLIK_BUTCE", "Aylık AI maliyet bütçesi tükendi"))
+                .when(aiMaliyetKontrolService).kontrolEt(1L, 10L, "SORGU");
+
+        AISorguSonucDTO res = sohbetService.aiSorgula("bilinmeyen bir soru", 1L, 10L);
+
+        assertEquals("KURAL", res.getKaynak());
+        assertEquals("GENEL", res.getIntent());
+        assertTrue(res.getMaliyetUyarisi().contains("bütçesi"));
+        verifyNoInteractions(llmClientService);
+        verify(aiMaliyetKontrolService, never()).kaydet(any(), any(), any(), any(), any(), any(), anyBoolean(), any());
     }
 
     @Test

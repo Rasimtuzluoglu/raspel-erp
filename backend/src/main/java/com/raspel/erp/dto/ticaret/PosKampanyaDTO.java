@@ -40,6 +40,8 @@ public class PosKampanyaDTO {
     private BigDecimal maksimumIndirim;
     @Size(max = 50, message = "Kupon kodu en fazla 50 karakter olabilir")
     private String kuponKodu;
+    /** TUM_MUSTERILER | YENI_MUSTERI | SADIK_MUSTERI | BORCLU_MUSTERI | PUANLI_MUSTERI */
+    private String hedefSegment;
     private Integer oncelik;
     private Boolean birlesebilir;
     private LocalDate gecerliBaslangic;

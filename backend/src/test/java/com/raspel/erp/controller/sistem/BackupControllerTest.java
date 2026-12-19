@@ -91,6 +91,17 @@ class BackupControllerTest {
     }
 
     @Test
+    void shouldRunRestoreDrill() throws Exception {
+        when(backupService.restoreTatbikati(null)).thenReturn(Map.of(
+                "durum", "BASARILI", "filename", "a.sql.gz", "dryRun", true));
+        mockMvc.perform(post("/api/backups/tatbikat"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durum").value("BASARILI"))
+                .andExpect(jsonPath("$.dryRun").value(true));
+        verify(kullaniciService).platformYoneticisiGerekir("yedek geri yükleme tatbikatı");
+    }
+
+    @Test
     void shouldGetCloudConfig() throws Exception {
         when(backupService.getCloudConfig()).thenReturn(Map.of("provider", "AWS_S3", "status", "AKTIF"));
         mockMvc.perform(get("/api/backups/cloud-config"))

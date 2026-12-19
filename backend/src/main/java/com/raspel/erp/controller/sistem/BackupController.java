@@ -91,6 +91,14 @@ public class BackupController {
         return ResponseEntity.ok(backupService.getSchedule());
     }
 
+    @PostMapping("/tatbikat")
+    @Operation(summary = "Yedek geri yükleme tatbikatı (dry-run)", description = "Son veya belirtilen yedeği açar, gzip bütünlüğünü ve SQL dökümü içeriğini canlı veritabanına dokunmadan doğrular")
+    public ResponseEntity<Map<String, Object>> restoreTatbikati(
+            @RequestParam(required = false) String filename) {
+        kullaniciService.platformYoneticisiGerekir("yedek geri yükleme tatbikatı");
+        return ResponseEntity.ok(backupService.restoreTatbikati(filename));
+    }
+
     @GetMapping("/dogrula")
     @Operation(summary = "Yedek doğrula", description = "Son yedeğin varlığını, bütünlüğünü ve güncelliğini kontrol eder")
     public ResponseEntity<Map<String, Object>> dogrula() {

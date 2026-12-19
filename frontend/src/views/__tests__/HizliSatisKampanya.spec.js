@@ -208,7 +208,7 @@ describe('HizliSatis — cevrimdisi kuyruk engeli', () => {
   it('ag hatasinda once cevrimdisiEngel kontrol edilir; engel yoksa kuyruga yazilir', () => {
     const agBlok = tamamlaOnaysiz.slice(tamamlaOnaysiz.indexOf('if (!e?.response) {'))
     const engelIdx = agBlok.indexOf('const kuyrukEngeli = cevrimdisiEngel()')
-    const ekIdx = agBlok.indexOf('const kuyrukEngeliSon = cevrimdisiEkEngeli(kuyrukEngeli, puanKullanimi, veresiyeMi)')
+    const ekIdx = agBlok.indexOf('let kuyrukEngeliSon = cevrimdisiEkEngeli(kuyrukEngeli, puanKullanimi, veresiyeMi)')
     const ekleIdx = agBlok.indexOf('offlineKuyruk.ekle(satisVerisi, teslimatMetaUret(), satisAnahtari)')
     expect(engelIdx).toBeGreaterThan(-1)
     expect(ekIdx).toBeGreaterThan(engelIdx)

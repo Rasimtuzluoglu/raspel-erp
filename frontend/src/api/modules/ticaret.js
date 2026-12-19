@@ -382,6 +382,28 @@ export const posKampanyaAPI = {
   }
 }
 
+export const sadakatAPI = {
+  ekstre(cariHesapId, params) {
+    return apiClient.get(`/sadakat/ekstre/${cariHesapId}`, { params })
+  }
+}
+
+export const degisimKrediAPI = {
+  acik(cariHesapId) {
+    return apiClient.get('/degisim-kredileri/acik', {
+      params: cariHesapId != null ? { cariHesapId } : {}
+    })
+  },
+  liste(cariHesapId) {
+    return apiClient.get('/degisim-kredileri', {
+      params: cariHesapId != null ? { cariHesapId } : {}
+    })
+  },
+  iadeIle(iadeId) {
+    return apiClient.get(`/degisim-kredileri/iade/${iadeId}`)
+  }
+}
+
 export const crmAPI = {
   getFirsatlar(params) {
     return apiClient.get('/crm/firsatlar', { params })

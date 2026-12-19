@@ -80,6 +80,25 @@
       </FormField>
 
       <FormField
+        :label="t('posKampanyalar.hedefSegment')"
+        :error="hatalar.segment"
+      >
+        <template #default="{ id, etiketId, hatali }">
+          <Dropdown
+            :id="id"
+            v-model="form.hedefSegment"
+            data-test="kampanya-segment"
+            :options="segmentSecenekleri"
+            option-label="label"
+            option-value="value"
+            class="w-full"
+            :aria-labelledby="etiketId"
+            :invalid="hatali"
+          />
+        </template>
+      </FormField>
+
+      <FormField
         v-if="form.kapsamTuru === 'URUN'"
         class="tam"
         :label="t('posKampanyalar.hedef')"
@@ -455,6 +474,7 @@ const bosForm = () => ({
   minAdet: null,
   maksimumIndirim: null,
   kuponKodu: '',
+  hedefSegment: '',
   oncelik: 100,
   birlesebilir: true,
   gecerliBaslangic: null,
@@ -476,6 +496,14 @@ const kapsamSecenekleri = computed(() => [
   { label: t('posKampanyalar.kapsamUrun'), value: 'URUN' },
   { label: t('posKampanyalar.kapsamKategori'), value: 'KATEGORI' },
   { label: t('posKampanyalar.kapsamMarka'), value: 'MARKA' }
+])
+
+const segmentSecenekleri = computed(() => [
+  { label: t('posKampanyalar.segmentTum'), value: '' },
+  { label: t('posKampanyalar.segmentYeni'), value: 'YENI_MUSTERI' },
+  { label: t('posKampanyalar.segmentSadik'), value: 'SADIK_MUSTERI' },
+  { label: t('posKampanyalar.segmentBorclu'), value: 'BORCLU_MUSTERI' },
+  { label: t('posKampanyalar.segmentPuanli'), value: 'PUANLI_MUSTERI' }
 ])
 
 const stokSecenekleri = computed(() =>
@@ -509,6 +537,7 @@ const formuDoldur = () => {
       minAdet: k.minAdet != null ? Number(k.minAdet) : null,
       maksimumIndirim: k.maksimumIndirim != null ? Number(k.maksimumIndirim) : null,
       kuponKodu: k.kuponKodu || '',
+      hedefSegment: k.hedefSegment || '',
       oncelik: k.oncelik != null ? Number(k.oncelik) : 100,
       birlesebilir: k.birlesebilir !== false,
       gecerliBaslangic: tarihDegeri(k.gecerliBaslangic),
@@ -631,6 +660,7 @@ const kaydet = () => {
     gecerliBitis: getLocalDateString(form.value.gecerliBitis) || null,
     aktif: Boolean(form.value.aktif)
   }
+  if (form.value.hedefSegment) payload.hedefSegment = form.value.hedefSegment
   emit('kaydet', payload)
 }
 

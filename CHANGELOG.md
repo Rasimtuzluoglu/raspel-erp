@@ -2,6 +2,37 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.46.0] - 2026-12-19 (Backlog paketi — Sadakat ekstresi, segmentli kampanya, değişim kredisi, AI maliyet kontrolü, nakit senaryosu, tatbikat, güvenlik başlıkları)
+
+### Backend
+- **V205 migration:** `ticaret.sadakat_hareket` (puan defteri: `KAZANIM/KULLANIM/IADE/DUZELTME/ACILIS`), `ticaret.degisim_kredi` (tamamlanan `DEGISIM` iadelerinden doğan müşteri kredisi), `fatura.fatura.degisim_kredi_id/degisim_kredi_tutari`, `ticaret.pos_kampanya.hedef_segment`, `sistem.ai_kullanim` (AI maliyet/kullanım defteri) tablo ve kolonları; mevcut puan bakiyeleri için açılış (`ACILIS`) hareketi backfill'i.
+- **Sadakat defteri + ekstre:** `SadakatService` her puan değişimini aynı transaction'da `sadakat_hareket` satırına yazar (fatura oluşturma/iptal/geri alma, iade düzeltmeleri); `GET /api/sadakat/ekstre/{cariHesapId}` sayfalı hareket listesi, güncel puan, toplam kazanım/kullanım ve tarih filtresi döndürür.
+- **Değişim kredisi:** `DegisimKrediService` + `GET /api/degisim-kredileri` uçları (liste, cari bazlı açık kredi, iptal). Tamamlanan `DEGISIM` iadesi kredi kaydı oluşturur; iade iptali kullanılmamış krediyi kapatır, kısmen kullanılmış kredi iptalini reddeder.
+- **POS'ta otomatik mahsup:** `FaturaService` satışta cariye ait açık krediyi puan indirimi sonrası ödenecek toplamı aşmayacak şekilde otomatik mahsup eder (`degisimKrediId`), faturada `degisim_kredi_id/degisim_kredi_tutari` saklar; nakit/kart tahsilatı krediden arındırılmış `nakitOdenen` üzerinden hesaplanır. Fatura iptali/geri alma kullanılan krediyi geri yükler.
+- **Müşteri segmentli kampanyalar:** `MusteriSegmentService` deterministik segmentler (`YENI_MUSTERI`, `SADIK_MUSTERI`, `BORCLU_MUSTERI`, `PUANLI_MUSTERI`, `TUM_MUSTERILER`); `PosKampanya.hedefSegment`, doğrulama, motor filtreleme ve hesaplama isteğine `cariHesapId` eklendi. Geçersiz segment 400 döner.
+- **AI maliyet/kontrol katmanı:** `AiMaliyetKontrolService` şirket bazlı günlük sorgu limiti (varsayılan 50), aylık tahmini maliyet bütçesi (50 TL) ve 1000 token başına 0.001 TL maliyet hesabı; aşımda LLM çağrılmadan kural tabanlı yanıt döner. `SohbetService.aiSorgula/aiSorgulaStream` kullanım kaydı + `kaynak` (`LLM`/`KURAL`) + `tahminiMaliyet` + `maliyetUyarisi` döndürür. Yeni uçlar: `GET /api/ai/kullanim`, `POST /api/ai/nakit-akisi-senaryosu`.
+- **AI nakit akışı senaryosu:** `NakitAkisiSenaryoService` satış değişimi, tahsilat oranı/vadesi, ödeme ertelemesi, ek aylık gider ve tek seferlik yatırımı deterministik günlük nakit projeksiyonuna çevirir; LLM yalnızca hesaplanan sayıları yorumlar. Yeni property'ler: `app.ai.gunluk-sorgu-limiti`, `app.ai.aylik-maliyet-butcesi`, `app.ai.token-maliyet-tl`.
+- **Yedek tatbikatı:** `POST /api/backups/tatbikat` (opsiyonel `filename`) gzip bütünlüğünü ve SQL dökümü içeriğini canlı DB'ye dokunmadan doğrular; `raspel_yedek_tatbikat_son` gauge'ı ve `TATBIKAT` işlem sayacı yayınlanır. `scripts/disaster-recovery-test.ps1` gerçek felaket kurtarma tatbikatı başarıyla çalıştırıldı; rapor `docs/YEDEK-GERI-YUKLEME-TATBIKATI.md`.
+- **Güvenlik başlıkları:** `SecurityConfig` API yanıtlarına CSP (`default-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`), COOP/CORP, Permissions-Policy, Referrer-Policy, nosniff ve `X-Permitted-Cross-Domain-Policies` ekler; `SecurityConfigTest` ile doğrulanır. Frontend `security-headers.conf` harici Google Fonts kaynaklarından arındırıldı, `worker-src`/`manifest-src` eklendi, `X-XSS-Protection: 0` yapıldı.
+- **Monitoring:** `config/prometheus/alert.rules.yml` yeni 5 alarm (`BackupRestoreDrillFailed`, `BackupRestoreDrillStale`, `AiQueryFailureSpike`, `AiBudgetUsageHigh`, `AiBudgetUsageCritical`; toplam 37 kural, `promtool` SUCCESS); Grafana sistem panosuna 4 yeni panel.
+- **Testler:** `SadakatServiceTest`, `DegisimKrediServiceTest`, `MusteriSegmentServiceTest`, `AiMaliyetKontrolServiceTest`, `NakitAkisiSenaryoServiceTest`, `PosKampanyaMotoruServiceTest` segment testleri, `BackupServiceTest`/`BackupControllerTest` tatbikat testleri, `SohbetServiceTest` maliyet/limit testleri, `SecurityConfigTest` başlık testi.
+
+### Frontend
+- **Puan ekstresi:** `SadakatEkstreDialog` (tarih filtresi, sayfalama, tür etiketleri, toplam kartları) ve `CariHesaplar` işlem menüsünde “Puan Ekstresi”.
+- **Segmentli kampanya:** `PosKampanyaFormDialog` hedef segment seçici, `PosKampanyalar` segment kolonu.
+- **POS değişim kredisi:** `usePosOdeme` `tercihler.degisimKredisi` ile puan sonrası kalan tutara otomatik mahsup (genel toplam net); `HizliSatis` açık kredi yükleme, sepet özetinde kredi bilgisi, payload'da `degisimKrediId`, çevrimdışı kuyrukta kredi kullanımı engeli.
+- **AI nakit senaryosu UI:** `RaporNakitAkisi` içinde senaryo giriş formu, hesaplama, özet kartları, uyarılar ve AI yorum/maliyet uyarısı paneli.
+- **AI maliyet uyarısı:** `Sohbet` yanıtlarında `maliyetUyarisi` bilgilendirmesi.
+- **Yedek tatbikatı UI:** `Yedekler` kartında “Geri Yükleme Tatbikatı” düğmesi ve sonuç mesajı.
+- **Testler:** `usePosOdemeDegisimKredi.spec.js`, `SadakatEkstreDialog.spec.js`, `RaporNakitAkisi.spec.js`, Cypress `backlog-ozellikler.cy.js`; `CariHesaplar` spec mock'ları `sadakatAPI` ile güncellendi.
+
+### Doğrulama
+- Backend: `mvn -B test` **2780 test** (0 hata, 1 atlanmış) + `mvn -B clean verify` BUILD SUCCESS.
+- Frontend: **4054 test** (386 dosya), lint / i18n:strict / design:check / docs:check / build / bundle:check temiz (ilk yük JS 215.5 KB, CSS 21.9 KB).
+- Cypress: `backlog-ozellikler` 1/1, `pos-kampanya` 9/9, `iade-sadakat` 4/4, `pos-offline-indexeddb` 2/2, `hizli-satis` 38/38, `cari-hesaplar` 5/5, `raporlar-drilldown` 2/2 (toplam **61/61** geçti).
+- Docker imajları 1.46.0 ile yeniden derlendi (backend/frontend healthy); Flyway **V205** uygulandı (`sadakat_hareket`, `degisim_kredi`, `ai_kullanim`), `/api/durum` → **1.46.0**.
+- Canlı doğrulama: `/api/ai/kullanim`, `/api/degisim-kredileri`, `/api/sadakat/ekstre/{id}`, `/api/ai/nakit-akisi-senaryosu` ve `/api/backups/tatbikat` (dry-run `BASARILI`) yanıtları doğrulandı; API güvenlik başlıkları (CSP/COOP/CORP/Permissions-Policy) ve nginx frontend başlıkları kontrol edildi. Lighthouse (`/giris`, desktop/mobile): Accessibility **100**, Best Practices **100** (SEO 66 yalnızca uygulama içi `noindex` kaynaklı beklenen değer).
+
 ## [1.45.0] - 2026-12-19 (Faz 2 / İP5 — Şube Kapsamı + RBAC)
 
 ### Backend

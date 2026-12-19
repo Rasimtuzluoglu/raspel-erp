@@ -255,4 +255,45 @@ class BackupServiceTest {
         assertEquals(sql.getBytes(StandardCharsets.UTF_8).length, acik);
         assertTrue(acik < Files.size(gz) + 64, "Gzip basligi eklenmis olmali");
     }
+
+    @Test
+    void restoreTatbikatiGecerliGzipSqlDokumunuDogrular() throws Exception {
+        String dosya = "raspelerp_DAILY_20261219_030000.sql.gz";
+        String sql = "-- PostgreSQL database dump\nCREATE SCHEMA sistem;\nCREATE TABLE test (id int);\nCOPY test FROM stdin;\n";
+        try (var out = new GZIPOutputStream(Files.newOutputStream(tempDir.resolve(dosya)))) {
+            out.write(sql.getBytes(StandardCharsets.UTF_8));
+        }
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        ReflectionTestUtils.setField(backupService, "meterRegistry", registry);
+
+        Map<String, Object> sonuc = backupService.restoreTatbikati(null);
+
+        assertEquals("BASARILI", sonuc.get("durum"));
+        assertEquals(dosya, sonuc.get("filename"));
+        assertEquals(true, sonuc.get("dryRun"));
+        assertEquals(2L, sonuc.get("tabloIfadesi"));
+        assertTrue(((Number) sonuc.get("acikBoyut")).longValue() > 0);
+        assertEquals(1.0, registry.counter("raspel.yedek.islem", "tur", "TATBIKAT", "sonuc", "basarili").count());
+        assertTrue(registry.get("raspel.yedek.tatbikat.son").gauge().value() > 0);
+    }
+
+    @Test
+    void restoreTatbikatiBozukYedekteBasarisizDoner() throws Exception {
+        Files.write(tempDir.resolve("raspelerp_DAILY_20261219_030001.sql.gz"), "bozuk".getBytes());
+        SimpleMeterRegistry registry = new SimpleMeterRegistry();
+        ReflectionTestUtils.setField(backupService, "meterRegistry", registry);
+
+        Map<String, Object> sonuc = backupService.restoreTatbikati("raspelerp_DAILY_20261219_030001.sql.gz");
+
+        assertEquals("BASARISIZ", sonuc.get("durum"));
+        assertNotNull(sonuc.get("hata"));
+        assertEquals(1.0, registry.counter("raspel.yedek.islem", "tur", "TATBIKAT", "sonuc", "hata").count());
+    }
+
+    @Test
+    void restoreTatbikatiYedekYoksaBasarisizDoner() {
+        Map<String, Object> sonuc = backupService.restoreTatbikati(null);
+        assertEquals("BASARISIZ", sonuc.get("durum"));
+        assertTrue(String.valueOf(sonuc.get("hata")).contains("bulunamadı"));
+    }
 }

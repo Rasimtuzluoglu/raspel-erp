@@ -1397,7 +1397,9 @@
     "cevrimdisiPuanEngel": "Sales using loyalty points cannot be queued offline. Retry once online.",
     "cevrimdisiVeresiyeEngel": "On-account sales cannot be queued offline. Retry once online.",
     "detayliBilgiler": "Detailed Information",
-    "telefonOpsiyonel": "optional"
+    "telefonOpsiyonel": "optional",
+    "degisimKredisiUygulandi": "Exchange credit applied: -{tutar}",
+    "cevrimdisiDegisimKrediEngel": "Exchange credit cannot be used while offline; cart is preserved."
   },
   "faturaTasarim": {
     "title": "Invoice Printing & Template Designer",
@@ -4818,7 +4820,22 @@
     "epostaGonderildi": "Report sent by e-mail",
     "epostaHata": "Could not send report by e-mail",
     "aliciEposta": "Recipient e-mail",
-    "epostaYerTutucu": "name{'@'}company.com"
+    "epostaYerTutucu": "name{'@'}company.com",
+    "nakitSenaryosu": "AI Cash Flow Scenario",
+    "nakitSenaryoAciklama": "Change assumptions for a deterministic cash projection; AI only comments on the calculated figures.",
+    "senaryoSatisDegisim": "Sales change (%)",
+    "senaryoTahsilatVadesi": "Collection delay (days)",
+    "senaryoTahsilatOrani": "Collection rate (%)",
+    "senaryoOdemeErteleme": "Payment deferral (days)",
+    "senaryoEkGider": "Extra monthly expense",
+    "senaryoYatirim": "One-off investment",
+    "senaryoHesapla": "Calculate Scenario",
+    "senaryoHata": "Scenario could not be calculated.",
+    "senaryoBazBitis": "Baseline ending balance",
+    "senaryoSenaryoBitis": "Scenario ending balance",
+    "senaryoNetEtki": "Net effect vs baseline",
+    "senaryoNegatifGun": "Negative cash days",
+    "senaryoAiYorum": "AI commentary"
   },
   "imzaPad": {
     "temizle": "Clear",
@@ -6341,7 +6358,9 @@
     "otomatikSenkron": "Automatic Synchronization",
     "otomatikSenkronAciklama": "Automatically transfers new backups to cloud storage",
     "sifrele": "Encryption (AES-256-GCM)",
-    "sifreleAciklama": "Cloud copies are encrypted as .enc, the local backup stays plain"
+    "sifreleAciklama": "Cloud copies are encrypted as .enc, the local backup stays plain",
+    "tatbikatYap": "Restore Drill",
+    "tatbikatHata": "Drill could not be run."
   },
   "yeniYilSihirbazi": {
     "title": "New Year / Company Opening Wizard",
@@ -8098,6 +8117,39 @@
     "dogrulamaAciklama": "Description can be at most 500 characters",
     "dogrulamaEsikTutar": "Threshold amount cannot be negative",
     "dogrulamaEsikYuzde": "Threshold percent must be between 0 and 100",
-    "iadeOnayEsigiTutar": "Return Approval Threshold (Amount)"
+    "iadeOnayEsigiTutar": "Return Approval Threshold (Amount)",
+    "hedefSegment": "Customer segment",
+    "segmentTum": "All customers",
+    "segmentYeni": "New customer (no prior sales)",
+    "segmentSadik": "Loyal customer (3+ issued sales)",
+    "segmentBorclu": "Customer with debt",
+    "segmentPuanli": "Customer with points"
+  },
+  "sadakat": {
+    "ekstre": "Points Statement",
+    "baslik": "Loyalty Points Statement",
+    "guncelPuan": "Current Points",
+    "toplamKazanim": "Total Earned",
+    "toplamKullanim": "Total Used",
+    "hareketSayisi": "Transactions",
+    "tarih": "Date",
+    "tur": "Type",
+    "puan": "Points",
+    "bakiye": "Balance After",
+    "aciklama": "Description",
+    "bos": "No point transactions yet.",
+    "yuklemeHatasi": "Could not load points statement.",
+    "tarihBas": "From",
+    "tarihBit": "To",
+    "filtrele": "Filter",
+    "turKazanim": "Earned",
+    "turKullanim": "Used",
+    "turIade": "Return Adjustment",
+    "turAcilis": "Opening",
+    "turDuzeltme": "Adjustment",
+    "yukleniyor": "Loading...",
+    "oncekiSayfa": "Previous page",
+    "sonrakiSayfa": "Next page",
+    "sayfaBilgi": "{sayfa} / {toplam}"
   }
 }

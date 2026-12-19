@@ -218,6 +218,9 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
 
     long countByCariHesapId(Long cariHesapId);
 
+    long countBySirketIdAndCariHesapIdAndTurAndDurum(Long sirketId, Long cariHesapId,
+                                                    Fatura.FaturaTur tur, Fatura.FaturaDurum durum);
+
     @EntityGraph(attributePaths = {"cariHesap"})
     Page<Fatura> findByCariHesapIdAndSirketIdOrderByTarihDesc(Long cariHesapId, Long sirketId, Pageable pageable);
 

@@ -2,11 +2,11 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.45.0)
+## Güncel Durum (v1.46.0)
 
-- Testler: **2746 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4040 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V204** uygulanıyor (`V204__sube_kapsami_rbac.sql`).
-- E2E: **31 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2780 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4054 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V205** uygulanıyor (`V205__sadakat_segment_degisim_ai.sql`).
+- E2E: **32 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
@@ -31,6 +31,17 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **Yeni grafikler:** `/api/dashboard/grafikler` yanıtına son 30 gün `gunlukSatisTrendi`, `kategoriKarliligi` (ADMIN/MUHASEBE yetkili), `odemeYontemiDagilimi` eklendi; kokpitte “Son 30 Gün Satış Trendi”, “Kategori Kârlılığı” ve “Ödeme Yöntemi Dağılımı” kartları gösteriliyor.
 
 ## 2026-12 Kalite ve Erişilebilirlik Turu (tamamlandı)
+
+### Backlog Paketi — Sadakat, Segment, Değişim Kredisi, AI Maliyet, Tatbikat, Güvenlik Başlıkları (tamamlandı, v1.46.0)
+
+- **Sadakat ekstresi:** `ticaret.sadakat_hareket` puan defteri (açılış backfill'i dahil) ve `GET /api/sadakat/ekstre/{cariHesapId}`; `CariHesaplar` → “Puan Ekstresi” diyaloğu.
+- **Segmentli kampanyalar:** deterministik müşteri segmentleri (`YENI_MUSTERI`, `SADIK_MUSTERI`, `BORCLU_MUSTERI`, `PUANLI_MUSTERI`), `pos_kampanya.hedef_segment` ve kampanya formunda segment seçimi.
+- **Değişim kredisi:** tamamlanan `DEGISIM` iadesinden kredi, POS satışında otomatik mahsup, nakit tahsilat ayrıştırması, fatura iptalinde kredi iadesi, iade iptalinde kullanılmış kredi engeli; POS sepet özeti + çevrimdışı engel.
+- **AI maliyet/kontrol:** günlük sorgu limiti, aylık maliyet bütçesi, token maliyeti, `sistem.ai_kullanim` defteri, bütçe aşımında LLM'siz kural yanıtı, `GET /api/ai/kullanim`; sohbet yanıtında maliyet uyarısı.
+- **AI nakit akışı senaryosu:** sunucuda deterministik senaryo projeksiyonu + AI yorumu; `RaporNakitAkisi` içinde senaryo formu ve sonuç paneli.
+- **Yedekleme tatbikatı:** `POST /api/backups/tatbikat` dry-run doğrulaması, `Yedekler` ekranında “Geri Yükleme Tatbikatı”, gerçek DR tatbikatı raporu (`docs/YEDEK-GERI-YUKLEME-TATBIKATI.md`); Prometheus 5 yeni alarm + Grafana 4 panel.
+- **Güvenlik başlıkları:** API CSP/COOP/CORP/Permissions-Policy/Referrer-Policy; frontend CSP'den harici font kaynakları çıkarıldı, `worker-src`/`manifest-src` eklendi.
+- **Doğrulama:** Backend **2780 test**, frontend **4054 test** (386 dosya), Docker 1.46.0 + Flyway V205, canlı `/api/durum` 1.46.0.
 
 ### Faz 2 / İP5 — Şube Kapsamı + RBAC (tamamlandı, v1.45.0)
 

@@ -113,9 +113,11 @@ public class BackupService {
     private static final String METRIK_ISLEM = "raspel.yedek.islem";
     private static final String METRIK_DURUM = "raspel.yedek.durum";
     private static final String METRIK_SON = "raspel.yedek.son";
+    private static final String METRIK_TATBIKAT_SON = "raspel.yedek.tatbikat.son";
 
     /** Gauge degerleri. MeterRegistry basina bir kez kaydedilir. */
     private final java.util.concurrent.atomic.AtomicLong sonYedekEpochSaniye = new java.util.concurrent.atomic.AtomicLong(0L);
+    private final java.util.concurrent.atomic.AtomicLong sonTatbikatEpochSaniye = new java.util.concurrent.atomic.AtomicLong(0L);
     private final java.util.concurrent.atomic.AtomicInteger yedekDurumu = new java.util.concurrent.atomic.AtomicInteger(0);
     private volatile MeterRegistry kayitliRegistry;
 
@@ -131,14 +133,21 @@ public class BackupService {
      * kaydetmek hata verir, statik bir cache de farkli registry'lerde (testler,
      * coklu context) yanlis registry'ye baglanir.
      */
-    private void durumGuncelle(int durum, Long sonBasariliEpochSaniye) {
+    private void gaugeKaydet() {
         MeterRegistry registry = meterRegistry;
         if (registry == null) return;
         if (kayitliRegistry != registry) {
             registry.gauge(METRIK_DURUM, yedekDurumu);
             registry.gauge(METRIK_SON, sonYedekEpochSaniye);
+            registry.gauge(METRIK_TATBIKAT_SON, sonTatbikatEpochSaniye);
             kayitliRegistry = registry;
         }
+    }
+
+    private void durumGuncelle(int durum, Long sonBasariliEpochSaniye) {
+        MeterRegistry registry = meterRegistry;
+        if (registry == null) return;
+        gaugeKaydet();
         if (sonBasariliEpochSaniye != null) sonYedekEpochSaniye.set(sonBasariliEpochSaniye);
         yedekDurumu.set(durum);
     }
@@ -581,6 +590,82 @@ public class BackupService {
         } finally {
             islemSuruyor.set(false);
         }
+    }
+
+    /**
+     * Güvenli geri yükleme tatbikatı (dry-run): yedeği açar, gzip bütünlüğünü ve
+     * SQL dökümü içeriğini doğrular; canlı veritabanına dokunmaz. Gerçek felaket
+     * kurtarma tatbikatı için scripts/disaster-recovery-test.ps1 kullanılır.
+     */
+    public Map<String, Object> restoreTatbikati(String filename) {
+        long bas = System.currentTimeMillis();
+        Map<String, Object> sonuc = new LinkedHashMap<>();
+        sonuc.put("dryRun", true);
+        try {
+            if (filename == null || filename.isBlank()) {
+                List<Map<String, Object>> backups = listBackups();
+                if (backups.isEmpty()) {
+                    throw new BusinessException("Tatbikat için yedek bulunamadı");
+                }
+                filename = String.valueOf(backups.get(0).get("filename"));
+            }
+            if (!gecerliIsim(filename)) {
+                throw new BusinessException("Geçersiz yedek dosya adı: " + filename);
+            }
+            Path dosya = backupPath.resolve(filename).normalize();
+            InputStream kaynak;
+            if (Files.exists(dosya) && dosya.startsWith(backupPath)) {
+                kaynak = Files.newInputStream(dosya);
+            } else {
+                if (!bulutAktif()) throw new BusinessException("Yedek dosyası bulunamadı: " + filename);
+                byte[] veri = buluttanVeriOku(filename);
+                if (veri == null) throw new BusinessException("Yedek dosyası bulunamadı: " + filename);
+                kaynak = new java.io.ByteArrayInputStream(veri);
+            }
+            long acikBoyut = 0;
+            long satir = 0;
+            long tabloIfadesi = 0;
+            boolean sqlDokumu = false;
+            try (InputStream in = kaynak;
+                 GZIPInputStream gz = new GZIPInputStream(in);
+                 java.io.BufferedReader reader = new java.io.BufferedReader(
+                         new java.io.InputStreamReader(gz, java.nio.charset.StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    acikBoyut += line.length() + 1L;
+                    satir++;
+                    if (line.startsWith("CREATE TABLE") || line.startsWith("CREATE SCHEMA")) tabloIfadesi++;
+                    if (line.contains("PostgreSQL database dump") || line.startsWith("SET ")
+                            || line.startsWith("CREATE ") || line.startsWith("COPY ")) {
+                        sqlDokumu = true;
+                    }
+                    if (satir >= 2_000_000L) break;
+                }
+            }
+            if (acikBoyut <= 0 || !sqlDokumu) {
+                throw new BusinessException("Yedek içeriği okunamadı veya geçerli bir SQL dökümü değil");
+            }
+            long sure = System.currentTimeMillis() - bas;
+            long simdi = System.currentTimeMillis() / 1000L;
+            gaugeKaydet();
+            sonTatbikatEpochSaniye.set(simdi);
+            yedekSayaci("TATBIKAT", "basarili");
+            sonuc.put("durum", "BASARILI");
+            sonuc.put("filename", filename);
+            sonuc.put("acikBoyut", acikBoyut);
+            sonuc.put("satirSayisi", satir);
+            sonuc.put("tabloIfadesi", tabloIfadesi);
+            sonuc.put("sureMs", sure);
+            sonuc.put("mesaj", "Tatbikat başarılı: arşiv açıldı ve SQL dökümü doğrulandı; canlı veritabanına dokunulmadı.");
+        } catch (Exception e) {
+            yedekSayaci("TATBIKAT", "hata");
+            sonuc.put("durum", "BASARISIZ");
+            sonuc.put("filename", filename);
+            sonuc.put("hata", e.getMessage());
+            sonuc.put("sureMs", System.currentTimeMillis() - bas);
+            log.warn("Yedek geri yükleme tatbikatı başarısız: {}", e.getMessage());
+        }
+        return sonuc;
     }
 
     private String restoreBackupInternal(String filename) {

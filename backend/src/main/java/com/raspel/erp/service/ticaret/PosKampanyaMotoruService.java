@@ -61,6 +61,7 @@ public class PosKampanyaMotoruService {
     private final PosAyarRepository posAyarRepository;
     private final StokRepository stokRepository;
     private final HediyeCekiService hediyeCekiService;
+    private final MusteriSegmentService musteriSegmentService;
     private final KullaniciRepository kullaniciRepository;
     private final SirketRepository sirketRepository;
     private final PasswordEncoder passwordEncoder;
@@ -132,6 +133,12 @@ public class PosKampanyaMotoruService {
             boolean kuponlu = kampanya.getKuponKodu() != null && !kampanya.getKuponKodu().isBlank();
             if (kuponlu && (kuponKodu == null || !kuponKodu.equalsIgnoreCase(kampanya.getKuponKodu()))) {
                 continue;
+            }
+            if (kampanya.getHedefSegment() != null && !kampanya.getHedefSegment().isBlank()) {
+                if (musteriSegmentService == null || !musteriSegmentService.uygunMu(
+                        sirketId, istek.getCariHesapId(), kampanya.getHedefSegment())) {
+                    continue;
+                }
             }
             boolean birlesebilir = kampanya.getBirlesebilir() == null || kampanya.getBirlesebilir();
             if (!uygulananlar.isEmpty() && !birlesebilir) {

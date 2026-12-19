@@ -47,6 +47,11 @@ export const backupAPI = {
   },
   syncToCloud(filename) {
     return apiClient.post('/backups/cloud-sync', null, { params: { filename } })
+  },
+  tatbikat(filename) {
+    return apiClient.post('/backups/tatbikat', null, {
+      params: filename ? { filename } : {}
+    })
   }
 }
 

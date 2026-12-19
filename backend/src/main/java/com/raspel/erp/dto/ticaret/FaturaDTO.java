@@ -54,6 +54,9 @@ public class FaturaDTO {
     private BigDecimal sadakatKullanPuan;
     private BigDecimal sadakatKullanilanPuan;
     private BigDecimal sadakatKazanilanPuan;
+    /** Değişim kredisi: istekte kredi id'si, cevapta uygulanan tutar. */
+    private Long degisimKrediId;
+    private BigDecimal degisimKrediTutari;
     private BigDecimal toplamAgirlik;
     private String odemeDurumu;
     private BigDecimal odenenTutar;

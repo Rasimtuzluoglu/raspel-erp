@@ -142,6 +142,13 @@
             />{{ t('yedekler.yedekDogrulama') }}
           </span>
           <Button
+            :label="t('yedekler.tatbikatYap')"
+            icon="pi pi-play"
+            class="p-button-sm p-button-outlined"
+            :loading="tatbikatSuruyor"
+            @click="tatbikatYap"
+          />
+          <Button
             icon="pi pi-refresh"
             :aria-label="$t('common.refresh')"
             class="p-button-sm p-button-text"
@@ -170,6 +177,17 @@
             {{ dogrulama.mesaj }}
           </span>
         </div>
+        <Message
+          v-if="tatbikatSonuc"
+          :severity="tatbikatSonuc.durum === 'BASARILI' ? 'success' : 'error'"
+          :closable="false"
+          class="tatbikat-sonuc"
+        >
+          {{ tatbikatSonuc.durum === 'BASARILI' ? tatbikatSonuc.mesaj : tatbikatSonuc.hata }}
+          <template v-if="tatbikatSonuc.durum === 'BASARILI' && tatbikatSonuc.filename">
+            ({{ tatbikatSonuc.filename }})
+          </template>
+        </Message>
       </template>
     </Card>
 
@@ -469,6 +487,8 @@ const hata = ref('')
 const basari = ref('')
 const schedule = ref({})
 const dogrulama = ref({})
+const tatbikatSonuc = ref(null)
+const tatbikatSuruyor = ref(false)
 const geriYukleDialog = ref(false)
 const geriYuklenecekDosya = ref('')
 const geriYukleSifre = ref('')
@@ -480,6 +500,23 @@ const dogrulamaYukle = async () => {
     dogrulama.value = r.data || {}
   } catch {
     dogrulama.value = {}
+  }
+}
+
+const tatbikatYap = async () => {
+  if (tatbikatSuruyor.value) return
+  tatbikatSuruyor.value = true
+  tatbikatSonuc.value = null
+  try {
+    const r = await backupAPI.tatbikat()
+    tatbikatSonuc.value = r.data || { durum: 'BASARISIZ', hata: t('yedekler.tatbikatHata') }
+  } catch (err) {
+    tatbikatSonuc.value = {
+      durum: 'BASARISIZ',
+      hata: err?.response?.data?.message || err?.message || t('yedekler.tatbikatHata')
+    }
+  } finally {
+    tatbikatSuruyor.value = false
   }
 }
 

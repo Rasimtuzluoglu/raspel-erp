@@ -368,6 +368,17 @@
           <div class="mesaj-icerik">
             <p>{{ m.metin }}</p>
 
+            <p
+              v-if="m.maliyetUyarisi"
+              class="ai-maliyet-uyari"
+              role="status"
+            >
+              <i
+                class="pi pi-info-circle"
+                aria-hidden="true"
+              /> {{ m.maliyetUyarisi }}
+            </p>
+
             <div
               v-if="m.tabloVerisi && m.tabloVerisi.length"
               class="ai-tablo-wrapper"
@@ -894,6 +905,8 @@ const aiStreamGonder = async (metin) => {
     aiMesaj.grafikVerisi = data.grafikVerisi
     aiMesaj.tabloVerisi = data.tabloVerisi
     aiMesaj.intent = data.intent
+    aiMesaj.maliyetUyarisi = data.maliyetUyarisi || ''
+    aiMesaj.kaynak = data.kaynak || ''
   } catch {
     if (!aiMesaj.metin) aiMesaj.metin = t('sohbet.hataAi')
   } finally {
@@ -2213,5 +2226,17 @@ onUnmounted(() => {
 }
 .uye-dropdown {
   flex: 1;
+}
+.ai-maliyet-uyari {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+  font-size: var(--font-sm);
 }
 </style>

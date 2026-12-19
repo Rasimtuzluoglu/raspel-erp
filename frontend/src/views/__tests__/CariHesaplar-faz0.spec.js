@@ -33,6 +33,7 @@ vi.mock('../../api/index.js', () => ({
   faturaAPI: { getByCariHesap: vi.fn().mockResolvedValue({ data: [] }), cariFaturalari: vi.fn().mockResolvedValue({ data: [] }) },
   stokAPI: { getAll: vi.fn().mockResolvedValue({ data: [] }) },
   kullaniciAPI: { getAll: vi.fn().mockResolvedValue({ data: { content: [] } }) },
+  sadakatAPI: { ekstre: vi.fn().mockResolvedValue({ data: { hareketler: { content: [] } } }) },
   raporAPI: {},
   uploadAPI: { yukle: vi.fn() }
 }))

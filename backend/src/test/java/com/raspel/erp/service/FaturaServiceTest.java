@@ -395,8 +395,10 @@ class FaturaServiceTest {
                 .manuelIndirim(BigDecimal.ZERO).hediyeCekiTutari(BigDecimal.ZERO)
                 .genelToplam(new BigDecimal("200.00")).build();
         when(posKampanyaMotoruService.hesapla(eq(1L), any())).thenReturn(hesap);
-        when(sadakatService.puanKullan(eq(1L), any())).thenAnswer(inv -> inv.getArgument(1));
-        when(sadakatService.puanKazandir(eq(1L), any())).thenReturn(new BigDecimal("17"));
+        when(sadakatService.puanKullan(eq(1L), any(), anyString(), eq("FATURA"), org.mockito.ArgumentMatchers.isNull()))
+                .thenAnswer(inv -> inv.getArgument(1));
+        when(sadakatService.puanKazandir(eq(1L), any(), anyString(), eq("FATURA"), org.mockito.ArgumentMatchers.isNull()))
+                .thenReturn(new BigDecimal("17"));
         when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
             Fatura f = inv.getArgument(0);
             f.setId(99L);
@@ -411,8 +413,10 @@ class FaturaServiceTest {
         assertEquals(0, kaydedilen.getGenelToplam().compareTo(new BigDecimal("170.00")));
         assertEquals(0, kaydedilen.getSadakatKullanilanPuan().compareTo(new BigDecimal("30")));
         assertEquals(0, kaydedilen.getSadakatKazanilanPuan().compareTo(new BigDecimal("17")));
-        verify(sadakatService).puanKullan(1L, new BigDecimal("30"));
-        verify(sadakatService).puanKazandir(1L, new BigDecimal("170.00"));
+        verify(sadakatService).puanKullan(eq(1L), eq(new BigDecimal("30")), anyString(), eq("FATURA"),
+                org.mockito.ArgumentMatchers.isNull());
+        verify(sadakatService).puanKazandir(eq(1L), eq(new BigDecimal("170.00")), anyString(), eq("FATURA"),
+                org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test

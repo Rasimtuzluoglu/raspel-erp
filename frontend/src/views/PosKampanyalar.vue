@@ -97,6 +97,19 @@
             <span class="kapsam-metni">{{ kapsamMetni(data) }}</span>
           </template>
         </Column>
+        <Column :header="t('posKampanyalar.hedefSegment')">
+          <template #body="{ data }">
+            <Tag
+              v-if="data.hedefSegment"
+              :value="segmentEtiketi(data.hedefSegment)"
+              severity="info"
+            />
+            <span
+              v-else
+              class="bos-deger"
+            >{{ t('posKampanyalar.segmentTum') }}</span>
+          </template>
+        </Column>
         <Column :header="t('posKampanyalar.kosullar')">
           <template #body="{ data }">
             <span class="kosul-metni">{{ kosullarMetni(data) }}</span>
@@ -528,6 +541,16 @@ const kapsamMetni = (k) => {
   if (k.kapsamTuru === 'KATEGORI') return `${t('posKampanyalar.kapsamKategori')}: ${hedef}`
   if (k.kapsamTuru === 'MARKA') return `${t('posKampanyalar.kapsamMarka')}: ${hedef}`
   return hedef
+}
+
+const segmentEtiketi = (segment) => {
+  const anahtar = {
+    YENI_MUSTERI: 'posKampanyalar.segmentYeni',
+    SADIK_MUSTERI: 'posKampanyalar.segmentSadik',
+    BORCLU_MUSTERI: 'posKampanyalar.segmentBorclu',
+    PUANLI_MUSTERI: 'posKampanyalar.segmentPuanli'
+  }[segment]
+  return anahtar ? t(anahtar) : String(segment || '')
 }
 
 const kosullarMetni = (k) => {

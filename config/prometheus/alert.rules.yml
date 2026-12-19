@@ -332,3 +332,49 @@ groups:
         annotations:
           summary: "Yedekleme 30 saattir tamamlanmadi"
           description: "Son basarili yedekleme 30 saatten eski. Disk alani ve backup job loglarini kontrol edin."
+
+      # ---------- Geri yukleme tatbikati ve AI maliyet/kontrol ----------
+      - alert: BackupRestoreDrillFailed
+        expr: increase(raspel_yedek_islem_total{tur="TATBIKAT",sonuc="hata"}[1h]) > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Yedek geri yukleme tatbikati basarisiz"
+          description: "Son 1 saatte guvenli geri yukleme tatbikati (dry-run) hata verdi. Yedek dosyasi bozuk veya erisilemiyor olabilir; scripts/disaster-recovery-test.ps1 ile gercek tatbikati calistirin."
+
+      - alert: BackupRestoreDrillStale
+        expr: (raspel_yedek_tatbikat_son > 0) and (time() - raspel_yedek_tatbikat_son > 1209600)
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Geri yukleme tatbikati 14 gundur yapilmadi"
+          description: "Son basarili geri yukleme tatbikatinin uzerinden 14 gunden fazla gecti. Tatbikati tekrarlayip sonucu dokumante edin."
+
+      - alert: AiQueryFailureSpike
+        expr: increase(raspel_ai_kullanim_total{sonuc="hata"}[1h]) > 5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI saglayici hatalari artiyor"
+          description: "Son 1 saatte 5'ten fazla basarisiz AI cagrisi var. Saglayici anahtari/limiti ve maliyet butcesini kontrol edin."
+
+      - alert: AiBudgetUsageHigh
+        expr: max by (sirket) (raspel_ai_butce_orani) > 0.8
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "AI aylik maliyet butcesi %80'i asti (sirket {{ $labels.sirket }})"
+          description: "AI kullanim orani {{ $value }}. Butce dolmadan limiti veya saglayici maliyetini gozden gecirin."
+
+      - alert: AiBudgetUsageCritical
+        expr: max by (sirket) (raspel_ai_butce_orani) >= 0.95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI aylik maliyet butcesi tukenmek uzere (sirket {{ $labels.sirket }})"
+          description: "AI butce kullanim orani %95'i asti; yeni LLM cagrilari engellenecek ve kural tabanli yanita dusulecek."

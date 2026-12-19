@@ -44,6 +44,7 @@ class PosKampanyaMotoruServiceTest {
     @Mock private SirketRepository sirketRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtUtil jwtUtil;
+    @Mock private MusteriSegmentService musteriSegmentService;
     @InjectMocks private PosKampanyaMotoruService service;
 
     private Stok stok(Long id, String ad, String kategori, String marka) {
@@ -60,6 +61,36 @@ class PosKampanyaMotoruServiceTest {
                 .tur(tur).kapsamTuru(kapsam).hedefDeger(hedef)
                 .deger(deger != null ? new BigDecimal(deger) : null)
                 .oncelik(100).birlesebilir(true).aktif(true).build();
+    }
+
+    @Test
+    void segmentHedefliKampanyaUygunOlmayanMusteriyeUygulanmaz() {
+        when(stokRepository.findAllById(any())).thenReturn(List.of(stok(1L, "Kalem", "Gida", "M")));
+        PosKampanya k = kampanya(10L, "YUZDE", "TUM_SEPET", null, "10");
+        k.setHedefSegment("SADIK_MUSTERI");
+        when(posKampanyaRepository.findBySirketIdAndAktifTrueOrderByOncelikDescIdAsc(1L)).thenReturn(List.of(k));
+        when(musteriSegmentService.uygunMu(1L, 7L, "SADIK_MUSTERI")).thenReturn(false);
+
+        PosKampanyaHesaplamaDTO sonuc = service.hesapla(1L, PosKampanyaHesaplamaIstek.builder()
+                .cariHesapId(7L).kalemler(List.of(kalem(1L, "2", "100"))).build());
+
+        assertEquals(0, sonuc.getKampanyaIndirimi().compareTo(BigDecimal.ZERO));
+        assertEquals(0, sonuc.getGenelToplam().compareTo(new BigDecimal("200.00")));
+    }
+
+    @Test
+    void segmentHedefliKampanyaUygunMusteriyeUygulanir() {
+        when(stokRepository.findAllById(any())).thenReturn(List.of(stok(1L, "Kalem", "Gida", "M")));
+        PosKampanya k = kampanya(10L, "YUZDE", "TUM_SEPET", null, "10");
+        k.setHedefSegment("SADIK_MUSTERI");
+        when(posKampanyaRepository.findBySirketIdAndAktifTrueOrderByOncelikDescIdAsc(1L)).thenReturn(List.of(k));
+        when(musteriSegmentService.uygunMu(1L, 7L, "SADIK_MUSTERI")).thenReturn(true);
+
+        PosKampanyaHesaplamaDTO sonuc = service.hesapla(1L, PosKampanyaHesaplamaIstek.builder()
+                .cariHesapId(7L).kalemler(List.of(kalem(1L, "2", "100"))).build());
+
+        assertEquals(0, sonuc.getKampanyaIndirimi().compareTo(new BigDecimal("20.00")));
+        assertEquals(0, sonuc.getGenelToplam().compareTo(new BigDecimal("180.00")));
     }
 
     @Test

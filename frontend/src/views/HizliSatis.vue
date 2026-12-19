@@ -720,6 +720,10 @@
               <div class="sticky-tutar">
                 <span>{{ t('hizliSatis.genelToplam') }}</span>
                 <strong>{{ formatCurrency(genelToplam) }}</strong>
+                <small
+                  v-if="degisimKredisiUygulanan > 0"
+                  class="degisim-kredi-bilgi"
+                >{{ t('hizliSatis.degisimKredisiUygulandi', { tutar: formatCurrency(degisimKredisiUygulanan) }) }}</small>
               </div>
               <!-- Odeme tek odakli katmanda (PosOdemeOverlay). Alt bloktaki tek
                    birincil "Odeme Al" aksiyonu. -->
@@ -1125,7 +1129,7 @@ import PosVardiyaRozet from '../components/PosVardiyaRozet.vue'
 import PosVardiyaPanel from '../components/PosVardiyaPanel.vue'
 import { usePosVardiya } from '../composables/usePosVardiya.js'
 import { useCariOnerileri, cariHesapCoz } from '../composables/useCariOnerileri.js'
-import { faturaAPI, cariHesapAPI, stokAPI, sirketAPI, teslimatAPI } from '../api/index.js'
+import { faturaAPI, cariHesapAPI, degisimKrediAPI, stokAPI, sirketAPI, teslimatAPI } from '../api/index.js'
 import { useOfflineSatisKuyrugu } from '../composables/useOfflineSatisKuyrugu.js'
 import { idempotencyAnahtari } from '../api/idempotency.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
@@ -1645,6 +1649,7 @@ const tumKategorilerGoster = ref(false)
 // sunucu tarafi bir sey olmadigi icin burada kaliyor.
 
 const seciliMusteri = ref(null)
+const acikDegisimKredisi = ref(null)
 const musteriGiris = ref('')
 const seciliSofor = ref(null)
 const soforler = ref([])
@@ -1828,6 +1833,12 @@ const musteriVarMi = computed(() => Boolean(seciliMusteri.value) && !anlikMuster
 const musteriSadakatPuan = computed(() =>
   Math.max(0, Number(seciliMusteri.value?.sadakatPuan) || 0)
 )
+/** Seçili müşterinin açık değişim kredisi (POS sepetine otomatik mahsup edilir). */
+const degisimKrediKalan = computed(() => {
+  const k = acikDegisimKredisi.value
+  if (!musteriVarMi.value || !k || k.durum !== 'ACIK') return 0
+  return Math.max(0, Number(k.kalanTutar) || 0)
+})
 
 const musteriBakiyeUyarisi = computed(() => {
   if (!seciliMusteri.value) return null
@@ -1974,6 +1985,7 @@ const {
   indirimDegeri,
   indirimTutari,
   genelToplam,
+  degisimKredisiUygulanan,
   odemeDurumu,
   odemeTipleri,
   odenenTutar,
@@ -2013,7 +2025,8 @@ const {
     seciliBanka: seciliBankaTercih,
     seciliPos: seciliPosTercih,
     musteriVar: musteriVarMi,
-    sadakatPuan: musteriSadakatPuan
+    sadakatPuan: musteriSadakatPuan,
+    degisimKredisi: degisimKrediKalan
   },
   onizleme: kampanyaOnizleme
 })
@@ -2052,6 +2065,28 @@ const {
   manuelIndirimOrani,
   sifirla: kampanyaSifirla
 } = kampanyaMotoru.value
+
+const degisimKredisiYukle = async () => {
+  const cariId = musteriVarMi.value ? seciliMusteri.value?.id : null
+  if (!cariId) {
+    acikDegisimKredisi.value = null
+    return
+  }
+  try {
+    const r = await degisimKrediAPI.acik(cariId)
+    const liste = Array.isArray(r?.data) ? r.data : []
+    acikDegisimKredisi.value = liste.find(
+      (k) => k?.durum === 'ACIK' && Number(k.kalanTutar) > 0
+    ) || null
+  } catch {
+    acikDegisimKredisi.value = null
+  }
+}
+watch(
+  () => [musteriVarMi.value, seciliMusteri.value?.id ?? null],
+  () => { degisimKredisiYukle() },
+  { immediate: true }
+)
 
 // ---------------------------------------------------------------------------
 // KASIYER VARDIYASI + KASA SAYIMI
@@ -3113,6 +3148,9 @@ const satisiTamamlaOnaysiz = async () => {
     indirim: indirimTutari.value,
     ...kampanyaAlanlari,
     ...(puanKullanimi > 0 ? { sadakatKullanPuan: puanKullanimi } : {}),
+    ...(degisimKredisiUygulanan.value > 0 && acikDegisimKredisi.value?.id != null
+      ? { degisimKrediId: acikDegisimKredisi.value.id }
+      : {}),
     odenenTutar: veresiyeMi ? 0 : odenenTutar.value,
     odemeDurumu: odemeDurumEnum.value,
     odemeYontemi: odemeYontemi.value,
@@ -3146,7 +3184,8 @@ const satisiTamamlaOnaysiz = async () => {
       // Kupon/hediye ceki/yonetici onayi gerektiren satis cevrimdisiyken
       // kuyruga YAZILMAZ (veri butunlugu): kullanici uyarilir, sepet korunur.
       const kuyrukEngeli = cevrimdisiEngel()
-      const kuyrukEngeliSon = cevrimdisiEkEngeli(kuyrukEngeli, puanKullanimi, veresiyeMi)
+      let kuyrukEngeliSon = cevrimdisiEkEngeli(kuyrukEngeli, puanKullanimi, veresiyeMi)
+      if (!kuyrukEngeliSon && degisimKredisiUygulanan.value > 0) kuyrukEngeliSon = 'hizliSatis.cevrimdisiDegisimKrediEngel'
       if (kuyrukEngeliSon) {
         toastBildirim.uyari(t(kuyrukEngeliSon))
       } else {
@@ -3197,7 +3236,8 @@ const satisiTamamlaOnaysiz = async () => {
           } catch (e2) {
             if (!e2?.response) {
               const kuyrukEngeli2 = cevrimdisiEngel()
-              const kuyrukEngeli2Son = cevrimdisiEkEngeli(kuyrukEngeli2, puanKullanimi, veresiyeMi)
+              let kuyrukEngeli2Son = cevrimdisiEkEngeli(kuyrukEngeli2, puanKullanimi, veresiyeMi)
+              if (!kuyrukEngeli2Son && degisimKredisiUygulanan.value > 0) kuyrukEngeli2Son = 'hizliSatis.cevrimdisiDegisimKrediEngel'
               if (kuyrukEngeli2Son) {
                 toastBildirim.uyari(t(kuyrukEngeli2Son))
               } else {

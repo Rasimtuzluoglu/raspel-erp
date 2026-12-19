@@ -1397,7 +1397,9 @@
     "cevrimdisiPuanEngel": "Çevrimdışıyken puan kullanan satış kuyruğa alınamaz. Bağlantı gelince tekrar deneyin.",
     "cevrimdisiVeresiyeEngel": "Çevrimdışıyken veresiye satışı kuyruğa alınamaz. Bağlantı gelince tekrar deneyin.",
     "detayliBilgiler": "Detaylı Bilgiler",
-    "telefonOpsiyonel": "isteğe bağlı"
+    "telefonOpsiyonel": "isteğe bağlı",
+    "degisimKredisiUygulandi": "Değişim kredisi mahsubu: -{tutar}",
+    "cevrimdisiDegisimKrediEngel": "Değişim kredisi çevrimdışıyken kullanılamaz; sepet korunuyor."
   },
   "faturaTasarim": {
     "title": "Fatura Yazdırma & Şablon Tasarımcısı",
@@ -4818,7 +4820,22 @@
     "epostaGonderildi": "Rapor e-posta ile gönderildi",
     "epostaHata": "Rapor e-posta ile gönderilemedi",
     "aliciEposta": "Alıcı e-posta",
-    "epostaYerTutucu": "ornek{'@'}firma.com"
+    "epostaYerTutucu": "ornek{'@'}firma.com",
+    "nakitSenaryosu": "AI Nakit Akışı Senaryosu",
+    "nakitSenaryoAciklama": "Varsayımları değiştirerek deterministik nakit projeksiyonu hesaplayın; AI yalnızca özet sayıları yorumlar.",
+    "senaryoSatisDegisim": "Satış değişimi (%)",
+    "senaryoTahsilatVadesi": "Tahsilat vadesi (gün)",
+    "senaryoTahsilatOrani": "Tahsilat oranı (%)",
+    "senaryoOdemeErteleme": "Ödeme erteleme (gün)",
+    "senaryoEkGider": "Ek aylık gider",
+    "senaryoYatirim": "Tek seferlik yatırım",
+    "senaryoHesapla": "Senaryoyu Hesapla",
+    "senaryoHata": "Senaryo hesaplanamadı.",
+    "senaryoBazBitis": "Baz bitiş bakiyesi",
+    "senaryoSenaryoBitis": "Senaryo bitiş bakiyesi",
+    "senaryoNetEtki": "Baz senaryoya net etki",
+    "senaryoNegatifGun": "Negatif nakit günü",
+    "senaryoAiYorum": "AI yorumu"
   },
   "imzaPad": {
     "temizle": "Temizle",
@@ -6341,7 +6358,9 @@
     "otomatikSenkron": "Otomatik Senkronizasyon",
     "otomatikSenkronAciklama": "Yeni yedekleri otomatik olarak bulut deposuna aktarır",
     "sifrele": "Şifreleme (AES-256-GCM)",
-    "sifreleAciklama": "Bulut kopyaları .enc olarak şifrelenir, yerel yedek düz kalır"
+    "sifreleAciklama": "Bulut kopyaları .enc olarak şifrelenir, yerel yedek düz kalır",
+    "tatbikatYap": "Geri Yükleme Tatbikatı",
+    "tatbikatHata": "Tatbikat çalıştırılamadı."
   },
   "yeniYilSihirbazi": {
     "title": "Yeni Yıl / Şirket Açılış Sihirbazı",
@@ -8098,6 +8117,39 @@
     "dogrulamaAciklama": "Açıklama en fazla 500 karakter olabilir",
     "dogrulamaEsikTutar": "Eşik tutarı negatif olamaz",
     "dogrulamaEsikYuzde": "Eşik yüzdesi 0 ile 100 arasında olmalıdır",
-    "iadeOnayEsigiTutar": "İade Onay Eşiği (Tutar)"
+    "iadeOnayEsigiTutar": "İade Onay Eşiği (Tutar)",
+    "hedefSegment": "Müşteri segmenti",
+    "segmentTum": "Tüm müşteriler",
+    "segmentYeni": "Yeni müşteri (hiç alışverişi yok)",
+    "segmentSadik": "Sadık müşteri (3+ kesilmiş satış)",
+    "segmentBorclu": "Borçlu müşteri",
+    "segmentPuanli": "Puanı olan müşteri"
+  },
+  "sadakat": {
+    "ekstre": "Puan Ekstresi",
+    "baslik": "Sadakat Puan Ekstresi",
+    "guncelPuan": "Güncel Puan",
+    "toplamKazanim": "Toplam Kazanım",
+    "toplamKullanim": "Toplam Kullanım",
+    "hareketSayisi": "Hareket Sayısı",
+    "tarih": "Tarih",
+    "tur": "Tür",
+    "puan": "Puan",
+    "bakiye": "Kalan Bakiye",
+    "aciklama": "Açıklama",
+    "bos": "Henüz puan hareketi yok.",
+    "yuklemeHatasi": "Puan ekstresi yüklenemedi.",
+    "tarihBas": "Başlangıç",
+    "tarihBit": "Bitiş",
+    "filtrele": "Filtrele",
+    "turKazanim": "Kazanım",
+    "turKullanim": "Kullanım",
+    "turIade": "İade Düzeltmesi",
+    "turAcilis": "Açılış",
+    "turDuzeltme": "Düzeltme",
+    "yukleniyor": "Yükleniyor...",
+    "oncekiSayfa": "Önceki sayfa",
+    "sonrakiSayfa": "Sonraki sayfa",
+    "sayfaBilgi": "{sayfa} / {toplam}"
   }
 }

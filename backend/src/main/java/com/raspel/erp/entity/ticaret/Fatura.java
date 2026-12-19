@@ -80,6 +80,13 @@ public class Fatura {
     @Builder.Default
     private BigDecimal sadakatKazanilanPuan = BigDecimal.ZERO;
 
+    @Column(name = "degisim_kredi_id")
+    private Long degisimKrediId;
+
+    @Column(name = "degisim_kredi_tutari", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal degisimKrediTutari = BigDecimal.ZERO;
+
     @Column(name = "odeme_durumu", nullable = false, length = 20)
     @Builder.Default
     private String odemeDurumu = "ODENMEDI";

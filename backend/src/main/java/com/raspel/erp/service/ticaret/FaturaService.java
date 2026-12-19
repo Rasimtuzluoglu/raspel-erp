@@ -3,6 +3,7 @@ package com.raspel.erp.service.ticaret;
 import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.config.CacheYardimci;
 import com.raspel.erp.dto.ticaret.FaturaDTO;
+import com.raspel.erp.dto.ticaret.DegisimKrediDTO;
 import com.raspel.erp.dto.ticaret.FaturaParaIziDTO;
 import com.raspel.erp.dto.ticaret.FaturaTopluHesaplaDTO;
 import com.raspel.erp.dto.ticaret.FaturaKalemDTO;
@@ -112,6 +113,7 @@ public class FaturaService {
     private final com.raspel.erp.service.sistem.DonemService donemService;
     private final com.raspel.erp.service.ticaret.IskontoMotoruService iskontoMotoruService;
     private final PosKampanyaMotoruService posKampanyaMotoruService;
+    private final DegisimKrediService degisimKrediService;
     private final HediyeCekiService hediyeCekiService;
     private final SadakatService sadakatService;
     private final com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
@@ -629,6 +631,7 @@ public class FaturaService {
                     .kuponKodu(dto.getKuponKodu())
                     .hediyeCekiKodu(dto.getHediyeCekiKodu())
                     .manuelIndirim(manuelIndirim)
+                    .cariHesapId(cariHesap != null ? cariHesap.getId() : null)
                     .build();
             PosKampanyaHesaplamaDTO hesap = posKampanyaMotoruService.hesapla(sirketId, hesapIstek);
             if (dto.getKuponKodu() != null && !dto.getKuponKodu().isBlank()) {
@@ -682,7 +685,8 @@ public class FaturaService {
                         .subtract(hediyeCekiTutari).max(BigDecimal.ZERO);
                 BigDecimal istek = dto.getSadakatKullanPuan().min(kalanPuan);
                 if (istek.signum() > 0) {
-                    sadakatKullanilan = sadakatService.puanKullan(cariHesap.getId(), istek);
+                    sadakatKullanilan = sadakatService.puanKullan(cariHesap.getId(), istek,
+                        "Satış faturası puan kullanımı", "FATURA", null);
                 }
             }
         }
@@ -695,7 +699,24 @@ public class FaturaService {
         if (tur == Fatura.FaturaTur.SATIS && Boolean.TRUE.equals(dto.getKampanyaUygula())
                 && kesilecekFatura && cariHesap != null && genelToplam.signum() > 0) {
             // Sade sadakat: her 10 TL net satış için 1 puan (indirimler sonrası toplam).
-            sadakatKazanilan = sadakatService.puanKazandir(cariHesap.getId(), genelToplam);
+            sadakatKazanilan = sadakatService.puanKazandir(cariHesap.getId(), genelToplam,
+                    "Satış faturası puan kazancı", "FATURA", null);
+        }
+
+        BigDecimal degisimKrediTutari = BigDecimal.ZERO;
+        Long kullanilanDegisimKrediId = null;
+        if (tur == Fatura.FaturaTur.SATIS && kesilecekFatura && dto.getDegisimKrediId() != null) {
+            if (cariHesap == null) {
+                throw new BusinessException("Değişim kredisi için cari hesap seçilmelidir");
+            }
+            if (degisimKrediService == null) {
+                throw new BusinessException("Değişim kredisi servisi kullanılamıyor");
+            }
+            DegisimKrediDTO krediSonuc = degisimKrediService.kullan(
+                    dto.getDegisimKrediId(), cariHesap.getId(), sirketId, genelToplam);
+            degisimKrediTutari = krediSonuc != null && krediSonuc.getUygulananTutar() != null
+                    ? krediSonuc.getUygulananTutar() : BigDecimal.ZERO;
+            if (degisimKrediTutari.signum() > 0) kullanilanDegisimKrediId = dto.getDegisimKrediId();
         }
 
         if (cariHesap != null && Boolean.TRUE.equals(dto.getKampanyaUygula())
@@ -704,9 +725,11 @@ public class FaturaService {
             throw new BusinessException("Veresiye satışta peşin tahsilat alınamaz");
         }
 
-        BigDecimal odenenTutar = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
-        if (odenenTutar.signum() < 0) odenenTutar = BigDecimal.ZERO;
-        if (odenenTutar.compareTo(genelToplam) > 0) odenenTutar = genelToplam;
+        BigDecimal nakitOdenen = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
+        if (nakitOdenen.signum() < 0) nakitOdenen = BigDecimal.ZERO;
+        BigDecimal krediSonrasiKalan = genelToplam.subtract(degisimKrediTutari).max(BigDecimal.ZERO);
+        if (nakitOdenen.compareTo(krediSonrasiKalan) > 0) nakitOdenen = krediSonrasiKalan;
+        BigDecimal odenenTutar = nakitOdenen.add(degisimKrediTutari).min(genelToplam);
         BigDecimal kalanTutar = genelToplam.subtract(odenenTutar);
         // Ödeme durumu her zaman hesaplanır; istemciden gelen değere güvenilmez.
         String odemeDurumu = kalanTutar.compareTo(BigDecimal.ZERO) <= 0 ? "ODENDI"
@@ -759,6 +782,8 @@ public class FaturaService {
                 .hediyeCekiTutari(hediyeCekiTutari)
                 .sadakatKullanilanPuan(sadakatKullanilan)
                 .sadakatKazanilanPuan(sadakatKazanilan)
+                .degisimKrediId(kullanilanDegisimKrediId)
+                .degisimKrediTutari(degisimKrediTutari)
                 .odemeDurumu(odemeDurumu)
                 .odenenTutar(odenenTutar)
                 .kalanTutar(kalanTutar)
@@ -886,8 +911,8 @@ public class FaturaService {
 
         // Tahsilat/ödeme yapılmışsa seçili hesaba işle (kasa öncelikli).
         // Satışta tahsilat hesaba GİRİŞ, alışta tedarikçiye ödeme ÇIKIŞ olarak yazılır.
-        if (odenenTutar.compareTo(BigDecimal.ZERO) > 0) {
-            hesabaYaz(kaydedilen, odenenTutar, tahsilatGirisiMi(kaydedilen));
+        if (nakitOdenen.compareTo(BigDecimal.ZERO) > 0) {
+            hesabaYaz(kaydedilen, nakitOdenen, tahsilatGirisiMi(kaydedilen));
         }
 
         // TAKSİT satışı: kalan tutar için taksit planı oluştur (nakit/banka hareketi yoktur).
@@ -1006,10 +1031,17 @@ public class FaturaService {
      * yeniden kaydedilir, mükerrer kayıt oluşmaz.
      */
     private void tahsilatKaydetGerekirse(Fatura fatura) {
-        BigDecimal odenen = fatura.getOdenenTutar() != null ? fatura.getOdenenTutar() : BigDecimal.ZERO;
+        BigDecimal odenen = nakitOdenen(fatura);
         if (odenen.signum() <= 0 || fatura.getId() == null) return;
         if (kasaNetEtkisi(fatura).signum() != 0 || bankaNetEtkisi(fatura).signum() != 0) return;
         hesabaYaz(fatura, odenen, tahsilatGirisiMi(fatura));
+    }
+
+    /** Faturadaki nakit/kart tahsilat kısmı (değişim kredisi hariç). */
+    private BigDecimal nakitOdenen(Fatura fatura) {
+        BigDecimal odenen = fatura.getOdenenTutar() != null ? fatura.getOdenenTutar() : BigDecimal.ZERO;
+        BigDecimal kredi = fatura.getDegisimKrediTutari() != null ? fatura.getDegisimKrediTutari() : BigDecimal.ZERO;
+        return odenen.subtract(kredi).max(BigDecimal.ZERO);
     }
 
     /** Faturaya bağlı kasa hareketlerinin net etkisi (GELIR artı, GIDER eksi). */
@@ -1258,6 +1290,23 @@ public class FaturaService {
                 } else if (durum == Fatura.FaturaDurum.KESILDI && eskiDurumEnum == Fatura.FaturaDurum.IPTAL) {
                     if (kullanilanPuan.signum() > 0) sadakatService.puanKullan(sadakatCariId, kullanilanPuan);
                     sadakatService.puanEkle(sadakatCariId, kazanilanPuan);
+                }
+            }
+        }
+        // Değişim kredisi fatura durumuyla birlikte hareket eder: iptalde kullanılan
+        // kredi geri yüklenir, iptalden geri almada yeniden mahsup edilir.
+        if (fatura.getDegisimKrediId() != null && fatura.getDegisimKrediTutari() != null
+                && fatura.getDegisimKrediTutari().signum() > 0 && degisimKrediService != null) {
+            if (durum == Fatura.FaturaDurum.IPTAL && eskiDurumEnum != Fatura.FaturaDurum.IPTAL) {
+                degisimKrediService.kullanimiGeriAl(fatura.getDegisimKrediId(), fatura.getDegisimKrediTutari());
+            } else if (durum == Fatura.FaturaDurum.KESILDI && eskiDurumEnum == Fatura.FaturaDurum.IPTAL) {
+                Long cariId = fatura.getCariHesap() != null ? fatura.getCariHesap().getId() : null;
+                DegisimKrediDTO geri = degisimKrediService.kullan(fatura.getDegisimKrediId(), cariId,
+                        fatura.getSirketId(), fatura.getDegisimKrediTutari());
+                BigDecimal uygulanan = geri != null && geri.getUygulananTutar() != null
+                        ? geri.getUygulananTutar() : BigDecimal.ZERO;
+                if (uygulanan.compareTo(fatura.getDegisimKrediTutari()) != 0) {
+                    throw new BusinessException("Değişim kredisi geri yüklenemedi; kredi başka satışta kullanılmış olabilir");
                 }
             }
         }
@@ -2317,6 +2366,8 @@ public class FaturaService {
                 .hediyeCekiTutari(fatura.getHediyeCekiTutari())
                 .sadakatKullanilanPuan(fatura.getSadakatKullanilanPuan())
                 .sadakatKazanilanPuan(fatura.getSadakatKazanilanPuan())
+                .degisimKrediId(fatura.getDegisimKrediId())
+                .degisimKrediTutari(fatura.getDegisimKrediTutari())
                 .toplamAgirlik(toplamAgirlik)
                 .odemeDurumu(fatura.getOdemeDurumu())
                 .odenenTutar(fatura.getOdenenTutar())

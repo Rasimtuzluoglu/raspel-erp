@@ -230,6 +230,14 @@ public class PosKampanyaService {
         }
         k.setKuponKodu(kupon);
 
+        String segment = dto.getHedefSegment() == null || dto.getHedefSegment().isBlank()
+                ? null : dto.getHedefSegment().trim().toUpperCase(java.util.Locale.ROOT);
+        if (segment != null && !MusteriSegmentService.gecerliMi(segment)) {
+            throw new BusinessException("Geçersiz kampanya segmenti: " + dto.getHedefSegment());
+        }
+        if (MusteriSegmentService.TUM_MUSTERILER.equals(segment)) segment = null;
+        k.setHedefSegment(segment);
+
         int oncelik = dto.getOncelik() != null ? dto.getOncelik() : 100;
         if (oncelik < 0 || oncelik > 10000) throw new BusinessException("Öncelik 0-10000 arasında olmalıdır");
         k.setOncelik(oncelik);
@@ -289,7 +297,7 @@ public class PosKampanyaService {
                 .tur(k.getTur()).kapsamTuru(k.getKapsamTuru()).hedefDeger(k.getHedefDeger()).hedefAd(hedefAd)
                 .deger(k.getDeger()).alAdet(k.getAlAdet()).odeAdet(k.getOdeAdet())
                 .minTutar(k.getMinTutar()).minAdet(k.getMinAdet()).maksimumIndirim(k.getMaksimumIndirim())
-                .kuponKodu(k.getKuponKodu()).oncelik(k.getOncelik()).birlesebilir(k.getBirlesebilir())
+                .kuponKodu(k.getKuponKodu()).hedefSegment(k.getHedefSegment()).oncelik(k.getOncelik()).birlesebilir(k.getBirlesebilir())
                 .gecerliBaslangic(k.getGecerliBaslangic()).gecerliBitis(k.getGecerliBitis())
                 .aktif(k.getAktif()).olusturmaTarihi(k.getOlusturmaTarihi())
                 .build();
