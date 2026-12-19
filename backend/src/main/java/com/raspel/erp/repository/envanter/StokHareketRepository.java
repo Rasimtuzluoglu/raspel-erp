@@ -48,6 +48,20 @@ public interface StokHareketRepository extends JpaRepository<StokHareket, Long> 
     @EntityGraph(attributePaths = {"stok", "cariHesap"})
     Page<StokHareket> findByStokSirketId(Long sirketId, Pageable pageable);
 
+    @Query("SELECT h FROM StokHareket h WHERE h.stok.sirketId = :sirketId " +
+            "AND (:subeId IS NULL OR EXISTS (SELECT 1 FROM Depo d WHERE d.id = h.depoId AND d.subeId = :subeId))")
+    Page<StokHareket> findByStokSirketIdKapsamli(@Param("sirketId") Long sirketId, @Param("subeId") Long subeId, Pageable pageable);
+
+    @Query("SELECT h FROM StokHareket h WHERE h.stok.id = :stokId " +
+            "AND (:subeId IS NULL OR EXISTS (SELECT 1 FROM Depo d WHERE d.id = h.depoId AND d.subeId = :subeId)) " +
+            "ORDER BY h.hareketTarihi DESC")
+    List<StokHareket> findByStokIdKapsamli(@Param("stokId") Long stokId, @Param("subeId") Long subeId);
+
+    @Query("SELECT h FROM StokHareket h WHERE h.stok.sirketId = :sirketId " +
+            "AND (:subeId IS NULL OR EXISTS (SELECT 1 FROM Depo d WHERE d.id = h.depoId AND d.subeId = :subeId)) " +
+            "ORDER BY h.hareketTarihi DESC")
+    List<StokHareket> findByStokSirketIdKapsamliList(@Param("sirketId") Long sirketId, @Param("subeId") Long subeId);
+
     @Override
     @EntityGraph(attributePaths = {"stok", "cariHesap"})
     List<StokHareket> findAll();

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '../stores/authStore.js'
+import { useSubeStore } from '../stores/subeStore.js'
 import i18n from '../i18n.js'
 import { rotaBasligi, NAV_OGELERI } from '../config/navigasyon.js'
 import NProgress from 'nprogress'
@@ -659,6 +660,16 @@ export async function rotaKorumasi(to) {
     return { name: 'Giris', query: { redirect: to.fullPath } }
   }
   if (to.path === '/giris' && authStore.isLoggedIn && to.name === 'Giris') return '/'
+
+  // Sube kapsami: oturum hazir olduktan sonra erisilebilir subeleri ve kayitli
+  // secimi yukle; boylece ilk sayfa istekleri dogru X-Sube-Id ile cikar.
+  if (authStore.isLoggedIn && to.meta.requiresAuth !== false) {
+    await authStore.init()
+    if (!authStore.isLoggedIn) {
+      return { name: 'Giris', query: { redirect: to.fullPath } }
+    }
+    await useSubeStore(pinia).subeYukle()
+  }
 
   // Y2: izin gerektiren rotalarda oturum geri yüklemesi ve rol yetkileri
   // tamamlanmadan karar verilmez. Aksi halde `yetkiYuklendi === false` iken

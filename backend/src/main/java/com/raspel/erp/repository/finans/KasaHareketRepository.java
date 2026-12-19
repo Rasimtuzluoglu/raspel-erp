@@ -38,6 +38,15 @@ public interface KasaHareketRepository extends JpaRepository<KasaHareket, Long> 
                                        @Param("tur") String tur,
                                        @Param("tarih") LocalDate tarih);
 
+    /** Sube kapsamli gunluk kasa hareket toplami (subeId null ise sirket geneli). */
+    @Query("SELECT COALESCE(SUM(kh.tutar), 0) FROM KasaHareket kh " +
+           "WHERE kh.kasa.sirketId = :sirketId AND kh.tur = :tur AND kh.hareketTarihi = :tarih " +
+           "AND (:subeId IS NULL OR kh.kasa.subeId = :subeId)")
+    BigDecimal sumBySirketVeTurVeTarihKapsamli(@Param("sirketId") Long sirketId,
+                                               @Param("tur") String tur,
+                                               @Param("tarih") LocalDate tarih,
+                                               @Param("subeId") Long subeId);
+
     /** Kasiyer vardiyasi araligindaki kasa hareketleri (olusturma zamanina gore, kapanis dahil). */
     @Query("SELECT kh FROM KasaHareket kh WHERE kh.kasa.id = :kasaId " +
            "AND kh.olusturmaTarihi >= :bas " +

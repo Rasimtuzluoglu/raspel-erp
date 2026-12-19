@@ -47,6 +47,9 @@ class StokControllerTest {
     private StokService stokService;
 
     @MockitoBean
+    private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
+    @MockitoBean
     private StokAnalizService stokAnalizService;
 
     @MockitoBean

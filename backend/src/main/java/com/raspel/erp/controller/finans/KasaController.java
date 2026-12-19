@@ -2,11 +2,14 @@ package com.raspel.erp.controller.finans;
 
 import com.raspel.erp.dto.finans.KasaDTO;
 import com.raspel.erp.dto.finans.KasaHareketDTO;
+import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.service.finans.KasaService;
+import com.raspel.erp.service.sube.SubeErisimService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Page;
@@ -16,8 +19,6 @@ import org.springframework.data.web.PageableDefault;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
-import com.raspel.erp.entity.finans.Hareket;
-import com.raspel.erp.entity.finans.Kasa;
 
 @Tag(name = "Kasalar", description = "Kasa yönetimi API")
 @RestController
@@ -27,48 +28,90 @@ import com.raspel.erp.entity.finans.Kasa;
 public class KasaController {
 
     private final KasaService kasaService;
+    private final SubeErisimService subeErisimService;
+
+    private SubeErisimService.Kapsam kapsam(HttpServletRequest request, Long sirketId) {
+        if (subeErisimService == null) return SubeErisimService.Kapsam.tumu();
+        SubeErisimService.Kapsam k = subeErisimService.kapsam(request, sirketId);
+        return k != null ? k : SubeErisimService.Kapsam.tumu();
+    }
+
+    private void kasaErisimDogrula(HttpServletRequest request, Long sirketId, Long kasaId) {
+        SubeErisimService.Kapsam k = kapsam(request, sirketId);
+        if (k.tumSubeler()) return;
+        KasaDTO mevcut = kasaService.kasaGetir(kasaId);
+        if (!k.icerir(mevcut.getSubeId())) {
+            throw new AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+    }
 
     @GetMapping
     @Operation(summary = "Tüm kasaları getir", description = "Şirkete ait tüm kasaları listeler")
     public ResponseEntity<Page<KasaDTO>> tumu(HttpServletRequest request, @PageableDefault(size = 50) Pageable pageable) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(kasaService.tumKasalarGetir(sirketId, pageable));
+        Long subeId = kapsam(request, sirketId).aktifSubeId();
+        return ResponseEntity.ok(subeId == null
+                ? kasaService.tumKasalarGetir(sirketId, pageable)
+                : kasaService.tumKasalarGetir(sirketId, subeId, pageable));
     }
 
     @GetMapping("/ozet")
     @Operation(summary = "Kasa özeti", description = "Kasa ekranı KPI özetini (kasa/bakiye/bugünkü gelir-gider) döndürür")
     public ResponseEntity<com.raspel.erp.dto.finans.KasaOzetDTO> ozet(HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(kasaService.ozet(sirketId));
+        Long subeId = kapsam(request, sirketId).aktifSubeId();
+        return ResponseEntity.ok(subeId == null
+                ? kasaService.ozet(sirketId)
+                : kasaService.ozet(sirketId, subeId));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "ID'ye göre kasa getir", description = "Kasa ID'sine göre detayları getirir")
-    public ResponseEntity<KasaDTO> getir(@PathVariable Long id) { return ResponseEntity.ok(kasaService.kasaGetir(id)); }
+    public ResponseEntity<KasaDTO> getir(@PathVariable Long id, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        KasaDTO dto = kasaService.kasaGetir(id);
+        if (!kapsam(request, sirketId).icerir(dto.getSubeId())) {
+            throw new AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+        return ResponseEntity.ok(dto);
+    }
 
     @PostMapping
-    @Operation(summary = "Yeni kasa oluştur", description = "Yeni bir kasa oluşturur")
+    @Operation(summary = "Yeni kasa oluştur", description = "Yeni bir kasa oluşturur; kasa secili subeye baglanir")
     @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE') or @yetkiKontrol.kontrol(authentication, 'FINANS_WRITE')")
     public ResponseEntity<KasaDTO> olustur(@RequestBody @jakarta.validation.Valid KasaDTO dto, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
+        Long subeId = kapsam(request, sirketId).aktifSubeId();
+        if (subeId == null) {
+            throw new BusinessException("SUBE_ZORUNLU", "Sube secilmelidir");
+        }
+        dto.setSubeId(subeId);
         return ResponseEntity.status(HttpStatus.CREATED).body(kasaService.kasaOlustur(dto, sirketId));
     }
 
     @PutMapping("/{id}")
     @Operation(summary = "Kasa güncelle", description = "Kasa bilgilerini günceller")
     @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE') or @yetkiKontrol.kontrol(authentication, 'FINANS_WRITE')")
-    public ResponseEntity<KasaDTO> guncelle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid KasaDTO dto) {
+    public ResponseEntity<KasaDTO> guncelle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid KasaDTO dto,
+                                            HttpServletRequest request) {
+        kasaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
+        dto.setSubeId(null);
         return ResponseEntity.ok(kasaService.kasaGuncelle(id, dto));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Kasa sil", description = "Kasayı siler (ADMIN veya FINANS_DELETE yetkisi)")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FINANS_DELETE')")
-    public ResponseEntity<Void> sil(@PathVariable Long id) { kasaService.kasaSil(id); return ResponseEntity.noContent().build(); }
+    public ResponseEntity<Void> sil(@PathVariable Long id, HttpServletRequest request) {
+        kasaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
+        kasaService.kasaSil(id);
+        return ResponseEntity.noContent().build();
+    }
 
     @GetMapping("/{id}/hareketler")
     @Operation(summary = "Kasa hareketlerini getir", description = "Belirli bir kasaya ait hareketleri listeler")
-    public ResponseEntity<List<KasaHareketDTO>> hareketler(@PathVariable Long id) {
+    public ResponseEntity<List<KasaHareketDTO>> hareketler(@PathVariable Long id, HttpServletRequest request) {
+        kasaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         return ResponseEntity.ok(kasaService.kasaHareketleriGetir(id));
     }
 
@@ -83,13 +126,22 @@ public class KasaController {
             @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
             java.time.LocalDate tarih) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(kasaService.gunSonu(sirketId, kasaId, tarih));
+        SubeErisimService.Kapsam k = kapsam(request, sirketId);
+        if (kasaId != null) {
+            kasaErisimDogrula(request, sirketId, kasaId);
+        }
+        Long subeId = k.aktifSubeId();
+        return ResponseEntity.ok(subeId == null
+                ? kasaService.gunSonu(sirketId, kasaId, tarih)
+                : kasaService.gunSonu(sirketId, subeId, kasaId, tarih));
     }
 
     @PostMapping("/{id}/hareketler")
     @Operation(summary = "Kasa hareketi ekle", description = "Kasaya yeni bir hareket (giriş/çıkış) ekler")
     @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE') or @yetkiKontrol.kontrol(authentication, 'FINANS_WRITE')")
-    public ResponseEntity<KasaHareketDTO> hareketEkle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid KasaHareketDTO dto) {
+    public ResponseEntity<KasaHareketDTO> hareketEkle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid KasaHareketDTO dto,
+                                                      HttpServletRequest request) {
+        kasaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         dto.setKasaId(id);
         return ResponseEntity.status(HttpStatus.CREATED).body(kasaService.hareketEkle(dto));
     }
@@ -101,6 +153,8 @@ public class KasaController {
             @RequestBody KasaAktarRequest request,
             HttpServletRequest httpRequest) {
         Long sirketId = (Long) httpRequest.getAttribute("sirketId");
+        kasaErisimDogrula(httpRequest, sirketId, request.kaynakKasaId);
+        kasaErisimDogrula(httpRequest, sirketId, request.hedefKasaId);
         kasaService.kasaAktar(request.kaynakKasaId, request.hedefKasaId, request.tutar, request.aciklama, sirketId);
         return ResponseEntity.ok().build();
     }
@@ -112,6 +166,7 @@ public class KasaController {
             @RequestBody KasaBankayaAktarRequest request,
             HttpServletRequest httpRequest) {
         Long sirketId = (Long) httpRequest.getAttribute("sirketId");
+        kasaErisimDogrula(httpRequest, sirketId, request.kasaId);
         kasaService.kasaBankayaAktar(request.kasaId, request.bankaId, request.tutar, request.aciklama, sirketId);
         return ResponseEntity.ok().build();
     }
@@ -123,6 +178,7 @@ public class KasaController {
             @RequestBody BankaKasayaAktarRequest request,
             HttpServletRequest httpRequest) {
         Long sirketId = (Long) httpRequest.getAttribute("sirketId");
+        kasaErisimDogrula(httpRequest, sirketId, request.kasaId());
         kasaService.bankaKasayaAktar(request.bankaId(), request.kasaId(), request.tutar(), request.aciklama(), sirketId);
         return ResponseEntity.ok().build();
     }
@@ -130,7 +186,15 @@ public class KasaController {
     @DeleteMapping("/hareketler/{hareketId}")
     @Operation(summary = "Kasa hareketi sil", description = "Kasa hareketini siler (ADMIN veya FINANS_DELETE)")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FINANS_DELETE')")
-    public ResponseEntity<Void> hareketSil(@PathVariable Long hareketId) {
+    public ResponseEntity<Void> hareketSil(@PathVariable Long hareketId, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        SubeErisimService.Kapsam k = kapsam(request, sirketId);
+        if (!k.tumSubeler()) {
+            KasaDTO kasa = kasaService.hareketKasasi(hareketId);
+            if (!k.icerir(kasa.getSubeId())) {
+                throw new AccessDeniedException("Bu subeye erisim yetkiniz yok");
+            }
+        }
         kasaService.hareketSil(hareketId);
         return ResponseEntity.noContent().build();
     }

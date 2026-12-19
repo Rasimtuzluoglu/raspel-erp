@@ -251,7 +251,15 @@ public class DepoService {
      */
     @Transactional(readOnly = true)
     public List<DepoStokDTO> stokDagilimi(Long sirketId) {
-        List<Depo> depolar = depoRepository.findBySirketIdOrderByAdAsc(sirketId, Pageable.unpaged()).getContent();
+        return stokDagilimi(sirketId, null);
+    }
+
+    /** Sube kapsamli stok dagilimi: yalniz o subenin depolarindaki stoklar. */
+    @Transactional(readOnly = true)
+    public List<DepoStokDTO> stokDagilimi(Long sirketId, Long subeId) {
+        List<Depo> depolar = subeId == null
+                ? depoRepository.findBySirketIdOrderByAdAsc(sirketId, Pageable.unpaged()).getContent()
+                : depoRepository.findBySubeIdAndSirketIdOrderByAdAsc(subeId, sirketId);
         if (depolar.isEmpty()) return List.of();
         Map<Long, String> depoAdlari = depolar.stream()
                 .collect(Collectors.toMap(Depo::getId, Depo::getAd));

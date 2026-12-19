@@ -25,6 +25,7 @@ import java.util.List;
 public class SubeController {
 
     private final SubeService subeService;
+    private final com.raspel.erp.service.sube.SubeErisimService subeErisimService;
 
     @GetMapping
     @Operation(summary = "Tüm şubeleri getir", description = "Tüm şubeleri listeler")
@@ -45,7 +46,21 @@ public class SubeController {
     @Operation(summary = "Aktif şubeleri getir", description = "Aktif durumdaki şubeleri listeler")
     public ResponseEntity<List<SubeDTO>> aktifSubeler(HttpServletRequest req) {
         Long sirketId = (Long) req.getAttribute("sirketId");
-        return ResponseEntity.ok(subeService.aktifSubeler(sirketId));
+        List<SubeDTO> aktif = subeService.aktifSubeler(sirketId);
+        if (subeErisimService != null) {
+            com.raspel.erp.service.sube.SubeErisimService.Erisim e =
+                    subeErisimService.erisim(req, sirketId);
+            if (e != null && e.kisitli()) {
+                aktif = aktif.stream().filter(s -> e.icerir(s.getId())).toList();
+            }
+        }
+        return ResponseEntity.ok(aktif);
+    }
+
+    @GetMapping("/erisilebilir")
+    @Operation(summary = "Erişilebilir şubeleri getir", description = "Kullanıcının yetkili olduğu aktif şubeleri listeler")
+    public ResponseEntity<List<SubeDTO>> erisilebilirSubeler(HttpServletRequest req) {
+        return aktifSubeler(req);
     }
 
     @GetMapping("/{id}")

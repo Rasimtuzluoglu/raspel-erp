@@ -23,6 +23,20 @@ public interface KasaVardiyaRepository extends JpaRepository<KasaVardiya, Long> 
 
     List<KasaVardiya> findBySirketIdAndKasaIdAndDurumOrderByAcilisZamaniDesc(Long sirketId, Long kasaId, String durum);
 
+    @Query("SELECT v FROM KasaVardiya v WHERE v.sirketId = :sirketId " +
+            "AND (:kasaId IS NULL OR v.kasaId = :kasaId) " +
+            "AND EXISTS (SELECT 1 FROM Kasa k WHERE k.id = v.kasaId AND k.subeId = :subeId) " +
+            "ORDER BY v.acilisZamani DESC")
+    List<KasaVardiya> listeSube(@Param("sirketId") Long sirketId, @Param("kasaId") Long kasaId,
+                                @Param("subeId") Long subeId);
+
+    @Query("SELECT v FROM KasaVardiya v WHERE v.sirketId = :sirketId AND v.durum = :durum " +
+            "AND (:kasaId IS NULL OR v.kasaId = :kasaId) " +
+            "AND EXISTS (SELECT 1 FROM Kasa k WHERE k.id = v.kasaId AND k.subeId = :subeId) " +
+            "ORDER BY v.acilisZamani DESC")
+    List<KasaVardiya> aktifSube(@Param("sirketId") Long sirketId, @Param("kasaId") Long kasaId,
+                                @Param("subeId") Long subeId, @Param("durum") String durum);
+
     Optional<KasaVardiya> findFirstByKasaIdAndDurumOrderByAcilisZamaniDesc(Long kasaId, String durum);
 
     boolean existsByKasaIdAndDurum(Long kasaId, String durum);

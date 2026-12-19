@@ -98,7 +98,9 @@ function kayitUyumluMu(kayit, ctx) {
   const sirket = kayit.sirketId ?? null
   const sube = kayit.subeId ?? null
   if (ctx.sirketId != null && sirket != null && sirket !== ctx.sirketId) return false
-  if (ctx.subeId != null && sube != null && sube !== ctx.subeId) return false
+  // Yeni (sube etiketli) kayit yalniz ayni sube baglaminda gonderilir; "Tum Subeler"
+  // modunda (ctx.subeId null) bekleyen sube kaydi gonderilmez, o subede kalir.
+  if (sube != null && (ctx.subeId == null || sube !== ctx.subeId)) return false
   return true
 }
 

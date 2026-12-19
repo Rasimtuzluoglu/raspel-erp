@@ -77,6 +77,7 @@ public class FaturaDTO {
     /** Teslimati goturen sofor adi (varsa). */
     private String driverAd;
     private Long depoId;
+    private Long subeId;
     private String depoAd;
     private String paraBirimi;
     /** Dövizli faturada kayıt anındaki kur; verilmezse TCMB satış kuru kullanılır. */

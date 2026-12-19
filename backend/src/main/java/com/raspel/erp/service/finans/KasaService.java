@@ -52,7 +52,15 @@ public class KasaService {
 
     @Transactional(readOnly = true)
     public Page<KasaDTO> tumKasalarGetir(Long sirketId, Pageable pageable) {
-        return kasaRepository.findBySirketId(sirketId, pageable).map(this::entityToDTO);
+        return tumKasalarGetir(sirketId, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<KasaDTO> tumKasalarGetir(Long sirketId, Long subeId, Pageable pageable) {
+        Page<Kasa> sayfa = subeId == null
+                ? kasaRepository.findBySirketId(sirketId, pageable)
+                : kasaRepository.findBySirketIdAndSubeId(sirketId, subeId, pageable);
+        return sayfa.map(this::entityToDTO);
     }
 
     /**
@@ -60,16 +68,29 @@ public class KasaService {
      */
     @Transactional(readOnly = true)
     public com.raspel.erp.dto.finans.KasaOzetDTO ozet(Long sirketId) {
+        return ozet(sirketId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public com.raspel.erp.dto.finans.KasaOzetDTO ozet(Long sirketId, Long subeId) {
         if (sirketId == null) {
             return com.raspel.erp.dto.finans.KasaOzetDTO.builder()
                     .toplamBakiye(BigDecimal.ZERO).bugunGelir(BigDecimal.ZERO).bugunGider(BigDecimal.ZERO).build();
         }
         java.time.LocalDate bugun = java.time.LocalDate.now();
-        BigDecimal bakiye = kasaRepository.sumBakiyeBySirketId(sirketId);
-        BigDecimal gelir = kasaHareketRepository.sumBySirketVeTurVeTarih(sirketId, "GELIR", bugun);
-        BigDecimal gider = kasaHareketRepository.sumBySirketVeTurVeTarih(sirketId, "GIDER", bugun);
+        BigDecimal bakiye = subeId == null
+                ? kasaRepository.sumBakiyeBySirketId(sirketId)
+                : kasaRepository.sumBakiyeBySirketIdAndSubeId(sirketId, subeId);
+        BigDecimal gelir = subeId == null
+                ? kasaHareketRepository.sumBySirketVeTurVeTarih(sirketId, "GELIR", bugun)
+                : kasaHareketRepository.sumBySirketVeTurVeTarihKapsamli(sirketId, "GELIR", bugun, subeId);
+        BigDecimal gider = subeId == null
+                ? kasaHareketRepository.sumBySirketVeTurVeTarih(sirketId, "GIDER", bugun)
+                : kasaHareketRepository.sumBySirketVeTurVeTarihKapsamli(sirketId, "GIDER", bugun, subeId);
         return com.raspel.erp.dto.finans.KasaOzetDTO.builder()
-                .toplamKasa(kasaRepository.countBySirketId(sirketId))
+                .toplamKasa(subeId == null
+                        ? kasaRepository.countBySirketId(sirketId)
+                        : kasaRepository.countBySirketIdAndSubeId(sirketId, subeId))
                 .toplamBakiye(bakiye != null ? bakiye : BigDecimal.ZERO)
                 .bugunGelir(gelir != null ? gelir : BigDecimal.ZERO)
                 .bugunGider(gider != null ? gider : BigDecimal.ZERO)
@@ -87,7 +108,8 @@ public class KasaService {
     @CacheEvict(value = "lookup", allEntries = true)
     public KasaDTO kasaOlustur(KasaDTO dto, Long sirketId) {
         BigDecimal acilis = dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO;
-        Kasa kasa = Kasa.builder().ad(dto.getAd()).bakiye(acilis).sirketId(sirketId).build();
+        Kasa kasa = Kasa.builder().ad(dto.getAd()).bakiye(acilis).sirketId(sirketId)
+                .subeId(dto.getSubeId()).build();
         Kasa kaydedilen = kasaRepository.save(kasa);
         // QA-07: acilis bakiyesi defterde bir hareket olarak yer alir; boylece
         // kasa bakiyesi = acilis + toplam giris - toplam cikis denklemi korunur.
@@ -113,6 +135,14 @@ public class KasaService {
         kasa.setAd(dto.getAd());
         cacheYardimci.commitSonrasiTemizle("dashboard");
         return entityToDTO(kasaRepository.save(kasa));
+    }
+
+    /** Hareket silme yetki dogrulamasi icin hareketin bagli oldugu kasa. */
+    @Transactional(readOnly = true)
+    public KasaDTO hareketKasasi(Long hareketId) {
+        KasaHareket hareket = kasaHareketRepository.findById(hareketId)
+                .orElseThrow(() -> new ResourceNotFoundException("KasaHareket", hareketId));
+        return kasaGetir(hareket.getKasa().getId());
     }
 
     @CacheEvict(value = "lookup", allEntries = true)
@@ -145,15 +175,23 @@ public class KasaService {
      */
     @Transactional(readOnly = true)
     public List<com.raspel.erp.dto.finans.KasaGunSonuDTO> gunSonu(Long sirketId, Long kasaId, java.time.LocalDate tarih) {
+        return gunSonu(sirketId, null, kasaId, tarih);
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.raspel.erp.dto.finans.KasaGunSonuDTO> gunSonu(Long sirketId, Long subeId, Long kasaId, java.time.LocalDate tarih) {
         java.time.LocalDate gun = tarih != null ? tarih : java.time.LocalDate.now();
         List<Kasa> kasalar = kasaId != null
                 ? List.of(kasaRepository.findById(kasaId)
                         .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId)))
-                : kasaRepository.findBySirketIdOrderByAd(sirketId);
+                : (subeId == null
+                        ? kasaRepository.findBySirketIdOrderByAd(sirketId)
+                        : kasaRepository.findBySirketIdAndSubeIdOrderByAd(sirketId, subeId));
         if (kasalar.isEmpty()) return List.of();
 
         List<com.raspel.erp.entity.ticaret.Fatura> gunFaturalari =
                 faturaRepository.findBySirketIdAndTarihBetween(sirketId, gun, gun).stream()
+                        .filter(f -> subeId == null || subeId.equals(f.getSubeId()))
                         .filter(f -> f.getTur() == com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS
                                 && f.getDurum() != com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.IPTAL)
                         .collect(Collectors.toList());
@@ -467,6 +505,7 @@ public class KasaService {
 
     private KasaDTO entityToDTO(Kasa k) {
         return KasaDTO.builder().id(k.getId()).ad(k.getAd()).bakiye(k.getBakiye())
+                .subeId(k.getSubeId())
                 .olusturmaTarihi(k.getOlusturmaTarihi()).build();
     }
 

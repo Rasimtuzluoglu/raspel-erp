@@ -16,6 +16,7 @@ public class PosVardiyaDTO {
     private Long kasaId;
     private String kasaAd;
     private Long sirketId;
+    private Long subeId;
     private Long kullaniciId;
     private String kullaniciAd;
     private Long kapanisKullaniciId;

@@ -39,6 +39,7 @@ class PosTerminaliControllerTest {
 
     @MockitoBean private PosTerminaliService posService;
     @MockitoBean private PosGunSonuService gunSonuService;
+    @MockitoBean private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
 
     @Test
     void shouldListTerminaller() throws Exception {
@@ -54,6 +55,8 @@ class PosTerminaliControllerTest {
     void shouldCreateTerminal() throws Exception {
         var dto = PosTerminaliDTO.builder().ad("Yeni POS").bankaId(2L).build();
         when(posService.olustur(any(PosTerminaliDTO.class), eq(1L))).thenReturn(dto);
+        when(subeErisimService.kapsam(any(), eq(1L))).thenReturn(
+                new com.raspel.erp.service.sube.SubeErisimService.Kapsam(false, null, 1L));
 
         mockMvc.perform(post("/api/pos-terminalleri")
                         .contentType(MediaType.APPLICATION_JSON)

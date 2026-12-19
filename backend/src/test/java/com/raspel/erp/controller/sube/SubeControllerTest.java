@@ -32,6 +32,7 @@ class SubeControllerTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @MockitoBean private SubeService subeService;
+    @MockitoBean private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
 
     private SubeDTO ornek() {
         return SubeDTO.builder().id(1L).ad("Merkez Şube").telefon("0212 000 00 00").aktif(true).build();

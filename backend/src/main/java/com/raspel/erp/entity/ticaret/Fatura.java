@@ -124,6 +124,9 @@ public class Fatura {
     @Column(name = "teslim_fotograf", columnDefinition = "TEXT")
     private String teslimFotograf;
 
+    @Column(name = "sube_id")
+    private Long subeId;
+
     @Column(name = "depo_id")
     private Long depoId;
 

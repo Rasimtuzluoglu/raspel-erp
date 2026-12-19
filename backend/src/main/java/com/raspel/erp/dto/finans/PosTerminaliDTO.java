@@ -16,6 +16,7 @@ import java.math.BigDecimal;
 public class PosTerminaliDTO {
     private Long id;
     private Long sirketId;
+    private Long subeId;
     @NotBlank(message = "POS adı zorunludur")
     @Size(max = 100, message = "POS adı en fazla 100 karakter olabilir")
     private String ad;

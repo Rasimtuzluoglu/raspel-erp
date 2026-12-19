@@ -21,16 +21,20 @@ vi.mock('../../api/index.js', () => ({
     getAll: vi.fn(() => Promise.resolve({ data: { content: kullanicilar, totalElements: kullanicilar.length } })),
     create: vi.fn(() => Promise.resolve({ data: {} })),
     update: vi.fn(() => Promise.resolve({ data: {} })),
-    delete: vi.fn(() => Promise.resolve({ data: {} }))
+    delete: vi.fn(() => Promise.resolve({ data: {} })),
+    subeAta: vi.fn(() => Promise.resolve({ data: {} }))
   },
   sirketAPI: {
     getAktif: vi.fn(() => Promise.resolve({ data: sirketler }))
+  },
+  subeAPI: {
+    getAktif: vi.fn(() => Promise.resolve({ data: [{ id: 2, ad: 'Merkez' }, { id: 3, ad: 'Depo' }] }))
   },
   apiClient: { post: vi.fn(() => Promise.resolve({ data: { url: '' } })) }
 }))
 
 vi.mock('../../stores/authStore.js', () => ({
-  useAuthStore: () => ({ kullanici: { id: 1 }, kullaniciGuncelle: vi.fn() })
+  useAuthStore: () => ({ kullanici: { id: 1, role: 'ADMIN' }, kullaniciGuncelle: vi.fn() })
 }))
 
 const stubs = {
@@ -120,5 +124,27 @@ describe('Kullanicilar.vue', () => {
     await w.vm.save()
     expect(kullaniciAPI.create).toHaveBeenCalledTimes(1)
     expect(kullaniciAPI.create.mock.calls[0][0]).toMatchObject({ sirketIds: [1], username: 'yeni' })
+  })
+
+  it('admin kullanici duzenlemede sube atamasini ve varsayilan subeyi kaydeder', async () => {
+    const w = kur()
+    await flushPromises()
+
+    w.vm.editKullanici({
+      id: 2, username: 'ali', displayName: 'Ali Veli', email: '', role: 'USER',
+      active: true, companyName: 'RasPel', sirketIds: [1], subeIds: [2], varsayilanSubeId: 2
+    })
+    expect(w.vm.form.subeIds).toEqual([2])
+    expect(w.vm.form.varsayilanSubeId).toBe(2)
+    expect(w.vm.subeSecenekleri.map((s) => s.id)).toEqual([2, 3])
+
+    w.vm.form.subeIds = [2, 3]
+    w.vm.form.varsayilanSubeId = 3
+    await w.vm.save()
+
+    expect(kullaniciAPI.update).toHaveBeenCalledWith(2, expect.objectContaining({
+      subeIds: [2, 3], varsayilanSubeId: 3
+    }))
+    expect(kullaniciAPI.subeAta).toHaveBeenCalledWith(2, { subeIds: [2, 3], varsayilanSubeId: 3 })
   })
 })

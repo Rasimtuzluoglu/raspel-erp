@@ -34,14 +34,36 @@ public class PosTerminaliService {
 
     @Transactional(readOnly = true)
     public List<PosTerminaliDTO> liste(Long sirketId) {
-        return posRepository.findBySirketIdOrderByAd(sirketId).stream()
-                .map(this::toDTO).collect(Collectors.toList());
+        return liste(sirketId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PosTerminaliDTO> liste(Long sirketId, Long subeId) {
+        List<PosTerminali> liste = subeId == null
+                ? posRepository.findBySirketIdOrderByAd(sirketId)
+                : posRepository.findBySirketIdAndSubeIdOrderByAd(sirketId, subeId);
+        return liste.stream().map(this::toDTO).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<PosTerminaliDTO> aktif(Long sirketId) {
-        return posRepository.findBySirketIdAndAktifTrueOrderByAd(sirketId).stream()
-                .map(this::toDTO).collect(Collectors.toList());
+        return aktif(sirketId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PosTerminaliDTO> aktif(Long sirketId, Long subeId) {
+        List<PosTerminali> liste = subeId == null
+                ? posRepository.findBySirketIdAndAktifTrueOrderByAd(sirketId)
+                : posRepository.findBySirketIdAndSubeIdAndAktifTrueOrderByAd(sirketId, subeId);
+        return liste.stream().map(this::toDTO).collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public PosTerminaliDTO getir(Long id) {
+        PosTerminali p = posRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("POS Terminali", id));
+        tenantChecker.check(p.getSirketId(), "POS Terminali");
+        return toDTO(p);
     }
 
     @Transactional
@@ -51,6 +73,7 @@ public class PosTerminaliService {
         }
         PosTerminali p = PosTerminali.builder()
                 .sirketId(sirketId)
+                .subeId(dto.getSubeId())
                 .ad(dto.getAd().trim())
                 .bankaId(dto.getBankaId())
                 .komisyonOrani(dto.getKomisyonOrani() != null ? dto.getKomisyonOrani() : BigDecimal.ZERO)
@@ -81,8 +104,16 @@ public class PosTerminaliService {
 
     @Transactional(readOnly = true)
     public List<PosOzetDTO> ozet(Long sirketId) {
+        return ozet(sirketId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PosOzetDTO> ozet(Long sirketId, Long subeId) {
         LocalDate bugun = LocalDate.now();
-        return posRepository.findBySirketIdOrderByAd(sirketId).stream()
+        List<PosTerminali> terminaller = subeId == null
+                ? posRepository.findBySirketIdOrderByAd(sirketId)
+                : posRepository.findBySirketIdAndSubeIdOrderByAd(sirketId, subeId);
+        return terminaller.stream()
                 .map(p -> {
                     List<Hareket> hareketler = hareketRepository
                             .findBySirketIdAndPosTerminaliIdOrderByHareketTarihiDesc(sirketId, p.getId());
@@ -145,6 +176,7 @@ public class PosTerminaliService {
         return PosTerminaliDTO.builder()
                 .id(p.getId())
                 .sirketId(p.getSirketId())
+                .subeId(p.getSubeId())
                 .ad(p.getAd())
                 .bankaId(p.getBankaId())
                 .bankaAd(bankaAd(p.getBankaId()))

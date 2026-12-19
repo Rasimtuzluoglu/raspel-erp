@@ -10,4 +10,6 @@ import java.util.List;
 public interface PosTerminaliRepository extends JpaRepository<PosTerminali, Long> {
     List<PosTerminali> findBySirketIdOrderByAd(Long sirketId);
     List<PosTerminali> findBySirketIdAndAktifTrueOrderByAd(Long sirketId);
+    List<PosTerminali> findBySirketIdAndSubeIdOrderByAd(Long sirketId, Long subeId);
+    List<PosTerminali> findBySirketIdAndSubeIdAndAktifTrueOrderByAd(Long sirketId, Long subeId);
 }

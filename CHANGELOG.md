@@ -2,6 +2,35 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.45.0] - 2026-12-19 (Faz 2 / İP5 — Şube Kapsamı + RBAC)
+
+### Backend
+- **V204 migration:** `sistem.kullanici_sube` (kullanıcı-şube üyeliği + varsayılan) tablosu; `fatura.fatura`, `ticaret.iade`, `muhasebe.kasa`, `muhasebe.pos_terminali`, `muhasebe.irsaliye` için `sube_id` kolonları ve `(sirket_id, sube_id, tarih)` indeksleri. Depo → şube, fatura → iade/irsaliye backfill; tek şubeli şirketlerde kasa/POS güvenli şube ataması.
+- **`SubeErisimService`:** ADMIN/üyeliği olmayan kullanıcılar için şirket geneli; açık `kullanici_sube` üyeliği olan kullanıcılar için atanmış şubeler, varsayılan şube, doğrulanmış `X-Sube-Id` başlığı ve `TUMU` modu (yalnız ADMIN/şirket geneli). Olmayan/başka şirkete ait şube 403/400, erişilemeyen kayıt/şube erişimi 403.
+- **Kullanıcı API:** `GET/PUT /api/kullanicilar/{id}/subeler` (ADMIN; atama değişince `tokenVersion++`), `/ben` yanıtına `subeIds`, `varsayilanSubeId`, `tumSubeler` alanları; `/api/subeler/aktif` ve `/api/subeler/erisilebilir` yetkili şubeleri döndürür.
+- **Fatura:** liste/arama/özet/CSV şube filtresi; detay, para izi, güncelleme, durum, iptal, e-posta, geçmiş, yazdırma ve silme erişim doğrulaması; oluşturmada `subeId` aktif bağlam + depo şubesinden türetilir, depo/aktif şube çelişkisi reddedilir; güncellemede şube değiştirilemez.
+- **İade:** liste şube filtresi; detay/güncelleme/durum/silme erişim doğrulaması; oluşturmada şube kaynak faturadan/aktif bağlamdan alınır.
+- **Kasa / POS:** kasa `subeId` alanı, liste/özet/gün sonu şube filtresi, `ozet` günlük gelir-gider şube kırılımı; kasa oluşturma şube zorunlu; POS terminali `subeId` + şube filtreli liste/aktif/özet/oluşturma; vardiya DTO `subeId`, kasa şubesine göre filtreli liste/aktif, vardiya açma/kapatma/nakit/rapor erişim doğrulaması.
+- **Depo / Stok:** depo listesi/CSV/özet ve stok dağılımı şube kapsamı; depo detay/stok/hareket/ekle-çıkar erişim doğrulaması; stok hareketleri şube (depo) filtresi.
+- **Rapor güvenliği:** şube üyeliği olan kullanıcılar için `/api/raporlar/**` ve `/api/dashboard/**` 403 (veri sızıntısı engellenir; şube bazlı rapor paketi İP7).
+- **Testler:** `SubeErisimServiceTest` (11 test), `FaturaControllerTest` şube kapsamı/oluşturma testleri (3 test); controller slice mock'ları `SubeErisimService` ile güncellendi.
+
+### Frontend
+- **`useSubeStore`:** erişilebilir şubeler, aktif şube, `TÜM ŞUBELER`, `sirketId + kullaniciId` bazlı localStorage kalıcılığı, şube değişim sayacı; üyelik kaydı olmayan/ADMIN kullanıcılar `TÜM ŞUBELER`, üyeliği olanlar varsayılan/ilk yetkili şube.
+- **Axios `X-Sube-Id`:** seçili şubede eklenir; `TÜM ŞUBELER`, şube listesi ve auth/kurulum uçlarında eklenmez. `subeBaglami.js` ile döngüsel bağımlılık önlendi.
+- **`SubeSecici` bileşeni:** sidebar'da erişilebilir `select` (etiket + aria-label, token-only stil, `pointer: coarse` 44px); tek şubeli kısıtlı kullanıcıda gizli. Şube değişince `App.vue` `ErrorBoundary` anahtarı yenilenir ve ekran verileri yeni kapsamla çağrılır.
+- **POS / offline:** `HizliSatis` katalog önbelleği ve çevrimdışı kuyruk bağlamı aktif şubeyi kullanır; şube etiketli kuyruk kayıtları yalnız aynı şube bağlamında gönderilir, `TÜM ŞUBELER` modunda bekler.
+- **Kullanıcı yönetimi:** `Kullanicilar` düzenleme diyaloğunda çoklu şube ataması + varsayılan şube seçimi; kaydetme sonrası `subeAta` çağrısı; boş atama şirket geneli (geriye uyumlu).
+- i18n tr/en yeni anahtarlar (`app.subeSeciciEtiket`, `app.tumSubeler`, kullanıcı şube atama metinleri); router guard oturum sonrası `subeYukle` çağırır.
+- **Testler:** `subeStore.spec.js` (9), `SubeSecici.spec.js` (3), `Kullanicilar.spec.js` şube atama testi, `client.spec.js` `X-Sube-Id` testi, `useOfflineSatisKuyrugu.spec.js` `TÜM ŞUBELER` kuyruk izolasyonu testi; Cypress `sube-kapsami.cy.js`.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` **2746 test**, BUILD SUCCESS (JaCoCo kapıları dahil).
+- Frontend: **4040 test** (383 dosya), lint / i18n:strict / design:check / docs:check / build / bundle:check temiz (ilk yük JS 215.4 KB, CSS 21.9 KB).
+- Cypress: `sube-kapsami` 1/1; regresyon `pos-offline-indexeddb` 2/2, `pos-kampanya` 9/9, `dashboard` 20/20, `depolar` 12/12, `fatura` 10/10, `fatura-form` 17/17, `a11y-smoke` 8/8.
+- Docker imajları 1.45.0 ile yeniden derlendi (backend/frontend healthy); Flyway **V204** uygulandı (`sistem.kullanici_sube`, `sube_id` kolonları), `/api/durum` → **1.45.0**.
+- Canlı doğrulama: admin oturumunda sidebar `Aktif şube` seçici (`Tüm Şubeler` + `Merkez Şube`), `Merkez Şube` seçiminde `/api/faturalar` isteğinde `x-sube-id: 1` başlığı ve `localStorage` kalıcılığı doğrulandı; chrome-devtools Lighthouse (`/` desktop/mobile, `/faturalar` desktop) Accessibility/Best Practices/SEO **100**, 0 başarısız denetim.
+
 ## [1.44.0] - 2026-12-19 (POS Offline-First — IndexedDB kuyruk ve katalog önbelleği)
 
 ### Frontend / depolama

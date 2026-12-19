@@ -70,7 +70,14 @@ public class IadeService {
 
     @Transactional(readOnly = true)
     public Page<IadeDTO> tumunuGetir(Long sirketId, Pageable pageable) {
-        Page<Iade> sayfa = iadeRepository.findBySirketIdOrderByTarihDesc(sirketId, pageable);
+        return tumunuGetir(sirketId, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<IadeDTO> tumunuGetir(Long sirketId, Long subeId, Pageable pageable) {
+        Page<Iade> sayfa = subeId == null
+                ? iadeRepository.findBySirketIdOrderByTarihDesc(sirketId, pageable)
+                : iadeRepository.findBySirketIdAndSubeIdOrderByTarihDesc(sirketId, subeId, pageable);
         Map<Long, List<IadeKalem>> kalemlerByIade = topluKalemler(sayfa.getContent());
         return sayfa.map(iade -> entityToDTO(iade,
                 kalemlerByIade.getOrDefault(iade.getId(), List.of())));
@@ -137,6 +144,7 @@ public class IadeService {
         }
 
         Iade iade = Iade.builder()
+                .subeId(iadeSubeIdCoz(dto))
                 .faturaId(dto.getFaturaId())
                 .cariHesapId(dto.getCariHesapId())
                 .kasaId(dto.getKasaId())
@@ -390,7 +398,15 @@ public class IadeService {
         }
 
         if (dto.getTur() != null) iade.setTur(etkinTur);
-        if (dto.getFaturaId() != null) iade.setFaturaId(dto.getFaturaId());
+        if (dto.getFaturaId() != null && !dto.getFaturaId().equals(iade.getFaturaId())) {
+            Long yeniSube = iadeSubeIdCoz(IadeDTO.builder().faturaId(dto.getFaturaId())
+                    .subeId(iade.getSubeId()).build());
+            if (iade.getSubeId() != null && yeniSube != null && !iade.getSubeId().equals(yeniSube)) {
+                throw new org.springframework.security.access.AccessDeniedException("Iade subesi degistirilemez");
+            }
+            if (iade.getSubeId() == null && yeniSube != null) iade.setSubeId(yeniSube);
+            iade.setFaturaId(dto.getFaturaId());
+        }
         if (dto.getTarih() != null) iade.setTarih(dto.getTarih());
         if (dto.getAciklama() != null) iade.setAciklama(dto.getAciklama());
         if (dto.getDurum() != null) iade.setDurum(dto.getDurum());
@@ -944,6 +960,23 @@ public class IadeService {
         }
     }
 
+    /**
+     * Iade subesi: kaynak fatura varsa onun subesi esastir; istemci subeId'si yalniz
+     * controller tarafindan aktif baglamdan doldurulur. Cakisma erisimi reddeder.
+     */
+    private Long iadeSubeIdCoz(IadeDTO dto) {
+        Long kaynakSube = null;
+        if (dto.getFaturaId() != null && faturaRepository != null) {
+            kaynakSube = faturaRepository.findById(dto.getFaturaId())
+                    .map(com.raspel.erp.entity.ticaret.Fatura::getSubeId).orElse(null);
+        }
+        Long istekSube = dto.getSubeId();
+        if (kaynakSube != null && istekSube != null && !kaynakSube.equals(istekSube)) {
+            throw new org.springframework.security.access.AccessDeniedException("Kaynak fatura aktif subeye ait degil");
+        }
+        return kaynakSube != null ? kaynakSube : istekSube;
+    }
+
     private IadeDTO entityToDTO(Iade i) {
         return entityToDTO(i, iadeKalemRepository.findByIadeId(i.getId()));
     }
@@ -1000,7 +1033,7 @@ public class IadeService {
             cariAd = cari != null ? cari.getAd() : null;
         }
         return IadeDTO.builder()
-                .id(i.getId()).faturaId(i.getFaturaId()).tur(i.getTur()).tarih(i.getTarih())
+                .id(i.getId()).faturaId(i.getFaturaId()).subeId(i.getSubeId()).tur(i.getTur()).tarih(i.getTarih())
                 .tutar(i.getTutar()).aciklama(i.getAciklama()).durum(i.getDurum())
                 .cariHesapId(cariId).cariHesapAd(cariAd)
                 .kasaId(i.getKasaId()).bankaId(i.getBankaId())

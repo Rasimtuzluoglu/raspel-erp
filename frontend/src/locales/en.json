@@ -11,7 +11,9 @@
     "bekleyenSatisGonderilemedi": "Pending sales could not be sent; check the connection and try again.",
     "cevrimdisiSonVeriler": "You are offline — showing the last data",
     "yeniSurum": "A new version is ready",
-    "yenile": "Reload"
+    "yenile": "Reload",
+    "subeSeciciEtiket": "Active branch",
+    "tumSubeler": "All Branches"
   },
   "marjHesap": {
     "baslik": "Profit Margin Calculator",
@@ -3899,7 +3901,13 @@
     "silmeBasarisiz": "Delete failed",
     "duzenle": "Edit User",
     "rolKullanici": "User",
-    "guncelle": "Update"
+    "guncelle": "Update",
+    "subeAtamasi": "Branch assignment",
+    "subeAtamasiAciklama": "Select the branches this user can operate in. If no branch is selected, the user works company-wide.",
+    "subeBulunamadi": "No active branch found. Add a branch from the Branches module.",
+    "varsayilanSube": "Default branch",
+    "varsayilanSubeYok": "No default selected",
+    "subeAtamasiBosAciklama": "When no branch is selected, the user can see all branches (legacy company-wide access)."
   },
   "kullanimSartlari": {
     "title": "Terms of Use",

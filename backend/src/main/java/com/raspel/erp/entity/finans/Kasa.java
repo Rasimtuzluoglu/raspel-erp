@@ -29,6 +29,9 @@ public class Kasa {
     @Column(name = "sirket_id")
     private Long sirketId;
 
+    @Column(name = "sube_id")
+    private Long subeId;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 

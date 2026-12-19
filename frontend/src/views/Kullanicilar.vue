@@ -228,6 +228,67 @@
           role="alert"
         >{{ alanHatalari.sirketIds }}</small>
       </div>
+      <div
+        v-if="adminMi"
+        class="form-grup sube-atama-grup"
+      >
+        <label for="kullanici-subeler">{{ t('kullanicilar.subeAtamasi') }}</label>
+        <p class="form-hint">
+          {{ t('kullanicilar.subeAtamasiAciklama') }}
+        </p>
+        <div
+          v-if="subeSecenekleri.length"
+          id="kullanici-subeler"
+          class="sube-atama-liste"
+          role="group"
+          :aria-label="t('kullanicilar.subeAtamasi')"
+        >
+          <label
+            v-for="s in subeSecenekleri"
+            :key="s.id"
+            class="sube-atama-secim"
+          >
+            <input
+              v-model="form.subeIds"
+              type="checkbox"
+              :value="s.id"
+              :disabled="kaydediliyor"
+              @change="subeSecimDegisti"
+            >
+            <span>{{ s.ad }}</span>
+          </label>
+        </div>
+        <p
+          v-else
+          class="form-hint"
+        >
+          {{ t('kullanicilar.subeBulunamadi') }}
+        </p>
+        <div
+          v-if="form.subeIds.length"
+          class="form-grup varsayilan-sube-grup"
+        >
+          <label for="kullanici-varsayilan-sube">{{ t('kullanicilar.varsayilanSube') }}</label>
+          <select
+            id="kullanici-varsayilan-sube"
+            v-model="form.varsayilanSubeId"
+            class="sube-atama-select"
+            :disabled="kaydediliyor"
+          >
+            <option :value="null">
+              {{ t('kullanicilar.varsayilanSubeYok') }}
+            </option>
+            <option
+              v-for="s in seciliSubeSecenekleri"
+              :key="s.id"
+              :value="s.id"
+            >
+              {{ s.ad }}
+            </option>
+          </select>
+        </div>
+        <small class="form-hint">{{ t('kullanicilar.subeAtamasiBosAciklama') }}</small>
+      </div>
       <div class="form-row">
         <div class="form-grup">
           <label>{{ t('kullanicilar.rol') }}</label>
@@ -337,7 +398,7 @@ import { useI18n } from 'vue-i18n'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useAuthStore } from '../stores/authStore.js'
-import apiClient, { kullaniciAPI, sirketAPI } from '../api/index.js'
+import apiClient, { kullaniciAPI, sirketAPI, subeAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import AppDialog from '../components/AppDialog.vue'
 
@@ -348,8 +409,14 @@ const authStore = useAuthStore()
 
 const kullanicilar = ref([])
 const sirketListesi = ref([])
+const subeSecenekleri = ref([])
+const adminMi = computed(() => authStore?.kullanici?.role === 'ADMIN')
+const seciliSubeSecenekleri = computed(() =>
+  subeSecenekleri.value.filter((s) => form.value.subeIds.includes(s.id))
+)
 const loading = ref(false)
 const saving = ref(false)
+const kaydediliyor = computed(() => saving.value)
 const showDialog = ref(false)
 const editingId = ref(null)
 
@@ -361,10 +428,18 @@ const form = ref({
   avatarUrl: '',
   companyName: '',
   sirketIds: [],
+  subeIds: [],
+  varsayilanSubeId: null,
   role: 'USER',
   active: true,
   sahaKullanici: false
 })
+
+const subeSecimDegisti = () => {
+  if (form.value.varsayilanSubeId != null && !form.value.subeIds.includes(form.value.varsayilanSubeId)) {
+    form.value.varsayilanSubeId = null
+  }
+}
 
 // Alan altı doğrulama mesajları (şu an yalnız şirket zorunluluğu).
 const alanHatalari = ref({})
@@ -398,12 +473,16 @@ onMounted(async () => {
   try {
     // Sayfalı uç: `size: 500` sunucuda 200'e kırpılıyordu ve 200'den sonraki
     // kullanıcılar listede hiç görünmüyordu. Tüm sayfalar çekilir.
-    const [kullanicilarListesi, sR] = await Promise.all([
+    const [kullanicilarListesi, sR, subeR] = await Promise.all([
       sayfaliGetir(kullaniciAPI.getAll, { uyari: 'kullanici listesi' }),
-      sirketAPI.getAktif()
+      sirketAPI.getAktif(),
+      adminMi.value && subeAPI?.getAktif
+        ? subeAPI.getAktif({ meta: { sessiz: true } }).catch(() => ({ data: [] }))
+        : Promise.resolve({ data: [] })
     ])
     kullanicilar.value = kullanicilarListesi
     sirketListesi.value = sR.data || []
+    subeSecenekleri.value = Array.isArray(subeR?.data) ? subeR.data : []
   } catch {
     toastBildirim.hata(t('kullanicilar.yuklemeHatasi'))
   } finally {
@@ -421,6 +500,8 @@ const openDialog = () => {
     avatarUrl: '',
     companyName: '',
     sirketIds: [],
+    subeIds: [],
+    varsayilanSubeId: null,
     role: 'USER',
     active: true,
     sahaKullanici: false
@@ -430,6 +511,7 @@ const openDialog = () => {
 
 const editKullanici = (u) => {
   editingId.value = u.id
+  const subeIds = Array.isArray(u.subeIds) ? [...u.subeIds] : []
   form.value = {
     username: u.username,
     displayName: u.displayName,
@@ -438,6 +520,8 @@ const editKullanici = (u) => {
     avatarUrl: u.avatarUrl || '',
     companyName: u.companyName || '',
     sirketIds: u.sirketIds || (u.sirketId ? [u.sirketId] : []),
+    subeIds,
+    varsayilanSubeId: subeIds.includes(u.varsayilanSubeId) ? u.varsayilanSubeId : null,
     role: u.role || 'USER',
     active: u.active !== false,
     sahaKullanici: u.sahaKullanici === true
@@ -496,6 +580,12 @@ const save = async () => {
     if (avatarDosya.value) await avatarYukle()
     if (editingId.value) {
       await kullaniciAPI.update(editingId.value, form.value)
+      if (adminMi.value && kullaniciAPI.subeAta) {
+        await kullaniciAPI.subeAta(editingId.value, {
+          subeIds: form.value.subeIds,
+          varsayilanSubeId: form.value.varsayilanSubeId
+        })
+      }
       if (editingId.value === authStore?.kullanici?.id) await authStore?.kullaniciGuncelle()
       toastBildirim.basarili(t('kullanicilar.guncellendi'))
     } else {
@@ -503,7 +593,14 @@ const save = async () => {
         toastBildirim.uyari(t('kullanicilar.sifreGiriniz'))
         return
       }
-      await kullaniciAPI.create(form.value)
+      const yeni = await kullaniciAPI.create(form.value)
+      const yeniId = yeni?.data?.id
+      if (adminMi.value && yeniId != null && kullaniciAPI.subeAta) {
+        await kullaniciAPI.subeAta(yeniId, {
+          subeIds: form.value.subeIds,
+          varsayilanSubeId: form.value.varsayilanSubeId
+        })
+      }
       toastBildirim.basarili(t('kullanicilar.olusturuldu'))
     }
     closeDialog()
@@ -576,6 +673,56 @@ const confirmDel = (id) => {
 </script>
 
 <style scoped>
+.sube-atama-grup {
+  padding: var(--space-3, 0.75rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--bg-secondary);
+}
+
+.sube-atama-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2, 0.5rem);
+  margin: var(--space-2, 0.5rem) 0;
+}
+
+.sube-atama-secim {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  min-height: var(--dokunma-hedef, 2.75rem);
+  padding: 0 var(--space-2, 0.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 0.375rem);
+  color: var(--text-primary);
+  font-size: var(--font-sm, 0.875rem);
+  cursor: pointer;
+}
+
+.sube-atama-secim input {
+  accent-color: var(--accent);
+}
+
+.varsayilan-sube-grup {
+  margin-top: var(--space-3, 0.75rem);
+}
+
+.sube-atama-select {
+  width: 100%;
+  min-height: var(--dokunma-hedef, 2.75rem);
+  padding: 0 var(--space-2, 0.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 0.5rem);
+  background: var(--bg-primary, var(--bg));
+  color: var(--text-primary);
+  font-size: var(--font-sm, 0.875rem);
+}
+
+.sube-atama-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .kullanicilar-container {
   padding: 0;
   max-width: 100%;

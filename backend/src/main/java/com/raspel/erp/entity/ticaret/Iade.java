@@ -20,6 +20,9 @@ public class Iade {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "sube_id")
+    private Long subeId;
+
     @Column(name = "fatura_id")
     private Long faturaId;
 

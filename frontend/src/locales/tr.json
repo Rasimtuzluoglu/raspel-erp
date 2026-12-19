@@ -11,7 +11,9 @@
     "bekleyenSatisGonderilemedi": "Bekleyen satışlar gönderilemedi; bağlantıyı kontrol edip tekrar deneyin.",
     "cevrimdisiSonVeriler": "Çevrimdışısınız – son veriler gösteriliyor",
     "yeniSurum": "Yeni sürüm hazır",
-    "yenile": "Yenile"
+    "yenile": "Yenile",
+    "subeSeciciEtiket": "Aktif şube",
+    "tumSubeler": "Tüm Şubeler"
   },
   "marjHesap": {
     "baslik": "Kâr Marjı Hesaplayıcı",
@@ -3899,7 +3901,13 @@
     "silmeBasarisiz": "Silme başarısız",
     "duzenle": "Kullanıcı Düzenle",
     "rolKullanici": "Kullanıcı",
-    "guncelle": "Güncelle"
+    "guncelle": "Güncelle",
+    "subeAtamasi": "Şube ataması",
+    "subeAtamasiAciklama": "Kullanıcının işlem yapabileceği şubeleri seçin. Hiçbir şube seçilmezse kullanıcı şirket genelinde çalışır.",
+    "subeBulunamadi": "Aktif şube bulunamadı. Şubeler modülünden şube ekleyin.",
+    "varsayilanSube": "Varsayılan şube",
+    "varsayilanSubeYok": "Varsayılan seçilmedi",
+    "subeAtamasiBosAciklama": "Şube seçilmezse kullanıcı tüm şubeleri görebilir (geriye uyumlu şirket geneli)."
   },
   "kullanimSartlari": {
     "title": "Kullanım Şartları",

@@ -187,6 +187,7 @@
 import { ref, computed, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from './stores/authStore.js'
+import { useSubeStore } from './stores/subeStore.js'
 import { networkStatus } from './api/index.js'
 import { faturaAPI, teslimatAPI } from './api/index.js'
 import { useOfflineSatisKuyrugu } from './composables/useOfflineSatisKuyrugu.js'
@@ -220,6 +221,7 @@ const TcKimlikDogrulayici = defineAsyncComponent(() => import('./components/TcKi
 const PasswordChangeModal = defineAsyncComponent(() => import('./components/PasswordChangeModal.vue'))
 
 const authStore = useAuthStore()
+const subeStore = useSubeStore()
 const router = useRouter()
 const route = useRoute()
 // POS/hizli satis tam ekran calisma alanidir; sabit alt menü fiş önizleme ve
@@ -228,7 +230,7 @@ const altMenuGoster = computed(() => authStore.isLoggedIn && !route.path.startsW
 // ErrorBoundary'yi rota basina yeniden olusturur; hata durumu boylece sifirlanir.
 // Query degisimi (filtre/sayfa) ayni ekranda kaldigi icin remount tetiklemez.
 // route izole test ortaminda tanimsiz olabildigi icin guvenli erisim.
-const errorBoundaryKey = computed(() => route?.path || 'app')
+const errorBoundaryKey = computed(() => `${route?.path || 'app'}:${subeStore.surum}`)
 const toastBildirim = useToastBildirim()
 const { t } = useI18n()
 const { aktif: sunumAktif, maske: sunumMaske, degistir: sunumDegistir, maskeAyarla: sunumMaskeAyarla } = useSunumModu()
@@ -254,7 +256,7 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
 const offlineKuyruk = useOfflineSatisKuyrugu({
   baglam: () => ({
     sirketId: authStore.sirketId ?? null,
-    subeId: authStore.aktifSubeId ?? null,
+    subeId: subeStore.aktifSubeId ?? null,
     kullaniciId: authStore.kullanici?.id ?? null
   })
 })
@@ -285,6 +287,17 @@ const kuyrukDepoDinleyici = (e) => {
 let kuyrukKanali = null
 watch(
   () => [authStore.isLoggedIn, authStore.sirketId, authStore.kullanici?.id],
+  async ([giris]) => {
+    if (giris) {
+      await subeStore.subeYukle({ zorla: true })
+    } else {
+      subeStore.subeSifirla()
+    }
+    kuyrukYenile()
+  }
+)
+watch(
+  () => [subeStore.aktifSubeId, subeStore.tumSubeler],
   () => {
     kuyrukYenile()
   }
@@ -371,6 +384,7 @@ onMounted(() => {
     }
   }
   // Giris oncesi kuyrukta bekleyen satis olabilir (onceki oturumdan); sayaci tazele.
+  if (authStore.isLoggedIn) subeStore.subeYukle()
   kuyrukYenile()
 })
 

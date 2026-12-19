@@ -44,6 +44,9 @@ class KasaControllerTest {
     @MockitoBean
     private KasaService kasaService;
 
+    @MockitoBean
+    private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
     @Test
     void shouldGetAll() throws Exception {
         var list = List.of(KasaDTO.builder().id(1L).ad("Ana Kasa").bakiye(BigDecimal.valueOf(10000)).build());
@@ -76,6 +79,8 @@ class KasaControllerTest {
     void shouldCreate() throws Exception {
         var dto = KasaDTO.builder().id(1L).ad("Yeni Kasa").build();
         when(kasaService.kasaOlustur(any(KasaDTO.class), anyLong())).thenReturn(dto);
+        when(subeErisimService.kapsam(any(), eq(1L))).thenReturn(
+                new com.raspel.erp.service.sube.SubeErisimService.Kapsam(false, null, 1L));
 
         mockMvc.perform(post("/api/kasalar")
                         .requestAttr("sirketId", 1L)

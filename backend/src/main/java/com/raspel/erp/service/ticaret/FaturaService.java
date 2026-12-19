@@ -172,6 +172,13 @@ public class FaturaService {
         return sayfaDTOyaCevir(faturaRepository.findBySirketId(sirketId, faturaSirali(pageable)));
     }
 
+    /** Sube secili liste: yalniz o subeye bagli faturalar (legacy null sube haric). */
+    @Transactional(readOnly = true)
+    public Page<FaturaDTO> tumFaturalariGetir(Long sirketId, Long subeId, Pageable pageable) {
+        if (subeId == null) return tumFaturalariGetir(sirketId, pageable);
+        return sayfaDTOyaCevir(faturaRepository.findBySirketIdAndSubeId(sirketId, subeId, faturaSirali(pageable)));
+    }
+
     @Transactional(readOnly = true)
     public Page<FaturaDTO> ara(Long sirketId, String q, Pageable pageable) {
         return ara(sirketId, q, null, null, null, null, null, null, null, pageable);
@@ -187,13 +194,43 @@ public class FaturaService {
     public Page<FaturaDTO> ara(Long sirketId, String q, LocalDate bas, LocalDate bit,
                                Fatura.FaturaTur tur, Fatura.FaturaDurum durum, String odemeDurumu,
                                Boolean vadesiGecen, Boolean teslimatVar, Pageable pageable) {
+        return ara(sirketId, null, q, bas, bit, tur, durum, odemeDurumu, vadesiGecen, teslimatVar, pageable);
+    }
+
+    /** Sube kapsamli filtreli fatura arama. */
+    @Transactional(readOnly = true)
+    public Page<FaturaDTO> ara(Long sirketId, Long subeId, String q, LocalDate bas, LocalDate bit,
+                               Fatura.FaturaTur tur, Fatura.FaturaDurum durum, String odemeDurumu,
+                               Boolean vadesiGecen, Boolean teslimatVar, Pageable pageable) {
         String like = com.raspel.erp.util.AramaTemizleyici.like(q);
-        return sayfaDTOyaCevir(faturaRepository.ara(sirketId, like, bas, bit, tur, durum, odemeDurumu,
-                vadesiGecen, teslimatVar, LocalDate.now(), faturaSirali(pageable)));
+        if (subeId == null) {
+            return sayfaDTOyaCevir(faturaRepository.ara(sirketId, like, bas, bit, tur, durum, odemeDurumu,
+                    vadesiGecen, teslimatVar, LocalDate.now(), faturaSirali(pageable)));
+        }
+        return sayfaDTOyaCevir(faturaRepository.araKapsamli(sirketId, subeId, like, bas, bit, tur, durum,
+                odemeDurumu, vadesiGecen, teslimatVar, LocalDate.now(), faturaSirali(pageable)));
+    }
+
+    /**
+     * Fatura subesini belirler: istemcinin gonderdigi subeId'ye guvenilmez; controller
+     * aktif baglamdan server-side doldurur. Depo varsa depo subesi esastir; aktif sube
+     * ile depo subesi celisirse erisim reddedilir. {@code mevcutSubeId} guncellemede korunur.
+     */
+    private Long faturaSubeIdCoz(FaturaDTO dto, Long mevcutSubeId) {
+        Long depoSube = null;
+        if (dto.getDepoId() != null && depoRepository != null) {
+            depoSube = depoRepository.findById(dto.getDepoId())
+                    .map(com.raspel.erp.entity.sube.Depo::getSubeId).orElse(null);
+        }
+        if (mevcutSubeId != null) return mevcutSubeId;
+        Long istekSube = dto.getSubeId();
+        if (istekSube != null && depoSube != null && !istekSube.equals(depoSube)) {
+            throw new org.springframework.security.access.AccessDeniedException("Secili depo aktif subeye ait degil");
+        }
+        return depoSube != null ? depoSube : istekSube;
     }
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "faturalar", key = "T(com.raspel.erp.config.TenantChecker).tenantKey(#id)")
     public FaturaDTO faturaGetir(Long id) {
         Fatura fatura = faturaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fatura", id));
@@ -703,7 +740,9 @@ public class FaturaService {
             }
         }
 
+        Long faturaSubeId = faturaSubeIdCoz(dto, null);
         Fatura fatura = Fatura.builder()
+                .subeId(faturaSubeId)
                 .faturaNumarasi(faturaNo)
                 .tarih(dto.getTarih() != null ? dto.getTarih() : LocalDate.now())
                 .vadeTarihi(vadeTarihiHesapla(dto, cariHesap))
@@ -1586,7 +1625,18 @@ public class FaturaService {
         if (dto.getTeslimNotu() != null) fatura.setTeslimNotu(dto.getTeslimNotu());
         if (dto.getTeslimFotograf() != null) fatura.setTeslimFotograf(dto.getTeslimFotograf());
         Long eskiDepoId = fatura.getDepoId();
-        if (dto.getDepoId() != null) fatura.setDepoId(dto.getDepoId());
+        if (dto.getDepoId() != null) {
+            if (!dto.getDepoId().equals(eskiDepoId)) {
+                Long yeniSube = faturaSubeIdCoz(dto, null);
+                if (fatura.getSubeId() != null && yeniSube != null && !fatura.getSubeId().equals(yeniSube)) {
+                    throw new org.springframework.security.access.AccessDeniedException("Fatura subesi degistirilemez");
+                }
+                if (fatura.getSubeId() == null && yeniSube != null) {
+                    fatura.setSubeId(yeniSube);
+                }
+            }
+            fatura.setDepoId(dto.getDepoId());
+        }
         if (dto.getParaBirimi() != null) fatura.setParaBirimi(dto.getParaBirimi());
         fatura.setAraToplam(araToplam);
         fatura.setKdv(kdv);
@@ -2285,6 +2335,7 @@ public class FaturaService {
                         ? driverAdlari.get(teslimat.getDriverId())
                         : null)
                 .depoId(fatura.getDepoId())
+                .subeId(fatura.getSubeId())
                 .depoAd(fatura.getDepoId() != null ? depoHaritasi.get(fatura.getDepoId()) : null)
                 .paraBirimi(fatura.getParaBirimi())
                 .odemeYontemi(fatura.getOdemeYontemi())
@@ -2324,6 +2375,14 @@ public class FaturaService {
     public com.raspel.erp.dto.ticaret.FaturaOzetDTO ozet(Long sirketId, String q, String tur, String durum,
                                                          String odemeDurumu, Boolean vadesiGecen,
                                                          Boolean teslimatVar, LocalDate baslangic, LocalDate bitis) {
+        return ozet(sirketId, null, q, tur, durum, odemeDurumu, vadesiGecen, teslimatVar, baslangic, bitis);
+    }
+
+    /** Sube kapsamli fatura ozeti (KPI seridi). */
+    @Transactional(readOnly = true)
+    public com.raspel.erp.dto.ticaret.FaturaOzetDTO ozet(Long sirketId, Long subeId, String q, String tur,
+                                                         String durum, String odemeDurumu, Boolean vadesiGecen,
+                                                         Boolean teslimatVar, LocalDate baslangic, LocalDate bitis) {
         Fatura.FaturaTur turEnum;
         try {
             turEnum = tur != null ? Fatura.FaturaTur.valueOf(tur) : Fatura.FaturaTur.SATIS;
@@ -2342,8 +2401,11 @@ public class FaturaService {
 
         String like = com.raspel.erp.util.AramaTemizleyici.like(q);
         String odeme = (odemeDurumu == null || odemeDurumu.isBlank()) ? null : odemeDurumu;
-        Object[] r = faturaRepository.ozetFiltreli(sirketId, like, baslangic, bitis,
-                turEnum, durumEnum, odeme, vadesiGecen, teslimatVar, LocalDate.now());
+        Object[] r = subeId == null
+                ? faturaRepository.ozetFiltreli(sirketId, like, baslangic, bitis,
+                        turEnum, durumEnum, odeme, vadesiGecen, teslimatVar, LocalDate.now())
+                : faturaRepository.ozetFiltreliKapsamli(sirketId, subeId, like, baslangic, bitis,
+                        turEnum, durumEnum, odeme, vadesiGecen, teslimatVar, LocalDate.now());
         return ozetDTO(r);
     }
 

@@ -13,6 +13,12 @@ export const kullaniciAPI = {
   update(id, data) {
     return apiClient.put(`/kullanicilar/${id}`, data)
   },
+  subeAta(id, data) {
+    return apiClient.put(`/kullanicilar/${id}/subeler`, data)
+  },
+  subeleriGetir(id) {
+    return apiClient.get(`/kullanicilar/${id}/subeler`)
+  },
   delete(id) {
     return apiClient.delete(`/kullanicilar/${id}`)
   },
@@ -343,8 +349,8 @@ export const subeAPI = {
   ozet() {
     return apiClient.get('/subeler/ozet')
   },
-  getAktif() {
-    return apiClient.get('/subeler/aktif')
+  getAktif(config) {
+    return apiClient.get('/subeler/aktif', config)
   },
   getById(id) {
     return apiClient.get(`/subeler/${id}`)

@@ -59,6 +59,8 @@ public class KullaniciService {
     private final com.raspel.erp.repository.ik.PersonelRepository personelRepository;
     private final com.raspel.erp.service.sistem.AuditLogService auditLogService;
     private final ObjectProvider<MeterRegistry> meterRegistryProvider;
+    private final com.raspel.erp.repository.sistem.KullaniciSubeRepository kullaniciSubeRepository;
+    private final com.raspel.erp.repository.sube.SubeRepository subeRepository;
 
     /**
      * REDTEAM H-1: Platform geneli işlemlere (yedekleme/geri yükleme) yetkili
@@ -387,6 +389,46 @@ public class KullaniciService {
                 .build();
         setSirketler(k, dto.getSirketIds(), hedefSirketId);
         return entityToDTO(kullaniciRepository.save(k));
+    }
+
+    public KullaniciDTO subeAta(Long kullaniciId, com.raspel.erp.dto.sistem.KullaniciSubeAtamaDTO dto) {
+        Kullanici k = kullaniciRepository.findById(kullaniciId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", kullaniciId));
+        tenantErisimiDogrula(k);
+        Long sirketId = k.getSirketId();
+        if (sirketId == null) {
+            throw new BusinessException("Kullanıcının şirket bilgisi bulunamadı");
+        }
+        List<Long> subeIds = dto == null || dto.getSubeIds() == null ? List.of()
+                : dto.getSubeIds().stream().filter(java.util.Objects::nonNull).distinct().toList();
+        for (Long subeId : subeIds) {
+            com.raspel.erp.entity.sube.Sube sube = subeRepository.findById(subeId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Şube", subeId));
+            if (!sirketId.equals(sube.getSirketId())) {
+                throw new BusinessException("Şube bu şirkete ait değil");
+            }
+        }
+        Long varsayilan = dto != null ? dto.getVarsayilanSubeId() : null;
+        if (varsayilan != null && !subeIds.contains(varsayilan)) {
+            throw new BusinessException("Varsayılan şube atanan şubeler arasında olmalıdır");
+        }
+        kullaniciSubeRepository.deleteByKullaniciIdAndSirketId(kullaniciId, sirketId);
+        for (int i = 0; i < subeIds.size(); i++) {
+            Long subeId = subeIds.get(i);
+            boolean seciliVarsayilan = varsayilan != null ? varsayilan.equals(subeId) : i == 0;
+            kullaniciSubeRepository.save(com.raspel.erp.entity.sistem.KullaniciSube.builder()
+                    .kullaniciId(kullaniciId)
+                    .subeId(subeId)
+                    .sirketId(sirketId)
+                    .varsayilan(seciliVarsayilan)
+                    .build());
+        }
+        if (k.getId() != null) {
+            // Sube uyeligi degisti: yetki/kapsam bir sonraki istekte tazelenir.
+            tokenVersionArtir(k);
+            kullaniciRepository.save(k);
+        }
+        return entityToDTO(k);
     }
 
     public KullaniciDTO guncelle(Long id, KullaniciDTO dto) {
@@ -1163,11 +1205,28 @@ public class KullaniciService {
 
     private KullaniciDTO entityToDTO(Kullanici k) {
         Set<Sirket> sirketler = k.getSirketler();
+        List<com.raspel.erp.entity.sistem.KullaniciSube> uyelikler =
+                (k.getId() != null && k.getSirketId() != null && kullaniciSubeRepository != null)
+                        ? kullaniciSubeRepository.findByKullaniciIdAndSirketIdOrderByVarsayilanDescIdAsc(
+                                k.getId(), k.getSirketId())
+                        : List.of();
+        if (uyelikler == null) uyelikler = List.of();
+        List<Long> subeIds = uyelikler.stream()
+                .map(com.raspel.erp.entity.sistem.KullaniciSube::getSubeId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        Long varsayilanSubeId = uyelikler.stream()
+                .filter(u -> Boolean.TRUE.equals(u.getVarsayilan()))
+                .map(com.raspel.erp.entity.sistem.KullaniciSube::getSubeId)
+                .findFirst()
+                .orElse(subeIds.isEmpty() ? null : subeIds.get(0));
+        boolean tumSubeler = "ADMIN".equalsIgnoreCase(k.getRole()) || subeIds.isEmpty();
         return KullaniciDTO.builder()
                 .id(k.getId()).username(k.getUsername())
                 .displayName(k.getDisplayName()).avatarUrl(k.getAvatarUrl())
                 .companyName(k.getCompanyName()).email(k.getEmail()).sirketId(k.getSirketId())
                 .sirketIds(sirketler != null ? sirketler.stream().map(Sirket::getId).collect(Collectors.toList()) : List.of())
+                .subeIds(subeIds).varsayilanSubeId(varsayilanSubeId).tumSubeler(tumSubeler)
                 .role(k.getRole()).sahaKullanici(k.getSahaKullanici()).active(k.getActive())
                 .twoFactorEnabled(k.getTwoFactorEnabled() != null && k.getTwoFactorEnabled())
                 .olusturmaTarihi(k.getOlusturmaTarihi())

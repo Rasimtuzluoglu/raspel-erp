@@ -22,6 +22,9 @@ public class KullaniciDTO {
     private String email;
     private Long sirketId;
     private List<Long> sirketIds;
+    private List<Long> subeIds;
+    private Long varsayilanSubeId;
+    private Boolean tumSubeler;
     private String role;
     private Boolean active;
     private Boolean twoFactorEnabled;

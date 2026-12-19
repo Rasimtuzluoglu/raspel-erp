@@ -16,6 +16,8 @@ import java.util.List;
 public interface IadeRepository extends JpaRepository<Iade, Long> {
     Page<Iade> findBySirketIdOrderByTarihDesc(Long sirketId, Pageable pageable);
 
+    Page<Iade> findBySirketIdAndSubeIdOrderByTarihDesc(Long sirketId, Long subeId, Pageable pageable);
+
     List<Iade> findByFaturaIdInAndSirketId(Collection<Long> faturaIds, Long sirketId);
 
     /** Cari 360: iade adet/toplam agregasyonu (iptal hariç). */

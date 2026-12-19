@@ -32,6 +32,7 @@ class JwtAuthFilterTest {
     @Mock private KullaniciRepository kullaniciRepository;
     @Mock private AktifOturumService aktifOturumService;
     @Mock private ApiTokenService apiTokenService;
+    @Mock private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
     @Mock private FilterChain filterChain;
 
     private JwtAuthFilter filter;
@@ -39,7 +40,7 @@ class JwtAuthFilterTest {
     @BeforeEach
     void setUp() {
         filter = new JwtAuthFilter(jwtUtil, userDetailsService, kullaniciRepository,
-                aktifOturumService, apiTokenService);
+                aktifOturumService, apiTokenService, subeErisimService);
     }
 
     @AfterEach

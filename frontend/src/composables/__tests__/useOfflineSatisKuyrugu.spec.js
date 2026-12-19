@@ -260,6 +260,17 @@ describe('useOfflineSatisKuyrugu', () => {
       expect((await c.hepsi()).some((k) => k.sirketId === 1 && k.subeId === 11)).toBe(false)
     })
 
+    it('tum subeler modunda sube etiketli kuyruk kaydi gonderilmez', async () => {
+      idbKur()
+      const a = useOfflineSatisKuyrugu({ baglam: () => ({ sirketId: 1, subeId: 10 }) })
+      await a.ekle({ s: 'a' })
+      const tumu = useOfflineSatisKuyrugu({ baglam: () => ({ sirketId: 1, subeId: null }) })
+      let cagri = 0
+      expect(await tumu.senkronizeEt(async () => { cagri++; return { data: { id: 1 } } })).toBe(0)
+      expect(cagri).toBe(0)
+      expect((await tumu.hepsi()).filter((k) => k.subeId === 10)).toHaveLength(1)
+    })
+
     it('baska sekmenin kilitledigi senkronizasyon ikinci kez gonderim yapmaz', async () => {
       idbKur()
       const k = useOfflineSatisKuyrugu({ baglam: () => ({ sirketId: 1, subeId: 10 }) })

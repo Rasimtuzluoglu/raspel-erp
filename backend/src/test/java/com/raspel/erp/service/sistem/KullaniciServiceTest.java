@@ -64,6 +64,10 @@ class KullaniciServiceTest {
     // null donerse metrik atlanir; testte bos provider yeterlidir.
     @Mock
     private org.springframework.beans.factory.ObjectProvider<io.micrometer.core.instrument.MeterRegistry> meterRegistryProvider;
+    @Mock
+    private com.raspel.erp.repository.sistem.KullaniciSubeRepository kullaniciSubeRepository;
+    @Mock
+    private com.raspel.erp.repository.sube.SubeRepository subeRepository;
 
     @InjectMocks
     private KullaniciService kullaniciService;

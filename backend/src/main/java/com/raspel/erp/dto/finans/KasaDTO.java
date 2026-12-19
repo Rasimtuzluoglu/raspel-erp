@@ -15,5 +15,6 @@ public class KasaDTO {
     @NotBlank(message = "Kasa adı boş olamaz")
     private String ad;
     private BigDecimal bakiye;
+    private Long subeId;
     private LocalDateTime olusturmaTarihi;
 }

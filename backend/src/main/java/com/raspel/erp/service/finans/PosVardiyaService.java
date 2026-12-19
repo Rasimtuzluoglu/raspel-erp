@@ -69,19 +69,50 @@ public class PosVardiyaService {
 
     @Transactional(readOnly = true)
     public List<PosVardiyaDTO> liste(Long sirketId, Long kasaId) {
-        List<KasaVardiya> vardiyalar = kasaId != null
-                ? vardiyaRepository.findBySirketIdAndKasaIdOrderByAcilisZamaniDesc(sirketId, kasaId)
-                : vardiyaRepository.findTop100BySirketIdOrderByAcilisZamaniDesc(sirketId);
+        return liste(sirketId, kasaId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PosVardiyaDTO> liste(Long sirketId, Long kasaId, Long subeId) {
+        List<KasaVardiya> vardiyalar;
+        if (subeId != null) {
+            vardiyalar = vardiyaRepository.listeSube(sirketId, kasaId, subeId);
+            if (kasaId == null && vardiyalar.size() > 100) {
+                vardiyalar = vardiyalar.subList(0, 100);
+            }
+        } else {
+            vardiyalar = kasaId != null
+                    ? vardiyaRepository.findBySirketIdAndKasaIdOrderByAcilisZamaniDesc(sirketId, kasaId)
+                    : vardiyaRepository.findTop100BySirketIdOrderByAcilisZamaniDesc(sirketId);
+        }
         return vardiyalar.stream().map(this::dto).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<PosVardiyaDTO> aktifler(Long sirketId, Long kasaId) {
-        List<KasaVardiya> vardiyalar = kasaId != null
-                ? vardiyaRepository.findBySirketIdAndKasaIdAndDurumOrderByAcilisZamaniDesc(
-                        sirketId, kasaId, DURUM_ACIK)
-                : vardiyaRepository.findBySirketIdAndDurumOrderByAcilisZamaniDesc(sirketId, DURUM_ACIK);
+        return aktifler(sirketId, kasaId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PosVardiyaDTO> aktifler(Long sirketId, Long kasaId, Long subeId) {
+        List<KasaVardiya> vardiyalar = subeId != null
+                ? vardiyaRepository.aktifSube(sirketId, kasaId, subeId, DURUM_ACIK)
+                : (kasaId != null
+                        ? vardiyaRepository.findBySirketIdAndKasaIdAndDurumOrderByAcilisZamaniDesc(
+                                sirketId, kasaId, DURUM_ACIK)
+                        : vardiyaRepository.findBySirketIdAndDurumOrderByAcilisZamaniDesc(sirketId, DURUM_ACIK));
         return vardiyalar.stream().map(this::dto).collect(Collectors.toList());
+    }
+
+    /** Kasa subesi (vardiya acmadan once erisim dogrulamasi icin). */
+    @Transactional(readOnly = true)
+    public Long kasaSubeId(Long kasaId, Long sirketId) {
+        Kasa kasa = kasaRepository.findById(kasaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
+        if (!Objects.equals(kasa.getSirketId(), sirketId)) {
+            throw new ResourceNotFoundException("Kasa", kasaId);
+        }
+        return kasa.getSubeId();
     }
 
     @Transactional(readOnly = true)
@@ -377,11 +408,17 @@ public class PosVardiyaService {
         return vardiya;
     }
 
+    private Long kasaSubeBul(Long kasaId) {
+        if (kasaId == null || kasaRepository == null) return null;
+        return kasaRepository.findById(kasaId).map(Kasa::getSubeId).orElse(null);
+    }
+
     private PosVardiyaDTO dto(KasaVardiya v) {
         return PosVardiyaDTO.builder()
                 .id(v.getId())
                 .kasaId(v.getKasaId())
                 .kasaAd(kasaAdBul(v.getKasaId()))
+                .subeId(kasaSubeBul(v.getKasaId()))
                 .sirketId(v.getSirketId())
                 .kullaniciId(v.getKullaniciId())
                 .kullaniciAd(kullaniciAdBul(v.getKullaniciId()))

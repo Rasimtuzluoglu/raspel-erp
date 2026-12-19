@@ -27,6 +27,24 @@ import java.util.List;
 public class PosVardiyaController {
 
     private final PosVardiyaService vardiyaService;
+    private final com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
+    private com.raspel.erp.service.sube.SubeErisimService.Kapsam kapsam(HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        if (subeErisimService == null) return com.raspel.erp.service.sube.SubeErisimService.Kapsam.tumu();
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = subeErisimService.kapsam(request, sirketId);
+        return k != null ? k : com.raspel.erp.service.sube.SubeErisimService.Kapsam.tumu();
+    }
+
+    private void vardiyaErisimDogrula(HttpServletRequest request, Long id) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = kapsam(request);
+        if (k.tumSubeler()) return;
+        PosVardiyaDTO mevcut = vardiyaService.getir(id, sirketId);
+        if (!k.icerir(mevcut.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+    }
 
     @GetMapping
     @Operation(summary = "Vardiyaları listele", description = "Şirketin son vardiyalarını (isteğe bağlı kasa filtresiyle) listeler")
@@ -34,7 +52,10 @@ public class PosVardiyaController {
             HttpServletRequest request,
             @RequestParam(required = false) Long kasaId) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(vardiyaService.liste(sirketId, kasaId));
+        Long subeId = kapsam(request).aktifSubeId();
+        return ResponseEntity.ok(subeId == null
+                ? vardiyaService.liste(sirketId, kasaId)
+                : vardiyaService.liste(sirketId, kasaId, subeId));
     }
 
     @GetMapping("/aktif")
@@ -43,14 +64,21 @@ public class PosVardiyaController {
             HttpServletRequest request,
             @RequestParam(required = false) Long kasaId) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(vardiyaService.aktifler(sirketId, kasaId));
+        Long subeId = kapsam(request).aktifSubeId();
+        return ResponseEntity.ok(subeId == null
+                ? vardiyaService.aktifler(sirketId, kasaId)
+                : vardiyaService.aktifler(sirketId, kasaId, subeId));
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Vardiya detayı")
     public ResponseEntity<PosVardiyaDTO> getir(@PathVariable Long id, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(vardiyaService.getir(id, sirketId));
+        PosVardiyaDTO dto = vardiyaService.getir(id, sirketId);
+        if (!kapsam(request).icerir(dto.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @PostMapping("/ac")
@@ -60,6 +88,14 @@ public class PosVardiyaController {
             @Valid @RequestBody PosVardiyaAcilisRequest istek) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        Long subeId = kapsam(request).aktifSubeId();
+        if (subeId == null) {
+            throw new com.raspel.erp.exception.BusinessException("SUBE_ZORUNLU", "Sube secilmelidir");
+        }
+        Long kasaSubeId = vardiyaService.kasaSubeId(istek.getKasaId(), sirketId);
+        if (!subeId.equals(kasaSubeId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Kasa aktif subeye ait degil");
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(vardiyaService.ac(sirketId, kullaniciId, istek));
     }
 
@@ -72,6 +108,7 @@ public class PosVardiyaController {
             @Valid @RequestBody PosVardiyaKapatRequest istek) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        vardiyaErisimDogrula(request, id);
         return ResponseEntity.ok(vardiyaService.kapat(id, sirketId, kullaniciId, yoneticiMi(authentication), istek));
     }
 
@@ -84,6 +121,7 @@ public class PosVardiyaController {
             @Valid @RequestBody PosVardiyaNakitRequest istek) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        vardiyaErisimDogrula(request, id);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(vardiyaService.nakitHareket(id, sirketId, kullaniciId, yoneticiMi(authentication), istek));
     }
@@ -92,6 +130,7 @@ public class PosVardiyaController {
     @Operation(summary = "Vardiya X raporu", description = "Vardiyanın anlık nakit akışı ve satış özetini getirir")
     public ResponseEntity<PosVardiyaRaporDTO> xRaporu(@PathVariable Long id, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
+        vardiyaErisimDogrula(request, id);
         return ResponseEntity.ok(vardiyaService.rapor(id, sirketId, false));
     }
 
@@ -99,6 +138,7 @@ public class PosVardiyaController {
     @Operation(summary = "Vardiya Z raporu", description = "Kapanmış vardiyanın nakit mutabakatı ve satış özetini getirir")
     public ResponseEntity<PosVardiyaRaporDTO> zRaporu(@PathVariable Long id, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
+        vardiyaErisimDogrula(request, id);
         return ResponseEntity.ok(vardiyaService.rapor(id, sirketId, true));
     }
 

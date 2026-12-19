@@ -50,6 +50,9 @@ class FaturaControllerTest {
     @MockitoBean
     private com.raspel.erp.service.sistem.IdempotencyService idempotencyService;
 
+    @MockitoBean
+    private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
     @Test
     void shouldGetAll() throws Exception {
         var list = List.of(FaturaDTO.builder().id(1L).faturaNumarasi("FTR-001").tur("SATIS").build());
@@ -241,6 +244,57 @@ class FaturaControllerTest {
 
         mockMvc.perform(delete("/api/faturalar/1"))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void shouldScopeListToActiveSubeForRestrictedUser() throws Exception {
+        var list = List.of(FaturaDTO.builder().id(1L).faturaNumarasi("FTR-001").tur("SATIS").subeId(10L).build());
+        when(subeErisimService.kapsam(any(), eq(1L))).thenReturn(
+                new com.raspel.erp.service.sube.SubeErisimService.Kapsam(true, List.of(10L), 10L));
+        when(faturaService.tumFaturalariGetir(eq(1L), eq(10L), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(list));
+
+        mockMvc.perform(get("/api/faturalar").requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].subeId").value(10));
+
+        verify(faturaService).tumFaturalariGetir(eq(1L), eq(10L), any(Pageable.class));
+        verify(faturaService, never()).tumFaturalariGetir(eq(1L), any(Pageable.class));
+    }
+
+    @Test
+    void shouldRejectInvoiceFromOtherSube() throws Exception {
+        when(subeErisimService.kapsam(any(), eq(1L))).thenReturn(
+                new com.raspel.erp.service.sube.SubeErisimService.Kapsam(true, List.of(10L), 10L));
+        when(faturaService.faturaGetir(5L)).thenReturn(
+                FaturaDTO.builder().id(5L).faturaNumarasi("FTR-005").tur("SATIS").subeId(20L).build());
+
+        mockMvc.perform(get("/api/faturalar/5").requestAttr("sirketId", 1L))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void shouldAssignActiveSubeOnCreate() throws Exception {
+        var kalem = FaturaKalemDTO.builder().aciklama("Urun").adet(java.math.BigDecimal.ONE)
+                .birimFiyat(BigDecimal.valueOf(100)).build();
+        var dto = FaturaDTO.builder().tur("SATIS").tarih(LocalDate.now()).kalemler(List.of(kalem)).build();
+        var kayit = FaturaDTO.builder().id(9L).faturaNumarasi("FTR-009").tur("SATIS").subeId(10L).build();
+        when(subeErisimService.kapsam(any(), eq(1L))).thenReturn(
+                new com.raspel.erp.service.sube.SubeErisimService.Kapsam(true, List.of(10L), 10L));
+        when(faturaService.faturaOlustur(any(FaturaDTO.class), eq(1L), any(), any())).thenReturn(kayit);
+
+        mockMvc.perform(post("/api/faturalar")
+                        .requestAttr("sirketId", 1L)
+                        .requestAttr("kullaniciId", 3L)
+                        .requestAttr("displayName", "Kasiyer")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.subeId").value(10));
+
+        org.mockito.ArgumentCaptor<FaturaDTO> yakali = org.mockito.ArgumentCaptor.forClass(FaturaDTO.class);
+        verify(faturaService).faturaOlustur(yakali.capture(), eq(1L), eq(3L), eq("Kasiyer"));
+        org.junit.jupiter.api.Assertions.assertEquals(10L, yakali.getValue().getSubeId());
     }
 }
 

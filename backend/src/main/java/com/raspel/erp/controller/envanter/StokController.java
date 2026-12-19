@@ -49,6 +49,14 @@ public class StokController {
     private final QRService qrService;
     private final BarkodService barkodService;
     private final PdfRaporService pdfRaporService;
+    private final com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
+    private Long aktifSube(HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        if (subeErisimService == null) return null;
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = subeErisimService.kapsam(request, sirketId);
+        return k != null ? k.aktifSubeId() : null;
+    }
 
     @GetMapping
     @Operation(summary = "Tüm stokları getir (sayfalı)", description = "Tüm stokları sayfalı olarak listeler")
@@ -389,8 +397,11 @@ public class StokController {
 
     @GetMapping("/{id}/hareketler")
     @Operation(summary = "Stok hareketlerini getir", description = "Belirli bir stoğa ait hareketleri listeler")
-    public ResponseEntity<List<StokHareketDTO>> hareketler(@PathVariable Long id) {
-        return ResponseEntity.ok(stokService.hareketler(id));
+    public ResponseEntity<List<StokHareketDTO>> hareketler(@PathVariable Long id, HttpServletRequest request) {
+        Long subeId = aktifSube(request);
+        return ResponseEntity.ok(subeId == null
+                ? stokService.hareketler(id)
+                : stokService.hareketlerKapsamli(id, subeId));
     }
 
     @GetMapping("/hareketler/tum")
@@ -401,11 +412,16 @@ public class StokController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         Long sirketId = (Long) request.getAttribute("sirketId");
+        Long subeId = aktifSube(request);
         if (SayfalamaUtil.sayfaliMi(page, size)) {
-            return ResponseEntity.ok(stokService.tumHareketler(sirketId,
-                    SayfalamaUtil.coz(page, size, Sort.by(Sort.Direction.DESC, "hareketTarihi"))));
+            Pageable pageable = SayfalamaUtil.coz(page, size, Sort.by(Sort.Direction.DESC, "hareketTarihi"));
+            return ResponseEntity.ok(subeId == null
+                    ? stokService.tumHareketler(sirketId, pageable)
+                    : stokService.tumHareketlerKapsamli(sirketId, subeId, pageable));
         }
-        return ResponseEntity.ok(stokService.tumHareketler(sirketId));
+        return ResponseEntity.ok(subeId == null
+                ? stokService.tumHareketler(sirketId)
+                : stokService.tumHareketlerKapsamli(sirketId, subeId));
     }
 
     @PostMapping("/{id}/hareketler")

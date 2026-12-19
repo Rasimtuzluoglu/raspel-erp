@@ -161,6 +161,8 @@
           <i class="pi pi-chevron-down firma-secici-ok" />
         </button>
 
+        <SubeSecici class="sidebar-sube-secici" />
+
         <div class="admin-profile">
           <div class="admin-avatar">
             <img
@@ -346,6 +348,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import { onaySayilariAPI, sohbetAPI, sohbetOdaAPI, ajandaAPI, sifreKasaAPI } from '../api/index.js'
 import { useMarka } from '../composables/useMarka.js'
 import AppDialog from './AppDialog.vue'
+import SubeSecici from './SubeSecici.vue'
 import BildirimZili from './BildirimZili.vue'
 import ThemeSwitcher from './ThemeSwitcher.vue'
 import { safeGet, safeSet } from '../utils/safeStorage.js'

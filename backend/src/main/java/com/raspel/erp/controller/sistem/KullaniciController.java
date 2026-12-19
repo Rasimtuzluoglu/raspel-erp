@@ -71,6 +71,28 @@ public class KullaniciController {
         return ResponseEntity.status(HttpStatus.CREATED).body(kullaniciService.olustur(dto));
     }
 
+    @GetMapping("/{id}/subeler")
+    @Operation(summary = "Kullanıcı şube ataması", description = "Kullanıcının atanmış şubelerini ve varsayılan şubeyi döndürür (ADMIN)")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<KullaniciDTO> subeleriGetir(@PathVariable Long id) {
+        return ResponseEntity.ok(kullaniciService.getir(id));
+    }
+
+    @PutMapping("/{id}/subeler")
+    @Operation(summary = "Kullanıcı şube ataması", description = "Kullanıcının erişebileceği şubeleri ve varsayılan şubeyi belirler (ADMIN)")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<KullaniciDTO> subeAta(@PathVariable Long id,
+                                                 @Valid @RequestBody com.raspel.erp.dto.sistem.KullaniciSubeAtamaDTO dto) {
+        return ResponseEntity.ok(kullaniciService.subeAta(id, dto));
+    }
+
+    @PutMapping("/{id}/sube-ata")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<KullaniciDTO> subeAtaAlias(@PathVariable Long id,
+                                                     @Valid @RequestBody com.raspel.erp.dto.sistem.KullaniciSubeAtamaDTO dto) {
+        return subeAta(id, dto);
+    }
+
     @PutMapping("/{id}")
     @Operation(summary = "Kullanıcı güncelle", description = "Kullanıcı bilgilerini günceller (yalnızca ADMIN)")
     @PreAuthorize("hasRole('ADMIN')")

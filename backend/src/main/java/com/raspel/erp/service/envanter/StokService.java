@@ -981,23 +981,44 @@ public class StokService {
 
     @Transactional(readOnly = true)
     public List<StokHareketDTO> hareketler(Long stokId) {
+        return hareketlerKapsamli(stokId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StokHareketDTO> hareketlerKapsamli(Long stokId, Long subeId) {
         Stok stok = stokRepository.findById(stokId)
                 .orElseThrow(() -> new ResourceNotFoundException("Stok", stokId));
         tenantChecker.check(stok.getSirketId(), "Stok");
         // zenginlestir kullanilir: depo/seri adlari tek sorguda toplu cozulur.
         // Bos map gecilirse hareketToDTO her satir icin ayri findByid cagirir (N+1).
-        return zenginlestir(stokHareketRepository.findByStokIdOrderByHareketTarihiDesc(stokId));
+        return zenginlestir(subeId == null
+                ? stokHareketRepository.findByStokIdOrderByHareketTarihiDesc(stokId)
+                : stokHareketRepository.findByStokIdKapsamli(stokId, subeId));
     }
 
     @Transactional(readOnly = true)
     public List<StokHareketDTO> tumHareketler(Long sirketId) {
-        return zenginlestir(stokHareketRepository.findByStokSirketIdOrderByHareketTarihiDesc(sirketId));
+        return tumHareketlerKapsamli(sirketId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StokHareketDTO> tumHareketlerKapsamli(Long sirketId, Long subeId) {
+        return zenginlestir(subeId == null
+                ? stokHareketRepository.findByStokSirketIdOrderByHareketTarihiDesc(sirketId)
+                : stokHareketRepository.findByStokSirketIdKapsamliList(sirketId, subeId));
     }
 
     /** Opt-in sunucu taraflı sayfalama (page/size verildiğinde çağrılır). */
     @Transactional(readOnly = true)
     public Page<StokHareketDTO> tumHareketler(Long sirketId, Pageable pageable) {
-        Page<StokHareket> sayfa = stokHareketRepository.findByStokSirketId(sirketId, pageable);
+        return tumHareketlerKapsamli(sirketId, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<StokHareketDTO> tumHareketlerKapsamli(Long sirketId, Long subeId, Pageable pageable) {
+        Page<StokHareket> sayfa = subeId == null
+                ? stokHareketRepository.findByStokSirketId(sirketId, pageable)
+                : stokHareketRepository.findByStokSirketIdKapsamli(sirketId, subeId, pageable);
         return new PageImpl<>(zenginlestir(sayfa.getContent()), pageable, sayfa.getTotalElements());
     }
 

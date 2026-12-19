@@ -13,6 +13,7 @@ import java.util.List;
 public class IadeDTO {
     private Long id;
     private Long faturaId;
+    private Long subeId;
     private Long cariHesapId;
     private String cariHesapAd;
     /** İade tamamlandığında para iadesi yapılacak kasa (opsiyonel). */

@@ -59,6 +59,18 @@ describe('api/client.js interceptors', () => {
     expect(cfgEn.headers['Accept-Language']).toBe('en')
   })
 
+  it('istek: X-Sube-Id yalnızca seçili şube varsa eklenir, muaf uçlarda eklenmez', async () => {
+    const { subeBasligiAyarla, subeBasligiSifirla } = await import('../subeBaglami.js')
+    const handler = requestHandlers[1].fulfilled
+    subeBasligiAyarla('7')
+    expect(handler({ url: '/faturalar', headers: {} }).headers['X-Sube-Id']).toBe('7')
+    expect(handler({ url: '/stoklar/hareketler/tum', headers: {} }).headers['X-Sube-Id']).toBe('7')
+    expect(handler({ url: '/subeler/aktif', headers: {} }).headers['X-Sube-Id']).toBeUndefined()
+    expect(handler({ url: '/kullanicilar/giris', headers: {} }).headers['X-Sube-Id']).toBeUndefined()
+    subeBasligiSifirla()
+    expect(handler({ url: '/faturalar', headers: {} }).headers['X-Sube-Id']).toBeUndefined()
+  })
+
   it('istek: bellek icindeki token Authorization olarak eklenir', () => {
     const handler = requestHandlers[1].fulfilled
     const cfg = handler({ headers: {} })

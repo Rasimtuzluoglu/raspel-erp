@@ -25,6 +25,9 @@ public class PosTerminali {
     @Column(name = "sirket_id")
     private Long sirketId;
 
+    @Column(name = "sube_id")
+    private Long subeId;
+
     @Column(nullable = false, length = 150)
     private String ad;
 

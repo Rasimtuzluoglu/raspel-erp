@@ -32,6 +32,23 @@ public class DepoController {
 
     private final DepoService depoService;
     private final com.raspel.erp.service.sube.DepoExportService depoExportService;
+    private final com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
+    private com.raspel.erp.service.sube.SubeErisimService.Kapsam kapsam(HttpServletRequest req, Long sirketId) {
+        if (subeErisimService == null) return com.raspel.erp.service.sube.SubeErisimService.Kapsam.tumu();
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = subeErisimService.kapsam(req, sirketId);
+        return k != null ? k : com.raspel.erp.service.sube.SubeErisimService.Kapsam.tumu();
+    }
+
+    private void depoErisimDogrula(HttpServletRequest req, Long depoId) {
+        Long sirketId = (Long) req.getAttribute("sirketId");
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = kapsam(req, sirketId);
+        if (k.tumSubeler()) return;
+        DepoDTO depo = depoService.getir(depoId);
+        if (!k.icerir(depo.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+    }
 
     @GetMapping
     @Operation(summary = "Tüm depoları getir", description = "Filtreli ve sayfalı depo listesi")
@@ -43,7 +60,9 @@ public class DepoController {
             @RequestParam(required = false) Boolean kritik,
             @PageableDefault(size = 20) Pageable pageable) {
         Long sirketId = (Long) req.getAttribute("sirketId");
-        return ResponseEntity.ok(depoService.tumunuGetir(sirketId, q, subeId, aktif, kritik, pageable));
+        Long etkinSubeId = kapsam(req, sirketId).aktifSubeId();
+        if (etkinSubeId == null) etkinSubeId = subeId;
+        return ResponseEntity.ok(depoService.tumunuGetir(sirketId, q, etkinSubeId, aktif, kritik, pageable));
     }
 
     @GetMapping("/export")
@@ -59,7 +78,9 @@ public class DepoController {
             @RequestParam(required = false) String durum,
             HttpServletRequest req) {
         Long sirketId = (Long) req.getAttribute("sirketId");
-        byte[] veri = depoExportService.csv(tur, sirketId, depoId, q, subeId, aktif, kritik, sifir, durum);
+        Long etkinSubeId = kapsam(req, sirketId).aktifSubeId();
+        if (etkinSubeId == null) etkinSubeId = subeId;
+        byte[] veri = depoExportService.csv(tur, sirketId, depoId, q, etkinSubeId, aktif, kritik, sifir, durum);
         return ResponseEntity.ok()
                 .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
                         "attachment; filename=\"depolar-" + tur + ".csv\"")
@@ -69,7 +90,8 @@ public class DepoController {
 
     @GetMapping("/{id}/ozet")
     @Operation(summary = "Depo operasyon özeti", description = "Tek depo için KPI ve son hareketler")
-    public ResponseEntity<DepoDetayOzetDTO> detayOzet(@PathVariable Long id) {
+    public ResponseEntity<DepoDetayOzetDTO> detayOzet(@PathVariable Long id, HttpServletRequest req) {
+        depoErisimDogrula(req, id);
         return ResponseEntity.ok(depoService.detayOzet(id));
     }
 
@@ -82,8 +104,13 @@ public class DepoController {
 
     @GetMapping("/{id}")
     @Operation(summary = "ID'ye göre depo getir", description = "Depo ID'sine göre detayları getirir")
-    public ResponseEntity<DepoDTO> getir(@PathVariable Long id) {
-        return ResponseEntity.ok(depoService.getir(id));
+    public ResponseEntity<DepoDTO> getir(@PathVariable Long id, HttpServletRequest req) {
+        Long sirketId = (Long) req.getAttribute("sirketId");
+        DepoDTO dto = depoService.getir(id);
+        if (!kapsam(req, sirketId).icerir(dto.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @PostMapping
@@ -114,12 +141,16 @@ public class DepoController {
     @Operation(summary = "Stok depo dağılımı", description = "Şirketteki tüm stokların depo bazlı kırılımını getirir")
     public ResponseEntity<List<DepoStokDTO>> stokDagilimi(HttpServletRequest req) {
         Long sirketId = (Long) req.getAttribute("sirketId");
-        return ResponseEntity.ok(depoService.stokDagilimi(sirketId));
+        Long subeId = kapsam(req, sirketId).aktifSubeId();
+        return ResponseEntity.ok(subeId == null
+                ? depoService.stokDagilimi(sirketId)
+                : depoService.stokDagilimi(sirketId, subeId));
     }
 
     @GetMapping("/{id}/stoklar")
     @Operation(summary = "Depo stoklarını getir", description = "Belirli bir depodaki stokları listeler")
-    public ResponseEntity<List<DepoStokDTO>> depoStoklari(@PathVariable Long id) {
+    public ResponseEntity<List<DepoStokDTO>> depoStoklari(@PathVariable Long id, HttpServletRequest req) {
+        depoErisimDogrula(req, id);
         return ResponseEntity.ok(depoService.depoStoklari(id));
     }
 
@@ -130,7 +161,9 @@ public class DepoController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) Boolean kritik,
             @RequestParam(required = false) Boolean sifir,
-            @PageableDefault(size = 20) Pageable pageable) {
+            @PageableDefault(size = 20) Pageable pageable,
+            HttpServletRequest req) {
+        depoErisimDogrula(req, id);
         return ResponseEntity.ok(depoService.stokSayfali(id, q, kritik, sifir, pageable));
     }
 
@@ -139,7 +172,9 @@ public class DepoController {
     public ResponseEntity<Page<com.raspel.erp.dto.sube.DepoHareketDTO>> hareketler(
             @PathVariable Long id,
             @RequestParam(required = false) String tip,
-            @PageableDefault(size = 20) Pageable pageable) {
+            @PageableDefault(size = 20) Pageable pageable,
+            HttpServletRequest req) {
+        depoErisimDogrula(req, id);
         return ResponseEntity.ok(depoService.hareketler(id, tip, pageable));
     }
 
@@ -147,6 +182,7 @@ public class DepoController {
     @Operation(summary = "Depoya stok ekle", description = "Depoya stok girişi yapar")
     public ResponseEntity<DepoStokDTO> stokEkle(@PathVariable Long id, @RequestBody Map<String, Object> body,
                                                 HttpServletRequest req) {
+        depoErisimDogrula(req, id);
         Long stokId = Long.valueOf(body.get("stokId").toString());
         BigDecimal miktar = new BigDecimal(body.get("miktar").toString());
         Long kullaniciId = (Long) req.getAttribute("kullaniciId");
@@ -157,6 +193,7 @@ public class DepoController {
     @Operation(summary = "Depodan stok çıkar", description = "Depodan stok çıkışı yapar")
     public ResponseEntity<DepoStokDTO> stokCikar(@PathVariable Long id, @RequestBody Map<String, Object> body,
                                                  HttpServletRequest req) {
+        depoErisimDogrula(req, id);
         Long stokId = Long.valueOf(body.get("stokId").toString());
         BigDecimal miktar = new BigDecimal(body.get("miktar").toString());
         Long kullaniciId = (Long) req.getAttribute("kullaniciId");

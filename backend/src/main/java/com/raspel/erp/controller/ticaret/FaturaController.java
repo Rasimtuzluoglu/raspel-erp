@@ -36,6 +36,22 @@ public class FaturaController {
     private final FaturaService faturaService;
     private final com.raspel.erp.service.ticaret.FaturaGecmisService faturaGecmisService;
     private final com.raspel.erp.service.sistem.IdempotencyService idempotencyService;
+    private final com.raspel.erp.service.sube.SubeErisimService subeErisimService;
+
+    private com.raspel.erp.service.sube.SubeErisimService.Kapsam kapsam(HttpServletRequest request, Long sirketId) {
+        if (subeErisimService == null) return com.raspel.erp.service.sube.SubeErisimService.Kapsam.tumu();
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = subeErisimService.kapsam(request, sirketId);
+        return k != null ? k : com.raspel.erp.service.sube.SubeErisimService.Kapsam.tumu();
+    }
+
+    private void faturaErisimDogrula(HttpServletRequest request, Long sirketId, Long faturaId) {
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = kapsam(request, sirketId);
+        if (k.tumSubeler()) return;
+        FaturaDTO mevcut = faturaService.faturaGetir(faturaId);
+        if (!k.icerir(mevcut.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+    }
 
     @GetMapping
     @Operation(summary = "Tüm faturaları getir (sayfalı)", description = "Şirkete ait tüm faturaları sayfalı olarak listeler. search/filtre parametreleri opsiyoneldir.")
@@ -51,14 +67,20 @@ public class FaturaController {
             @RequestParam(value = "vadesiGecen", required = false) Boolean vadesiGecen,
             @RequestParam(value = "teslimatVar", required = false) Boolean teslimatVar) {
         Long sirketId = (Long) request.getAttribute("sirketId");
+        Long subeId = kapsam(request, sirketId).aktifSubeId();
         boolean filtreVar = (search != null && !search.isBlank()) || bas != null || bit != null
                 || tur != null || durum != null || odemeDurumu != null
                 || Boolean.TRUE.equals(vadesiGecen) || teslimatVar != null;
         if (filtreVar) {
-            return ResponseEntity.ok(yazdirmaOzetiEkle(faturaService.ara(sirketId, search, bas, bit,
-                    tur, durum, odemeDurumu, vadesiGecen, teslimatVar, pageable)));
+            return ResponseEntity.ok(yazdirmaOzetiEkle(subeId == null
+                    ? faturaService.ara(sirketId, search, bas, bit,
+                            tur, durum, odemeDurumu, vadesiGecen, teslimatVar, pageable)
+                    : faturaService.ara(sirketId, subeId, search, bas, bit,
+                            tur, durum, odemeDurumu, vadesiGecen, teslimatVar, pageable)));
         }
-        return ResponseEntity.ok(yazdirmaOzetiEkle(faturaService.tumFaturalariGetir(sirketId, pageable)));
+        return ResponseEntity.ok(yazdirmaOzetiEkle(subeId == null
+                ? faturaService.tumFaturalariGetir(sirketId, pageable)
+                : faturaService.tumFaturalariGetir(sirketId, subeId, pageable)));
     }
 
     private Page<FaturaDTO> yazdirmaOzetiEkle(Page<FaturaDTO> sayfa) {
@@ -92,7 +114,14 @@ public class FaturaController {
             @RequestParam(value = "bas", required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate bas,
             @RequestParam(value = "bit", required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate bit) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(faturaService.ozet(sirketId, search,
+        Long subeId = kapsam(request, sirketId).aktifSubeId();
+        if (subeId == null) {
+            return ResponseEntity.ok(faturaService.ozet(sirketId, search,
+                    tur != null ? tur.name() : null,
+                    durum != null ? durum.name() : null,
+                    odemeDurumu, vadesiGecen, teslimatVar, bas, bit));
+        }
+        return ResponseEntity.ok(faturaService.ozet(sirketId, subeId, search,
                 tur != null ? tur.name() : null,
                 durum != null ? durum.name() : null,
                 odemeDurumu, vadesiGecen, teslimatVar, bas, bit));
@@ -104,19 +133,30 @@ public class FaturaController {
     public ResponseEntity<FaturaDTO> faturaNumarasiIleGetir(@PathVariable String faturaNumarasi,
                                                             HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(faturaService.faturaNumarasiIleGetir(faturaNumarasi, sirketId));
+        FaturaDTO dto = faturaService.faturaNumarasiIleGetir(faturaNumarasi, sirketId);
+        if (!kapsam(request, sirketId).icerir(dto.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "ID'ye göre fatura getir", description = "Fatura ID'sine göre detayları getirir")
-    public ResponseEntity<FaturaDTO> faturaGetir(@PathVariable Long id) {
-        return ResponseEntity.ok(faturaService.faturaGetir(id));
+    public ResponseEntity<FaturaDTO> faturaGetir(@PathVariable Long id, HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = kapsam(request, sirketId);
+        FaturaDTO dto = faturaService.faturaGetir(id);
+        if (!k.tumSubeler() && !k.icerir(dto.getSubeId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Bu subeye erisim yetkiniz yok");
+        }
+        return ResponseEntity.ok(dto);
     }
 
     @GetMapping("/{id}/para-izi")
     @Operation(summary = "Faturanın para izi",
             description = "Faturaya bağlı kasa/banka hareketlerini, iadeleri ve irsaliye bağını getirir")
-    public ResponseEntity<com.raspel.erp.dto.ticaret.FaturaParaIziDTO> faturaParaIzi(@PathVariable Long id) {
+    public ResponseEntity<com.raspel.erp.dto.ticaret.FaturaParaIziDTO> faturaParaIzi(@PathVariable Long id, HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         return ResponseEntity.ok(faturaService.faturaParaIzi(id));
     }
 
@@ -146,7 +186,14 @@ public class FaturaController {
             HttpServletRequest request,
             @PageableDefault(size = 20) Pageable pageable) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(faturaService.cariFaturalari(cariId, sirketId, pageable));
+        com.raspel.erp.service.sube.SubeErisimService.Kapsam k = kapsam(request, sirketId);
+        if (k.tumSubeler()) {
+            return ResponseEntity.ok(faturaService.cariFaturalari(cariId, sirketId, pageable));
+        }
+        Page<FaturaDTO> sayfa = faturaService.cariFaturalari(cariId, sirketId, pageable);
+        List<FaturaDTO> kapsamdakiler = sayfa.getContent().stream()
+                .filter(f -> k.icerir(f.getSubeId())).toList();
+        return ResponseEntity.ok(new org.springframework.data.domain.PageImpl<>(kapsamdakiler, pageable, kapsamdakiler.size()));
     }
 
     @GetMapping("/cari/{cariId}/stok/{stokId}/fiyat-gecmisi")
@@ -166,7 +213,7 @@ public class FaturaController {
             HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         FaturaDTO son = faturaService.cariSonFatura(cariId, sirketId);
-        if (son == null) {
+        if (son == null || !kapsam(request, sirketId).icerir(son.getSubeId())) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(son);
@@ -179,6 +226,7 @@ public class FaturaController {
             @RequestBody @jakarta.validation.Valid FaturaDTO dto,
             HttpServletRequest request,
             @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey) {
+        dto.setSubeId(kapsam(request, (Long) request.getAttribute("sirketId")).aktifSubeId());
         if (idempotencyKey != null) {
             Long sirketId = (Long) request.getAttribute("sirketId");
             Long kullaniciId = (Long) request.getAttribute("kullaniciId");
@@ -236,14 +284,19 @@ public class FaturaController {
     @PutMapping("/{id}")
     @Operation(summary = "Fatura güncelle", description = "Fatura bilgilerini günceller")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FATURA_WRITE')")
-    public ResponseEntity<FaturaDTO> faturaGuncelle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid FaturaDTO dto) {
+    public ResponseEntity<FaturaDTO> faturaGuncelle(@PathVariable Long id, @RequestBody @jakarta.validation.Valid FaturaDTO dto,
+                                                    HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
+        dto.setSubeId(null);
         return ResponseEntity.ok(faturaService.faturaGuncelle(id, dto));
     }
 
     @PutMapping("/{id}/durum")
     @Operation(summary = "Fatura durum güncelle", description = "Fatura durumunu günceller (ödendi/bekliyor/iptal)")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FATURA_WRITE')")
-    public ResponseEntity<FaturaDTO> faturaDurumGuncelle(@PathVariable Long id, @Valid @RequestBody DurumRequest request) {
+    public ResponseEntity<FaturaDTO> faturaDurumGuncelle(@PathVariable Long id, @Valid @RequestBody DurumRequest request,
+                                                         HttpServletRequest httpRequest) {
+        faturaErisimDogrula(httpRequest, (Long) httpRequest.getAttribute("sirketId"), id);
         return ResponseEntity.ok(faturaService.faturaDurumGuncelle(id, request.durum));
     }
 
@@ -252,7 +305,8 @@ public class FaturaController {
             description = "Yanlışlıkla iptal edilen faturayı yeniden KESİLDİ durumuna alır; " +
                     "stok/cari/muhasebe etkileri yeniden uygulanır. Yalnızca ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<FaturaDTO> iptaliGeriAl(@PathVariable Long id) {
+    public ResponseEntity<FaturaDTO> iptaliGeriAl(@PathVariable Long id, HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         return ResponseEntity.ok(faturaService.faturaDurumGuncelle(id, "KESILDI"));
     }
 
@@ -262,7 +316,9 @@ public class FaturaController {
                     "kaydet=false ise yalnızca önizleme (dry-run). Yalnızca ADMIN.")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<FaturaDTO> yenidenHesapla(@PathVariable Long id,
-                                                    @RequestParam(defaultValue = "false") boolean kaydet) {
+                                                    @RequestParam(defaultValue = "false") boolean kaydet,
+                                                    HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         return ResponseEntity.ok(faturaService.faturaYenidenHesapla(id, kaydet));
     }
 
@@ -297,7 +353,8 @@ public class FaturaController {
     @DeleteMapping("/{id}")
     @Operation(summary = "Fatura sil", description = "Faturayı siler (ADMIN veya FATURA_DELETE yetkisi)")
     @PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FATURA_DELETE')")
-    public ResponseEntity<Void> faturaSil(@PathVariable Long id) {
+    public ResponseEntity<Void> faturaSil(@PathVariable Long id, HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         faturaService.faturaSil(id);
         return ResponseEntity.noContent().build();
     }
@@ -305,14 +362,16 @@ public class FaturaController {
     @PostMapping("/{id}/gonder-email")
     @Operation(summary = "Faturayı e-posta ile gönder", description = "Fatura PDF'ini cari hesabın e-posta adresine gönderir")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
-    public ResponseEntity<Void> gonderEmail(@PathVariable Long id) {
+    public ResponseEntity<Void> gonderEmail(@PathVariable Long id, HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         faturaService.gonderEmail(id);
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{id}/gecmis")
     @Operation(summary = "Fatura işlem geçmişi", description = "Oluşturma/düzenleme/durum/silme/yazdırma olaylarını zaman çizelgesi olarak döndürür")
-    public ResponseEntity<List<com.raspel.erp.dto.ticaret.FaturaGecmisDTO>> faturaGecmis(@PathVariable Long id) {
+    public ResponseEntity<List<com.raspel.erp.dto.ticaret.FaturaGecmisDTO>> faturaGecmis(@PathVariable Long id, HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         return ResponseEntity.ok(faturaGecmisService.gecmis(id));
     }
 
@@ -320,7 +379,9 @@ public class FaturaController {
     @Operation(summary = "Fatura yazdırma kaydı", description = "Faturanın yazdırıldığını kaydeder (biçim ve varsa yazıcı adı ile)")
     public ResponseEntity<com.raspel.erp.dto.ticaret.FaturaGecmisDTO> yazdirmaKaydet(
             @PathVariable Long id,
-            @RequestBody(required = false) YazdirmaRequest body) {
+            @RequestBody(required = false) YazdirmaRequest body,
+            HttpServletRequest request) {
+        faturaErisimDogrula(request, (Long) request.getAttribute("sirketId"), id);
         String format = body != null ? body.format() : null;
         String yazici = body != null ? body.yaziciAdi() : null;
         return ResponseEntity.ok(faturaGecmisService.yazdirmaKaydet(id, format, yazici));
@@ -332,7 +393,11 @@ public class FaturaController {
     @Operation(summary = "Faturaları CSV dışa aktar", description = "Faturaları CSV dosyası olarak dışa aktarır")
     @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FATURA_EXPORT')")
     public ResponseEntity<byte[]> exportCsv(HttpServletRequest request) {
-        List<FaturaDTO> liste = faturaService.tumFaturalariGetir((Long) request.getAttribute("sirketId"), PageRequest.of(0, 10000)).getContent();
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long subeId = kapsam(request, sirketId).aktifSubeId();
+        List<FaturaDTO> liste = (subeId == null
+                ? faturaService.tumFaturalariGetir(sirketId, PageRequest.of(0, 10000))
+                : faturaService.tumFaturalariGetir(sirketId, subeId, PageRequest.of(0, 10000))).getContent();
         StringBuilder csv = new StringBuilder("Fatura No,Tarih,Müşteri,Tutar,Durum\n");
         for (FaturaDTO f : liste) {
             csv.append(CsvGuvenliUtil.deger(f.getFaturaNumarasi())).append(",")

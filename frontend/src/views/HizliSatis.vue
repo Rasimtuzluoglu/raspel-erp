@@ -1105,6 +1105,7 @@ import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useAuthStore } from '../stores/authStore.js'
+import { useSubeStore } from '../stores/subeStore.js'
 import { useStokStore } from '../stores/stokStore.js'
 import { useMarka } from '../composables/useMarka.js'
 import { useI18n } from 'vue-i18n'
@@ -1150,11 +1151,12 @@ import { useConfirm } from 'primevue/useconfirm'
 const toast = useToast()
 const toastBildirim = useToastBildirim()
 const authStore = useAuthStore()
+const subeStore = useSubeStore()
 const stokStore = useStokStore()
 const offlineKuyruk = useOfflineSatisKuyrugu({
   baglam: () => ({
     sirketId: authStore.sirketId ?? null,
-    subeId: authStore.aktifSubeId ?? null,
+    subeId: subeStore.aktifSubeId ?? null,
     kullaniciId: authStore.kullanici?.id ?? null
   })
 })
@@ -1883,7 +1885,7 @@ const {
 } = usePosKatalog({
   onbellekKimligi: () => ({
     sirketId: authStore.sirketId ?? null,
-    subeId: authStore.aktifSubeId ?? null,
+    subeId: subeStore.aktifSubeId ?? null,
     fiyatListesi: 'varsayilan'
   })
 })

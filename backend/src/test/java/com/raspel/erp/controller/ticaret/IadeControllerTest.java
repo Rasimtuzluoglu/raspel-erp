@@ -34,6 +34,7 @@ class IadeControllerTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @MockitoBean private IadeService iadeService;
+    @MockitoBean private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
 
     private IadeDTO ornek() {
         return IadeDTO.builder().id(1L).faturaId(1L)

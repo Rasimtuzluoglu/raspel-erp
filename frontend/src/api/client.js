@@ -65,6 +65,7 @@ apiClient.interceptors.request.use((config) => {
 
 import NProgress from 'nprogress'
 import { useAuthStore } from '../stores/authStore.js'
+import { subeBasligiOku } from './subeBaglami.js'
 
 let pendingRequests = 0
 const handleNProgress = (isStart) => {
@@ -95,6 +96,19 @@ apiClient.interceptors.request.use(
     if (token) {
       config.headers = config.headers || {}
       config.headers.Authorization = `Bearer ${token}`
+    }
+    // Sube kapsami: secili sube varsa X-Sube-Id gonderilir; "Tum Subeler" modunda
+    // ve sube listesi/auth uclarinda baslik eklenmez (sunucu varsayilan kapsami uygular).
+    try {
+      const url = typeof config.url === 'string' ? config.url : ''
+      const muaf = /(^|\/)(subeler\/aktif|subeler\/erisilebilir|kullanicilar\/giris|kullanicilar\/giris-2fa|kullanicilar\/giris-sirket|kurulum)(\/|$)/.test(url)
+      const subeId = muaf ? null : subeBasligiOku()
+      if (subeId) {
+        config.headers = config.headers || {}
+        config.headers['X-Sube-Id'] = subeId
+      }
+    } catch {
+      /* yoksay */
     }
     return config
   },

@@ -34,6 +34,7 @@ class DepoControllerTest {
     @Autowired private ObjectMapper objectMapper;
     @MockitoBean private DepoService depoService;
     @MockitoBean private com.raspel.erp.service.sube.DepoExportService depoExportService;
+    @MockitoBean private com.raspel.erp.service.sube.SubeErisimService subeErisimService;
 
     private DepoDTO ornek() {
         return DepoDTO.builder().id(1L).ad("Ana Depo").subeId(1L).aktif(true).build();
