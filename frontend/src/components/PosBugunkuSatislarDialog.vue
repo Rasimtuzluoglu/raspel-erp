@@ -7,19 +7,31 @@
     @update:visible="emit('update:visible', $event)"
   >
     <div class="gunluk-liste">
+      <div class="gunluk-arama">
+        <IconField class="gunluk-arama-kutu">
+          <InputIcon class="pi pi-search" />
+          <InputText
+            v-model="arama"
+            :placeholder="t('hizliSatis.fisAraYer')"
+            class="w-full"
+            data-test="gunluk-arama"
+            :aria-label="t('hizliSatis.fisAraYer')"
+          />
+        </IconField>
+      </div>
       <div
-        v-if="satislar.length === 0"
+        v-if="filtreliSatislar.length === 0"
         class="sepet-bos"
       >
-        {{ t('hizliSatis.bugunSatisYok') }}
+        {{ arama.trim() ? t('hizliSatis.fisAraYok') : t('hizliSatis.bugunSatisYok') }}
       </div>
       <template v-else>
         <div class="gunluk-toplam">
-          <span>{{ t('hizliSatis.bugunkuSatislar', { n: satislar.length }) }}</span>
+          <span>{{ t('hizliSatis.bugunkuSatislar', { n: filtreliSatislar.length }) }}</span>
           <strong>{{ formatCurrency(toplam) }}</strong>
         </div>
         <div
-          v-for="s in satislar"
+          v-for="s in filtreliSatislar"
           :key="s.id"
           class="gunluk-satis-satir"
         >
@@ -36,6 +48,16 @@
             @click="emit('goruntule', s)"
           >
             <i class="pi pi-eye" />
+          </button>
+          <button
+            type="button"
+            class="gunluk-satis-iade"
+            :title="t('hizliSatis.iadeDegisimBaslik')"
+            :aria-label="`${t('hizliSatis.iadeDegisimBaslik')} - ${s.faturaNumarasi}`"
+            data-test="gunluk-iade-degisim"
+            @click="emit('iade-degisim', s)"
+          >
+            <i class="pi pi-replay" />
           </button>
         </div>
       </template>
@@ -58,7 +80,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 import AppDialog from './AppDialog.vue'
@@ -67,11 +89,25 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   satislar: { type: Array, default: () => [] }
 })
-const emit = defineEmits(['update:visible', 'yenile', 'goruntule'])
+const emit = defineEmits(['update:visible', 'yenile', 'goruntule', 'iade-degisim'])
 const { t } = useI18n()
 
+/** Fis no / cari adi / kalem adi-stok kodu ile gunluk satis aramasi. */
+const arama = ref('')
+const filtreliSatislar = computed(() => {
+  const q = arama.value.trim().toLocaleLowerCase('tr-TR')
+  if (!q) return props.satislar
+  return props.satislar.filter((s) => {
+    const alanlar = [s.faturaNumarasi, s.cariHesapAd, s.aciklama]
+    for (const k of s.kalemler || []) {
+      alanlar.push(k.stokAd, k.stokKodu, k.aciklama)
+    }
+    return alanlar.some((v) => String(v || '').toLocaleLowerCase('tr-TR').includes(q))
+  })
+})
+
 const toplam = computed(() =>
-  props.satislar.reduce((acc, s) => acc + (Number(s.genelToplam) || 0), 0)
+  filtreliSatislar.value.reduce((acc, s) => acc + (Number(s.genelToplam) || 0), 0)
 )
 </script>
 
@@ -146,5 +182,25 @@ const toplam = computed(() =>
 .gunluk-satis-goruntule:hover {
   color: var(--accent);
   border-color: var(--accent-border);
+}
+.gunluk-satis-iade {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.gunluk-satis-iade:hover {
+  color: var(--warning-text);
+  border-color: var(--warning-border);
+}
+.gunluk-arama {
+  margin-bottom: var(--space-2);
+}
+.gunluk-arama-kutu {
+  width: 100%;
 }
 </style>

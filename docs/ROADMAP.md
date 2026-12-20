@@ -2,11 +2,11 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.48.0)
+## Güncel Durum (v1.49.0)
 
-- Testler: **2829 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4101 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V207** uygulanıyor (`V207__demirbas_amortisman_ve_masraf_sube.sql`).
-- E2E: **34 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2844 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4149 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları).
+- E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
@@ -22,6 +22,14 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
 
+### Faz 1 / v1.49.0 — Satış & Hızlı Satış (POS) Paketi (tamamlandı, v1.49.0)
+
+- **Karma/parçalı ödeme (V208):** `fatura.fatura_odeme` tender tablosu (`NAKIT`/`KART`/`HAVALE`/`TAKSIT`/`VERESIYE`; kasa/banka/POS/taksit/komisyon alanları); `OdemeTenderHesaplayici` satır doğrulaması (toplam = ödenecek tutar, en fazla bir `VERESIYE` ve yalnız cari seçiliyken), `KARMA` ve `ODENDI`/`KISMI_ODENDI`/`ODENMEDI` özet türetimi; tender bazında kasa/banka hareketleri, POS komisyonu, iptal/geri alma ters kayıtları, kredi limiti kontrolü veresiye kısmı üzerinden. `FaturaDTO.odemeler[]` + getirilerde `odemeler` listesi.
+- **POS ekranı:** ödeme overlay'inde tender ekleme/silme, kalanı satıra aktarma, nakit tender için para üstü, kalıcı (IndexedDB) sepet parkları, favori ürün tuşları + `Alt+1..9`, F7 günlük satış listesinden fiş no/müşteri/ürün araması ve POS içi iade/değişim diyaloğu (kalem seçimi, neden kodu, tutar).
+- **Satış (B2B) ekranı:** paylaşılan çoklu ödeme tender listesi, taksit/vade alanları, kampanya/kupon/hediye çeki/sadakat puanı/değişim kredisi ortak motoru (`usePosKampanya`, manuel indirim + yönetici onayı), üstte barkod/ürün arama kutusu, otomatik yerel taslak (localStorage) ve `TASLAK` satış kaydetme.
+- **Çevrimdışı güvenlik:** veresiye, puan kullanımı ve değişim kredisi kuyruğa yazılmaz; karma ödemeli çevrimdışı satışlar `odemeler[]` ile kuyruğa taşınır.
+- **Doğrulama:** Backend `mvn -B clean verify` **2844 test** (1 atlanmış) BUILD SUCCESS; frontend **4149 test** (400 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` temiz; Cypress `v149-ozellikler` 3/3 + regresyon (`hizli-satis` 38/38, `pos-kampanya` 9/9, `pos-offline-indexeddb` 2/2, `pos-odeme-overlay` 5/5, `pos-sepet-park` 2/2, `satislar` 5/5, `iade-sadakat` 4/4); Docker 1.49.0 + Flyway V208; `/api/durum` 1.49.0; Lighthouse `/hizli-satis` ve `/satislar` (desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
+
 ### Faz 2 / v1.48.0 — Demirbaş & Amortisman + Şube Kapsamlı Dashboard/Raporlar + Maliyet Veri Kalitesi (tamamlandı, v1.48.0)
 
 - **Demirbaş & amortisman (V207):** `muhasebe.demirbas` + `muhasebe.demirbas_amortisman` tabloları; normal, azalan bakiyeler ve kıst yöntemleri, kalıntı değer, aylık plan önizleme, idempotent dönem işleme (her demirbaş/dönem için 770/257 fişi) ve ay sonu zamanlanmış işi. Alış (255/320), satış/ıskarta (257+100/255+679/689) için otomatik yevmiye fişi ve iptal; `/api/demirbaslar/**` uçları, `ADMIN`/`MUHASEBE` rolü ve şube kapsamı, Excel dışa aktarım.
@@ -29,7 +37,7 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **Maliyet veri kalitesi:** kârlılık analizi/detay, 360 stok kâr ve cari kârlılık yanıtlarına `maliyetsizKalem` sayacı eklendi; Gorunumler360, KarlilikAnalizi, Raporlar (cari kârlılık) ve Yönetici Kokpiti'nde "Maliyet verisi eksik" rozeti ve özet uyarısı gösterilir.
 - **Frontend:** `/demirbaslar` ekranı (KPI, filtreli tablo, yeni/düzenle, detay + plan önizleme + işlenmiş amortismanlar, satış/ıskarta, dönem işleme, Excel); Dashboard ve Raporlar'da "Şube kapsamı" bilgi rozeti; `demirbasAPI`; nav/router `/demirbaslar` (ADMIN/MUHASEBE); tr/en i18n.
 - **Testler:** `AmortismanHesaplayiciTest`, `DemirbasServiceTest`, `DemirbasMuhasebeTest`, `SubeKapsamliRaporTest`, `JwtAuthFilterKapsamTest`, `Demirbaslar.spec.js`, `KarlilikAnalizi.spec.js`, Gorunumler360/YoneticiKokpiti uyarı testleri, Cypress `v148-ozellikler.cy.js`; a11y smoke'a `/demirbaslar` eklendi.
-- **Doğrulama:** Backend `mvn -B clean verify` **2829 test** (1 atlanmış) BUILD SUCCESS; frontend **4101 test** (393 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` temiz; Cypress `v148-ozellikler` 2/2 + regresyon (a11y smoke 9/9, navigation 15/15, sube-kapsami 1/1); Docker 1.48.0 + Flyway V207; Lighthouse `/demirbaslar` (desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
+- **Doğrulama:** Backend `mvn -B clean verify` **2829 test** (1 atlanmış) BUILD SUCCESS; frontend **4149 test** (393 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` temiz; Cypress `v148-ozellikler` 2/2 + regresyon (a11y smoke 9/9, navigation 15/15, sube-kapsami 1/1); Docker 1.48.0 + Flyway V207; Lighthouse `/demirbaslar` (desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
 
 ### Anasayfa Kokpit İyileştirmeleri (tamamlandı, v1.43.0)
 

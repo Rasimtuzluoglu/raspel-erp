@@ -152,7 +152,25 @@ export function altOklar(e, c) {
 }
 
 // ---------------------------------------------------------------------------
-// GRUP 4 — Izgara klavye modu (acikken bu bir "oda" modudur)
+// GRUP 3B - Alt + 1..9 favori urun kisayollari (v1.49)
+// ---------------------------------------------------------------------------
+
+/**
+ * Alt+1..9: favori urun tuslarindan sepete ekler. Favori handler'i tanimli
+ * degilse (eski cagiranlar/testler) olay ele alinmaz.
+ * @returns {boolean}
+ */
+export function favoriKisayollari(e, c) {
+  if (!e.altKey) return false
+  if (!/^[1-9]$/.test(e.key)) return false
+  if (typeof c.favoriKisayolu !== 'function') return false
+  e.preventDefault()
+  c.favoriKisayolu(Number(e.key))
+  return true
+}
+
+// ---------------------------------------------------------------------------
+// GRUP 4 - Izgara klavye modu (acikken bu bir "oda" modudur)
 // ---------------------------------------------------------------------------
 
 /** Izgarada gosterilen urun sayisi 0 ise odak modunda anlamli hareket yok. */
@@ -315,6 +333,7 @@ export function posKisayolCoz(e, c) {
     girdidenIzgaraya,
     fonksiyonTuslari,
     altOklar,
+    favoriKisayollari,
     izgaraModu,
     sepetGezinme,
     yazarkenKoru,

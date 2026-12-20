@@ -2,6 +2,7 @@ package com.raspel.erp.service;
 
 import com.raspel.erp.dto.ticaret.FaturaDTO;
 import com.raspel.erp.dto.ticaret.FaturaKalemDTO;
+import com.raspel.erp.dto.ticaret.FaturaOdemeDTO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -85,6 +86,7 @@ class FaturaServiceTest {
     @Mock private com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
     @Mock private com.raspel.erp.service.finans.TaksitService taksitService;
     @Mock private com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
+    @Mock private com.raspel.erp.repository.ticaret.FaturaOdemeRepository faturaOdemeRepository;
     @Mock private com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
     @Mock private com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
@@ -1919,6 +1921,149 @@ class FaturaServiceTest {
         assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class,
                 () -> faturaService.faturaOlustur(dto, 1L, null, null));
         verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    // --- Karma / parçalı ödeme (v1.49) ---
+
+    private FaturaKalemDTO yuzKalemi() {
+        return FaturaKalemDTO.builder().aciklama("Kalem").adet(BigDecimal.ONE)
+                .birimFiyat(new BigDecimal("100")).kdvOrani(BigDecimal.ZERO).build();
+    }
+
+    @Test
+    void faturaOlustur_karmaNakitVeVeresiye_ozetVeTahsilatDogrulanir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        Fatura[] kaydedilen = new Fatura[1];
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            kaydedilen[0] = f;
+            return f;
+        });
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L)
+                .odemeler(List.of(
+                        FaturaOdemeDTO.builder().odemeYontemi("NAKIT").tutar(new BigDecimal("40")).kasaId(5L).build(),
+                        FaturaOdemeDTO.builder().odemeYontemi("VERESIYE").tutar(new BigDecimal("60")).build()))
+                .kalemler(List.of(yuzKalemi())).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        Fatura f = kaydedilen[0];
+        assertEquals("KARMA", f.getOdemeYontemi());
+        assertEquals("KISMI_ODENDI", f.getOdemeDurumu());
+        assertEquals(0, f.getOdenenTutar().compareTo(new BigDecimal("40")));
+        assertEquals(0, f.getKalanTutar().compareTo(new BigDecimal("60")));
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("1040.00")), "Sadece nakit kısım kasaya girmeli");
+        verify(faturaOdemeRepository).saveAll(argThat(list -> {
+            var it = list.iterator();
+            boolean ilk = it.hasNext() && "NAKIT".equals(it.next().getOdemeYontemi());
+            boolean ikinci = it.hasNext() && "VERESIYE".equals(it.next().getOdemeYontemi());
+            return ilk && ikinci && !it.hasNext();
+        }));
+    }
+
+    @Test
+    void faturaOlustur_karmaKartPosVeNakit_komisyonHesaplanirBankaHareketiYazilmaz() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        Kasa kasa = kasaHazirla(5L, "1000.00");
+        when(kasaRepository.findByIdForUpdate(5L)).thenReturn(Optional.of(kasa));
+        var pos = com.raspel.erp.entity.finans.PosTerminali.builder()
+                .id(3L).ad("Ziraat POS").komisyonOrani(new BigDecimal("2")).sirketId(1L).build();
+        when(posTerminaliRepository.findById(3L)).thenReturn(Optional.of(pos));
+        Fatura[] kaydedilen = new Fatura[1];
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            kaydedilen[0] = f;
+            return f;
+        });
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L)
+                .odemeler(List.of(
+                        FaturaOdemeDTO.builder().odemeYontemi("NAKIT").tutar(new BigDecimal("40")).kasaId(5L).build(),
+                        FaturaOdemeDTO.builder().odemeYontemi("KART").tutar(new BigDecimal("60"))
+                                .posTerminaliId(3L).build()))
+                .kalemler(List.of(yuzKalemi())).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        Fatura f = kaydedilen[0];
+        assertEquals("KARMA", f.getOdemeYontemi());
+        assertEquals("ODENDI", f.getOdemeDurumu());
+        assertEquals(0, f.getOdenenTutar().compareTo(new BigDecimal("100")));
+        assertEquals(0, f.getKalanTutar().compareTo(BigDecimal.ZERO));
+        assertEquals(0, f.getKomisyonTutar().compareTo(new BigDecimal("1.20")));
+        assertEquals("Ziraat POS", f.getPosAd());
+        assertEquals(0, kasa.getBakiye().compareTo(new BigDecimal("1040.00")));
+        verify(bankaHareketiRepository, never()).save(any(BankaHareketi.class));
+    }
+
+    @Test
+    void faturaOlustur_veresiyeSatirindaCariYoksaReddedilir() {
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .odemeler(List.of(FaturaOdemeDTO.builder().odemeYontemi("VERESIYE")
+                        .tutar(new BigDecimal("100")).build()))
+                .kalemler(List.of(yuzKalemi())).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_tenderToplamiUyusmazsaReddedilir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L)
+                .odemeler(List.of(FaturaOdemeDTO.builder().odemeYontemi("NAKIT")
+                        .tutar(new BigDecimal("30")).build()))
+                .kalemler(List.of(yuzKalemi())).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_gecersizTenderYontemiReddedilir() {
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .odemeler(List.of(FaturaOdemeDTO.builder().odemeYontemi("BITCOIN")
+                        .tutar(new BigDecimal("100")).build()))
+                .kalemler(List.of(yuzKalemi())).build();
+
+        assertThrows(com.raspel.erp.exception.BusinessException.class,
+                () -> faturaService.faturaOlustur(dto, 1L, null, null));
+        verify(faturaRepository, never()).save(any(Fatura.class));
+    }
+
+    @Test
+    void faturaOlustur_yalnizVeresiyeTenderi_odenmediVeKalanTamdir() {
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(createCariHesap()));
+        Fatura[] kaydedilen = new Fatura[1];
+        when(faturaRepository.save(any(Fatura.class))).thenAnswer(inv -> {
+            Fatura f = inv.getArgument(0);
+            f.setId(1L);
+            kaydedilen[0] = f;
+            return f;
+        });
+        FaturaDTO dto = FaturaDTO.builder().tur("SATIS").durum("KESILDI").tarih(LocalDate.now())
+                .cariHesapId(1L)
+                .odemeler(List.of(FaturaOdemeDTO.builder().odemeYontemi("VERESIYE")
+                        .tutar(new BigDecimal("100")).build()))
+                .kalemler(List.of(yuzKalemi())).build();
+
+        faturaService.faturaOlustur(dto, 1L, null, null);
+
+        Fatura f = kaydedilen[0];
+        assertEquals("VERESIYE", f.getOdemeYontemi());
+        assertEquals("ODENMEDI", f.getOdemeDurumu());
+        assertEquals(0, f.getOdenenTutar().compareTo(BigDecimal.ZERO));
+        assertEquals(0, f.getKalanTutar().compareTo(new BigDecimal("100")));
+        verify(kasaHareketRepository, never()).save(any(KasaHareket.class));
+        verify(bankaHareketiRepository, never()).save(any(BankaHareketi.class));
     }
 
 }

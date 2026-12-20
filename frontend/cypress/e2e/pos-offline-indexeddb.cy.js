@@ -1,3 +1,4 @@
+import { POS_DB_SURUM } from '../../src/composables/posDeposu.js'
 // Aşama 1: POS çevrimdışı satış kuyruğu IndexedDB kalıcılığı, reload ve
 // idempotency anahtarıyla senkronizasyon. Tüm API'ler mock'lanır.
 describe('POS Offline-First (IndexedDB kuyruk)', () => {
@@ -46,7 +47,7 @@ describe('POS Offline-First (IndexedDB kuyruk)', () => {
     cy.window().then(
       (win) =>
         new Promise((resolve, reject) => {
-          const istek = win.indexedDB.open('raspel-pos', 1)
+          const istek = win.indexedDB.open('raspel-pos', POS_DB_SURUM)
           istek.onupgradeneeded = () => {
             const db = istek.result
             if (!db.objectStoreNames.contains('satis_kuyrugu')) {

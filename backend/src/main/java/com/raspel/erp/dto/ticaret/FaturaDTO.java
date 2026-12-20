@@ -66,6 +66,10 @@ public class FaturaDTO {
     @Valid
     private List<FaturaKalemDTO> kalemler;
 
+    /** Karma/parçalı ödeme satırları (NAKIT/KART/HAVALE/TAKSIT/VERESIYE). */
+    @Valid
+    private List<FaturaOdemeDTO> odemeler;
+
     private LocalDateTime olusturmaTarihi;
     private Long olusturanKullaniciId;
     private String olusturanKullaniciAdi;

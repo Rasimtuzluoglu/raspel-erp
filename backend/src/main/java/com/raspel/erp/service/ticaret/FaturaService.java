@@ -54,9 +54,13 @@ import com.raspel.erp.service.finans.CariHesapService;
 import com.raspel.erp.service.sistem.EmailService;
 import com.raspel.erp.entity.ticaret.Fatura;
 import com.raspel.erp.entity.ticaret.FaturaKalem;
+import com.raspel.erp.entity.ticaret.FaturaOdeme;
 import com.raspel.erp.entity.ticaret.Teslimat;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
 import com.raspel.erp.repository.ticaret.FaturaKalemRepository;
+import com.raspel.erp.repository.ticaret.FaturaOdemeRepository;
+import com.raspel.erp.dto.ticaret.FaturaOdemeDTO;
+import com.raspel.erp.util.OdemeTenderHesaplayici;
 import com.raspel.erp.repository.ticaret.CariSonUrunProjeksiyon;
 import com.raspel.erp.service.sistem.PdfRaporService;
 import com.raspel.erp.service.sistem.SeriNoServisi;
@@ -81,6 +85,7 @@ public class FaturaService {
 
     private final FaturaRepository faturaRepository;
     private final FaturaKalemRepository faturaKalemRepository;
+    private final FaturaOdemeRepository faturaOdemeRepository;
     private final CariHesapRepository cariHesapRepository;
     private final CariHesapService cariHesapService;
     private final com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
@@ -518,7 +523,8 @@ public class FaturaService {
         } catch (IllegalArgumentException e) {
             throw new BusinessException("Geçersiz fatura türü: " + dto.getTur());
         }
-        if ("VERESIYE".equalsIgnoreCase(dto.getOdemeYontemi())) {
+        boolean cokluOdeme = dto.getOdemeler() != null && !dto.getOdemeler().isEmpty();
+        if (!cokluOdeme && "VERESIYE".equalsIgnoreCase(dto.getOdemeYontemi())) {
             if (tur != Fatura.FaturaTur.SATIS) {
                 throw new BusinessException("Veresiye yalnızca satış faturalarında kullanılabilir");
             }
@@ -719,21 +725,41 @@ public class FaturaService {
             if (degisimKrediTutari.signum() > 0) kullanilanDegisimKrediId = dto.getDegisimKrediId();
         }
 
-        if (cariHesap != null && Boolean.TRUE.equals(dto.getKampanyaUygula())
+        if (!cokluOdeme && cariHesap != null && Boolean.TRUE.equals(dto.getKampanyaUygula())
                 && "VERESIYE".equalsIgnoreCase(dto.getOdemeYontemi())
                 && dto.getOdenenTutar() != null && dto.getOdenenTutar().signum() > 0) {
             throw new BusinessException("Veresiye satışta peşin tahsilat alınamaz");
         }
 
-        BigDecimal nakitOdenen = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
-        if (nakitOdenen.signum() < 0) nakitOdenen = BigDecimal.ZERO;
         BigDecimal krediSonrasiKalan = genelToplam.subtract(degisimKrediTutari).max(BigDecimal.ZERO);
-        if (nakitOdenen.compareTo(krediSonrasiKalan) > 0) nakitOdenen = krediSonrasiKalan;
-        BigDecimal odenenTutar = nakitOdenen.add(degisimKrediTutari).min(genelToplam);
-        BigDecimal kalanTutar = genelToplam.subtract(odenenTutar);
+        BigDecimal nakitOdenen;
+        BigDecimal odenenTutar;
+        BigDecimal kalanTutar;
         // Ödeme durumu her zaman hesaplanır; istemciden gelen değere güvenilmez.
-        String odemeDurumu = kalanTutar.compareTo(BigDecimal.ZERO) <= 0 ? "ODENDI"
-                : odenenTutar.compareTo(BigDecimal.ZERO) > 0 ? "KISMI_ODENDI" : "ODENMEDI";
+        String odemeDurumu;
+        String odemeYontemiSonuc;
+        List<FaturaOdemeDTO> odemeSatirlari;
+        if (cokluOdeme) {
+            odemeSatirlari = OdemeTenderHesaplayici.normalize(
+                    dto.getOdemeler(), tur == Fatura.FaturaTur.SATIS, cariHesap != null, krediSonrasiKalan);
+            OdemeTenderHesaplayici.Ozet ozet = OdemeTenderHesaplayici.ozetle(
+                    odemeSatirlari, genelToplam, degisimKrediTutari);
+            odenenTutar = ozet.odenenTutar();
+            kalanTutar = ozet.kalanTutar();
+            odemeDurumu = ozet.odemeDurumu();
+            odemeYontemiSonuc = ozet.odemeYontemi();
+            nakitOdenen = ozet.nakitOdenen();
+        } else {
+            nakitOdenen = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
+            if (nakitOdenen.signum() < 0) nakitOdenen = BigDecimal.ZERO;
+            nakitOdenen = nakitOdenen.min(krediSonrasiKalan);
+            odenenTutar = nakitOdenen.add(degisimKrediTutari).min(genelToplam);
+            kalanTutar = genelToplam.subtract(odenenTutar);
+            odemeDurumu = kalanTutar.compareTo(BigDecimal.ZERO) <= 0 ? "ODENDI"
+                    : odenenTutar.compareTo(BigDecimal.ZERO) > 0 ? "KISMI_ODENDI" : "ODENMEDI";
+            odemeYontemiSonuc = dto.getOdemeYontemi();
+            odemeSatirlari = List.of();
+        }
 
         Fatura.FaturaDurum faturaDurum;
         try {
@@ -749,9 +775,40 @@ public class FaturaService {
         Long posTerminaliId = dto.getPosTerminaliId();
         String posAd = null;
         BigDecimal komisyonTutar = dto.getKomisyonTutar();
-        if (posTerminaliId != null) {
-            var pos = posTerminaliRepository.findById(posTerminaliId)
-                    .orElseThrow(() -> new ResourceNotFoundException("POS Terminali", posTerminaliId));
+        String taksitKurumFatura = dto.getTaksitKurum();
+        BigDecimal taksitTutarFatura = dto.getTaksitTutar();
+        Long kasaIdFatura = dto.getKasaId();
+        Long bankaIdFatura = dto.getBankaId();
+        if (cokluOdeme) {
+            // Karma ödeme: her tender satırının POS/kasa/banka çözümlemesi ve komisyonu.
+            tenderHesaplariCoz(odemeSatirlari, dto, sirketId);
+            posTerminaliId = null;
+            posAd = null;
+            komisyonTutar = BigDecimal.ZERO;
+            taksitKurumFatura = null;
+            taksitTutarFatura = null;
+            kasaIdFatura = null;
+            bankaIdFatura = null;
+            for (FaturaOdemeDTO satir : odemeSatirlari) {
+                if (satir.getKomisyonTutar() != null && satir.getKomisyonTutar().signum() > 0) {
+                    komisyonTutar = komisyonTutar.add(satir.getKomisyonTutar());
+                }
+                if (satir.getPosTerminaliId() != null && posTerminaliId == null) {
+                    posTerminaliId = satir.getPosTerminaliId();
+                    posAd = satir.getPosAd();
+                }
+                if (kasaIdFatura == null && satir.getKasaId() != null) kasaIdFatura = satir.getKasaId();
+                if (bankaIdFatura == null && satir.getBankaId() != null) bankaIdFatura = satir.getBankaId();
+                if (taksitKurumFatura == null && "TAKSIT".equals(satir.getOdemeYontemi())) {
+                    taksitKurumFatura = satir.getTaksitKurum();
+                    taksitTutarFatura = satir.getTaksitTutar();
+                }
+            }
+            if (komisyonTutar.signum() == 0) komisyonTutar = null;
+        } else if (posTerminaliId != null) {
+            final Long secilenPosId = posTerminaliId;
+            var pos = posTerminaliRepository.findById(secilenPosId)
+                    .orElseThrow(() -> new ResourceNotFoundException("POS Terminali", secilenPosId));
             if (pos.getSirketId() != null && sirketId != null && !pos.getSirketId().equals(sirketId)) {
                 throw new BusinessException("POS terminali bu şirkete ait değil");
             }
@@ -799,11 +856,11 @@ public class FaturaService {
                 .depoId(dto.getDepoId())
                 .paraBirimi(dto.getParaBirimi() != null ? dto.getParaBirimi() : "TRY")
                 .kur(kurCoz(dto))
-                .odemeYontemi(dto.getOdemeYontemi())
-                .taksitKurum(dto.getTaksitKurum())
-                .taksitTutar(dto.getTaksitTutar())
-                .kasaId(dto.getKasaId())
-                .bankaId(dto.getBankaId())
+                .odemeYontemi(odemeYontemiSonuc)
+                .taksitKurum(taksitKurumFatura)
+                .taksitTutar(taksitTutarFatura)
+                .kasaId(kasaIdFatura)
+                .bankaId(bankaIdFatura)
                 .kartaBankaAktar(dto.getKartaBankaAktar())
                 .posTerminaliId(posTerminaliId)
                 .posAd(posAd)
@@ -844,6 +901,33 @@ public class FaturaService {
         }
 
         Fatura kaydedilen = faturaRepository.save(fatura);
+
+        if (cokluOdeme) {
+            List<FaturaOdeme> odemeKayitlari = new ArrayList<>();
+            for (FaturaOdemeDTO satir : odemeSatirlari) {
+                odemeKayitlari.add(FaturaOdeme.builder()
+                        .faturaId(kaydedilen.getId())
+                        .sirketId(sirketId)
+                        .sira(satir.getSira())
+                        .odemeYontemi(satir.getOdemeYontemi())
+                        .tutar(satir.getTutar())
+                        .kasaId(satir.getKasaId())
+                        .bankaId(satir.getBankaId())
+                        .posTerminaliId(satir.getPosTerminaliId())
+                        .posAd(satir.getPosAd())
+                        .taksitKurum(satir.getTaksitKurum())
+                        .taksitTutar(satir.getTaksitTutar())
+                        .taksitSayisi(satir.getTaksitSayisi())
+                        .periyotAy(satir.getPeriyotAy())
+                        .komisyonTutar(satir.getKomisyonTutar())
+                        .valorTarihi(satir.getValorTarihi())
+                        .aciklama(satir.getAciklama())
+                        .build());
+            }
+            if (faturaOdemeRepository != null) {
+                faturaOdemeRepository.saveAll(odemeKayitlari);
+            }
+        }
 
         faturaGecmisService.kaydet(kaydedilen, FaturaGecmisService.OLUSTUR,
                 "Fatura oluşturuldu (" + kaydedilen.getDurum() + ")",
@@ -911,12 +995,18 @@ public class FaturaService {
 
         // Tahsilat/ödeme yapılmışsa seçili hesaba işle (kasa öncelikli).
         // Satışta tahsilat hesaba GİRİŞ, alışta tedarikçiye ödeme ÇIKIŞ olarak yazılır.
-        if (nakitOdenen.compareTo(BigDecimal.ZERO) > 0) {
+        // Karma ödemede her tender kendi kasa/banka/POS hesabına yazılır.
+        if (cokluOdeme) {
+            for (FaturaOdemeDTO satir : odemeSatirlari) {
+                tenderHareketiYaz(kaydedilen, satir, tahsilatGirisiMi(kaydedilen));
+            }
+        } else if (nakitOdenen.compareTo(BigDecimal.ZERO) > 0) {
             hesabaYaz(kaydedilen, nakitOdenen, tahsilatGirisiMi(kaydedilen));
         }
 
         // TAKSİT satışı: kalan tutar için taksit planı oluştur (nakit/banka hareketi yoktur).
-        if ("TAKSIT".equalsIgnoreCase(kaydedilen.getOdemeYontemi())
+        // Karma ödemede TAKSIT tenderi tahsil edilmiş sayılır ve ayrıca plan üretilmez.
+        if (!cokluOdeme && "TAKSIT".equalsIgnoreCase(kaydedilen.getOdemeYontemi())
                 && cariHesap != null && kalanTutar.compareTo(BigDecimal.ZERO) > 0) {
             int taksitSayisi = dto.getTaksitSayisi() != null && dto.getTaksitSayisi() > 0 ? dto.getTaksitSayisi() : 1;
             taksitService.planOlustur(com.raspel.erp.dto.finans.TaksitPlanDTO.builder()
@@ -967,6 +1057,79 @@ public class FaturaService {
             // düşülerek bankaya aktarılır; burada bankaya yazılırsa çift giriş olur.
             bankaHareketiYaz(fatura, fatura.getBankaId(), tlTutar, giris,
                     "FATURA", hesapAciklamasi(fatura, giris));
+        }
+    }
+
+    /**
+     * Karma ödeme tenderlarının hesap alanlarını çözer: satırda hesap seçilmemişse
+     * üst düzey (geriye uyumlu) fatura alanlarından yönteme göre yedek alınır.
+     * POS terminaline bağlı satırlarda terminal doğrulanır, adı ve komisyonu hesaplanır.
+     */
+    private void tenderHesaplariCoz(List<FaturaOdemeDTO> satirlar, FaturaDTO dto, Long sirketId) {
+        Map<Long, com.raspel.erp.entity.finans.PosTerminali> posCache = new HashMap<>();
+        for (FaturaOdemeDTO s : satirlar) {
+            String yontem = s.getOdemeYontemi();
+            if ("VERESIYE".equals(yontem)) continue;
+            if (s.getKasaId() == null && s.getBankaId() == null && s.getPosTerminaliId() == null) {
+                if ("NAKIT".equals(yontem) || "TAKSIT".equals(yontem)) {
+                    if (dto.getKasaId() != null || (dto.getBankaId() != null && dto.getPosTerminaliId() == null)) {
+                        s.setKasaId(dto.getKasaId());
+                        s.setBankaId(dto.getBankaId());
+                    }
+                    s.setPosTerminaliId(dto.getPosTerminaliId());
+                } else if ("HAVALE".equals(yontem)) {
+                    s.setKasaId(dto.getKasaId() != null ? dto.getKasaId() : null);
+                    s.setBankaId(dto.getBankaId());
+                    s.setPosTerminaliId(dto.getPosTerminaliId() != null && dto.getKasaId() != null
+                            ? null : dto.getPosTerminaliId());
+                } else { // KART
+                    s.setKasaId(dto.getKasaId());
+                    s.setBankaId(dto.getBankaId());
+                    s.setPosTerminaliId(dto.getPosTerminaliId());
+                }
+            }
+            if (s.getPosTerminaliId() != null) {
+                Long posId = s.getPosTerminaliId();
+                var pos = posCache.computeIfAbsent(posId, id -> posTerminaliRepository.findById(id).orElse(null));
+                if (pos == null) throw new ResourceNotFoundException("POS Terminali", posId);
+                if (pos.getSirketId() != null && sirketId != null && !pos.getSirketId().equals(sirketId)) {
+                    throw new BusinessException("POS terminali bu şirkete ait değil");
+                }
+                s.setPosAd(pos.getAd());
+                if (s.getKomisyonTutar() == null && pos.getKomisyonOrani() != null) {
+                    s.setKomisyonTutar(s.getTutar().multiply(pos.getKomisyonOrani())
+                            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
+                }
+            }
+            if ("TAKSIT".equals(yontem)) {
+                if (s.getTaksitKurum() == null) s.setTaksitKurum(dto.getTaksitKurum());
+                if (s.getTaksitSayisi() == null) s.setTaksitSayisi(dto.getTaksitSayisi());
+                if (s.getPeriyotAy() == null) s.setPeriyotAy(dto.getPeriyotAy());
+                if (s.getTaksitTutar() == null && s.getTaksitSayisi() != null && s.getTaksitSayisi() > 0) {
+                    s.setTaksitTutar(s.getTutar().divide(BigDecimal.valueOf(s.getTaksitSayisi()),
+                            2, RoundingMode.HALF_UP));
+                }
+            }
+        }
+    }
+
+    /**
+     * Tek bir tender satırının kasa/banka hareketini yazar. VERESIYE ve POS
+     * terminaline bağlı kart/taksit satırları anlık kasa/banka hareketi üretmez
+     * (POS gün sonu aktarımı bekler).
+     */
+    private void tenderHareketiYaz(Fatura fatura, FaturaOdemeDTO satir, boolean giris) {
+        if (satir == null || satir.getTutar() == null || satir.getTutar().signum() <= 0) return;
+        String yontem = satir.getOdemeYontemi();
+        if ("VERESIYE".equals(yontem)) return;
+        BigDecimal tlTutar = tlKarsiliginaCevir(fatura, satir.getTutar());
+        if (tlTutar == null || tlTutar.signum() <= 0) return;
+        tlTutar = tlTutar.setScale(2, RoundingMode.HALF_UP);
+        String aciklama = hesapAciklamasi(fatura, giris) + " (" + yontem + ")";
+        if (satir.getKasaId() != null) {
+            kasaHareketiYaz(fatura, satir.getKasaId(), tlTutar, giris, "FATURA", aciklama);
+        } else if (satir.getBankaId() != null && satir.getPosTerminaliId() == null) {
+            bankaHareketiYaz(fatura, satir.getBankaId(), tlTutar, giris, "FATURA", aciklama);
         }
     }
 
@@ -1031,8 +1194,27 @@ public class FaturaService {
      * yeniden kaydedilir, mükerrer kayıt oluşmaz.
      */
     private void tahsilatKaydetGerekirse(Fatura fatura) {
+        if (fatura.getId() == null) return;
+        List<FaturaOdeme> odemeler = faturaOdemeRepository != null
+                ? faturaOdemeRepository.findByFaturaIdOrderBySiraAsc(fatura.getId()) : List.of();
+        if (odemeler != null && !odemeler.isEmpty()) {
+            // Karma ödeme: iptalden geri alınan faturada tender bazında yeniden yazılır.
+            if (kasaNetEtkisi(fatura).signum() != 0 || bankaNetEtkisi(fatura).signum() != 0) return;
+            for (FaturaOdeme o : odemeler) {
+                if ("VERESIYE".equalsIgnoreCase(o.getOdemeYontemi())) continue;
+                FaturaOdemeDTO satir = FaturaOdemeDTO.builder()
+                        .odemeYontemi(o.getOdemeYontemi())
+                        .tutar(o.getTutar())
+                        .kasaId(o.getKasaId())
+                        .bankaId(o.getBankaId())
+                        .posTerminaliId(o.getPosTerminaliId())
+                        .build();
+                tenderHareketiYaz(fatura, satir, tahsilatGirisiMi(fatura));
+            }
+            return;
+        }
         BigDecimal odenen = nakitOdenen(fatura);
-        if (odenen.signum() <= 0 || fatura.getId() == null) return;
+        if (odenen.signum() <= 0) return;
         if (kasaNetEtkisi(fatura).signum() != 0 || bankaNetEtkisi(fatura).signum() != 0) return;
         hesabaYaz(fatura, odenen, tahsilatGirisiMi(fatura));
     }
@@ -1656,13 +1838,34 @@ public class FaturaService {
         BigDecimal kdv = belge.kdv();
         BigDecimal genelToplam = belge.genelToplam();
 
-        BigDecimal odenenTutar = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
-        if (odenenTutar.signum() < 0) odenenTutar = BigDecimal.ZERO;
-        if (odenenTutar.compareTo(genelToplam) > 0) odenenTutar = genelToplam;
-        BigDecimal kalanTutar = genelToplam.subtract(odenenTutar);
-        // Ödeme durumu her zaman hesaplanır; istemciden gelen değere güvenilmez.
-        String odemeDurumu = kalanTutar.compareTo(BigDecimal.ZERO) <= 0 ? "ODENDI"
-                : odenenTutar.compareTo(BigDecimal.ZERO) > 0 ? "KISMI_ODENDI" : "ODENMEDI";
+        boolean cokluOdeme = dto.getOdemeler() != null && !dto.getOdemeler().isEmpty();
+        BigDecimal odenenTutar;
+        BigDecimal kalanTutar;
+        String odemeDurumu;
+        String odemeYontemiGuncelle = fatura.getOdemeYontemi();
+        List<FaturaOdemeDTO> odemeSatirlari = List.of();
+        if (cokluOdeme) {
+            BigDecimal degisimKredi = fatura.getDegisimKrediTutari() != null
+                    ? fatura.getDegisimKrediTutari() : BigDecimal.ZERO;
+            odemeSatirlari = OdemeTenderHesaplayici.normalize(dto.getOdemeler(),
+                    tur == Fatura.FaturaTur.SATIS, cariHesap != null,
+                    genelToplam.subtract(degisimKredi).max(BigDecimal.ZERO));
+            OdemeTenderHesaplayici.Ozet ozet = OdemeTenderHesaplayici.ozetle(
+                    odemeSatirlari, genelToplam, degisimKredi);
+            odenenTutar = ozet.odenenTutar();
+            kalanTutar = ozet.kalanTutar();
+            odemeDurumu = ozet.odemeDurumu();
+            odemeYontemiGuncelle = ozet.odemeYontemi();
+            tenderHesaplariCoz(odemeSatirlari, dto, fatura.getSirketId());
+        } else {
+            odenenTutar = dto.getOdenenTutar() != null ? dto.getOdenenTutar() : BigDecimal.ZERO;
+            if (odenenTutar.signum() < 0) odenenTutar = BigDecimal.ZERO;
+            if (odenenTutar.compareTo(genelToplam) > 0) odenenTutar = genelToplam;
+            kalanTutar = genelToplam.subtract(odenenTutar);
+            // Ödeme durumu her zaman hesaplanır; istemciden gelen değere güvenilmez.
+            odemeDurumu = kalanTutar.compareTo(BigDecimal.ZERO) <= 0 ? "ODENDI"
+                    : odenenTutar.compareTo(BigDecimal.ZERO) > 0 ? "KISMI_ODENDI" : "ODENMEDI";
+        }
 
         fatura.setCariHesap(cariHesap);
         fatura.setTur(tur);
@@ -1694,6 +1897,11 @@ public class FaturaService {
         fatura.setOdemeDurumu(odemeDurumu);
         fatura.setOdenenTutar(odenenTutar);
         fatura.setKalanTutar(kalanTutar);
+        if (cokluOdeme) {
+            fatura.setOdemeYontemi(odemeYontemiGuncelle);
+        } else if (dto.getOdemeYontemi() != null) {
+            fatura.setOdemeYontemi(dto.getOdemeYontemi());
+        }
 
         fatura.getKalemler().clear();
         yeniKalemler.forEach(k -> k.setFatura(fatura));
@@ -1732,6 +1940,31 @@ public class FaturaService {
         }
 
         Fatura guncellenen = faturaRepository.save(fatura);
+        if (cokluOdeme && faturaOdemeRepository != null) {
+            faturaOdemeRepository.deleteByFaturaId(guncellenen.getId());
+            List<FaturaOdeme> odemeKayitlari = new ArrayList<>();
+            for (FaturaOdemeDTO satir : odemeSatirlari) {
+                odemeKayitlari.add(FaturaOdeme.builder()
+                        .faturaId(guncellenen.getId())
+                        .sirketId(guncellenen.getSirketId())
+                        .sira(satir.getSira())
+                        .odemeYontemi(satir.getOdemeYontemi())
+                        .tutar(satir.getTutar())
+                        .kasaId(satir.getKasaId())
+                        .bankaId(satir.getBankaId())
+                        .posTerminaliId(satir.getPosTerminaliId())
+                        .posAd(satir.getPosAd())
+                        .taksitKurum(satir.getTaksitKurum())
+                        .taksitTutar(satir.getTaksitTutar())
+                        .taksitSayisi(satir.getTaksitSayisi())
+                        .periyotAy(satir.getPeriyotAy())
+                        .komisyonTutar(satir.getKomisyonTutar())
+                        .valorTarihi(satir.getValorTarihi())
+                        .aciklama(satir.getAciklama())
+                        .build());
+            }
+            faturaOdemeRepository.saveAll(odemeKayitlari);
+        }
         log.info("Fatura düzenlendi - ID: {}, No: {}", id, guncellenen.getFaturaNumarasi());
         String duzenlemeYeniSnapshot = faturaGecmisService.snapshot(guncellenen);
         faturaGecmisService.kaydet(guncellenen, FaturaGecmisService.GUNCELLE,
@@ -2250,12 +2483,52 @@ public class FaturaService {
         Map<Long, String> depoHaritasi = fatura.getDepoId() == null ? Map.of()
                 : depoRepository.findAllById(List.of(fatura.getDepoId())).stream()
                         .collect(Collectors.toMap(com.raspel.erp.entity.sube.Depo::getId, com.raspel.erp.entity.sube.Depo::getAd, (a, b) -> a));
-        Map<Long, String> kasaHaritasi = fatura.getKasaId() == null ? Map.of()
-                : kasaRepository.findAllById(List.of(fatura.getKasaId())).stream()
+        List<FaturaOdeme> odemeKayitlari = fatura.getId() != null && faturaOdemeRepository != null
+                ? faturaOdemeRepository.findByFaturaIdOrderBySiraAsc(fatura.getId()) : List.of();
+        if (odemeKayitlari == null) odemeKayitlari = List.of();
+        Set<Long> kasaIdler = new HashSet<>();
+        if (fatura.getKasaId() != null) kasaIdler.add(fatura.getKasaId());
+        Set<Long> bankaIdler = new HashSet<>();
+        for (FaturaOdeme o : odemeKayitlari) {
+            if (o.getKasaId() != null) kasaIdler.add(o.getKasaId());
+            if (o.getBankaId() != null) bankaIdler.add(o.getBankaId());
+        }
+        Map<Long, String> kasaHaritasi = kasaIdler.isEmpty() ? Map.of()
+                : kasaRepository.findAllById(kasaIdler).stream()
                         .collect(Collectors.toMap(Kasa::getId, Kasa::getAd, (a, b) -> a));
+        Map<Long, String> bankaHaritasi = bankaIdler.isEmpty() ? Map.of()
+                : bankaRepository.findAllById(bankaIdler).stream()
+                        .collect(Collectors.toMap(com.raspel.erp.entity.finans.Banka::getId,
+                                com.raspel.erp.entity.finans.Banka::getAd, (a, b) -> a));
+        List<FaturaOdemeDTO> odemeler = odemeKayitlari.stream()
+                .map(o -> odemeDTOyaCevir(o, kasaHaritasi, bankaHaritasi))
+                .collect(Collectors.toList());
         Map<Long, Teslimat> teslimatlar = teslimatHaritasi(List.of(fatura.getId()));
-        return entityDTOyeCevir(fatura, stokHaritasi, depoHaritasi, kasaHaritasi,
-                teslimatlar, driverAdHaritasi(teslimatlar.values()));
+        return entityDTOyeCevir(fatura, stokHaritasi, depoHaritasi, kasaHaritasi, bankaHaritasi,
+                teslimatlar, driverAdHaritasi(teslimatlar.values()), odemeler);
+    }
+
+    private FaturaOdemeDTO odemeDTOyaCevir(FaturaOdeme o, Map<Long, String> kasaHaritasi,
+                                           Map<Long, String> bankaHaritasi) {
+        return FaturaOdemeDTO.builder()
+                .id(o.getId())
+                .sira(o.getSira())
+                .odemeYontemi(o.getOdemeYontemi())
+                .tutar(o.getTutar())
+                .kasaId(o.getKasaId())
+                .kasaAd(o.getKasaId() != null ? kasaHaritasi.get(o.getKasaId()) : null)
+                .bankaId(o.getBankaId())
+                .bankaAd(o.getBankaId() != null ? bankaHaritasi.get(o.getBankaId()) : null)
+                .posTerminaliId(o.getPosTerminaliId())
+                .posAd(o.getPosAd())
+                .taksitKurum(o.getTaksitKurum())
+                .taksitTutar(o.getTaksitTutar())
+                .taksitSayisi(o.getTaksitSayisi())
+                .periyotAy(o.getPeriyotAy())
+                .komisyonTutar(o.getKomisyonTutar())
+                .valorTarihi(o.getValorTarihi())
+                .aciklama(o.getAciklama())
+                .build();
     }
 
     /** Fatura id'leri icin teslimat kayitlarini tek sorguda getirir. */
@@ -2308,13 +2581,36 @@ public class FaturaService {
         Set<Long> faturaIdler = sayfa.getContent().stream().map(Fatura::getId).collect(Collectors.toSet());
         Map<Long, Teslimat> teslimatHaritasi = teslimatHaritasi(faturaIdler);
         Map<Long, String> driverAdlari = driverAdHaritasi(teslimatHaritasi.values());
-        return sayfa.map(f -> entityDTOyeCevir(f, stokHaritasi, depoHaritasi, kasaHaritasi, teslimatHaritasi, driverAdlari));
+        List<FaturaOdeme> odemeKayitlari = faturaIdler.isEmpty() || faturaOdemeRepository == null
+                ? List.of() : faturaOdemeRepository.findByFaturaIdInOrderByFaturaIdAscSiraAsc(faturaIdler);
+        if (odemeKayitlari == null) odemeKayitlari = List.of();
+        Set<Long> bankaIdler = new HashSet<>();
+        for (FaturaOdeme o : odemeKayitlari) {
+            if (o.getKasaId() != null) kasaIdler.add(o.getKasaId());
+            if (o.getBankaId() != null) bankaIdler.add(o.getBankaId());
+        }
+        Map<Long, String> kasaHaritasiSon = kasaIdler.isEmpty() ? Map.of()
+                : kasaRepository.findAllById(kasaIdler).stream()
+                        .collect(Collectors.toMap(Kasa::getId, Kasa::getAd, (a, b) -> a));
+        Map<Long, String> bankaHaritasi = bankaIdler.isEmpty() ? Map.of()
+                : bankaRepository.findAllById(bankaIdler).stream()
+                        .collect(Collectors.toMap(com.raspel.erp.entity.finans.Banka::getId,
+                                com.raspel.erp.entity.finans.Banka::getAd, (a, b) -> a));
+        Map<Long, List<FaturaOdemeDTO>> odemelerMap = new HashMap<>();
+        for (FaturaOdeme o : odemeKayitlari) {
+            odemelerMap.computeIfAbsent(o.getFaturaId(), k -> new ArrayList<>())
+                    .add(odemeDTOyaCevir(o, kasaHaritasiSon, bankaHaritasi));
+        }
+        return sayfa.map(f -> entityDTOyeCevir(f, stokHaritasi, depoHaritasi, kasaHaritasiSon, bankaHaritasi,
+                teslimatHaritasi, driverAdlari, odemelerMap.getOrDefault(f.getId(), List.of())));
     }
 
     private FaturaDTO entityDTOyeCevir(Fatura fatura, Map<Long, Stok> stokHaritasi,
                                        Map<Long, String> depoHaritasi, Map<Long, String> kasaHaritasi,
+                                       Map<Long, String> bankaHaritasi,
                                        Map<Long, Teslimat> teslimatHaritasi,
-                                       Map<Long, String> driverAdlari) {
+                                       Map<Long, String> driverAdlari,
+                                       List<FaturaOdemeDTO> odemeler) {
 
         List<FaturaKalemDTO> kalemDTO = fatura.getKalemler().stream().map(k -> {
             String stokAd = null;
@@ -2405,6 +2701,7 @@ public class FaturaService {
                 .siparisId(fatura.getSiparisId())
                 .stokIslendi(fatura.getStokIslendi())
                 .satinalmaSiparisId(fatura.getSatinalmaSiparisId())
+                .odemeler(odemeler)
                 .build();
     }
 

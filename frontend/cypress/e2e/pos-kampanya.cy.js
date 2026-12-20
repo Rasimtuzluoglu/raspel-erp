@@ -1,3 +1,4 @@
+import { POS_DB_SURUM } from '../../src/composables/posDeposu.js'
 // Faz 1 / Is Paketi 3: POS kampanya ve indirim motoru (yonetim + POS entegrasyonu).
 // Tum API'ler mock'lanir (backend gerekmez).
 describe('POS Kampanya ve Indirim Motoru', () => {
@@ -388,7 +389,7 @@ describe('POS Kampanya ve Indirim Motoru', () => {
       cy.wait('@satisAgHatasi')
       cy.get('.p-toast-message').should('contain', 'Çevrimdışı satış kuyruğa alındı')
       cy.window().then((win) => new Promise((resolve, reject) => {
-        const istek = win.indexedDB.open('raspel-pos', 1)
+        const istek = win.indexedDB.open('raspel-pos', POS_DB_SURUM)
         istek.onupgradeneeded = () => {
           const db = istek.result
           if (!db.objectStoreNames.contains('satis_kuyrugu')) db.createObjectStore('satis_kuyrugu', { keyPath: 'id' })

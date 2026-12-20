@@ -214,7 +214,7 @@ describe('Faz4.2 - hizli adet', () => {
     // REDTEAM/Faz4: kart artik OLAYI da yayar (`$event`), boylece adet
     // penceresi tiklanan noktanin yanina konumlanabilir.
     expect(kartKod).toContain('@contextmenu.prevent="emit(\'adet-ist\', $event)"')
-    expect(kartKod).toContain("defineEmits(['sec', 'adet-ist'])")
+    expect(kartKod).toContain("defineEmits(['sec', 'adet-ist', 'favori-toggle'])")
     expect(scriptKodu(posKod)).toContain('adetPopoverAc')
   })
 

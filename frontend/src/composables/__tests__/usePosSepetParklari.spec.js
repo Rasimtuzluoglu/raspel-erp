@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { usePosSepetParklari } from '../usePosSepetParklari.js'
+import { bellekDeposu } from '../posDeposu.js'
 
 const satir = (id, miktar = 1) => ({ id, ad: `Urun ${id}`, miktar })
 
@@ -62,5 +63,33 @@ describe('usePosSepetParklari', () => {
     const kayit = p.parkEt({})
     expect(kayit.sepet).toEqual([])
     expect(kayit.musteri).toBeNull()
+  })
+
+  it('depo verilince parklar kalicidir (yeni instance yukler)', async () => {
+    const depo = bellekDeposu()
+    const p = usePosSepetParklari({ depo })
+    const kayit = p.parkEt({ baslik: 'Ali', sepet: [satir(1)], musteri: { id: 9, ad: 'Ali' } })
+    await p.kaydetmeleriBekle()
+    const p2 = usePosSepetParklari({ depo })
+    await p2.yukle()
+    expect(p2.parklar.value).toHaveLength(1)
+    expect(p2.parklar.value[0].id).toBe(kayit.id)
+    expect(p2.parklar.value[0].sepet[0].id).toBe(1)
+    p2.devamEt(kayit.id)
+    await p2.kaydetmeleriBekle()
+    const p3 = usePosSepetParklari({ depo })
+    await p3.yukle()
+    expect(p3.parklar.value).toHaveLength(0)
+  })
+
+  it('depo temizle parklari kalici olarak siler', async () => {
+    const depo = bellekDeposu()
+    const p = usePosSepetParklari({ depo })
+    p.parkEt({ sepet: [satir(1)] })
+    p.temizle()
+    await p.kaydetmeleriBekle()
+    const p2 = usePosSepetParklari({ depo })
+    await p2.yukle()
+    expect(p2.parklar.value).toHaveLength(0)
   })
 })

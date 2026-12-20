@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <AppDialog
     :visible="gorunur"
     modal
@@ -26,13 +26,41 @@
       <div class="odeme-ozet">
         <div class="tutar-stat">
           <span class="tutar-stat-etiket">{{ t('hizliSatis.odenenTutar') }}</span>
-          <strong class="tutar-stat-deger">{{ formatCurrency(odenenTutar) }}</strong>
+          <strong class="tutar-stat-deger">{{ formatCurrency(odenenGosterim) }}</strong>
+        </div>
+        <div
+          v-if="tenderKullan"
+          class="tutar-stat"
+        >
+          <span class="tutar-stat-etiket">{{ t('hizliSatis.tenderKalan') }}</span>
+          <strong class="tutar-stat-deger">{{ formatCurrency(tenderKalan) }}</strong>
         </div>
       </div>
 
+      <!-- Karma / parcali odeme tender listesi (v1.49) -->
+      <OdemeTenderListesi
+        v-if="tenderKullan"
+        :tenderler="tenderListe"
+        :kasalar="kasalar"
+        :bankalar="bankalar"
+        :pos-terminalleri="posTerminalleri"
+        :musteri-var="musteriVar"
+        :hedef-toplam="genelToplam"
+        :kalan="tenderKalan"
+        :fazla="tenderFazla"
+        @ekle="$emit('tender-ekle')"
+        @guncelle="(id, alanlar) => $emit('tender-guncelle', id, alanlar)"
+        @sil="(id) => $emit('tender-sil', id)"
+        @kalan-aktar="(id) => $emit('tender-kalan-aktar', id)"
+        @yontem-degistir="(id, y) => $emit('tender-yontem-degistir', id, y)"
+      />
+
       <div
         class="odeme-grid"
-        :class="{ 'odeme-grid-nakit': nakitAktif }"
+        :class="{
+          'odeme-grid-nakit': nakitAktif,
+          'odeme-grid-yok': tenderKullan && !nakitAktif
+        }"
       >
         <!-- NAKIT: hizli tutar girisi icin tuş takimi. Diger yontemlerde
              gereksiz oldugu icin gizlenir; mevcut panel tum alanlari sunar. -->
@@ -97,10 +125,10 @@
             <button
               type="button"
               class="hizli-nakit-btn tam"
-              @click="nakitAyarla(genelToplam)"
+              @click="nakitAyarla(nakitHedef)"
             >
               <span class="hizli-nakit-tam-etiket">{{ t('hizliSatis.nakitTam') }}</span>
-              <strong class="hizli-nakit-tam-tutar">{{ formatCurrency(genelToplam) }}</strong>
+              <strong class="hizli-nakit-tam-tutar">{{ formatCurrency(nakitHedef) }}</strong>
             </button>
             <button
               v-for="n in hizliNakit"
@@ -116,10 +144,17 @@
 
         <!-- Mevcut odeme paneli: yontem, taksit, kasa/banka/pos, durum, kalan,
              hizli nakit kisayollari, para ustu. Baslik gizli (overlay basligi var).
-             Nakit girisi keypad'de oldugu icin panelde tekrarlanmaz. -->
-        <div class="odeme-detay">
+             Nakit girisi keypad'de oldugu icin panelde tekrarlanmaz.
+             Karma odeme aktifken tender listesi bu panelin yerini alir. -->
+        <div
+          v-if="!tenderKullan"
+          class="odeme-detay"
+        >
           <PosOdemePaneli
             v-bind="$attrs"
+            :kasalar="kasalar"
+            :bankalar="bankalar"
+            :pos-terminalleri="posTerminalleri"
             baslik-gizle
             :acik="true"
             :nakit-giris-gizle="nakitAktif"
@@ -127,16 +162,30 @@
           />
         </div>
       </div>
+
+      <div
+        v-if="!tenderKullan"
+        class="karma-baslat-satir"
+      >
+        <button
+          type="button"
+          class="karma-baslat-btn"
+          data-test="karma-baslat"
+          @click="$emit('tender-ekle')"
+        >
+          <i class="pi pi-plus" /> {{ t('hizliSatis.karmaOdemeBaslat') }}
+        </button>
+      </div>
     </div>
 
     <template #footer>
       <div class="odeme-footer">
         <div
-          v-if="kalanTutar > 0 && !veresiyeAktif"
+          v-if="kalanGoster"
           class="odeme-footer-kalan"
         >
           <span>{{ t('hizliSatis.kalan') }}:</span>
-          <strong>{{ formatCurrency(kalanTutar) }}</strong>
+          <strong>{{ formatCurrency(kalanGosterim) }}</strong>
         </div>
         <div class="odeme-footer-btnler">
           <Button
@@ -152,7 +201,7 @@
             severity="success"
             class="odeme-tamamla-btn"
             :loading="kaydediliyor"
-            :disabled="nakitEksik || kaydediliyor"
+            :disabled="nakitEksik || kaydediliyor || !tenderTamam"
             data-test="pos-odeme-tamamla"
             @click="$emit('tamamla')"
           />
@@ -168,6 +217,7 @@ import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import { formatCurrency } from '../utils/format.js'
 import PosOdemePaneli from './PosOdemePaneli.vue'
+import OdemeTenderListesi from './OdemeTenderListesi.vue'
 import AppDialog from './AppDialog.vue'
 
 // Dialog kendi DOM'unda $attrs istemiyoruz; tum durum prop'lari ve update
@@ -175,9 +225,28 @@ import AppDialog from './AppDialog.vue'
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps({
-  gorunur: { type: Boolean, default: false }
+  gorunur: { type: Boolean, default: false },
+  kasalar: { type: Array, default: () => [] },
+  bankalar: { type: Array, default: () => [] },
+  posTerminalleri: { type: Array, default: () => [] },
+  musteriVar: { type: Boolean, default: false },
+  tenderKullan: { type: Boolean, default: false },
+  tenderler: { type: Array, default: () => [] },
+  tenderKalan: { type: Number, default: 0 },
+  tenderFazla: { type: Number, default: 0 },
+  tenderGecerli: { type: Boolean, default: true },
+  tenderOdenen: { type: Number, default: 0 },
+  nakitHedef: { type: Number, default: null }
 })
-const emit = defineEmits(['update:gorunur', 'tamamla'])
+const emit = defineEmits([
+  'update:gorunur',
+  'tamamla',
+  'tender-ekle',
+  'tender-guncelle',
+  'tender-sil',
+  'tender-kalan-aktar',
+  'tender-yontem-degistir'
+])
 
 const attrs = useAttrs()
 const { t } = useI18n()
@@ -206,10 +275,43 @@ const odemeYontemi = computed(() => attr('odemeYontemi'))
 const odemeDurumu = computed(() => attr('odemeDurumu'))
 const genelToplam = computed(() => sayi(attr('genelToplam')))
 const kalanTutar = computed(() => sayi(attr('kalanTutar')))
-const nakitAktif = computed(
-  () => odemeDurumu.value !== 'yok' && odemeYontemi.value === 'NAKIT'
+// --- karma odeme (v1.49) ---
+const tenderKullan = computed(() => Boolean(props.tenderKullan))
+const tenderListe = computed(() => (Array.isArray(props.tenderler) ? props.tenderler : []))
+const tenderKalan = computed(() => sayi(props.tenderKalan))
+const tenderFazla = computed(() => sayi(props.tenderFazla))
+const tenderGecerli = computed(() => props.tenderGecerli !== false)
+const tenderOdenen = computed(() => sayi(props.tenderOdenen))
+const tenderTamam = computed(
+  () =>
+    !tenderKullan.value ||
+    (tenderGecerli.value && tenderKalan.value === 0 && tenderFazla.value === 0)
 )
+const odenenGosterim = computed(() =>
+  tenderKullan.value ? tenderOdenen.value : odenenTutar.value
+)
+const kasalar = computed(() => (Array.isArray(props.kasalar) ? props.kasalar : []))
+const bankalar = computed(() => (Array.isArray(props.bankalar) ? props.bankalar : []))
+const posTerminalleri = computed(() =>
+  Array.isArray(props.posTerminalleri) ? props.posTerminalleri : []
+)
+const musteriVar = computed(() => Boolean(props.musteriVar))
+const nakitHedef = computed(() =>
+  props.nakitHedef != null ? sayi(props.nakitHedef) : genelToplam.value
+)
+const nakitAktif = computed(() => {
+  if (tenderKullan.value) {
+    return tenderListe.value.some((tr) => tr.odemeYontemi === 'NAKIT' && sayi(tr.tutar) > 0)
+  }
+  return odemeDurumu.value !== 'yok' && odemeYontemi.value === 'NAKIT'
+})
 const veresiyeAktif = computed(() => odemeYontemi.value === 'VERESIYE')
+const kalanGoster = computed(() =>
+  tenderKullan.value ? tenderKalan.value > 0 : kalanTutar.value > 0 && !veresiyeAktif.value
+)
+const kalanGosterim = computed(() =>
+  tenderKullan.value ? tenderKalan.value : kalanTutar.value
+)
 const nakitEksik = computed(() => Boolean(attr('nakitEksik')))
 const kaydediliyor = computed(() => Boolean(attr('kaydediliyor')))
 const hizliNakit = computed(() => {
@@ -287,7 +389,9 @@ const etkilesimliKontrolMi = (el) =>
         el.closest?.('button, a, [role="button"]'))
   )
 
-const tamamlanabilirMi = computed(() => !nakitEksik.value && !kaydediliyor.value)
+const tamamlanabilirMi = computed(
+  () => !nakitEksik.value && !kaydediliyor.value && tenderTamam.value
+)
 
 const tamamla = () => {
   if (!tamamlanabilirMi.value) return
@@ -478,6 +582,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
   gap: 16px;
   align-items: stretch;
+}
+.odeme-grid-yok {
+  display: none;
+}
+.karma-baslat-satir {
+  display: flex;
+  justify-content: flex-end;
+}
+.karma-baslat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px dashed var(--accent-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.karma-baslat-btn:hover {
+  background: var(--accent-soft);
 }
 .odeme-detay {
   min-width: 0;

@@ -11,9 +11,11 @@
  */
 
 export const POS_DB_ADI = 'raspel-pos'
-export const POS_DB_SURUM = 1
+export const POS_DB_SURUM = 2
 export const POS_KUYRUK_MAGAZA = 'satis_kuyrugu'
 export const POS_KATALOG_MAGAZA = 'katalog'
+export const POS_PARK_MAGAZA = 'sepet_parklari'
+export const POS_FAVORI_MAGAZA = 'favoriler'
 
 /** Test ve SSR icin: verilen anahtarlarla bellek ici depo. */
 export function bellekDeposu({ keyPath = 'id', baslangic = [] } = {}) {
@@ -60,6 +62,12 @@ function veritabaniAc({ dbAdi, surum }) {
       }
       if (!db.objectStoreNames.contains(POS_KATALOG_MAGAZA)) {
         db.createObjectStore(POS_KATALOG_MAGAZA, { keyPath: 'anahtar' })
+      }
+      if (!db.objectStoreNames.contains(POS_PARK_MAGAZA)) {
+        db.createObjectStore(POS_PARK_MAGAZA, { keyPath: 'id' })
+      }
+      if (!db.objectStoreNames.contains(POS_FAVORI_MAGAZA)) {
+        db.createObjectStore(POS_FAVORI_MAGAZA, { keyPath: 'id' })
       }
     }
     istek.onsuccess = () => {

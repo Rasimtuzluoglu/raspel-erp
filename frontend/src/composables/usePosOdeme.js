@@ -1,6 +1,7 @@
 import { ref, computed, watch } from 'vue'
 import { kasaAPI, bankaAPI, posAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
+import { useOdemeTenderlari } from './useOdemeTenderlari.js'
 
 /**
  * POS ODEME / INDIRIM — odeme yontemi, taksit, kasa/banka/POS secimleri,
@@ -154,8 +155,43 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
     () => posTerminalleri.value.find((p) => p.id === seciliPos.value) || null
   )
 
+  // --- karma / parcali odeme tenderlari (v1.49) ---
+  // Tender listesi bosken eski tek-yontem akis AYNEN calisir (geriye uyum);
+  // ilk tender eklendiginde odeme bu listeden turetilir.
+  const tenderYonetimi = useOdemeTenderlari({
+    hedefToplam: genelToplam,
+    musteriVar: musteriVarMi,
+    krediTutar: degisimKredisiUygulanan,
+    varsayilanKasaId: seciliKasa,
+    varsayilanBankaId: seciliBanka,
+    varsayilanPosId: seciliPos
+  })
+  const tenderler = tenderYonetimi.tenderler
+  const tenderKullaniliyor = computed(() => tenderler.value.length > 0)
+  const tenderOzet = tenderYonetimi.ozet
+  const tenderKalan = tenderYonetimi.kalan
+  const tenderFazla = tenderYonetimi.fazla
+  const nakitTender = tenderYonetimi.nakitTender
+  const tenderEkle = tenderYonetimi.tenderEkle
+  const tenderGuncelle = tenderYonetimi.tenderGuncelle
+  const tenderSil = tenderYonetimi.tenderSil
+  const tenderTemizle = tenderYonetimi.tenderTemizle
+  const tenderYontemDegistir = tenderYonetimi.tenderYontemDegistir
+  const tenderKalanAktar = tenderYonetimi.kalanAktar
+  const tenderOdemeSatirlari = tenderYonetimi.odemeSatirlari
+
   /** POS komisyonu: tutar * oran% (gun sonunda bankaya aktarilirken dusulur). */
   const hesaplananKomisyon = computed(() => {
+    if (tenderKullaniliyor.value) {
+      return tenderler.value
+        .filter((s) => s.posTerminaliId != null)
+        .reduce((top, s) => {
+          const pos = posTerminalleri.value.find((p) => p.id === s.posTerminaliId)
+          const oran = Number(pos?.komisyonOrani || 0)
+          if (!oran) return top
+          return top + (Number(s.tutar) || 0) * oran / 100
+        }, 0)
+    }
     const oran = Number(seciliPosBilgi.value?.komisyonOrani || 0)
     if (!oran || !odenenTutar.value) return 0
     return Math.round(odenenTutar.value * oran) / 100
@@ -164,14 +200,29 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   // --- para ustu ---
   const alinanNakit = ref(0)
   const paraUstu = computed(() => {
+    if (tenderKullaniliyor.value) {
+      if (nakitTender.value <= 0) return 0
+      return Math.max(0, (alinanNakit.value || 0) - nakitTender.value)
+    }
     if (odemeYontemi.value !== 'NAKIT' || odemeDurumu.value === 'yok') return 0
     return Math.max(0, (alinanNakit.value || 0) - (odenenTutar.value || 0))
   })
+
+  /** Nakit "Tam" hedefi: tender modunda nakit tender toplami, eski modda genel toplam. */
+  const nakitHedef = computed(() =>
+    tenderKullaniliyor.value ? nakitTender.value : genelToplam.value
+  )
 
   // --- turetilen durumlar ---
   const kalanTutar = computed(() => Math.max(0, genelToplam.value - odenenTutar.value))
 
   const odemeDurumText = computed(() => {
+    if (tenderKullaniliyor.value) {
+      if (tenderOzet.value.odemeYontemi === 'VERESIYE') return t('hizliSatis.veresiye')
+      if (tenderOzet.value.odemeDurumu === 'ODENDI') return t('hizliSatis.tamamenOdendi')
+      if (tenderOzet.value.odemeDurumu === 'KISMI_ODENDI') return t('hizliSatis.kismiOdedi')
+      return t('hizliSatis.odemedi')
+    }
     if (odemeYontemi.value === 'VERESIYE') return t('hizliSatis.veresiye')
     if (odemeDurumu.value === 'yok' || odenenTutar.value === 0) return t('hizliSatis.odemedi')
     if (odenenTutar.value >= genelToplam.value) return t('hizliSatis.tamamenOdendi')
@@ -179,6 +230,7 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   })
 
   const odemeDurumEnum = computed(() => {
+    if (tenderKullaniliyor.value) return tenderOzet.value.odemeDurumu
     if (odemeYontemi.value === 'VERESIYE') return 'ODENMEDI'
     if (odemeDurumu.value === 'yok' || odenenTutar.value === 0) return 'ODENMEDI'
     if (odenenTutar.value >= genelToplam.value) return 'ODENDI'
@@ -186,11 +238,44 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   })
 
   const odemeDurumSeverity = computed(() => {
+    if (tenderKullaniliyor.value) {
+      if (tenderOzet.value.odemeYontemi === 'VERESIYE') return 'warning'
+      if (tenderOzet.value.odemeDurumu === 'ODENDI') return 'success'
+      if (tenderOzet.value.odemeDurumu === 'KISMI_ODENDI') return 'warning'
+      return 'danger'
+    }
     if (odemeYontemi.value === 'VERESIYE') return 'warning'
     if (odemeDurumu.value === 'yok' || odenenTutar.value === 0) return 'danger'
     if (odenenTutar.value >= genelToplam.value) return 'success'
     return 'warning'
   })
+
+  /** Etkin (tender varsa tenderdan turetilen) odeme ozeti. */
+  const etkinOdenenTutar = computed(() =>
+    tenderKullaniliyor.value ? tenderOzet.value.odenenTutar : odenenTutar.value
+  )
+  const etkinKalanTutar = computed(() =>
+    tenderKullaniliyor.value ? tenderOzet.value.kalanTutar : kalanTutar.value
+  )
+  const etkinOdemeYontemi = computed(() =>
+    tenderKullaniliyor.value ? tenderOzet.value.odemeYontemi : odemeYontemi.value
+  )
+
+  /**
+   * Tek-yontem akisindan karma odemeye gecer: mevcut secili yontem ve tahsil
+   * edilen tutarla ilk tender satirini olusturur.
+   */
+  const karmaBaslat = () => {
+    if (tenderKullaniliyor.value) return tenderler.value[0]
+    let yontem = odemeYontemi.value || 'NAKIT'
+    if (yontem === 'VERESIYE' && !musteriVarMi.value) yontem = 'NAKIT'
+    if (!['NAKIT', 'KART', 'HAVALE', 'TAKSIT', 'VERESIYE'].includes(yontem)) yontem = 'NAKIT'
+    const tutar =
+      yontem === 'VERESIYE'
+        ? genelToplam.value
+        : Math.min(odenenTutar.value > 0 ? odenenTutar.value : genelToplam.value, genelToplam.value)
+    return tenderEkle(yontem, tutar)
+  }
 
   // Odeme durumu degisince odenen tutar otomatik ayarlanir; genel toplam
   // degisince (urun eklendi/indirim) de ayni kural isler. Veresiyede tahsilat
@@ -296,6 +381,7 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
     taksitKurum.value = ''
     taksitTutar.value = 0
     taksitSayisi.value = 1
+    tenderTemizle()
     // Veresiye kalici tercih olarak sekmeler arasi tasinmaz.
     if (odemeYontemi.value === 'VERESIYE') odemeYontemi.value = 'NAKIT'
     // Kalici tercih kullaniliyorsa son secilen terminal sonraki satista
@@ -345,6 +431,25 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
     odemeDurumText,
     odemeDurumEnum,
     odemeDurumSeverity,
+    // karma / parcali odeme tenderlari
+    tenderler,
+    tenderKullaniliyor,
+    tenderOzet,
+    tenderKalan,
+    tenderFazla,
+    nakitTender,
+    nakitHedef,
+    tenderOdemeSatirlari,
+    tenderEkle,
+    tenderGuncelle,
+    tenderSil,
+    tenderTemizle,
+    tenderYontemDegistir,
+    tenderKalanAktar,
+    karmaBaslat,
+    etkinOdenenTutar,
+    etkinKalanTutar,
+    etkinOdemeYontemi,
     // yukleyiciler / sifirlama
     kasalariYukle,
     bankalariYukle,

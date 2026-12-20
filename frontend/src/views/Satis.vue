@@ -341,6 +341,82 @@
       content-max-height="none"
       :close-on-escape="false"
     >
+      <!-- v1.49: ustte barkod / urun arama kutusu (Enter ile hizli ekleme) -->
+      <div
+        v-if="!duzenlenenId && satisModu === 'SATIS'"
+        class="satis-barkod-arama"
+      >
+        <div class="satis-barkod-satir">
+          <IconField class="satis-barkod-kutu">
+            <InputIcon class="pi pi-barcode" />
+            <InputText
+              v-model="barkodArama"
+              :placeholder="t('satis.barkodAramaYer')"
+              class="w-full"
+              data-test="satis-barkod"
+              autocomplete="off"
+              @keyup.enter="barkodAramaEnter"
+              @input="barkodAramaGecikmeli"
+            />
+          </IconField>
+          <Button
+            :label="t('common.add')"
+            icon="pi pi-plus"
+            size="small"
+            :loading="barkodAraniyor"
+            data-test="satis-barkod-ekle"
+            @click="barkodAramaEnter"
+          />
+        </div>
+        <ul
+          v-if="barkodOnerileri.length"
+          class="satis-barkod-oneriler"
+          data-test="satis-barkod-oneriler"
+        >
+          <li
+            v-for="u in barkodOnerileri"
+            :key="u.id"
+            @mousedown.prevent="barkodUrunEkle(u)"
+          >
+            <span class="satis-barkod-oneri-ad">{{ u.ad }}</span>
+            <small>{{ u.stokKodu || u.barkod }}</small>
+            <strong>{{ formatCurrency(Number(u.satisFiyati || u.fiyat || 0)) }}</strong>
+          </li>
+        </ul>
+        <small
+          v-if="barkodHata"
+          class="satis-barkod-hata"
+          role="alert"
+        >{{ barkodHata }}</small>
+      </div>
+
+      <!-- v1.49: otomatik yerel taslak geri yukleme bandi -->
+      <div
+        v-if="taslakVarMi && !duzenlenenId && showSatisDialog"
+        class="taslak-banner"
+        data-test="taslak-banner"
+      >
+        <span><i class="pi pi-save" /> {{ t('satis.taslakVar') }}</span>
+        <div class="taslak-banner-btnler">
+          <Button
+            :label="t('satis.taslakGeriYukle')"
+            icon="pi pi-undo"
+            size="small"
+            outlined
+            data-test="taslak-geri-yukle"
+            @click="taslakGeriYukle"
+          />
+          <Button
+            :label="t('satis.taslakSil')"
+            size="small"
+            text
+            severity="secondary"
+            data-test="taslak-sil"
+            @click="taslakSil"
+          />
+        </div>
+      </div>
+
       <div
         v-if="!duzenlenenId"
         class="satis-modu"
@@ -483,10 +559,11 @@
         />
       </div>
 
-      <!-- Opsiyonel: Tahsilat (yoksa acik/vadeli hesap) -->
+      <!-- Opsiyonel: Tahsilat (yoksa acik/vadeli hesap) + kampanya + karma odeme -->
       <details
         v-if="satisModu === 'SATIS'"
         class="opsiyon-bolum"
+        open
       >
         <summary>
           <span class="opsiyon-ikon opsiyon-ikon-odeme">
@@ -496,102 +573,287 @@
             <strong>{{ t('satis.tahsilatOpsiyon') }}</strong>
             <small>{{ t('hizliSatis.odeme') }}</small>
           </span>
-          <span
-            v-if="odemeDurumu !== 'yok'"
-            class="opsiyon-ozet"
-          >{{ formatCurrency(odenenTutar || 0) }}</span>
+          <span class="opsiyon-ozet">{{ formatCurrency(odenecekToplam) }}</span>
           <i class="pi katlanir-ok opsiyon-ok" />
         </summary>
         <div class="opsiyon-govde">
+          <!-- Kampanya / manuel indirim / kupon / hediye ceki / sadakat / degisim kredisi -->
+          <div class="satis-kampanya-baslik">
+            <i class="pi pi-tag" /> {{ t('satis.kampanyaBolumu') }}
+          </div>
           <div class="form-grid-2">
             <div class="form-group">
-              <label>{{ t('hizliSatis.odeme') }}</label>
-              <AppSegment
-                v-model="odemeDurumu"
-                :options="odemeDurumSecenekleri"
-                boyut="md"
-                :allow-empty="false"
-                class="w-full"
-                :aria-etiketi="t('hizliSatis.odeme')"
-              />
-            </div>
-            <div class="form-group">
-              <label>{{ t('hizliSatis.odenenTutar') }}</label>
+              <label>{{ t('satis.manuelIndirim') }}</label>
               <InputNumber
-                v-model="odenenTutar"
+                v-model="indirimDegeri"
                 :min="0"
                 :max="genelToplam"
                 mode="currency"
                 currency="TRY"
                 locale="tr-TR"
                 class="w-full"
+                data-test="satis-manuel-indirim"
               />
+            </div>
+            <div class="form-group">
+              <label>{{ t('satis.kuponKodu') }}</label>
+              <div class="satis-kupon-satir">
+                <InputText
+                  v-model="kuponKodu"
+                  class="w-full"
+                  data-test="satis-kupon"
+                  @keyup.enter="kuponUygula"
+                />
+                <Button
+                  :label="t('satis.kuponUygula')"
+                  size="small"
+                  outlined
+                  :loading="onizlemeDurumu === 'yukleniyor'"
+                  @click="kuponUygula"
+                />
+              </div>
             </div>
           </div>
-          <div
-            v-if="odemeDurumu !== 'yok'"
-            class="form-grid-2"
-          >
+          <div class="form-grid-2">
             <div class="form-group">
-              <label>{{ t('hizliSatis.odemeYontemi') }}</label>
-              <Dropdown
-                v-model="odemeYontemi"
-                :options="odemeYontemListesi"
-                option-label="label"
-                option-value="value"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label>{{ t('hizliSatis.kasa') }}</label>
-              <Dropdown
-                v-model="seciliKasa"
-                :options="kasalar"
-                option-label="ad"
-                option-value="id"
-                show-clear
-                class="w-full"
-              />
-            </div>
-          </div>
-          <div
-            v-if="odemeDurumu !== 'yok' && (odemeYontemi === 'KART' || odemeYontemi === 'HAVALE')"
-            class="form-grid-2"
-          >
-            <div class="form-group">
-              <label>{{ t('hizliSatis.bankaSecin') }}</label>
-              <Dropdown
-                v-model="seciliBanka"
-                :options="bankalar"
-                option-label="ad"
-                option-value="id"
-                show-clear
-                class="w-full"
-              />
+              <label>{{ t('satis.hediyeCekiKodu') }}</label>
+              <div class="satis-kupon-satir">
+                <InputText
+                  v-model="hediyeCekiKodu"
+                  class="w-full"
+                  data-test="satis-hediye-ceki"
+                  @keyup.enter="hediyeCekiUygula"
+                />
+                <Button
+                  :label="t('satis.kuponUygula')"
+                  size="small"
+                  outlined
+                  @click="hediyeCekiUygula"
+                />
+              </div>
             </div>
             <div
-              v-if="odemeYontemi === 'KART'"
+              v-if="seciliCari"
               class="form-group"
             >
-              <label>{{ t('hizliSatis.posTerminali') }}</label>
-              <Dropdown
-                v-model="seciliPos"
-                :options="posTerminalleri"
-                option-label="ad"
-                option-value="id"
-                show-clear
+              <label>{{ t('satis.sadakatKullanPuan') }}</label>
+              <InputNumber
+                v-model="sadakatKullanPuan"
+                :min="0"
+                :max="maksimumPuanSatis"
                 class="w-full"
+                data-test="satis-sadakat-puan"
               />
+              <small class="satis-alan-not">
+                {{ t('satis.sadakatKullanilabilir', { puan: musteriPuanSatis }) }}
+              </small>
             </div>
           </div>
           <div
-            v-if="odemeDurumu !== 'yok'"
-            class="opsiyon-kalan"
+            v-if="kampanyaIndirimi > 0 || hediyeCekiTutari > 0 || indirimTutari > 0 || puanIndirimi > 0 || degisimKredisiUygulanan > 0"
+            class="satis-kampanya-ozet"
+            data-test="satis-kampanya-ozet"
           >
-            <i class="pi pi-info-circle" />
-            <span>{{ t('hizliSatis.kalan') }}:</span>
-            <strong>{{ formatCurrency(Math.max(genelToplam - (odenenTutar || 0), 0)) }}</strong>
+            <span v-if="indirimTutari > 0">{{ t('satis.manuelIndirim') }}: <strong>-{{ formatCurrency(indirimTutari) }}</strong></span>
+            <span v-if="kampanyaIndirimi > 0">{{ t('hizliSatis.kampanyaIndirimi') }}: <strong>-{{ formatCurrency(kampanyaIndirimi) }}</strong></span>
+            <span v-if="hediyeCekiTutari > 0">{{ t('hizliSatis.hediyeCekiTutari') }}: <strong>-{{ formatCurrency(hediyeCekiTutari) }}</strong></span>
+            <span v-if="puanIndirimi > 0">{{ t('hizliSatis.puanKullanilan') }}: <strong>-{{ formatCurrency(puanIndirimi) }}</strong></span>
+            <span v-if="degisimKredisiUygulanan > 0">{{ t('satis.degisimKredisiUygulanacak', { tutar: formatCurrency(degisimKredisiUygulanan) }) }}</span>
           </div>
+          <div class="opsiyon-kalan">
+            <i class="pi pi-info-circle" />
+            <span>{{ t('satis.odenecekToplam') }}:</span>
+            <strong data-test="satis-odenecek-toplam">{{ formatCurrency(odenecekToplam) }}</strong>
+          </div>
+
+          <!-- Odeme: tek yontem veya karma tender satirlari -->
+          <div class="satis-odeme-baslik-satir">
+            <span class="satis-odeme-baslik">{{ t('hizliSatis.odeme') }}</span>
+            <Button
+              v-if="!tenderKullaniliyor"
+              :label="t('hizliSatis.karmaOdemeBaslat')"
+              icon="pi pi-plus"
+              size="small"
+              outlined
+              data-test="satis-karma-baslat"
+              @click="karmaBaslat"
+            />
+          </div>
+
+          <template v-if="!tenderKullaniliyor">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>{{ t('hizliSatis.odemeYontemi') }}</label>
+                <Dropdown
+                  v-model="odemeYontemi"
+                  :options="odemeYontemListesi"
+                  option-label="label"
+                  option-value="value"
+                  class="w-full"
+                  data-test="satis-odeme-yontemi"
+                />
+              </div>
+              <div
+                v-if="odemeYontemi !== 'VERESIYE' && odemeYontemi !== 'TAKSIT'"
+                class="form-group"
+              >
+                <label>{{ t('hizliSatis.odeme') }}</label>
+                <AppSegment
+                  v-model="odemeDurumu"
+                  :options="odemeDurumSecenekleri"
+                  boyut="md"
+                  :allow-empty="false"
+                  class="w-full"
+                  :aria-etiketi="t('hizliSatis.odeme')"
+                />
+              </div>
+            </div>
+            <div
+              v-if="odemeYontemi !== 'VERESIYE' && odemeYontemi !== 'TAKSIT'"
+              class="form-grid-2"
+            >
+              <div class="form-group">
+                <label>{{ t('hizliSatis.odenenTutar') }}</label>
+                <InputNumber
+                  v-model="odenenTutar"
+                  :min="0"
+                  :max="odenecekToplam"
+                  mode="currency"
+                  currency="TRY"
+                  locale="tr-TR"
+                  class="w-full"
+                  data-test="satis-odenen-tutar"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ t('hizliSatis.kasa') }}</label>
+                <Dropdown
+                  v-model="seciliKasa"
+                  :options="kasalar"
+                  option-label="ad"
+                  option-value="id"
+                  show-clear
+                  class="w-full"
+                />
+              </div>
+            </div>
+            <div
+              v-if="odemeYontemi === 'KART' || odemeYontemi === 'HAVALE'"
+              class="form-grid-2"
+            >
+              <div class="form-group">
+                <label>{{ t('hizliSatis.bankaSecin') }}</label>
+                <Dropdown
+                  v-model="seciliBanka"
+                  :options="bankalar"
+                  option-label="ad"
+                  option-value="id"
+                  show-clear
+                  class="w-full"
+                />
+              </div>
+              <div
+                v-if="odemeYontemi === 'KART'"
+                class="form-group"
+              >
+                <label>{{ t('hizliSatis.posTerminali') }}</label>
+                <Dropdown
+                  v-model="seciliPos"
+                  :options="posTerminalleri"
+                  option-label="ad"
+                  option-value="id"
+                  show-clear
+                  class="w-full"
+                />
+              </div>
+            </div>
+            <!-- TAKSIT: taksit plani alanlari (odemeYontemi=TAKSIT legacy akis) -->
+            <div
+              v-if="odemeYontemi === 'TAKSIT'"
+              class="form-grid-2"
+            >
+              <div class="form-group">
+                <label>{{ t('satis.taksitKurum') }}</label>
+                <InputText
+                  v-model="taksitKurum"
+                  class="w-full"
+                  data-test="satis-taksit-kurum"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ t('satis.taksitSayisi') }}</label>
+                <InputNumber
+                  v-model="taksitSayisi"
+                  :min="1"
+                  :max="60"
+                  show-buttons
+                  class="w-full"
+                  data-test="satis-taksit-sayisi"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ t('satis.taksitTutar') }}</label>
+                <InputNumber
+                  v-model="taksitTutar"
+                  :min="0"
+                  :max="odenecekToplam"
+                  mode="currency"
+                  currency="TRY"
+                  locale="tr-TR"
+                  class="w-full"
+                  data-test="satis-taksit-tutar"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ t('satis.vadeTarihi') }}</label>
+                <DatePicker
+                  v-model="vadeTarihi"
+                  date-format="dd.mm.yy"
+                  class="w-full"
+                  data-test="satis-vade-tarihi"
+                />
+              </div>
+            </div>
+            <p
+              v-if="odemeYontemi === 'VERESIYE' || odemeYontemi === 'TAKSIT'"
+              class="satis-alan-not satis-vade-not"
+            >
+              <i class="pi pi-calendar" /> {{ t('satis.vadeTarihi') }}:
+              <DatePicker
+                v-model="vadeTarihi"
+                date-format="dd.mm.yy"
+                :placeholder="t('satis.vadeSecin')"
+                data-test="satis-vade-tarihi-2"
+              />
+            </p>
+            <div
+              v-if="odemeYontemi !== 'VERESIYE' && odemeYontemi !== 'TAKSIT'"
+              class="opsiyon-kalan"
+            >
+              <i class="pi pi-info-circle" />
+              <span>{{ t('hizliSatis.kalan') }}:</span>
+              <strong>{{ formatCurrency(Math.max(odenecekToplam - (odenenTutar || 0), 0)) }}</strong>
+            </div>
+          </template>
+
+          <!-- Karma / parcali odeme tender satirlari -->
+          <OdemeTenderListesi
+            v-else
+            :tenderler="tenderler"
+            :kasalar="kasalar"
+            :bankalar="bankalar"
+            :pos-terminalleri="posTerminalleri"
+            :musteri-var="Boolean(satisForm.cariHesapId)"
+            :hedef-toplam="odenecekToplam"
+            :kalan="tenderKalan"
+            :fazla="tenderFazla"
+            :yontemler="['NAKIT', 'KART', 'HAVALE', 'VERESIYE']"
+            @ekle="tenderEkle('NAKIT')"
+            @guncelle="tenderGuncelle"
+            @sil="tenderSil"
+            @kalan-aktar="tenderKalanAktar"
+            @yontem-degistir="tenderYontemDegistir"
+          />
         </div>
       </details>
 
@@ -706,6 +968,16 @@
           @click="showSatisDialog = false"
         />
         <Button
+          v-if="satisModu === 'SATIS' && !duzenlenenId"
+          :label="t('satis.taslakKaydet')"
+          icon="pi pi-save"
+          class="p-button-outlined"
+          :loading="saving"
+          :disabled="saving || satisForm.kalemler.length === 0"
+          data-test="satis-taslak-kaydet"
+          @click="satisTaslakKaydet"
+        />
+        <Button
           :label="duzenlenenId ? t('satis.guncelle') : (satisModu === 'TEKLIF' ? t('satis.teklifiKaydet') : t('satis.satisiTamamla'))"
           icon="pi pi-check"
           :loading="saving"
@@ -715,6 +987,17 @@
         />
       </template>
     </AppDialog>
+
+    <PosYoneticiOnayDialog
+      v-model:visible="yoneticiOnayDialog"
+      :yukleniyor="yoneticiOnayYukleniyor"
+      :hata="yoneticiOnayHatasi"
+      :esik-tutar="esikTutar"
+      :esik-yuzde="esikYuzde"
+      :manuel-indirim="Number(gosterilenManuelIndirim) || 0"
+      :manuel-indirim-orani="Number(manuelIndirimOrani) || 0"
+      @onayla="yoneticiOnayGonder"
+    />
   </div>
 </template>
 
@@ -723,8 +1006,10 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
-import { faturaAPI, teklifAPI, kasaAPI, bankaAPI, posAPI, teslimatAPI } from '../api/index.js'
+import { faturaAPI, teklifAPI, kasaAPI, bankaAPI, posAPI, teslimatAPI, stokAPI, degisimKrediAPI } from '../api/index.js'
 import { useCariOnerileri, cariHesapCoz } from '../composables/useCariOnerileri.js'
+import { useOdemeTenderlari } from '../composables/useOdemeTenderlari.js'
+import { usePosKampanya } from '../composables/usePosKampanya.js'
 
 import { useAuthStore } from '../stores/authStore.js'
 import { useRouter, useRoute } from 'vue-router'
@@ -737,6 +1022,8 @@ import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
 import AppCip from '../components/AppCip.vue'
 import AppSegment from '../components/AppSegment.vue'
+import OdemeTenderListesi from '../components/OdemeTenderListesi.vue'
+import PosYoneticiOnayDialog from '../components/PosYoneticiOnayDialog.vue'
 import { formatCurrency, formatPara, getLocalDateString, durumLabel as durumLabelUtil } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla.js'
 import { satisPayloadUret, normalizeKalem } from '../utils/satisPayload.js'
@@ -844,8 +1131,15 @@ const odemeYontemi = ref('NAKIT')
 const odemeYontemListesi = computed(() => [
   { label: t('hizliSatis.nakit'), value: 'NAKIT' },
   { label: t('hizliSatis.kart'), value: 'KART' },
-  { label: t('hizliSatis.havale'), value: 'HAVALE' }
+  { label: t('hizliSatis.havale'), value: 'HAVALE' },
+  { label: t('hizliSatis.taksit'), value: 'TAKSIT' },
+  { label: t('hizliSatis.veresiye'), value: 'VERESIYE' }
 ])
+// v1.49: taksit / vade alanlari
+const taksitKurum = ref('')
+const taksitTutar = ref(0)
+const taksitSayisi = ref(1)
+const vadeTarihi = ref(null)
 const odenenTutar = ref(0)
 const seciliKasa = ref(null)
 const kasalar = ref([])
@@ -869,17 +1163,14 @@ const teslimDurumSecenekleri = computed(() => [
   { label: t('teslimatlar.durumTeslimEdildi'), value: 'TESLIM_EDILDI' }
 ])
 
-// Odeme durumu -> backend enum'u (POS ile ayni kural).
-const odemeDurumEnum = computed(() => {
-  if (odemeDurumu.value === 'yok' || !odenenTutar.value) return 'ODENMEDI'
-  if (odenenTutar.value >= genelToplam.value) return 'ODENDI'
-  return 'KISMI_ODENDI'
-})
-
 const opsiyonlariSifirla = () => {
   odemeDurumu.value = 'tam'
   odemeYontemi.value = 'NAKIT'
   odenenTutar.value = 0
+  taksitKurum.value = ''
+  taksitTutar.value = 0
+  taksitSayisi.value = 1
+  vadeTarihi.value = null
   seciliKasa.value = null
   seciliBanka.value = null
   seciliPos.value = null
@@ -887,6 +1178,11 @@ const opsiyonlariSifirla = () => {
   teslimatAdresi.value = ''
   teslimDurumu.value = 'BEKLIYOR'
   teslimNotu.value = ''
+  // v1.49: kampanya / tender / puan / degisim kredisi temizligi
+  indirimDegeri.value = 0
+  sadakatKullanPuan.value = 0
+  acikDegisimKredisi.value = null
+  tenderTemizle()
 }
 
 const opsiyonVerileriniYukle = async () => {
@@ -925,6 +1221,7 @@ onMounted(async () => {
   // takiliyordu — bu desen POS icin yasak (`redteam-faz2-hizliSatis.spec.js`).
   await Promise.allSettled([satislariYukle(), ozetiYukle()])
   opsiyonVerileriniYukle()
+  taslakYukle()
   // FaturaDetay'dan "Duzenle" ile gelindiyse ilgili satisi duzenleme modunda ac.
   const duzenleId = Number(route.query.duzenle)
   if (duzenleId) {
@@ -1109,6 +1406,387 @@ const kdvToplam = computed(() =>
 )
 const genelToplam = computed(() => araToplam.value + kdvToplam.value)
 
+// ---------------------------------------------------------------------------
+// v1.49: KAMPANYA / KUPON / HEDIYE CEKI / SADAKAT PUANI / DEGISIM KREDISI
+// ---------------------------------------------------------------------------
+const indirimTipi = ref('tutar')
+const indirimDegeri = ref(0)
+const kampanyaSepeti = computed(() =>
+  satisForm.value.kalemler.map((k, i) => ({
+    id: k.stokId ?? `satir-${i}`,
+    stokId: k.stokId ?? null,
+    miktar: Number(k.adet) || 0,
+    fiyat: Number(k.birimFiyat) || 0,
+    kdvOrani: k.kdvOrani != null ? Number(k.kdvOrani) : kdvVarsayilan
+  }))
+)
+const kampanyaMotoru = usePosKampanya({
+  t,
+  sepet: kampanyaSepeti,
+  toplam: genelToplam,
+  indirimTipi,
+  indirimDegeri
+})
+const {
+  kuponKodu,
+  hediyeCekiKodu,
+  kampanyaIndirimi,
+  hediyeCekiTutari,
+  onizlemeDurumu,
+  onizlemeGecerli,
+  onizlemeTazele,
+  kuponUygula,
+  hediyeCekiUygula,
+  onayTokenAl,
+  onayTokenGecerli,
+  faturaAlanlari,
+  yoneticiOnayiDurumu,
+  esikTutar,
+  esikYuzde,
+  gosterilenManuelIndirim,
+  manuelIndirimOrani,
+  sifirla: kampanyaSifirla
+} = kampanyaMotoru
+kampanyaMotoru.ayarlariYukle?.()
+
+const indirimTutari = computed(() => Math.max(0, Number(gosterilenManuelIndirim.value) || 0))
+/** Kampanya + manuel indirim + hediye ceki sonrasi (puan/kredi oncesi) toplam. */
+const indirimlerSonrasiToplam = computed(
+  () =>
+    Math.round(
+      Math.max(
+        0,
+        genelToplam.value - kampanyaIndirimi.value - indirimTutari.value - hediyeCekiTutari.value
+      ) * 100
+    ) / 100
+)
+
+const sadakatKullanPuan = ref(0)
+const musteriPuanSatis = computed(() =>
+  Math.max(0, Math.floor(Number(seciliCari.value?.sadakatPuan) || 0))
+)
+const maksimumPuanSatis = computed(() =>
+  Math.min(musteriPuanSatis.value, Math.floor(indirimlerSonrasiToplam.value))
+)
+const puanIndirimi = computed(() =>
+  Math.min(
+    Math.max(0, Math.floor(Number(sadakatKullanPuan.value) || 0)),
+    maksimumPuanSatis.value
+  )
+)
+watch(maksimumPuanSatis, (ust) => {
+  if (Number(sadakatKullanPuan.value) > ust) sadakatKullanPuan.value = ust
+})
+
+const acikDegisimKredisi = ref(null)
+const degisimKredisiYukle = async () => {
+  const cariId = satisForm.value.cariHesapId
+  if (!cariId) {
+    acikDegisimKredisi.value = null
+    return
+  }
+  try {
+    const r = await degisimKrediAPI.acik(cariId)
+    const liste = Array.isArray(r?.data) ? r.data : []
+    acikDegisimKredisi.value =
+      liste.find((k) => k?.durum === 'ACIK' && Number(k.kalanTutar) > 0) || null
+  } catch {
+    acikDegisimKredisi.value = null
+  }
+}
+watch(
+  () => satisForm.value.cariHesapId,
+  () => {
+    sadakatKullanPuan.value = 0
+    degisimKredisiYukle()
+  }
+)
+const degisimKrediKalan = computed(() => {
+  const k = acikDegisimKredisi.value
+  if (!satisForm.value.cariHesapId || !k || k.durum !== 'ACIK') return 0
+  return Math.max(0, Number(k.kalanTutar) || 0)
+})
+const degisimKredisiUygulanan = computed(
+  () =>
+    Math.round(
+      Math.min(
+        degisimKrediKalan.value,
+        Math.max(0, indirimlerSonrasiToplam.value - puanIndirimi.value)
+      ) * 100
+    ) / 100
+)
+/** Tum indirimler, puan ve degisim kredisi sonrasi tahsil edilecek tutar. */
+const odenecekToplam = computed(
+  () =>
+    Math.round(
+      Math.max(
+        0,
+        indirimlerSonrasiToplam.value - puanIndirimi.value - degisimKredisiUygulanan.value
+      ) * 100
+    ) / 100
+)
+
+// ---------------------------------------------------------------------------
+// v1.49: KARMA / PARCALI ODEME TENDER SATIRLARI
+// ---------------------------------------------------------------------------
+const musteriVarSatis = computed(() => Boolean(satisForm.value.cariHesapId))
+const {
+  tenderler,
+  kalan: tenderKalan,
+  fazla: tenderFazla,
+  ozet: tenderOzet,
+  odemeSatirlari: tenderOdemeSatirlari,
+  tenderEkle,
+  tenderGuncelle,
+  tenderSil,
+  tenderYontemDegistir,
+  tenderKalanAktar,
+  tenderTemizle
+} = useOdemeTenderlari({
+  hedefToplam: odenecekToplam,
+  musteriVar: musteriVarSatis,
+  krediTutar: degisimKredisiUygulanan,
+  izinliYontemler: ['NAKIT', 'KART', 'HAVALE', 'VERESIYE'],
+  varsayilanKasaId: seciliKasa,
+  varsayilanBankaId: seciliBanka,
+  varsayilanPosId: seciliPos
+})
+const tenderKullaniliyor = computed(() => tenderler.value.length > 0)
+
+const karmaBaslat = () => {
+  if (tenderKullaniliyor.value) return null
+  let y = odemeYontemi.value
+  if (!['NAKIT', 'KART', 'HAVALE', 'VERESIYE'].includes(y)) y = 'NAKIT'
+  if (y === 'VERESIYE' && !satisForm.value.cariHesapId) y = 'NAKIT'
+  const tutar =
+    y === 'VERESIYE'
+      ? odenecekToplam.value
+      : Math.min(
+          odenenTutar.value > 0 ? odenenTutar.value : odenecekToplam.value,
+          odenecekToplam.value
+        )
+  return tenderEkle(y, tutar)
+}
+
+watch(odemeDurumu, (v) => {
+  if (tenderKullaniliyor.value || odemeYontemi.value === 'VERESIYE' || odemeYontemi.value === 'TAKSIT') return
+  if (v === 'tam') odenenTutar.value = odenecekToplam.value
+  else if (v === 'yarim') odenenTutar.value = Math.round(odenecekToplam.value * 50) / 100
+  else odenenTutar.value = 0
+})
+watch(odenecekToplam, () => {
+  if (tenderKullaniliyor.value || odemeYontemi.value === 'VERESIYE' || odemeYontemi.value === 'TAKSIT') return
+  if (odemeDurumu.value === 'tam') odenenTutar.value = odenecekToplam.value
+  else if (odemeDurumu.value === 'yarim') odenenTutar.value = Math.round(odenecekToplam.value * 50) / 100
+})
+watch(odemeYontemi, (y) => {
+  if (tenderKullaniliyor.value) return
+  if (y === 'VERESIYE' || y === 'TAKSIT') {
+    odemeDurumu.value = 'yok'
+    odenenTutar.value = 0
+    return
+  }
+  if (odemeDurumu.value === 'yok') odemeDurumu.value = 'tam'
+  if (odemeDurumu.value === 'tam') odenenTutar.value = odenecekToplam.value
+  else if (odemeDurumu.value === 'yarim') odenenTutar.value = Math.round(odenecekToplam.value * 50) / 100
+})
+
+// --- yonetici onayi (manuel indirim esigi) ---
+const yoneticiOnayDialog = ref(false)
+const yoneticiOnayHatasi = ref('')
+const yoneticiOnayYukleniyor = ref(false)
+let yoneticiOnayBekleyen = null
+const yoneticiOnayAc = (bekleyen) => {
+  yoneticiOnayBekleyen = bekleyen
+  yoneticiOnayHatasi.value = ''
+  yoneticiOnayDialog.value = true
+}
+const yoneticiOnayGonder = async ({ kullaniciAdi, sifre }) => {
+  if (yoneticiOnayYukleniyor.value) return
+  yoneticiOnayYukleniyor.value = true
+  yoneticiOnayHatasi.value = ''
+  let sonuc
+  try {
+    sonuc = await onayTokenAl({ kullaniciAdi, sifre })
+  } catch {
+    sonuc = { ok: false, hata: t('hizliSatis.yoneticiOnayAlinamadi') }
+  }
+  yoneticiOnayYukleniyor.value = false
+  if (!sonuc?.ok) {
+    yoneticiOnayHatasi.value = sonuc?.hata || t('hizliSatis.yoneticiOnayAlinamadi')
+    return
+  }
+  yoneticiOnayDialog.value = false
+  const bekleyen = yoneticiOnayBekleyen
+  yoneticiOnayBekleyen = null
+  if (bekleyen === 'tamamla') await satisiTamamla()
+}
+
+// ---------------------------------------------------------------------------
+// v1.49: USTTE BARKOD / URUN ARAMA KUTUSU
+// ---------------------------------------------------------------------------
+const barkodArama = ref('')
+const barkodOnerileri = ref([])
+const barkodAraniyor = ref(false)
+const barkodHata = ref('')
+let barkodZamanlayici = null
+let barkodSeq = 0
+
+const stokKalemiUret = (s, adet = 1) => ({
+  stokId: s?.id ?? null,
+  aciklama: s?.ad ?? '',
+  adet: adet || 1,
+  birimFiyat: Number(s?.satisFiyati || s?.fiyat || 0),
+  iskontoOrani: null,
+  kdvOrani: s?.kdvOrani != null ? Number(s.kdvOrani) : kdvVarsayilan,
+  stokMiktar: s?.miktar != null ? Number(s.miktar) : null
+})
+
+const barkodUrunEkle = (s) => {
+  if (!s?.id) return
+  kalemEkle(stokKalemiUret(s, 1))
+  barkodArama.value = ''
+  barkodOnerileri.value = []
+  barkodHata.value = ''
+  toastBildirim.basarili(t('satis.urunSepeteEklendi'))
+}
+
+const barkodOneriAra = async (q) => {
+  const seq = ++barkodSeq
+  try {
+    const r = await stokAPI.satisOnerileri(q, 8)
+    if (seq !== barkodSeq) return []
+    const liste = Array.isArray(r?.data) ? r.data : (r?.data?.content || [])
+    barkodOnerileri.value = liste
+    return liste
+  } catch {
+    if (seq === barkodSeq) barkodOnerileri.value = []
+    return []
+  }
+}
+
+const barkodAramaGecikmeli = () => {
+  barkodHata.value = ''
+  const q = barkodArama.value.trim()
+  if (barkodZamanlayici) clearTimeout(barkodZamanlayici)
+  if (q.length < 2) {
+    barkodOnerileri.value = []
+    return
+  }
+  barkodZamanlayici = setTimeout(() => {
+    barkodOneriAra(q)
+  }, 200)
+}
+
+const barkodAramaEnter = async () => {
+  const kod = barkodArama.value.trim()
+  if (!kod || barkodAraniyor.value) return
+  if (barkodZamanlayici) clearTimeout(barkodZamanlayici)
+  barkodAraniyor.value = true
+  barkodHata.value = ''
+  try {
+    try {
+      const r = await stokAPI.barkodIleBul(kod)
+      const bulunan = r?.data || r
+      if (bulunan?.id) {
+        barkodUrunEkle(bulunan)
+        return
+      }
+    } catch {
+      /* barkod bulunamadi: arama onerilerine dus */
+    }
+    const liste = await barkodOneriAra(kod)
+    if (liste.length === 1) {
+      barkodUrunEkle(liste[0])
+      return
+    }
+    if (liste.length === 0) barkodHata.value = t('satis.barkodBulunamadi')
+  } finally {
+    barkodAraniyor.value = false
+  }
+}
+
+// ---------------------------------------------------------------------------
+// v1.49: OTOMATIK YEREL TASLAK (kaydedilmemis form)
+// ---------------------------------------------------------------------------
+const TASLAK_ANAHTARI = 'raspel_satis_taslak_v1'
+const taslakVarMi = ref(false)
+const taslakVerisi = ref(null)
+const taslakYukle = () => {
+  try {
+    const raw = localStorage.getItem(TASLAK_ANAHTARI)
+    const veri = raw ? JSON.parse(raw) : null
+    taslakVerisi.value = veri
+    taslakVarMi.value = Boolean(
+      veri && ((Array.isArray(veri.kalemler) && veri.kalemler.length > 0) || veri.cariHesapId)
+    )
+  } catch {
+    taslakVerisi.value = null
+    taslakVarMi.value = false
+  }
+}
+const taslakSil = () => {
+  try {
+    localStorage.removeItem(TASLAK_ANAHTARI)
+  } catch {
+    /* depolama kapali olabilir */
+  }
+  taslakVerisi.value = null
+  taslakVarMi.value = false
+}
+const taslakGeriYukle = async () => {
+  const d = taslakVerisi.value
+  if (!d) return
+  satisForm.value = {
+    cariHesapId: d.cariHesapId || null,
+    tarih: d.tarih ? new Date(d.tarih) : new Date(),
+    aciklama: d.aciklama || '',
+    kalemler: Array.isArray(d.kalemler) ? d.kalemler : []
+  }
+  if (d.cariHesapId) {
+    musteriSecim.value = { id: d.cariHesapId, ad: d.cariAd || '' }
+    try {
+      seciliCari.value = await cariHesapCoz(d.cariHesapId, musteriOnerileri.value)
+      if (seciliCari.value) musteriSecim.value = seciliCari.value
+    } catch {
+      seciliCari.value = null
+    }
+  } else {
+    musteriSecim.value = null
+    seciliCari.value = null
+  }
+  toastBildirim.basarili(t('satis.taslakGeriYuklendi'))
+}
+
+let taslakZamanlayici = null
+watch(
+  () => [satisForm.value.cariHesapId, satisForm.value.tarih, satisForm.value.aciklama, satisForm.value.kalemler],
+  () => {
+    if (!showSatisDialog.value || duzenlenenId.value || satisModu.value !== 'SATIS') return
+    if (!satisForm.value.kalemler?.length && !satisForm.value.cariHesapId) return
+    if (taslakZamanlayici) clearTimeout(taslakZamanlayici)
+    taslakZamanlayici = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          TASLAK_ANAHTARI,
+          JSON.stringify({
+            cariHesapId: satisForm.value.cariHesapId || null,
+            cariAd: seciliCari.value?.ad || '',
+            tarih: satisForm.value.tarih ? new Date(satisForm.value.tarih).toISOString() : null,
+            aciklama: satisForm.value.aciklama || '',
+            kalemler: satisForm.value.kalemler,
+            kaydedildi: new Date().toISOString()
+          })
+        )
+        taslakYukle()
+      } catch {
+        /* depolama dolu/kapali: taslak yazilamadi */
+      }
+    }, 400)
+  },
+  { deep: true }
+)
+
 const dialogBaslik = computed(() => {
   if (duzenlenenId.value) return t('satis.duzenleBaslik')
   return satisModu.value === 'TEKLIF' ? t('satis.yeniTeklif') : t('satis.yeniSatisDialog')
@@ -1122,6 +1800,11 @@ const openSatis = () => {
   duzenlenenId.value = null
   satisModu.value = 'SATIS'
   opsiyonlariSifirla()
+  kampanyaSifirla()
+  barkodArama.value = ''
+  barkodOnerileri.value = []
+  barkodHata.value = ''
+  taslakYukle()
   showSatisDialog.value = true
 }
 
@@ -1134,6 +1817,11 @@ const openSatisDuzenle = async (s) => {
     duzenlenenId.value = f.id
     duzenlenenDurum.value = f.durum || 'KESILDI'
     satisModu.value = 'SATIS'
+    opsiyonlariSifirla()
+    kampanyaSifirla()
+    barkodArama.value = ''
+    barkodOnerileri.value = []
+    barkodHata.value = ''
     satisForm.value = {
       cariHesapId: f.cariHesapId || null,
       tarih: f.tarih ? new Date(f.tarih) : new Date(),
@@ -1214,6 +1902,17 @@ const satisiTamamla = async () => {
     toastBildirim.uyari(t('satis.enAzBirUrun'))
     return
   }
+  if (satisModu.value === 'SATIS') {
+    if (tenderKullaniliyor.value) {
+      if (!tenderOzet.value.gecerli || tenderKalan.value > 0 || tenderFazla.value > 0) {
+        toastBildirim.uyari(t('hizliSatis.tenderEsitsiz'))
+        return
+      }
+    } else if (odemeYontemi.value === 'TAKSIT' && !String(taksitKurum.value || '').trim()) {
+      toastBildirim.uyari(t('hizliSatis.taksitZorunlu'))
+      return
+    }
+  }
   // Stok yetersizligi: kayittan ONCE uyari. Once yalnizca kayit SONRASI
   // `kritikStokUyarisiGonder` bildirimi geliyordu ve stok hareketi geri
   // alinmiyordu — kullanici farkina varmadan stok negatife dustu. Teklif
@@ -1258,23 +1957,89 @@ const satisiTamamla = async () => {
     }
     // Duzenlemede tahsilat/teslimat opsiyonlari tekrar uygulanmaz (kayitli
     // deger korunur); yalnizca yeni satista odeme/teslimat gonderilir.
-    const ekstra = duzenlenenId.value ? {} : {
-      odenenTutar: odemeDurumu.value === 'yok' ? 0 : odenenTutar.value,
-      odemeDurumu: odemeDurumEnum.value,
-      odemeYontemi: odemeDurumu.value === 'yok' ? '' : odemeYontemi.value,
-      kasaId: odemeYontemi.value === 'NAKIT' ? (seciliKasa.value || null) : null,
-      bankaId: (odemeYontemi.value === 'KART' || odemeYontemi.value === 'HAVALE') ? (seciliBanka.value || null) : null,
-      posTerminaliId: odemeYontemi.value === 'KART' ? (seciliPos.value || null) : null,
-      teslimEden: seciliSofor.value?.ad || null,
-      teslimDurumu: seciliSofor.value ? teslimDurumu.value : null,
-      teslimNotu: seciliSofor.value ? (teslimNotu.value || null) : null
+    let kampanyaAlanlari = {}
+    if (!duzenlenenId.value) {
+      await onizlemeTazele()
+      const kodVar = Boolean(
+        String(kuponKodu.value || '').trim() || String(hediyeCekiKodu.value || '').trim()
+      )
+      if (kodVar && !onizlemeGecerli.value) {
+        toastBildirim.uyari(t('hizliSatis.onizlemeHatasi'))
+        saving.value = false
+        return
+      }
+      const onayDurumu = yoneticiOnayiDurumu()
+      if (onayDurumu.gerekli && !onayTokenGecerli.value) {
+        saving.value = false
+        yoneticiOnayAc('tamamla')
+        return
+      }
+      kampanyaAlanlari = faturaAlanlari()
     }
+    const tenderli = tenderKullaniliyor.value
+    const legacyOdenen = odemeYontemi.value === 'VERESIYE' ? 0 : Number(odenenTutar.value) || 0
+    const legacyDurum =
+      odenecekToplam.value <= 0 || legacyOdenen >= odenecekToplam.value
+        ? 'ODENDI'
+        : legacyOdenen > 0
+          ? 'KISMI_ODENDI'
+          : 'ODENMEDI'
+    const ekstra = duzenlenenId.value
+      ? {}
+      : {
+          ...(tenderli
+            ? {
+                odemeler: tenderOdemeSatirlari.value,
+                odenenTutar: tenderOzet.value.odenenTutar,
+                odemeDurumu: tenderOzet.value.odemeDurumu,
+                odemeYontemi: tenderOzet.value.odemeYontemi,
+                kasaId: null,
+                bankaId: null,
+                posTerminaliId: null
+              }
+            : {
+                odenenTutar: legacyOdenen,
+                odemeDurumu: legacyDurum,
+                odemeYontemi: odemeYontemi.value,
+                taksitKurum: odemeYontemi.value === 'TAKSIT' ? taksitKurum.value || null : null,
+                taksitTutar:
+                  odemeYontemi.value === 'TAKSIT' ? Number(taksitTutar.value) || null : null,
+                taksitSayisi:
+                  odemeYontemi.value === 'TAKSIT' ? Number(taksitSayisi.value) || null : null,
+                kasaId:
+                  odemeYontemi.value === 'NAKIT' || odemeYontemi.value === 'TAKSIT'
+                    ? seciliKasa.value || null
+                    : null,
+                bankaId:
+                  odemeYontemi.value === 'KART' || odemeYontemi.value === 'HAVALE'
+                    ? seciliBanka.value || null
+                    : null,
+                kartaBankaAktar:
+                  odemeYontemi.value === 'KART' && !seciliPos.value && !!seciliBanka.value,
+                posTerminaliId:
+                  odemeYontemi.value === 'KART' ? seciliPos.value || null : null
+              }),
+          vadeTarihi: vadeTarihi.value ? getLocalDateString(vadeTarihi.value) : null,
+          teslimEden: seciliSofor.value?.ad || null,
+          teslimDurumu: seciliSofor.value ? teslimDurumu.value : null,
+          teslimNotu: seciliSofor.value ? teslimNotu.value || null : null
+        }
     const payload = satisPayloadUret({
       cariHesapId: satisForm.value.cariHesapId,
       tur: 'SATIS',
       durum: duzenlenenId.value ? duzenlenenDurum.value : 'KESILDI',
       tarih: getLocalDateString(satisForm.value.tarih),
       aciklama: satisForm.value.aciklama,
+      ...(!duzenlenenId.value
+        ? {
+            indirim: indirimTutari.value,
+            ...kampanyaAlanlari,
+            ...(puanIndirimi.value > 0 ? { sadakatKullanPuan: puanIndirimi.value } : {}),
+            ...(degisimKredisiUygulanan.value > 0 && acikDegisimKredisi.value?.id != null
+              ? { degisimKrediId: acikDegisimKredisi.value.id }
+              : {})
+          }
+        : {}),
       kalemler: satisForm.value.kalemler,
       ekstra
     })
@@ -1294,6 +2059,7 @@ const satisiTamamla = async () => {
     }
     const yanit = await faturaAPI.create(payload)
     showSatisDialog.value = false
+    taslakSil()
     // Sofor secildiyse satis sonrasi teslimat kaydi acilir (POS ile ayni akis).
     if (seciliSofor.value?.id && yanit?.data?.id) {
       const mutabakat = { BEKLIYOR: 'BEKLEMEDE', YOLDA: 'YOLDA', TESLIM_EDILDI: 'TESLIM_EDILDI' }
@@ -1314,6 +2080,39 @@ const satisiTamamla = async () => {
   } catch (err) {
     const msg = err.response?.data?.message || t('satis.satisBasarisiz')
     toastBildirim.hata(msg)
+  } finally {
+    saving.value = false
+  }
+}
+
+const satisTaslakKaydet = async () => {
+  if (saving.value) return
+  if (satisForm.value.kalemler.length === 0) {
+    toastBildirim.uyari(t('satis.enAzBirUrun'))
+    return
+  }
+  saving.value = true
+  try {
+    const payload = satisPayloadUret({
+      cariHesapId: satisForm.value.cariHesapId || null,
+      tur: 'SATIS',
+      durum: 'TASLAK',
+      tarih: getLocalDateString(satisForm.value.tarih),
+      aciklama: satisForm.value.aciklama,
+      kalemler: satisForm.value.kalemler
+    })
+    if (duzenlenenId.value) {
+      await faturaAPI.update(duzenlenenId.value, payload)
+    } else {
+      await faturaAPI.create(payload)
+    }
+    toastBildirim.basarili(t('satis.taslakKaydedildi'))
+    taslakSil()
+    showSatisDialog.value = false
+    duzenlenenId.value = null
+    await satislariYukle()
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('satis.satisBasarisiz'))
   } finally {
     saving.value = false
   }
@@ -2081,5 +2880,130 @@ h1 {
 }
 .cari-kart-warn .cari-kart-uyari {
   color: var(--warning, #f59e0b);
+}
+.satis-barkod-arama {
+  position: relative;
+  margin-bottom: var(--space-3);
+}
+.satis-barkod-satir {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.satis-barkod-kutu {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.satis-barkod-oneriler {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: var(--shadow);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.satis-barkod-oneriler li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: var(--font-sm);
+}
+.satis-barkod-oneriler li:hover {
+  background: var(--accent-soft);
+}
+.satis-barkod-oneri-ad {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.satis-barkod-oneriler small {
+  color: var(--text-muted);
+}
+.satis-barkod-oneriler strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.satis-barkod-hata {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--danger-text);
+  font-size: var(--font-xs);
+}
+.taslak-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+.taslak-banner-btnler {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+.satis-kampanya-baslik,
+.satis-odeme-baslik-satir {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--font-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.satis-odeme-baslik {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.satis-kupon-satir {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+.satis-kampanya-ozet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+.satis-kampanya-ozet strong {
+  color: var(--accent);
+}
+.satis-alan-not {
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+}
+.satis-vade-not {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-2) 0;
 }
 </style>

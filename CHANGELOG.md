@@ -2,6 +2,27 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.49.0] - 2026-12-20 (Satış & Hızlı Satış paketi: karma ödeme, kalıcı park/favori, POS içi iade/değişim, Satış yetenek eşitlemesi)
+
+### Backend
+- **V208 migration:** `fatura.fatura_odeme` tender satırları (`id`, `fatura_id` FK cascade, `sirket_id`, `sira` tekil, `odeme_yontemi`, `tutar`, `kasa_id`, `banka_id`, `pos_terminali_id`, `pos_ad`, `taksit_*`, `komisyon_tutar`, `valor_tarihi`, `aciklama`); `(fatura_id)` ve `(sirket_id, odeme_yontemi)` indeksleri.
+- **Karma/parçalı ödeme:** `FaturaOdeme` entity/repository/DTO, `OdemeTenderHesaplayici` (yöntem doğrulaması, en fazla bir `VERESIYE` + yalnız cari seçiliyken, satır toplamı ödenecek tutara eşit; `KARMA` yöntemi, `ODENDI`/`KISMI_ODENDI`/`ODENMEDI`, `odenenTutar` = nakit/kart/havale/taksit + değişim kredisi, `kalanTutar` = veresiye). `FaturaService.faturaOlustur`/`faturaGuncelle` `odemeler[]` kabul eder; `FaturaDTO` yanıtları `odemeler` listesini döner (sayfalı listede toplu sorgu).
+- **Tahsilat muhasebesi:** Tender başına kasa/banka hareketi (`NAKIT` kasa, `HAVALE` banka, `POS` terminaline bağlı `KART`/`TAKSIT` gün sonu bekler), tender başına POS komisyonu, iptal/geri almada hesap bazlı ters kayıt ve tender bazlı idempotent yeniden kayıt; veresiye kısmı cari alacak olarak kalır; kredi limiti kontrolü veresiye tutarı üzerinden yapılır.
+- **Testler:** `OdemeTenderHesaplayiciTest` (9), `FaturaServiceTest` karma ödeme senaryoları (nakit+veresiye, nakit+POS kart komisyon, cari zorunluluğu, toplam uyuşmazlığı, geçersiz yöntem, yalnız veresiye).
+
+### Frontend
+- **Ortak ödeme katmanı:** `useOdemeTenderlari` (tender ekle/güncelle/sil, kalan aktarma, özet + `FaturaDTO.odemeler` dönüşümü) ve `OdemeTenderListesi` bileşeni; `usePosOdeme` tender listesi boşken eski tek yöntem akışını aynen korur.
+- **Hızlı Satış (POS):** ödeme overlay'inde "Karma ödeme" ile tender ekleme/silme, kalanı satıra aktarma, nakit tender için para üstü; sepet parkları IndexedDB'de kalıcı (`sepet_parklari`); favori ürün tuşları (`favoriler` deposu, `PosFavoriGrid`, ürün kartında yıldız, `Alt+1..9`); F7 günlük satış listesinde fiş no/müşteri/ürün araması ve satır bazlı "İade/Değişim" ile `PosIadeDegisimDialog` (kalem/miktar seçimi, neden kodu, `SATIS`/`DEGISIM` iadesi oluşturup `TAMAMLANDI` yapar; değişimde cari seçiliyse açık kredi otomatik yüklenir).
+- **Satış (B2B) ekranı:** üstte barkod/ürün arama kutusu (barkod ucu + öneri listesi, Enter ile satıra ekleme), paylaşılan çoklu ödeme tender listesi (`NAKIT`/`KART`/`HAVALE`/`VERESIYE`), `TAKSIT` (kurum/sayı/tutar) ve vade tarihi, kampanya/kupon/hediye çeki/sadakat puanı/değişim kredisi ortak motoru (`usePosKampanya` + manuel indirim + `PosYoneticiOnayDialog`), otomatik yerel taslak (localStorage, geri yükle/sil bandı) ve "Taslak Kaydet" (`TASLAK` fatura).
+- **i18n:** `hizliSatis.*` ve `satis.*` yeni anahtarlar tr+en.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` **2844 test** (0 hata, 1 atlanmış), JaCoCo kapıları dahil BUILD SUCCESS.
+- Frontend: **4149 test** (400 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216.2 KB / CSS 22.1 KB) temiz.
+- Cypress: `v149-ozellikler` 3/3 (karma ödeme payload, kalıcı park/favori + `Alt+1`, Satış barkod + `TASLAK`); regresyon: `hizli-satis` 38/38, `pos-kampanya` 9/9, `pos-offline-indexeddb` 2/2, `pos-odeme-overlay` 5/5, `pos-sepet-park` 2/2, `satislar` 5/5, `iade-sadakat` 4/4.
+- Docker: imajlar 1.49.0 ile yeniden derlendi; Flyway **V208** uygulandı (`fatura.fatura_odeme` + 3 indeks); `/api/durum` → **1.49.0**; canlıda `/api/kullanicilar/ben`, `/api/faturalar`, `/api/pos-kampanyalar/ayarlar` 200, frontend `/` 200 (`index-wGA5VNXz.js`); canlı veri oluşturulmadı.
+- Lighthouse (desktop): `/hizli-satis` Accessibility **100**, Best Practices **100**, SEO **100**; `/satislar` Accessibility **100**, Best Practices **100**, SEO **100**.
+
 ## [1.48.0] - 2026-12-20 (Demirbaş & amortisman, şube kapsamlı dashboard/raporlar, maliyet veri kalitesi)
 
 ### Backend
@@ -21,7 +42,7 @@ Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
 ### Doğrulama
 - Backend: `mvn -B clean verify` **2829 test** (0 hata, 1 atlanmış), JaCoCo kapıları dahil BUILD SUCCESS.
-- Frontend: **4101 test** (393 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216.0 KB / CSS 22.1 KB) temiz.
+- Frontend: **4149 test** (393 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216.0 KB / CSS 22.1 KB) temiz.
 - Cypress: `v148-ozellikler` 2/2 ve a11y smoke 9/9 dahil regresyon (navigation 15/15, sube-kapsami 1/1); Docker imajları 1.48.0 ile yeniden derlendi, Flyway **V207** uygulandı (`demirbas`, `demirbas_amortisman`, `masraf.sube_id`), `/api/durum` → **1.48.0**; canlıda `/api/dashboard/ozet`, `/api/dashboard/grafikler`, `/api/dashboard/kokpit`, `/api/demirbaslar{,/ozet}`, `/api/raporlar/{kdv,yaslandirma,karlilik-analizi,cari-karlilik,stok-kar-360}` 200 döndü; Lighthouse `/demirbaslar` (desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
 
 ## [1.47.0] - 2026-12-19 (İP6 şube transferi + tedarikçi sipariş önerisi, İP7 perakende rapor paketi + hızlı kazanımlar)

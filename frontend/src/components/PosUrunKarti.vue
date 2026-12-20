@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div
     :id="domId"
     class="product-card"
@@ -51,6 +51,20 @@
         <i class="pi pi-user" /> {{ formatCurrency(cariFiyat) }}
       </span>
     </div>
+    <button
+      type="button"
+      class="favori-yildiz"
+      :class="{ aktif: favori }"
+      :aria-pressed="favori ? 'true' : 'false'"
+      :aria-label="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
+      :title="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
+      data-test="favori-yildiz"
+      @click.stop="emit('favori-toggle')"
+      @keydown.enter.stop
+      @keydown.space.stop
+    >
+      <i :class="favori ? 'pi pi-star-fill' : 'pi pi-star'" />
+    </button>
     <span
       v-if="sepetteAdet > 0"
       class="sepette-rozet"
@@ -71,9 +85,11 @@ defineProps({
   // digerleri -1 (Tab tek seferde ızgaraya girer, ok tuslari icerde gezer).
   odakli: { type: Boolean, default: false },
   tabindex: { type: Number, default: undefined },
-  domId: { type: String, default: undefined }
+  domId: { type: String, default: undefined },
+  /** Favori urun tuslarina ekli mi (v1.49). */
+  favori: { type: Boolean, default: false }
 })
-const emit = defineEmits(['sec', 'adet-ist'])
+const emit = defineEmits(['sec', 'adet-ist', 'favori-toggle'])
 const { t } = useI18n()
 
 const satisFiyati = (u) => Number(u?.satisFiyati || u?.fiyat || 0)
@@ -100,6 +116,41 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 </script>
 
 <style scoped>
+.favori-yildiz {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  cursor: pointer;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.product-card:hover .favori-yildiz,
+.product-card:focus-within .favori-yildiz,
+.favori-yildiz.aktif {
+  opacity: 1;
+}
+.favori-yildiz.aktif {
+  color: var(--warning);
+  border-color: var(--warning);
+}
+.favori-yildiz:hover {
+  color: var(--warning);
+}
+@media (hover: none) {
+  .favori-yildiz {
+    opacity: 1;
+  }
+}
 .pos-buyuk .product-kod {
   font-size: 14px;
 }
@@ -183,7 +234,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-contrast, #04211d);
   font-size: var(--font-xs);
@@ -278,7 +329,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   color: var(--success-on-soft);
   background: var(--success-soft);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   white-space: nowrap;
   align-self: flex-start;
 }

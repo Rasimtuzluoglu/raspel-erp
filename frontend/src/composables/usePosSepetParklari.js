@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue'
 
 /**
- * POS sepet parklari — birden fazla sepeti askiya alma (park) ve geri alma.
+ * POS sepet parklari - birden fazla sepeti askiya alma (park) ve geri alma.
  *
  * Gercek kasa akisinda cok yaygin: musteri "kartini birakti, sonra devam"
  * der, kasiyer mevcut sepeti BIRAKIP yeni musteriye gecer, sonra doner.
@@ -10,13 +10,45 @@ import { ref, computed } from 'vue'
  * Bu composable SIRSIZ, SAF bir liste tutar: park edilen sepetlerin KOPYASI
  * saklanir (referans paylasilmaz), boylece parktan sonra aktif sepet
  * degistirilse bile parklanan icerik bozulmaz.
+ *
+ * Kalicilik (v1.49): `depo` verilirse (IndexedDB / bellek adaptoru) parklar
+ * sayfa yenilenmesinde de korunur. Depo verilmezse eski bellek-ici davranis
+ * aynen korunur (mevcut testler senkron calismaya devam eder).
  */
 
 /** Guvenli derin kopya: sepet satirlari duz nesnelerdir (Date/fonksiyon yok). */
 const kopyala = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)))
 
-export function usePosSepetParklari({ maks = 5 } = {}) {
+export function usePosSepetParklari({ maks = 5, depo = null } = {}) {
   const parklar = ref([])
+  /** Devam eden depo islemleri (testte ve kapanista beklenebilir). */
+  const bekleyen = new Set()
+  const izle = (soz) => {
+    if (!soz || typeof soz.then !== 'function') return soz
+    const p = soz.catch(() => {}).finally(() => bekleyen.delete(p))
+    bekleyen.add(p)
+    return p
+  }
+
+  /**
+   * Depodaki parklari yukler (sayfa acilisinda bir kez). Depo yoksa veya
+   * okuma basarisizsa mevcut liste korunur.
+   */
+  const yukle = async () => {
+    if (!depo) return parklar.value
+    try {
+      const liste = await depo.liste()
+      if (Array.isArray(liste)) {
+        parklar.value = liste
+          .filter((k) => k && k.id)
+          .map((k) => ({ ...k, sepet: kopyala(k.sepet || []), musteri: kopyala(k.musteri || null) }))
+          .sort((a, b) => String(a.tarih || '').localeCompare(String(b.tarih || '')))
+      }
+    } catch {
+      /* depo okunamadi: bos liste ile devam */
+    }
+    return parklar.value
+  }
 
   /**
    * Aktif sepeti park eder.
@@ -33,6 +65,7 @@ export function usePosSepetParklari({ maks = 5 } = {}) {
       musteri: kopyala(veri.musteri || null)
     }
     parklar.value.push(kayit)
+    if (depo) izle(depo.koy({ ...kayit }))
     return kayit
   }
 
@@ -44,18 +77,26 @@ export function usePosSepetParklari({ maks = 5 } = {}) {
     const idx = parklar.value.findIndex((p) => p.id === id)
     if (idx < 0) return null
     const [kayit] = parklar.value.splice(idx, 1)
+    if (depo) izle(depo.sil(id))
     return kayit
   }
 
   const sil = (id) => {
     parklar.value = parklar.value.filter((p) => p.id !== id)
+    if (depo) izle(depo.sil(id))
   }
 
   const temizle = () => {
     parklar.value = []
+    if (depo) izle(depo.temizle())
+  }
+
+  /** Devam eden depo yazmalarinin tamamlanmasini bekler. */
+  const kaydetmeleriBekle = async () => {
+    await Promise.all(Array.from(bekleyen))
   }
 
   const doluMu = computed(() => parklar.value.length >= maks)
 
-  return { parklar, parkEt, devamEt, sil, temizle, doluMu }
+  return { parklar, parkEt, devamEt, sil, temizle, doluMu, yukle, kaydetmeleriBekle }
 }

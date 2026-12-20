@@ -37,7 +37,7 @@ Yanıt: `{ "content": [...], "totalElements": 123, "totalPages": 3, ... }`
 | GET | `/api/cari-hesaplar/search?q=` | Cari ara |
 | GET/PUT/DELETE | `/api/cari-hesaplar/{id}` | Detay / güncelle / sil |
 | GET | `/api/faturalar` | Fatura listesi (yazdırma özeti dahil) |
-| POST | `/api/faturalar` | Fatura oluştur (no otomatik) |
+| POST | `/api/faturalar` | Fatura oluştur (no otomatik). Karma/parçalı ödeme için `odemeler[]` (`odemeYontemi`: `NAKIT`/`KART`/`HAVALE`/`TAKSIT`/`VERESIYE`, `tutar`, opsiyonel `kasaId`/`bankaId`/`posTerminaliId`/taksit alanları) gönderilebilir; satır toplamı ödenecek tutara eşit olmalıdır. Fatura özet alanları (`odemeYontemi`, `odenenTutar`, `kalanTutar`, `odemeDurumu`) sunucuda satırlardan türetilir (`KARMA`, `ODENDI`/`KISMI_ODENDI`/`ODENMEDI`). |
 | GET | `/api/faturalar/{id}/gecmis` | Fatura işlem geçmişi (oluştur/düzenle/durum/sil/yazdır) |
 | POST | `/api/faturalar/{id}/yazdirma` | Yazdırma izi kaydet (`{format, yaziciAdi}`) |
 | GET | `/api/bankalar`, `/api/kasalar` | Banka/kasa listeleri |

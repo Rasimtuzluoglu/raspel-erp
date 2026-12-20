@@ -327,6 +327,12 @@
           </div>
         </div>
 
+        <PosFavoriGrid
+          :favoriler="favoriUrunler"
+          @sec="favoriSepeteEkle"
+          @cikar="favoriCikar"
+        />
+
         <div class="product-section">
           <div class="product-header">
             <h1 class="product-baslik">
@@ -433,8 +439,10 @@
               :odakli="urunIzgaraOdak && i === urunIzgaraIndeks"
               :tabindex="urunIzgaraOdak ? (i === urunIzgaraIndeks ? 0 : -1) : undefined"
               :dom-id="urunKartDomId(i)"
+              :favori="favoriMi(u.id)"
               @sec="urunKartiTikla(u)"
               @adet-ist="(olay) => adetPopoverAc(u, i, olay)"
+              @favori-toggle="favoriDegistir(u)"
             />
 
             <!-- REDTEAM/Faz3: Yukleme / bos / hata AYRI gosterilir. Once ucu de
@@ -674,6 +682,19 @@
               :hatalar="hatalar"
               :nakit-eksik="nakitEksik"
               :kaydediliyor="kaydediliyor"
+              :tender-kullan="tenderKullaniliyor"
+              :tenderler="tenderler"
+              :tender-kalan="tenderKalan"
+              :tender-fazla="tenderFazla"
+              :tender-gecerli="tenderOzet.gecerli"
+              :tender-odenen="tenderOzet.odenenTutar"
+              :nakit-hedef="nakitHedef"
+              :musteri-var="musteriVarMi"
+              @tender-ekle="tenderEkleVeyaBaslat"
+              @tender-guncelle="tenderGuncelle"
+              @tender-sil="tenderSil"
+              @tender-kalan-aktar="tenderKalanAktar"
+              @tender-yontem-degistir="tenderYontemDegistir"
               @tamamla="satisiTamamla"
             />
 
@@ -1017,6 +1038,17 @@
       @update:visible="bugunkuDialog = $event"
       @yenile="gunlukSatislariYukle"
       @goruntule="bugunkuSatisGoruntule"
+      @iade-degisim="iadeDegisimAc"
+    />
+
+    <PosIadeDegisimDialog
+      :visible="iadeDialogAcik"
+      :satis="iadeSatisi"
+      :kasa-id="seciliKasa"
+      :banka-id="seciliBanka"
+      @update:visible="iadeDialogAcik = $event"
+      @tamamlandi="iadeDegisimTamamlandi"
+      @hata="(msg) => toastBildirim.hata(msg)"
     />
 
     <PosSatisOzetDialog
@@ -1125,6 +1157,8 @@ import PosOdemeOverlay from '../components/PosOdemeOverlay.vue'
 import PosSepetPaneli from '../components/PosSepetPaneli.vue'
 import PosYoneticiOnayDialog from '../components/PosYoneticiOnayDialog.vue'
 import PosMusteriPaneli from '../components/PosMusteriPaneli.vue'
+import PosFavoriGrid from '../components/PosFavoriGrid.vue'
+import PosIadeDegisimDialog from '../components/PosIadeDegisimDialog.vue'
 import PosVardiyaRozet from '../components/PosVardiyaRozet.vue'
 import PosVardiyaPanel from '../components/PosVardiyaPanel.vue'
 import { usePosVardiya } from '../composables/usePosVardiya.js'
@@ -1137,6 +1171,14 @@ import { usePosTercih } from '../composables/usePosTercih.js'
 import { usePosKisayollar } from '../composables/usePosKisayollar.js'
 import { komutCoz, KOMUT_TIP } from '../composables/usePosKomut.js'
 import { usePosSepetParklari } from '../composables/usePosSepetParklari.js'
+import { usePosFavoriler } from '../composables/usePosFavoriler.js'
+import {
+  bellekDeposu,
+  indexedDbDeposu,
+  indexedDbVarMi,
+  POS_PARK_MAGAZA,
+  POS_FAVORI_MAGAZA
+} from '../composables/posDeposu.js'
 import { usePosKatalog } from '../composables/usePosKatalog.js'
 import { usePosSepet } from '../composables/usePosSepet.js'
 import { usePosOdeme } from '../composables/usePosOdeme.js'
@@ -1334,12 +1376,92 @@ onUnmounted(() => {
 
 // FAZ E: coklu sepet (park/askiya al). Birden fazla sepet paralel tutulabilir;
 // kasiyer bir musteriye gecici ara verip digerine bakabilir.
+// v1.49: parklar IndexedDB'de kalicidir (sayfa yenilenince kaybolmaz).
+const parkDeposu = indexedDbVarMi()
+  ? indexedDbDeposu(POS_PARK_MAGAZA, { keyPath: 'id' })
+  : bellekDeposu()
 const {
   parklar: sepetParklari,
   parkEt: sepetiParkEtKaydet,
   devamEt: sepetParkDevamAl,
-  doluMu: parklarDolu
-} = usePosSepetParklari({ maks: 5 })
+  doluMu: parklarDolu,
+  yukle: sepetParklariYukle
+} = usePosSepetParklari({ maks: 5, depo: parkDeposu })
+sepetParklariYukle()
+
+// Favori urun tuslari (Alt+1..9) - kalici (IndexedDB).
+const favoriDeposu = indexedDbVarMi()
+  ? indexedDbDeposu(POS_FAVORI_MAGAZA, { keyPath: 'id' })
+  : bellekDeposu()
+const {
+  favoriler: favoriUrunler,
+  yukle: favoriYukle,
+  favoriMi,
+  degistir: favoriDegistir,
+  cikar: favoriCikar
+} = usePosFavoriler({ depo: favoriDeposu })
+favoriYukle()
+
+const favoriSepeteEkle = async (favori) => {
+  if (!favori?.id) return
+  const bulunan =
+    (katalogUrunleri.value || []).find((u) => u.id === favori.id) ||
+    (gorunenUrunler.value || []).find((u) => u.id === favori.id)
+  if (bulunan) {
+    await sepeteEkle(bulunan)
+    return
+  }
+  try {
+    const r = await stokAPI.getById(favori.id)
+    const urun = r?.data || r
+    if (urun?.id) await sepeteEkle(urun)
+  } catch {
+    toastBildirim.uyari(t('hizliSatis.stokBulunamadi', { ad: favori.ad }))
+  }
+}
+
+/** Alt+1..9 kisayolu: ilgili siradaki favori urunu sepete ekler. */
+const favoriKisayolu = (sira) => {
+  const favori = favoriUrunler.value[sira - 1]
+  if (!favori) return
+  favoriSepeteEkle(favori)
+}
+
+// POS ici iade / degisim (F7 gunluk satis listesindeki iade dugmesi).
+const iadeDialogAcik = ref(false)
+const iadeSatisi = ref(null)
+const iadeDegisimAc = (satis) => {
+  if (!satis?.id) return
+  bugunkuDialog.value = false
+  iadeSatisi.value = satis
+  iadeDialogAcik.value = true
+}
+const iadeDegisimTamamlandi = async (sonuc) => {
+  odemeOverlayAcik.value = false
+  if (sonuc?.tur === 'DEGISIM') {
+    toastBildirim.basarili(t('hizliSatis.degisimOlusturuldu', { tutar: formatCurrency(sonuc.tutar) }))
+    // Degisim kredisi musteriye tanimlanir; cari seciliyse POS otomatik uygular.
+    const cariId = iadeSatisi.value?.cariHesapId
+    if (cariId) {
+      try {
+        const r = await cariHesapAPI.getById(cariId)
+        const c = r?.data || r
+        if (c?.id) {
+          seciliMusteri.value = c
+          musteriModu.value = 'musteri'
+          degisimIadeId.value = sonuc.iade?.id ?? null
+          await degisimKredisiYukle()
+        }
+      } catch {
+        /* musteri cozulemedi; kullanici elle secebilir */
+      }
+    }
+  } else {
+    toastBildirim.basarili(t('hizliSatis.iadeOlusturuldu', { tutar: formatCurrency(sonuc?.tutar || 0) }))
+  }
+  await gunlukSatislariYukle()
+  await katalogYukle()
+}
 
 /** Park edilen sepet icin kisa baslik (musteri adi ya da "Perakende"). */
 const sepetParkBasligi = () =>
@@ -2015,7 +2137,25 @@ const {
   kasalariYukle,
   bankalariYukle,
   poslariYukle,
-  odemeSifirla
+  odemeSifirla,
+  // v1.49: karma / parcali odeme tenderlari
+  tenderler,
+  tenderKullaniliyor,
+  tenderOzet,
+  tenderKalan,
+  tenderFazla,
+  nakitTender,
+  nakitHedef,
+  tenderOdemeSatirlari,
+  tenderEkle,
+  tenderGuncelle,
+  tenderSil,
+  tenderYontemDegistir,
+  tenderKalanAktar,
+  karmaBaslat,
+  etkinOdenenTutar,
+  etkinKalanTutar,
+  etkinOdemeYontemi
 } = usePosOdeme({
   t,
   toplam,
@@ -3044,13 +3184,30 @@ const odemeAc = async () => {
 }
 
 // Nakit alanı doldurulduysa ve tahsil edilenden azsa satış tamamlanmaz.
-const nakitEksik = computed(
-  () =>
+// Karma odeme: ilk tender eklendiginde mevcut tek-yontem seciminden baslar;
+// sonraki eklemeler kalan tutari onerir.
+const tenderEkleVeyaBaslat = () => {
+  if (!tenderKullaniliyor.value) return karmaBaslat()
+  return tenderEkle('NAKIT')
+}
+
+// Nakit alani doldurulduysa ve tahsil edilenden azsa satis tamamlanmaz.
+// Karma odemede yalnizca NAKIT tender toplami kadar nakit girisi aranir.
+const nakitEksik = computed(() => {
+  if (tenderKullaniliyor.value) {
+    return (
+      nakitTender.value > 0 &&
+      alinanNakit.value > 0 &&
+      alinanNakit.value < nakitTender.value
+    )
+  }
+  return (
     odemeYontemi.value === 'NAKIT' &&
     odemeDurumu.value !== 'yok' &&
     alinanNakit.value > 0 &&
     alinanNakit.value < odenenTutar.value
-)
+  )
+})
 
 const satisiTamamla = async () => {
   // Anlik (perakende) satista musteri aranmaz; yalniz "Musteri" modunda zorunlu.
@@ -3090,7 +3247,12 @@ const satisiTamamlaOnaysiz = async () => {
     toastBildirim.uyari(t('hizliSatis.nakitEksikUyari'))
     return
   }
-  if (odemeYontemi.value === 'TAKSIT' && (!taksitKurum.value.trim() || !taksitTutar.value || taksitTutar.value <= 0)) {
+  // Karma odeme: tender satirlari odenecek toplami tam kapatmalidir.
+  if (tenderKullaniliyor.value && !tenderOzet.value.gecerli) {
+    toastBildirim.uyari(t('hizliSatis.tenderEsitsiz'))
+    return
+  }
+  if (!tenderKullaniliyor.value && odemeYontemi.value === 'TAKSIT' && (!taksitKurum.value.trim() || !taksitTutar.value || taksitTutar.value <= 0)) {
     hataGoster('taksit')
     toastBildirim.uyari(t('hizliSatis.taksitZorunlu'))
     return
@@ -3130,13 +3292,21 @@ const satisiTamamlaOnaysiz = async () => {
     toastBildirim.uyari(t('hizliSatis.nakitEksikUyari'))
     return
   }
+  // Kampanya/indirim sonrasi tender toplami hedefi kapatmiyor olabilir.
+  if (tenderKullaniliyor.value && !tenderOzet.value.gecerli) {
+    kaydediliyor.value = false
+    toastBildirim.uyari(t('hizliSatis.tenderEsitsiz'))
+    return
+  }
   const kampanyaAlanlari = faturaAlanlari()
   // Idempotency anahtari satis BASLARKEN uretilir: hem ilk POST'a hem de ag
   // kopmasinda kuyruk kaydina AYNI anahtar gider. Once yalnizca kuyruga
   // eklenirken uretiliyordu; sunucu kaydi olusturup yanit kaybolursa kuyruk
   // YENI anahtarla tekrar gonderiliyor, iki fatura + iki stok cikisi olusuyordu.
   const satisAnahtari = idempotencyAnahtari()
-  const veresiyeMi = odemeYontemi.value === 'VERESIYE'
+  const veresiyeMi =
+    odemeYontemi.value === 'VERESIYE' ||
+    (tenderKullaniliyor.value && tenderOzet.value.kalanTutar > 0)
   const puanKullanimi = Math.max(0, Math.floor(Number(puanIndirimi.value) || 0))
   const satisVerisi = satisPayloadUret({
     cariHesapId: anlikMusteri.value ? null : seciliMusteri.value.id,
@@ -3173,6 +3343,13 @@ const satisiTamamlaOnaysiz = async () => {
       komisyonTutar: odemeYontemi.value === 'KART' && seciliPos.value ? hesaplananKomisyon.value : null
     }
   })
+  // v1.49: karma odemede tender satirlari gonderilir; ozet alanlar backend'de
+  // satirlardan yeniden turetilir (istemci degeri bilgilendirme amaclidir).
+  if (tenderKullaniliyor.value) {
+    satisVerisi.odemeler = tenderOdemeSatirlari.value
+    satisVerisi.odenenTutar = tenderOzet.value.odenenTutar
+    satisVerisi.odemeYontemi = etkinOdemeYontemi.value
+  }
   try {
     const yanit = await faturaAPI.create(satisVerisi, satisAnahtari)
     satisBasarili(yanit)
@@ -3289,8 +3466,8 @@ const satisBasarili = (yanit) => {
     indirimTipi: indirimTipi.value,
     indirimTutari: indirimTutari.value,
     genelToplam: genelToplam.value,
-    odenenTutar: odenenTutar.value,
-    kalanTutar: kalanTutar.value,
+    odenenTutar: etkinOdenenTutar.value,
+    kalanTutar: etkinKalanTutar.value,
     toplamAgirlik: toplamAgirlik.value,
     musteriAdi: musteriAdi.value,
     teslimEden: teslimEden.value,
@@ -3311,9 +3488,9 @@ const satisBasarili = (yanit) => {
   // Sonuc durumu + ozet (`usePosSatisGecmisi`) — tutarlar buradan verilir.
   satisSonucunuKaydet(yanit, {
     genelToplam: genelToplam.value,
-    odenenTutar: odenenTutar.value,
-    kalanTutar: kalanTutar.value,
-    odemeYontemi: odemeYontemi.value,
+    odenenTutar: etkinOdenenTutar.value,
+    kalanTutar: etkinKalanTutar.value,
+    odemeYontemi: etkinOdemeYontemi.value,
     paraUstu: paraUstu.value,
     fisModu: fisFiyatliGecici.value,
     sadakatKullanilanPuan: kullanilanPuan,
@@ -3403,6 +3580,7 @@ const overlayAcik = computed(
     onayDialog.value ||
     kuyrukHatasiDialog.value ||
     bugunkuDialog.value ||
+    iadeDialogAcik.value ||
     hizliUrunDialog.value
 )
 
@@ -3442,7 +3620,8 @@ usePosKisayollar(
     sepetSil,
     fisDegiskeniniDegistir,
     geriAlYap,
-    aktifSatiriCogalt
+    aktifSatiriCogalt,
+    favoriKisayolu
     // `ipucuToggle` BILINCLI LISTEDE YOK: `?` tusu `useKisayollar`'a ait
     // (`ipucu: () => ipucuToggle()` kaydi yukarida). Buraya da eklenseydi ayni
     // tus iki kez islenir ve ipucu acilip kapanirdi.
