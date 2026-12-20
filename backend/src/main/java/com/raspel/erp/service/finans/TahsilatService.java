@@ -242,12 +242,16 @@ public class TahsilatService {
             throw new BusinessException("Taksit seçildiğinde taksit kurumu ve çekilen tutar girilmelidir");
         }
 
-        // POS terminali adını çöz (kart tek çekim için)
+        // POS terminali adını çöz (kart tek çekim için) ve aktif şirkete ait olduğunu doğrula.
         String posAd = null;
         if (posTerminaliId != null) {
-            posAd = posTerminaliRepository.findById(posTerminaliId)
-                    .map(PosTerminali::getAd)
+            PosTerminali pos = posTerminaliRepository.findById(posTerminaliId)
                     .orElseThrow(() -> new ResourceNotFoundException("POS Terminali", posTerminaliId));
+            tenantChecker.check(pos.getSirketId(), "POS Terminali");
+            if (sirketId != null && pos.getSirketId() != null && !sirketId.equals(pos.getSirketId())) {
+                throw new ResourceNotFoundException("POS Terminali", posTerminaliId);
+            }
+            posAd = pos.getAd();
         }
 
         // Açık faturaları vade öncelikli al (yalnızca bu cariye ait faturalar)

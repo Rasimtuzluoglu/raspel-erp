@@ -195,7 +195,8 @@ class TahsilatServiceTest {
         Fatura f = fatura(1L, c1, LocalDate.now().minusDays(5), "10000");
         when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(c1));
         when(faturaRepository.findTahsilatEdilecekByCari(any(), any(), any(), any(), anyList())).thenReturn(List.of(f));
-        when(posTerminaliRepository.findById(9L)).thenReturn(Optional.of(PosTerminali.builder().id(9L).ad("Halkbank POS").build()));
+        when(posTerminaliRepository.findById(9L)).thenReturn(Optional.of(PosTerminali.builder()
+                .id(9L).ad("Halkbank POS").sirketId(1L).build()));
         when(hareketService.hareketOlustur(any(), eq(1L))).thenReturn(null);
 
         tahsilatService.tahsilatGir(1L, new BigDecimal("10000"), "KART", null, null, null,
@@ -206,6 +207,22 @@ class TahsilatServiceTest {
         assertEquals(9L, captor.getValue().getPosTerminaliId());
         assertEquals("Halkbank POS", captor.getValue().getPosAd());
         assertEquals(new BigDecimal("250"), captor.getValue().getKomisyonTutar());
+    }
+
+    @Test
+    void tahsilatGir_posTerminaliBaskaSirketeAitseReddedilir() {
+        CariHesap c1 = cari(1L, "A Ltd", null);
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(c1));
+        when(posTerminaliRepository.findById(9L)).thenReturn(Optional.of(PosTerminali.builder()
+                .id(9L).ad("Yabancı POS").sirketId(2L).build()));
+        doThrow(new com.raspel.erp.exception.ResourceNotFoundException("POS Terminali", 9L))
+                .when(tenantChecker).check(2L, "POS Terminali");
+
+        assertThrows(com.raspel.erp.exception.ResourceNotFoundException.class, () -> tahsilatService.tahsilatGir(
+                1L, new BigDecimal("1000"), "KART", null, null, null,
+                LocalDate.now(), 1L, 9L, null, null));
+        verify(tahsilatIslemRepository, never()).save(any());
+        verify(hareketService, never()).hareketOlustur(any(), any());
     }
 
     @Test

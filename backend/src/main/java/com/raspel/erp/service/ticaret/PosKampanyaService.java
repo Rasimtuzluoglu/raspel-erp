@@ -209,9 +209,9 @@ public class PosKampanyaService {
         k.setMinTutar(kontrolSifir(dto.getMinTutar(), "Minimum tutar"));
         k.setMinAdet(kontrolSifir(dto.getMinAdet(), "Minimum adet"));
         k.setMaksimumIndirim(kontrolSifir(dto.getMaksimumIndirim(), "Maksimum indirim"));
-        if (k.getMinTutar() != null) k.getMinTutar().setScale(2, RoundingMode.HALF_UP);
-        if (k.getMinAdet() != null) k.getMinAdet().setScale(2, RoundingMode.HALF_UP);
-        if (k.getMaksimumIndirim() != null) k.getMaksimumIndirim().setScale(2, RoundingMode.HALF_UP);
+        if (k.getMinTutar() != null) k.setMinTutar(k.getMinTutar().setScale(2, RoundingMode.HALF_UP));
+        if (k.getMinAdet() != null) k.setMinAdet(k.getMinAdet().setScale(2, RoundingMode.HALF_UP));
+        if (k.getMaksimumIndirim() != null) k.setMaksimumIndirim(k.getMaksimumIndirim().setScale(2, RoundingMode.HALF_UP));
 
         String kupon = dto.getKuponKodu() == null ? null : dto.getKuponKodu().trim().toUpperCase(java.util.Locale.ROOT);
         if (kupon != null && kupon.isEmpty()) kupon = null;

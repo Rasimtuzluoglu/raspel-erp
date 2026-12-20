@@ -64,6 +64,26 @@ class PosKampanyaServiceTest {
     }
 
     @Test
+    void olustur_minimumTutarVeIndirimOndaliklariOlcegeYuvarlanir() {
+        when(posKampanyaRepository.save(any(PosKampanya.class))).thenAnswer(inv -> {
+            PosKampanya k = inv.getArgument(0);
+            k.setId(14L);
+            return k;
+        });
+
+        PosKampanyaDTO sonuc = service.olustur(PosKampanyaDTO.builder()
+                .ad("Kural").tur("TUTAR").deger(BigDecimal.TEN)
+                .minTutar(new BigDecimal("100.005"))
+                .minAdet(new BigDecimal("2.004"))
+                .maksimumIndirim(new BigDecimal("50.006"))
+                .build(), 1L);
+
+        assertEquals(new BigDecimal("100.01"), sonuc.getMinTutar());
+        assertEquals(new BigDecimal("2.00"), sonuc.getMinAdet());
+        assertEquals(new BigDecimal("50.01"), sonuc.getMaksimumIndirim());
+    }
+
+    @Test
     void olustur_urunKapsamiStokIdStringeCevrilirVeAdCozulur() {
         Stok stok = Stok.builder().id(5L).ad("Masa").sirketId(1L).build();
         when(stokRepository.findById(5L)).thenReturn(Optional.of(stok));

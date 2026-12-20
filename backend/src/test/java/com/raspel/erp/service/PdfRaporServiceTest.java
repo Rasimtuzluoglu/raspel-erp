@@ -156,6 +156,46 @@ class PdfRaporServiceTest {
     }
 
     @Test
+    void pdfUretimi_eszamanliTutarlariBozmaz() throws Exception {
+        com.raspel.erp.entity.ticaret.Fatura fatura = new com.raspel.erp.entity.ticaret.Fatura();
+        fatura.setId(1L);
+        fatura.setFaturaNumarasi("FTR-001");
+        fatura.setTur(com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS);
+        fatura.setSirketId(1L);
+        fatura.setGenelToplam(new BigDecimal("1234.56"));
+        fatura.setAraToplam(new BigDecimal("1234.56"));
+        fatura.setKdv(BigDecimal.ZERO);
+        when(faturaRepository.findById(1L)).thenReturn(Optional.of(fatura));
+        com.raspel.erp.entity.ticaret.FaturaKalem kalem = new com.raspel.erp.entity.ticaret.FaturaKalem();
+        kalem.setId(1L);
+        kalem.setAciklama("Test");
+        kalem.setAdet(BigDecimal.ONE);
+        kalem.setBirimFiyat(new BigDecimal("1234.56"));
+        kalem.setTutar(new BigDecimal("1234.56"));
+        when(faturaKalemRepository.findByFaturaId(1L)).thenReturn(List.of(kalem));
+        when(sirketRepository.findById(1L)).thenReturn(Optional.empty());
+
+        java.util.concurrent.ExecutorService havuz = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            List<java.util.concurrent.Callable<Boolean>> isler = new java.util.ArrayList<>();
+            for (int i = 0; i < 32; i++) {
+                isler.add(() -> {
+                    byte[] pdf = pdfRaporService.faturaRaporu(1L);
+                    try (var doc = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+                        String metin = new org.apache.pdfbox.text.PDFTextStripper().getText(doc);
+                        return metin.contains("1.234,56");
+                    }
+                });
+            }
+            for (var future : havuz.invokeAll(isler)) {
+                assertTrue(future.get(), "Eşzamanlı PDF üretiminde tutar biçimi bozulmamalı");
+            }
+        } finally {
+            havuz.shutdownNow();
+        }
+    }
+
+    @Test
     void faturaRaporu_sunucudakiSablonuUygular() {
         com.raspel.erp.entity.ticaret.Fatura fatura = new com.raspel.erp.entity.ticaret.Fatura();
         fatura.setId(1L);

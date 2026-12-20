@@ -73,11 +73,15 @@ public class PdfRaporService {
     private static final DateTimeFormatter TARIH = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter TARIH_SAAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
-    private static final DecimalFormat PARA_FMT;
-    static {
+    /**
+     * DecimalFormat iş parçacığı güvenli değildir (biçimlendirme sırasında iç
+     * durumunu değiştirir); eşzamanlı PDF üretiminde bozuk/karışık tutarlar
+     * oluşmaması için iş parçacığı başına ayrı örnek kullanılır.
+     */
+    private static final ThreadLocal<DecimalFormat> PARA_FMT = ThreadLocal.withInitial(() -> {
         DecimalFormatSymbols sym = new DecimalFormatSymbols(Locale.forLanguageTag("tr-TR"));
-        PARA_FMT = new DecimalFormat("#,##0.00", sym);
-    }
+        return new DecimalFormat("#,##0.00", sym);
+    });
 
     // ------------------------------------------------------------------ Fonts
 
@@ -1031,19 +1035,19 @@ public class PdfRaporService {
     private String para(BigDecimal v, String birim) {
         BigDecimal deger = v != null ? v : BigDecimal.ZERO;
         String b = (birim == null || birim.isBlank()) ? "TL" : birim;
-        return PARA_FMT.format(deger) + " " + b;
+        return PARA_FMT.get().format(deger) + " " + b;
     }
 
     /** Birim fiyat/tutar gibi tablo hücreleri: para birimi eklenmez. */
     private String paraBare(BigDecimal v) {
-        return v != null ? PARA_FMT.format(v) : "-";
+        return v != null ? PARA_FMT.get().format(v) : "-";
     }
 
     private String sayi(BigDecimal v) {
         if (v == null) return "-";
         BigDecimal s = v.stripTrailingZeros();
         if (s.scale() < 0) s = s.setScale(0);
-        return PARA_FMT.format(s);
+        return PARA_FMT.get().format(s);
     }
 
     private static boolean sayisalMi(String s) {

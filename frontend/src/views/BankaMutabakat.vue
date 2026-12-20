@@ -233,8 +233,12 @@ onMounted(async () => {
     /* empty */
   }
   try {
-    const rf = await faturaAPI.getAll()
-    const data = unwrapList(rf)
+    const rf = await faturaAPI.getAll({ size: 500 })
+    // Yalnızca kesilmiş, kalanı olan ve iptal/ödenmiş olmayan faturalar eşleştirilebilir.
+    const data = unwrapList(rf).filter((f) =>
+      f.durum === 'KESILDI' &&
+      !['ODENDI', 'IPTAL'].includes(f.odemeDurumu) &&
+      Number(f.kalanTutar ?? f.genelToplam ?? 0) > 0)
     faturalar.value = data.map((f) => ({ ...f, etiket: `${f.faturaNumarasi} (${formatCurrency(f.genelToplam)})` }))
   } catch {
     /* empty */

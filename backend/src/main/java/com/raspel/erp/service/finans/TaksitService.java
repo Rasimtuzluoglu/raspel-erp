@@ -174,6 +174,9 @@ public class TaksitService {
         if (dto.getTaksitSayisi() == null || dto.getTaksitSayisi() < 1) {
             throw new BusinessException("Taksit sayısı en az 1 olmalidir");
         }
+        if (dto.getCariId() == null) {
+            throw new BusinessException("Cari hesap seçilmelidir");
+        }
         CariHesap cari = cariHesapRepository.findById(dto.getCariId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", dto.getCariId()));
         tenantChecker.check(cari.getSirketId(), "Cari Hesap");

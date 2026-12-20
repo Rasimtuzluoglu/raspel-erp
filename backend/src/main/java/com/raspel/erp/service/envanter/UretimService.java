@@ -70,6 +70,13 @@ public class UretimService {
         return r != null ? bazMiktarDegeri(r.getBazMiktar()) : BigDecimal.ONE;
     }
 
+    /** Reçete fire oranı 0-100 aralığında olmalıdır; negatif/aşırı oran maliyet ve tüketimi bozar. */
+    private static void fireOraniDogrula(BigDecimal fireOrani) {
+        if (fireOrani != null && (fireOrani.signum() < 0 || fireOrani.compareTo(YUZ) > 0)) {
+            throw new BusinessException("Reçete fire oranı 0-100 arasında olmalıdır. Girilen: " + fireOrani.stripTrailingZeros());
+        }
+    }
+
     // ---------- Reçeteler ----------
 
     @Transactional(readOnly = true)
@@ -101,6 +108,7 @@ public class UretimService {
         if (dto.getUrunId() == null) {
             throw new BusinessException("Üretilecek ürün (mamul) seçilmelidir");
         }
+        fireOraniDogrula(dto.getFireOrani());
         // K1: mamul (urunId) başka şirketin stoğu olamaz; aksi halde reçete ve
         // dolayısıyla üretim girişi yabancı bir stoğa bağlanabilirdi.
         stokTenantDogrula(dto.getUrunId(), sirketId, "Ürün");
@@ -134,7 +142,10 @@ public class UretimService {
         }
         r.setAciklama(dto.getAciklama());
         if (dto.getAktif() != null) r.setAktif(dto.getAktif());
-        if (dto.getFireOrani() != null) r.setFireOrani(dto.getFireOrani());
+        if (dto.getFireOrani() != null) {
+            fireOraniDogrula(dto.getFireOrani());
+            r.setFireOrani(dto.getFireOrani());
+        }
         if (dto.getBazMiktar() != null) r.setBazMiktar(bazMiktarDegeri(dto.getBazMiktar()));
         r.setBazBirim(dto.getBazBirim());
         r.setNotlar(dto.getNotlar());
@@ -158,9 +169,9 @@ public class UretimService {
                 throw new com.raspel.erp.exception.BusinessException(
                         "Reçete kalemi miktarı pozitif olmalıdır. Hammadde: " + k.getHammaddeId());
             }
-            if (k.getFireOrani() != null && k.getFireOrani().signum() < 0) {
+            if (k.getFireOrani() != null && (k.getFireOrani().signum() < 0 || k.getFireOrani().compareTo(YUZ) > 0)) {
                 throw new com.raspel.erp.exception.BusinessException(
-                        "Reçete kalemi fire oranı negatif olamaz. Hammadde: " + k.getHammaddeId());
+                        "Reçete kalemi fire oranı 0-100 arasında olmalıdır. Hammadde: " + k.getHammaddeId());
             }
             // K1: reçeteye başka şirketin hammaddesi bağlanamaz (üretim
             // tamamlandığında yabancı stok tüketimine yol açardı).
@@ -321,6 +332,10 @@ public class UretimService {
         if (fire.compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessException("Fire miktarı negatif olamaz");
         }
+        BigDecimal iscilik = istek != null && istek.getIscilikMaliyeti() != null ? istek.getIscilikMaliyeti() : BigDecimal.ZERO;
+        if (iscilik.signum() < 0) {
+            throw new BusinessException("İşçilik maliyeti negatif olamaz");
+        }
 
         Recete recete = receteRepository.findFirstBySirketIdAndUrunIdAndAktifTrueOrderByRevizyonDesc(sirketId, e.getUrunId())
                 .orElseThrow(() -> new BusinessException("Bu ürün için tanımlı reçete bulunamadı"));
@@ -328,6 +343,7 @@ public class UretimService {
         Long depoId = depoStokService.coz(e.getDepoId(), e.getSirketId());
 
         BigDecimal receteFire = recete.getFireOrani() != null ? recete.getFireOrani() : BigDecimal.ZERO;
+        fireOraniDogrula(receteFire);
         // Ölçekleme: baz miktar (varsayılan 1) üzerinden N birim çıktı.
         BigDecimal uretimAdedi = uretilen.add(fire).divide(receteBaz(recete), 8, RoundingMode.HALF_UP);
         BigDecimal toplamTuketim = uretimAdedi.multiply(BigDecimal.ONE.add(receteFire.divide(YUZ, 6, RoundingMode.HALF_UP)));
@@ -341,8 +357,8 @@ public class UretimService {
                         + k.getHammaddeId() + ").");
             }
             BigDecimal kalemFire = k.getFireOrani() != null ? k.getFireOrani() : BigDecimal.ZERO;
-            if (kalemFire.signum() < 0) {
-                throw new BusinessException("Reçete kalemi fire oranı negatif olamaz (hammadde: "
+            if (kalemFire.signum() < 0 || kalemFire.compareTo(YUZ) > 0) {
+                throw new BusinessException("Reçete kalemi fire oranı 0-100 arasında olmalıdır (hammadde: "
                         + k.getHammaddeId() + ").");
             }
             BigDecimal gereken = k.getMiktar()
@@ -387,9 +403,12 @@ public class UretimService {
         BigDecimal eskiMamulMiktar = mamul.getMiktar() != null ? mamul.getMiktar() : BigDecimal.ZERO;
         mamul.setMiktar(eskiMamulMiktar.add(uretilen));
         stokRepository.save(mamul);
-        // Mamul birim maliyeti: tüketilen hammaddelerin toplam maliyeti / üretilen miktar (roll-up).
+        // Mamul birim maliyeti: tüketilen hammadde + işçilik maliyetinin toplamının
+        // üretilen miktara oranı. İşçilik de stok maliyetine yansıtılır; aksi
+        // halde emir toplam maliyeti ile mamulün stok maliyeti çelişir.
+        BigDecimal toplamMaliyet = hammaddeMaliyet.add(iscilik).setScale(2, RoundingMode.HALF_UP);
         BigDecimal mamulBirimMaliyet = uretilen.signum() > 0
-                ? hammaddeMaliyet.divide(uretilen, 4, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                ? toplamMaliyet.divide(uretilen, 4, RoundingMode.HALF_UP) : BigDecimal.ZERO;
         maliyetService.girisIsle(mamul, eskiMamulMiktar, uretilen, mamulBirimMaliyet,
                 e.getSirketId(), "URETIM", e.getId());
         stokHareketRepository.save(StokHareket.builder()
@@ -399,9 +418,6 @@ public class UretimService {
                 .kaynakTip("URETIM").kaynakId(e.getId())
                 .build());
         depoStokService.guncelle(depoId, mamul.getId(), uretilen);
-
-        BigDecimal iscilik = istek != null && istek.getIscilikMaliyeti() != null ? istek.getIscilikMaliyeti() : BigDecimal.ZERO;
-        BigDecimal toplamMaliyet = hammaddeMaliyet.add(iscilik).setScale(2, RoundingMode.HALF_UP);
 
         String oncekiDurum = e.getDurum();
         e.setUretilenMiktar(uretilen);

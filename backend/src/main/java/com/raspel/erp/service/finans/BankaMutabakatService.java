@@ -28,6 +28,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -92,6 +93,7 @@ public class BankaMutabakatService {
                 && sirketId != null
                 ? faturaRepository.findBySirketIdAndDurumNotAndOdemeDurumuNotIn(
                         sirketId, Fatura.FaturaDurum.IPTAL, List.of("ODENDI", "IPTAL")).stream()
+                        .filter(this::faturaEslesmeyeUygun)
                         .collect(Collectors.toList())
                 : List.of();
 
@@ -122,6 +124,9 @@ public class BankaMutabakatService {
                 log.warn("Satır atlandı ({}): {}", String.join(";", s), e.getMessage());
             }
         }
+        if (kayitlar.isEmpty()) {
+            throw new BusinessException("Dosyadan geçerli hareket satırı okunamadı");
+        }
         List<BankaHareketi> kaydedilen = bankaHareketiRepository.saveAll(kayitlar);
         otomatikEslestir(bankaId, sirketId);
         dashboardYayinService.yayinla(sirketId, "BANKA",
@@ -137,32 +142,46 @@ public class BankaMutabakatService {
                 .collect(Collectors.toList());
         List<Fatura> faturalar = sirketId != null
                 ? faturaRepository.findBySirketIdAndDurumNotAndOdemeDurumuNotIn(sirketId, Fatura.FaturaDurum.IPTAL, List.of("ODENDI"))
+                .stream().filter(this::faturaEslesmeyeUygun).collect(Collectors.toList())
                 : List.of();
 
-        // Tutara gore indeksle: O(N*M) yerine O(N) eslesme; kayit basina save yerine
-        // tek saveAll.
+        // Aynı fatura birden fazla banka hareketiyle eşleşemez: daha önce
+        // eşleşmiş faturaları ve bu turda kullanılanları takip et.
+        Set<Long> kullanilanFaturaIdleri = new HashSet<>();
+        if (sirketId != null) {
+            for (BankaHareketi eslesen : bankaHareketiRepository
+                    .findBySirketIdAndEslestirildiTrueAndEslesenFaturaIdIsNotNull(sirketId)) {
+                if (eslesen.getEslesenFaturaId() != null) kullanilanFaturaIdleri.add(eslesen.getEslesenFaturaId());
+            }
+        }
+
+        // Tutar + yön (SATIS: banka girişi/alacak, ALIS: banka çıkışı/borç)
+        // indeksiyle O(N) eşleşme; kayıt başına save yerine tek saveAll.
         Map<String, List<Fatura>> tutarIndeks = faturalar.stream()
-                .filter(f -> f.getTarih() != null)
-                .collect(Collectors.groupingBy(f -> tutarAnahtari(
-                        f.getKalanTutar() != null && f.getKalanTutar().signum() > 0
-                                ? f.getKalanTutar() : f.getGenelToplam())));
+                .filter(f -> f.getTarih() != null && f.getTur() != null)
+                .collect(Collectors.groupingBy(f -> f.getTur().name() + "|" + tutarAnahtari(faturaAcikTutar(f))));
 
         List<BankaHareketi> degisenler = new ArrayList<>();
         for (BankaHareketi h : eslesmesiz) {
             if (h.getTarih() == null) continue;
-            BigDecimal borc = h.getBorc() != null ? h.getBorc() : BigDecimal.ZERO;
-            BigDecimal alacak = h.getAlacak() != null ? h.getAlacak() : BigDecimal.ZERO;
-            BigDecimal tutar = borc.signum() > 0 ? borc : alacak;
-            if (tutar.signum() <= 0) continue;
-            List<Fatura> adaylar = tutarIndeks.get(tutarAnahtari(tutar));
+            HareketYonu yon = hareketYonu(h, false);
+            if (yon == null) continue;
+            List<Fatura> adaylar = tutarIndeks.get(yon.beklenenTur().name() + "|" + tutarAnahtari(yon.tutar()));
             if (adaylar == null) continue;
+            Fatura enYakin = null;
+            long enKucukFark = Long.MAX_VALUE;
             for (Fatura f : adaylar) {
-                if (Math.abs(f.getTarih().toEpochDay() - h.getTarih().toEpochDay()) <= 3) {
-                    h.setEslestirildi(true);
-                    h.setEslesenFaturaId(f.getId());
-                    degisenler.add(h);
-                    break;
+                if (f.getId() == null || kullanilanFaturaIdleri.contains(f.getId())) continue;
+                long fark = Math.abs(f.getTarih().toEpochDay() - h.getTarih().toEpochDay());
+                if (fark <= 3 && fark < enKucukFark) {
+                    enKucukFark = fark;
+                    enYakin = f;
                 }
+            }
+            if (enYakin != null) {
+                eslesmeyiUygula(h, enYakin, yon);
+                kullanilanFaturaIdleri.add(enYakin.getId());
+                degisenler.add(h);
             }
         }
         if (!degisenler.isEmpty()) {
@@ -187,38 +206,94 @@ public class BankaMutabakatService {
         if (h.getSirketId() == null || !h.getSirketId().equals(fatura.getSirketId())) {
             throw new ResourceNotFoundException("Fatura bu sirkete ait degil");
         }
-        if (Boolean.TRUE.equals(h.getEslestirildi()) && h.getKaynakId() != null) {
+        if (Boolean.TRUE.equals(h.getEslestirildi())) {
             throw new BusinessException("Bu banka hareketi zaten eşleştirilmiş; önce eşleştirmeyi kaldırın.");
         }
-        // Eşleştirme yalnız işaretleme değildir: cari hareket oluşturulur ve faturanın
-        // kalan/ödeme durumu güncellenir. Aksi halde mutabakat muhasebeye yansımaz.
-        BigDecimal tutar = h.getAlacak() != null && h.getAlacak().signum() > 0
-                ? h.getAlacak()
-                : (h.getBorc() != null ? h.getBorc() : BigDecimal.ZERO);
-        if (tutar.signum() > 0 && fatura.getCariHesap() != null) {
-            BigDecimal faturaKalan = fatura.getKalanTutar() != null
-                    ? fatura.getKalanTutar() : fatura.getGenelToplam();
-            BigDecimal uygulanacak = faturaKalan != null ? tutar.min(faturaKalan) : tutar;
-            if (uygulanacak.signum() > 0) {
-                boolean alis = fatura.getTur() == Fatura.FaturaTur.ALIS;
-                var cariHareket = hareketService.hareketOlustur(com.raspel.erp.dto.finans.HareketDTO.builder()
-                        .cariHesapId(fatura.getCariHesap().getId())
-                        .tur(alis ? "ODEME" : "TAHSILAT")
-                        .tutar(uygulanacak)
-                        .hareketTarihi(h.getTarih() != null ? h.getTarih() : java.time.LocalDate.now())
-                        .aciklama("Banka mutabakatı: " + fatura.getFaturaNumarasi())
-                        .odemeYontemi("HAVALE")
-                        .faturaId(fatura.getId())
-                        .build(), h.getSirketId());
-                if (cariHareket != null && cariHareket.getId() != null) {
-                    h.setKaynakTip("MUTABAKAT");
-                    h.setKaynakId(cariHareket.getId());
-                }
+        HareketYonu yon = hareketYonu(h, true);
+        faturaEslesmeDogrula(fatura, yon, h.getId());
+        eslesmeyiUygula(h, fatura, yon);
+        return entityToDTO(bankaHareketiRepository.save(h));
+    }
+
+    /**
+     * Banka hareketinin yönünü ve tutarını belirler.
+     * Banka girişi (alacak) satış faturası tahsilatı, banka çıkışı (borç) alış
+     * faturası ödemesidir. İki taraflı (borç + alacak) hareket eşleştirilemez.
+     */
+    private HareketYonu hareketYonu(BankaHareketi h, boolean hataFirlat) {
+        BigDecimal borc = h.getBorc() != null ? h.getBorc() : BigDecimal.ZERO;
+        BigDecimal alacak = h.getAlacak() != null ? h.getAlacak() : BigDecimal.ZERO;
+        if (borc.signum() > 0 && alacak.signum() > 0) {
+            if (hataFirlat) throw new BusinessException("Banka hareketinde borç ve alacak aynı anda dolu olamaz");
+            return null;
+        }
+        if (alacak.signum() > 0) {
+            return new HareketYonu(alacak, Fatura.FaturaTur.SATIS);
+        }
+        if (borc.signum() > 0) {
+            return new HareketYonu(borc, Fatura.FaturaTur.ALIS);
+        }
+        if (hataFirlat) throw new BusinessException("Eşleştirme için sıfırdan büyük borç veya alacak tutarı gerekli");
+        return null;
+    }
+
+    private boolean faturaEslesmeyeUygun(Fatura f) {
+        if (f == null || f.getId() == null) return false;
+        if (f.getDurum() != Fatura.FaturaDurum.KESILDI) return false;
+        if ("ODENDI".equalsIgnoreCase(f.getOdemeDurumu()) || "IPTAL".equalsIgnoreCase(f.getOdemeDurumu())) return false;
+        return faturaAcikTutar(f).signum() > 0;
+    }
+
+    private BigDecimal faturaAcikTutar(Fatura f) {
+        if (f.getKalanTutar() != null) return f.getKalanTutar().max(BigDecimal.ZERO);
+        return f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO;
+    }
+
+    private void faturaEslesmeDogrula(Fatura fatura, HareketYonu yon, Long hareketId) {
+        if (!faturaEslesmeyeUygun(fatura)) {
+            throw new BusinessException("Yalnızca kesilmiş ve ödenmemiş/kısmi ödenmiş faturalar eşleştirilebilir");
+        }
+        if (fatura.getTur() != yon.beklenenTur()) {
+            throw new BusinessException("Yön uyumsuzluğu: "
+                    + (yon.beklenenTur() == Fatura.FaturaTur.SATIS
+                    ? "banka girişi (alacak) satış faturasıyla" : "banka çıkışı (borç) alış faturasıyla")
+                    + " eşleştirilmelidir");
+        }
+        if (fatura.getCariHesap() == null || fatura.getCariHesap().getId() == null) {
+            throw new BusinessException("Faturanın cari hesabı bulunamadı; eşleştirme yapılamaz");
+        }
+        if (hareketId != null && bankaHareketiRepository
+                .existsByEslesenFaturaIdAndEslestirildiTrueAndIdNot(fatura.getId(), hareketId)) {
+            throw new BusinessException("Bu fatura başka bir banka hareketiyle eşleştirilmiş");
+        }
+    }
+
+    /** Eşleşmeyi kaydeder: cari hareketi yazar ve faturanın kalan/ödeme durumunu günceller. */
+    private void eslesmeyiUygula(BankaHareketi h, Fatura fatura, HareketYonu yon) {
+        BigDecimal faturaKalan = faturaAcikTutar(fatura);
+        BigDecimal uygulanacak = yon.tutar().min(faturaKalan);
+        if (uygulanacak.signum() > 0) {
+            boolean alis = fatura.getTur() == Fatura.FaturaTur.ALIS;
+            var cariHareket = hareketService.hareketOlustur(com.raspel.erp.dto.finans.HareketDTO.builder()
+                    .cariHesapId(fatura.getCariHesap().getId())
+                    .tur(alis ? "ODEME" : "TAHSILAT")
+                    .tutar(uygulanacak)
+                    .hareketTarihi(h.getTarih() != null ? h.getTarih() : java.time.LocalDate.now())
+                    .aciklama("Banka mutabakatı: " + fatura.getFaturaNumarasi())
+                    .odemeYontemi("HAVALE")
+                    .faturaId(fatura.getId())
+                    .build(), h.getSirketId());
+            if (cariHareket == null || cariHareket.getId() == null) {
+                throw new BusinessException("Mutabakat cari hareketi oluşturulamadı");
             }
+            h.setKaynakTip("MUTABAKAT");
+            h.setKaynakId(cariHareket.getId());
         }
         h.setEslestirildi(true);
-        h.setEslesenFaturaId(faturaId);
-        return entityToDTO(bankaHareketiRepository.save(h));
+        h.setEslesenFaturaId(fatura.getId());
+    }
+
+    private record HareketYonu(BigDecimal tutar, Fatura.FaturaTur beklenenTur) {
     }
 
     public BankaHareketiDTO eslestirmeyiKaldir(Long hareketId) {
@@ -361,14 +436,43 @@ public class BankaMutabakatService {
                 if (ilkSatir) { ilkSatir = false; continue; }
                 String[] alanlar = new String[5];
                 for (int i = 0; i < 5; i++) {
-                    Cell h = row.getCell(i);
-                    alanlar[i] = h != null ? h.toString().trim() : "";
+                    alanlar[i] = excelHucreMetni(row.getCell(i));
                 }
                 if (alanlar[0].isEmpty()) continue;
                 satirlar.add(alanlar);
             }
         }
         return satirlar;
+    }
+
+    /**
+     * Excel hücresini türüne göre metne çevirir. Sayısal hücreler ondalık nokta
+     * kaybına uğramadan (locale'den bağımsız), tarih hücreleri ISO tarih biçimde
+     * okunur; hücrenin görüntü metnine güvenilmez.
+     */
+    private String excelHucreMetni(Cell cell) {
+        if (cell == null) return "";
+        CellType tur = cell.getCellType();
+        if (tur == CellType.FORMULA) {
+            tur = cell.getCachedFormulaResultType();
+        }
+        try {
+            return switch (tur) {
+                case STRING -> cell.getStringCellValue() != null ? cell.getStringCellValue().trim() : "";
+                case NUMERIC -> {
+                    if (DateUtil.isCellDateFormatted(cell)) {
+                        yield cell.getLocalDateTimeCellValue().toLocalDate().toString();
+                    }
+                    yield BigDecimal.valueOf(cell.getNumericCellValue())
+                            .stripTrailingZeros().toPlainString();
+                }
+                case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
+                case BLANK, ERROR, _NONE -> "";
+                default -> cell.toString() != null ? cell.toString().trim() : "";
+            };
+        } catch (Exception e) {
+            return cell.toString() != null ? cell.toString().trim() : "";
+        }
     }
 
     private BankaHareketi satirToHareket(String[] s, Long bankaId, Long sirketId) {
@@ -391,9 +495,49 @@ public class BankaMutabakatService {
         throw new BusinessException("Tarih formatı tanınmadı: " + s);
     }
 
+    /**
+     * Banka hesap özeti tutarını okur. Hem Türkçe ("1.234,56") hem de
+     * uluslararası/Excel ("1234.56") ondalık biçimini destekler; yalnızca
+     * ondalık nokta bulunan 2 haneli değerleri ondalık, 3 haneliyi binlik
+     * ayırıcı kabul eder. Para birimi simgeleri/boşluklar yok sayılır.
+     */
     private BigDecimal parseTutar(String s) {
+        if (s == null) return BigDecimal.ZERO;
+        String temiz = s.replace('\u00A0', ' ').trim();
+        if (temiz.isEmpty()) return BigDecimal.ZERO;
+        boolean negatifParantez = temiz.startsWith("(") && temiz.endsWith(")");
+        temiz = temiz.replaceAll("[^0-9.,-]", "");
+        if (temiz.isEmpty() || "-".equals(temiz)) return BigDecimal.ZERO;
+        if (negatifParantez && !temiz.startsWith("-")) temiz = "-" + temiz;
         try {
-            return new BigDecimal(s.trim().replace(".", "").replace(",", "."));
+            int sonNokta = temiz.lastIndexOf('.');
+            int sonVirgul = temiz.lastIndexOf(',');
+            if (sonNokta >= 0 && sonVirgul >= 0) {
+                if (sonVirgul > sonNokta) {
+                    temiz = temiz.replace(".", "").replace(',', '.');
+                } else {
+                    temiz = temiz.replace(",", "");
+                }
+            } else if (sonVirgul >= 0) {
+                int virgulSayisi = temiz.length() - temiz.replace(",", "").length();
+                if (virgulSayisi > 1) {
+                    temiz = temiz.replace(",", "");
+                } else {
+                    temiz = temiz.replace(',', '.');
+                }
+            } else if (sonNokta >= 0) {
+                int noktaSayisi = temiz.length() - temiz.replace(".", "").length();
+                if (noktaSayisi > 1) {
+                    temiz = temiz.replace(".", "");
+                } else {
+                    String ondalik = temiz.substring(sonNokta + 1);
+                    if (ondalik.length() == 3) {
+                        // "1.234" Türkçe binlik ayırıcı kabul edilir.
+                        temiz = temiz.replace(".", "");
+                    }
+                }
+            }
+            return new BigDecimal(temiz);
         } catch (NumberFormatException e) {
             return BigDecimal.ZERO;
         }
@@ -422,8 +566,14 @@ public class BankaMutabakatService {
         String onerilenNo = null;
         Integer skor = null;
         if (!Boolean.TRUE.equals(h.getEslestirildi())) {
-            BigDecimal tutar = h.getBorc() != null && h.getBorc().signum() > 0 ? h.getBorc() : h.getAlacak();
-            enIyiOneri oneri = enIyiEslesmeOnergesi(tutar, h.getTarih(), acikFaturalar);
+            HareketYonu yon = hareketYonu(h, false);
+            enIyiOneri oneri = null;
+            if (yon != null) {
+                List<Fatura> yonluFaturalar = acikFaturalar.stream()
+                        .filter(f -> f.getTur() == yon.beklenenTur())
+                        .collect(Collectors.toList());
+                oneri = enIyiEslesmeOnergesi(yon.tutar(), h.getTarih(), yonluFaturalar);
+            }
             if (oneri != null) {
                 onerilenId = oneri.faturaId;
                 onerilenNo = oneri.faturaNo;
@@ -459,8 +609,7 @@ public class BankaMutabakatService {
         enIyiOneri enIyi = null;
         int enIyiSkor = -1;
         for (Fatura f : faturalar) {
-            BigDecimal kalan = f.getKalanTutar() != null && f.getKalanTutar().signum() > 0
-                    ? f.getKalanTutar() : f.getGenelToplam();
+            BigDecimal kalan = faturaAcikTutar(f);
             if (kalan == null || kalan.compareTo(tutar) != 0) continue;
             long gunFarki = f.getTarih() != null && tarih != null
                     ? Math.abs(f.getTarih().toEpochDay() - tarih.toEpochDay()) : 999;

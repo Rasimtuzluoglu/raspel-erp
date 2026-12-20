@@ -2,6 +2,28 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.49.1] - 2026-12-20 (Hata düzeltmeleri: banka mutabakatı, üretim maliyeti, eşzamanlı PDF, doğrulama)
+
+### Backend
+- **Banka mutabakatı veri doğruluğu:** Excel hesap özetlerinde tarih hücreleri ISO tarihe, sayısal hücreler ondalık kaybı olmadan metne çevrilir (`excelHucreMetni`); tutar ayrıştırıcı hem `1.234,56` hem `1234.56` biçimini doğru okur, para simgesi/boşlukları temizler. Geçerli satır yoksa yükleme sessizce 0 kayıt dönmez, anlamlı `BusinessException` verir.
+- **Mutabakat eşleştirme kuralları:** Banka girişi (alacak) yalnız SATIŞ, banka çıkışı (borç) yalnız ALIŞ faturasıyla eşleştirilir; iki taraflı (borç+alacak) hareket reddedilir. Eşleşme için fatura `KESILDI`, kalanı > 0, `ODENDI`/`IPTAL` olmamalı ve cari hesabı bulunmalıdır. Bir fatura yalnız bir banka hareketiyle eşleşebilir; öneriler de yön ve uygunluk filtresinden geçer.
+- **Otomatik eşleştirme muhasebeleşir:** `otomatikEslestir` artık manuel eşleştirmeyle aynı akışı kullanır; eşleşen hareket için cari `TAHSILAT`/`ODEME` hareketi yazılır, faturanın ödenen/kalan tutarı ve ödeme durumu güncellenir, hareket `kaynakTip=MUTABAKAT` ile izlenir. Aynı faturaya ikinci hareket bağlanamaz; önceden eşleşmiş faturalar atlanır.
+- **Üretim maliyeti:** Tamamlanan üretim emrinde işçilik maliyeti de mamulün stok birim maliyetine (`hammadde + işçilik`) yansıtılır; emir `toplamMaliyet`i ile stok maliyeti çelişmez. Negatif işçilik reddedilir; reçete/kalem fire oranları 0-100 aralığında doğrulanır (kayıt, güncelleme ve tamamlama).
+- **Eşzamanlı PDF güvenliği:** `PdfRaporService` içindeki paylaşımlı `DecimalFormat` iş parçacığı başına örneğe (`ThreadLocal`) taşındı; paralel fatura PDF üretiminde tutar biçimi bozulmaz.
+- **POS kampanya kuralı:** `minTutar`/`minAdet`/`maksimumIndirim` için yuvarlama sonuçları artık gerçekten alana yazılır (immutable `BigDecimal.setScale` sonucu atılmıyordu).
+- **Yetki/doğrulama:** Tahsilatta POS terminalinin aktif şirkete ait olduğu doğrulanır; taksit planında `cariId` yoksa teknik 500 yerine anlamlı iş kuralı hatası döner.
+- **Testler:** `BankaMutabakatServiceTest` (14), `UretimServiceTest` (32), `TaksitServiceTest` (30), `PosKampanyaServiceTest` (9), `TahsilatServiceTest` (25), `PdfRaporServiceTest` (9) güncellendi/genişletildi.
+
+### Frontend
+- **Banka Mutabakat ekranı:** Eşleştirme listesi yalnız `KESILDI`, kalanı > 0 ve `ODENDI`/`IPTAL` olmayan faturalarla doldurulur; fatura listesi 500 kayda kadar sayfalı çekilir (önceki 50 kayıt sınırı ve uygun olmayan fatura seçenekleri kaldırıldı).
+
+### Doğrulama
+- Backend: `mvn -B clean verify` **2845 test** (0 hata, 1 atlanmış), JaCoCo satır kapsamı **%74,2**, BUILD SUCCESS.
+- Frontend: **4149 test** (400 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216,3 KB / CSS 22,1 KB) temiz.
+- Cypress: tam paket **35 spec / 262 test** (0 hata, retries dahil); `a11y-smoke` 9/9, `v149-ozellikler` 3/3, `hizli-satis` 38/38 dahil.
+- Docker: imajlar 1.49.1 ile yeniden derlendi; `raspel-backend` ve `raspel-frontend` healthy; Flyway **V208** (yeni migration yok); `/api/durum` → **1.49.1**; admin oturumu + `/api/kullanicilar/ben`, `/api/dashboard/ozet`, `/api/faturalar`, `/api/bankalar`, `/api/bankalar/1/mutabakat`, `/api/uretim/emirler`, `/api/raporlar/kdv-beyanname`, `/api/raporlar/karlilik-analizi`, `/api/pos-kampanyalar/ayarlar` 200; frontend `/` ve `/banka-mutabakat` 200 (`index-p0t8Jq5S.js`); canlı veri oluşturulmadı.
+- Lighthouse (desktop, `/giris`): Accessibility **100**, Best Practices **100**, SEO **100**.
+
 ## [1.49.0] - 2026-12-20 (Satış & Hızlı Satış paketi: karma ödeme, kalıcı park/favori, POS içi iade/değişim, Satış yetenek eşitlemesi)
 
 ### Backend

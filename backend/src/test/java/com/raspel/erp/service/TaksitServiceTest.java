@@ -96,6 +96,16 @@ class TaksitServiceTest {
     }
 
     @Test
+    void planOlustur_cariSecilmemisseAnlamliHataVerir() {
+        TaksitPlanDTO dto = TaksitPlanDTO.builder()
+                .toplamTutar(new BigDecimal("100")).taksitSayisi(2).build();
+        BusinessException ex = assertThrows(BusinessException.class,
+                () -> taksitService.planOlustur(dto, 1L));
+        assertTrue(ex.getMessage().contains("Cari"));
+        verifyNoInteractions(cariHesapRepository);
+    }
+
+    @Test
     void planOlustur_cariBulunamazsaHataFirlatir() {
         when(cariHesapRepository.findById(9L)).thenReturn(Optional.empty());
         TaksitPlanDTO dto = TaksitPlanDTO.builder()

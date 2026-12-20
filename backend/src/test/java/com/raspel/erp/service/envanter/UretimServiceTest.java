@@ -163,6 +163,69 @@ class UretimServiceTest {
     }
 
     @Test
+    void receteOlustur_negatifFireOraniReddedilir() {
+        assertThrows(BusinessException.class, () -> uretimService.receteOlustur(
+                ReceteDTO.builder().ad("Reçete").urunId(10L)
+                        .fireOrani(new BigDecimal("-1")).build(), 1L));
+        verify(receteRepository, never()).save(any());
+    }
+
+    @Test
+    void receteGuncelle_yuzdenBuyukFireOraniReddedilir() {
+        Recete recete = Recete.builder().id(5L).sirketId(1L).ad("Reçete").urunId(10L).build();
+        when(receteRepository.findById(5L)).thenReturn(Optional.of(recete));
+
+        assertThrows(BusinessException.class, () -> uretimService.receteGuncelle(5L,
+                ReceteDTO.builder().fireOrani(new BigDecimal("101")).build(), 1L));
+        verify(receteRepository, never()).save(any());
+    }
+
+    @Test
+    void emirTamamla_iscilikMaliyetiMamulStokMaliyetineYansir() {
+        UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
+                .miktar(new BigDecimal("2")).durum("URETIMDE").build();
+        Recete recete = Recete.builder().id(5L).sirketId(1L).ad("Masa").urunId(10L).build();
+        ReceteKalem kalem = ReceteKalem.builder().id(1L).receteId(5L)
+                .hammaddeId(1L).miktar(new BigDecimal("3")).build();
+        Stok hammadde = stok(1L, "MDF", "10", 1L);
+        Stok mamul = stok(10L, "Masa", "0", 1L);
+
+        when(uretimEmriRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(emri));
+        when(receteRepository.findFirstBySirketIdAndUrunIdAndAktifTrueOrderByRevizyonDesc(1L, 10L))
+                .thenReturn(Optional.of(recete));
+        when(receteKalemRepository.findByReceteId(5L)).thenReturn(List.of(kalem));
+        when(stokRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(hammadde));
+        when(stokRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(mamul));
+        when(maliyetService.cikisIsle(eq(hammadde), any(), any(), eq(1L), eq("URETIM"), eq(1L)))
+                .thenReturn(new BigDecimal("10.00"));
+
+        UretimEmriDTO dto = uretimService.emirTamamla(1L, 1L,
+                UretimTamamlaIstek.builder()
+                        .uretilenMiktar(new BigDecimal("2"))
+                        .iscilikMaliyeti(new BigDecimal("40"))
+                        .build(), null);
+
+        // Hammadde: 2 * 3 = 6 adet * 10 TL = 60 TL; işçilik 40 TL; toplam 100 TL / 2 = 50 TL birim.
+        assertEquals(0, dto.getHammaddeMaliyeti().compareTo(new BigDecimal("60.00")));
+        assertEquals(0, dto.getIscilikMaliyeti().compareTo(new BigDecimal("40.00")));
+        assertEquals(0, dto.getToplamMaliyet().compareTo(new BigDecimal("100.00")));
+        verify(maliyetService).girisIsle(eq(mamul), any(BigDecimal.class), eq(new BigDecimal("2")),
+                argThat(bd -> bd != null && bd.compareTo(new BigDecimal("50")) == 0),
+                eq(1L), eq("URETIM"), eq(1L));
+    }
+
+    @Test
+    void emirTamamla_negatifIscilikMaliyetiReddedilir() {
+        UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
+                .miktar(BigDecimal.ONE).durum("URETIMDE").build();
+        when(uretimEmriRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(emri));
+
+        assertThrows(BusinessException.class, () -> uretimService.emirTamamla(1L, 1L,
+                UretimTamamlaIstek.builder().iscilikMaliyeti(new BigDecimal("-5")).build(), null));
+        verify(stokHareketRepository, never()).save(any());
+    }
+
+    @Test
     void uretimEmriTamamla_hammaddeleriTuketirVeMamulUretir() {
         UretimEmri emri = UretimEmri.builder().id(1L).sirketId(1L).urunId(10L)
                 .miktar(new BigDecimal("2")).durum("TASLAK").build();
