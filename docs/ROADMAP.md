@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.49.4)
+## Güncel Durum (v1.49.5)
 
-- Testler: **2846 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4167 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.4 cari bakiye işaret düzeltmesi şema değişikliği içermez.
+- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4176 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.5 aksiyon/Gemini/ayarlar düzeltmesi şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,15 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Bakım / v1.49.5 — Bakiye Yönüne Göre Cari Aksiyonları + Gemini Model Düzeltmesi + Ayarlar (tamamlandı, v1.49.5)
+
+- **Cari aksiyonları:** `CariListePaneli` ve `CariKart360Dialog` birincil butonu artık cari türüne değil bakiye yönüne göre seçiliyor: negatif bakiye (cari borçlu) → `Tahsilat Al`; pozitif bakiye (cari alacaklı) → `Ödeme Yap`; sıfırda `Musteri` → `Tahsilat Al`, `Tedarikci` → `Ödeme Yap`. 360 kartında `@odeme` bağlandı; eylem menüsü açıklamaları firma merkezli netleştirildi.
+- **Diyaloglar:** `TahsilatGirDialog` ve `OdemeGirDialog` etki metinleri bakiye yönüne göre dinamik; önizlemede sonuç durumu (`Ödenecek` / `Tahsil Edilecek` / `Bakiye yok`) gösteriliyor. Tahsilat açılışında pozitif/sıfır bakiyede tutar otomatik doldurulmuyor; yalnız borçlu caride `|bakiye|` öneriliyor.
+- **Gemini API:** Yeni API anahtarlarına kapatılan `gemini-2.5-flash` / `gemini-1.5-*` / `gemini-2.0-*` modelleri Google tarafından 404 ile reddediliyordu. `LlmClientService.normalizeGoogleModel` eski modelleri güncel varsayılan `gemini-3.5-flash-lite` modeline eşler; `AiConfigService` kayıt/okuma sırasında bu normalizasyonu uygular. Frontend Gemini seçenekleri `gemini-3.5-flash-lite (Önerilen)`, `gemini-3.1-flash-lite`, `gemini-3-flash-preview` olarak güncellendi; eski kayıtlı model ilk geçerli modele düşer.
+- **Hesap Ayarları:** `Sistem` sekmesindeki Güncelleme (GitHub) kartı `Entegrasyonlar` sekmesine taşındı; boş kalan Sistem sekmesi kaldırıldı (7 bölüm). `GitHub'daki son sürümü kontrol edin...` açıklaması kaldırıldı; Entegrasyonlar başlık/açıklamaları güncellendi.
+- **Testler:** Backend'de `LlmClientServiceTest`, `AiConfigServiceTest` (eski model eşleme/okuma/kayıt); frontend'de cari aksiyon/diyalog/360/ayarlar testleri ve yeni Gemini eski model düşme testi (2849 backend / 4176 frontend).
+- **Doğrulama:** Ayrıntılar `CHANGELOG.md` içindedir.
 
 ### Bakım / v1.49.4 — Cari Bakiye İşaret Kuralı ve Firma Merkezli Etiketler (tamamlandı, v1.49.4)
 

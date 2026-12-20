@@ -1,7 +1,7 @@
 /**
  * Hesap Ayarları bilgi mimarisi tek kaynak.
  *
- * - AYAR_BOLUMLERI: Ayarlar kabuğundaki 8 iç bölüm (etiket/ikon/açıklama).
+ * - AYAR_BOLUMLERI: Ayarlar kabuğundaki 7 iç bölüm (etiket/ikon/açıklama).
  * - YONETIM_GRUPLARI / YONETIM_BAGLANTILARI: Ayarlar'dan linklenen, ayrı
  *   sayfa olarak kalan yönetim sayfaları. Navigasyon başlık registry'si,
  *   Ayarlar ekranı ve QuickSearch aynı kaydı kullanır. Görünürlük authStore
@@ -62,14 +62,6 @@ export const AYAR_BOLUMLERI = [
     anahtar: ['yazdirma', 'yazdırma', 'fatura sablonu', 'fatura şablonu', 'fis', 'fiş']
   },
   {
-    key: 'sistem',
-    grup: 'sistem',
-    labelKey: 'hesapAyarlari.sistem',
-    ikon: 'pi pi-sync',
-    aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.sistemMetni',
-    anahtar: ['sistem', 'guncelleme', 'güncelleme', 'surum', 'sürüm']
-  },
-  {
     key: 'marka',
     grup: 'sistem',
     labelKey: 'hesapAyarlari.marka',
@@ -91,7 +83,7 @@ export function sirketAyarlariDuzenlenebilir(authStore) {
 }
 
 export function ayarBolumuErisilebilir(anahtar, authStore) {
-  if (anahtar === 'entegrasyonlar' || anahtar === 'sistem') return authStore?.isAdmin === true
+  if (anahtar === 'entegrasyonlar') return authStore?.isAdmin === true
   if (anahtar === 'marka' || anahtar === 'yazdirma') return sirketAyarlariDuzenlenebilir(authStore)
   return true
 }

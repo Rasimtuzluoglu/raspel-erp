@@ -2,6 +2,30 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.49.5] - 2026-12-20 (Cari aksiyonları, Gemini model düzeltmesi, Entegrasyonlar/Güncelleme düzeni)
+
+### Backend
+- **Gemini model düzeltmesi:** Google, yeni API anahtarları için `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`, `gemini-2.0-flash`, `gemini-1.5-*` modellerini 404 ile kapatmıştı. `LlmClientService.normalizeGoogleModel` eski/boş modelleri `gemini-3.5-flash-lite` varsayılanına eşler; normal (generateContent), görüntü (vision) ve streaming çağrılarının üçü de bu yöntemi kullanır. `AiConfigService` okuma ve kayıtta Google modelini normalize eder; eski kayıtlı yapılandırmalar 404 almadan çalışır.
+- **Testler:** `LlmClientServiceTest` normalizasyon eşlemeleri; `AiConfigServiceTest` eski Google modelinin okumada/kayıtta güncel modele çevrilmesi (toplam **2849 backend testi**).
+
+### Frontend
+- **Cari aksiyonları bakiye yönüne göre:** `CariListePaneli` ve `CariKart360Dialog` tek birincil buton: negatif bakiye → `Tahsilat Al`, pozitif → `Ödeme Yap`, sıfır → cari türüne göre (`Musteri` tahsilat, `Tedarikci` ödeme). 360 kartına `@odeme` olayı bağlandı; eylem menüsü açıklamaları netleştirildi.
+- **Diyaloglar:** `TahsilatGirDialog` / `OdemeGirDialog` dinamik etki metinleri, sonuç yönü etiketi ve güvenli tutar ön doldurma (yalnız borçlu caride `|bakiye|`; pozitif/sıfır bakiyede boş).
+- **Gemini modelleri:** Seçenekler `Gemini 3.5 Flash Lite (Önerilen)` / `Gemini 3.1 Flash Lite` / `Gemini 3 Flash (Preview)` olarak güncellendi; kayıtlı eski model listede yoksa ilk geçerli modele düşülür.
+- **Hesap Ayarları:** Güncelleme (GitHub) kartı Sistem sekmesinden Entegrasyonlar sekmesine taşındı; boş Sistem sekmesi kaldırıldı (7 bölüm, `ayarlar.js`), `GitHub'daki son sürümü kontrol edin...` açıklaması silindi, Entegrasyonlar başlık/açıklaması güncellendi.
+- **i18n/Stil:** Yeni etki/güncelleme/model anahtarları tr+en; token tabanlı `.etki-durum` stilleri; eski `guncellemeAciklama`/`sistemMetni` anahtarları kaldırıldı.
+- **Testler:** `CariListePaneli`, `CariKart360Dialog`, `TahsilatGirDialog`, `OdemeGirDialog`, `HesapAyarlari` (yeni Gemini eski model testi dahil), `faz4-ia`; Cypress `cari-hesaplar` güncellendi (402 dosya / 4176 test).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz (ilk yük JS 216,3 KB / CSS 22,3 KB); 402 dosya / 4176 Vitest testi geçti (coverage gate dahil).
+- Backend: `mvn -B clean verify` — 2849 test, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
+- Cypress (etkilenen spec): `cari-hesaplar.cy.js` — 5/5 geçti (yeni aksiyon butonları, 360 kartı, sıfır bakiye).
+- Docker: `backend`/`frontend` 1.49.5 imajları yeniden derlendi, ikisi de healthy; `/api/durum` → `{"surum":"1.49.5"}`.
+- **Gemini canlı doğrulama:** Kullanıcının sağladığı API anahtarıyla Google'a doğrudan istek testinde eski `gemini-2.5-flash` 404, `gemini-3.5-flash-lite` / `gemini-3.1-flash-lite` / `gemini-3-flash-preview` 200 döndü. `/api/ai-config` kaydı eski model `gemini-2.5-flash` ile yapıldığında kayıt/okuma `gemini-3.5-flash-lite` olarak normalize edildi; `POST /api/ai-config/test` → `{success:true, message:"Baglanti basarili. Yanit: OK"}`. Ayarlar ekranı `Google Gemini` + `Gemini 3.5 Flash Lite (Önerilen)` gösteriyor; eski `gemini-2.5-flash` kaydı da ilk geçerli modele düşüyor.
+- **Entegrasyonlar/ayarlar:** `Entegrasyonlar` sekmesinde Güncelleme kartı ve `GitHub'dan Güncelleme Al` butonu görünüyor; `GitHub'daki son sürümü kontrol edin` açıklaması DOM'da yok; `Sistem` sekmesi nav'da yok.
+- **Cari aksiyonları canlı:** Anadolu Market (negatif) → `Tahsilat Al`; Demo Müşteri A (pozitif) → `Ödeme Yap`; Karadeniz Lojistik (0, Tedarikçi) → `Ödeme Yap`; 360 kartı pozitifte `Ödeme Yap`, negatifte `Tahsilat Al` gösteriyor. Tahsilat diyaloğu negatif caride "Bu tahsilat cari borcunu azaltır" + ön dolum/preview, Ödeme diyaloğu pozitif caride "Bu ödeme cari alacağını azaltır" gösteriyor; konsol hatası yok.
+- Lighthouse `/giris` (desktop): Accessibility 100, Best Practices 100, SEO 66 (özel uygulama `noindex`).
+
 ## [1.49.4] - 2026-12-20 (Cari bakiye işaret kuralı ve firma merkezli etiketler)
 
 ### Backend

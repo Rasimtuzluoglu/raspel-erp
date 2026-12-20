@@ -18,7 +18,7 @@
           aria-hidden="true"
         ><i class="pi pi-arrow-up-right" /></span>
         <div class="etki-icerik">
-          <strong>{{ $t('odeme.etkiAzalir') }}</strong>
+          <strong>{{ etkiMetni }}</strong>
           <div
             v-if="bakiyeOnizleme"
             class="etki-bakiye"
@@ -29,6 +29,12 @@
               aria-hidden="true"
             />
             <strong>{{ formatCurrency(sonrakiBakiye) }}</strong>
+            <span
+              v-if="sonucDurumu"
+              class="etki-durum"
+              :class="`etki-durum--${sonucDurumu}`"
+              data-test="etki-durum"
+            >{{ sonucDurumEtiketi }}</span>
           </div>
         </div>
       </div>
@@ -268,6 +274,7 @@ const faturaSecenekleri = computed(() =>
 )
 
 // Etki onizlemesi: odeme bakiyeyi AZALTIR (backend ODEME icin negatif delta yazar).
+// Pozitif bakiyede cari alacagi azalir; sifir/negatifte borc artar (avans).
 const mevcutBakiye = computed(() => {
   const b = props.cari?.bakiye
   return b == null || b === '' ? null : Number(b)
@@ -278,6 +285,23 @@ const sonrakiBakiye = computed(() =>
 const bakiyeOnizleme = computed(
   () => mevcutBakiye.value != null && Number(form.value.tutar || 0) > 0
 )
+const etkiMetni = computed(() =>
+  mevcutBakiye.value != null && mevcutBakiye.value > 0
+    ? t('odeme.etkiAzalir')
+    : t('odeme.etkiBorcArtar')
+)
+const sonucDurumu = computed(() => {
+  if (sonrakiBakiye.value == null) return null
+  if (sonrakiBakiye.value > 0) return 'odenecek'
+  if (sonrakiBakiye.value < 0) return 'tahsil'
+  return 'notr'
+})
+const sonucDurumEtiketi = computed(() => {
+  if (sonucDurumu.value === 'odenecek') return t('cariHesaplar.odenecek')
+  if (sonucDurumu.value === 'tahsil') return t('cariHesaplar.tahsilEdilecek')
+  if (sonucDurumu.value === 'notr') return t('cariHesaplar.bakiyeNotr')
+  return ''
+})
 
 /** Kasa ve banka ayni odemede kullanilamaz: yontem degisince digeri temizlenir. */
 const yontemSec = (yontem) => {
@@ -427,6 +451,28 @@ const kaydet = async () => {
 }
 .etki-bakiye > strong {
   color: var(--warning-text);
+}
+.etki-durum {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
+}
+.etki-durum--odenecek {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+.etki-durum--tahsil {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
+.etki-durum--notr {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border-color: var(--border);
 }
 .form-panel {
   display: flex;

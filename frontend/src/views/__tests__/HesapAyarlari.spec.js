@@ -189,7 +189,8 @@ describe('Genel Bakış ve URL senkronu', () => {
   it('nav tiklamasi URL e yazar, aktif stili ve basligi gunceller', async () => {
     const { wrapper, router } = await gorunumKur('ADMIN')
     const ogeler = wrapper.findAll('.ayarlar-nav-oge')
-    expect(ogeler.length).toBe(8)
+    expect(ogeler.length).toBe(7)
+    expect(ogeler.map((o) => o.text())).not.toContain(i18n.global.t('hesapAyarlari.sistem'))
 
     await ogeler[4].trigger('click')
     await flushPromises()
@@ -262,21 +263,34 @@ describe('Genel Bakış ve URL senkronu', () => {
   })
 
   it('admin olmayan dogrudan admin bolumu isteginde cikmaz sokak yerine bilgi ve donus gorur', async () => {
-    for (const anahtar of ['entegrasyonlar', 'sistem']) {
-      const { wrapper, router } = await gorunumKur('USER', `/hesap-ayarlari?bolum=${anahtar}`)
-      expect(wrapper.find('[data-test="bolum-erisim-yok"]').exists()).toBe(true)
-      expect(wrapper.find('.ai-ayar-kart').exists()).toBe(false)
-      expect(wrapper.find('[data-bolum="entegrasyonlar"]').exists()).toBe(false)
-      expect(wrapper.find('[data-bolum="sistem"]').exists()).toBe(false)
-      expect(wrapper.find('.bolum-ust-sag').exists()).toBe(false)
+    const { wrapper, router } = await gorunumKur('USER', '/hesap-ayarlari?bolum=entegrasyonlar')
+    expect(wrapper.find('[data-test="bolum-erisim-yok"]').exists()).toBe(true)
+    expect(wrapper.find('.ai-ayar-kart').exists()).toBe(false)
+    expect(wrapper.find('[data-bolum="entegrasyonlar"]').exists()).toBe(false)
+    expect(wrapper.find('.bolum-ust-sag').exists()).toBe(false)
 
-      await wrapper.find('[data-test="erisim-genel-bakis"]').trigger('click')
-      await flushPromises()
-      await wrapper.vm.$nextTick()
-      expect(router.currentRoute.value.query.bolum).toBeUndefined()
-      expect(wrapper.vm.genelBakis).toBe(true)
-      expect(wrapper.find('.ozet').exists()).toBe(true)
-    }
+    await wrapper.find('[data-test="erisim-genel-bakis"]').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(router.currentRoute.value.query.bolum).toBeUndefined()
+    expect(wrapper.vm.genelBakis).toBe(true)
+    expect(wrapper.find('.ozet').exists()).toBe(true)
+  })
+
+  it('kaldirilan sistem bolumu URL ile acilamaz; Guncelleme karti Entegrasyonlar icindedir', async () => {
+    const sistem = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=sistem')
+    expect(sistem.wrapper.find('.ozet').exists()).toBe(true)
+    expect(sistem.wrapper.find('[data-bolum="sistem"]').exists()).toBe(false)
+
+    const entegrasyon = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    const bolum = entegrasyon.wrapper.find('[data-bolum="entegrasyonlar"]')
+    expect(bolum.exists()).toBe(true)
+    expect(bolum.find('[data-test="guncelleme-karti"]').exists()).toBe(true)
+    expect(bolum.find('[data-test="guncelleme-kontrol"]').exists()).toBe(true)
+    expect(bolum.text()).toContain(i18n.global.t('hesapAyarlari.guncelleme'))
+    expect(bolum.text()).toContain(i18n.global.t('hesapAyarlari.githubdanGuncellemeAl'))
+    // Kaldirilan aciklama paragrafi artik render edilmez.
+    expect(bolum.find('[data-test="guncelleme-karti"]').find('.kart-aciklama').exists()).toBe(false)
   })
 
   it('admin olmayan marka bolumune (DRIVER) dogrudan gelirse bilgi ve donus gorur', async () => {
@@ -451,6 +465,22 @@ describe('HesapAyarlari.vue', () => {
   it('renders AI Settings card and inputs (admin)', async () => {
     const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
     expect(wrapper.find('.ai-ayar-kart').exists()).toBe(true)
+  })
+
+  it('Google eski kayitli Gemini modelini guncel varsayilan modele duser', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'GOOGLE', model: 'gemini-2.5-flash', apiKey: 'AQ.****abcd', durum: 'AKTIF' }
+    })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.vm.aiForm.provider).toBe('GOOGLE')
+    expect(wrapper.vm.aiForm.model).toBe('gemini-3.5-flash-lite')
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
   })
 
   it('bildirim tercihleri tek liste konteynerinde satirlar halinde gosterilir', async () => {

@@ -25,7 +25,7 @@ public class AiConfig {
     private String encryptedApiKey;
 
     @Column(length = 50)
-    private String model; // gpt-4o, gemini-2.5-flash, claude-sonnet-4
+    private String model; // gpt-4o, gemini-3.5-flash-lite, claude-sonnet-4
 
     @Column(nullable = false)
     @Builder.Default

@@ -187,26 +187,26 @@
       >
         <template #body="slotProps">
           <div class="satir-islemler">
-            <!-- Satir aksiyonu cari turune gore degisir: tedarikciden para cikar
-                 (odeme), musteriden para girer (tahsilat). Ikisi ayri akis ve
-                 backend'de ayri tur (ODEME / TAHSILAT); ayni butonda karistirilmaz. -->
+            <!-- Satir aksiyonu bakiye yonune gore secilir: bakiye < 0 cari bize
+                 borclu -> tahsilat; bakiye > 0 biz cariye borcluyuz -> odeme.
+                 Sifirda cari turu varsayilani belirler. Ikisi ayri akis (TAHSILAT / ODEME). -->
             <Button
-              v-if="tedarikciMi(slotProps.data)"
+              v-if="aksiyonYonu(slotProps.data) === 'tahsil'"
+              icon="pi pi-money-bill"
+              class="p-button-rounded p-button-success p-button-sm"
+              :title="t('cariHesaplar.tahsilatAl')"
+              :aria-label="t('cariHesaplar.tahsilatAl')"
+              data-test="cari-tahsilat"
+              @click="tahsilatEmit(slotProps.data)"
+            />
+            <Button
+              v-else
               icon="pi pi-wallet"
               class="p-button-rounded p-button-info p-button-sm"
               :title="t('cariHesaplar.odemeYap')"
               :aria-label="t('cariHesaplar.odemeYap')"
               data-test="cari-odeme"
               @click="odemeEmit(slotProps.data)"
-            />
-            <Button
-              v-else
-              icon="pi pi-money-bill"
-              class="p-button-rounded p-button-success p-button-sm"
-              :title="t('cariHesaplar.tahsilat')"
-              :aria-label="t('cariHesaplar.tahsilat')"
-              data-test="cari-tahsilat"
-              @click="tahsilatEmit(slotProps.data)"
             />
             <SatirEylemleri
               :gorunur="{ duzenle: false, cogalt: false, sil: false }"
@@ -350,22 +350,22 @@
       </div>
       <div class="cari-kart-islemler">
         <Button
-          v-if="tedarikciMi(c)"
+          v-if="aksiyonYonu(c) === 'tahsil'"
+          icon="pi pi-money-bill"
+          class="p-button-rounded p-button-success p-button-sm"
+          :title="t('cariHesaplar.tahsilatAl')"
+          :aria-label="t('cariHesaplar.tahsilatAl')"
+          data-test="cari-tahsilat"
+          @click="tahsilatEmit(c)"
+        />
+        <Button
+          v-else
           icon="pi pi-wallet"
           class="p-button-rounded p-button-info p-button-sm"
           :title="t('cariHesaplar.odemeYap')"
           :aria-label="t('cariHesaplar.odemeYap')"
           data-test="cari-odeme"
           @click="odemeEmit(c)"
-        />
-        <Button
-          v-else
-          icon="pi pi-money-bill"
-          class="p-button-rounded p-button-success p-button-sm"
-          :title="t('cariHesaplar.tahsilat')"
-          :aria-label="t('cariHesaplar.tahsilat')"
-          data-test="cari-tahsilat"
-          @click="tahsilatEmit(c)"
         />
         <SatirEylemleri
           :gorunur="{ duzenle: false, cogalt: false, sil: false }"
@@ -454,8 +454,15 @@ const bakiyeIkonu = (bakiye) => {
   if (durum === 'tahsil') return 'pi pi-arrow-down-left'
   return null
 }
-/** Tedarikci carilerinde satir aksiyonu "Odeme Yap" olur. */
-const tedarikciMi = (cari) => cari?.tur === 'Tedarikci'
+/** Bakiye yonune gore birincil satir aksiyonu:
+ *  < 0 cari bize borclu -> tahsilat; > 0 biz cariye borcluyuz -> odeme.
+ *  = 0 / null ise cari turu varsayilan: Tedarikci -> odeme, digerleri -> tahsilat. */
+const aksiyonYonu = (cari) => {
+  const bakiye = Number(cari?.bakiye || 0)
+  if (bakiye < 0) return 'tahsil'
+  if (bakiye > 0) return 'odeme'
+  return cari?.tur === 'Tedarikci' ? 'odeme' : 'tahsil'
+}
 const seciliGuncelle = (deger) => emit('update:secili', deger)
 const sayfaDegistiEmit = (olay) => emit('sayfa-degisti', olay)
 const siralaEmit = (olay) => emit('sirala', olay)

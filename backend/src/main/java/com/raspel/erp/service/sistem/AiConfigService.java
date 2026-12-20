@@ -81,10 +81,12 @@ public class AiConfigService {
         String decryptedKey = decrypt(config.getEncryptedApiKey());
         String durum = Boolean.TRUE.equals(config.getAktif()) ? "AKTIF" : "PASIF";
 
+        boolean google = "GOOGLE".equalsIgnoreCase(config.getProvider());
+        String model = google ? LlmClientService.normalizeGoogleModel(config.getModel()) : config.getModel();
         return AiConfigDTO.builder()
                 .provider(config.getProvider())
                 .apiKey(maskKey(decryptedKey))
-                .model(config.getModel())
+                .model(model)
                 .aktif(config.getAktif())
                 .durum(durum)
                 .build();
@@ -96,7 +98,9 @@ public class AiConfigService {
                 .orElse(AiConfig.builder().sirketId(sirketId).build());
 
         config.setProvider(dto.getProvider());
-        config.setModel(dto.getModel());
+        config.setModel("GOOGLE".equalsIgnoreCase(dto.getProvider())
+                ? LlmClientService.normalizeGoogleModel(dto.getModel())
+                : dto.getModel());
         config.setAktif(dto.getAktif() != null ? dto.getAktif() : true);
 
         // Update API key if provided and not masked

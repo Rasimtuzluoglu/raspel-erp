@@ -69,14 +69,14 @@ const stubs = {
 
 const cari = { id: 5, ad: 'Tedarikçi A', tur: 'Tedarikci', bakiye: -1000 }
 
-const mountDialog = () =>
+const mountDialog = (cariVerisi = cari) =>
   mount(OdemeGirDialog, {
     global: { plugins: [i18n], stubs },
-    props: { visible: false, cari }
+    props: { visible: false, cari: cariVerisi }
   })
 
-const acVeHazirla = async () => {
-  const wrapper = mountDialog()
+const acVeHazirla = async (cariVerisi = cari) => {
+  const wrapper = mountDialog(cariVerisi)
   await wrapper.setProps({ visible: true })
   await flushPromises()
   return wrapper
@@ -174,6 +174,39 @@ describe('OdemeGirDialog', () => {
     expect(hareketAPI.create).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Zorunlu alan')
     expect(wrapper.findAll('[role="alert"]').length).toBeGreaterThan(0)
+  })
+
+  it('pozitif bakiyede alacagi azaltir, negatif/sifirda borcu artirir metni gosterir', async () => {
+    const alacakli = await acVeHazirla({ id: 6, ad: 'Musteri A', tur: 'Musteri', bakiye: 1000 })
+    expect(alacakli.find('.etki-bandi').text()).toContain(i18n.global.t('odeme.etkiAzalir'))
+
+    const borclu = await acVeHazirla()
+    expect(borclu.find('.etki-bandi').text()).toContain(i18n.global.t('odeme.etkiBorcArtar'))
+
+    const sifir = await acVeHazirla({ id: 7, ad: 'Sifir Cari', tur: 'Musteri', bakiye: 0 })
+    expect(sifir.find('.etki-bandi').text()).toContain(i18n.global.t('odeme.etkiBorcArtar'))
+  })
+
+  it('onizlemede sonuc bakiye yonune gore durum etiketi gosterir', async () => {
+    const alacakli = await acVeHazirla({ id: 6, ad: 'Musteri A', tur: 'Musteri', bakiye: 1000 })
+    await alacakli.find('[data-test="odeme-tutar"]').setValue('250')
+    const odenecek = alacakli.find('[data-test="etki-durum"]')
+    expect(odenecek.exists()).toBe(true)
+    expect(odenecek.text()).toBe(i18n.global.t('cariHesaplar.odenecek'))
+    expect(odenecek.classes()).toContain('etki-durum--odenecek')
+
+    const borclu = await acVeHazirla()
+    await borclu.find('[data-test="odeme-tutar"]').setValue('250')
+    const tahsil = borclu.find('[data-test="etki-durum"]')
+    expect(tahsil.exists()).toBe(true)
+    expect(tahsil.text()).toBe(i18n.global.t('cariHesaplar.tahsilEdilecek'))
+    expect(tahsil.classes()).toContain('etki-durum--tahsil')
+
+    const sifir = await acVeHazirla({ id: 7, ad: 'Sifir Cari', tur: 'Musteri', bakiye: 0 })
+    await sifir.find('[data-test="odeme-tutar"]').setValue('100')
+    const sifirSonuc = sifir.find('[data-test="etki-durum"]')
+    expect(sifirSonuc.exists()).toBe(true)
+    expect(sifirSonuc.text()).toBe(i18n.global.t('cariHesaplar.tahsilEdilecek'))
   })
 
   it('acik ALIS faturasini secerek faturaya baglar', async () => {

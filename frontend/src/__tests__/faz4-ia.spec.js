@@ -86,9 +86,11 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
   })
 
   it('Ayarlar bölüm görünürlüğü tek yardımcıdan gelir', () => {
-    expect(AYAR_BOLUMLERI).toHaveLength(8)
+    expect(AYAR_BOLUMLERI).toHaveLength(7)
+    expect(AYAR_BOLUMLERI.map((b) => b.key)).not.toContain('sistem')
     expect(ayarBolumuErisilebilir('entegrasyonlar', yetkili('USER', false, []))).toBe(false)
     expect(ayarBolumuErisilebilir('entegrasyonlar', yetkili('ADMIN', true, []))).toBe(true)
+    expect(ayarBolumuErisilebilir('sistem', yetkili('USER', false, []))).toBe(true)
     expect(ayarBolumuErisilebilir('marka', yetkili('USER', false, []))).toBe(true)
     expect(ayarBolumuErisilebilir('yazdirma', yetkili('MUHASEBE', false, []))).toBe(true)
     expect(ayarBolumuErisilebilir('yazdirma', yetkili('DRIVER', false, []))).toBe(false)
@@ -172,6 +174,8 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
       expect(dil.hesapAyarlari.ipListesiAciklama).toBeTruthy()
       expect(dil.hesapAyarlari.grupYonetim).toBeTruthy()
       expect(dil.hesapAyarlari.yonetimAciklamalari).toBeTruthy()
+      expect(dil.hesapAyarlari.guncellemeAciklama).toBeUndefined()
+      expect(dil.hesapAyarlari.bolumAcinlamalari.sistemMetni).toBeUndefined()
     }
     expect(tr.onayAyarlari.sil).toBe('Sıfırla')
     expect(en.onayAyarlari.sil).toBe('Reset')

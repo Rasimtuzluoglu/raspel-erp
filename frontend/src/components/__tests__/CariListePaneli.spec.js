@@ -178,15 +178,77 @@ describe('CariListePaneli', () => {
     expect(notr.attributes('title')).toBe('Bakiye yok')
   })
 
-  it('telefon kopyalama ve tahsilat olaylarini yayar', async () => {
+  it('telefon kopyalama ve mobil kartta bakiye yonune gore aksiyon olaylarini yayar', async () => {
     const kopyala = vi.fn()
     const wrapper = mountPanel({ kopyala })
 
     await wrapper.find('.cari-kart-alt .kopyalanabilir').trigger('click')
     expect(kopyala).toHaveBeenCalledWith('0555 111 22 33', expect.any(String))
 
-    await wrapper.find('[data-test="cari-tahsilat"]').trigger('click')
-    expect(wrapper.emitted('tahsilat')[0][0].id).toBe(1)
+    // Pozitif bakiye (Musteri): biz cariye borcluyuz -> Odeme Yap.
+    const pozitifKart = wrapper.findAll('.cari-kart')[0]
+    const odeme = pozitifKart.find('[data-test="cari-odeme"]')
+    expect(odeme.exists()).toBe(true)
+    expect(odeme.attributes('title')).toBe('Ödeme Yap')
+    expect(odeme.attributes('aria-label')).toBe('Ödeme Yap')
+    expect(pozitifKart.find('[data-test="cari-tahsilat"]').exists()).toBe(false)
+    await odeme.trigger('click')
+    expect(wrapper.emitted('odeme')[0][0].id).toBe(1)
+
+    // Negatif bakiye (Tedarikci): cari bize borclu -> Tahsilat Al.
+    const negatifKart = wrapper.findAll('.cari-kart')[1]
+    const tahsilat = negatifKart.find('[data-test="cari-tahsilat"]')
+    expect(tahsilat.exists()).toBe(true)
+    expect(tahsilat.attributes('title')).toBe('Tahsilat Al')
+    expect(tahsilat.attributes('aria-label')).toBe('Tahsilat Al')
+    expect(negatifKart.find('[data-test="cari-odeme"]').exists()).toBe(false)
+    await tahsilat.trigger('click')
+    expect(wrapper.emitted('tahsilat')[0][0].id).toBe(2)
+  })
+
+  it('masaustu tablo slotunda bakiye yonune gore tek birincil buton gosterir', async () => {
+    const wrapper = mountPanel({}, tabloStubs())
+    const satirlar = wrapper.findAll('.test-tablo-satir')
+    expect(satirlar).toHaveLength(2)
+
+    const pozitif = satirlar[0]
+    const odeme = pozitif.find('[data-test="cari-odeme"]')
+    expect(odeme.exists()).toBe(true)
+    expect(odeme.attributes('title')).toBe('Ödeme Yap')
+    expect(pozitif.find('[data-test="cari-tahsilat"]').exists()).toBe(false)
+    await odeme.trigger('click')
+    expect(wrapper.emitted('odeme')[0][0].id).toBe(1)
+
+    const negatif = satirlar[1]
+    const tahsilat = negatif.find('[data-test="cari-tahsilat"]')
+    expect(tahsilat.exists()).toBe(true)
+    expect(tahsilat.attributes('title')).toBe('Tahsilat Al')
+    expect(negatif.find('[data-test="cari-odeme"]').exists()).toBe(false)
+    await tahsilat.trigger('click')
+    expect(wrapper.emitted('tahsilat')[0][0].id).toBe(2)
+  })
+
+  it('sifir bakiyede aksiyon cari turu varsayilanina gore secilir (masaustu + mobil)', () => {
+    const sifirli = [
+      { id: 3, ad: 'Sifir Musteri', tur: 'Musteri', bakiye: 0, etiketler: '' },
+      { id: 4, ad: 'Sifir Tedarikci', tur: 'Tedarikci', bakiye: 0, etiketler: '' }
+    ]
+    const wrapper = mountPanel(
+      { cariHesaplar: sifirli, toplamKayit: 2 },
+      tabloStubs()
+    )
+
+    const tabloSatirlari = wrapper.findAll('.test-tablo-satir')
+    expect(tabloSatirlari[0].find('[data-test="cari-tahsilat"]').attributes('title')).toBe('Tahsilat Al')
+    expect(tabloSatirlari[0].find('[data-test="cari-odeme"]').exists()).toBe(false)
+    expect(tabloSatirlari[1].find('[data-test="cari-odeme"]').attributes('title')).toBe('Ödeme Yap')
+    expect(tabloSatirlari[1].find('[data-test="cari-tahsilat"]').exists()).toBe(false)
+
+    const kartlar = wrapper.findAll('.cari-kart')
+    expect(kartlar[0].find('[data-test="cari-tahsilat"]').attributes('title')).toBe('Tahsilat Al')
+    expect(kartlar[0].find('[data-test="cari-odeme"]').exists()).toBe(false)
+    expect(kartlar[1].find('[data-test="cari-odeme"]').attributes('title')).toBe('Ödeme Yap')
+    expect(kartlar[1].find('[data-test="cari-tahsilat"]').exists()).toBe(false)
   })
 
   it('batch aksiyonlarini yukari iletir', async () => {

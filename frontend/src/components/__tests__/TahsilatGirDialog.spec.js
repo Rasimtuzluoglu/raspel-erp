@@ -31,7 +31,8 @@ const stubs = {
   Textarea: { template: '<div><slot /></div>' }
 }
 
-const cari = { id: 1, ad: 'Test Cari', bakiye: 500 }
+// Borclu cari: negatif bakiye tutar on doldurmasini tetikler (|bakiye|).
+const cari = { id: 1, ad: 'Test Cari', bakiye: -500 }
 
 const acVeBul = async () => {
   const TahsilatGirDialog = (await import('../../components/TahsilatGirDialog.vue')).default
@@ -68,17 +69,45 @@ describe('TahsilatGirDialog.vue', () => {
     expect(wrapper.find('.tahsilat-form').exists()).toBe(true)
   })
 
-  it('etki bandi cari borcunun azalacagini gosterir', async () => {
+  const acVeDegerGoster = async (cariVerisi) => {
     const TahsilatGirDialog = (await import('../../components/TahsilatGirDialog.vue')).default
+    const degerStub = {
+      props: ['modelValue'],
+      template: '<input class="tutar-degeri" :value="modelValue ?? \'\'" />'
+    }
     const wrapper = mount(TahsilatGirDialog, {
-      props: { visible: false, cariler: [], cari },
-      global: { stubs, plugins: [createPinia(), ToastService, i18n] }
+      props: { visible: false, cariler: [], cari: cariVerisi },
+      global: {
+        stubs: { ...stubs, InputNumber: degerStub },
+        plugins: [createPinia(), ToastService, i18n]
+      }
     })
     await wrapper.setProps({ visible: true })
     await flushPromises()
-    const bant = wrapper.find('.etki-bandi')
-    expect(bant.exists()).toBe(true)
-    expect(bant.text()).toContain(i18n.global.t('tahsilat.etkiAzalir'))
+    return wrapper
+  }
+
+  it('negatif bakiyede borcun azalacagini, pozitif/sifirda alacagin artacagini gosterir', async () => {
+    const borclu = await acVeDegerGoster({ id: 1, ad: 'Borclu Cari', bakiye: -500 })
+    expect(borclu.find('.etki-bandi').exists()).toBe(true)
+    expect(borclu.find('.etki-bandi').text()).toContain(i18n.global.t('tahsilat.etkiAzalir'))
+
+    const alacakli = await acVeDegerGoster({ id: 1, ad: 'Alacakli Cari', bakiye: 500 })
+    expect(alacakli.find('.etki-bandi').text()).toContain(i18n.global.t('tahsilat.etkiAlacagiArtirir'))
+
+    const sifir = await acVeDegerGoster({ id: 1, ad: 'Sifir Cari', bakiye: 0 })
+    expect(sifir.find('.etki-bandi').text()).toContain(i18n.global.t('tahsilat.etkiAlacagiArtirir'))
+  })
+
+  it('tutar on doldurma: pozitif/sifir bakiyede bos, negatifte |bakiye|', async () => {
+    const pozitif = await acVeDegerGoster({ id: 1, ad: 'Alacakli Cari', bakiye: 500 })
+    expect(pozitif.find('.tutar-degeri').element.value).toBe('')
+
+    const sifir = await acVeDegerGoster({ id: 1, ad: 'Sifir Cari', bakiye: 0 })
+    expect(sifir.find('.tutar-degeri').element.value).toBe('')
+
+    const negatif = await acVeDegerGoster({ id: 1, ad: 'Borclu Cari', bakiye: -750 })
+    expect(negatif.find('.tutar-degeri').element.value).toBe('750')
   })
 
   /**

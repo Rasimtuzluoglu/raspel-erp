@@ -61,6 +61,29 @@ const stubs = {
   TabPanel: { template: '<div><slot /></div>' }
 }
 
+const kartCevabi = (bakiye, tur = 'Musteri') => ({
+  data: {
+    cariId: 1,
+    cariAd: 'ACME Ltd',
+    tur,
+    aktif: true,
+    kredi: { krediLimiti: 10000, bakiye, kullanilabilirKredi: 0, riskOrani: 25, limitAsimi: false },
+    ozet: {},
+    notSayisi: 0,
+    firsatSayisi: 0,
+    ozelFiyatSayisi: 0,
+    taksitSayisi: 0,
+    sonFaturalar: [],
+    sonSiparisler: [],
+    sonIadeler: [],
+    firsatlar: [],
+    notlar: [],
+    ozelFiyatlar: [],
+    taksitler: [],
+    sonHareketler: []
+  }
+})
+
 const kur = async (ekstraProps = {}) => {
   const w = mount(CariKart360Dialog, {
     props: { visible: false, cariId: 1, cari: { fotoThumbUrl: 'http://x/a.png' }, ...ekstraProps },
@@ -99,12 +122,38 @@ describe('CariKart360Dialog — Faz3', () => {
     expect(w.findAll('.kart-kpi .kpi-hucre')).toHaveLength(5)
   })
 
-  it('Tahsilat butonu tahsilat olayi yayar', async () => {
+  it('pozitif bakiyede Odeme Yap butonu odeme olayi yayar', async () => {
     const w = await kur()
-    const btn = w.findAll('button').find((b) => b.text().includes(i18n.global.t('cariHesaplar.tahsilat')))
-    expect(btn).toBeTruthy()
+    const btn = w.find('[data-test="cari-360-odeme"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toContain(i18n.global.t('cariHesaplar.odemeYap'))
+    expect(w.find('[data-test="cari-360-tahsilat"]').exists()).toBe(false)
+    await btn.trigger('click')
+    expect(w.emitted('odeme')).toBeTruthy()
+  })
+
+  it('negatif bakiyede Tahsilat Al butonu tahsilat olayi yayar', async () => {
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(-500, 'Musteri'))
+    const w = await kur()
+    const btn = w.find('[data-test="cari-360-tahsilat"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toContain(i18n.global.t('cariHesaplar.tahsilatAl'))
+    expect(w.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
     await btn.trigger('click')
     expect(w.emitted('tahsilat')).toBeTruthy()
+  })
+
+  it('sifir bakiyede cari turu varsayilanina gore buton secer', async () => {
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(0, 'Musteri'))
+    const musteri = await kur()
+    expect(musteri.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+    expect(musteri.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
+
+    // Kart turu bos gelirse listeden gelen cari.tur kullanilir.
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(0, null))
+    const tedarikci = await kur({ cari: { fotoThumbUrl: 'http://x/a.png', tur: 'Tedarikci' } })
+    expect(tedarikci.find('[data-test="cari-360-odeme"]').exists()).toBe(true)
+    expect(tedarikci.find('[data-test="cari-360-tahsilat"]').exists()).toBe(false)
   })
 
   it('Yeni Fatura butonu fatura olayi yayar', async () => {

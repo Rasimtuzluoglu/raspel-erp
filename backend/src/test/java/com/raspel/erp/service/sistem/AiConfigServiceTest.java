@@ -106,6 +106,57 @@ class AiConfigServiceTest {
     }
 
     @Test
+    void getConfig_googleEskiModeliGuncelModeleCevirir() throws Exception {
+        java.lang.reflect.Method encryptMethod = AiConfigService.class.getDeclaredMethod("encrypt", String.class);
+        encryptMethod.setAccessible(true);
+        String encryptedKey = (String) encryptMethod.invoke(aiConfigService, "AQ.Ab8RN6testkey12345");
+
+        AiConfig config = AiConfig.builder()
+                .sirketId(1L)
+                .provider("GOOGLE")
+                .encryptedApiKey(encryptedKey)
+                .model("gemini-2.5-flash")
+                .aktif(true)
+                .build();
+        when(aiConfigRepository.findBySirketId(1L)).thenReturn(Optional.of(config));
+
+        AiConfigDTO dto = aiConfigService.getConfig(1L);
+
+        assertEquals("GOOGLE", dto.getProvider());
+        assertEquals(LlmClientService.DEFAULT_GOOGLE_MODEL, dto.getModel());
+        assertEquals("AKTIF", dto.getDurum());
+    }
+
+    @Test
+    void saveConfig_googleEskiModeliGuncelOlarakKaydeder() {
+        AiConfigDTO input = AiConfigDTO.builder()
+                .provider("GOOGLE")
+                .apiKey("AQ.Ab8RN6testkey12345")
+                .model("gemini-1.5-pro")
+                .aktif(true)
+                .build();
+        AiConfig savedEntity = new AiConfig();
+        when(aiConfigRepository.findBySirketId(1L)).thenAnswer(inv ->
+                savedEntity.getEncryptedApiKey() != null ? Optional.of(savedEntity) : Optional.empty());
+        when(aiConfigRepository.save(any(AiConfig.class))).thenAnswer(inv -> {
+            AiConfig arg = inv.getArgument(0);
+            savedEntity.setId(11L);
+            savedEntity.setSirketId(arg.getSirketId());
+            savedEntity.setProvider(arg.getProvider());
+            savedEntity.setEncryptedApiKey(arg.getEncryptedApiKey());
+            savedEntity.setModel(arg.getModel());
+            savedEntity.setAktif(arg.getAktif());
+            return savedEntity;
+        });
+
+        AiConfigDTO result = aiConfigService.saveConfig(input, 1L);
+
+        assertEquals("GOOGLE", result.getProvider());
+        assertEquals(LlmClientService.DEFAULT_GOOGLE_MODEL, result.getModel());
+        assertEquals(LlmClientService.DEFAULT_GOOGLE_MODEL, savedEntity.getModel());
+    }
+
+    @Test
     void deleteConfig_removesConfig() {
         aiConfigService.deleteConfig(1L);
         verify(aiConfigRepository, times(1)).deleteBySirketId(1L);

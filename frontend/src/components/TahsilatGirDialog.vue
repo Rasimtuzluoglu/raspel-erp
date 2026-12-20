@@ -14,7 +14,7 @@
       >
         <span class="etki-ikon"><i class="pi pi-arrow-down-left" /></span>
         <div class="etki-icerik">
-          <strong>{{ $t('tahsilat.etkiAzalir') }}</strong>
+          <strong>{{ etkiMetni }}</strong>
           <div
             v-if="bakiyeOnizleme"
             class="etki-bakiye"
@@ -22,6 +22,12 @@
             <span>{{ formatCurrency(mevcutBakiye) }}</span>
             <i class="pi pi-arrow-right" />
             <strong>{{ formatCurrency(sonrakiBakiye) }}</strong>
+            <span
+              v-if="sonucDurumu"
+              class="etki-durum"
+              :class="`etki-durum--${sonucDurumu}`"
+              data-test="etki-durum"
+            >{{ sonucDurumEtiketi }}</span>
           </div>
         </div>
       </div>
@@ -338,12 +344,23 @@ const efektifCariler = computed(() => {
       map.set(c.id, { cariId: c.id, ad: c.ad, faturalar: [], toplamAlacak: 0 })
     }
   }
-  if (props.cari && !map.has(props.cari.id)) {
-    const faturalar = props.cari.acikFaturalar || []
+  // Cari detayindan gelen kayit, arama onerilerinde ayni id daha once eklendiyse
+  // bile bakiye/fatura bilgisiyle birlestirilir; aksi halde etki metni bakiye
+  // yonunu bilemez ve pozitif varsayimina duser.
+  if (props.cari) {
+    const mevcut = map.get(props.cari.id) || {}
+    const faturalar = props.cari.acikFaturalar || mevcut.faturalar || []
     const toplam = faturalar.length
       ? faturalar.reduce((s, f) => s + (Number(f.kalanTutar) || 0), 0)
       : Math.abs(Number(props.cari.bakiye) || 0)
-    map.set(props.cari.id, { cariId: props.cari.id, ad: props.cari.ad, bakiye: props.cari.bakiye, toplamAlacak: toplam, faturalar })
+    map.set(props.cari.id, {
+      ...mevcut,
+      cariId: props.cari.id,
+      ad: props.cari.ad || mevcut.ad,
+      bakiye: props.cari.bakiye != null ? props.cari.bakiye : mevcut.bakiye,
+      toplamAlacak: toplam,
+      faturalar
+    })
   }
   return [...map.values()]
 })
@@ -418,7 +435,7 @@ const seciliCari = computed(() => {
   return props.cari && props.cari.id === form.value.cariId ? props.cari : null
 })
 
-// Etki onizlemesi: tahsilat cari bakiyesini ARTIRIR (borcu azaltir).
+// Etki onizlemesi: tahsilat cari bakiyesini ARTIRIR (negatif bakiyede borcu azaltir).
 const mevcutBakiye = computed(() => {
   const b = seciliCari.value?.bakiye
   return b == null || b === '' ? null : Number(b)
@@ -429,6 +446,23 @@ const sonrakiBakiye = computed(() =>
 const bakiyeOnizleme = computed(
   () => mevcutBakiye.value != null && Number(form.value.tutar || 0) > 0
 )
+const etkiMetni = computed(() =>
+  mevcutBakiye.value != null && mevcutBakiye.value < 0
+    ? t('tahsilat.etkiAzalir')
+    : t('tahsilat.etkiAlacagiArtirir')
+)
+const sonucDurumu = computed(() => {
+  if (sonrakiBakiye.value == null) return null
+  if (sonrakiBakiye.value > 0) return 'odenecek'
+  if (sonrakiBakiye.value < 0) return 'tahsil'
+  return 'notr'
+})
+const sonucDurumEtiketi = computed(() => {
+  if (sonucDurumu.value === 'odenecek') return t('cariHesaplar.odenecek')
+  if (sonucDurumu.value === 'tahsil') return t('cariHesaplar.tahsilEdilecek')
+  if (sonucDurumu.value === 'notr') return t('cariHesaplar.bakiyeNotr')
+  return ''
+})
 
 const gecerli = computed(() => {
   const t = form.value.tutar
@@ -447,8 +481,11 @@ watch(
         form.value.cariId = hedefCariId
         const acikToplam = (props.cari?.acikFaturalar || [])
           .reduce((s, f) => s + (Number(f.kalanTutar) || 0), 0)
-        form.value.tutar = acikToplam > 0 ? acikToplam
-          : (props.cari?.bakiye != null ? Math.abs(Number(props.cari.bakiye)) : null)
+        // Pozitif/sifir bakiyede tutar otomatik dolmaz (yanlislikla alacak
+        // artirilmasin); yalniz cari borcluyken (bakiye < 0) borc kadar onerilir.
+        form.value.tutar = acikToplam > 0
+          ? acikToplam
+          : (Number(props.cari?.bakiye) < 0 ? Math.abs(Number(props.cari.bakiye)) : null)
       }
       if (!kurumlar.value.length) {
         try {
@@ -619,6 +656,28 @@ const kaydet = async () => {
 }
 .etki-bakiye > strong {
   color: var(--success, #22c55e);
+}
+.etki-durum {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
+}
+.etki-durum--odenecek {
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+}
+.etki-durum--tahsil {
+  background: var(--success-soft);
+  color: var(--success-on-soft);
+}
+.etki-durum--notr {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border-color: var(--border);
 }
 .form-panel {
   display: flex;

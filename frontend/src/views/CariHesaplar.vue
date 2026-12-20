@@ -188,6 +188,7 @@
       @ekstre="ekstreAc"
       @adresler="adresAc360"
       @tahsilat="tahsilatAc"
+      @odeme="odemeAc"
       @fatura="yeniFatura"
     />
 
@@ -677,25 +678,35 @@ const formKaydedildi = async () => {
   await Promise.allSettled([loadCariHesaplar(), cariOzetYukle()])
 }
 
+/** Bakiye yonune gore onerilen finans aksiyonu (satir butonuyla ayni kural). */
+const aksiyonYonu = (c) => {
+  const bakiye = Number(c?.bakiye || 0)
+  if (bakiye < 0) return 'tahsil'
+  if (bakiye > 0) return 'odeme'
+  return c?.tur === 'Tedarikci' ? 'odeme' : 'tahsil'
+}
+
 const cariEylemleri = (c) => {
+  // Iki finans aksiyonu da menude erisilebilir kalir; onerilen aksiyon uste gelir.
+  const tahsilatEylemi = {
+    etiket: t('cariHesaplar.tahsilatAl'),
+    aciklama: t('cariHesaplar.tahsilatAlAciklama'),
+    ikon: 'pi pi-money-bill',
+    sinif: 'eylem-pozitif',
+    islem: () => tahsilatAc(c)
+  }
+  const odemeEylemi = {
+    etiket: t('cariHesaplar.odemeYap'),
+    aciklama: t('cariHesaplar.odemeYapAciklama'),
+    ikon: 'pi pi-wallet',
+    islem: () => odemeAc(c)
+  }
+  const finansEylemleri = aksiyonYonu(c) === 'odeme'
+    ? [odemeEylemi, tahsilatEylemi]
+    : [tahsilatEylemi, odemeEylemi]
   const eylemler = [
     { grup: t('cariHesaplar.grupFinans') },
-    {
-      etiket: t('cariHesaplar.tahsilatAl'),
-      aciklama: t('cariHesaplar.tahsilatAlAciklama'),
-      ikon: 'pi pi-money-bill',
-      sinif: 'eylem-pozitif',
-      islem: () => tahsilatAc(c)
-    },
-    // Para cikisi: tedarikciye odeme (kasa/banka). Satir butonu tedarikci
-    // carilerinde bu aksiyona donusur; musteri carilerinde de iade odemesi
-    // icin menuden erisilebilir kalir.
-    {
-      etiket: t('cariHesaplar.odemeYap'),
-      aciklama: t('cariHesaplar.odemeYapAciklama'),
-      ikon: 'pi pi-wallet',
-      islem: () => odemeAc(c)
-    },
+    ...finansEylemleri,
     {
       etiket: t('cariHesaplar.borcEkle'),
       aciklama: t('cariHesaplar.borcEkleAciklama'),

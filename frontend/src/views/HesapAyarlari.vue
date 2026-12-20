@@ -1230,55 +1230,11 @@
                   </div>
                 </template>
               </Card>
-            </div>
-          </div>
 
-          <div
-            v-else-if="aktifAnahtar === 'yazdirma'"
-            class="sekme-icerik"
-            data-bolum="yazdirma"
-          >
-            <div class="ayarlar-grid">
-              <Card class="ayar-kart">
-                <template #title>
-                  <h3 class="baslik-satir">
-                    <span><i
-                      class="pi pi-print"
-                      aria-hidden="true"
-                    />{{ t('hesapAyarlari.faturaYazdirmaSablonu') }}</span>
-                    <Tag
-                      :value="t('hesapAyarlari.ozellestirilebilir')"
-                      severity="info"
-                    />
-                  </h3>
-                </template>
-                <template #content>
-                  <p class="kart-aciklama">
-                    {{ t('hesapAyarlari.faturaSablonAciklama') }}
-                  </p>
-                </template>
-                <template #footer>
-                  <div class="kart-aksiyon">
-                    <Button
-                      :label="t('hesapAyarlari.faturaSablonTasarimci')"
-                      icon="pi pi-palette"
-                      @click="faturaTasarimModalAcik = true"
-                    />
-                  </div>
-                </template>
-              </Card>
-
-              <FisYazdirmaAyarlari />
-            </div>
-          </div>
-
-          <div
-            v-else-if="aktifAnahtar === 'sistem'"
-            class="sekme-icerik"
-            data-bolum="sistem"
-          >
-            <div class="ayarlar-grid">
-              <Card class="ayar-kart">
+              <Card
+                class="ayar-kart"
+                data-test="guncelleme-karti"
+              >
                 <template #title>
                   <h3>
                     <i
@@ -1288,9 +1244,6 @@
                   </h3>
                 </template>
                 <template #content>
-                  <p class="kart-aciklama">
-                    {{ t('hesapAyarlari.guncellemeAciklama') }}
-                  </p>
                   <div
                     v-if="guncellemeBilgi"
                     class="guncelleme-bilgi"
@@ -1337,11 +1290,51 @@
                       :label="t('hesapAyarlari.githubdanGuncellemeAl')"
                       icon="pi pi-cloud-download"
                       :loading="guncellemeYukleniyor"
+                      data-test="guncelleme-kontrol"
                       @click="guncellemeKontrol"
                     />
                   </div>
                 </template>
               </Card>
+            </div>
+          </div>
+
+          <div
+            v-else-if="aktifAnahtar === 'yazdirma'"
+            class="sekme-icerik"
+            data-bolum="yazdirma"
+          >
+            <div class="ayarlar-grid">
+              <Card class="ayar-kart">
+                <template #title>
+                  <h3 class="baslik-satir">
+                    <span><i
+                      class="pi pi-print"
+                      aria-hidden="true"
+                    />{{ t('hesapAyarlari.faturaYazdirmaSablonu') }}</span>
+                    <Tag
+                      :value="t('hesapAyarlari.ozellestirilebilir')"
+                      severity="info"
+                    />
+                  </h3>
+                </template>
+                <template #content>
+                  <p class="kart-aciklama">
+                    {{ t('hesapAyarlari.faturaSablonAciklama') }}
+                  </p>
+                </template>
+                <template #footer>
+                  <div class="kart-aksiyon">
+                    <Button
+                      :label="t('hesapAyarlari.faturaSablonTasarimci')"
+                      icon="pi pi-palette"
+                      @click="faturaTasarimModalAcik = true"
+                    />
+                  </div>
+                </template>
+              </Card>
+
+              <FisYazdirmaAyarlari />
             </div>
           </div>
 
@@ -1902,9 +1895,9 @@ const aiModeller = {
     { name: t('hesapAyarlari.modelGpt4Turbo'), value: 'gpt-4-turbo' }
   ],
   GOOGLE: [
-    { name: t('hesapAyarlari.modelGeminiFlash'), value: 'gemini-2.5-flash' },
-    { name: t('hesapAyarlari.modelGeminiPro'), value: 'gemini-1.5-pro' },
-    { name: t('hesapAyarlari.modelGemini15Flash'), value: 'gemini-1.5-flash' }
+    { name: t('hesapAyarlari.modelGemini35FlashLite'), value: 'gemini-3.5-flash-lite' },
+    { name: t('hesapAyarlari.modelGemini31FlashLite'), value: 'gemini-3.1-flash-lite' },
+    { name: t('hesapAyarlari.modelGemini3FlashPreview'), value: 'gemini-3-flash-preview' }
   ],
   ANTHROPIC: [
     { name: t('hesapAyarlari.modelClaudeSonnet'), value: 'claude-3-5-sonnet-20241022' },
@@ -1999,7 +1992,13 @@ const aiConfigGetir = async () => {
     if (res.data) {
       aiDurum.value = res.data.durum || 'YAPILANDIRILMADI'
       if (res.data.provider) aiForm.value.provider = res.data.provider
-      if (res.data.model) aiForm.value.model = res.data.model
+      // Eski/kayitli model guncel listede yoksa ilk gecerli modele dus (backend da eski Gemini modellerini esler).
+      const modeller = aiModeller[aiForm.value.provider] || []
+      if (res.data.model && modeller.some((m) => m.value === res.data.model)) {
+        aiForm.value.model = res.data.model
+      } else if (modeller.length > 0) {
+        aiForm.value.model = modeller[0].value
+      }
       aiMevcutMaskeliKey.value = res.data.apiKey || ''
     }
     aiYuklendi.value = true

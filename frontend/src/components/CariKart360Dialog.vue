@@ -49,11 +49,20 @@
         </div>
         <div class="kart-islemler">
           <Button
-            :label="t('cariHesaplar.tahsilat')"
+            v-if="aksiyonYonu === 'tahsil'"
+            :label="t('cariHesaplar.tahsilatAl')"
             icon="pi pi-money-bill"
             class="p-button-sm"
             data-test="cari-360-tahsilat"
             @click="emit('tahsilat', props.cari)"
+          />
+          <Button
+            v-else
+            :label="t('cariHesaplar.odemeYap')"
+            icon="pi pi-wallet"
+            class="p-button-sm p-button-info"
+            data-test="cari-360-odeme"
+            @click="emit('odeme', props.cari)"
           />
           <Button
             :label="t('cariHesaplar.yeniFatura')"
@@ -558,7 +567,7 @@ const props = defineProps({
   /** Liste satiri (avatar/tur icin); opsiyonel. */
   cari: { type: Object, default: null }
 })
-const emit = defineEmits(['update:visible', 'ekstre', 'adresler', 'tahsilat', 'fatura'])
+const emit = defineEmits(['update:visible', 'ekstre', 'adresler', 'tahsilat', 'odeme', 'fatura'])
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
@@ -634,6 +643,16 @@ watch(aktifSekme, (indeks) => sekmeYukle(indeks))
 
 /** Liste satirindan avatar; kart API'sinde foto alani yok. */
 const avatarUrl = computed(() => props.cari?.fotoThumbUrl || props.cari?.fotoUrl || null)
+
+/** Bakiye yonune gore birincil aksiyon: < 0 cari bize borclu -> tahsilat;
+ *  > 0 biz cariye borcluyuz -> odeme; = 0 ise cari turu varsayilani. */
+const aksiyonYonu = computed(() => {
+  const bakiye = Number(kart.value?.kredi?.bakiye || 0)
+  const tur = kart.value?.tur || props.cari?.tur
+  if (bakiye < 0) return 'tahsil'
+  if (bakiye > 0) return 'odeme'
+  return tur === 'Tedarikci' ? 'odeme' : 'tahsil'
+})
 
 /** Cari turu -> Tag rengi (liste ekraniyla ayni kural). */
 const turSeverity = (tur) =>

@@ -21,7 +21,9 @@ import java.util.Collections;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
@@ -96,10 +98,36 @@ public class LlmClientService {
         return "Bos yanit alindi.";
     }
 
+    /** Google Gemini icin guncel, yeni API anahtarlarinda kullanilabilen varsayilan model. */
+    public static final String DEFAULT_GOOGLE_MODEL = "gemini-3.5-flash-lite";
+
+    /**
+     * Yeni API anahtarlarina kapatilmis eski Gemini modelleri. Kayitli eski
+     * yapilandirmalar 404 almamasi icin guncel varsayilan modele eslenir.
+     */
+    private static final Set<String> KULLANIMDAN_KALKAN_GOOGLE_MODELLER = Set.of(
+            "gemini-1.5-flash", "gemini-1.5-flash-8b", "gemini-1.5-pro",
+            "gemini-2.0-flash", "gemini-2.0-flash-lite",
+            "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro");
+
+    public static String normalizeGoogleModel(String model) {
+        if (model == null || model.isBlank()) {
+            return DEFAULT_GOOGLE_MODEL;
+        }
+        String temiz = model.trim();
+        if (temiz.startsWith("models/")) {
+            temiz = temiz.substring("models/".length());
+        }
+        if (temiz.isEmpty() || KULLANIMDAN_KALKAN_GOOGLE_MODELLER.contains(temiz.toLowerCase(Locale.ROOT))) {
+            return DEFAULT_GOOGLE_MODEL;
+        }
+        return temiz;
+    }
+
     private String sendGoogleRequest(String model, String apiKey, String systemPrompt, String userPrompt) {
         // API anahtari URL yerine header ile gonderilir (log/proxy sizintisini onler).
         String url = String.format("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
-            model != null ? model : "gemini-2.5-flash");
+            normalizeGoogleModel(model));
         
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -224,7 +252,7 @@ public class LlmClientService {
 
     private String sendGoogleVisionRequest(String model, String apiKey, String systemPrompt, String userPrompt, String base64Image, String mimeType) {
         String url = String.format("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
-                model != null ? model : "gemini-2.5-flash");
+                normalizeGoogleModel(model));
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey);
@@ -347,7 +375,7 @@ public class LlmClientService {
 
     private void streamGoogle(String model, String apiKey, String systemPrompt, String userPrompt, Consumer<String> onToken) {
         String url = String.format("https://generativelanguage.googleapis.com/v1beta/models/%s:streamGenerateContent?alt=sse",
-                model != null ? model : "gemini-2.5-flash");
+                normalizeGoogleModel(model));
 
         Map<String, Object> body = new HashMap<>();
         if (systemPrompt != null && !systemPrompt.isEmpty()) {
