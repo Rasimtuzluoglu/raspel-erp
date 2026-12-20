@@ -48,6 +48,9 @@ public class OtomatikMuhasebeService {
     public static final String KAYNAK_YIL_SONU = "YIL_SONU_KAPANIS";
     public static final String KAYNAK_MASRAF = "MASRAF";
     public static final String KAYNAK_FX_DEGERLEME = "FX_DEGERLEME";
+    public static final String KAYNAK_DEMIRBAS_ALIS = "DEMIRBAS_ALIS";
+    public static final String KAYNAK_DEMIRBAS_AMORTISMAN = "DEMIRBAS_AMORTISMAN";
+    public static final String KAYNAK_DEMIRBAS_CIKIS = "DEMIRBAS_CIKIS";
 
     private static final String HESAP_YONETIM_GIDER = "770";
     private static final String HESAP_PERSONELE_BORCLAR = "335";
@@ -70,6 +73,11 @@ public class OtomatikMuhasebeService {
     private static final String HESAP_ONCEKI_YILLAR_ZARARLARI = "580";
     private static final String HESAP_KAMBIYO_KARLARI = "646";
     private static final String HESAP_KAMBIYO_ZARARLARI = "656";
+    private static final String HESAP_DEMIRBASLAR = "255";
+    private static final String HESAP_BIRIKMIS_AMORTISMAN = "257";
+    private static final String HESAP_AMORTISMAN_GIDER = "770";
+    private static final String HESAP_DIGER_OLAGANUSTU_GELIR = "679";
+    private static final String HESAP_DIGER_OLAGANUSTU_GIDER = "689";
 
     private final MuhasebeService muhasebeService;
     private final MuhasebeFisiRepository muhasebeFisiRepository;
@@ -653,6 +661,149 @@ public class OtomatikMuhasebeService {
                     sirketId, gun, toplamKar, toplamZarar);
         } catch (Exception e) {
             fisHatasi("Kur değerleme fişi oluşturulamadı (şirket " + sirketId + ", tarih " + gun + ")", e);
+        }
+    }
+
+    /**
+     * Demirbas alis yevmiye fisi: Borc 255 (Demirbaslar) / Alacak 320 (Saticilar).
+     * Idempotenttir (kaynak: demirbas id).
+     */
+    @Transactional
+    public void demirbasAlisIsle(com.raspel.erp.entity.muhasebe.Demirbas demirbas) {
+        if (demirbas == null || demirbas.getId() == null || demirbas.getSirketId() == null) return;
+        BigDecimal maliyet = nz(demirbas.getMaliyetBedeli());
+        if (maliyet.signum() <= 0) return;
+        try {
+            if (fisVarMi(demirbas.getSirketId(), KAYNAK_DEMIRBAS_ALIS, demirbas.getId())) return;
+            hesapGaranti(demirbas.getSirketId(), HESAP_DEMIRBASLAR, "Demirbaslar", "AKTIF");
+            hesapGaranti(demirbas.getSirketId(), HESAP_SATICILAR, "Saticilar", "PASIF");
+
+            String aciklama = "Demirbas alisi - " + (demirbas.getDemirbasKodu() != null ? demirbas.getDemirbasKodu() : "#" + demirbas.getId())
+                    + (demirbas.getAd() != null ? " " + demirbas.getAd() : "");
+            List<MuhasebeFisKalemDTO> kalemler = new ArrayList<>();
+            kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_DEMIRBASLAR)
+                    .borc(maliyet).aciklama(aciklama).build());
+            kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_SATICILAR)
+                    .alacak(maliyet).aciklama(aciklama).build());
+
+            muhasebeService.fisOlustur(MuhasebeFisiDTO.builder()
+                    .tarih(demirbas.getAlisTarihi() != null ? demirbas.getAlisTarihi() : LocalDate.now())
+                    .aciklama(aciklama)
+                    .sirketId(demirbas.getSirketId())
+                    .kalemler(kalemler)
+                    .kaynakTip(KAYNAK_DEMIRBAS_ALIS)
+                    .kaynakId(demirbas.getId())
+                    .build());
+        } catch (Exception e) {
+            fisHatasi("Demirbas alis otomatik muhasebe fisi olusturulamadi (id: " + demirbas.getId() + ")", e);
+        }
+    }
+
+    /**
+     * Demirbas donem amortisman yevmiye fisi: Borc 770 (Genel Yonetim Giderleri) /
+     * Alacak 257 (Birikmis Amortismanlar). Her demirbas + donem icin tektir:
+     * kaynakTip "DEMIRBAS_AMORTISMAN_YYYYMM", kaynakId demirbas id. Boylece
+     * farkli subelerin donem islemeleri birbirini bloke etmez.
+     */
+    @Transactional
+    public Long demirbasAmortismanIsle(Long sirketId, Long demirbasId, int yil, int ay, BigDecimal tutar,
+                                       LocalDate tarih, String aciklama) {
+        if (sirketId == null || demirbasId == null || tutar == null || tutar.signum() <= 0) return null;
+        String donemKodu = String.format("%04d%02d", yil, ay);
+        String kaynakTip = KAYNAK_DEMIRBAS_AMORTISMAN + "_" + donemKodu;
+        try {
+            var mevcut = muhasebeFisiRepository
+                    .findFirstBySirketIdAndKaynakTipAndKaynakIdAndDurumNot(
+                            sirketId, kaynakTip, demirbasId, "IPTAL");
+            if (mevcut.isPresent()) return mevcut.get().getId();
+
+            hesapGaranti(sirketId, HESAP_AMORTISMAN_GIDER, "Genel Yonetim Giderleri", "GIDER");
+            hesapGaranti(sirketId, HESAP_BIRIKMIS_AMORTISMAN, "Birikmis Amortismanlar", "PASIF");
+
+            String aciklamaFisi = aciklama != null && !aciklama.isBlank()
+                    ? aciklama : "Donem amortismani " + yil + "-" + String.format("%02d", ay);
+            List<MuhasebeFisKalemDTO> kalemler = new ArrayList<>();
+            kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_AMORTISMAN_GIDER)
+                    .borc(tutar).aciklama(aciklamaFisi).build());
+            kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_BIRIKMIS_AMORTISMAN)
+                    .alacak(tutar).aciklama(aciklamaFisi).build());
+
+            MuhasebeFisiDTO fis = muhasebeService.fisOlustur(MuhasebeFisiDTO.builder()
+                    .tarih(tarih != null ? tarih : LocalDate.of(yil, ay, 1))
+                    .aciklama(aciklamaFisi)
+                    .sirketId(sirketId)
+                    .kalemler(kalemler)
+                    .kaynakTip(kaynakTip)
+                    .kaynakId(demirbasId)
+                    .build());
+            log.info("Demirbas amortisman yevmiye fisi olusturuldu - Sirket: {}, Demirbas: {}, Donem: {}-{}, Tutar: {}",
+                    sirketId, demirbasId, yil, ay, tutar);
+            return fis != null ? fis.getId() : null;
+        } catch (Exception e) {
+            fisHatasi("Demirbas amortisman otomatik muhasebe fisi olusturulamadi (demirbas " + demirbasId
+                    + ", donem " + yil + "-" + ay + ")", e);
+            return null;
+        }
+    }
+
+    /**
+     * Demirbas satis/iskarta yevmiye fisi: Borc 257 (birikmis) + Borc 100 (satis bedeli)
+     * + Borc 689 (zarar) / Alacak 255 (maliyet) + Alacak 679 (kar). Idempotenttir.
+     */
+    @Transactional
+    public void demirbasCikisIsle(com.raspel.erp.entity.muhasebe.Demirbas demirbas) {
+        if (demirbas == null || demirbas.getId() == null || demirbas.getSirketId() == null) return;
+        BigDecimal maliyet = nz(demirbas.getMaliyetBedeli());
+        if (maliyet.signum() <= 0) return;
+        try {
+            if (fisVarMi(demirbas.getSirketId(), KAYNAK_DEMIRBAS_CIKIS, demirbas.getId())) return;
+            BigDecimal birikmis = nz(demirbas.getBirikmisAmortisman());
+            if (birikmis.compareTo(maliyet) > 0) birikmis = maliyet;
+            boolean iskarta = "ISKARTA".equalsIgnoreCase(demirbas.getDurum());
+            BigDecimal bedel = iskarta ? BigDecimal.ZERO : nz(demirbas.getCikisBedeli());
+            if (bedel.signum() < 0) bedel = BigDecimal.ZERO;
+
+            String aciklama = (iskarta ? "Demirbas iskartasi - " : "Demirbas satisi - ")
+                    + (demirbas.getDemirbasKodu() != null ? demirbas.getDemirbasKodu() : "#" + demirbas.getId());
+            List<MuhasebeFisKalemDTO> kalemler = new ArrayList<>();
+            hesapGaranti(demirbas.getSirketId(), HESAP_DEMIRBASLAR, "Demirbaslar", "AKTIF");
+            if (birikmis.signum() > 0) {
+                hesapGaranti(demirbas.getSirketId(), HESAP_BIRIKMIS_AMORTISMAN, "Birikmis Amortismanlar", "PASIF");
+                kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_BIRIKMIS_AMORTISMAN)
+                        .borc(birikmis).aciklama(aciklama).build());
+            }
+            if (bedel.signum() > 0) {
+                hesapGaranti(demirbas.getSirketId(), HESAP_KASA, "Kasa", "AKTIF");
+                kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_KASA)
+                        .borc(bedel).aciklama(aciklama).build());
+            }
+            kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_DEMIRBASLAR)
+                    .alacak(maliyet).aciklama(aciklama).build());
+
+            BigDecimal toplamBorc = birikmis.add(bedel);
+            BigDecimal fark = toplamBorc.subtract(maliyet);
+            if (fark.signum() < 0) {
+                hesapGaranti(demirbas.getSirketId(), HESAP_DIGER_OLAGANUSTU_GIDER, "Diger Olaganustu Giderler", "GIDER");
+                kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_DIGER_OLAGANUSTU_GIDER)
+                        .borc(fark.negate()).aciklama(aciklama).build());
+            } else if (fark.signum() > 0) {
+                hesapGaranti(demirbas.getSirketId(), HESAP_DIGER_OLAGANUSTU_GELIR, "Diger Olaganustu Gelirler", "GELIR");
+                kalemler.add(MuhasebeFisKalemDTO.builder().hesapKodu(HESAP_DIGER_OLAGANUSTU_GELIR)
+                        .alacak(fark).aciklama(aciklama).build());
+            }
+
+            muhasebeService.fisOlustur(MuhasebeFisiDTO.builder()
+                    .tarih(demirbas.getCikisTarihi() != null ? demirbas.getCikisTarihi() : LocalDate.now())
+                    .aciklama(aciklama)
+                    .sirketId(demirbas.getSirketId())
+                    .kalemler(kalemler)
+                    .kaynakTip(KAYNAK_DEMIRBAS_CIKIS)
+                    .kaynakId(demirbas.getId())
+                    .build());
+            log.info("Demirbas cikis yevmiye fisi olusturuldu - Demirbas: {}, Durum: {}",
+                    demirbas.getId(), demirbas.getDurum());
+        } catch (Exception e) {
+            fisHatasi("Demirbas cikis otomatik muhasebe fisi olusturulamadi (id: " + demirbas.getId() + ")", e);
         }
     }
 

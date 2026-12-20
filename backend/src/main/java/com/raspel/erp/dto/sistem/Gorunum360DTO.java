@@ -26,6 +26,8 @@ public final class Gorunum360DTO {
         private BigDecimal genelMarj;
         private int negatifMarjAdet;
         private int toplamUrun;
+        /** Maliyet verisi eksik/tahmini kabul edilerek hesaplanan satış kalemi sayısı. */
+        private int maliyetsizKalem;
     }
 
     @Data

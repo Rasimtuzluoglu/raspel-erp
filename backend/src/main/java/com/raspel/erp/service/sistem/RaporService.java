@@ -82,6 +82,69 @@ public class RaporService {
      * <p>Defter toplamı ile {@code cari.bakiye} farklıysa (bu düzeltmeden önce
      * kesilmiş belgeler defter satırı üretmediği için) mutabakat farkı loglanır.
      */
+    private boolean kapsamli() {
+        return com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli();
+    }
+
+    private List<Fatura> kapsamFaturaFiltre(List<Fatura> liste) {
+        if (liste == null) return List.of();
+        if (!kapsamli()) return liste;
+        return liste.stream()
+                .filter(f -> com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))
+                .toList();
+    }
+
+    private List<com.raspel.erp.entity.ticaret.Iade> kapsamIadeFiltre(List<com.raspel.erp.entity.ticaret.Iade> liste) {
+        if (liste == null) return List.of();
+        if (!kapsamli()) return liste;
+        return liste.stream()
+                .filter(i -> com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(i.getSubeId()))
+                .toList();
+    }
+
+    private List<Masraf> kapsamMasrafFiltre(List<Masraf> liste) {
+        if (liste == null) return List.of();
+        if (!kapsamli()) return liste;
+        return liste.stream()
+                .filter(m -> com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(m.getSubeId()))
+                .toList();
+    }
+
+    private List<Hareket> kapsamHareketFiltre(List<Hareket> liste, Long sirketId) {
+        if (liste == null) return List.of();
+        if (!kapsamli()) return liste;
+        Set<Long> faturaIds = faturaRepository.basliklariGetir(sirketId).stream()
+                .filter(f -> com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))
+                .map(Fatura::getId).filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> iadeIds = iadeRepository.findBySirketIdAndTarihBetween(sirketId,
+                        LocalDate.of(2000, 1, 1), LocalDate.of(2100, 12, 31)).stream()
+                .filter(i -> com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(i.getSubeId()))
+                .map(com.raspel.erp.entity.ticaret.Iade::getId)
+                .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
+        return liste.stream().filter(h -> {
+            if (h == null) return false;
+            if (h.getFaturaId() != null && faturaIds.contains(h.getFaturaId())) return true;
+            if (Hareket.KAYNAK_FATURA.equals(h.getKaynakTip()) && h.getKaynakId() != null
+                    && faturaIds.contains(h.getKaynakId())) return true;
+            return Hareket.KAYNAK_IADE.equals(h.getKaynakTip()) && h.getKaynakId() != null
+                    && iadeIds.contains(h.getKaynakId());
+        }).toList();
+    }
+
+    private List<Object[]> kapsamliAcikFaturaSatirlari(Long sirketId, Fatura.FaturaTur tur,
+                                                       Fatura.FaturaDurum durum, List<String> kapaliOdeme) {
+        List<Object[]> sonuc = new ArrayList<>();
+        for (Fatura f : faturaRepository.basliklariGetir(sirketId)) {
+            if (!com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId())) continue;
+            if (f.getTur() != tur || f.getDurum() != durum) continue;
+            if (f.getOdemeDurumu() != null && kapaliOdeme.contains(f.getOdemeDurumu())) continue;
+            if (f.getKalanTutar() == null || f.getKalanTutar().signum() <= 0) continue;
+            if (f.getCariHesap() == null || f.getCariHesap().getId() == null) continue;
+            sonuc.add(new Object[]{f.getCariHesap().getId(), f.getVadeTarihi(), f.getKalanTutar()});
+        }
+        return sonuc;
+    }
+
     public RaporDTO.CariEkstreDTO cariEkstreGetir(Long cariHesapId, LocalDate baslangic, LocalDate bitis) {
         CariHesap cari = cariHesapRepository.findById(cariHesapId)
                 .orElseThrow(() -> new RuntimeException("Cari hesap bulunamadı"));
@@ -92,13 +155,24 @@ public class RaporService {
 
         List<Hareket> donemHareketleri = new ArrayList<>(hareketRepository
                 .findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(cariHesapId, bas, bit));
+        java.math.BigDecimal kapsamDonemBasi = null;
+        if (kapsamli()) {
+            donemHareketleri = new ArrayList<>(kapsamHareketFiltre(donemHareketleri, cari.getSirketId()));
+            List<Hareket> onceki = hareketRepository
+                    .findByCariHesapIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(
+                            cariHesapId, LocalDate.of(1900, 1, 1), bas.minusDays(1));
+            kapsamDonemBasi = BigDecimal.ZERO;
+            for (Hareket h : kapsamHareketFiltre(onceki, cari.getSirketId())) {
+                kapsamDonemBasi = kapsamDonemBasi.add(h.bakiyeEtkisi());
+            }
+        }
         // Aynı gün içinde giriş sırası korunur (deterministik yürüyen bakiye).
         donemHareketleri.sort(Comparator.comparing(Hareket::getHareketTarihi,
                         Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(Hareket::getId, Comparator.nullsLast(Comparator.naturalOrder())));
 
         // Dönem başı = defterde dönem öncesi satırların toplamı (sentetik türetme YOK).
-        BigDecimal donemBasi = defterToplami(cariHesapId, bas);
+        BigDecimal donemBasi = kapsamDonemBasi != null ? kapsamDonemBasi : defterToplami(cariHesapId, bas);
         Map<Long, Fatura> faturaHaritasi = faturaBilgileriniTopla(donemHareketleri);
 
         List<RaporDTO.CariEkstreSatiriDTO> satirlar = new ArrayList<>();
@@ -133,8 +207,8 @@ public class RaporService {
 
         // Mutabakat: defter ile cari bakiyesi aynı olmalı. Fark varsa (defter öncesi
         // belgeler) sessizce yutulmaz; operasyon ekibi logdan görebilir.
-        BigDecimal defterToplami = defterToplami(cariHesapId, null);
         BigDecimal cariBakiye = cari.getBakiye() != null ? cari.getBakiye() : BigDecimal.ZERO;
+        BigDecimal defterToplami = kapsamli() ? cariBakiye : defterToplami(cariHesapId, null);
         if (defterToplami.compareTo(cariBakiye) != 0) {
             log.warn("Cari ekstre mutabakat farkı - cari: {} ({}), bakiye: {}, defter: {}, fark: {}",
                     cariHesapId, cari.getAd(), cariBakiye, defterToplami, cariBakiye.subtract(defterToplami));
@@ -200,7 +274,8 @@ public class RaporService {
     }
 
     public RaporDTO.GelirGiderOzetDTO gelirGiderOzeti(LocalDate baslangic, LocalDate bitis, Long sirketId) {
-        var hareketler = hareketRepository.findBySirketIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(sirketId, baslangic, bitis);
+        List<Hareket> hareketler = kapsamHareketFiltre(new ArrayList<>(hareketRepository
+                .findBySirketIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(sirketId, baslangic, bitis)), sirketId);
 
         BigDecimal toplamGelir = hareketler.stream()
                 .filter(h -> h.getTur() == Hareket.HareketTuru.TAHSILAT)
@@ -234,9 +309,10 @@ public class RaporService {
     }
 
     public RaporDTO.KdvRaporDTO kdvRaporu(LocalDate baslangic, LocalDate bitis, Long sirketId) {
-        List<Fatura> faturalar = faturaRepository.basliklariTarihAraligindaGetir(sirketId, baslangic, bitis).stream()
+        List<Fatura> faturalar = kapsamFaturaFiltre(faturaRepository
+                .basliklariTarihAraligindaGetir(sirketId, baslangic, bitis).stream()
                 .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
 
         BigDecimal cikisKdv = faturalar.stream()
                 .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS)
@@ -259,8 +335,8 @@ public class RaporService {
 
     /** TAMAMLANDI durumdaki iadelerin kalemlerinden toplam KDV tutarını hesaplar. */
     private BigDecimal iadeKdv(Long sirketId, String tur, LocalDate bas, LocalDate bit) {
-        List<com.raspel.erp.entity.ticaret.Iade> iadeler = iadeRepository
-                .findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, tur, "TAMAMLANDI", bas, bit);
+        List<com.raspel.erp.entity.ticaret.Iade> iadeler = kapsamIadeFiltre(iadeRepository
+                .findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, tur, "TAMAMLANDI", bas, bit));
         if (iadeler.isEmpty()) return BigDecimal.ZERO;
         List<Long> idler = iadeler.stream().map(com.raspel.erp.entity.ticaret.Iade::getId).collect(Collectors.toList());
         return iadeKalemRepository.findByIadeIdIn(idler).stream()
@@ -296,7 +372,10 @@ public class RaporService {
         Map<Long, long[]> cariGecikmeToplam = new HashMap<>();
         Map<Long, Integer> cariGecikmeAdet = new HashMap<>();
 
-        for (Object[] row : faturaRepository.acikFaturalarVadeIcin(sirketId, tur, durum, kapaliOdeme)) {
+        List<Object[]> acikFaturaSatirlari = kapsamli()
+                ? kapsamliAcikFaturaSatirlari(sirketId, tur, durum, kapaliOdeme)
+                : faturaRepository.acikFaturalarVadeIcin(sirketId, tur, durum, kapaliOdeme);
+        for (Object[] row : acikFaturaSatirlari) {
             if (row[0] == null) continue;
             long cariId = ((Number) row[0]).longValue();
             LocalDate vade = row[1] instanceof LocalDate ld ? ld : null;
@@ -404,9 +483,9 @@ public class RaporService {
         LocalDate bas = ay.atDay(1);
         LocalDate bit = ay.atEndOfMonth();
 
-        List<Fatura> kesilmis = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit).stream()
+        List<Fatura> kesilmis = kapsamFaturaFiltre(faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit).stream()
                 .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
 
         Map<BigDecimal, BigDecimal[]> satisMap = new TreeMap<>();
         Map<BigDecimal, BigDecimal[]> alisMap = new TreeMap<>();
@@ -451,8 +530,8 @@ public class RaporService {
      */
     private void iadeBeyannameUygula(Map<BigDecimal, BigDecimal[]> hedefMap, Long sirketId,
                                      String tur, LocalDate bas, LocalDate bit) {
-        List<com.raspel.erp.entity.ticaret.Iade> iadeler = iadeRepository
-                .findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, tur, "TAMAMLANDI", bas, bit);
+        List<com.raspel.erp.entity.ticaret.Iade> iadeler = kapsamIadeFiltre(iadeRepository
+                .findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, tur, "TAMAMLANDI", bas, bit));
         if (iadeler.isEmpty()) return;
         List<Long> idler = iadeler.stream().map(com.raspel.erp.entity.ticaret.Iade::getId).collect(Collectors.toList());
         for (com.raspel.erp.entity.ticaret.IadeKalem k : iadeKalemRepository.findByIadeIdIn(idler)) {
@@ -472,8 +551,9 @@ public class RaporService {
         BigDecimal limit = esik != null ? esik : new BigDecimal("5000");
 
         Fatura.FaturaTur faturaTur = "BA".equalsIgnoreCase(tur) ? Fatura.FaturaTur.ALIS : Fatura.FaturaTur.SATIS;
-        List<RaporDTO.BaBsSatiriDTO> kayitlar = new java.util.ArrayList<>(faturaRepository
-                .basliklariTarihAraligindaGetir(sirketId, bas, bit).stream()
+        List<Fatura> kapsamBaBsFaturalari = kapsamFaturaFiltre(
+                faturaRepository.basliklariTarihAraligindaGetir(sirketId, bas, bit));
+        List<RaporDTO.BaBsSatiriDTO> kayitlar = new java.util.ArrayList<>(kapsamBaBsFaturalari.stream()
                 .filter(f -> f.getTur() == faturaTur && f.getDurum() == Fatura.FaturaDurum.KESILDI)
                 // BA/BS eşiği KDV hariç matrah üzerinden uygulanır.
                 .filter(f -> f.getAraToplam() != null && f.getAraToplam().compareTo(limit) > 0)
@@ -487,8 +567,8 @@ public class RaporService {
 
         // TAMAMLANDI iadeler BA/BS'e negatif satır olarak eklenir (bildirim tutarını azaltır).
         String iadeTur = faturaTur == Fatura.FaturaTur.ALIS ? "ALIS" : "SATIS";
-        List<com.raspel.erp.entity.ticaret.Iade> iadeler = iadeRepository
-                .findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, iadeTur, "TAMAMLANDI", bas, bit);
+        List<com.raspel.erp.entity.ticaret.Iade> iadeler = kapsamIadeFiltre(iadeRepository
+                .findBySirketIdAndTurAndDurumAndTarihBetween(sirketId, iadeTur, "TAMAMLANDI", bas, bit));
 
         // N+1 onlemi: iade kalemleri ve iade bagli faturalarin cari bilgileri
         // tek sorguda toplu cozulur. Kalemler ve cariler iade basina ayri
@@ -580,15 +660,16 @@ public class RaporService {
      * Maliyet, kalemin bağlı olduğu stoğun tedarikçi fiyatı (yoksa alış fiyatı) üzerinden hesaplanır.
      */
     public RaporDTO.CariKarlilikDTO cariKarlilikRaporu(LocalDate baslangic, LocalDate bitis, Long sirketId) {
-        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, baslangic, bitis).stream()
+        List<Fatura> faturalar = kapsamFaturaFiltre(faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, baslangic, bitis).stream()
                 .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS)
                 .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
 
         // Kârlılık maliyet hesabı için stok maliyetleri tek seferde toplu yüklenir (N+1 önlenir).
         Map<Long, BigDecimal> stokMaliyet = stokMaliyetleriniTopluYukle(faturalar);
 
         Map<Long, RaporDTO.CariKarlilikSatiriDTO> satirMap = new LinkedHashMap<>();
+        int maliyetsizKalem = 0;
         for (Fatura f : faturalar) {
             Long cariId = f.getCariHesap() != null ? f.getCariHesap().getId() : null;
             String cariAd = f.getCariHesap() != null ? f.getCariHesap().getAd() : "Genel";
@@ -598,6 +679,10 @@ public class RaporService {
                 BigDecimal birimMaliyet = k.getBirimMaliyet() != null
                         ? k.getBirimMaliyet()
                         : (k.getStokId() != null ? stokMaliyet.getOrDefault(k.getStokId(), BigDecimal.ZERO) : BigDecimal.ZERO);
+                if ((k.getBirimMaliyet() == null || k.getBirimMaliyet().signum() <= 0)
+                        && (birimMaliyet == null || birimMaliyet.signum() <= 0)) {
+                    maliyetsizKalem++;
+                }
                 faturaMaliyet = faturaMaliyet.add(birimMaliyet.multiply(k.getAdet() != null ? k.getAdet() : BigDecimal.ZERO));
             }
 
@@ -637,6 +722,7 @@ public class RaporService {
         return RaporDTO.CariKarlilikDTO.builder()
                 .toplamSatis(toplamSatis).toplamMaliyet(toplamMaliyet)
                 .toplamKar(toplamKar).satirlar(satirlar)
+                .maliyetsizKalem(maliyetsizKalem)
                 .build();
     }
 
@@ -682,6 +768,7 @@ public class RaporService {
         if (sirketId == null) {
             return List.of();
         }
+        if (kapsamli()) return List.of();
         List<com.raspel.erp.entity.envanter.Stok> stoklar =
                 stokRepository.findBySirketIdOrderByAd(sirketId);
 
@@ -709,6 +796,7 @@ public class RaporService {
      * Tedarikçi bazlı ürün raporu: hangi tedarikçiden hangi ürünler geldi (toplam miktar, son fiyat, son tarih).
      */
     public List<com.raspel.erp.dto.sistem.TedarikciUrunDTO> tedarikciUrunRaporu(Long sirketId) {
+        if (kapsamli()) return tedarikciUrunKapsamli(sirketId);
         List<com.raspel.erp.repository.ticaret.TedarikciUrunProjeksiyon> projeksiyonlar =
                 faturaKalemRepository.tedarikciUrunler(sirketId, Fatura.FaturaTur.ALIS, Fatura.FaturaDurum.KESILDI);
 
@@ -744,13 +832,18 @@ public class RaporService {
         if (gunSayisi <= 0) gunSayisi = 30;
 
         // Mevcut Kasa + Banka başlangıç likiditesi
-        BigDecimal kasaBakiye = kasaRepository.findBySirketIdOrderByAd(sirketId).stream()
+        List<com.raspel.erp.entity.finans.Kasa> kapsamKasalari =
+                kasaRepository.findBySirketIdOrderByAd(sirketId).stream()
+                        .filter(k -> !kapsamli() || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(k.getSubeId()))
+                        .toList();
+        BigDecimal kasaBakiye = kapsamKasalari.stream()
                 .map(k -> k.getBakiye() != null ? k.getBakiye() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal bankaBakiye = bankaRepository.findBySirketIdOrderByAd(sirketId).stream()
-                .map(b -> b.getBakiye() != null ? b.getBakiye() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal bankaBakiye = kapsamli() ? BigDecimal.ZERO
+                : bankaRepository.findBySirketIdOrderByAd(sirketId).stream()
+                        .map(b -> b.getBakiye() != null ? b.getBakiye() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal baslangicBakiyesi = kasaBakiye.add(bankaBakiye);
 
@@ -758,9 +851,9 @@ public class RaporService {
         LocalDate bitis = bugun.plusDays(gunSayisi);
 
         // Gelecek vadeli Satış ve Alış faturaları (yalnızca başlıklar; kalemler gerekmez)
-        List<Fatura> faturalar = faturaRepository.basliklariGetir(sirketId).stream()
+        List<Fatura> faturalar = kapsamFaturaFiltre(faturaRepository.basliklariGetir(sirketId).stream()
                 .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList());
+                .collect(Collectors.toList()));
 
         Map<LocalDate, BigDecimal> gunlukGiris = new HashMap<>();
         Map<LocalDate, BigDecimal> gunlukCikis = new HashMap<>();
@@ -823,7 +916,8 @@ public class RaporService {
      */
     @Transactional(readOnly = true)
     public List<ButceGerceklesenDTO> butceGerceklesenRaporu(Long sirketId, Integer yil, Integer ay) {
-        List<Butce> butceler = butceRepository.findBySirketIdOrderByYilDescAyDesc(sirketId, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        List<Butce> butceler = kapsamli() ? List.of()
+                : butceRepository.findBySirketIdOrderByYilDescAyDesc(sirketId, org.springframework.data.domain.Pageable.unpaged()).getContent();
         Map<String, BigDecimal> butceHaritasi = butceler.stream()
                 .filter(b -> b.getYil() != null && b.getYil().equals(yil))
                 .filter(b -> ay == null || (b.getAy() != null && b.getAy().equals(ay)))
@@ -838,7 +932,8 @@ public class RaporService {
                 ? YearMonth.of(yil, ay).atEndOfMonth()
                 : LocalDate.of(yil, 12, 31);
 
-        Map<String, BigDecimal> gerceklesenHaritasi = masrafRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis).stream()
+        Map<String, BigDecimal> gerceklesenHaritasi = kapsamMasrafFiltre(
+                masrafRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis)).stream()
                 .filter(m -> m.getKategori() != null && !m.getKategori().isBlank())
                 .collect(Collectors.groupingBy(Masraf::getKategori,
                         Collectors.reducing(BigDecimal.ZERO, Masraf::getTutar, BigDecimal::add)));
@@ -882,6 +977,11 @@ public class RaporService {
         LocalDate bit = bitis != null ? bitis : LocalDate.now();
         List<PivotSatirProjeksiyon> satirlar = faturaKalemRepository.pivotSatirlari(sirketId,
                 Fatura.FaturaDurum.KESILDI, bas, bit);
+        if (kapsamli()) {
+            satirlar = satirlar.stream()
+                    .filter(p -> com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(p.getSubeId()))
+                    .toList();
+        }
 
         String satir = satirBoyut != null ? satirBoyut : "cari";
         String sutun = sutunBoyut != null ? sutunBoyut : "ay";
@@ -941,6 +1041,11 @@ public class RaporService {
      */
     @Transactional(readOnly = true)
     public com.raspel.erp.dto.sistem.StokAnalizDTO.Degerleme stokDegerleme(Long sirketId) {
+        if (kapsamli()) {
+            return com.raspel.erp.dto.sistem.StokAnalizDTO.Degerleme.builder()
+                    .toplamOrtalamaDeger(BigDecimal.ZERO).toplamFifoDeger(BigDecimal.ZERO)
+                    .kalemSayisi(0).satirlar(List.of()).build();
+        }
         List<com.raspel.erp.entity.envanter.Stok> stoklar = stokRepository.findBySirketIdOrderByAd(sirketId);
         // REDTEAM/perf: maliyet hareketleri stok başına ayrı ayrı çekiliyordu
         // (1 + N sorgu; 5000 stokta 5001 sorgu). Tek sorguda alınıp stokId'ye
@@ -1012,6 +1117,7 @@ public class RaporService {
     /** Sipariş önerisi: minimum seviyenin altındaki stoklar için hedefe (min x2) tamamlama. */
     @Transactional(readOnly = true)
     public List<com.raspel.erp.dto.sistem.StokAnalizDTO.OneriSatiri> siparisOnerisi(Long sirketId) {
+        if (kapsamli()) return List.of();
         List<com.raspel.erp.dto.sistem.StokAnalizDTO.OneriSatiri> satirlar = new java.util.ArrayList<>();
         for (com.raspel.erp.entity.envanter.Stok s : stokRepository.kritikStoklar(sirketId)) {
             BigDecimal mevcut = nz(s.getMiktar());
@@ -1035,6 +1141,7 @@ public class RaporService {
     @Transactional(readOnly = true)
     public com.raspel.erp.dto.sistem.StokAnalizDTO.TemsilciPerformans temsilciPerformans(
             Long sirketId, LocalDate baslangic, LocalDate bitis) {
+        if (kapsamli()) return temsilciPerformansKapsamli(sirketId, baslangic, bitis);
         List<com.raspel.erp.repository.ticaret.TemsilciPerformansProjeksiyon> kayitlar =
                 faturaRepository.temsilciPerformans(sirketId,
                         com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS,
@@ -1066,6 +1173,110 @@ public class RaporService {
                 .toplamFatura(toplamFatura)
                 .satirlar(satirlar)
                 .build();
+    }
+
+    private List<com.raspel.erp.dto.sistem.TedarikciUrunDTO> tedarikciUrunKapsamli(Long sirketId) {
+        List<Fatura> faturalar = kapsamFaturaFiltre(faturaRepository.findBySirketIdAndTarihBetweenKalemli(
+                sirketId, LocalDate.of(2000, 1, 1), LocalDate.now())).stream()
+                .filter(f -> f.getTur() == Fatura.FaturaTur.ALIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .toList();
+        final class Acc {
+            Long cariId; String cariAd; Long stokId;
+            BigDecimal miktar = BigDecimal.ZERO;
+            BigDecimal fiyat = BigDecimal.ZERO;
+            LocalDate tarih;
+        }
+        java.util.LinkedHashMap<String, Acc> map = new java.util.LinkedHashMap<>();
+        for (Fatura f : faturalar) {
+            if (f.getKalemler() == null) continue;
+            Long cariId = f.getCariHesap() != null ? f.getCariHesap().getId() : null;
+            String cariAd = f.getCariHesap() != null ? f.getCariHesap().getAd() : null;
+            for (FaturaKalem k : f.getKalemler()) {
+                if (k.getStokId() == null) continue;
+                String key = cariId + ":" + k.getStokId();
+                final Long cid = cariId;
+                final String cad = cariAd;
+                final Long stokId = k.getStokId();
+                Acc acc = map.computeIfAbsent(key, x -> {
+                    Acc a = new Acc();
+                    a.cariId = cid;
+                    a.cariAd = cad;
+                    a.stokId = stokId;
+                    return a;
+                });
+                acc.miktar = acc.miktar.add(nz(k.getAdet()));
+                if (acc.tarih == null || (f.getTarih() != null && !f.getTarih().isBefore(acc.tarih))) {
+                    acc.tarih = f.getTarih();
+                    acc.fiyat = k.getBirimFiyat() != null ? k.getBirimFiyat() : BigDecimal.ZERO;
+                }
+            }
+        }
+        Set<Long> stokIds = map.values().stream().map(a -> a.stokId).collect(Collectors.toSet());
+        Map<Long, com.raspel.erp.entity.envanter.Stok> stokMap = stokIds.isEmpty() ? Map.of()
+                : stokRepository.findAllById(stokIds).stream()
+                        .collect(Collectors.toMap(com.raspel.erp.entity.envanter.Stok::getId, s -> s, (a, b) -> a));
+        return map.values().stream()
+                .sorted(Comparator.comparing((Acc a) -> a.cariAd != null ? a.cariAd : "")
+                        .thenComparing(a -> a.tarih, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(a -> {
+                    var stok = stokMap.get(a.stokId);
+                    return com.raspel.erp.dto.sistem.TedarikciUrunDTO.builder()
+                            .cariHesapId(a.cariId).cariHesapAd(a.cariAd)
+                            .stokId(a.stokId).stokAd(stok != null ? stok.getAd() : null)
+                            .stokKodu(stok != null ? stok.getStokKodu() : null)
+                            .toplamMiktar(a.miktar.setScale(0, java.math.RoundingMode.HALF_UP).longValue())
+                            .sonBirimFiyat(a.fiyat).sonTarih(a.tarih)
+                            .build();
+                }).toList();
+    }
+
+    private com.raspel.erp.dto.sistem.StokAnalizDTO.TemsilciPerformans temsilciPerformansKapsamli(
+            Long sirketId, LocalDate baslangic, LocalDate bitis) {
+        List<Fatura> faturalar = kapsamFaturaFiltre(
+                faturaRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis)).stream()
+                .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .toList();
+        final class Acc {
+            Long temsilciId; String temsilciAd; long adet; BigDecimal toplam = BigDecimal.ZERO;
+        }
+        java.util.LinkedHashMap<String, Acc> map = new java.util.LinkedHashMap<>();
+        for (Fatura f : faturalar) {
+            Long tid = f.getCariHesap() != null ? f.getCariHesap().getTemsilciId() : null;
+            String tad = f.getCariHesap() != null ? f.getCariHesap().getTemsilciAd() : null;
+            if (tid == null) tad = null;
+            String key = (tid == null ? "YOK" : tid.toString()) + "|" + (tad == null ? "" : tad);
+            final Long fTid = tid;
+            final String fTad = tad;
+            Acc acc = map.computeIfAbsent(key, x -> {
+                Acc a = new Acc();
+                a.temsilciId = fTid;
+                a.temsilciAd = fTad;
+                return a;
+            });
+            acc.adet++;
+            acc.toplam = acc.toplam.add(nz(f.getGenelToplam()));
+        }
+        BigDecimal toplam = BigDecimal.ZERO;
+        long toplamFatura = 0;
+        List<com.raspel.erp.dto.sistem.StokAnalizDTO.TemsilciSatiri> satirlar = new ArrayList<>();
+        for (Acc a : map.values()) {
+            boolean atanmamis = a.temsilciId == null;
+            satirlar.add(com.raspel.erp.dto.sistem.StokAnalizDTO.TemsilciSatiri.builder()
+                    .temsilciId(a.temsilciId)
+                    .temsilciAd(atanmamis ? null : a.temsilciAd)
+                    .atanmamisMi(atanmamis)
+                    .faturaSayisi(a.adet)
+                    .toplamSatis(a.toplam)
+                    .ortalamaFatura(a.adet > 0
+                            ? a.toplam.divide(BigDecimal.valueOf(a.adet), 2, java.math.RoundingMode.HALF_UP)
+                            : BigDecimal.ZERO)
+                    .build());
+            toplam = toplam.add(a.toplam);
+            toplamFatura += a.adet;
+        }
+        satirlar.sort(Comparator.comparing(com.raspel.erp.dto.sistem.StokAnalizDTO.TemsilciSatiri::getToplamSatis).reversed());
+        return com.raspel.erp.dto.sistem.StokAnalizDTO.TemsilciPerformans.builder()
+                .toplamSatis(toplam).toplamFatura(toplamFatura).satirlar(satirlar).build();
     }
 
     private BigDecimal nz(BigDecimal v) {

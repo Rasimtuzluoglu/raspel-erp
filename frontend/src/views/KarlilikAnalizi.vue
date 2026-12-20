@@ -126,6 +126,21 @@
         </Card>
       </div>
 
+      <div
+        v-if="veri.ozet && (veri.ozet.maliyetsizKalem || 0) > 0"
+        class="maliyet-uyari"
+        role="status"
+        data-test="karlilik-maliyet-uyari"
+      >
+        <span class="maliyet-rozet">
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          /> {{ t('karlilik.maliyetVerisiRozet') }}
+        </span>
+        <span>{{ t('karlilik.maliyetVerisiUyarisi', { n: veri.ozet.maliyetsizKalem }) }}</span>
+      </div>
+
       <Card
         v-if="veri.negatifMarjli && veri.negatifMarjli.length"
         class="uyari-kart"
@@ -598,6 +613,26 @@ onMounted(yukle)
 }
 .tablo-kart {
   margin-top: 8px;
+}
+.maliyet-uyari {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 20px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-sm);
+}
+.maliyet-rozet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 .uyari-kart {
   margin-bottom: 20px;

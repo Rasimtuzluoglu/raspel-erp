@@ -67,6 +67,10 @@ public class Masraf {
     @Column(name = "sirket_id", nullable = false)
     private Long sirketId;
 
+    /** Masrafin sube bagi (sube kapsamli raporlar icin); eski kayitlarda null olabilir. */
+    @Column(name = "sube_id")
+    private Long subeId;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 

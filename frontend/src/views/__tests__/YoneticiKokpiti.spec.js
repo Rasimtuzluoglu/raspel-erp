@@ -114,6 +114,18 @@ describe('YoneticiKokpiti.vue', () => {
     expect(wrapper.text()).toContain('Aylık Ciro Gerçekleşme')
   })
 
+  it('karlilik verisinde maliyet verisi eksikse uyari gosterir', async () => {
+    KOKPIT_VERISI.ozet.maliyetsizKalem = 4
+    try {
+      const wrapper = await mountKokpit()
+      const uyari = wrapper.find('[data-test="yonetici-maliyet-uyari"]')
+      expect(uyari.exists()).toBe(true)
+      expect(uyari.text()).toContain('4')
+    } finally {
+      delete KOKPIT_VERISI.ozet.maliyetsizKalem
+    }
+  })
+
   it('Dashboard\'dan taşınan AI Yönetici Özeti kartını içerir', async () => {
     const wrapper = await mountKokpit()
 

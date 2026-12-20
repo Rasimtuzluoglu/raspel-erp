@@ -447,6 +447,18 @@
         </div>
       </div>
       <div
+        v-if="karlilik && karlilik.ozet && (karlilik.ozet.maliyetsizKalem || 0) > 0"
+        class="yk-maliyet-uyari"
+        role="status"
+        data-test="yonetici-maliyet-uyari"
+      >
+        <i
+          class="pi pi-exclamation-triangle"
+          aria-hidden="true"
+        />
+        <span>{{ t('karlilik.maliyetVerisiUyarisi', { n: karlilik.ozet.maliyetsizKalem }) }}</span>
+      </div>
+      <div
         v-if="karlilik && karlilik.aylikTrend && karlilik.aylikTrend.length"
         class="yk-chart-wrap yk-chart-wrap--karlilik"
       >
@@ -1185,6 +1197,19 @@ const hatirlatWhatsApp = (cari) => {
 }
 .yk-chart-wrap--nakit {
   height: 220px;
+}
+.yk-maliyet-uyari {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-sm);
 }
 .yk-chart-wrap--karlilik {
   height: 240px;

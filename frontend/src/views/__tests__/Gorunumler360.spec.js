@@ -114,6 +114,20 @@ describe('Gorunumler360.vue', () => {
     expect(w.vm.aktifSekme).toBe(2)
   })
 
+  it('maliyet verisi eksik uyarisi ve rozetini gosterir', async () => {
+    raporAPI.stokKar360.mockResolvedValueOnce({
+      data: {
+        urunler: [], toplamCiro: 100, toplamKar: 100, genelMarj: 100,
+        negatifMarjAdet: 1, toplamUrun: 1, maliyetsizKalem: 3
+      }
+    })
+    const w = kur()
+    await flushPromises()
+    const uyari = w.find('[data-test="gorunum360-maliyet-uyari"]')
+    expect(uyari.exists()).toBe(true)
+    expect(uyari.text()).toContain('3')
+  })
+
   it('Excel indirme blob oluşturur ve bildirim verir', async () => {
     const w = kur()
     await flushPromises()

@@ -74,6 +74,20 @@
             :para-birimi="false"
           />
         </div>
+        <div
+          v-if="(stokKar.maliyetsizKalem || 0) > 0"
+          class="maliyet-uyari"
+          role="status"
+          data-test="gorunum360-maliyet-uyari"
+        >
+          <span class="maliyet-rozet">
+            <i
+              class="pi pi-exclamation-triangle"
+              aria-hidden="true"
+            /> {{ t('gorunum360.maliyetVerisiRozet') }}
+          </span>
+          <span>{{ t('gorunum360.maliyetVerisiUyarisi', { n: stokKar.maliyetsizKalem }) }}</span>
+        </div>
         <div class="stok-arac">
           <DatePicker
             v-model="stokBaslangic"
@@ -591,7 +605,7 @@ const aktifSekme = ref(
 )
 watch(aktifSekme, (v) => localStorage.setItem(AKTIF_SEKME_ANAHTAR, String(v)))
 
-const stokKar = ref({ urunler: [], toplamCiro: 0, toplamKar: 0, genelMarj: 0, negatifMarjAdet: 0, toplamUrun: 0 })
+const stokKar = ref({ urunler: [], toplamCiro: 0, toplamKar: 0, genelMarj: 0, negatifMarjAdet: 0, toplamUrun: 0, maliyetsizKalem: 0 })
 const calisan = ref({ calisanlar: [], toplamTeslimat: 0, tamamlananTeslimat: 0 })
 const segment = ref({ segmentOzeti: [], musteriler: [] })
 
@@ -1026,6 +1040,26 @@ onMounted(yukle)
 }
 .sayi.pozitif {
   color: #4ade80;
+}
+.maliyet-uyari {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-sm);
+}
+.maliyet-rozet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 .sayi.uyari {
   color: #fb923c;

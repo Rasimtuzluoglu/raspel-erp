@@ -53,7 +53,11 @@ import com.raspel.erp.repository.ticaret.KarAnalizSatirProjeksiyon;
 import com.raspel.erp.repository.ticaret.VadeTakvimProjeksiyon;
 import com.raspel.erp.entity.finans.Masraf;
 import com.raspel.erp.entity.finans.Butce;
+import com.raspel.erp.entity.finans.Kasa;
 import com.raspel.erp.entity.sistem.SirketHedef;
+import com.raspel.erp.entity.ticaret.FaturaKalem;
+import com.raspel.erp.entity.ticaret.Iade;
+import com.raspel.erp.service.sube.SubeKapsamYardimcisi;
 
 /**
  * Anasayfa verilerinin tek kaynağı.
@@ -129,8 +133,10 @@ public class DashboardService {
     // ==================================================================
 
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'dashboard:' + #sirketId")
+    @Cacheable(value = "dashboard", key = "'dashboard:' + #sirketId",
+            condition = "!@subeKapsam.kisitliMi()")
     public DashboardDTO dashboardVerileriGetir(Long sirketId) {
+        if (SubeKapsamYardimcisi.kisitli()) return dashboardVerileriGetirKapsamli(sirketId);
         log.debug("Dashboard verileri getiriliyor... sirketId: {}", sirketId);
         veriEksikTl.set(Boolean.FALSE);
 
@@ -277,8 +283,12 @@ public class DashboardService {
      *              {@code BU_CEYREK} veya {@code BU_YIL}
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'ozet:' + #sirketId + ':' + #rol + ':' + #kullaniciId + ':' + #donem")
+    @Cacheable(value = "dashboard", key = "'ozet:' + #sirketId + ':' + #rol + ':' + #kullaniciId + ':' + #donem",
+            condition = "!@subeKapsam.kisitliMi()")
     public DashboardOzetDTO ozetGetir(Long sirketId, Long kullaniciId, String kullaniciAd, String rol, String donem) {
+        if (SubeKapsamYardimcisi.kisitli()) {
+            return ozetKapsamli(sirketId, kullaniciId, kullaniciAd, rol, donem);
+        }
         log.debug("Dashboard ozeti hazirlaniyor... sirketId: {}, rol: {}, donem: {}", sirketId, rol, donem);
 
         DonemAraligi aralik = donemAraligiCoz(donem);
@@ -410,8 +420,10 @@ public class DashboardService {
      *              {@code BU_CEYREK} veya {@code BU_YIL}
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'karAnalizi:' + #sirketId + ':' + #rol + ':' + #donem")
+    @Cacheable(value = "dashboard", key = "'karAnalizi:' + #sirketId + ':' + #rol + ':' + #donem",
+            condition = "!@subeKapsam.kisitliMi()")
     public DashboardKarAnaliziDTO karAnaliziGetir(Long sirketId, String rol, String donem) {
+        if (SubeKapsamYardimcisi.kisitli()) return karAnaliziKapsamli(sirketId, rol, donem);
         if (sirketId == null) {
             throw new BusinessException("Şirket bilgisi bulunamadı");
         }
@@ -508,6 +520,7 @@ public class DashboardService {
      */
     @Transactional(readOnly = true)
     public List<DashboardVadeDTO> vadelerGetir(Long sirketId, LocalDate baslangic, LocalDate bitis) {
+        if (SubeKapsamYardimcisi.kisitli()) return vadelerGetirKapsamli(sirketId, baslangic, bitis);
         if (sirketId == null) {
             throw new BusinessException("Şirket bilgisi bulunamadı");
         }
@@ -550,8 +563,10 @@ public class DashboardService {
      * üretilmez). Adedi sıfır olan kartlar döndürülmez.
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'gorevler:' + #sirketId + ':' + #rol")
+    @Cacheable(value = "dashboard", key = "'gorevler:' + #sirketId + ':' + #rol",
+            condition = "!@subeKapsam.kisitliMi()")
     public List<DashboardGorevDTO> gorevlerGetir(Long sirketId, String rol) {
+        if (SubeKapsamYardimcisi.kisitli()) return gorevlerKapsamli(sirketId, rol);
         boolean onayGorebilir = "ADMIN".equals(rol) || "MUHASEBE".equals(rol);
         LocalDate bugun = LocalDate.now();
         List<DashboardGorevDTO> gorevler = new ArrayList<>();
@@ -639,8 +654,10 @@ public class DashboardService {
      * ADMIN/MUHASEBE rollerine açıktır; diğer rollerde boş liste döner.
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'grafikler:' + #sirketId + ':' + (#rol == null ? 'ALL' : #rol)")
+    @Cacheable(value = "dashboard", key = "'grafikler:' + #sirketId + ':' + (#rol == null ? 'ALL' : #rol)",
+            condition = "!@subeKapsam.kisitliMi()")
     public DashboardGrafikDTO grafiklerGetir(Long sirketId, String rol) {
+        if (SubeKapsamYardimcisi.kisitli()) return grafiklerKapsamli(sirketId, rol);
         boolean karGorebilir = rol == null || "ADMIN".equals(rol) || "MUHASEBE".equals(rol);
         HedefVerisi hedef = hedefVerisiHesapla(sirketId);
         KasaBanka kasaBanka = kasaBankaHesapla(sirketId);
@@ -815,6 +832,7 @@ public class DashboardService {
         if (sirketId == null) {
             return Collections.emptyList();
         }
+        if (SubeKapsamYardimcisi.kisitli()) return akisGetirKapsamli(sirketId, limit);
         int istenen = Math.max(1, Math.min(limit, AKIS_MAKS_LIMIT));
         var sayfa = PageRequest.of(0, istenen);
 
@@ -943,8 +961,10 @@ public class DashboardService {
      * likidite trendi.
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'icgoruler:' + #sirketId")
+    @Cacheable(value = "dashboard", key = "'icgoruler:' + #sirketId",
+            condition = "!@subeKapsam.kisitliMi()")
     public List<DashboardIcgoruDTO> icgorulerGetir(Long sirketId) {
+        if (SubeKapsamYardimcisi.kisitli()) return icgorulerGetirKapsamli(sirketId);
         List<DashboardIcgoruDTO> icgoruler = new ArrayList<>();
 
         HedefVerisi hedef = hedefVerisiHesapla(sirketId);
@@ -1367,6 +1387,773 @@ public class DashboardService {
     // ==================================================================
     // Yardımcılar
     // ==================================================================
+
+    // ==================================================================
+    // Sube kapsamli hesaplamalar (kisitli kullanici)
+    // ==================================================================
+
+    private List<Fatura> kapsamFaturalar(Long sirketId, LocalDate bas, LocalDate bit) {
+        return faturaRepository.findBySirketIdAndTarihBetween(sirketId, bas, bit).stream()
+                .filter(f -> SubeKapsamYardimcisi.icerir(f.getSubeId())).toList();
+    }
+
+    private List<Fatura> kapsamFaturalarKalemli(Long sirketId, LocalDate bas, LocalDate bit) {
+        return faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit).stream()
+                .filter(f -> SubeKapsamYardimcisi.icerir(f.getSubeId())).toList();
+    }
+
+    private List<Fatura> kapsamFaturalarTum(Long sirketId) {
+        return faturaRepository.basliklariGetir(sirketId).stream()
+                .filter(f -> SubeKapsamYardimcisi.icerir(f.getSubeId())).toList();
+    }
+
+    private List<Iade> kapsamIadeler(Long sirketId, LocalDate bas, LocalDate bit) {
+        return iadeRepository.findBySirketIdAndTarihBetween(sirketId, bas, bit).stream()
+                .filter(i -> SubeKapsamYardimcisi.icerir(i.getSubeId())).toList();
+    }
+
+    private List<Kasa> kapsamKasalar(Long sirketId) {
+        return kasaRepository.findBySirketIdOrderByAd(sirketId).stream()
+                .filter(k -> SubeKapsamYardimcisi.icerir(k.getSubeId())).toList();
+    }
+
+    private List<Masraf> kapsamMasraflar(Long sirketId, LocalDate bas, LocalDate bit) {
+        return masrafRepository.findBySirketIdAndTarihBetween(sirketId, bas, bit).stream()
+                .filter(m -> SubeKapsamYardimcisi.icerir(m.getSubeId())).toList();
+    }
+
+    private Set<Long> kapsamFaturaIdleri(Long sirketId) {
+        return kapsamFaturalarTum(sirketId).stream().map(Fatura::getId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    private Set<Long> kapsamIadeIdleri(Long sirketId) {
+        return iadeRepository.findBySirketIdAndTarihBetween(sirketId, LocalDate.of(2000, 1, 1),
+                        LocalDate.of(2100, 12, 31)).stream()
+                .filter(i -> SubeKapsamYardimcisi.icerir(i.getSubeId()))
+                .map(Iade::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+    }
+
+    private boolean hareketKapsamda(Hareket h, Set<Long> faturaIds, Set<Long> iadeIds) {
+        if (h == null) return false;
+        if (h.getFaturaId() != null && faturaIds.contains(h.getFaturaId())) return true;
+        if (Hareket.KAYNAK_FATURA.equals(h.getKaynakTip()) && h.getKaynakId() != null
+                && faturaIds.contains(h.getKaynakId())) return true;
+        if (Hareket.KAYNAK_IADE.equals(h.getKaynakTip()) && h.getKaynakId() != null
+                && iadeIds.contains(h.getKaynakId())) return true;
+        return false;
+    }
+
+    private List<Hareket> kapsamHareketler(Long sirketId, LocalDate bas, LocalDate bit) {
+        Set<Long> faturaIds = kapsamFaturaIdleri(sirketId);
+        Set<Long> iadeIds = kapsamIadeIdleri(sirketId);
+        return hareketRepository.findBySirketIdAndHareketTarihiBetweenOrderByHareketTarihiAsc(
+                        sirketId, bas, bit).stream()
+                .filter(h -> !Boolean.TRUE.equals(h.getIptal()))
+                .filter(h -> hareketKapsamda(h, faturaIds, iadeIds))
+                .toList();
+    }
+
+    private boolean odemeAcik(Fatura f) {
+        return f.getOdemeDurumu() == null || !ODEME_KAPALI_DURUMLAR.contains(f.getOdemeDurumu());
+    }
+
+    private List<Fatura> kapsamAcikFaturalar(Long sirketId) {
+        return kapsamFaturalarTum(sirketId).stream()
+                .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .filter(this::odemeAcik)
+                .filter(f -> nz(f.getKalanTutar()).signum() > 0)
+                .toList();
+    }
+
+    private BigDecimal hareketToplamKapsam(Long sirketId, LocalDate gun, Hareket.HareketTuru tur) {
+        return kapsamHareketler(sirketId, gun, gun).stream()
+                .filter(h -> h.getTur() == tur)
+                .map(h -> nz(h.getTutar()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private List<BigDecimal> sparklineKapsamli(Long sirketId) {
+        LocalDate bugun = LocalDate.now();
+        Map<String, BigDecimal> netler = new HashMap<>();
+        for (Hareket h : kapsamHareketler(sirketId, bugun.minusDays(6), bugun)) {
+            if (h.getTur() != Hareket.HareketTuru.TAHSILAT && h.getTur() != Hareket.HareketTuru.ODEME) continue;
+            if (h.getHareketTarihi() == null) continue;
+            BigDecimal ek = h.getTur() == Hareket.HareketTuru.TAHSILAT ? nz(h.getTutar()) : nz(h.getTutar()).negate();
+            netler.merge(h.getHareketTarihi().toString(), ek, BigDecimal::add);
+        }
+        List<BigDecimal> seri = new ArrayList<>(7);
+        for (int i = 6; i >= 0; i--) {
+            seri.add(netler.getOrDefault(bugun.minusDays(i).toString(), BigDecimal.ZERO));
+        }
+        return seri;
+    }
+
+    private record KarToplam(BigDecimal ciro, BigDecimal maliyet, long maliyetsiz) {
+    }
+
+    private KarToplam kalemToplamlari(List<Fatura> faturalar) {
+        BigDecimal ciro = BigDecimal.ZERO;
+        BigDecimal maliyet = BigDecimal.ZERO;
+        long maliyetsiz = 0;
+        for (Fatura f : faturalar) {
+            if (f.getTur() != Fatura.FaturaTur.SATIS || f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
+            List<FaturaKalem> kalemler = f.getKalemler();
+            if (kalemler == null) continue;
+            for (FaturaKalem k : kalemler) {
+                ciro = ciro.add(nz(k.getTutar()));
+                BigDecimal m = kalemMaliyeti(k);
+                if (m == null) {
+                    maliyetsiz++;
+                } else {
+                    maliyet = maliyet.add(m);
+                }
+            }
+        }
+        return new KarToplam(ciro, maliyet, maliyetsiz);
+    }
+
+    private BigDecimal kalemMaliyeti(FaturaKalem k) {
+        if (k.getMaliyetTutar() != null) return k.getMaliyetTutar();
+        if (k.getBirimMaliyet() != null) {
+            return k.getBirimMaliyet().multiply(nz(k.getAdet()));
+        }
+        return null;
+    }
+
+    private DonemGerceklesen donemGerceklesenKapsamli(Long sirketId, LocalDate bas, LocalDate bit) {
+        List<Fatura> faturalar = kapsamFaturalarKalemli(sirketId, bas, bit);
+        KarToplam kt = kalemToplamlari(faturalar);
+        BigDecimal brutKar = kt.ciro().subtract(kt.maliyet());
+        BigDecimal masraflar = kapsamMasraflar(sirketId, bas, bit).stream()
+                .map(Masraf::getTutar).filter(Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new DonemGerceklesen(kt.ciro(), brutKar, brutKar.subtract(masraflar));
+    }
+
+    private DashboardOzetDTO ozetKapsamli(Long sirketId, Long kullaniciId, String kullaniciAd,
+                                          String rol, String donem) {
+        if (sirketId == null) throw new BusinessException("Sirket bilgisi bulunamadi");
+        DonemAraligi aralik = donemAraligiCoz(donem);
+        DonemGerceklesen simdiki = donemGerceklesenKapsamli(sirketId, aralik.baslangic(), aralik.bitis());
+        DonemGerceklesen onceki = donemGerceklesenKapsamli(sirketId, aralik.oncekiBaslangic(), aralik.oncekiBitis());
+
+        BigDecimal kasa = kapsamKasalar(sirketId).stream()
+                .map(k -> nz(k.getBakiye())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal banka = BigDecimal.ZERO; // Banka hesaplari sube bazli degildir; gizlenir.
+        BigDecimal likidite = kasa.add(banka);
+
+        List<BigDecimal> sparkline = sparklineKapsamli(sirketId);
+        BigDecimal netYediGun = sparkline.stream().map(this::nz).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal trendYuzde = likidite.compareTo(BigDecimal.ZERO) != 0
+                ? netYediGun.multiply(BigDecimal.valueOf(100)).divide(likidite.abs(), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        LocalDate bugun = LocalDate.now();
+        BigDecimal bugunkuTahsilat = hareketToplamKapsam(sirketId, bugun, Hareket.HareketTuru.TAHSILAT);
+        BigDecimal bugunkuOdeme = hareketToplamKapsam(sirketId, bugun, Hareket.HareketTuru.ODEME);
+
+        List<Fatura> acik = kapsamAcikFaturalar(sirketId);
+        long vadesiGecen = acik.stream().filter(f -> f.getVadeTarihi() != null
+                && f.getVadeTarihi().isBefore(bugun)).count();
+        long vadesiYaklasan = acik.stream().filter(f -> f.getVadeTarihi() != null
+                && !f.getVadeTarihi().isBefore(bugun)
+                && !f.getVadeTarihi().isAfter(bugun.plusDays(7))).count();
+
+        String sirketAd = safeGet(() -> sirketRepository.findById(sirketId).map(s -> s.getAd()).orElse(null), null);
+        BigDecimal marj = marjHesapla(simdiki.ciro(), simdiki.kar());
+        BigDecimal sifir = BigDecimal.ZERO;
+
+        return DashboardOzetDTO.builder()
+                .hero(DashboardOzetDTO.HeroDTO.builder()
+                        .kullaniciAd(kullaniciAd).sirketAd(sirketAd).canli(Boolean.TRUE).build())
+                .bugun(DashboardOzetDTO.BugunDTO.builder()
+                        .tahsilat(bugunkuTahsilat).odeme(bugunkuOdeme)
+                        .siparis(0L).teslimat(0L).build())
+                .kpi(DashboardOzetDTO.KpiDTO.builder()
+                        .likidite(DashboardOzetDTO.LikiditeDTO.builder()
+                                .deger(likidite).kasa(kasa).banka(banka)
+                                .trendYuzde(trendYuzde).sparkline(sparkline).build())
+                        .netCari(DashboardOzetDTO.NetCariDTO.builder()
+                                .deger(sifir).alacak(sifir).borc(sifir).build())
+                        .ciro(DashboardOzetDTO.CiroDTO.builder()
+                                .deger(simdiki.ciro()).hedef(null).yuzde(null)
+                                .onceki(onceki.ciro())
+                                .degisimYuzde(degisimYuzde(simdiki.ciro(), onceki.ciro())).build())
+                        .kar(DashboardOzetDTO.KarDTO.builder()
+                                .deger(simdiki.kar()).hedef(null).marj(marj)
+                                .netKar(simdiki.netKar()).onceki(onceki.kar())
+                                .degisimYuzde(degisimYuzde(simdiki.kar(), onceki.kar())).build())
+                        .build())
+                .stok(DashboardOzetDTO.StokDTO.builder()
+                        .cesit(0L).deger(sifir).kritikAdet(0L).build())
+                .gorevSayilari(DashboardOzetDTO.GorevSayilariDTO.builder()
+                        .onayBekleyen(0L).vadesiGecen(vadesiGecen).kritikStok(0L)
+                        .bekleyenTeslimat(0L).vadesiYaklasan(vadesiYaklasan).build())
+                .donem(DashboardOzetDTO.DonemDTO.builder()
+                        .kod(aralik.kod()).baslangic(aralik.baslangic()).bitis(aralik.bitis())
+                        .etiket(aralik.etiket()).build())
+                .build();
+    }
+
+    private DashboardKarAnaliziDTO karAnaliziKapsamli(Long sirketId, String rol, String donem) {
+        if (sirketId == null) throw new BusinessException("Sirket bilgisi bulunamadi");
+        DonemAraligi aralik = donemAraligiCoz(donem);
+        List<Fatura> faturalar = kapsamFaturalarKalemli(sirketId, aralik.baslangic(), aralik.bitis());
+
+        BigDecimal toplamCiro = BigDecimal.ZERO;
+        BigDecimal toplamMaliyet = BigDecimal.ZERO;
+        long maliyetsiz = 0;
+        Map<Long, KarAcc> urunAcc = new LinkedHashMap<>();
+        Map<Long, KarAcc> cariAcc = new LinkedHashMap<>();
+        Set<Long> stokIds = new HashSet<>();
+        for (Fatura f : faturalar) {
+            List<FaturaKalem> kalemler = f.getKalemler();
+            if (kalemler == null) continue;
+            if (f.getTur() != Fatura.FaturaTur.SATIS || f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
+            Long cariId = f.getCariHesap() != null ? f.getCariHesap().getId() : null;
+            String cariAd = f.getCariHesap() != null ? f.getCariHesap().getAd() : null;
+            KarAcc cari = cariAcc.computeIfAbsent(cariId != null ? cariId : -1L, k -> new KarAcc());
+            if (cari.ad == null) cari.ad = cariAd != null ? cariAd : KAR_ANALIZI_CARI_AD_YOK;
+            for (FaturaKalem k : kalemler) {
+                BigDecimal tutar = nz(k.getTutar());
+                BigDecimal maliyet = kalemMaliyeti(k);
+                toplamCiro = toplamCiro.add(tutar);
+                if (maliyet == null) {
+                    maliyetsiz++;
+                    maliyet = BigDecimal.ZERO;
+                }
+                toplamMaliyet = toplamMaliyet.add(maliyet);
+                Long stokId = k.getStokId();
+                if (stokId != null) stokIds.add(stokId);
+                KarAcc urun = urunAcc.computeIfAbsent(stokId != null ? stokId : -1L, id -> new KarAcc());
+                urun.ciro = urun.ciro.add(tutar);
+                urun.maliyet = urun.maliyet.add(maliyet);
+                cari.ciro = cari.ciro.add(tutar);
+                cari.maliyet = cari.maliyet.add(maliyet);
+            }
+        }
+        Map<Long, String> stokAdlari = new HashMap<>();
+        if (!stokIds.isEmpty()) {
+            for (var s : stokRepository.findAllById(stokIds)) {
+                stokAdlari.put(s.getId(), s.getAd());
+            }
+        }
+        List<DashboardKarAnaliziDTO.UrunDTO> urunler = urunAcc.entrySet().stream()
+                .map(e -> {
+                    BigDecimal ciro = e.getValue().ciro;
+                    BigDecimal maliyet = e.getValue().maliyet;
+                    BigDecimal kar = ciro.subtract(maliyet);
+                    String ad = e.getKey() == -1L ? KAR_ANALIZI_URUN_AD_YOK
+                            : stokAdlari.getOrDefault(e.getKey(), KAR_ANALIZI_URUN_AD_YOK);
+                    return DashboardKarAnaliziDTO.UrunDTO.builder()
+                            .stokId(e.getKey() == -1L ? null : e.getKey()).ad(ad)
+                            .ciro(ciro).maliyet(maliyet).kar(kar).marj(marjHesapla(ciro, kar)).build();
+                })
+                .sorted(Comparator.comparing(DashboardKarAnaliziDTO.UrunDTO::getKar,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(KAR_ANALIZI_LIMIT).toList();
+        List<DashboardKarAnaliziDTO.CariDTO> cariler = cariAcc.entrySet().stream()
+                .map(e -> {
+                    BigDecimal ciro = e.getValue().ciro;
+                    BigDecimal maliyet = e.getValue().maliyet;
+                    BigDecimal kar = ciro.subtract(maliyet);
+                    return DashboardKarAnaliziDTO.CariDTO.builder()
+                            .cariId(e.getKey() == -1L ? null : e.getKey()).ad(e.getValue().ad)
+                            .ciro(ciro).maliyet(maliyet).kar(kar).marj(marjHesapla(ciro, kar)).build();
+                })
+                .sorted(Comparator.comparing(DashboardKarAnaliziDTO.CariDTO::getKar,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .limit(KAR_ANALIZI_LIMIT).toList();
+        BigDecimal kar = toplamCiro.subtract(toplamMaliyet);
+        return DashboardKarAnaliziDTO.builder()
+                .donem(DashboardKarAnaliziDTO.DonemDTO.builder()
+                        .kod(aralik.kod()).baslangic(aralik.baslangic()).bitis(aralik.bitis())
+                        .etiket(aralik.etiket()).build())
+                .ozet(DashboardKarAnaliziDTO.OzetDTO.builder()
+                        .ciro(toplamCiro).maliyet(toplamMaliyet).kar(kar)
+                        .marj(marjHesapla(toplamCiro, kar)).maliyetsizKalem(maliyetsiz).build())
+                .urunler(urunler).cariler(cariler).build();
+    }
+
+    private List<DashboardVadeDTO> vadelerGetirKapsamli(Long sirketId, LocalDate baslangic, LocalDate bitis) {
+        if (sirketId == null) throw new BusinessException("Sirket bilgisi bulunamadi");
+        LocalDate bas = baslangic != null ? baslangic : LocalDate.now().withDayOfMonth(1);
+        LocalDate bit = bitis != null ? bitis : LocalDate.now().withDayOfMonth(LocalDate.now().lengthOfMonth());
+        if (bas.isAfter(bit)) throw new BusinessException("Baslangic tarihi bitis tarihinden sonra olamaz");
+        if (ChronoUnit.DAYS.between(bas, bit) + 1 > VADE_MAKS_GUN) {
+            throw new BusinessException("Vade araligi en fazla " + VADE_MAKS_GUN + " gun olabilir");
+        }
+        LocalDate bugun = LocalDate.now();
+        return kapsamAcikFaturalar(sirketId).stream()
+                .filter(f -> f.getVadeTarihi() != null
+                        && !f.getVadeTarihi().isBefore(bas) && !f.getVadeTarihi().isAfter(bit))
+                .sorted(Comparator.comparing(Fatura::getVadeTarihi)
+                        .thenComparing(f -> f.getId() != null ? f.getId() : 0L))
+                .limit(VADE_MAKS_KAYIT)
+                .map(s -> DashboardVadeDTO.builder()
+                        .faturaId(s.getId())
+                        .faturaNumarasi(s.getFaturaNumarasi())
+                        .cariAd(s.getCariHesap() != null ? s.getCariHesap().getAd() : null)
+                        .vadeTarihi(s.getVadeTarihi())
+                        .kalanTutar(nz(s.getGenelToplam()).subtract(nz(s.getOdenenTutar())))
+                        .geciktiMi(s.getVadeTarihi() != null && s.getVadeTarihi().isBefore(bugun))
+                        .build())
+                .toList();
+    }
+
+    private List<DashboardGorevDTO> gorevlerKapsamli(Long sirketId, String rol) {
+        LocalDate bugun = LocalDate.now();
+        List<Fatura> acik = kapsamAcikFaturalar(sirketId);
+        List<Fatura> vadesiGecen = acik.stream()
+                .filter(f -> f.getVadeTarihi() != null && f.getVadeTarihi().isBefore(bugun)).toList();
+        List<Fatura> yaklasan = acik.stream()
+                .filter(f -> f.getVadeTarihi() != null && !f.getVadeTarihi().isBefore(bugun)
+                        && !f.getVadeTarihi().isAfter(bugun.plusDays(7))).toList();
+        List<DashboardGorevDTO> gorevler = new ArrayList<>();
+        if (!vadesiGecen.isEmpty()) {
+            BigDecimal tutar = vadesiGecen.stream().map(f -> nz(f.getKalanTutar()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            gorevler.add(gorev("VADESI_GECEN", "Vadesi Gecen Fatura", " faturanin vadesi gecmis durumda",
+                    vadesiGecen.size(), tutar, 95, "/tahsilat", "pi pi-exclamation-triangle", "#ef4444"));
+        }
+        if (!yaklasan.isEmpty()) {
+            BigDecimal tutar = yaklasan.stream().map(f -> nz(f.getKalanTutar()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            gorevler.add(gorev("VADESI_YAKLASAN", "Vadesi Yaklasan Fatura", " faturanin vadesi 7 gun icinde doluyor",
+                    yaklasan.size(), tutar, 50, "/tahsilat", "pi pi-clock", "#eab308"));
+        }
+        return new ArrayList<>(gorevler.stream()
+                .sorted(Comparator.comparing(DashboardGorevDTO::getOncelik).reversed()
+                        .thenComparing(DashboardGorevDTO::getTur)).toList());
+    }
+
+    private List<DashboardAkisDTO> akisGetirKapsamli(Long sirketId, int limit) {
+        int istenen = Math.max(1, Math.min(limit, AKIS_MAKS_LIMIT));
+        List<DashboardAkisDTO> tum = new ArrayList<>();
+
+        kapsamFaturalarTum(sirketId).stream()
+                .sorted(Comparator.comparing((Fatura f) -> f.getTarih() != null ? f.getTarih() : LocalDate.MIN).reversed())
+                .limit(istenen)
+                .forEach(f -> tum.add(DashboardAkisDTO.builder()
+                        .tur("FATURA")
+                        .baslik(f.getFaturaNumarasi() + " numarali fatura")
+                        .aciklama((f.getCariHesap() != null ? f.getCariHesap().getAd() + " - " : "")
+                                + (f.getTur() != null ? f.getTur().name() : ""))
+                        .tutar(f.getGenelToplam())
+                        .tarih(f.getOlusturmaTarihi() != null ? f.getOlusturmaTarihi()
+                                : f.getTarih() != null ? f.getTarih().atStartOfDay() : null)
+                        .route("/faturalar").ikon("pi pi-file").renk("#3b82f6").build()));
+
+        Set<Long> faturaIds = kapsamFaturaIdleri(sirketId);
+        Set<Long> iadeIds = kapsamIadeIdleri(sirketId);
+        List<Hareket> hareketler = hareketRepository.findBySirketIdOrderByHareketTarihiDescOlusturmaTarihiDesc(
+                sirketId, PageRequest.of(0, Math.min(500, istenen * 20)));
+        if (hareketler != null) {
+            int sayac = 0;
+            for (Hareket h : hareketler) {
+                if (sayac >= istenen) break;
+                if (h.getTur() != Hareket.HareketTuru.TAHSILAT && h.getTur() != Hareket.HareketTuru.ODEME) continue;
+                if (!hareketKapsamda(h, faturaIds, iadeIds)) continue;
+                boolean tahsilat = h.getTur() == Hareket.HareketTuru.TAHSILAT;
+                String cariAd = h.getCariHesap() != null ? h.getCariHesap().getAd() : null;
+                tum.add(DashboardAkisDTO.builder()
+                        .tur(tahsilat ? "TAHSILAT" : "ODEME")
+                        .baslik((tahsilat ? "Tahsilat" : "Odeme") + (cariAd != null ? " - " + cariAd : ""))
+                        .aciklama(h.getAciklama()).tutar(h.getTutar())
+                        .tarih(h.getOlusturmaTarihi() != null ? h.getOlusturmaTarihi()
+                                : h.getHareketTarihi() != null ? h.getHareketTarihi().atStartOfDay() : null)
+                        .route("/hareketler")
+                        .ikon(tahsilat ? "pi pi-arrow-down-left" : "pi pi-arrow-up-right")
+                        .renk(tahsilat ? "#22c55e" : "#ef4444").build());
+                sayac++;
+            }
+        }
+        return tum.stream()
+                .sorted(Comparator.comparing(DashboardAkisDTO::getTarih,
+                        Comparator.nullsLast(Comparator.<LocalDateTime>reverseOrder())))
+                .limit(istenen).toList();
+    }
+
+    private List<DashboardIcgoruDTO> icgorulerGetirKapsamli(Long sirketId) {
+        List<DashboardIcgoruDTO> icgoruler = new ArrayList<>();
+        LocalDate bugun = LocalDate.now();
+        List<Fatura> acik = kapsamAcikFaturalar(sirketId);
+        List<Fatura> vadesiGecen = acik.stream()
+                .filter(f -> f.getVadeTarihi() != null && f.getVadeTarihi().isBefore(bugun)).toList();
+        if (!vadesiGecen.isEmpty()) {
+            BigDecimal tutar = vadesiGecen.stream().map(f -> nz(f.getKalanTutar()))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            boolean kritik = vadesiGecen.size() >= 5;
+            icgoruler.add(DashboardIcgoruDTO.builder()
+                    .seviye(kritik ? "KRITIK" : "WARN")
+                    .baslik("Vadesi gecen faturalar var")
+                    .mesaj(vadesiGecen.size() + " faturanin vadesi gecmis; toplam "
+                            + nz(tutar).toPlainString() + " TL tahsil edilmeli.")
+                    .route("/tahsilat").ikon("pi pi-exclamation-triangle").build());
+        }
+        List<BigDecimal> sparkline = sparklineKapsamli(sirketId);
+        BigDecimal netYediGun = sparkline.stream().map(this::nz).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (netYediGun.compareTo(BigDecimal.ZERO) < 0) {
+            icgoruler.add(DashboardIcgoruDTO.builder()
+                    .seviye("WARN").baslik("Nakit akisi negatif")
+                    .mesaj("Son 7 gunde net nakit akisi " + netYediGun.toPlainString()
+                            + " TL; odeme planini gozden gecirin.")
+                    .route("/kasa").ikon("pi pi-wallet").build());
+        }
+        return icgoruler.stream()
+                .sorted(Comparator.comparingInt((DashboardIcgoruDTO i) -> seviyeSirasi(i.getSeviye())))
+                .limit(3).toList();
+    }
+
+    private DashboardGrafikDTO grafiklerKapsamli(Long sirketId, String rol) {
+        LocalDate bugun = LocalDate.now();
+        LocalDate bas30 = bugun.minusDays(GRAFIK_TREND_GUN - 1L);
+        List<Fatura> donemFaturalari = kapsamFaturalarKalemli(sirketId, bas30, bugun);
+        List<Fatura> satisFaturalari = donemFaturalari.stream()
+                .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .toList();
+
+        // Aylik gelir/gider (son 12 ay) ve gunluk nakit akisi (30 gun) - sube belgeleri
+        List<DashboardDTO.AylikGelirGiderDTO> aylik = new ArrayList<>();
+        Map<String, BigDecimal[]> ayMap = new TreeMap<>();
+        LocalDate ayBas = bugun.minusMonths(11).withDayOfMonth(1);
+        for (Hareket h : kapsamHareketler(sirketId, ayBas, bugun)) {
+            if (h.getHareketTarihi() == null) continue;
+            if (h.getTur() != Hareket.HareketTuru.TAHSILAT && h.getTur() != Hareket.HareketTuru.ODEME) continue;
+            String ay = String.format("%04d-%02d", h.getHareketTarihi().getYear(), h.getHareketTarihi().getMonthValue());
+            BigDecimal[] v = ayMap.computeIfAbsent(ay, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (h.getTur() == Hareket.HareketTuru.TAHSILAT) v[0] = v[0].add(nz(h.getTutar()));
+            else v[1] = v[1].add(nz(h.getTutar()));
+        }
+        for (var e : ayMap.entrySet()) {
+            aylik.add(DashboardDTO.AylikGelirGiderDTO.builder()
+                    .ay(e.getKey()).gelir(e.getValue()[0]).gider(e.getValue()[1]).build());
+        }
+
+        List<DashboardDTO.GunlukNakitAkisiDTO> gunlukAkis = new ArrayList<>();
+        Map<String, BigDecimal[]> gunMap = new TreeMap<>();
+        for (Hareket h : kapsamHareketler(sirketId, bas30, bugun)) {
+            if (h.getHareketTarihi() == null) continue;
+            if (h.getTur() != Hareket.HareketTuru.TAHSILAT && h.getTur() != Hareket.HareketTuru.ODEME) continue;
+            String gun = h.getHareketTarihi().toString();
+            BigDecimal[] v = gunMap.computeIfAbsent(gun, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (h.getTur() == Hareket.HareketTuru.TAHSILAT) v[0] = v[0].add(nz(h.getTutar()));
+            else v[1] = v[1].add(nz(h.getTutar()));
+        }
+        for (var e : gunMap.entrySet()) {
+            gunlukAkis.add(DashboardDTO.GunlukNakitAkisiDTO.builder()
+                    .gun(e.getKey()).gelir(e.getValue()[0]).gider(e.getValue()[1]).build());
+        }
+
+        // Gunluk satis trendi
+        Map<String, BigDecimal[]> trendMap = new HashMap<>();
+        for (Fatura f : satisFaturalari) {
+            if (f.getTarih() == null) continue;
+            String t = f.getTarih().toString();
+            BigDecimal[] v = trendMap.computeIfAbsent(t, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            v[0] = v[0].add(nz(f.getGenelToplam()));
+            v[1] = v[1].add(BigDecimal.ONE);
+        }
+        List<DashboardGrafikDTO.GunlukSatisDTO> trend = new ArrayList<>();
+        for (int i = GRAFIK_TREND_GUN - 1; i >= 0; i--) {
+            String t = bugun.minusDays(i).toString();
+            BigDecimal[] v = trendMap.getOrDefault(t, new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            trend.add(DashboardGrafikDTO.GunlukSatisDTO.builder()
+                    .tarih(t).tutar(v[0]).adet(v[1].longValue()).build());
+        }
+
+        // Stok ad/kategori haritasi
+        Set<Long> stokIds = new HashSet<>();
+        for (Fatura f : donemFaturalari) {
+            if (f.getKalemler() == null) continue;
+            for (FaturaKalem k : f.getKalemler()) if (k.getStokId() != null) stokIds.add(k.getStokId());
+        }
+        Map<Long, String> stokAd = new HashMap<>();
+        Map<Long, String> stokKategori = new HashMap<>();
+        if (!stokIds.isEmpty()) {
+            for (var s : stokRepository.findAllById(stokIds)) {
+                stokAd.put(s.getId(), s.getAd());
+                stokKategori.put(s.getId(), s.getKategori());
+            }
+        }
+
+        // Kategori karliligi (30 gun)
+        Map<String, BigDecimal[]> katMap = new LinkedHashMap<>();
+        for (Fatura f : satisFaturalari) {
+            if (f.getKalemler() == null) continue;
+            for (FaturaKalem k : f.getKalemler()) {
+                String kat = k.getStokId() != null && stokKategori.get(k.getStokId()) != null
+                        ? stokKategori.get(k.getStokId()) : GRAFIK_KATEGORI_BELIRTILMEMIS;
+                BigDecimal[] v = katMap.computeIfAbsent(kat, x -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO});
+                v[0] = v[0].add(nz(k.getTutar()));
+                v[1] = v[1].add(kalemMaliyeti(k) != null ? kalemMaliyeti(k) : BigDecimal.ZERO);
+                v[2] = v[2].add(nz(k.getAdet()));
+            }
+        }
+        List<DashboardGrafikDTO.KategoriKarlilikDTO> kategoriKarlilik = katMap.entrySet().stream()
+                .map(e -> {
+                    BigDecimal ciro = e.getValue()[0];
+                    BigDecimal maliyet = e.getValue()[1];
+                    BigDecimal kar = ciro.subtract(maliyet);
+                    BigDecimal marj = ciro.signum() > 0 ? kar.multiply(BigDecimal.valueOf(100))
+                            .divide(ciro, 2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+                    return DashboardGrafikDTO.KategoriKarlilikDTO.builder()
+                            .kategori(e.getKey()).ciro(ciro).maliyet(maliyet).kar(kar).marj(marj)
+                            .adet(e.getValue()[2].longValue()).build();
+                })
+                .sorted(Comparator.comparing(DashboardGrafikDTO.KategoriKarlilikDTO::getCiro).reversed())
+                .limit(GRAFIK_KATEGORI_LIMIT).toList();
+
+        // Odeme yontemi dagilimi
+        Map<String, BigDecimal[]> odemeMap = new HashMap<>();
+        for (Fatura f : satisFaturalari) {
+            String yontem = f.getOdemeYontemi() != null && !f.getOdemeYontemi().isBlank()
+                    ? f.getOdemeYontemi().trim().toUpperCase(Locale.ROOT) : ODEME_YONTEMI_BELIRTILMEMIS;
+            BigDecimal[] v = odemeMap.computeIfAbsent(yontem, x -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            v[0] = v[0].add(nz(f.getGenelToplam()));
+            v[1] = v[1].add(BigDecimal.ONE);
+        }
+        List<DashboardGrafikDTO.OdemeYontemiDTO> odemeDagilim = odemeMap.entrySet().stream()
+                .map(e -> DashboardGrafikDTO.OdemeYontemiDTO.builder()
+                        .yontem(e.getKey()).tutar(e.getValue()[0]).adet(e.getValue()[1].longValue()).build())
+                .sorted(Comparator.comparing(DashboardGrafikDTO.OdemeYontemiDTO::getTutar).reversed())
+                .toList();
+
+        // En cok satanlar (30 gun, adet bazli)
+        Map<Long, BigDecimal> satanMap = new HashMap<>();
+        for (Fatura f : satisFaturalari) {
+            if (f.getKalemler() == null) continue;
+            for (FaturaKalem k : f.getKalemler()) {
+                if (k.getStokId() == null) continue;
+                satanMap.merge(k.getStokId(), nz(k.getAdet()), BigDecimal::add);
+            }
+        }
+        List<DashboardDTO.EnCokSatanDTO> enCokSatan = satanMap.entrySet().stream()
+                .sorted(Map.Entry.<Long, BigDecimal>comparingByValue().reversed())
+                .limit(5)
+                .map(e -> DashboardDTO.EnCokSatanDTO.builder()
+                        .stokAd(stokAd.get(e.getKey())).stokKodu(null)
+                        .satisMiktari(e.getValue()).build())
+                .toList();
+
+        // Kategori satislari (tum donem sube faturalari)
+        List<Fatura> tumSatislar = kapsamFaturalarKalemli(sirketId, LocalDate.of(2000, 1, 1), bugun).stream()
+                .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .toList();
+        Set<Long> tumStokIds = new HashSet<>();
+        for (Fatura f : tumSatislar) {
+            if (f.getKalemler() == null) continue;
+            for (FaturaKalem k : f.getKalemler()) if (k.getStokId() != null) tumStokIds.add(k.getStokId());
+        }
+        Map<Long, String> tumKategoriler = new HashMap<>();
+        if (!tumStokIds.isEmpty()) {
+            for (var s : stokRepository.findAllById(tumStokIds)) {
+                tumKategoriler.put(s.getId(), s.getKategori());
+            }
+        }
+        Map<String, BigDecimal> kategoriSatisMap = new HashMap<>();
+        for (Fatura f : tumSatislar) {
+            if (f.getKalemler() == null) continue;
+            for (FaturaKalem k : f.getKalemler()) {
+                String kat = k.getStokId() != null && tumKategoriler.get(k.getStokId()) != null
+                        ? tumKategoriler.get(k.getStokId()) : GRAFIK_KATEGORI_BELIRTILMEMIS;
+                kategoriSatisMap.merge(kat, nz(k.getTutar()), BigDecimal::add);
+            }
+        }
+        List<DashboardDTO.KategoriSatisDTO> kategoriSatislari = kategoriSatisMap.entrySet().stream()
+                .map(e -> DashboardDTO.KategoriSatisDTO.builder().kategori(e.getKey()).tutar(e.getValue()).build())
+                .sorted(Comparator.comparing(DashboardDTO.KategoriSatisDTO::getTutar).reversed())
+                .toList();
+
+        // Alacak yaslandirma
+        List<Fatura> acik = kapsamAcikFaturalar(sirketId);
+        BigDecimal vadesiGecen = BigDecimal.ZERO, g0_30 = BigDecimal.ZERO, g31_60 = BigDecimal.ZERO, g60Plus = BigDecimal.ZERO;
+        for (Fatura f : acik) {
+            BigDecimal kalan = nz(f.getKalanTutar());
+            LocalDate vade = f.getVadeTarihi();
+            if (vade == null || !vade.isBefore(bugun)) g0_30 = g0_30.add(kalan);
+            else if (vade.isBefore(bugun)) {
+                long gun = ChronoUnit.DAYS.between(vade, bugun);
+                if (gun <= 30) g0_30 = g0_30.add(kalan);
+                else if (gun <= 60) g31_60 = g31_60.add(kalan);
+                else g60Plus = g60Plus.add(kalan);
+            }
+        }
+        // Vadesi gecenler ayrica ust kovaya yazilir (legacy davranis).
+        vadesiGecen = acik.stream().filter(f -> f.getVadeTarihi() != null && f.getVadeTarihi().isBefore(bugun))
+                .map(f -> nz(f.getKalanTutar())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<DashboardDTO.AlacakYasDTO> yaslandirma = List.of(
+                DashboardDTO.AlacakYasDTO.builder().aralik("Vadesi Gecti").tutar(vadesiGecen).build(),
+                DashboardDTO.AlacakYasDTO.builder().aralik("0-30 Gun").tutar(g0_30).build(),
+                DashboardDTO.AlacakYasDTO.builder().aralik("31-60 Gun").tutar(g31_60).build(),
+                DashboardDTO.AlacakYasDTO.builder().aralik("60+ Gun").tutar(g60Plus).build());
+
+        // Kasa (sube) / banka (gizli)
+        BigDecimal kasa = kapsamKasalar(sirketId).stream().map(k -> nz(k.getBakiye()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // Butce gerceklesen (sube masraflari; sirket butcesi gizli)
+        LocalDate ayBaslangic = bugun.withDayOfMonth(1);
+        LocalDate aySonu = bugun.withDayOfMonth(bugun.lengthOfMonth());
+        Map<String, BigDecimal> masrafKat = new HashMap<>();
+        for (Masraf m : kapsamMasraflar(sirketId, ayBaslangic, aySonu)) {
+            if (m.getKategori() == null || m.getKategori().isBlank()) continue;
+            masrafKat.merge(m.getKategori().trim(), nz(m.getTutar()), BigDecimal::add);
+        }
+        List<DashboardGrafikDTO.ButceGerceklesenDTO> butceList = masrafKat.entrySet().stream()
+                .map(e -> DashboardGrafikDTO.ButceGerceklesenDTO.builder()
+                        .kategori(e.getKey()).butce(BigDecimal.ZERO).gerceklesen(e.getValue()).build())
+                .sorted(Comparator.comparing(DashboardGrafikDTO.ButceGerceklesenDTO::getGerceklesen).reversed())
+                .limit(GRAFIK_KATEGORI_LIMIT).toList();
+
+        BigDecimal gerceklesenCiro = kalemToplamlari(kapsamFaturalarKalemli(sirketId,
+                bugun.withDayOfMonth(1), bugun.withDayOfMonth(bugun.lengthOfMonth()))).ciro();
+        return DashboardGrafikDTO.builder()
+                .aylikGelirGider(aylik)
+                .gunlukNakitAkisi(gunlukAkis)
+                .gunlukSatisTrendi(trend)
+                .kategoriKarliligi(kategoriKarlilik)
+                .odemeYontemiDagilimi(odemeDagilim)
+                .enCokSatanlar(enCokSatan)
+                .kategoriSatislari(kategoriSatislari)
+                .alacakYaslandirma(yaslandirma)
+                .enCokBorcCariler(Collections.emptyList())
+                .enCokAlacakCariler(Collections.emptyList())
+                .kasaBanka(DashboardGrafikDTO.KasaBankaDTO.builder()
+                        .kasa(kasa).banka(BigDecimal.ZERO).build())
+                .hedef(DashboardGrafikDTO.HedefDTO.builder()
+                        .ciro(BigDecimal.ZERO).gerceklesen(gerceklesenCiro)
+                        .kar(BigDecimal.ZERO).hedefKar(BigDecimal.ZERO).build())
+                .siparisDurumlari(Collections.emptyList())
+                .butceGerceklesen(butceList)
+                .stokDegeri(DashboardGrafikDTO.StokDegeriDTO.builder()
+                        .toplamDeger(BigDecimal.ZERO).kritikAdet(0L).kategoriler(Collections.emptyList()).build())
+                .build();
+    }
+
+    private DashboardDTO dashboardVerileriGetirKapsamli(Long sirketId) {
+        veriEksikTl.set(Boolean.FALSE);
+        LocalDate bugun = LocalDate.now();
+        LocalDate ayBas = bugun.withDayOfMonth(1);
+        LocalDate aySon = bugun.withDayOfMonth(bugun.lengthOfMonth());
+        List<Fatura> tumFaturalar = kapsamFaturalarTum(sirketId);
+        List<Fatura> acik = kapsamAcikFaturalar(sirketId);
+        List<DashboardDTO.VadeBildirimiDTO> vadesiGecen = acik.stream()
+                .filter(f -> f.getVadeTarihi() != null && f.getVadeTarihi().isBefore(bugun))
+                .sorted(Comparator.comparing(Fatura::getVadeTarihi)).limit(5)
+                .map(this::vadeDTOyaCevir).toList();
+        List<DashboardDTO.VadeBildirimiDTO> yaklasan = acik.stream()
+                .filter(f -> f.getVadeTarihi() != null && !f.getVadeTarihi().isBefore(bugun)
+                        && !f.getVadeTarihi().isAfter(bugun.plusDays(7)))
+                .sorted(Comparator.comparing(Fatura::getVadeTarihi)).limit(5)
+                .map(this::vadeDTOyaCevir).toList();
+
+        List<DashboardDTO.AylikGelirGiderDTO> aylik = new ArrayList<>();
+        Map<String, BigDecimal[]> ayMap = new TreeMap<>();
+        LocalDate onIkiAy = bugun.minusMonths(11).withDayOfMonth(1);
+        for (Hareket h : kapsamHareketler(sirketId, onIkiAy, bugun)) {
+            if (h.getHareketTarihi() == null) continue;
+            if (h.getTur() != Hareket.HareketTuru.TAHSILAT && h.getTur() != Hareket.HareketTuru.ODEME) continue;
+            String ay = String.format("%04d-%02d", h.getHareketTarihi().getYear(), h.getHareketTarihi().getMonthValue());
+            BigDecimal[] v = ayMap.computeIfAbsent(ay, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (h.getTur() == Hareket.HareketTuru.TAHSILAT) v[0] = v[0].add(nz(h.getTutar()));
+            else v[1] = v[1].add(nz(h.getTutar()));
+        }
+        for (var e : ayMap.entrySet()) {
+            aylik.add(DashboardDTO.AylikGelirGiderDTO.builder()
+                    .ay(e.getKey()).gelir(e.getValue()[0]).gider(e.getValue()[1]).build());
+        }
+        List<DashboardDTO.GunlukNakitAkisiDTO> gunluk = new ArrayList<>();
+        Map<String, BigDecimal[]> gunMap = new TreeMap<>();
+        LocalDate birHafta = bugun.minusDays(6);
+        for (Hareket h : kapsamHareketler(sirketId, birHafta, bugun)) {
+            if (h.getHareketTarihi() == null) continue;
+            if (h.getTur() != Hareket.HareketTuru.TAHSILAT && h.getTur() != Hareket.HareketTuru.ODEME) continue;
+            String gun = h.getHareketTarihi().toString();
+            BigDecimal[] v = gunMap.computeIfAbsent(gun, k -> new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+            if (h.getTur() == Hareket.HareketTuru.TAHSILAT) v[0] = v[0].add(nz(h.getTutar()));
+            else v[1] = v[1].add(nz(h.getTutar()));
+        }
+        for (var e : gunMap.entrySet()) {
+            gunluk.add(DashboardDTO.GunlukNakitAkisiDTO.builder()
+                    .gun(e.getKey()).gelir(e.getValue()[0]).gider(e.getValue()[1]).build());
+        }
+
+        KarToplam ayToplam = kalemToplamlari(kapsamFaturalarKalemli(sirketId, ayBas, aySon));
+        BigDecimal ayKar = ayToplam.ciro().subtract(ayToplam.maliyet());
+        BigDecimal masraflar = kapsamMasraflar(sirketId, ayBas, aySon).stream()
+                .map(Masraf::getTutar).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal kasa = kapsamKasalar(sirketId).stream().map(k -> nz(k.getBakiye()))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // En cok satanlar (son 30 gun)
+        List<Fatura> son30 = kapsamFaturalarKalemli(sirketId, bugun.minusDays(29), bugun).stream()
+                .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .toList();
+        Map<Long, BigDecimal> satanMap = new HashMap<>();
+        Set<Long> stokIds = new HashSet<>();
+        for (Fatura f : son30) {
+            if (f.getKalemler() == null) continue;
+            for (FaturaKalem k : f.getKalemler()) {
+                if (k.getStokId() == null) continue;
+                stokIds.add(k.getStokId());
+                satanMap.merge(k.getStokId(), nz(k.getAdet()), BigDecimal::add);
+            }
+        }
+        Map<Long, String> stokAd = new HashMap<>();
+        if (!stokIds.isEmpty()) {
+            for (var s : stokRepository.findAllById(stokIds)) stokAd.put(s.getId(), s.getAd());
+        }
+        List<DashboardDTO.EnCokSatanDTO> enCokSatan = satanMap.entrySet().stream()
+                .sorted(Map.Entry.<Long, BigDecimal>comparingByValue().reversed()).limit(5)
+                .map(e -> DashboardDTO.EnCokSatanDTO.builder()
+                        .stokAd(stokAd.get(e.getKey())).satisMiktari(e.getValue()).build())
+                .toList();
+        BigDecimal iadeTutar = kapsamIadeler(sirketId, ayBas, aySon).stream()
+                .filter(i -> "SATIS".equalsIgnoreCase(i.getTur()) && "TAMAMLANDI".equalsIgnoreCase(i.getDurum()))
+                .map(i -> nz(i.getTutar())).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal iadeOrani = ayToplam.ciro().signum() > 0
+                ? iadeTutar.multiply(BigDecimal.valueOf(100)).divide(ayToplam.ciro(), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        return DashboardDTO.builder()
+                .veriEksik(Boolean.FALSE)
+                .toplamCariSayisi(0L).toplamBakiye(BigDecimal.ZERO)
+                .sonHareketler(Collections.emptyList())
+                .aktifCalisan(0L).bugunIzinli(0L).buAyIseBaslayacak(0L)
+                .bugunkuSiparis(0L).bekleyenTeslimat(0L)
+                .iadeOrani(iadeOrani)
+                .stokDevirHizi(BigDecimal.ZERO).enCokSatanlar(enCokSatan)
+                .pozitifBakiye(BigDecimal.ZERO).negatifBakiye(BigDecimal.ZERO)
+                .bugunkuTahsilat(hareketToplamKapsam(sirketId, bugun, Hareket.HareketTuru.TAHSILAT))
+                .bugunkuOdeme(hareketToplamKapsam(sirketId, bugun, Hareket.HareketTuru.ODEME))
+                .bekleyenIzinSayisi(0L)
+                .aylikGelirGider(aylik).gunlukNakitAkisi(gunluk)
+                .vadesiGecenFaturalar(vadesiGecen).vadesiYaklasanFaturalar(yaklasan)
+                .toplamStok(0L).kritikStokSayisi(0L).kritikStoklar(Collections.emptyList())
+                .toplamFatura((long) tumFaturalar.size())
+                .kesilenFatura(tumFaturalar.stream()
+                        .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI).count())
+                .toplamBankaBakiye(BigDecimal.ZERO).toplamKasaBakiye(kasa)
+                .hedefCiro(BigDecimal.ZERO).gerceklesenCiro(ayToplam.ciro())
+                .ciroIlerlemeYuzdesi(BigDecimal.ZERO)
+                .hedefKar(BigDecimal.ZERO).gerceklesenKar(ayKar)
+                .enCokBorcCariler(Collections.emptyList()).enCokAlacakCariler(Collections.emptyList())
+                .kategoriSatislari(Collections.emptyList())
+                .alacakYaslandirma(Collections.emptyList())
+                .toplamStokDegeri(BigDecimal.ZERO)
+                .ozet("Sube kapsami: bu ay kesilen satis cirosu " + ayToplam.ciro().toPlainString()
+                        + " TL, brut kar " + ayKar.toPlainString() + " TL, net kar "
+                        + ayKar.subtract(masraflar).toPlainString() + " TL.")
+                .build();
+    }
+
+    private static final class KarAcc {
+        private BigDecimal ciro = BigDecimal.ZERO;
+        private BigDecimal maliyet = BigDecimal.ZERO;
+        private String ad;
+    }
 
     private BigDecimal yuzde(BigDecimal pay, BigDecimal payda) {
         return payda != null && payda.compareTo(BigDecimal.ZERO) > 0

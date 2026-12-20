@@ -42,5 +42,6 @@ public class MasrafDTO {
     /** Ödeme yapılan banka; seçilirse masraf anında banka çıkışı işlenir. */
     private Long bankaId;
     private Long sirketId;
+    private Long subeId;
     private LocalDateTime olusturmaTarihi;
 }

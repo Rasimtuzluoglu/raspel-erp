@@ -29,6 +29,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -73,7 +74,8 @@ public class KokpitService {
      * @param donem    BU_AY | GECEN_AY | BU_CEYREK | BU_YIL; boş/geçersizde BU_AY
      */
     @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "kokpit", key = "#sirketId + ':' + #rol + ':' + #donem")
+    @Cacheable(cacheNames = "kokpit", key = "#sirketId + ':' + #rol + ':' + #donem",
+            condition = "!@subeKapsam.kisitliMi()")
     public KokpitDTO kokpitGetir(Long sirketId, String rol, String donem) {
         if (sirketId == null) {
             throw new BusinessException("Şirket bilgisi bulunamadı");
@@ -94,6 +96,11 @@ public class KokpitService {
         BigDecimal alacak = sifirla(cariHesapService.toplamNegatifBakiyeGetir(sirketId)).abs();
         BigDecimal verecek = sifirla(cariHesapService.toplamPozitifBakiyeGetir(sirketId));
         BigDecimal tahsilatOrani = tahsilatOrani(sirketId);
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) {
+            // Sirket geneli cari bakiye toplamlari sube kullanicisina gosterilmez.
+            alacak = BigDecimal.ZERO;
+            verecek = BigDecimal.ZERO;
+        }
         List<DashboardIcgoruDTO> icgoruler = guvenliListe(
                 () -> dashboardService.icgorulerGetir(sirketId));
 
@@ -376,6 +383,19 @@ public class KokpitService {
      * Veri yoksa 0 döner; sıfıra bölme yapılmaz.
      */
     private BigDecimal tahsilatOrani(Long sirketId) {
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) {
+            BigDecimal odenen = BigDecimal.ZERO;
+            BigDecimal kalan = BigDecimal.ZERO;
+            for (Fatura f : faturaRepository.basliklariGetir(sirketId)) {
+                if (!com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId())) continue;
+                if (f.getTur() != Fatura.FaturaTur.SATIS || f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
+                odenen = odenen.add(sifirla(f.getOdenenTutar()));
+                kalan = kalan.add(sifirla(f.getKalanTutar()));
+            }
+            BigDecimal toplam = odenen.add(kalan);
+            return toplam.compareTo(BigDecimal.ZERO) == 0 ? BigDecimal.ZERO
+                    : odenen.multiply(BigDecimal.valueOf(100)).divide(toplam, 1, RoundingMode.HALF_UP);
+        }
         try {
             BigDecimal odenen = sifirla(faturaRepository.toplamOdenenKesilmisSatis(sirketId));
             BigDecimal kalan = sifirla(faturaRepository.toplamKalanKesilmisSatis(sirketId));
@@ -391,6 +411,7 @@ public class KokpitService {
     }
 
     private List<KokpitDTO.CariSatirDTO> cariSatirlari(Long sirketId, boolean mutlak) {
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) return Collections.emptyList();
         List<CariHesap> cariler;
         try {
             cariler = mutlak
@@ -451,41 +472,63 @@ public class KokpitService {
         for (int i = 0; i < 14; i++) {
             gunler.put(baslangic.plusDays(i), new TakvimGun());
         }
-
-        try {
-            List<VadeGunProjeksiyon> tahsilatlar = faturaRepository.kokpitVadeGunOzeti(
-                    sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI,
-                    ODEME_KAPALI_DURUMLAR, baslangic, bitis);
-            if (tahsilatlar != null) {
-                for (VadeGunProjeksiyon satir : tahsilatlar) {
-                    TakvimGun gun = satir.getTarih() != null ? gunler.get(satir.getTarih()) : null;
-                    if (gun != null) {
-                        gun.giris = gun.giris.add(sifirla(satir.getTutar()));
-                        gun.girisAdet += satir.getAdet() != null ? satir.getAdet() : 0L;
+        boolean kapsamli = com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli();
+        if (kapsamli) {
+            List<Fatura> faturalar = faturaRepository.basliklariGetir(sirketId);
+            if (faturalar != null) {
+                for (Fatura f : faturalar) {
+                    if (!com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId())) continue;
+                    if (f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
+                    if (f.getOdemeDurumu() != null && ODEME_KAPALI_DURUMLAR.contains(f.getOdemeDurumu())) continue;
+                    BigDecimal kalan = sifirla(f.getKalanTutar());
+                    if (kalan.signum() <= 0 || f.getVadeTarihi() == null) continue;
+                    LocalDate vade = f.getVadeTarihi();
+                    if (vade.isBefore(baslangic) || vade.isAfter(bitis)) continue;
+                    TakvimGun gun = gunler.get(vade);
+                    if (gun == null) continue;
+                    if (f.getTur() == Fatura.FaturaTur.SATIS) {
+                        gun.giris = gun.giris.add(kalan);
+                        gun.girisAdet++;
+                    } else if (f.getTur() == Fatura.FaturaTur.ALIS) {
+                        gun.cikis = gun.cikis.add(kalan);
+                        gun.cikisAdet++;
                     }
                 }
             }
-        } catch (RuntimeException e) {
-            log.warn("Takvim tahsilatları alınamadı: {}", e.getMessage());
-        }
-
-        try {
-            List<VadeGunProjeksiyon> odemeler = faturaRepository.kokpitVadeGunOzeti(
-                    sirketId, Fatura.FaturaTur.ALIS, Fatura.FaturaDurum.KESILDI,
-                    ODEME_KAPALI_DURUMLAR, baslangic, bitis);
-            if (odemeler != null) {
-                for (VadeGunProjeksiyon satir : odemeler) {
-                    TakvimGun gun = satir.getTarih() != null ? gunler.get(satir.getTarih()) : null;
-                    if (gun != null) {
-                        gun.cikis = gun.cikis.add(sifirla(satir.getTutar()));
-                        gun.cikisAdet += satir.getAdet() != null ? satir.getAdet() : 0L;
+        } else {
+            try {
+                List<VadeGunProjeksiyon> tahsilatlar = faturaRepository.kokpitVadeGunOzeti(
+                        sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI,
+                        ODEME_KAPALI_DURUMLAR, baslangic, bitis);
+                if (tahsilatlar != null) {
+                    for (VadeGunProjeksiyon satir : tahsilatlar) {
+                        TakvimGun gun = satir.getTarih() != null ? gunler.get(satir.getTarih()) : null;
+                        if (gun != null) {
+                            gun.giris = gun.giris.add(sifirla(satir.getTutar()));
+                            gun.girisAdet += satir.getAdet() != null ? satir.getAdet() : 0L;
+                        }
                     }
                 }
+            } catch (RuntimeException e) {
+                log.warn("Takvim tahsilatlari alinamadi: {}", e.getMessage());
             }
-        } catch (RuntimeException e) {
-            log.warn("Takvim ödemeleri alınamadı: {}", e.getMessage());
+            try {
+                List<VadeGunProjeksiyon> odemeler = faturaRepository.kokpitVadeGunOzeti(
+                        sirketId, Fatura.FaturaTur.ALIS, Fatura.FaturaDurum.KESILDI,
+                        ODEME_KAPALI_DURUMLAR, baslangic, bitis);
+                if (odemeler != null) {
+                    for (VadeGunProjeksiyon satir : odemeler) {
+                        TakvimGun gun = satir.getTarih() != null ? gunler.get(satir.getTarih()) : null;
+                        if (gun != null) {
+                            gun.cikis = gun.cikis.add(sifirla(satir.getTutar()));
+                            gun.cikisAdet += satir.getAdet() != null ? satir.getAdet() : 0L;
+                        }
+                    }
+                }
+            } catch (RuntimeException e) {
+                log.warn("Takvim odemeleri alinamadi: {}", e.getMessage());
+            }
         }
-
         BigDecimal toplamGiris = BigDecimal.ZERO;
         BigDecimal toplamCikis = BigDecimal.ZERO;
         BigDecimal kumulatif = BigDecimal.ZERO;
@@ -506,7 +549,6 @@ public class KokpitService {
                     .cikisAdet(gun.cikisAdet)
                     .build());
         }
-
         return KokpitDTO.TakvimDTO.builder()
                 .gunler(liste)
                 .toplamGiris(toplamGiris)
@@ -633,6 +675,9 @@ public class KokpitService {
     private List<KokpitDTO.KovaDTO> faturaDurumlari(Long sirketId, BigDecimal vadesiGecenTutar,
                                                     long vadesiGecenAdet) {
         Map<String, KokpitDTO.KovaDTO> kovalar = new LinkedHashMap<>();
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) {
+            return faturaDurumlariKapsamli(sirketId, vadesiGecenTutar, vadesiGecenAdet);
+        }
         try {
             List<Map<String, Object>> satirlar = faturaRepository.kokpitFaturaDurumDagilimi(sirketId);
             if (satirlar != null) {
@@ -670,6 +715,66 @@ public class KokpitService {
         return liste;
     }
 
+    private List<KokpitDTO.KovaDTO> faturaDurumlariKapsamli(Long sirketId, BigDecimal vadesiGecenTutar,
+                                                           long vadesiGecenAdet) {
+        Map<String, Long> adetMap = new LinkedHashMap<>();
+        Map<String, BigDecimal> tutarMap = new LinkedHashMap<>();
+        BigDecimal tahsilTutar = BigDecimal.ZERO;
+        long tahsilAdet = 0L;
+        List<Fatura> faturalar = faturaRepository.basliklariGetir(sirketId);
+        if (faturalar != null) {
+            for (Fatura f : faturalar) {
+                if (!com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId())) continue;
+                String durum = f.getDurum() != null ? f.getDurum().name() : "DIGER";
+                adetMap.merge(durum, 1L, Long::sum);
+                tutarMap.merge(durum, sifirla(f.getGenelToplam()), BigDecimal::add);
+                if (f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI
+                        && "ODENDI".equals(f.getOdemeDurumu())) {
+                    tahsilAdet++;
+                    tahsilTutar = tahsilTutar.add(sifirla(f.getGenelToplam()));
+                }
+            }
+        }
+        List<KokpitDTO.KovaDTO> liste = new ArrayList<>();
+        for (String anahtar : List.of("TASLAK", "TEKLIF", "KESILDI", "IPTAL")) {
+            liste.add(kova(anahtar, faturaDurumEtiketi(anahtar),
+                    tutarMap.getOrDefault(anahtar, BigDecimal.ZERO),
+                    adetMap.getOrDefault(anahtar, 0L)));
+        }
+        if (vadesiGecenAdet > 0 || sifirla(vadesiGecenTutar).compareTo(BigDecimal.ZERO) > 0) {
+            liste.add(kova("VADESI_GECEN", "Vadesi Gecen", vadesiGecenTutar, vadesiGecenAdet));
+        }
+        if (tahsilAdet > 0) {
+            liste.add(kova("TAHSIL_EDILDI", "Tahsil Edildi", tahsilTutar, tahsilAdet));
+        }
+        return liste;
+    }
+
+    private List<KokpitDTO.VadesiGecenFaturaDTO> vadesiGecenFaturalarKapsamli(Long sirketId) {
+        LocalDate bugun = LocalDate.now();
+        List<KokpitDTO.VadesiGecenFaturaDTO> liste = new ArrayList<>();
+        List<Fatura> faturalar = faturaRepository.basliklariGetir(sirketId);
+        if (faturalar == null) return liste;
+        for (Fatura f : faturalar) {
+            if (!com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId())) continue;
+            if (f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
+            if (f.getOdemeDurumu() != null && ODEME_KAPALI_DURUMLAR.contains(f.getOdemeDurumu())) continue;
+            if (sifirla(f.getKalanTutar()).signum() <= 0 || f.getVadeTarihi() == null
+                    || !f.getVadeTarihi().isBefore(bugun)) continue;
+            liste.add(KokpitDTO.VadesiGecenFaturaDTO.builder()
+                    .faturaId(f.getId())
+                    .cariId(f.getCariHesap() != null ? f.getCariHesap().getId() : null)
+                    .faturaNumarasi(f.getFaturaNumarasi())
+                    .cariAd(f.getCariHesap() != null ? f.getCariHesap().getAd() : null)
+                    .vadeTarihi(f.getVadeTarihi())
+                    .kalanTutar(sifirla(f.getKalanTutar()))
+                    .gecikmeGun(ChronoUnit.DAYS.between(f.getVadeTarihi(), bugun))
+                    .build());
+        }
+        liste.sort(Comparator.comparing(KokpitDTO.VadesiGecenFaturaDTO::getVadeTarihi));
+        return liste.size() > VADESI_GECEN_LIMIT ? new ArrayList<>(liste.subList(0, VADESI_GECEN_LIMIT)) : liste;
+    }
+
     private KokpitDTO.KovaDTO kova(String anahtar, String etiket, BigDecimal tutar, Long adet) {
         return KokpitDTO.KovaDTO.builder()
                 .anahtar(anahtar)
@@ -692,6 +797,9 @@ public class KokpitService {
     }
 
     private List<KokpitDTO.VadesiGecenFaturaDTO> vadesiGecenFaturalar(Long sirketId) {
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) {
+            return vadesiGecenFaturalarKapsamli(sirketId);
+        }
         try {
             List<Fatura> faturalar = faturaRepository.findVadesiGecen(sirketId, Fatura.FaturaDurum.KESILDI,
                     ODEME_KAPALI_DURUMLAR, LocalDate.now(), PageRequest.of(0, VADESI_GECEN_LIMIT));

@@ -54,8 +54,12 @@ public class Gorunum360Service {
 
         Map<Long, Stok> stokCache = new HashMap<>();
         Map<Long, Gorunum360DTO.Satir> map = new LinkedHashMap<>();
+        int[] maliyetsizKalem = {0};
 
-        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit);
+        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit).stream()
+                .filter(f -> !com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                        || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))
+                .toList();
         for (Fatura f : faturalar) {
             if (f.getTur() != Fatura.FaturaTur.SATIS || f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
             for (FaturaKalem k : f.getKalemler()) {
@@ -69,6 +73,10 @@ public class Gorunum360Service {
                         ? k.getBirimMaliyet()
                         : (stok != null ? maliyetService.ortalamaMaliyet(stok) : BigDecimal.ZERO);
                 final BigDecimal birimMaliyet = hamMaliyet != null ? hamMaliyet : BigDecimal.ZERO;
+                if ((k.getBirimMaliyet() == null || k.getBirimMaliyet().signum() <= 0)
+                        && birimMaliyet.signum() <= 0) {
+                    maliyetsizKalem[0]++;
+                }
                 BigDecimal maliyet = birimMaliyet.multiply(adet);
 
                 final Long stokId = k.getStokId();
@@ -119,6 +127,7 @@ public class Gorunum360Service {
                 .genelMarj(marj(tk, tc))
                 .negatifMarjAdet((int) liste.stream().filter(x -> x.getBrutKar() != null && x.getBrutKar().signum() < 0).count())
                 .toplamUrun(liste.size())
+                .maliyetsizKalem(maliyetsizKalem[0])
                 .build();
     }
 
@@ -126,6 +135,18 @@ public class Gorunum360Service {
 
     public Gorunum360DTO.CalisanPerformans calisanPerformans360(Long sirketId) {
         List<Teslimat> hepsi = teslimatRepository.findBySirketId(sirketId);
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) {
+            java.util.Set<Long> faturaIds = new java.util.HashSet<>();
+            List<Fatura> kapsamFaturalari = faturaRepository.basliklariGetir(sirketId);
+            if (kapsamFaturalari != null) {
+                for (Fatura f : kapsamFaturalari) {
+                    if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId())) faturaIds.add(f.getId());
+                }
+            }
+            hepsi = hepsi == null ? List.of() : hepsi.stream()
+                    .filter(t -> t.getFaturaId() != null && faturaIds.contains(t.getFaturaId()))
+                    .toList();
+        }
 
         Map<Long, Gorunum360DTO.Calisan> map = new LinkedHashMap<>();
         long toplam = 0, tamamlanan = 0;
@@ -161,7 +182,17 @@ public class Gorunum360Service {
 
         List<Fatura> satislar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, birYilOnce, simdi).stream()
                 .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                .filter(f -> !com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                        || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))
                 .collect(Collectors.toList());
+        if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()) {
+            java.util.Set<Long> kapsamCariIds = satislar.stream()
+                    .filter(f -> f.getCariHesap() != null && f.getCariHesap().getId() != null)
+                    .map(f -> f.getCariHesap().getId()).collect(Collectors.toSet());
+            cariler = cariler.stream()
+                    .filter(c -> c.getId() != null && kapsamCariIds.contains(c.getId()))
+                    .toList();
+        }
 
         Map<Long, List<Fatura>> cariFaturalari = satislar.stream()
                 .filter(f -> f.getCariHesap() != null)
@@ -176,7 +207,9 @@ public class Gorunum360Service {
             BigDecimal ciro = cf.stream().map(Fatura::getGenelToplam).filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             long adet = cf.size();
-            BigDecimal bakiye = c.getBakiye() != null ? c.getBakiye() : BigDecimal.ZERO;
+            BigDecimal bakiye = com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                    ? BigDecimal.ZERO
+                    : (c.getBakiye() != null ? c.getBakiye() : BigDecimal.ZERO);
             BigDecimal kalan = cf.stream().map(Fatura::getKalanTutar).filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
             Integer sonFaturaGun = cf.stream().map(Fatura::getTarih).filter(Objects::nonNull)

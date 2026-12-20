@@ -123,6 +123,15 @@ public class MasrafService {
         com.raspel.erp.entity.sistem.Kategori kategori = kategoriService.resolve(
                 sirketId, com.raspel.erp.entity.sistem.KategoriKapsam.MASRAF, dto.getKategori());
 
+        Long subeId = dto.getSubeId();
+        var aktifKapsam = com.raspel.erp.service.sube.SubeKapsamYardimcisi.aktif();
+        if (aktifKapsam != null && aktifKapsam.kisitli()) {
+            subeId = aktifKapsam.aktifSubeId();
+            if (subeId == null && aktifKapsam.izinliSubeIds() != null && !aktifKapsam.izinliSubeIds().isEmpty()) {
+                subeId = aktifKapsam.izinliSubeIds().get(0);
+            }
+        }
+
         Masraf masraf = Masraf.builder()
                 .tarih(tarih)
                 .tutar(dto.getTutar())
@@ -138,6 +147,7 @@ public class MasrafService {
                 .kasaId(dto.getKasaId())
                 .bankaId(dto.getBankaId())
                 .sirketId(sirketId)
+                .subeId(subeId)
                 .build();
         Masraf kaydedilen = masrafRepository.save(masraf);
 
@@ -183,6 +193,10 @@ public class MasrafService {
         // (null = ödeme hesabı yok / kaldırılır). Böylece kasa↔banka geçişi doğru işler.
         masraf.setKasaId(dto.getKasaId());
         masraf.setBankaId(dto.getBankaId());
+        if (dto.getSubeId() != null) {
+            var aktifKapsam = com.raspel.erp.service.sube.SubeKapsamYardimcisi.aktif();
+            if (aktifKapsam == null || !aktifKapsam.kisitli()) masraf.setSubeId(dto.getSubeId());
+        }
         // KDV yeniden ayrıştırılır (tutar KDV dahil).
         BigDecimal kdvOrani = dto.getKdvOrani() != null ? dto.getKdvOrani() : masraf.getKdvOrani();
         if (kdvOrani == null) kdvOrani = BigDecimal.ZERO;
@@ -327,7 +341,7 @@ public class MasrafService {
                 .cariHesapId(m.getCariHesapId()).belgeNo(m.getBelgeNo())
                 .kdvOrani(m.getKdvOrani()).kdvTutar(m.getKdvTutar()).matrah(m.getMatrah())
                 .odemeYontemi(m.getOdemeYontemi()).kasaId(m.getKasaId()).bankaId(m.getBankaId())
-                .sirketId(m.getSirketId()).olusturmaTarihi(m.getOlusturmaTarihi())
+                .sirketId(m.getSirketId()).subeId(m.getSubeId()).olusturmaTarihi(m.getOlusturmaTarihi())
                 .build();
     }
 }

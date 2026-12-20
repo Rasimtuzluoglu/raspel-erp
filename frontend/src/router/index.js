@@ -484,6 +484,12 @@ const routes = [
     meta: { requiresAuth: true, permission: 'FINANS_READ' }
   },
   {
+    path: '/demirbaslar',
+    name: 'Demirbaslar',
+    component: () => import('../views/Demirbaslar.vue'),
+    meta: { requiresAuth: true, roller: ['ADMIN', 'MUHASEBE'] }
+  },
+  {
     path: '/crm',
     name: 'Crm',
     component: () => import('../views/Crm.vue'),

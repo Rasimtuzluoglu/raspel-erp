@@ -32,6 +32,8 @@ public class KarlilikAnalizDTO {
         private BigDecimal iadeMaliyeti;
         private int kalemSayisi;
         private int negatifMarjliAdet;
+        /** Maliyet verisi (birim veya ortalama maliyet) bulunamayan kalem sayısı. */
+        private int maliyetsizKalem;
     }
 
     @Data

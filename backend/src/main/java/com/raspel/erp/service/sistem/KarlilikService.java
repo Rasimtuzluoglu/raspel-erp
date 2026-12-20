@@ -102,11 +102,15 @@ public class KarlilikService {
         Map<Long, Stok> stokCache = new java.util.HashMap<>();
         Map<String, BigDecimal[]> aylik = new java.util.TreeMap<>(); // ay -> [ciro, maliyet]
         Map<String, KirilimAcc> kirilim = new LinkedHashMap<>();
+        int[] maliyetsizKalem = {0};
 
         BigDecimal[] toplam = {BigDecimal.ZERO, BigDecimal.ZERO};
         int[] kalemSayisi = {0};
 
-        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit);
+        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit).stream()
+                .filter(f -> !com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                        || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))
+                .toList();
         for (Fatura f : faturalar) {
             if (f.getTur() != Fatura.FaturaTur.SATIS || f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
             String ay = f.getTarih() != null ? YearMonth.from(f.getTarih()).toString() : null;
@@ -116,6 +120,7 @@ public class KarlilikService {
                 if (adet.signum() == 0) continue;
                 BigDecimal netBirim = netBirim(k);
                 BigDecimal ciro = netBirim.multiply(adet);
+                if (maliyetVerisiEksik(k, stokCache)) maliyetsizKalem[0]++;
                 BigDecimal maliyet = birimMaliyet(k, stokCache).multiply(adet).setScale(OLCEK, RoundingMode.HALF_UP);
                 kirilim(kirilim, grp, f, k, stokCache, ciro, maliyet);
                 if (ay != null) {
@@ -133,7 +138,10 @@ public class KarlilikService {
         BigDecimal iadeCiro = BigDecimal.ZERO;
         BigDecimal iadeMaliyet = BigDecimal.ZERO;
         List<Iade> iadeler = iadeRepository.findBySirketIdAndTurAndDurumAndTarihBetween(
-                sirketId, "SATIS", "TAMAMLANDI", bas, bit);
+                sirketId, "SATIS", "TAMAMLANDI", bas, bit).stream()
+                .filter(i -> !com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                        || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(i.getSubeId()))
+                .toList();
         IadeToplu iadeToplu = iadeTopluYukle(iadeler);
         for (Iade iade : iadeler) {
             String ay = iade.getTarih() != null ? YearMonth.from(iade.getTarih()).toString() : null;
@@ -194,6 +202,7 @@ public class KarlilikService {
                         .brutKarMarji(marj(brutKar, toplamCiro))
                         .iadeTutari(para(iadeCiro)).iadeMaliyeti(para(iadeMaliyet))
                         .kalemSayisi(kalemSayisi[0])
+                        .maliyetsizKalem(maliyetsizKalem[0])
                         .negatifMarjliAdet((int) liste.stream().filter(k -> k.getBrutKar().signum() < 0).count())
                         .build())
                 .aylikTrend(trend)
@@ -226,8 +235,12 @@ public class KarlilikService {
         List<com.raspel.erp.dto.sistem.KarlilikDetayDTO.Belge> belgeler = new ArrayList<>();
         BigDecimal[] toplam = {BigDecimal.ZERO, BigDecimal.ZERO};
         String[] hedefAd = {deger};
+        int[] maliyetsizKalem = {0};
 
-        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit);
+        List<Fatura> faturalar = faturaRepository.findBySirketIdAndTarihBetweenKalemli(sirketId, bas, bit).stream()
+                .filter(f -> !com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                        || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))
+                .toList();
         for (Fatura f : faturalar) {
             if (f.getTur() != Fatura.FaturaTur.SATIS || f.getDurum() != Fatura.FaturaDurum.KESILDI) continue;
             for (FaturaKalem k : f.getKalemler()) {
@@ -238,6 +251,7 @@ public class KarlilikService {
                 if (hedefAd[0] == null) hedefAd[0] = gorunenAd(grp, f, stok);
 
                 BigDecimal ciro = netBirim(k).multiply(adet);
+                if (maliyetVerisiEksik(k, stokCache)) maliyetsizKalem[0]++;
                 BigDecimal maliyet = birimMaliyet(k, stokCache).multiply(adet).setScale(OLCEK, RoundingMode.HALF_UP);
                 String[] alt = altAnahtar(altGrup, f, k.getStokId(), stok);
                 KirilimAcc acc = altKirilim.computeIfAbsent(alt[0], x -> {
@@ -263,7 +277,10 @@ public class KarlilikService {
 
         // İadeler negatif satır olarak düşülür (kalemler ve kaynak faturalar toplu yüklenir).
         List<Iade> iadeler = iadeRepository.findBySirketIdAndTurAndDurumAndTarihBetween(
-                sirketId, "SATIS", "TAMAMLANDI", bas, bit);
+                sirketId, "SATIS", "TAMAMLANDI", bas, bit).stream()
+                .filter(i -> !com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                        || com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(i.getSubeId()))
+                .toList();
         IadeToplu iadeToplu = iadeTopluYukle(iadeler);
         for (Iade iade : iadeler) {
             Fatura kaynakFatura = iadeToplu.fatura(iade.getFaturaId());
@@ -320,6 +337,7 @@ public class KarlilikService {
                 .grup(grp).deger(hedefAd[0]).altGrup(altGrup)
                 .ciro(toplamCiro).maliyet(para(toplam[1])).brutKar(brutKar)
                 .marj(marj(brutKar, toplamCiro))
+                .maliyetsizKalem(maliyetsizKalem[0])
                 .altKirilim(altListe)
                 .belgeler(belgeler)
                 .build();
@@ -480,6 +498,15 @@ private BigDecimal netBirim(FaturaKalem k) {
         if (k.getBirimMaliyet() != null && k.getBirimMaliyet().signum() > 0) return k.getBirimMaliyet();
         Stok stok = k.getStokId() != null ? stokGetir(k.getStokId(), cache) : null;
         return stok != null ? maliyetService.ortalamaMaliyet(stok) : BigDecimal.ZERO;
+    }
+
+    /** Kalemin maliyet verisi hic yok / sifir mi? (UI uyarisi icin) */
+    private boolean maliyetVerisiEksik(FaturaKalem k, Map<Long, Stok> cache) {
+        if (k.getBirimMaliyet() != null && k.getBirimMaliyet().signum() > 0) return false;
+        Stok stok = k.getStokId() != null ? stokGetir(k.getStokId(), cache) : null;
+        if (stok == null) return true;
+        BigDecimal ortalama = maliyetService.ortalamaMaliyet(stok);
+        return ortalama == null || ortalama.signum() <= 0;
     }
 
     private String normalizeGrup(String grup) {

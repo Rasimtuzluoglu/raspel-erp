@@ -167,5 +167,6 @@ public class RaporDTO {
         private BigDecimal toplamMaliyet;
         private BigDecimal toplamKar;
         private List<CariKarlilikSatiriDTO> satirlar;
+        private int maliyetsizKalem;
     }
 }

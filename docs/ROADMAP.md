@@ -2,11 +2,11 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.47.0)
+## Güncel Durum (v1.48.0)
 
-- Testler: **2802 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4083 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V206** uygulanıyor (`V206__sube_transfer_ve_siparis_onerisi.sql`).
-- E2E: **33 Cypress spec** CI'da (üretim çıktısı üzerinde); 6 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2829 backend** (JUnit 5 + H2/Postgres entegrasyon) + **4101 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V207** uygulanıyor (`V207__demirbas_amortisman_ve_masraf_sube.sql`).
+- E2E: **34 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
@@ -20,7 +20,16 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 3 — POS kampanya ve indirim motoru (tamamlandı, v1.41.0):** kampanya CRUD (yüzde/tutar/X al Y öde; tüm sepet/ürün/kategori/marka kapsamı, kupon, öncelik, birleşebilirlik, min tutar/adet, maksimum indirim, tarih aralığı), hediye çeki yönetimi ve bakiye kullanımı, manuel indirim için yönetici onay eşiği + kısa süreli token, POS sepet panelinde kupon/hediye çeki/kampanya önizlemesi ve fiş satırları, yönetim ekranı `/pos-kampanyalar`.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
-**Faz 2 tamamlandı (v1.45.0 → v1.47.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi ve perakende rapor paketi devreye alındı.
+**Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Faz 2 / v1.48.0 — Demirbaş & Amortisman + Şube Kapsamlı Dashboard/Raporlar + Maliyet Veri Kalitesi (tamamlandı, v1.48.0)
+
+- **Demirbaş & amortisman (V207):** `muhasebe.demirbas` + `muhasebe.demirbas_amortisman` tabloları; normal, azalan bakiyeler ve kıst yöntemleri, kalıntı değer, aylık plan önizleme, idempotent dönem işleme (her demirbaş/dönem için 770/257 fişi) ve ay sonu zamanlanmış işi. Alış (255/320), satış/ıskarta (257+100/255+679/689) için otomatik yevmiye fişi ve iptal; `/api/demirbaslar/**` uçları, `ADMIN`/`MUHASEBE` rolü ve şube kapsamı, Excel dışa aktarım.
+- **Şube kapsamlı dashboard ve eski raporlar:** `JwtAuthFilter` kısıtlı kullanıcılar için eski dashboard/rapor 403'ünü kaldırır ve istek kapsamlı `SubeKapsamYardimcisi` ThreadLocal'ını kurar; dashboard (`/api/dashboard/**`: özet, kokpit, vadeler, görevler, grafikler, akış, içgörüler, kâr analizi) ve RaporController uçları (cari ekstre, gelir/gider, KDV/BA-BS, yaşlandırma, cari kârlılık, tedarikçi ürün, nakit projeksiyonu, bütçe-gerçekleşen, pivot, temsilci performans, kârlılık 360, fatura geçmişi) şube belgeleriyle sınırlanır; şirket geneli cari/banka bakiyeleri gizlenir. `finans.masraf.sube_id` eklendi; kısıtlı istekler şirket geneli cache'i okumaz/yazmaz.
+- **Maliyet veri kalitesi:** kârlılık analizi/detay, 360 stok kâr ve cari kârlılık yanıtlarına `maliyetsizKalem` sayacı eklendi; Gorunumler360, KarlilikAnalizi, Raporlar (cari kârlılık) ve Yönetici Kokpiti'nde "Maliyet verisi eksik" rozeti ve özet uyarısı gösterilir.
+- **Frontend:** `/demirbaslar` ekranı (KPI, filtreli tablo, yeni/düzenle, detay + plan önizleme + işlenmiş amortismanlar, satış/ıskarta, dönem işleme, Excel); Dashboard ve Raporlar'da "Şube kapsamı" bilgi rozeti; `demirbasAPI`; nav/router `/demirbaslar` (ADMIN/MUHASEBE); tr/en i18n.
+- **Testler:** `AmortismanHesaplayiciTest`, `DemirbasServiceTest`, `DemirbasMuhasebeTest`, `SubeKapsamliRaporTest`, `JwtAuthFilterKapsamTest`, `Demirbaslar.spec.js`, `KarlilikAnalizi.spec.js`, Gorunumler360/YoneticiKokpiti uyarı testleri, Cypress `v148-ozellikler.cy.js`; a11y smoke'a `/demirbaslar` eklendi.
+- **Doğrulama:** Backend `mvn -B clean verify` **2829 test** (1 atlanmış) BUILD SUCCESS; frontend **4101 test** (393 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` temiz; Cypress `v148-ozellikler` 2/2 + regresyon (a11y smoke 9/9, navigation 15/15, sube-kapsami 1/1); Docker 1.48.0 + Flyway V207; Lighthouse `/demirbaslar` (desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
 
 ### Anasayfa Kokpit İyileştirmeleri (tamamlandı, v1.43.0)
 

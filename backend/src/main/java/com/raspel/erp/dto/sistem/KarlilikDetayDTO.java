@@ -25,6 +25,8 @@ public class KarlilikDetayDTO {
     private BigDecimal maliyet;
     private BigDecimal brutKar;
     private BigDecimal marj;
+    /** Maliyet verisi bulunamayan kalem sayısı (tahmini/eksik maliyet uyarısı). */
+    private int maliyetsizKalem;
 
     @Builder.Default
     private List<KarlilikAnalizDTO.Kirilim> altKirilim = new ArrayList<>();

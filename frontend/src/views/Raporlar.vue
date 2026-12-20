@@ -24,6 +24,19 @@
       </template>
     </PageHeader>
 
+    <div
+      v-if="subeKapsamBilgisi"
+      class="rapor-sube-kapsam"
+      role="status"
+      data-test="raporlar-sube-kapsam"
+    >
+      <i
+        class="pi pi-shop"
+        aria-hidden="true"
+      />
+      <span>{{ subeKapsamBilgisi }}</span>
+    </div>
+
     <TarihAraligiUyarisi
       :baslangic="tarihAraligi?.[0]"
       :bitis="tarihAraligi?.[1]"
@@ -1085,6 +1098,19 @@
               </div>
 
               <div
+                v-if="(ckData.maliyetsizKalem || 0) > 0"
+                class="maliyet-veri-uyari"
+                role="status"
+                data-test="raporlar-maliyet-uyari"
+              >
+                <i
+                  class="pi pi-exclamation-triangle"
+                  aria-hidden="true"
+                />
+                <span>{{ $t('raporlar.maliyetVerisiUyarisi', { n: ckData.maliyetsizKalem }) }}</span>
+              </div>
+
+              <div
                 v-if="ckGrafikVar"
                 class="rapor-grafik"
               >
@@ -1236,6 +1262,8 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
 import { useChartTema } from '../composables/useChartTema.js'
 import { useDovizStore } from '../stores/dovizStore.js'
+import { useAuthStore } from '../stores/authStore.js'
+import { useSubeStore } from '../stores/subeStore.js'
 import { raporAPI } from '../api/index.js'
 import TarihHizliSecim from '../components/TarihHizliSecim.vue'
 import RaporAraclari from '../components/RaporAraclari.vue'
@@ -1253,6 +1281,15 @@ import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, Li
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, ArcElement)
 
 const dovizStore = useDovizStore()
+const authStore = useAuthStore()
+const subeStore = useSubeStore()
+const subeKapsamBilgisi = computed(() => {
+  const k = authStore.kullanici || {}
+  if (authStore.isAdmin) return ''
+  const kisitli = k.tumSubeler === false || (Array.isArray(k.subeIds) && k.subeIds.length > 0)
+  if (!kisitli) return ''
+  return t('raporlar.subeKapsamiBilgi', { sube: subeStore.aktifSube?.ad || '-' })
+})
 const { palet, lejant, renkler } = useChartTema()
 import { safeGet, safeSet } from '../utils/safeStorage.js'
 import { raporlariFiltrele } from '../utils/raporKatalog.js'
@@ -2215,6 +2252,32 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
+}
+.rapor-sube-kapsam {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  margin-bottom: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--info-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--info-soft, var(--bg-secondary));
+  color: var(--info-text, var(--text-secondary));
+  font-size: var(--font-sm);
+}
+.maliyet-veri-uyari {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--warning-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning-text);
+  font-size: var(--font-sm);
 }
 .merkez-bolum-baslik {
   display: flex;

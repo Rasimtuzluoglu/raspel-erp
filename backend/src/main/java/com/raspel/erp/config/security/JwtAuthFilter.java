@@ -34,34 +34,37 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     private final com.raspel.erp.service.sube.SubeErisimService subeErisimService;
 
     /**
-     * Sube uyeligi olan (kisitli) kullanicilar icin sirket geneli dashboard/rapor
-     * uclari veri sizdirmamak icin reddedilir. Sube bazli rapor filtresi ileriki
-     * rapor paketinde eklenene kadar guvenli varsayilan: 403.
+     * Sube kisitini istek kapsamina yazar. Kisitli kullanicilar icin dashboard ve
+     * rapor servisleri bu kapsami uygular; kisiti olmayan (ADMIN / uyeligi
+     * bulunmayan) kullanicilarda ThreadLocal temizlenir ve eski sirket geneli
+     * davranis korunur.
+     *
+     * <p>Yetkisiz bir {@code X-Sube-Id} basligi gelirse 403 doner; mevcut
+     * guvenlik zinciri de ayni kurali uygular.</p>
      */
-    private boolean raporKapsamiReddedilir(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        String uri = request.getRequestURI();
-        // İP7 perakende rapor uçları şube kapsamını servis içinde uygular; kısıtlı
-        // kullanıcılar bu pakete erişebilir. Eski şirket geneli uçlar 403 kalır.
-        if (uri != null && uri.startsWith("/api/raporlar/perakende")) return false;
-        if (uri == null || !(uri.startsWith("/api/raporlar") || uri.startsWith("/api/dashboard"))) return false;
-        if (subeErisimService == null) return false;
-        Object kid = request.getAttribute("kullaniciId");
-        Object sid = request.getAttribute("sirketId");
-        if (!(kid instanceof Long) || !(sid instanceof Long)) return false;
-        try {
-            com.raspel.erp.service.sube.SubeErisimService.Erisim e =
-                    subeErisimService.erisim((Long) kid, (Long) sid, subeErisimService.aktifRol());
-            if (e != null && e.kisitli()) {
-                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"status\":403,\"kod\":\"SUBE_RAPOR_KAPSAMI\","
-                        + "\"message\":\"Sube kisitli kullanicilar icin rapor gorunumu kullanilamiyor\"}");
-                return true;
-            }
-        } catch (Exception ignored) {
-            /* kapsam cozulemezse mevcut yetki zinciri devam eder */
+    private boolean kapsamBaslat(HttpServletRequest request, HttpServletResponse response, Long sirketId)
+            throws IOException {
+        if (subeErisimService == null) {
+            com.raspel.erp.service.sube.SubeKapsamYardimcisi.temizle();
+            return true;
         }
-        return false;
+        try {
+            Long sirket = sirketId != null ? sirketId : (Long) request.getAttribute("sirketId");
+            com.raspel.erp.service.sube.SubeErisimService.Kapsam kapsam =
+                    subeErisimService.kapsam(request, sirket);
+            com.raspel.erp.service.sube.SubeKapsamYardimcisi.baslat(kapsam);
+            return true;
+        } catch (org.springframework.security.access.AccessDeniedException e) {
+            com.raspel.erp.service.sube.SubeKapsamYardimcisi.temizle();
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            response.setContentType("application/json;charset=UTF-8");
+            response.getWriter().write("{\"status\":403,\"kod\":\"SUBE_ERISIM_YOK\","
+                    + "\"message\":\"Bu subeye erisim yetkiniz yok\"}");
+            return false;
+        } catch (Exception ignored) {
+            com.raspel.erp.service.sube.SubeKapsamYardimcisi.temizle();
+            return true;
+        }
     }
 
     /** Prometheus scrape icin paylasilan token (tanimliysa). Bos ise scrape devre disi. */
@@ -86,6 +89,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             MDC.remove("sirketId");
             MDC.remove("kullaniciId");
             MDC.remove("jti");
+            com.raspel.erp.service.sube.SubeKapsamYardimcisi.temizle();
         }
     }
 
@@ -155,7 +159,7 @@ request.setAttribute("kullaniciId", kullanici.getId());
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                     apiTokenService.sonKullanimGuncelle(token);
-                    if (raporKapsamiReddedilir(request, response)) return;
+                    if (!kapsamBaslat(request, response, kullanici.getSirketId())) return;
                 }
             }
             filterChain.doFilter(request, response);
@@ -243,7 +247,7 @@ request.setAttribute("kullaniciId", kullanici.getId());
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-            if (raporKapsamiReddedilir(request, response)) return;
+            if (!kapsamBaslat(request, response, sirketId)) return;
         }
 
         filterChain.doFilter(request, response);

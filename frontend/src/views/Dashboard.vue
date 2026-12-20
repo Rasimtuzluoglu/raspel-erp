@@ -4,6 +4,19 @@
     :class="`kokpit-sayfa--${yogunluk}`"
     data-test="dashboard-kokpit"
   >
+    <div
+      v-if="subeKapsamBilgisi"
+      class="kokpit-sube-kapsam"
+      role="status"
+      data-test="dashboard-sube-kapsam"
+    >
+      <i
+        class="pi pi-shop"
+        aria-hidden="true"
+      />
+      <span>{{ subeKapsamBilgisi }}</span>
+    </div>
+
     <KokpitGlobalFiltre
       :donem="kokpitStore.donem"
       :para-birimi="kokpitStore.paraBirimi"
@@ -257,6 +270,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
+import { useSubeStore } from '../stores/subeStore.js'
 import { useKokpitStore } from '../stores/kokpitStore.js'
 import { KOKPIT_BOLUMLERI } from '../stores/kokpitStore.js'
 import { useDovizStore } from '../stores/dovizStore.js'
@@ -285,6 +299,14 @@ import KokpitBekleyenIsler from '../components/dashboard/kokpit/KokpitBekleyenIs
 const { t } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
+const subeStore = useSubeStore()
+const subeKapsamBilgisi = computed(() => {
+  const k = authStore.kullanici || {}
+  if (authStore.isAdmin) return ''
+  const kisitli = k.tumSubeler === false || (Array.isArray(k.subeIds) && k.subeIds.length > 0)
+  if (!kisitli) return ''
+  return t('raporlar.subeKapsamiBilgi', { sube: subeStore.aktifSube?.ad || '-' })
+})
 const kokpitStore = useKokpitStore()
 const dovizStore = useDovizStore()
 const toastBildirim = useToastBildirim()
@@ -1096,6 +1118,18 @@ onBeforeUnmount(() => {
   min-height: 58px;
 }
 /* Hero: sol (KPI + kritik), sağ (hızlı işlemler). */
+.kokpit-sube-kapsam {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: flex-start;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--info-border, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--info-soft, var(--bg-secondary));
+  color: var(--info-text, var(--text-secondary));
+  font-size: var(--font-sm);
+}
 .kokpit-hero {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(220px, 1fr);

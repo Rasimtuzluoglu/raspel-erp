@@ -425,3 +425,36 @@ export const muhasebeAPI = {
     return apiClient.post('/muhasebe/fx-degerleme', null, { params: { tarih } })
   }
 }
+
+export const demirbasAPI = {
+  getAll(params = {}) {
+    return apiClient.get('/demirbaslar', { params })
+  },
+  ozet() {
+    return apiClient.get('/demirbaslar/ozet')
+  },
+  getir(id) {
+    return apiClient.get(`/demirbaslar/${id}`)
+  },
+  plan(id) {
+    return apiClient.get(`/demirbaslar/${id}/plan`)
+  },
+  olustur(data) {
+    return apiClient.post('/demirbaslar', data)
+  },
+  guncelle(id, data) {
+    return apiClient.put(`/demirbaslar/${id}`, data)
+  },
+  sil(id) {
+    return apiClient.delete(`/demirbaslar/${id}`)
+  },
+  cikis(id, data) {
+    return apiClient.post(`/demirbaslar/${id}/cikis`, data)
+  },
+  donemIsle(yil, ay) {
+    return apiClient.post('/demirbaslar/donem-isle', null, { params: { yil, ay } })
+  },
+  excel(params = {}) {
+    return apiClient.get('/demirbaslar/excel', { params, responseType: 'blob' })
+  }
+}

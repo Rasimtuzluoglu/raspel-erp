@@ -2,6 +2,28 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.48.0] - 2026-12-20 (Demirbaş & amortisman, şube kapsamlı dashboard/raporlar, maliyet veri kalitesi)
+
+### Backend
+- **V207 migration:** `muhasebe.demirbas` (varlık kartı; şube, kod, maliyet, faydalı ömür, yöntem, kıst, kalıntı değer, birikmiş amortisman, net defter değeri, durum, çıkış alanları) + `muhasebe.demirbas_amortisman` (aylık kayıt; `(demirbas_id, yil, ay)` tekil, fiş bağlantısı) ve `finans.masraf.sube_id` + indeksleri.
+- **Demirbaş & amortisman modülü:** `AmortismanHesaplayici` (normal, azalan bakiyeler, kıst; kalıntı değer koruması; son yıl kapanışı), `DemirbasService` + `DemirbasController` (`/api/demirbaslar/**`): CRUD, sayfalı/aramalı liste, KPI özeti, plan önizleme, idempotent dönem amortismanı işleme, satış/ıskarta çıkışı, Excel dışa aktarım, ay sonu zamanlanmış iş. `ADMIN`/`MUHASEBE` rolü ve şube kapsamı uygulanır.
+- **Otomatik muhasebe fişleri:** `OtomatikMuhasebeService` demirbaş alışı (Borç 255 / Alacak 320), amortisman (Borç 770 / Alacak 257; demirbaş + dönem bazında idempotent) ve satış/ıskarta (Borç 257 + 100 + 689 / Alacak 255 + 679) fişleri; iptalde kaynak fiş iptali.
+- **Şube kapsamlı dashboard ve raporlar:** `SubeKapsamYardimcisi` (istek kapsamlı ThreadLocal + `@subeKapsam.kisitliMi()` cache koşulu) ve `JwtAuthFilter` entegrasyonu; kısıtlı kullanıcılar için eski `/api/dashboard/**` ve `/api/raporlar/**` 403'ü kaldırıldı; dashboard uçları (özet, grafikler, vadeler, görevler, akış, içgörüler, kâr analizi, kokpit) ve RaporController/rapor servisleri şube belgeleriyle sınırlandı. Şirket geneli cari/banka bakiye toplamları gizlenir; kısıtlı istekler şirket geneli dashboard/kokpit cache'ini okumaz/yazmaz; yetkisiz `X-Sube-Id` 403 döner.
+- **Maliyet veri kalitesi:** `KarlilikAnalizDTO.Ozet`, `KarlilikDetayDTO`, `Gorunum360DTO.StokKar` ve `RaporDTO.CariKarlilikDTO` yanıtlarına `maliyetsizKalem` eklendi; maliyeti/ortalama maliyeti bulunamayan satış kalemleri sayılır.
+- **Testler:** `AmortismanHesaplayiciTest` (5), `DemirbasServiceTest` (11), `DemirbasMuhasebeTest` (4), `SubeKapsamliRaporTest` (4), `JwtAuthFilterKapsamTest` (3).
+
+### Frontend
+- **Demirbaş ekranı (`/demirbaslar`):** KPI kartları (toplam/aktif varlık, toplam maliyet, birikmiş amortisman, net defter değeri, bu yıl gider), arama/durum filtresi, token-only tablo, yeni/düzenle diyaloğu, detayda plan önizleme + işlenmiş amortismanlar, satış/iskarta çıkışı, dönem amortismanı işleme ve Excel indirme; `ADMIN`/`MUHASEBE` rolleri.
+- **Şube kapsamı rozeti:** Dashboard ve Raporlar ekranlarında kısıtlı kullanıcı için "Şube kapsamı: <şube>" bilgi rozeti.
+- **Maliyet verisi uyarıları:** Gorunumler360, KarlilikAnalizi, Raporlar (cari kârlılık) ve Yönetici Kokpiti'nde "Maliyet verisi eksik" rozeti ve özet uyarısı.
+- **API/nav/router/i18n:** `demirbasAPI` (finans modülü), `/demirbaslar` navigasyon+route, `demirbas.*`, `raporlar.subeKapsamiBilgi`, `raporlar/karlilik/gorunum360.maliyetVerisi*` tr/en anahtarları; navigasyon registry test sayıları güncellendi.
+- **Testler:** `Demirbaslar.spec.js` (5), `KarlilikAnalizi.spec.js`, Gorunumler360/YoneticiKokpiti maliyet uyarı testleri, Cypress `v148-ozellikler.cy.js`, `a11y-smoke` `/demirbaslar` eklendi.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` **2829 test** (0 hata, 1 atlanmış), JaCoCo kapıları dahil BUILD SUCCESS.
+- Frontend: **4101 test** (393 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216.0 KB / CSS 22.1 KB) temiz.
+- Cypress: `v148-ozellikler` 2/2 ve a11y smoke 9/9 dahil regresyon (navigation 15/15, sube-kapsami 1/1); Docker imajları 1.48.0 ile yeniden derlendi, Flyway **V207** uygulandı (`demirbas`, `demirbas_amortisman`, `masraf.sube_id`), `/api/durum` → **1.48.0**; canlıda `/api/dashboard/ozet`, `/api/dashboard/grafikler`, `/api/dashboard/kokpit`, `/api/demirbaslar{,/ozet}`, `/api/raporlar/{kdv,yaslandirma,karlilik-analizi,cari-karlilik,stok-kar-360}` 200 döndü; Lighthouse `/demirbaslar` (desktop): Accessibility **100**, Best Practices **100**, SEO **100**.
+
 ## [1.47.0] - 2026-12-19 (İP6 şube transferi + tedarikçi sipariş önerisi, İP7 perakende rapor paketi + hızlı kazanımlar)
 
 ### Backend

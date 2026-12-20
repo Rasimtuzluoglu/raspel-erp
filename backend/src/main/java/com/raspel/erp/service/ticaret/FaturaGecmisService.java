@@ -199,6 +199,17 @@ public List<com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO> rapor(Long sirketId
         // Dinamik Specification: null parametreler sorguya eklenmez (Postgres tip hatasi onlenir).
         org.springframework.data.jpa.domain.Specification<FaturaGecmis> spec =
                 (root, query, cb) -> cb.equal(root.get("sirketId"), sirketId);
+        java.util.Set<Long> kapsamSubeIds = com.raspel.erp.service.sube.SubeKapsamYardimcisi.subeIdFiltresi();
+        if (kapsamSubeIds != null) {
+            spec = spec.and((root, query, cb) -> {
+                var sub = query.subquery(Long.class);
+                var fRoot = sub.from(Fatura.class);
+                sub.select(fRoot.get("id")).where(cb.and(
+                        cb.equal(fRoot.get("id"), root.get("faturaId")),
+                        fRoot.get("subeId").in(kapsamSubeIds)));
+                return cb.exists(sub);
+            });
+        }
         if (olay != null && !olay.isBlank()) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("olay"), olay));
         }
@@ -234,6 +245,8 @@ public List<com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO> rapor(Long sirketId
         List<com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO> sonuc = new java.util.ArrayList<>();
         for (FaturaGecmis g : kayitlar) {
             Fatura f = faturaMap.get(g.getFaturaId());
+            if (com.raspel.erp.service.sube.SubeKapsamYardimcisi.kisitli()
+                    && (f == null || !com.raspel.erp.service.sube.SubeKapsamYardimcisi.icerir(f.getSubeId()))) continue;
             String faturaTur = f != null && f.getTur() != null ? f.getTur().name() : null;
             if (turFiltre != null && !turFiltre.equals(faturaTur)) continue;
             com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO dto = com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO.builder()
@@ -275,6 +288,17 @@ public List<com.raspel.erp.dto.ticaret.FaturaGecmisRaporDTO> rapor(Long sirketId
 
         org.springframework.data.jpa.domain.Specification<FaturaGecmis> spec =
                 (root, query, cb) -> cb.equal(root.get("sirketId"), sirketId);
+        java.util.Set<Long> kapsamSubeIds = com.raspel.erp.service.sube.SubeKapsamYardimcisi.subeIdFiltresi();
+        if (kapsamSubeIds != null) {
+            spec = spec.and((root, query, cb) -> {
+                var sub = query.subquery(Long.class);
+                var fRoot = sub.from(Fatura.class);
+                sub.select(fRoot.get("id")).where(cb.and(
+                        cb.equal(fRoot.get("id"), root.get("faturaId")),
+                        fRoot.get("subeId").in(kapsamSubeIds)));
+                return cb.exists(sub);
+            });
+        }
         if (olay != null && !olay.isBlank()) {
             spec = spec.and((root, query, cb) -> cb.equal(root.get("olay"), olay));
         }

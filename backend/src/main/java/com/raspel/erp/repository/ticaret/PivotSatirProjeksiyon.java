@@ -17,4 +17,5 @@ public interface PivotSatirProjeksiyon {
     LocalDate getTarih();
     BigDecimal getTutar();
     Integer getAdet();
+    Long getSubeId();
 }
