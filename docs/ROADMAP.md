@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.49.3)
+## Güncel Durum (v1.49.4)
 
-- Testler: **2845 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,2) + **4164 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.3 hata/ikon düzeltmesi şema değişikliği içermez.
+- Testler: **2846 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4167 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.4 cari bakiye işaret düzeltmesi şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,14 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Bakım / v1.49.4 — Cari Bakiye İşaret Kuralı ve Firma Merkezli Etiketler (tamamlandı, v1.49.4)
+
+- **Kural:** Negatif bakiye = cari bize borçlu (firmanın tahsil edeceği alacak); pozitif bakiye = biz cariye borçluyuz (firmanın ödeyeceği borç). Dashboard KPI, Cari Hesaplar ve Kokpit zaten bu yönü kullanıyordu.
+- **Backend düzeltmeleri:** `YoneticiKokpitService` (`Piyasa Alacağı` / `Tedarikçi Borcu` ve nakit projeksiyonu), `DashboardService.ozetGetir` (`/dashboard/ozet` KPI + Excel `Alacak/Borç` satırları) ve `SirketService.konsolideOzet` (konsolide alacak/borç ve şirket net bakiyesi) ters hesaplamadan arındırıldı.
+- **Frontend:** `CariHesaplar` KPI/filtre anahtarları `tahsilEdilecek` / `odenecek` olarak netleştirildi (görünen etiketler firma merkezli korunur; API `bakiyeYonu` değerleri değişmedi). `CariListePaneli` üç durumlu rozete geçti: pozitif kırmızı `Ödenecek`, negatif yeşil `Tahsil Edilecek`, sıfır nötr `Bakiye yok` (ikon yok).
+- **Testler:** Backend'de `YoneticiKokpitServiceTest`, `DashboardServiceTest`, `SirketServiceTest` (yeni konsolide regresyon testi) ve `ExcelExportControllerTest`; frontend'de `CariListePaneli.spec.js`, `CariHesaplar-faz0.spec.js`, `CariKpiBandi.spec.js` güncellendi/eklendi (2846 backend / 4167 frontend test).
+- **Doğrulama:** Backend `mvn -B clean verify` **2846 test** (0 hata, 1 atlanmış), satır kapsamı %74,3; frontend **4167 test** (402 dosya), lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216,4 KB / CSS 22,3 KB) temiz. Ayrıntılı Docker/Cypress/Playwright/DB doğrulaması `CHANGELOG.md` içindedir.
 
 ### Bakım / v1.49.3 — Sol Menü İkon Yenileme + Erişilebilirlik (tamamlandı, v1.49.3)
 

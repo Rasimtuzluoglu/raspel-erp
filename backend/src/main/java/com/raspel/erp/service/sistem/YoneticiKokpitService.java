@@ -137,8 +137,16 @@ public class YoneticiKokpitService {
 
         BigDecimal kasaBankaToplam = kasaToplam.add(bankaToplam);
 
-        BigDecimal toplamAlacak = (sirketId != null) ? safeNull(cariHesapRepository.toplamPozitifBakiyeBySirketId(sirketId)) : BigDecimal.ZERO;
-        BigDecimal toplamBorc = (sirketId != null) ? safeNull(cariHesapRepository.toplamNegatifBakiyeBySirketId(sirketId)).abs() : BigDecimal.ZERO;
+        // Isaret kurali (CariHesapService ile ayni): negatif bakiye = cari bize
+        // borclu (firmanin tahsil edecegi alacak), pozitif bakiye = biz cariye
+        // borcluyuz (firmanin odeyecegi borc). Once ters yonde toplaniyordu;
+        // "Piyasa Alacagi" bizim borcumuzu, "Tedarikci Borcu" alacagimizi gosteriyordu.
+        BigDecimal toplamAlacak = (sirketId != null)
+                ? safeNull(cariHesapRepository.toplamNegatifBakiyeBySirketId(sirketId)).abs()
+                : BigDecimal.ZERO;
+        BigDecimal toplamBorc = (sirketId != null)
+                ? safeNull(cariHesapRepository.toplamPozitifBakiyeBySirketId(sirketId))
+                : BigDecimal.ZERO;
 
         // 6. Top 5 Müşteri
         Map<CariHesap, List<Fatura>> cariGrup = satisFaturalari.stream()

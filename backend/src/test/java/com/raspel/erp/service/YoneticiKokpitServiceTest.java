@@ -79,8 +79,10 @@ class YoneticiKokpitServiceTest {
         assertNotNull(result);
         assertEquals(BigDecimal.valueOf(100000), result.getHedefCiro());
         assertEquals(BigDecimal.valueOf(100000), result.getKasaBankaToplam());
-        assertEquals(BigDecimal.valueOf(50000), result.getToplamAlacak());
-        assertEquals(BigDecimal.valueOf(20000), result.getToplamBorc());
+        assertEquals(BigDecimal.valueOf(20000), result.getToplamAlacak(),
+                "Negatif bakiyeler (cari bize borclu) alacak olarak toplanmali");
+        assertEquals(BigDecimal.valueOf(50000), result.getToplamBorc(),
+                "Pozitif bakiyeler (biz cariye borcluyuz) borc olarak toplanmali");
         assertEquals(31, result.getGunlukCiroTrendi().size());
     }
 

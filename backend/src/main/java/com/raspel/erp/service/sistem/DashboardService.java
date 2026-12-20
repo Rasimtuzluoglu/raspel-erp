@@ -309,8 +309,12 @@ public class DashboardService {
                 ? netYediGun.multiply(BigDecimal.valueOf(100)).divide(likidite.abs(), 1, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        BigDecimal alacak = nz(safeGet(() -> cariHesapService.toplamPozitifBakiyeGetir(sirketId), BigDecimal.ZERO));
-        BigDecimal borc = nz(safeGet(() -> cariHesapService.toplamNegatifBakiyeGetir(sirketId), BigDecimal.ZERO)).abs();
+        // Isaret kurali (CariHesapService/KokpitService ile ayni): negatif bakiye =
+        // cari bize borclu (tahsil edilecek alacak), pozitif bakiye = biz cariye
+        // borcluyuz (odenecek borc). Once ters yonde toplaniyordu; /dashboard/ozet
+        // KPI'lari ve Excel "Alacak/Borc" satirlari ters isaret uretiyordu.
+        BigDecimal alacak = nz(safeGet(() -> cariHesapService.toplamNegatifBakiyeGetir(sirketId), BigDecimal.ZERO)).abs();
+        BigDecimal borc = nz(safeGet(() -> cariHesapService.toplamPozitifBakiyeGetir(sirketId), BigDecimal.ZERO));
         BigDecimal netCari = alacak.subtract(borc);
 
         long kritikStok = safeGet(() -> stokRepository.countKritikStokBySirketId(sirketId), 0L);

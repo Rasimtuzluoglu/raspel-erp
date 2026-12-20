@@ -222,8 +222,11 @@ class DashboardServiceTest {
         assertEquals(7, ozet.getKpi().getLikidite().getSparkline().size());
         assertEquals(0, ozet.getKpi().getLikidite().getSparkline().get(6).compareTo(BigDecimal.valueOf(60)));
 
-        assertEquals(0, ozet.getKpi().getNetCari().getDeger().compareTo(BigDecimal.valueOf(3000)));
-        assertEquals(0, ozet.getKpi().getNetCari().getBorc().compareTo(BigDecimal.valueOf(1000)));
+        // Negatif bakiye (-1000) = cari bize borclu -> alacak; pozitif bakiye (4000)
+        // = biz cariye borcluyuz -> borc; net = 1000 - 4000 = -3000.
+        assertEquals(0, ozet.getKpi().getNetCari().getDeger().compareTo(BigDecimal.valueOf(-3000)));
+        assertEquals(0, ozet.getKpi().getNetCari().getAlacak().compareTo(BigDecimal.valueOf(1000)));
+        assertEquals(0, ozet.getKpi().getNetCari().getBorc().compareTo(BigDecimal.valueOf(4000)));
 
         assertEquals(0, ozet.getKpi().getCiro().getYuzde().compareTo(BigDecimal.valueOf(50.0)));
         assertEquals(0, ozet.getKpi().getKar().getDeger().compareTo(BigDecimal.valueOf(4000)));

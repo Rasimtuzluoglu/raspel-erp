@@ -35,6 +35,10 @@ class SirketServiceTest {
     @Mock private com.raspel.erp.service.sistem.YetkiService yetkiService;
     @Mock private com.raspel.erp.config.TenantChecker tenantChecker;
     @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
+    @Mock private com.raspel.erp.repository.envanter.StokRepository stokRepository;
+    @Mock private com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
+    @Mock private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
+    @Mock private com.raspel.erp.service.sistem.DosyaDepolamaService dosyaDepolamaService;
     @InjectMocks private SirketService sirketService;
 
     /**
@@ -297,6 +301,48 @@ class SirketServiceTest {
         } finally {
             org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
         }
+    }
+
+    /**
+     * Isaret kurali: negatif cari bakiye = cari bize borclu (alacak), pozitif =
+     * biz cariye borcluyuz (borc). Konsolide toplamlar ve sirket bazli net bakiye
+     * (alacak - borc) bu yone gore hesaplanmalidir.
+     */
+    @Test
+    void konsolideOzet_cariIsaretKuraliniDogruUygular() {
+        Sirket ana = createSirket(1L);
+        Sirket alt = createSirket(2L);
+        alt.setParentId(1L);
+        when(sirketRepository.findById(1L)).thenReturn(Optional.of(ana));
+        when(sirketRepository.findAll()).thenReturn(List.of(ana, alt));
+
+        when(stokRepository.toplamStokDegeriBySirketId(1L)).thenReturn(new java.math.BigDecimal("5000"));
+        when(stokRepository.toplamStokDegeriBySirketId(2L)).thenReturn(new java.math.BigDecimal("3000"));
+        when(stokRepository.countBySirketId(1L)).thenReturn(10L);
+        when(stokRepository.countBySirketId(2L)).thenReturn(5L);
+
+        when(cariHesapRepository.toplamNegatifBakiyeBySirketId(1L)).thenReturn(new java.math.BigDecimal("-20000"));
+        when(cariHesapRepository.toplamPozitifBakiyeBySirketId(1L)).thenReturn(new java.math.BigDecimal("50000"));
+        when(cariHesapRepository.toplamNegatifBakiyeBySirketId(2L)).thenReturn(new java.math.BigDecimal("-3000"));
+        when(cariHesapRepository.toplamPozitifBakiyeBySirketId(2L)).thenReturn(new java.math.BigDecimal("1000"));
+        when(cariHesapRepository.countBySirketId(1L)).thenReturn(4L);
+        when(cariHesapRepository.countBySirketId(2L)).thenReturn(2L);
+
+        when(faturaRepository.sumKesilmisSatisCiro(1L)).thenReturn(new java.math.BigDecimal("100000"));
+        when(faturaRepository.sumKesilmisSatisCiro(2L)).thenReturn(new java.math.BigDecimal("50000"));
+
+        var sonuc = sirketService.konsolideOzet(1L);
+
+        assertEquals(1, sonuc.getAltSirketSayisi());
+        assertEquals(0, sonuc.getToplamStokDegeri().compareTo(new java.math.BigDecimal("8000")));
+        assertEquals(0, sonuc.getToplamAlacakBakiye().compareTo(new java.math.BigDecimal("23000")));
+        assertEquals(0, sonuc.getToplamBorcBakiye().compareTo(new java.math.BigDecimal("51000")));
+        assertEquals(0, sonuc.getToplamCiro().compareTo(new java.math.BigDecimal("150000")));
+
+        var anaOzet = sonuc.getSirketler().stream().filter(s -> s.getSirketId().equals(1L)).findFirst().orElseThrow();
+        var altOzet = sonuc.getSirketler().stream().filter(s -> s.getSirketId().equals(2L)).findFirst().orElseThrow();
+        assertEquals(0, anaOzet.getBakiye().compareTo(new java.math.BigDecimal("-30000")));
+        assertEquals(0, altOzet.getBakiye().compareTo(new java.math.BigDecimal("2000")));
     }
 
     /** QA-01: platform yoneticisi tum sirketlere erisebilir. */

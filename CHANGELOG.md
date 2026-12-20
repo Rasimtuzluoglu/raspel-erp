@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.49.4] - 2026-12-20 (Cari bakiye işaret kuralı ve firma merkezli etiketler)
+
+### Backend
+- **İşaret kuralı:** Negatif cari bakiye = cari bize borçlu (tahsil edilecek alacak), pozitif bakiye = biz cariye borçluyuz (ödenecek borç). `YoneticiKokpitService`, `DashboardService.ozetGetir` ve `SirketService.konsolideOzet` bu kurala göre düzeltildi.
+- **Etki:** Yönetici Kokpiti `Piyasa Alacağı` / `Tedarikçi Borcu` değerleri ve nakit akışı projeksiyonu; `/dashboard/ozet` `Alacak` / `Borç` / `Net Cari` ve Excel özet satırları; Şirketler konsolide toplamları ve şirket net bakiyesi artık doğru yönde.
+- **Testler:** `YoneticiKokpitServiceTest` ve `DashboardServiceTest` beklentileri düzeltildi; `SirketServiceTest` konsolide işaret regresyon testi ve `ExcelExportControllerTest` Alacak/Borç satır doğrulaması eklendi.
+
+### Frontend
+- **Cari Hesaplar:** `bizeAlacakli` / `bizeBorclu` anahtarları `tahsilEdilecek` / `odenecek` olarak netleştirildi; görünen etiketler `Tahsil Edilecek` (firma tahsil edecek) ve `Ödenecek` (firma ödeyecek). Filtre `value` değerleri (`alacak` / `borc`) API uyumu için korundu. `bakiyeNotr` eklendi.
+- **Cari listesi rozetleri:** Üç durumlu `bakiyeDurumu`: pozitif `bakiye-rozet--odenecek` (kırmızı, yukarı ok, `Ödenecek`), negatif `bakiye-rozet--tahsil` (yeşil, aşağı-sol ok, `Tahsil Edilecek`), sıfır `bakiye-rozet--notr` (nötr, ikonsuz, `Bakiye yok`). Masaüstü tablo ve mobil kart aynı kuralı paylaşır; ham renk eklenmedi.
+- **Testler:** `CariListePaneli.spec.js` (masaüstü slot render + sıfır bakiye), `CariHesaplar-faz0.spec.js` ve `CariKpiBandi.spec.js` güncellendi (402 dosya / 4167 test).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz (ilk yük JS 216,4 KB / CSS 22,3 KB); 402 dosya / 4167 Vitest testi geçti.
+- Backend: `mvn -B clean verify` — 2846 test, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
+- Cypress (etkilenen spec'ler): `cari-hesaplar.cy.js` (5), `dashboard.cy.js` (20), `raporlar-drilldown.cy.js` (2) — 27/27 geçti; eski `.bakiye-rozet.borc/.alacak` seçicisi yeni sınıflara güncellendi.
+- Docker: `backend`/`frontend` 1.49.4 imajları yeniden derlendi, ikisi de healthy; `/api/durum` → `{"surum":"1.49.4"}`.
+- Canlı Playwright + API: Dashboard `Alacak 14.400,00 ₺` / `Verecek 1.021.290,50 ₺`; Cari Hesaplar KPI aynı değerler, pozitif `bakiye-rozet--odenecek` (`Ödenecek`), negatif `bakiye-rozet--tahsil` (`Tahsil Edilecek`), sıfır `bakiye-rozet--notr` (`Bakiye yok`, ikonsuz); `Tahsil Edilecek` filtresi yalnız negatif bakiyeleri listeliyor. Yönetici Kokpiti `Piyasa Alacağı 14.400,00 ₺` / `Tedarikçi Borcu 1.021.290,50 ₺`. API: `/api/dashboard/ozet` `netCari = {alacak: 14400, borc: 1021290.5, deger: -1006890.5}`, `/api/yonetici-kokpit` `toplamAlacak=14400, toplamBorc=1021290.5`, `/api/sirketler/4/konsolide-ozet` `toplamAlacakBakiye=14400, toplamBorcBakiye=1021290.5, bakiye=-1006890.5`; konsol hata yok. Lighthouse `/giris` (desktop): Accessibility 100, Best Practices 100, SEO 66 (özel uygulama `noindex`).
+
 ## [1.49.3] - 2026-12-20 (Sol menü ikon yenileme + sidebar erişilebilirlik)
 
 ### Frontend

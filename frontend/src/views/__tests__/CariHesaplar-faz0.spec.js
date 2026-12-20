@@ -113,12 +113,38 @@ describe('CariHesaplar — Faz0 doğruluk', () => {
     expect(kartlar).toHaveLength(2)
 
     const pozitif = kartlar[0].find('.bakiye-rozet')
-    expect(pozitif.classes()).toContain('borc')
+    expect(pozitif.classes()).toContain('bakiye-rozet--odenecek')
+    expect(pozitif.attributes('title')).toBe('Ödenecek')
     expect(pozitif.find('i').classes()).toContain('pi-arrow-up-right')
 
     const negatif = kartlar[1].find('.bakiye-rozet')
-    expect(negatif.classes()).toContain('alacak')
+    expect(negatif.classes()).toContain('bakiye-rozet--tahsil')
+    expect(negatif.attributes('title')).toBe('Tahsil Edilecek')
     expect(negatif.find('i').classes()).toContain('pi-arrow-down-left')
+  })
+
+  it('sıfır bakiye nötr "Bakiye yok" rozeti gösterir, ikon taşımaz', async () => {
+    filtreliMock.mockResolvedValue({
+      data: {
+        content: [
+          { id: 4, ad: 'Pozitif Cari', bakiye: 939737.5, tur: 'Musteri', aktif: true },
+          { id: 8, ad: 'Negatif Cari', bakiye: -3280, tur: 'Musteri', aktif: true },
+          { id: 9, ad: 'Sıfır Cari', bakiye: 0, tur: 'Musteri', aktif: true }
+        ],
+        totalElements: 3
+      }
+    })
+    const w = kur()
+    await new Promise((r) => setTimeout(r, 80))
+
+    const kartlar = w.findAll('.cari-kart')
+    expect(kartlar).toHaveLength(3)
+
+    const notr = kartlar[2].find('.bakiye-rozet')
+    expect(notr.classes()).toContain('bakiye-rozet--notr')
+    expect(notr.find('i').exists()).toBe(false)
+    expect(notr.attributes('title')).toBe('Bakiye yok')
+    expect(notr.text()).toContain('0')
   })
 
   it('KPI ve filtre etiketleri belirsiz "bize alacaklı/borçlu" ifadelerini kullanmaz', async () => {

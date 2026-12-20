@@ -30,8 +30,12 @@ describe('CariKpiBandi', () => {
 
     expect(wrapper.findAll('.cari-kpi-tikla')).toHaveLength(3)
     expect(wrapper.get('[data-test="kpi-toplam"]').text()).toContain('2')
+    expect(wrapper.get('[data-test="kpi-alacak"]').text()).toContain('Tahsil Edilecek')
     expect(wrapper.get('[data-test="kpi-alacak"]').text()).toContain('1800')
+    expect(wrapper.get('[data-test="kpi-alacak"]').attributes('title')).toBe('Tahsil Edilecek')
+    expect(wrapper.get('[data-test="kpi-borc"]').text()).toContain('Ödenecek')
     expect(wrapper.get('[data-test="kpi-borc"]').text()).toContain('939737.5')
+    expect(wrapper.get('[data-test="kpi-borc"]').attributes('title')).toBe('Ödenecek')
   })
 
   it('toplam kayit yoksa store toplamini kullanir', () => {

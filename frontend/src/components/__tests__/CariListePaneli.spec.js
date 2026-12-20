@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
+import { h, inject, provide } from 'vue'
 import { mount } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import CariListePaneli from '../cari/CariListePaneli.vue'
@@ -44,8 +45,8 @@ const stubs = {
   Paginator: true
 }
 
-const mountPanel = (props = {}) => mount(CariListePaneli, {
-  global: { plugins: [i18n], stubs },
+const mountPanel = (props = {}, ekStubs = {}) => mount(CariListePaneli, {
+  global: { plugins: [i18n], stubs: { ...stubs, ...ekStubs } },
   props: {
     cariHesaplar: cariler,
     toplamKayit: 2,
@@ -64,15 +65,117 @@ const mountPanel = (props = {}) => mount(CariListePaneli, {
   }
 })
 
+/** Masaustu tablo sutunlarini (Column #body slotlari) gercekten render eden stub. */
+const tabloStubs = () => {
+  const SatirKapsayici = {
+    props: { satir: { type: Object, required: true } },
+    setup(props, { slots }) {
+      provide('testSatir', props.satir)
+      return () => h('div', { class: 'test-tablo-satir' }, slots.default?.())
+    }
+  }
+  const TabloStub = {
+    props: { value: { type: Array, default: () => [] } },
+    setup(props, { slots }) {
+      return () => h(
+        'div',
+        { class: 'test-tablo' },
+        (props.value || []).map((satir) => h(
+          SatirKapsayici,
+          { satir, key: satir.id },
+          { default: () => slots.default?.() }
+        ))
+      )
+    }
+  }
+  const KolonStub = {
+    setup(_, { slots }) {
+      const satir = inject('testSatir', null)
+      return () => (satir && slots.body ? slots.body({ data: satir }) : null)
+    }
+  }
+  return { AppDataTable: TabloStub, Column: KolonStub }
+}
+
 describe('CariListePaneli', () => {
   it('mobil kartlarda cari bilgilerini ve bakiye rozetlerini gosterir', () => {
     const wrapper = mountPanel()
 
     expect(wrapper.findAll('.cari-kart')).toHaveLength(2)
     expect(wrapper.findAll('.bakiye-rozet')).toHaveLength(2)
-    expect(wrapper.findAll('.bakiye-rozet')[0].classes()).toContain('borc')
-    expect(wrapper.findAll('.bakiye-rozet')[1].classes()).toContain('alacak')
+    const rozetler = wrapper.findAll('.bakiye-rozet')
+    expect(rozetler[0].classes()).toContain('bakiye-rozet--odenecek')
+    expect(rozetler[0].attributes('title')).toBe('Ödenecek')
+    expect(rozetler[1].classes()).toContain('bakiye-rozet--tahsil')
+    expect(rozetler[1].attributes('title')).toBe('Tahsil Edilecek')
     expect(wrapper.text()).toContain('Pozitif Cari')
+  })
+
+  it('sifir bakiyede notr rozet gosterir; ikon yok ve baslik "Bakiye yok"', () => {
+    const sifirli = {
+      id: 3,
+      ad: 'Sifir Cari',
+      tur: 'Musteri',
+      bakiye: 0,
+      etiketler: ''
+    }
+    const wrapper = mountPanel({
+      cariHesaplar: [...cariler, sifirli],
+      toplamKayit: 3
+    })
+
+    const rozetler = wrapper.findAll('.cari-kart .bakiye-rozet')
+    expect(rozetler).toHaveLength(3)
+
+    const pozitif = rozetler[0]
+    expect(pozitif.classes()).toContain('bakiye-rozet--odenecek')
+    expect(pozitif.find('i').classes()).toContain('pi-arrow-up-right')
+    expect(pozitif.attributes('title')).toBe('Ödenecek')
+
+    const negatif = rozetler[1]
+    expect(negatif.classes()).toContain('bakiye-rozet--tahsil')
+    expect(negatif.find('i').classes()).toContain('pi-arrow-down-left')
+    expect(negatif.attributes('title')).toBe('Tahsil Edilecek')
+
+    const notr = rozetler[2]
+    expect(notr.classes()).toContain('bakiye-rozet--notr')
+    expect(notr.find('i').exists()).toBe(false)
+    expect(notr.attributes('title')).toBe('Bakiye yok')
+    expect(notr.text()).toContain('0')
+    expect(notr.text()).not.toContain('-')
+  })
+
+  it('masaustu tablo sutununda uc bakiye durumunu ayni kuralla rozetler', () => {
+    const sifirli = {
+      id: 3,
+      ad: 'Sifir Cari',
+      tur: 'Musteri',
+      bakiye: 0,
+      etiketler: ''
+    }
+    const wrapper = mountPanel(
+      { cariHesaplar: [...cariler, sifirli], toplamKayit: 3 },
+      tabloStubs()
+    )
+
+    const satirlar = wrapper.findAll('.test-tablo-satir')
+    expect(satirlar).toHaveLength(3)
+
+    const pozitif = satirlar[0].find('.bakiye-rozet')
+    expect(pozitif.classes()).toContain('gizli-veri')
+    expect(pozitif.classes()).toContain('bakiye-rozet--odenecek')
+    expect(pozitif.find('i').classes()).toContain('pi-arrow-up-right')
+    expect(pozitif.attributes('title')).toBe('Ödenecek')
+
+    const negatif = satirlar[1].find('.bakiye-rozet')
+    expect(negatif.classes()).toContain('bakiye-rozet--tahsil')
+    expect(negatif.find('i').classes()).toContain('pi-arrow-down-left')
+    expect(negatif.attributes('title')).toBe('Tahsil Edilecek')
+
+    const notr = satirlar[2].find('.bakiye-rozet')
+    expect(notr.classes()).toContain('bakiye-rozet--notr')
+    expect(notr.find('i').exists()).toBe(false)
+    expect(notr.attributes('title')).toBe('Bakiye yok')
   })
 
   it('telefon kopyalama ve tahsilat olaylarini yayar', async () => {

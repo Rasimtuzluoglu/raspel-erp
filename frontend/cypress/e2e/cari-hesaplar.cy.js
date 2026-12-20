@@ -173,8 +173,8 @@ describe('Cari hesaplar', () => {
     cy.contains('Tahsil Edilecek').should('be.visible')
     cy.contains('Ödenecek').should('be.visible')
 
-    cy.get('.bakiye-rozet.borc').first().should('contain', '939.737,50')
-    cy.get('.bakiye-rozet.alacak').first().should('contain', '3.280,00')
+    cy.get('.bakiye-rozet--odenecek').first().should('contain', '939.737,50').and('have.attr', 'title', 'Ödenecek')
+    cy.get('.bakiye-rozet--tahsil').first().should('contain', '3.280,00').and('have.attr', 'title', 'Tahsil Edilecek')
     yatayTasmaYok()
   })
 

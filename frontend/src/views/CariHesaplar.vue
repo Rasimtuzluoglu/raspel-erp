@@ -337,8 +337,8 @@ const cariTurSecenekleri = computed(() => [
   { label: t('cariTur.herIkisi'), value: 'Her Ikisi' }
 ])
 const bakiyeFiltreleri = computed(() => [
-  { label: t('cariHesaplar.bizeAlacakli'), value: 'alacak' },
-  { label: t('cariHesaplar.bizeBorclu'), value: 'borc' }
+  { label: t('cariHesaplar.tahsilEdilecek'), value: 'alacak' },
+  { label: t('cariHesaplar.odenecek'), value: 'borc' }
 ])
 const aktifFiltreler = computed(() => {
   const liste = []

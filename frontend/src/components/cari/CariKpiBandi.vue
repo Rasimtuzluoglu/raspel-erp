@@ -25,11 +25,11 @@
       :class="{ 'cari-kpi-tikla--aktif': filtreBakiye === 'alacak' }"
       data-test="kpi-alacak"
       :aria-pressed="filtreBakiye === 'alacak' ? 'true' : 'false'"
-      :title="t('cariHesaplar.bizeAlacakli')"
+      :title="t('cariHesaplar.tahsilEdilecek')"
       @click="bakiyeSec('alacak')"
     >
       <KpiKart
-        :baslik="t('cariHesaplar.bizeAlacakli')"
+        :baslik="t('cariHesaplar.tahsilEdilecek')"
         :deger="cariOzet.alacakli ?? 0"
         ikon="pi pi-arrow-down-left"
         ton="basari"
@@ -42,11 +42,11 @@
       :class="{ 'cari-kpi-tikla--aktif': filtreBakiye === 'borc' }"
       data-test="kpi-borc"
       :aria-pressed="filtreBakiye === 'borc' ? 'true' : 'false'"
-      :title="t('cariHesaplar.bizeBorclu')"
+      :title="t('cariHesaplar.odenecek')"
       @click="bakiyeSec('borc')"
     >
       <KpiKart
-        :baslik="t('cariHesaplar.bizeBorclu')"
+        :baslik="t('cariHesaplar.odenecek')"
         :deger="cariOzet.borclu ?? 0"
         ikon="pi pi-arrow-up-right"
         ton="tehlike"

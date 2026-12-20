@@ -151,10 +151,14 @@
                  rozetiyle gÃ¶steriyordu. -->
           <span
             class="bakiye-rozet gizli-veri"
-            :class="odenecekMi(slotProps.data.bakiye) ? 'borc' : 'alacak'"
-            :title="odenecekMi(slotProps.data.bakiye) ? t('cariHesaplar.bizeBorclu') : t('cariHesaplar.bizeAlacakli')"
+            :class="`bakiye-rozet--${bakiyeDurumu(slotProps.data.bakiye)}`"
+            :title="bakiyeBasligi(slotProps.data.bakiye)"
           >
-            <i :class="odenecekMi(slotProps.data.bakiye) ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-left'" />
+            <i
+              v-if="bakiyeIkonu(slotProps.data.bakiye)"
+              :class="bakiyeIkonu(slotProps.data.bakiye)"
+              aria-hidden="true"
+            />
             {{ formatCurrency(Math.abs(slotProps.data.bakiye || 0)) }}
           </span>
         </template>
@@ -300,11 +304,12 @@
         </div>
         <span
           class="bakiye-rozet"
-          :class="odenecekMi(c.bakiye) ? 'borc' : 'alacak'"
-          :title="odenecekMi(c.bakiye) ? t('cariHesaplar.bizeBorclu') : t('cariHesaplar.bizeAlacakli')"
+          :class="`bakiye-rozet--${bakiyeDurumu(c.bakiye)}`"
+          :title="bakiyeBasligi(c.bakiye)"
         >
           <i
-            :class="odenecekMi(c.bakiye) ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-left'"
+            v-if="bakiyeIkonu(c.bakiye)"
+            :class="bakiyeIkonu(c.bakiye)"
             aria-hidden="true"
           />
           {{ formatCurrency(Math.abs(c.bakiye || 0)) }}
@@ -428,7 +433,27 @@ const emit = defineEmits([
 
 const { t } = useI18n()
 
-const odenecekMi = (bakiye) => Number(bakiye || 0) > 0
+/** Bakiye isareti firma merkezli okunur:
+ *  > 0: biz cariye borcluyuz -> odenecek; < 0: cari bize borclu -> tahsil;
+ *  = 0: bakiye yok -> notr. */
+const bakiyeDurumu = (bakiye) => {
+  const deger = Number(bakiye || 0)
+  if (deger > 0) return 'odenecek'
+  if (deger < 0) return 'tahsil'
+  return 'notr'
+}
+const bakiyeBasligi = (bakiye) => {
+  const durum = bakiyeDurumu(bakiye)
+  if (durum === 'odenecek') return t('cariHesaplar.odenecek')
+  if (durum === 'tahsil') return t('cariHesaplar.tahsilEdilecek')
+  return t('cariHesaplar.bakiyeNotr')
+}
+const bakiyeIkonu = (bakiye) => {
+  const durum = bakiyeDurumu(bakiye)
+  if (durum === 'odenecek') return 'pi pi-arrow-up-right'
+  if (durum === 'tahsil') return 'pi pi-arrow-down-left'
+  return null
+}
 /** Tedarikci carilerinde satir aksiyonu "Odeme Yap" olur. */
 const tedarikciMi = (cari) => cari?.tur === 'Tedarikci'
 const seciliGuncelle = (deger) => emit('update:secili', deger)
@@ -479,17 +504,23 @@ const yeniEmit = () => emit('yeni')
   align-items: center;
   gap: var(--space-1);
   padding: 2px var(--space-4);
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-size: var(--font-xs);
   font-weight: var(--weight-bold);
 }
-.bakiye-rozet.alacak {
+.bakiye-rozet--tahsil {
   background: var(--success-soft);
   color: var(--success-on-soft);
 }
-.bakiye-rozet.borc {
+.bakiye-rozet--odenecek {
   background: var(--danger-soft);
   color: var(--danger-on-soft);
+}
+.bakiye-rozet--notr {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border-color: var(--border);
 }
 .cari-kart-liste {
   display: none;

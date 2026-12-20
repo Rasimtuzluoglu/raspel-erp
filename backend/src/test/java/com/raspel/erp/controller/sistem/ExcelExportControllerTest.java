@@ -696,6 +696,14 @@ class ExcelExportControllerTest {
             org.junit.jupiter.api.Assertions.assertEquals("Ciro", ozetSayfa.getRow(2).getCell(0).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals(12345.67,
                     ozetSayfa.getRow(2).getCell(1).getNumericCellValue(), 0.001);
+            org.junit.jupiter.api.Assertions.assertEquals("Alacak",
+                    ozetSayfa.getRow(8).getCell(0).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertEquals(8000.0,
+                    ozetSayfa.getRow(8).getCell(1).getNumericCellValue(), 0.001);
+            org.junit.jupiter.api.Assertions.assertEquals("Borç",
+                    ozetSayfa.getRow(9).getCell(0).getStringCellValue());
+            org.junit.jupiter.api.Assertions.assertEquals(3000.0,
+                    ozetSayfa.getRow(9).getCell(1).getNumericCellValue(), 0.001);
             org.junit.jupiter.api.Assertions.assertEquals("Kritik Stok",
                     ozetSayfa.getRow(11).getCell(0).getStringCellValue());
             org.junit.jupiter.api.Assertions.assertEquals(4.0,

@@ -260,10 +260,13 @@ public class SirketService {
             java.math.BigDecimal sirketStokDeger = stokRepository.toplamStokDegeriBySirketId(s.getId());
             if (sirketStokDeger == null) sirketStokDeger = java.math.BigDecimal.ZERO;
 
-            java.math.BigDecimal sirketAlacak = cariHesapRepository.toplamPozitifBakiyeBySirketId(s.getId());
-            java.math.BigDecimal sirketBorc = cariHesapRepository.toplamNegatifBakiyeBySirketId(s.getId());
+            // Isaret kurali (CariHesapService ile ayni): negatif bakiye = cari bize
+            // borclu (alacak), pozitif bakiye = biz cariye borcluyuz (borc).
+            java.math.BigDecimal sirketAlacak = cariHesapRepository.toplamNegatifBakiyeBySirketId(s.getId());
+            java.math.BigDecimal sirketBorc = cariHesapRepository.toplamPozitifBakiyeBySirketId(s.getId());
             if (sirketAlacak == null) sirketAlacak = java.math.BigDecimal.ZERO;
             if (sirketBorc == null) sirketBorc = java.math.BigDecimal.ZERO;
+            sirketAlacak = sirketAlacak.abs();
 
             java.math.BigDecimal sirketCiro = faturaRepository.sumKesilmisSatisCiro(s.getId());
 
