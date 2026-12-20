@@ -80,7 +80,7 @@
       </div>
 
       <KokpitHizliIslemler
-        class="kokpit-hero-sag"
+        class="kokpit-hero-sag no-print"
         :bekleyen-onay="bekleyenOnaySayisi"
         :onay-gorebilir="onayGorebilir"
         @tahsilat="hizliTahsilatAc('TAHSILAT')"
@@ -141,7 +141,7 @@
       </h2>
 
       <div
-        class="kokpit-sekmeler"
+        class="kokpit-sekmeler no-print"
         role="tablist"
         :aria-label="t('dashboard.kokpitDetaySekmeleri')"
         data-test="kokpit-sekmeler"
@@ -1358,6 +1358,17 @@ onBeforeUnmount(() => {
   }
   .kokpit-sekme {
     padding: 0 var(--space-4);
+  }
+}
+@media print {
+  .kokpit-sayfa {
+    max-width: none;
+    padding: 0;
+    background-image: none;
+  }
+  .kokpit-hero-sag,
+  .kokpit-sekmeler {
+    display: none !important;
   }
 }
 </style>

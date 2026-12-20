@@ -610,6 +610,7 @@
               :suruklenen-idx="suruklenenIdx"
               :geri-al-sepet="geriAlSepet"
               :geri-al-satir="!!geriAlSatir"
+              :geri-al-satir-mod="geriAlSatir?.mod || 'sil'"
               :urun-degistir-satir="urunDegistirSatir"
               :urun-onerileri="urunDegistirOnerileri"
               :kayitli-sepet-var="kayitliSepetVar"
@@ -774,7 +775,7 @@
               v-if="sepet.length > 0 || sonSepet.length > 0"
               ref="fisDetayRef"
               class="fis-detay pos-bolum"
-              @toggle="fisAclic = $event.target.open"
+              @toggle="fisDetayAcikDegisti($event.target.open)"
             >
               <summary class="fis-baslik-satir">
                 <span
@@ -1372,6 +1373,9 @@ onMounted(() => {
 onUnmounted(() => {
   darEkranMq?.removeEventListener?.('change', darEkranDegisti)
   darEkranMq = null
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.remove('pos-fis-yazdirma')
+  }
 })
 
 // FAZ E: coklu sepet (park/askiya al). Birden fazla sepet paralel tutulabilir;
@@ -1508,6 +1512,13 @@ const ipucuToggle = () => tercihDegistir('ipucuAcik')
 const bugunkuDialog = ref(false)
 // Fis onizleme `<details>` blogu (F8 ile acilip yazdirilir).
 const fisDetayRef = ref(null)
+// Ctrl+P fis onizleme acikken yalnizca fisi bassin; govde sinifi print
+// kurallarini sadece bu ekrana baglar (route prefetch'i tum uygulamaya
+// yayilacagi icin unscoped `body *` kurali diger ekranlari bosaltiyordu).
+const fisDetayAcikDegisti = (acik) => {
+  if (typeof document === 'undefined' || !document.body) return
+  document.body.classList.toggle('pos-fis-yazdirma', !!acik)
+}
 
 // Panel basliklarindaki katlanir oklar. Once her biri `setItem` cagrisiyordu;
 // artik `usePosTercih` icindeki `watch` kaliciligi otomatik yapiyor.
@@ -3780,15 +3791,19 @@ usePosKisayollar(
 </style>
 
 <style>
+/* Fis onizleme yazdirmasi yalnizca `<details>` acikken (body sinifi)
+   devreye girer. Once bu blok unscoped `body * { visibility: hidden }`
+   kullaniyordu; route prefetch'i CSS'i tum uygulamaya yukledigi icin diger
+   ekranlarin ciktisi bos sayfaya donuyordu. */
 @media print {
-  body * {
+  body.pos-fis-yazdirma * {
     visibility: hidden;
   }
-  #fisOnizleme,
-  #fisOnizleme * {
+  body.pos-fis-yazdirma #fisOnizleme,
+  body.pos-fis-yazdirma #fisOnizleme * {
     visibility: visible;
   }
-  #fisOnizleme {
+  body.pos-fis-yazdirma #fisOnizleme {
     position: fixed;
     top: 0;
     left: 0;

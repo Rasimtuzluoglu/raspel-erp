@@ -70,7 +70,7 @@
         <Button
           v-if="!mobil"
           icon="pi pi-sync"
-          class="p-button-rounded p-button-text p-button-sm yk-ai-yenile"
+          class="p-button-rounded p-button-text p-button-sm yk-ai-yenile no-print"
           :title="t('yoneticiKokpiti.yenidenDegerlendir')"
           :aria-label="t('yoneticiKokpiti.yenidenDegerlendir')"
           data-test="yonetici-ai-yenile"
@@ -79,7 +79,7 @@
         <button
           v-else
           type="button"
-          class="yk-ai-ac"
+          class="yk-ai-ac no-print"
           :aria-expanded="aiAcik"
           :title="aiAcik ? t('common.hide') : t('common.show')"
           aria-controls="yk-ai-icerik"
@@ -114,7 +114,7 @@
           v-if="mobil"
           icon="pi pi-sync"
           :label="t('yoneticiKokpiti.yenidenDegerlendir')"
-          class="p-button-outlined p-button-sm yk-ai-yenile-mobil"
+          class="p-button-outlined p-button-sm yk-ai-yenile-mobil no-print"
           @click="aiYorumOlustur"
         />
       </div>
@@ -1493,6 +1493,23 @@ const hatirlatWhatsApp = (cari) => {
 @media (prefers-reduced-motion: reduce) {
   .yk-ilerleme-dolgu {
     transition: none;
+  }
+}
+@media print {
+  .yonetici-kokpiti-sayfasi {
+    max-width: none;
+    padding: 0;
+    /* Son panel + grafik 3. sayfada kalsin; 16px bosluk sayfa sinirina
+       0,5px kalinca grafik tek basinaymis gibi 4. sayfaya tasiniyordu. */
+    gap: 12px;
+  }
+  /* Grafik yuksekligi ekranda 220/190px; yazdirmada 160/140px ile rapor
+     3 sayfada tamamlanir (4. sayfaya yalniz grafik tasmaz). */
+  .yk-chart-wrap {
+    height: 160px !important;
+  }
+  .yk-chart-wrap--nakit {
+    height: 140px !important;
   }
 }
 </style>

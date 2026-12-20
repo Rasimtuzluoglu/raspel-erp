@@ -991,7 +991,10 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
      diger her sey akistan cikar. Once `visibility:hidden` kullaniliyordu; gizli
      icerik YUKSEKLIK kaplamaya devam ettigi icin basina bos sayfa(lar) cikiyor
      ve kenar kaymalari olusuyordu. */
-  body :not(.fatura-kagit):not(.fatura-kagit *):not(:has(.fatura-kagit)) {
+  /* Sadece fatura kagidi ve onu kapsayan atalar kalir. Genel `body` secicisi
+     scoped CSS'te `body[data-v-*]` olarak derlenip eslesmedigi icin
+     `:global(...)` ile yazilir; modal acikken bu izolasyon devre disi kalir. */
+  :global(body:not(.fatura-tasarim-acik) :not(.fatura-kagit):not(.fatura-kagit *):not(:has(.fatura-kagit))) {
     display: none !important;
   }
   .fatura-kagit {

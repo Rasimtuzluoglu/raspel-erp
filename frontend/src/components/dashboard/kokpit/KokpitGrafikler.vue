@@ -38,7 +38,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -103,7 +103,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -172,7 +172,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -251,7 +251,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -316,7 +316,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -376,7 +376,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -442,7 +442,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
@@ -573,7 +573,7 @@
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
         <button
           type="button"
-          class="grafik-yenile"
+          class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}

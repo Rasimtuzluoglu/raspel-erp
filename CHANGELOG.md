@@ -2,6 +2,23 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.49.2] - 2026-12-20 (Yazdırma/PDF izolasyonu ve Hızlı Satış satır düzenleme düzeltmeleri)
+
+### Frontend
+- **Kök neden — global print CSS sızıntısı:** `HizliSatis.vue` içindeki unscoped `@media print { body * { visibility: hidden } }` bloğu, router'ın `/hizli-satis` rotasını boşta ön-yüklemesi (`routeOnYukle`) nedeniyle tüm sayfalara yükleniyor ve Fatura Detay, Dashboard, Yasal Metinler, Yönetici Kokpiti, Perakende Raporları gibi `window.print()` ekranlarını boş sayfaya çeviriyordu. Kural `body.pos-fis-yazdirma` sınıfına bağlandı; POS fiş önizlemesi yalnızca `<details>` açıkken yazdırılır, sayfadan çıkınca sınıf temizlenir.
+- **Teklifler:** `:global(body *)` kaldırıldı; önizleme dialogu açıkken `body.teklif-yazdirma-acik` sınıfıyla yalnız mektup basılır. Dialog `78vh`/scroll sınırı ve sabit konumu print'te sıfırlanır, çok sayfalı teklif tam genişlikte basılır; kapanınca sınıf temizlenir. Sabit hex yerine `--print-bg`/`--print-text` token'ları kullanılır.
+- **Fatura Tasarım Modalı:** PrimeVue Dialog body'ye teleport edildiği için scoped print seçicileri dialog kabuğuna ulaşmıyor; `#fatura-yazdirma-alani` absolute/fixed konumda kalıp faturayı 2 sayfada tekrarlıyor ve alttaki fatura listesini sızdırıyordu. `body.fatura-tasarim-acik` sınıfına bağlı unscoped print CSS ile `#app` gizlenir, mask/dialog/content normal akışa alınır; dinamik `@page` korunur ve fatura tek kez basılır.
+- **FaturaDetay:** scoped `body :not(...)` kuralı `body[data-v-*]` olarak derlenip hiç eşleşmediği için `:global(body:not(.fatura-tasarim-acik) ...)` yapıldı; modal açıkken bu izolasyon devre dışı kalır.
+- **Window.print ekranları:** `app.css` print bloğuna ortak `@page A4 10mm`, `.no-print` ve `.page-header-actions` gizleme eklendi. Dashboard filtre kontrolleri/hızlı işlemler/aksiyon butonları; Yönetici Kokpiti header aksiyonları/AI yenileme butonları ve grafik yükseklikleri (160/140px, rapor 3 sayfada); Perakende filtre/sekme gizlendi. Yasal Metinler ve Fatura Detay çıktıları doğrulandı.
+- **Hızlı Satış satır düzenleme/geri alma:** Adet düzenlemek `miktarDegistir` içinde `geriAlSatir` kaydını `'sil'` modunda yazdığı için panel "Satır kaldırıldı" gösteriyor ve Geri Al aynı satırı kopyalıyordu; Enter sonrası blur/change ile aynı değerin tekrar commit edilmesi de geri al kaydını eziyordu. Geri alma modları `'sil' | 'miktar' | 'cogalt'` olarak ayrıldı; miktar değişikliği satırı yerinde eski haline döndürür, panel moda göre "Adet güncellendi"/"Satır çoğaltıldı"/"Satır kaldırıldı" gösterir. Aynı değer commit'i geri al kaydını ezmez; satır anahtarı `id + fiyatTipi` ile benzersizleştirildi.
+- **Testler:** `yazdirma-kapsami.spec.js` global `body *` ve unscoped `body` print kuralını kaynak taramasıyla engeller; `FaturaTasarimModal` body sınıfı yaşam döngüsü ve `Teklifler` body sınıfı testleri eklendi. Hızlı Satış satır düzenleme/geri alma regresyon testleri eklendi (401 dosya / 4158 test).
+
+### Doğrulama
+- Backend `mvn -B clean verify`: **2845 test** (0 hata, 1 atlanmış), satır kapsamı **%74,2**, BUILD SUCCESS. Frontend: **4158 test** (401 dosya), lint/`i18n:strict`/`design:check`/`docs:check`/build/`bundle:check` temiz (ilk yük JS 216,2 KB / CSS 22,1 KB).
+- Cypress: tam paket **35 spec / 262 test** 0 hata; Hızlı Satış düzeltmesi sonrası etkilenen **9 spec / 67 test** (sepet-adet-kontrolleri, hizli-satis 38/38, redteam-faz2/5, v149-ozellikler, pos-terazi, pos-sepet-park, pos-odeme-overlay, pos-offline-indexeddb) yeniden koşuldu ve geçti.
+- Canlı doğrulama (Playwright print-to-PDF + tarayıcı): Fatura Detay 1 sayfa/dolu, Fatura Tasarım Modalı 1 sayfa/tek fatura/liste yok, Dashboard/Yasal/Yönetici/Perakende dolu, Yönetici Kokpiti 3 sayfa; Hızlı Satış adet düzenleme "Adet güncellendi" + Geri Al satırı kopyalamadan eski değere döndürüyor, silme geri alması satırı geri getiriyor. Backend PDF uçları `/api/rapor/fatura/312318` 148.760 byte ve `/api/raporlar/cari-ekstre/pdf` 145.429 byte `%PDF` döndü.
+- Docker: backend/frontend **1.49.2** ile yeniden derlendi; ikisi de healthy, `/api/durum` **1.49.2**, Flyway V208 (yeni migration yok). Lighthouse `/giris` (desktop): Accessibility **100**, Best Practices **100** (özel uygulama noindex nedeniyle SEO 66).
+
 ## [1.49.1] - 2026-12-20 (Hata düzeltmeleri: banka mutabakatı, üretim maliyeti, eşzamanlı PDF, doğrulama)
 
 ### Backend

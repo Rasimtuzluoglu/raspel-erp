@@ -1155,6 +1155,8 @@
     "sepetiKaydet": "Sepeti Kaydet",
     "sepetTemizlendi": "Sepet temizlendi",
     "satirKaldirildi": "Satır kaldırıldı",
+    "satirCogaltildi": "Satır çoğaltıldı",
+    "miktarGuncellendi": "Adet güncellendi",
     "uruniDegistir": "Ürünü değiştir",
     "urunDegistirArama": "Değiştirilecek ürün ara...",
     "urunBirlestirildi": "{ad} zaten sepette vardı, adetler birleştirildi",

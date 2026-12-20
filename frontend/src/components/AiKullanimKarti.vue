@@ -10,7 +10,7 @@
     <template #ust>
       <Button
         icon="pi pi-refresh"
-        class="p-button-rounded p-button-text p-button-sm"
+        class="p-button-rounded p-button-text p-button-sm no-print"
         :aria-label="t('aiKullanim.yenile')"
         :loading="yukleniyor"
         data-test="ai-kullanim-yenile"

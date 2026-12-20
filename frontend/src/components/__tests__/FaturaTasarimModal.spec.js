@@ -10,6 +10,7 @@ describe('FaturaTasarimModal.vue', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
+    document.body.classList.remove('fatura-tasarim-acik')
   })
 
   const commonStubs = {
@@ -108,6 +109,23 @@ describe('FaturaTasarimModal.vue', () => {
     expect(printSpy).toHaveBeenCalled()
 
     printSpy.mockRestore()
+  })
+
+  it('yazdirma govde sinifini modal acikken ekler, kapaninca temizler', async () => {
+    document.body.classList.remove('fatura-tasarim-acik')
+    const wrapper = mount(FaturaTasarimModal, {
+      props: {
+        visible: true
+      },
+      global: {
+        plugins: [PrimeVue, ToastService, i18n],
+        stubs: commonStubs
+      }
+    })
+    expect(document.body.classList.contains('fatura-tasarim-acik')).toBe(true)
+    await wrapper.setProps({ visible: false })
+    expect(document.body.classList.contains('fatura-tasarim-acik')).toBe(false)
+    wrapper.unmount()
   })
 
   it('müşteri vergi/banka bilgisi boşsa uydurma veri basmaz', () => {

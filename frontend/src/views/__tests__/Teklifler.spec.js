@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
@@ -79,5 +80,21 @@ describe('Teklifler.vue', () => {
     await flushPromises()
     expect(wrapper.find('.teklifler-sayfasi').exists()).toBe(true)
     expect(wrapper.text()).toContain('Satış Teklifleri')
+  })
+
+  it('onizleme dialogu yazdirma govde sinifini yonetir', async () => {
+    document.body.classList.remove('teklif-yazdirma-acik')
+    const Teklifler = (await import('../Teklifler.vue')).default
+    const wrapper = mount(Teklifler, {
+      global: { stubs, plugins: [createPinia(), ToastService, ConfirmationService, i18n] }
+    })
+    await flushPromises()
+    wrapper.vm.$.setupState.onizlemeDialog = true
+    await nextTick()
+    expect(document.body.classList.contains('teklif-yazdirma-acik')).toBe(true)
+    wrapper.vm.$.setupState.onizlemeDialog = false
+    await nextTick()
+    expect(document.body.classList.contains('teklif-yazdirma-acik')).toBe(false)
+    wrapper.unmount()
   })
 })

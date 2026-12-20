@@ -320,8 +320,22 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
 
     if (!sonuc.degisti) return { uygulandi: false, miktar: satir.miktar, sorun: sonuc.sorun }
 
-    // Adet degisikligi de (silme kadar) geri alinabilir olmali.
-    geriAlSatirKaydet(idx)
+    // Ayni degeri tekrar gondermek (Enter sonrasi change/blur) gercek bir
+    // degisiklik degildir; geri al kaydini ezmemeli ve satiri vurgulamamali.
+    if (Number(satir.miktar) === Number(sonuc.miktar)) {
+      if (sonuc.asim) {
+        bildir.uyari(t('hizliSatis.adetStokAsimiSepet', { n: sonuc.enFazla, birim }))
+      } else if (sonuc.sorun === ADET_SORUN.GECERSIZ) {
+        bildir.uyari(t('hizliSatis.adetGecersiz'))
+      } else if (sonuc.sorun === ADET_SORUN.ADIM_UYUSMUYOR) {
+        bildir.uyari(t('hizliSatis.adetAdimUyusmadi', { adim: adimBirimIcin(birim), sonuc: sonuc.miktar }))
+      }
+      return { uygulandi: false, miktar: satir.miktar, sorun: sonuc.sorun }
+    }
+
+    // Adet degisikligi de geri alinabilir; ancak satir silinmedi: kayit
+    // 'miktar' modunda tutulur, geri alma ayni satiri eski haline dondurur.
+    geriAlSatirKaydet(idx, 'miktar')
     satir.miktar = sonuc.miktar
     satiriVurgula(satir.id)
 
@@ -392,10 +406,10 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
 
   // --- geri alma: satir ---
 
-  const geriAlSatirKaydet = (idx) => {
+  const geriAlSatirKaydet = (idx, mod = 'sil') => {
     const kalem = sepet.value[idx]
     if (!kalem) return
-    geriAlSatir.value = { mod: 'sil', kalem: { ...kalem }, idx }
+    geriAlSatir.value = { mod, kalem: { ...kalem }, idx }
     geriAlSatirZamanlayiciTazele()
   }
 
@@ -413,22 +427,43 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
   }
 
   const geriAlSatirYap = () => {
-    if (!geriAlSatir.value) return
-    const { kalem, idx, mod } = geriAlSatir.value
+    const kayit = geriAlSatir.value
+    if (!kayit) return
+    const { kalem, idx, mod } = kayit
+    geriAlSatir.value = null
+    clearTimeout(geriAlSatirZamanlayici)
     if (mod === 'cogalt') {
       // Kopyayi kaldir. Konum kaymasina uygun sekilde bulunmali: araya yeni
       // satir eklenmis olabilir.
-      const hedef = Math.min(Math.max(idx, 0), sepet.value.length)
+      if (sepet.value.length === 0) {
+        aktifSatir.value = -1
+        return
+      }
+      const hedef = Math.min(Math.max(idx, 0), sepet.value.length - 1)
       sepet.value.splice(hedef, 1)
-      if (sepet.value.length === 0) aktifSatir.value = -1
-      else aktifSatir.value = Math.min(hedef, sepet.value.length - 1)
-    } else {
-      const hedef = Math.min(Math.max(idx, 0), sepet.value.length)
-      sepet.value.splice(hedef, 0, kalem)
-      aktifSatir.value = hedef
+      aktifSatir.value = sepet.value.length === 0 ? -1 : Math.min(hedef, sepet.value.length - 1)
+      return
     }
-    geriAlSatir.value = null
-    clearTimeout(geriAlSatirZamanlayici)
+    if (mod === 'miktar') {
+      // Adet degisikligi satiri silmedi; ayni satiri eski haline dondur.
+      // Once eski konum + kimlik + fiyat eslesmesi aranir; satir tasinmis
+      // olabilir diye sonra kimlik/fiyat ile bulunur. Bulunamazsa yeni satir
+      // ACILMAZ (eski hata: geri alma satiri cogaltiyordu).
+      const ayniSatir = (i) => i && i.id === kalem.id && i.fiyatTipi === kalem.fiyatTipi
+      let hedef = -1
+      if (ayniSatir(sepet.value[idx]) && sepet.value[idx].fiyat === kalem.fiyat) hedef = idx
+      if (hedef < 0) hedef = sepet.value.findIndex((i) => ayniSatir(i) && i.fiyat === kalem.fiyat)
+      if (hedef < 0) hedef = sepet.value.findIndex(ayniSatir)
+      if (hedef >= 0) {
+        sepet.value.splice(hedef, 1, kalem)
+        aktifSatir.value = hedef
+      }
+      return
+    }
+    // 'sil': kaldirilan satiri eski konumuna geri koy.
+    const hedef = Math.min(Math.max(idx, 0), sepet.value.length)
+    sepet.value.splice(hedef, 0, kalem)
+    aktifSatir.value = hedef
   }
 
   // --- geri alma: sepetin tamami ---

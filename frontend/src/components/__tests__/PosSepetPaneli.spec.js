@@ -140,8 +140,26 @@ describe('PosSepetPaneli — geri al barlari', () => {
     const w = kur({ sepet: [urun()], geriAlSatir: true })
     const bar = w.find('.geri-al-bar')
     expect(bar.exists()).toBe(true)
+    expect(bar.text()).toContain('Satır kaldırıldı')
     await bar.find('button').trigger('click')
     expect(w.emitted('satir-geri-al')).toBeTruthy()
+  })
+
+  it('adet duzenlemesi geri al barinda "Adet güncellendi" gosterir', () => {
+    const w = kur({ sepet: [urun()], geriAlSatir: true, geriAlSatirMod: 'miktar' })
+    const bar = w.find('.geri-al-bar')
+    expect(bar.exists()).toBe(true)
+    expect(bar.text()).toContain('Adet güncellendi')
+    expect(bar.text()).not.toContain('Satır kaldırıldı')
+    expect(bar.find('i').classes()).toContain('pi-pencil')
+  })
+
+  it('cogaltma geri al barinda "Satır çoğaltıldı" gosterir', () => {
+    const w = kur({ sepet: [urun()], geriAlSatir: true, geriAlSatirMod: 'cogalt' })
+    const bar = w.find('.geri-al-bar')
+    expect(bar.exists()).toBe(true)
+    expect(bar.text()).toContain('Satır çoğaltıldı')
+    expect(bar.find('i').classes()).toContain('pi-copy')
   })
 
   it('iki geri al bari birlikte de ayirt edilebilir', () => {

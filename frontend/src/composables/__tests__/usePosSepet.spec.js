@@ -218,8 +218,48 @@ describe('usePosSepet — adet degistirme (tek giris noktasi)', () => {
     await s.sepeteEkle(urun())
     s.miktarDegistir(0, 7)
     expect(s.geriAlSatir.value).toBeTruthy()
+    expect(s.geriAlSatir.value.mod).toBe('miktar')
     s.geriAlYap()
+    expect(s.sepet.value).toHaveLength(1)
     expect(s.sepet.value[0].miktar).toBe(1)
+  })
+
+  it('ayni degerin tekrar gonderilmesi geri al kaydini ezmez', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    s.miktarDegistir(0, 7)
+    const r = s.miktarDegistir(0, 7)
+    expect(r.uygulandi).toBe(false)
+    expect(s.sepet.value[0].miktar).toBe(7)
+    s.geriAlYap()
+    expect(s.sepet.value).toHaveLength(1)
+    expect(s.sepet.value[0].miktar).toBe(1)
+  })
+
+  it('adet geri almasi dogru satiri gunceller, yeni satir acmaz', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun({ id: 1, ad: 'Urun 1' }))
+    await s.sepeteEkle(urun({ id: 2, ad: 'Urun 2' }))
+    s.miktarDegistir(1, 4)
+    expect(s.sepet.value[1].miktar).toBe(4)
+    s.geriAlYap()
+    expect(s.sepet.value).toHaveLength(2)
+    expect(s.sepet.value[0].miktar).toBe(1)
+    expect(s.sepet.value[1].miktar).toBe(1)
+  })
+
+  it('satir tasindiktan sonra adet geri almasi eski konuma guvenle uygulanir', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun({ id: 1, ad: 'Urun 1' }))
+    await s.sepeteEkle(urun({ id: 2, ad: 'Urun 2' }))
+    s.miktarDegistir(0, 5)
+    s.suruklemeBasla(0)
+    s.suruklemeBirak(1)
+    expect(s.sepet.value.map((i) => i.id)).toEqual([2, 1])
+    s.geriAlYap()
+    expect(s.sepet.value).toHaveLength(2)
+    expect(s.sepet.value.find((i) => i.id === 1).miktar).toBe(1)
+    expect(s.sepet.value.find((i) => i.id === 2).miktar).toBe(1)
   })
 
   it('adedi sifirla en kucuk adede indirir', async () => {

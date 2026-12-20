@@ -711,6 +711,10 @@ defineExpose({ yukle, sekmeSec, aktifSekme })
   color: var(--text-secondary);
 }
 @media print {
+  .perakende-rapor {
+    max-width: none;
+    padding: 0;
+  }
   .pr-filtre,
   .pr-sekmeler {
     display: none;

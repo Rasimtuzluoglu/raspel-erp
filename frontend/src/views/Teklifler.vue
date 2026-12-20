@@ -561,7 +561,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { teklifAPI, cariHesapAPI, stokAPI, sirketAPI, faturaAPI } from '../api/index.js'
 import { formatCurrency, formatPara, formatDate, getLocalDateString } from '../utils/format.js'
@@ -594,6 +594,22 @@ const formDialog = ref(false)
 const duzenlemeModu = ref(false)
 const onizlemeDialog = ref(false)
 const seciliTeklif = ref(null)
+
+// Govde sinifi, print kurallarini yalnizca teklif onizleme dialogu acikken
+// devreye sokar; dialog kapaninca/temizlenince iz kalmaz.
+watch(
+  onizlemeDialog,
+  (acik) => {
+    if (typeof document === 'undefined' || !document.body) return
+    document.body.classList.toggle('teklif-yazdirma-acik', !!acik)
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.remove('teklif-yazdirma-acik')
+  }
+})
 
 const durumSecenekleri = computed(() => [
   { label: t('teklifler.durumTaslak'), value: 'TASLAK' },
@@ -1100,41 +1116,92 @@ const whatsAppPaylas = () => {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+</style>
 
+<style>
+/* Teklif mektubu/proforma yazdirmasi. Dialog body'ye teleport edildigi icin
+   scoped CSS dialog kabuguna ulasamaz; kurallar body sinifiyla sinirlanir.
+   Govde sinifi yalnizca onizleme dialogu acikken eklenir. */
 @media print {
   @page {
     size: A4;
     margin: 10mm;
   }
-  :global(body *) {
-    visibility: hidden;
+  body.teklif-yazdirma-acik #app,
+  body.teklif-yazdirma-acik .p-toast { display: none !important; }
+  body.teklif-yazdirma-acik .p-dialog-mask:not(:has(#teklif-mektubu-alani)) {
+    display: none !important;
   }
-  :global(#teklif-mektubu-alani),
-  :global(#teklif-mektubu-alani *) {
-    visibility: visible;
+  body.teklif-yazdirma-acik .p-dialog-mask {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
   }
-  :global(#teklif-mektubu-alani) {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 10mm;
+  body.teklif-yazdirma-acik .p-dialog {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    transform: none !important;
+  }
+  body.teklif-yazdirma-acik .p-dialog-header,
+  body.teklif-yazdirma-acik .p-dialog-footer { display: none !important; }
+  body.teklif-yazdirma-acik .p-dialog-content {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    flex: none !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  body.teklif-yazdirma-acik .app-dialog-icerik {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    gap: 0 !important;
+  }
+  body.teklif-yazdirma-acik #teklif-mektubu-alani {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--print-bg) !important;
+    color: var(--print-text) !important;
+    box-shadow: none !important;
+    transform: none !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
   /* Kalem tablosu basliklari tekrar etsin, satirlar bolunmesin. */
-  :global(#teklif-mektubu-alani thead) {
+  body.teklif-yazdirma-acik #teklif-mektubu-alani thead {
     display: table-header-group;
   }
-  :global(#teklif-mektubu-alani tr) {
+  body.teklif-yazdirma-acik #teklif-mektubu-alani tr {
     break-inside: avoid;
-  }
-  :global(.p-dialog),
-  :global(.p-dialog-content),
-  :global(.p-dialog-mask) {
-    overflow: visible !important;
-    transform: none !important;
   }
 }
 </style>

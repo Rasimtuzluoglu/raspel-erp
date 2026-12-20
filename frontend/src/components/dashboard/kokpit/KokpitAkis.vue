@@ -18,7 +18,7 @@
 
     <div
       v-if="turler.length > 1"
-      class="akis-filtreler"
+      class="akis-filtreler no-print"
       role="group"
       :aria-label="t('dashboard.akisFiltreTumu')"
     >
@@ -82,7 +82,7 @@
       <span>{{ t('dashboard.akisHata') }}</span>
       <button
         type="button"
-        class="akis-yenile"
+        class="akis-yenile no-print"
         @click="emit('yenile')"
       >
         {{ t('dashboard.yenidenDene') }}
@@ -157,7 +157,7 @@
     <button
       v-if="filtreli.length > varsayilanAdet"
       type="button"
-      class="akis-tumu"
+      class="akis-tumu no-print"
       :aria-expanded="genisletildi"
       data-test="akis-tumunu-gor"
       @click="genisletildi = !genisletildi"

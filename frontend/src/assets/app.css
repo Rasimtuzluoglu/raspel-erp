@@ -2861,6 +2861,12 @@ label .required,
 /* Yazdirma sirasinda uygulama iskeletini (PWA alt menu, sidebar, banner,
    bildirim/toast) gizle; sadece yazdirilacak icerik kalsin. */
 @media print {
+  /* Tum uygulama yazdirmalari icin ortak kagit duzeni. FaturaTasarimModal
+     kendi dinamik `@page` kuralini `!important` ile overrider. */
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
   /* Kagit her zaman acik: tema koyu olsa da metin siyah, zemin beyaz.
      `color-scheme` form kontrollerini de acik temaya cevirir. */
   html,
@@ -2886,7 +2892,9 @@ label .required,
   .offline-banner,
   .bildirim-zili-kapsayici,
   .oturum-sayaci-sabit,
-  .p-toast {
+  .p-toast,
+  .no-print,
+  .page-header-actions {
     display: none !important;
   }
   /* Yerlesim kabugu: flex + gizli tasma, cok sayfalik ciktinin ilk sayfada

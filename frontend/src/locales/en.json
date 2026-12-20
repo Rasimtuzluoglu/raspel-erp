@@ -1155,6 +1155,8 @@
     "sepetiKaydet": "Save Cart",
     "sepetTemizlendi": "Cart cleared",
     "satirKaldirildi": "Item removed",
+    "satirCogaltildi": "Item duplicated",
+    "miktarGuncellendi": "Quantity updated",
     "uruniDegistir": "Change product",
     "urunDegistirArama": "Search for the replacement product...",
     "urunBirlestirildi": "{ad} was already in the cart; quantities merged",

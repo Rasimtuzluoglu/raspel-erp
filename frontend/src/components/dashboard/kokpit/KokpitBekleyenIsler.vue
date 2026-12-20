@@ -74,7 +74,7 @@
     <button
       v-if="gizliSayi > 0"
       type="button"
-      class="bekleyen-tumu"
+      class="bekleyen-tumu no-print"
       data-test="bekleyen-tumunu-gor"
       :aria-expanded="genisletildi"
       @click="genisletildi = !genisletildi"
@@ -90,7 +90,7 @@
     <button
       v-if="onayGorebilir"
       type="button"
-      class="bekleyen-alt"
+      class="bekleyen-alt no-print"
       data-test="bekleyen-onay-merkezi"
       @click="emit('onaylar')"
     >

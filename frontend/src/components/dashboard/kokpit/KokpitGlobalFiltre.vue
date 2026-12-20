@@ -566,4 +566,9 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
     padding: 8px 12px;
   }
 }
+@media print {
+  .kokpit-kontroller {
+    display: none !important;
+  }
+}
 </style>

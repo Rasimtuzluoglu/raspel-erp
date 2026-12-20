@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.49.1)
+## Güncel Durum (v1.49.2)
 
-- Testler: **2845 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,2) + **4149 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.1 hata düzeltmesi şema değişikliği içermez.
+- Testler: **2845 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,2) + **4158 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.2 hata düzeltmesi şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,15 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Bakım / v1.49.2 — Yazdırma & PDF İzolasyonu + Hızlı Satış Düzenleme (tamamlandı, v1.49.2)
+
+- **Global print CSS sızıntısı giderildi:** `HizliSatis.vue` içindeki unscoped `body * { visibility: hidden }` kuralı `body.pos-fis-yazdirma` sınıfına bağlandı; router ön-yüklemesi artık diğer ekranların yazdırmasını boşaltmıyor. `Teklifler.vue` içindeki `:global(body *)` kaldırıldı; yazdırma yalnız `body.teklif-yazdirma-acik` altında geçerli.
+- **Fatura Tasarım Modalı:** scoped print seçicileri teleport edilen dialog kabuğuna ulaşmadığı için `body.fatura-tasarim-acik` tabanlı unscoped kurallar eklendi; `#app` gizlenir, dialog/mask/content normal akışa alınır, dinamik `@page` korunur. Fatura tek kez basılır, arka plan listesi sızmaz.
+- **FaturaDetay ve diğer ekranlar:** FaturaDetay `body` izolasyonu `:global(...)` ile çalışır hale getirildi. `app.css` print bloğuna ortak `@page A4 10mm`, `.no-print` ve `.page-header-actions` gizleme eklendi; Dashboard/Yönetici Kokpiti/Perakende Raporları yazdırma kontrolleri temizlendi, Yönetici Kokpiti grafikleri 3 sayfaya sığacak şekilde ölçeklendi.
+- **Hızlı Satış satır düzenleme:** Adet değişikliği artık `'sil'` modunda geri al kaydı yazmıyor (`'miktar'` modu); panel "Satır kaldırıldı" yerine "Adet güncellendi" gösteriyor, Geri Al satırı kopyalamadan eski miktara döndürüyor. Çoğaltma geri alması "Satır çoğaltıldı" gösteriyor; aynı değerin Enter/blur ile tekrar commit edilmesi geri al kaydını ezmiyor.
+- **Testler:** `yazdirma-kapsami.spec.js` (global `body *` ve unscoped `body` print kuralı kaynak guard'ı), `FaturaTasarimModal` ve `Teklifler` body sınıfı yaşam döngüsü testleri; frontend **4158 test** (401 dosya).
+- **Doğrulama:** Backend `mvn -B clean verify` **2845 test** (0 hata, 1 atlanmış), satır kapsamı %74,2; frontend **4158 test** (401 dosya); lint, `i18n:strict`, `design:check`, `docs:check`, build, `bundle:check` (ilk yük JS 216,2 KB / CSS 22,1 KB) temiz; Cypress tam paket **35 spec / 262 test** 0 hata + Hızlı Satış sonrası etkilenen **9 spec / 67 test** 0 hata; Docker backend/frontend **1.49.2** healthy, `/api/durum` 1.49.2, Flyway V208; canlı Playwright print-to-PDF ve Hızlı Satış geri alma doğrulandı; Lighthouse `/giris` (desktop): Accessibility **100**, Best Practices **100**.
 
 ### Bakım / v1.49.1 — Hata Düzeltmeleri (tamamlandı, v1.49.1)
 

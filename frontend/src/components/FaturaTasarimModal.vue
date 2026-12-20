@@ -619,7 +619,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { faturaAPI, sirketAPI } from '../api/index.js'
 import { formatCurrency, formatDate } from '../utils/format.js'
@@ -765,6 +765,23 @@ watch(() => props.visible, async (val) => {
   if (val) {
     sablonuYukle()
     await faturaYukle()
+  }
+})
+
+// Yazdirma CSS'i body sinifiyla sinirlanir (dialog body'ye teleport edilir;
+// scoped seciciler dialog kabuguna ulasmaz). Sinif yalnizca modal acikken
+// eklenir, kapaninca/temizlenince kalkar.
+watch(
+  () => props.visible,
+  (acik) => {
+    if (typeof document === 'undefined' || !document.body) return
+    document.body.classList.toggle('fatura-tasarim-acik', !!acik)
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.remove('fatura-tasarim-acik')
   }
 })
 
@@ -1600,54 +1617,110 @@ const yazdir = async () => {
   padding: 4px 6px;
 }
 
-/* YAZDIRMA (@media print) STİLLERİ */
+</style>
+
+<style>
+/* Yazdirma yalnizca FaturaTasarimModal acikken (body sinifi) devreye girer.
+   PrimeVue Dialog body'ye teleport edildigi icin scoped kurallar
+   `.p-dialog-mask`/`.p-dialog`/`.p-dialog-content` kabuguna ulasamaz; bu
+   yuzden kuralsiz print bloklari burada body sinifiyla sinirlanir. */
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  .no-print,
-  .p-dialog-header,
-  .p-dialog-mask,
-  .tasarim-sidebar,
-  .onizleme-toolbar {
+  body.fatura-tasarim-acik #app,
+  body.fatura-tasarim-acik .p-toast {
     display: none !important;
   }
-  .fatura-tasarim-dialog {
+  body.fatura-tasarim-acik .p-dialog-mask:not(:has(.fatura-tasarim-dialog)) {
+    display: none !important;
+  }
+  body.fatura-tasarim-acik .p-dialog-mask {
     position: static !important;
-    width: 100% !important;
-    height: auto !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-    border: none !important;
-  }
-  .tasarim-container {
-    height: auto !important;
+    inset: auto !important;
     display: block !important;
-  }
-  .tasarim-onizleme-alani {
-    background: transparent !important;
-    border: none !important;
-  }
-  .a4-scroll-wrapper {
+    width: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    pointer-events: auto !important;
+    z-index: auto !important;
   }
-  #fatura-yazdirma-alani,
-  #fatura-yazdirma-alani * {
-    visibility: visible !important;
-  }
-  #fatura-yazdirma-alani {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
+  body.fatura-tasarim-acik .p-dialog.fatura-tasarim-dialog {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
     width: 100% !important;
-    min-height: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
     margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: transparent !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  body.fatura-tasarim-acik .fatura-tasarim-dialog > .p-dialog-header,
+  body.fatura-tasarim-acik .fatura-tasarim-dialog > .p-dialog-footer,
+  body.fatura-tasarim-acik .tasarim-sidebar,
+  body.fatura-tasarim-acik .onizleme-toolbar {
+    display: none !important;
+  }
+  body.fatura-tasarim-acik .fatura-tasarim-dialog .p-dialog-content {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    flex: none !important;
+    border: none !important;
+    background: transparent !important;
+  }
+  body.fatura-tasarim-acik .fatura-tasarim-dialog .app-dialog-icerik {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    gap: 0 !important;
+  }
+  body.fatura-tasarim-acik .tasarim-container {
+    display: block !important;
+    height: auto !important;
+    gap: 0 !important;
+  }
+  body.fatura-tasarim-acik .tasarim-onizleme-alani {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body.fatura-tasarim-acik .a4-scroll-wrapper {
+    display: block !important;
+    height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  body.fatura-tasarim-acik #fatura-yazdirma-alani {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10mm 14mm !important;
     box-shadow: none !important;
     transform: none !important;
-    padding: 10mm 14mm !important;
+    transform-origin: top left !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }

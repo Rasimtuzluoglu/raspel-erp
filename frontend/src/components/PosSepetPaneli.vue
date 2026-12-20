@@ -62,13 +62,13 @@
         <i class="pi pi-undo" /> {{ t('hizliSatis.geriAl') }}
       </button>
     </div>
-    <!-- Satir silme geri al: miktar 1'de "-" basmak satiri sessizce
-         kaldiriyordu; artik once kaldirir, geri al bar'i ile geri getirilir. -->
+    <!-- Satir geri al: adet degisikligi satiri silmedi; mesaj ve ikon moda
+         gore degisir (miktar / cogalt / sil). -->
     <div
       v-if="geriAlSatir"
       class="geri-al-bar"
     >
-      <span><i class="pi pi-minus-circle" /> {{ t('hizliSatis.satirKaldirildi') }}</span>
+      <span><i :class="geriAlSatirIkonu" /> {{ geriAlSatirMetni }}</span>
       <button
         type="button"
         @click="$emit('satir-geri-al')"
@@ -90,7 +90,7 @@
       </div>
       <div
         v-for="(item, idx) in sepet"
-        :key="item.id"
+        :key="`${item.id}-${item.fiyatTipi}`"
         class="sepet-item"
         :class="{ 'aktif-satir': aktifSatir === idx, 'yeni-satir': vurguluId === item.id, 'surukleniyor': suruklenenIdx === idx }"
         @click="$emit('satir-sec', idx)"
@@ -415,6 +415,8 @@ const props = defineProps({
   suruklenenIdx: { type: Number, default: -1 },
   geriAlSepet: { type: Boolean, default: false },
   geriAlSatir: { type: Boolean, default: false },
+  /** Satir geri alma modu: 'sil' | 'miktar' | 'cogalt' */
+  geriAlSatirMod: { type: String, default: 'sil' },
   kayitliSepetVar: { type: Boolean, default: false },
   detayAcik: { type: Boolean, default: false },
   toplamFt3: { type: Number, default: 0 },
@@ -455,6 +457,19 @@ const listeRef = ref(null)
 const puanIndirimi = computed(() =>
   Math.min(Math.max(0, Math.floor(Number(props.sadakatKullanPuan) || 0)), props.maksimumPuan)
 )
+
+// Satir geri al barinin mesaji/ikonu moda gore degisir; adet duzenlemesi
+// "Satir kaldirildi" gostermemeli (satir yerinde kalir).
+const geriAlSatirMetni = computed(() => {
+  if (props.geriAlSatirMod === 'miktar') return t('hizliSatis.miktarGuncellendi')
+  if (props.geriAlSatirMod === 'cogalt') return t('hizliSatis.satirCogaltildi')
+  return t('hizliSatis.satirKaldirildi')
+})
+const geriAlSatirIkonu = computed(() => {
+  if (props.geriAlSatirMod === 'miktar') return 'pi pi-pencil'
+  if (props.geriAlSatirMod === 'cogalt') return 'pi pi-copy'
+  return 'pi pi-minus-circle'
+})
 
 // Satır eylem menüsü. `SatirEylemleri` `duzenle`/`cogalt`/`sil` olaylarını ayrı
 // ayrı yayar; `sil` için panelde zaten ayrı bir ✕ düğmesi var (daha erişilebilir),
