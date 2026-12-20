@@ -2,6 +2,22 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.49.3] - 2026-12-20 (Sol menü ikon yenileme + sidebar erişilebilirlik)
+
+### Frontend
+- **Navigasyon ikonları:** `navigasyon.js` içindeki çakışan/karışan ikonlar anlamlı ve benzersiz hale getirildi; 65 menü kaydının tamamı mevcut PrimeIcons setinden tek ikon kullanıyor. Yeni bağımlılık veya ikon paketi eklenmedi.
+- **Sidebar erişilebilirlik:** Dekoratif menü ikonlarına `aria-hidden="true"` eklendi. Favori yıldızları tıklanabilir `<i>` yerine `type="button"`, `aria-label`, `aria-pressed` taşıyan buton oldu; `toggleFav` davranışı korundu. Satır yapısı `menu-satir` ile düzenlenerek favori butonu `<router-link>` dışına alındı (geçerli HTML, klavye erişimi).
+- **Stil:** İkon hizalama ve favori butonu için minimal token tabanlı CSS; hover/focus-visible görünürlüğü eklendi, ham renk eklenmedi (`design:check` temiz).
+- **i18n:** `nav.favoriEkle` / `nav.favoridenCikar` tr+en eklendi.
+- **Testler:** `navigasyon-registry.spec.js` ikon formatı, PrimeIcons varlığı, benzersizlik ve eşleme testleri; `AppSidebar.spec.js` erişilebilirlik ve geçerli yapı testleri (402 dosya / 4164 test).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz; 402 dosya / 4164 Vitest testi geçti (coverage gate dahil).
+- Cypress: `navigation`, `a11y-smoke`, `dashboard`, `mobil-dokunma-hedefleri` spec'leri geçti.
+- Backend: `mvn -B clean verify` — 2845 test, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,2.
+- Docker: `backend`/`frontend` 1.49.3 imajları yeniden derlendi, ikisi de healthy; `/api/durum` → `{"surum":"1.49.3"}`.
+- Canlı Playwright: 65 menü kaydında 65 benzersiz ikon, 34 favori butonu router-link dışında, `aria-hidden` tam; favori tıklaması `aria-pressed`/localStorage güncelledi, yatay taşma yok. Lighthouse `/giris` (desktop): Accessibility 100, Best Practices 100, SEO 66 (özel uygulama `noindex`).
+
 ## [1.49.2] - 2026-12-20 (Yazdırma/PDF izolasyonu ve Hızlı Satış satır düzenleme düzeltmeleri)
 
 ### Frontend

@@ -151,7 +151,9 @@
     "puantaj": "Puantaj",
     "subeTransferleri": "Şube Transferleri",
     "perakendeRaporlari": "Perakende Raporları",
-    "demirbaslar": "Demirbaşlar"
+    "demirbaslar": "Demirbaşlar",
+    "favoriEkle": "{ad} favorilere ekle",
+    "favoridenCikar": "{ad} favorilerden çıkar"
   },
   "auth": {
     "login": "Giriş Yap",

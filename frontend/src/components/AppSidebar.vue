@@ -37,7 +37,10 @@
           :title="mobilMenuAcik ? $t('nav.menuKapat') : $t('nav.menuAc')"
           @click="mobilMenuAcik = !mobilMenuAcik"
         >
-          <i :class="mobilMenuAcik ? 'pi pi-times' : 'pi pi-bars'" />
+          <i
+            :class="mobilMenuAcik ? 'pi pi-times' : 'pi pi-bars'"
+            aria-hidden="true"
+          />
         </button>
       </div>
     </div>
@@ -52,20 +55,30 @@
       >
         {{ $t('common.favorites') }}
       </div>
-      <router-link
+      <div
         v-for="m in favoriMenuler"
-        :key="m.path"
-        :to="m.path"
-        :class="{ active: menuAktif(m.path) }"
-        :title="$t(m.labelKey)"
+        :key="`favori-${m.path}`"
+        class="menu-satir"
       >
-        <i :class="m.icon" /><span>{{ $t(m.labelKey) }}</span>
-        <i
-          class="pi pi-star"
+        <router-link
+          :to="m.path"
+          :class="{ active: menuAktif(m.path) }"
+          :title="$t(m.labelKey)"
+        >
+          <i
+            :class="m.icon"
+            aria-hidden="true"
+          /><span>{{ $t(m.labelKey) }}</span>
+        </router-link>
+        <button
+          type="button"
+          class="pi pi-star menu-favori"
           :class="{ favori: isFav(m.path) }"
+          :aria-label="isFav(m.path) ? $t('nav.favoridenCikar', { ad: $t(m.labelKey) }) : $t('nav.favoriEkle', { ad: $t(m.labelKey) })"
+          :aria-pressed="isFav(m.path)"
           @click.prevent.stop="toggleFav(m.path)"
         />
-      </router-link>
+      </div>
 
       <router-link
         v-if="!authStore.isDriver"
@@ -73,7 +86,10 @@
         :class="{ active: menuAktif('/') }"
         :title="$t('nav.dashboard')"
       >
-        <i class="pi pi-home" /><span>{{ $t('nav.dashboard') }}</span>
+        <i
+          class="pi pi-home"
+          aria-hidden="true"
+        /><span>{{ $t('nav.dashboard') }}</span>
       </router-link>
 
       <div
@@ -103,38 +119,49 @@
             v-if="m.group"
             class="pi menu-grup-ok"
             :class="grupKapali(m.group) ? 'pi-chevron-down' : 'pi-chevron-up'"
+            aria-hidden="true"
           />
         </div>
-        <router-link
+        <div
           v-show="!grupKapali(m.group)"
-          :to="m.path"
-          :class="{ active: menuAktif(m.path) }"
-          :title="$t(m.labelKey)"
+          class="menu-satir"
         >
-          <i :class="m.icon" /><span>{{ $t(m.labelKey) }}</span>
-          <span
-            v-if="m.path === '/onaylar' && onaySayisi"
-            class="menu-sayac"
-          >{{ onaySayisi }}</span>
-          <span
-            v-if="m.path === '/sohbet' && sohbetOkunmamis"
-            class="menu-sayac"
-          >{{ sohbetOkunmamis }}</span>
-          <span
-            v-if="m.path === '/ajanda' && ajandaGorevSayisi"
-            class="menu-sayac"
-          >{{ ajandaGorevSayisi }}</span>
-          <!-- Suresi dolan/yaklasan sifre kasasi kayitlari icin uyari rozeti. -->
-          <span
-            v-if="m.path === '/sifre-kasasi' && sifreUyariSayisi"
-            class="menu-sayac"
-          >{{ sifreUyariSayisi }}</span>
-          <i
-            class="pi pi-star"
+          <router-link
+            :to="m.path"
+            :class="{ active: menuAktif(m.path) }"
+            :title="$t(m.labelKey)"
+          >
+            <i
+              :class="m.icon"
+              aria-hidden="true"
+            /><span>{{ $t(m.labelKey) }}</span>
+            <span
+              v-if="m.path === '/onaylar' && onaySayisi"
+              class="menu-sayac"
+            >{{ onaySayisi }}</span>
+            <span
+              v-if="m.path === '/sohbet' && sohbetOkunmamis"
+              class="menu-sayac"
+            >{{ sohbetOkunmamis }}</span>
+            <span
+              v-if="m.path === '/ajanda' && ajandaGorevSayisi"
+              class="menu-sayac"
+            >{{ ajandaGorevSayisi }}</span>
+            <!-- Suresi dolan/yaklasan sifre kasasi kayitlari icin uyari rozeti. -->
+            <span
+              v-if="m.path === '/sifre-kasasi' && sifreUyariSayisi"
+              class="menu-sayac"
+            >{{ sifreUyariSayisi }}</span>
+          </router-link>
+          <button
+            type="button"
+            class="pi pi-star menu-favori"
             :class="{ favori: isFav(m.path) }"
+            :aria-label="isFav(m.path) ? $t('nav.favoridenCikar', { ad: $t(m.labelKey) }) : $t('nav.favoriEkle', { ad: $t(m.labelKey) })"
+            :aria-pressed="isFav(m.path)"
             @click.prevent.stop="toggleFav(m.path)"
           />
-        </router-link>
+        </div>
       </template>
     </div>
 

@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.49.2)
+## Güncel Durum (v1.49.3)
 
-- Testler: **2845 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,2) + **4158 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.2 hata düzeltmesi şema değişikliği içermez.
+- Testler: **2845 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,2) + **4164 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.3 hata/ikon düzeltmesi şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,13 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Bakım / v1.49.3 — Sol Menü İkon Yenileme + Erişilebilirlik (tamamlandı, v1.49.3)
+
+- **Navigasyon ikonları:** `navigasyon.js` içindeki 17 çakışan/karışan ikon anlamlı ve benzersiz hale getirildi; 65 menü kaydının tamamı `primeicons.css` içinde doğrulanmış tek ikon kullanıyor. Örnekler: Demirbaşlar `pi-database`, Bankalar `pi-building-columns`, Maaş/Bordro `pi-calculator`, Taksit Takvimi `pi-calendar-clock`, İzinler `pi-calendar-minus`, Vardiyalar `pi-stopwatch`, Üretim `pi-wrench`, Yönetici Kokpiti `pi-gauge`, Saha Portalı `pi-map-marker`, 360° Görünümler `pi-globe`, Vergi Raporları `pi-file-check`, Anomaliler `pi-exclamation-circle`, Çek/Senet `pi-briefcase`, Bütçeler `pi-list-check`, İrsaliyeler `pi-file-export`, Şube Transferleri `pi-arrows-h`.
+- **Sidebar erişilebilirlik:** Dekoratif menü ikonlarına `aria-hidden="true"`; favori yıldızı tıklanabilir `<i>` yerine `type="button"`, `aria-label`, `aria-pressed` taşıyan erişilebilir buton oldu. Satır yapısı `menu-satir` ile düzenlendi; favori butonu `<router-link>` dışına alınarak iç içe etkileşimli öğe sorunu giderildi. İkon hizalaması ve `:focus-visible` durumu token'larla düzenlendi.
+- **i18n:** `nav.favoriEkle` / `nav.favoridenCikar` tr+en eklendi.
+- **Testler:** `navigasyon-registry.spec.js` ikon formatı, PrimeIcons varlığı, 65/65 benzersizlik ve onaylı eşleme testleri; `AppSidebar.spec.js` dekoratif ikon `aria-hidden`, favori butonu ve butonların router-link dışında olması testleri.
 
 ### Bakım / v1.49.2 — Yazdırma & PDF İzolasyonu + Hızlı Satış Düzenleme (tamamlandı, v1.49.2)
 

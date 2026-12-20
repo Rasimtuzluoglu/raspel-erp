@@ -151,7 +151,9 @@
     "puantaj": "Timesheets",
     "subeTransferleri": "Branch Transfers",
     "perakendeRaporlari": "Retail Reports",
-    "demirbaslar": "Fixed Assets"
+    "demirbaslar": "Fixed Assets",
+    "favoriEkle": "Add {ad} to favorites",
+    "favoridenCikar": "Remove {ad} from favorites"
   },
   "auth": {
     "login": "Login",

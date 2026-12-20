@@ -308,4 +308,54 @@ describe('Navigasyon registry', () => {
     expect(kaynak).toContain("route.name === 'NotFound'")
     expect(kaynak).toContain("t('rotaBasliklari.sayfaBulunamadi')")
   })
+
+  it('menu ikonlari pi pi-<ad> formatinda ve primeicons setinde tanimli', () => {
+    const css = readFileSync(join(process.cwd(), 'node_modules/primeicons/primeicons.css'), 'utf8')
+    for (const oge of NAV_OGELERI) {
+      expect(oge.icon, oge.path).toMatch(/^pi pi-[a-z0-9-]+$/)
+      const ad = oge.icon.replace(/^pi pi-/, '')
+      expect(css, `${oge.path} -> ${oge.icon} primeicons.css'te yok`).toContain(`.pi-${ad}:before`)
+    }
+  })
+
+  it('menu ikonlari menu kayitlari arasinda benzersizdir', () => {
+    const ikonlar = NAV_OGELERI.map((o) => o.icon)
+    expect(new Set(ikonlar).size).toBe(ikonlar.length)
+  })
+
+  it('onaylanan menu ikon eslemeleri korunur', () => {
+    const beklenen = {
+      '/demirbaslar': 'pi pi-database',
+      '/bankalar': 'pi pi-building-columns',
+      '/maas-bordro': 'pi pi-calculator',
+      '/pos-terminalleri': 'pi pi-credit-card',
+      '/crm-merkezi': 'pi pi-user-edit',
+      '/cari-hesaplar': 'pi pi-users',
+      '/taksit-takvimi': 'pi pi-calendar-clock',
+      '/izinler': 'pi pi-calendar-minus',
+      '/ajanda': 'pi pi-calendar',
+      '/vardiyalar': 'pi pi-stopwatch',
+      '/puantaj': 'pi pi-clock',
+      '/uretim': 'pi pi-wrench',
+      '/hesap-ayarlari': 'pi pi-cog',
+      '/anomaliler': 'pi pi-exclamation-circle',
+      '/kritik-stok': 'pi pi-exclamation-triangle',
+      '/saha-portali': 'pi pi-map-marker',
+      '/raporlar/gorunumler-360': 'pi pi-globe',
+      '/vergi-raporlari': 'pi pi-file-check',
+      '/teklifler': 'pi pi-file-edit',
+      '/cek-senet': 'pi pi-briefcase',
+      '/masraflar': 'pi pi-money-bill',
+      '/hizli-satis': 'pi pi-bolt',
+      '/yonetici-kokpiti': 'pi pi-gauge',
+      '/teslimatlar': 'pi pi-truck',
+      '/irsaliyeler': 'pi pi-file-export',
+      '/sube-transferleri': 'pi pi-arrows-h',
+      '/butceler': 'pi pi-list-check',
+      '/raporlar': 'pi pi-chart-bar'
+    }
+    for (const [path, icon] of Object.entries(beklenen)) {
+      expect(NAV_OGELERI.find((o) => o.path === path)?.icon, path).toBe(icon)
+    }
+  })
 })
