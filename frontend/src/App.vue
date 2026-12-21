@@ -431,17 +431,12 @@ watch(
   gap: 8px;
   margin-bottom: 10px;
   padding: 6px 12px;
-  border: 1px solid #f59e0b;
+  border: 1px solid var(--warning-border);
   border-radius: 10px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
   font-size: 12px;
   font-weight: 600;
-}
-[data-theme='dark'] .cevrimdisi-serit {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.3);
 }
 .cevrimdisi-serit i {
   flex-shrink: 0;
@@ -472,35 +467,25 @@ watch(
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
   padding: 10px 16px;
   font-size: 13px;
   font-weight: 500;
-  border-bottom: 1px solid #f59e0b;
+  border-bottom: 1px solid var(--warning-border);
   border-radius: 10px;
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
 /* Bekleyen çevrimdışı satışlar: bilgi tonunda (mavi) ikinci şerit. */
 .bekleyen-satis-banner {
-  background: #e0f2fe;
-  color: #075985;
-  border-bottom-color: #0ea5e9;
-}
-[data-theme='dark'] .bekleyen-satis-banner {
-  background: rgba(14, 165, 233, 0.15);
-  color: #7dd3fc;
-  border-bottom-color: rgba(14, 165, 233, 0.3);
+  background: var(--info-soft);
+  color: var(--info-on-soft);
+  border-bottom-color: var(--info-border);
 }
 .bekleyen-satis-banner .offline-tekrar-dene:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-[data-theme='dark'] .offline-banner {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border-bottom-color: rgba(245, 158, 11, 0.3);
 }
 .offline-banner i {
   font-size: 16px;
@@ -572,7 +557,7 @@ watch(
 }
 .oturum-ikon {
   font-size: 2.5rem;
-  color: #f59e0b;
+  color: var(--warning);
   margin-bottom: 0.75rem;
 }
 .oturum-uyari p {

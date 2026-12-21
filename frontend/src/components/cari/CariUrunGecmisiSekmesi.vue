@@ -119,9 +119,9 @@ const { t } = useI18n()
 .cari-urun-fiyat-gecmisi {
   margin-top: 12px;
   padding: 12px;
-  background: var(--purple-soft);
-  border: 1px solid var(--purple-border);
-  border-radius: 8px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .fg-baslik {
@@ -130,7 +130,7 @@ const { t } = useI18n()
   align-items: center;
   font-size: 13px;
   font-weight: 600;
-  color: var(--purple);
+  color: var(--accent-text);
   margin-bottom: 8px;
 }
 

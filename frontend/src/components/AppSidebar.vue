@@ -673,9 +673,9 @@ const rozetleriYukle = async () => {
 <style scoped>
 .menu-sayac {
   margin-left: auto;
-  background: #ef4444;
-  color: #fff;
-  border-radius: 10px;
+  background: var(--red-700);
+  color: #ffffff;
+  border-radius: var(--radius-pill);
   min-width: 20px;
   height: 20px;
   font-size: var(--font-xs);
@@ -693,8 +693,8 @@ const rozetleriYukle = async () => {
   width: 100%;
   min-height: var(--sidebar-kontrol-h);
   padding: 0 var(--space-3);
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-soft-strong);
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text-primary);
   font-size: var(--font-md);
@@ -705,7 +705,8 @@ const rozetleriYukle = async () => {
     border-color var(--dur-fast) ease;
 }
 .firma-secici:hover {
-  background: var(--accent-soft-strong);
+  background: var(--bg-card);
+  border-color: var(--border-strong, var(--border));
 }
 .firma-secici i:first-child {
   color: var(--accent);
@@ -738,7 +739,7 @@ const rozetleriYukle = async () => {
   padding: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   color: var(--text-primary);
   cursor: pointer;
   transition: all 0.15s;
@@ -748,7 +749,7 @@ const rozetleriYukle = async () => {
 }
 .sirket-degistir-kart.aktif {
   border-color: var(--accent);
-  background: rgba(59, 130, 246, 0.08);
+  background: var(--accent-soft);
 }
 .sirket-degistir-bilgi {
   display: flex;
@@ -777,7 +778,7 @@ const rozetleriYukle = async () => {
   color: var(--text-muted);
 }
 .sirket-degistir-aktif {
-  color: #10b981;
+  color: var(--success-text);
   font-size: 16px;
 }
 .sirket-degistir-bos {

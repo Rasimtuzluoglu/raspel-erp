@@ -205,15 +205,15 @@ const degisiklikler = (kayit) => {
   height: 2rem;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--white);
   border-radius: 50%;
   z-index: 1;
 }
-.m-success { background: #10b981; }
+.m-success { background: var(--success); }
 .m-info { background: var(--accent); }
-.m-warning { background: #f59e0b; }
-.m-danger { background: #ef4444; }
-.m-print { background: #8b5cf6; }
+.m-warning { background: var(--warning); }
+.m-danger { background: var(--danger); }
+.m-print { background: var(--info); }
 .fg-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -257,9 +257,9 @@ const degisiklikler = (kayit) => {
 .fg-rozet {
   font-size: var(--font-xs);
   padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(139, 92, 246, 0.15);
-  color: #8b5cf6;
+  border-radius: var(--radius-lg);
+  background: var(--info-soft);
+  color: var(--info-on-soft);
   font-weight: 600;
 }
 .fg-rozet.yazici {
@@ -267,7 +267,7 @@ const degisiklikler = (kayit) => {
   color: var(--accent-text);
 }
 .fg-rozet.kopya {
-  background: rgba(100, 116, 139, 0.18);
+  background: var(--bg-muted);
   color: var(--text-secondary);
 }
 .fg-aciklama {
@@ -293,7 +293,7 @@ const degisiklikler = (kayit) => {
   color: var(--text-muted);
 }
 .fg-eski {
-  color: #f87171;
+  color: var(--danger-text);
   text-decoration: line-through;
 }
 .fg-ok {
@@ -301,7 +301,7 @@ const degisiklikler = (kayit) => {
   color: var(--text-muted);
 }
 .fg-yeni {
-  color: #4ade80;
+  color: var(--success-text);
   font-weight: 600;
 }
 </style>

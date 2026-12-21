@@ -2,6 +2,24 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.0.0] - 2026-12-21 (Sakin Kurumsal / Finans Ofisi görsel yenileme)
+
+### Frontend
+- **Yeni tema ve token dili:** Varsayılan tema açık; `#f5f7fa` zemin, beyaz yüzeyler, `#101828/#475467/#5b6b80` metin, `#e4e7ec` sınır, petrol aksan `#0f766e`. Koyu tema derin slate (`#0f172a/#162033/#1b2538`) olarak yenilendi. Glow, neon gradyan, hover zıplaması ve dialog blur kaldırıldı; düşük gölge + ince sınır + `12/16px` radius.
+- **Tema altyapısı:** `useTheme` varsayılan `light`; `theme-color` senkronu (`#f5f7fa` / `#0f172a`); 6 sakin palet (okyanus, mor, gül, amber, petrol, camgöbeği; `SIRKET_PALETLERI[4]` petrol); `tema-erken.js`, `index.html` yükleme ekranı, PWA manifest ve `main.js` PrimeVue primary paleti petrol; `tailwind.config.cjs` brand hizalandı.
+- **Kabuk ve ortak bileşenler:** Sidebar açık nötr yüzey + aktif öğede petrol yumuşak zemin/sol çizgi; `KpiKart`/`PanelKart` düz kart; `AppDataTable`/`AppDialog`/PrimeVue tablo, form, buton, tag, paginator stilleri token tabanlı; `PageHeader`, `Giris`, `GirisFormKarti` sakin açık tema; `grafikRenkleri` kurumsal düşük doygun palet.
+- **Ekran cilası:** `IlkZiyaretIpuclari` ve ortak bilgi şeritleri nötr yüzey + mavi ikon (12+ sayfa); Dashboard sıfır önceki dönem satırını gizler; Cari/Fatura/Tahsilat/Ayarlar/Yönetici Kokpiti/POS ekranlarındaki mor/pembe/glow kalıntıları token'a çevrildi; koyu temada checkbox/radio/toggle kontrastı düzeltildi.
+- **Doküman:** `docs/TASARIM-SISTEMI.md` "Sakin Kurumsal / Finans Ofisi" ilkeleri, token tablosu ve göç durumuyla yeniden yazıldı.
+- **Testler:** 404 dosya / **4215 Vitest testi** (tema varsayılanı/theme-color/palet, grafik renkleri, sıfır önceki dönem karşılaştırması testleri); `design:check` borcu azaldı (hex 735→698, rgb 392→361, radius 490→481).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz (ilk yük JS 216,9 KB / CSS 22,0 KB); 404 dosya / **4215 Vitest testi** geçti. `design:check` borcu azaldı: hex 735→698, rgb 392→361, fontPxRem 1089→1088, radiusPx 490→481 (baseline artırılmadı).
+- Backend: `mvn -B clean verify` — **2849 test**, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
+- Cypress (etkilenen 6 spec): `login`, `dashboard`, `cari-hesaplar`, `fatura`, `tahsilat`, `hizli-satis` — **82/82 geçti**; seçici kırılımı yok.
+- Docker: `backend`/`frontend` **2.0.0** imajları healthy; `/api/durum` → `{"surum":"2.0.0"}`.
+- Canlı Playwright (Docker 2.0.0): taze oturumda `data-theme="light"`, `theme-color=#f5f7fa`, gövde zemini `rgb(245,247,250)`, sidebar beyaz, aktif menü petrol tonu; Dashboard/Cari/Ayarlar açık temada taşmasız ve konsol/JS hatası yok; Gemini ayarı korunuyor. Faz 2 görsel turunda Dashboard/Cari/Faturalar/Tahsilat/Hızlı Satış/Ayarlar/Yönetici Kokpiti/Giriş açık, Dashboard/Cari/POS koyu ve 4 ekran 390 px mobil açık temada doğrulandı; mobilde sayfa seviyesinde yatay taşma yok.
+- Lighthouse `/giris` (desktop): Accessibility **100**, Best Practices **100**, Agentic Browsing **100**, SEO 66 (özel uygulama `noindex`).
+
 ## [1.50.0] - 2026-12-21 (Kullanılabilirlik ve görsel cila paketi)
 
 ### Frontend

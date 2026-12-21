@@ -2700,6 +2700,7 @@ const kopyala = async (text) => {
 }
 .ayar-kart :deep(.p-card-title i) {
   margin-right: var(--space-2);
+  color: var(--accent-text);
 }
 .ayar-kart :deep(.p-card-footer) {
   margin-top: var(--space-5);
@@ -2729,7 +2730,7 @@ const kopyala = async (text) => {
   margin-right: var(--space-3);
 }
 .ai-baslik-ic i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .iki-fa-ok {
   color: var(--success-text);
@@ -3249,9 +3250,7 @@ const kopyala = async (text) => {
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    linear-gradient(180deg, var(--bg-muted), transparent 60%),
-    var(--bg-card);
+  background: var(--bg-card);
   box-shadow: var(--elev-1);
   transition: border-color var(--dur-base) var(--ease-standard);
 }

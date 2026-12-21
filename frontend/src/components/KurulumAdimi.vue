@@ -155,8 +155,8 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.3);
+  background: var(--accent);
+  box-shadow: var(--elev-1);
   animation: kurulum-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes kurulum-pop {
@@ -171,7 +171,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
 }
 .kurulum-ikon i {
   font-size: 24px;
-  color: white;
+  color: var(--accent-contrast);
 }
 .kurulum-iki-kolon {
   display: flex;

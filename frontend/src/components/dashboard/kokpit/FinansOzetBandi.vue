@@ -217,6 +217,9 @@ const oncekiMetni = (oge) => {
   if (ham === null || ham === undefined || ham === '') return ''
   const sayi = Number(ham)
   if (!Number.isFinite(sayi)) return ''
+  // Sifir onceki donem tek basina anlamsiz bir "0,00 TL" satiri uretiyordu;
+  // yalnizca anlamli bir degisim yuzdesi varsa baglam olarak korunur.
+  if (sayi === 0 && !degisimYuzdeVar(oge)) return ''
   const bicim = oge.anahtar === 'marj'
     ? `%${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
     : formatPara(sayi, props.paraBirimi)

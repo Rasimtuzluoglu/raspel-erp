@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <!-- PWA/mobil chrome rengi: JS yuklenince useTheme tarafindan tema ile senkronlanir. -->
-    <meta name="theme-color" content="#0a0e14">
+    <meta name="theme-color" content="#f5f7fa">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,7 +25,7 @@
       #app-loading {
         position: fixed; inset: 0; display: flex; flex-direction: column;
         align-items: center; justify-content: center; gap: 16px;
-        background: #0a0e14; color: #f1f5f9; z-index: 9999;
+        background: #0f172a; color: #f1f5f9; z-index: 9999;
         font-family: 'Inter', -apple-system, sans-serif;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       }
@@ -44,22 +44,22 @@
         color: #f1f5f9;
       }
       #app-loading .ld-text { font-size: 13px; color: #94a3b8; letter-spacing: 0.5px; }
-      #app-loading .ld-bar { width: 160px; height: 4px; border-radius: 4px; background: rgba(148,163,184,0.15); overflow: hidden; }
-      #app-loading .ld-bar-inner { height: 100%; width: 40%; border-radius: 4px; background: linear-gradient(90deg, #14b8a6, #2dd4bf); animation: ld-slide 1.2s ease-in-out infinite; }
+      #app-loading .ld-bar { width: 160px; height: 4px; border-radius: 4px; background: rgba(148,163,184,0.25); overflow: hidden; }
+      #app-loading .ld-bar-inner { height: 100%; width: 40%; border-radius: 4px; background: #0f766e; animation: ld-slide 1.2s ease-in-out infinite; }
       @keyframes ld-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
       @keyframes ld-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
       /* Secilmis tema sistem tercihinden farkli olabilir; yukleme ekrani da
          ilk karede secilen temada gorunsun (asagidaki medya kuralini ezer). */
-      html[data-theme='light'] #app-loading { background: #f1f5f9; color: #0f172a; }
-      html[data-theme='light'] #app-loading .ld-baslik { color: #0f172a; }
-      html[data-theme='light'] #app-loading .ld-text { color: #64748b; }
-      html[data-theme='dark'] #app-loading { background: #0a0e14; color: #f1f5f9; }
+      html[data-theme='light'] #app-loading { background: #f5f7fa; color: #101828; }
+      html[data-theme='light'] #app-loading .ld-baslik { color: #101828; }
+      html[data-theme='light'] #app-loading .ld-text { color: #5b6b80; }
+      html[data-theme='dark'] #app-loading { background: #0f172a; color: #f1f5f9; }
       html[data-theme='dark'] #app-loading .ld-baslik { color: #f1f5f9; }
       html[data-theme='dark'] #app-loading .ld-text { color: #94a3b8; }
       @media (prefers-color-scheme: light) {
-        #app-loading { background: #f1f5f9; color: #0f172a; }
-        #app-loading .ld-baslik { color: #0f172a; }
-        #app-loading .ld-text { color: #64748b; }
+        #app-loading { background: #f5f7fa; color: #101828; }
+        #app-loading .ld-baslik { color: #101828; }
+        #app-loading .ld-text { color: #5b6b80; }
       }
     </style>
 </head>

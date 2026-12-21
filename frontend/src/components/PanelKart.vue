@@ -137,9 +137,9 @@ const baslikVar = computed(() => !!(props.baslik || slots.baslik || slots.ust))
   pointer-events: none;
 }
 .panel-kart:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--elev-2);
-  transform: translateY(-2px);
+  border-color: var(--border-strong, var(--border));
+  box-shadow: var(--surface-shadow);
+  transform: none;
 }
 .panel-kart--kompakt {
   gap: var(--space-3);

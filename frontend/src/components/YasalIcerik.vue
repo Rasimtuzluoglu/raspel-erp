@@ -142,9 +142,9 @@ const aramaEslesiyor = (m) => {
 
 <style scoped>
 .hero-card {
-  background: linear-gradient(135deg, var(--accent-soft) 0%, rgba(139, 92, 246, 0.12) 100%);
-  border: 1px solid var(--accent-soft-strong);
-  border-radius: 16px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-panel);
   padding: 1.5rem 2rem;
   margin-bottom: 2rem;
   display: flex;
@@ -157,7 +157,7 @@ const aramaEslesiyor = (m) => {
   height: 56px;
   border-radius: 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
   display: flex;
   align-items: center;
   justify-content: center;

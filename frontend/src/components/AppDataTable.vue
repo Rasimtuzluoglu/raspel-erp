@@ -226,12 +226,12 @@ watch(
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  background: linear-gradient(90deg, var(--accent-soft) 0%, var(--accent-soft-strong) 100%);
+  background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-md, 10px);
   padding: 8px 16px;
   margin-bottom: 12px;
-  color: var(--text-primary, #f1f5f9);
+  color: var(--text-primary);
   max-width: 100%;
 }
 

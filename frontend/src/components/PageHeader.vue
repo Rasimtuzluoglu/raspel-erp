@@ -143,7 +143,7 @@ const ayarlaraDon = () => {
   font-size: 20px;
   font-weight: 600;
   margin: 0;
-  color: var(--text-primary, #f1f5f9);
+  color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   word-break: break-word;
@@ -151,7 +151,7 @@ const ayarlaraDon = () => {
 .page-header-desc {
   margin: 4px 0 0 0;
   font-size: 13.5px;
-  color: var(--text-secondary, #94a3b8);
+  color: var(--text-secondary, var(--text-muted));
   overflow-wrap: anywhere;
 }
 .page-header-actions {

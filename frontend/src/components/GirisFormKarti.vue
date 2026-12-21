@@ -968,12 +968,10 @@ const tumAdimlariSifirla = () => {
   max-width: 420px;
   min-width: 0;
   padding: 32px;
-  border-radius: 18px;
+  border-radius: 16px;
   border: 1px solid var(--giris-kenar);
   background: var(--giris-yuzey);
-  box-shadow:
-    0 24px 60px var(--giris-golge-renk),
-    inset 0 1px 0 var(--giris-vurgu);
+  box-shadow: 0 8px 24px var(--giris-golge-renk);
   color: var(--giris-metin);
 }
 
@@ -1312,7 +1310,7 @@ const tumAdimlariSifirla = () => {
 }
 
 .gk-otp--hata .gk-otp-hane {
-  border-color: var(--danger, #ef4444);
+  border-color: var(--danger);
 }
 
 @media (max-width: 430px) {
@@ -1395,19 +1393,20 @@ const tumAdimlariSifirla = () => {
   min-height: 46px;
   padding: 11px 16px;
   border: 1px solid transparent;
-  border-radius: 12px;
-  background: linear-gradient(135deg, var(--giris-buton-1), var(--giris-buton-2));
+  border-radius: 10px;
+  background: var(--giris-buton-1);
   color: var(--giris-buton-metin);
   font-family: inherit;
   font-size: 14.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: filter 160ms ease-out, transform 160ms ease-out;
+  transition: background-color 160ms ease-out;
 }
 
 .gk-buton:hover:not(:disabled) {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
+  background: var(--giris-buton-2);
+  filter: none;
+  transform: none;
 }
 
 .gk-buton:active:not(:disabled) {
@@ -1461,11 +1460,8 @@ const tumAdimlariSifirla = () => {
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--giris-kenar);
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 150% at 0% 0%, var(--giris-aksan-yumusak), transparent 58%),
-    linear-gradient(180deg, var(--giris-vurgu), transparent 58%),
-    var(--giris-yuzey-4);
+  border-radius: 12px;
+  background: var(--giris-yuzey-4);
   transition:
     border-color 180ms ease-out,
     box-shadow 180ms ease-out,
@@ -1486,10 +1482,7 @@ const tumAdimlariSifirla = () => {
 
 .gk-kod--etkin {
   border-color: var(--giris-aksan-kenar);
-  background:
-    radial-gradient(120% 150% at 0% 0%, var(--giris-aksan-yumusak-2), transparent 60%),
-    linear-gradient(180deg, var(--giris-vurgu), transparent 58%),
-    var(--giris-yuzey-4);
+  background: var(--giris-yuzey-4);
 }
 
 .gk-kod-ac {
@@ -1517,8 +1510,8 @@ const tumAdimlariSifirla = () => {
   height: 34px;
   border-radius: 10px;
   border: 1px solid var(--giris-aksan-kenar);
-  background: linear-gradient(180deg, var(--giris-aksan-yumusak-2), var(--giris-aksan-yumusak));
-  box-shadow: inset 0 1px 0 var(--giris-vurgu-2);
+  background: var(--giris-aksan-yumusak);
+  box-shadow: none;
   color: var(--giris-aksan-parlak);
   font-size: 14px;
 }
@@ -1793,7 +1786,7 @@ const tumAdimlariSifirla = () => {
 .sirket-kart:hover {
   border-color: var(--giris-aksan-kenar-2);
   background: var(--giris-aksan-yumusak);
-  transform: translateY(-1px);
+  transform: none;
 }
 
 .sirket-kart.son-secilen {
@@ -1809,7 +1802,7 @@ const tumAdimlariSifirla = () => {
   height: 38px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: linear-gradient(135deg, var(--giris-buton-1), var(--giris-buton-2));
+  background: var(--giris-buton-1);
   color: var(--giris-buton-metin);
   font-size: 15px;
 }

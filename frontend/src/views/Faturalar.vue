@@ -1623,9 +1623,9 @@ h1 {
   font-size: var(--font-xs);
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(139, 92, 246, 0.15);
-  color: #8b5cf6;
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  color: var(--info-on-soft);
   cursor: default;
 }
 .yazdirma-rozet small {
@@ -1755,7 +1755,7 @@ h1 {
   padding: 0 5px;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast);
   font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;

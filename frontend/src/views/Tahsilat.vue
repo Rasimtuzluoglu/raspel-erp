@@ -1764,9 +1764,9 @@ onUnmounted(() => {
   transition: background var(--dur-fast, 0.15s) ease, color var(--dur-fast, 0.15s) ease;
 }
 .gecikmis-sec.aktif {
-  background: var(--danger-soft, rgba(239, 68, 68, 0.14));
-  border-color: var(--danger, #ef4444);
-  color: var(--danger, #ef4444);
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
 }
 .gecikmis-sec:focus-visible {
   outline: 2px solid var(--accent);

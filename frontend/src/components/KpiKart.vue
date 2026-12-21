@@ -283,21 +283,18 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
   gap: var(--space-2);
   padding: var(--space-5) var(--space-5);
   border-radius: var(--radius-card);
-  background:
-    linear-gradient(180deg, var(--bg-muted), transparent 60%),
-    var(--bg-card);
+  background: var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--elev-1);
+  box-shadow: var(--shadow-kart);
   color: inherit;
   text-decoration: none;
-  transition: transform var(--dur-base) var(--ease-standard),
-    box-shadow var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
+  transition: box-shadow var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard);
   overflow: hidden;
 }
 .kpi-kart:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--elev-2);
-  border-color: var(--accent-border);
+  transform: none;
+  box-shadow: var(--shadow-kart);
+  border-color: var(--border-strong, var(--border));
 }
 /* Semantik tonlar: ham hex yerine tema tokenlari. */
 .kpi-kart--vurgu {
@@ -362,9 +359,9 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
 }
 .kpi-kart--premium.kpi-kart--link:hover,
 .kpi-kart--premium.kpi-kart--link:focus-visible {
-  border-color: var(--accent-border);
-  box-shadow: var(--elev-2);
-  transform: translateY(-1px);
+  border-color: var(--border-strong, var(--border));
+  box-shadow: var(--surface-shadow);
+  transform: none;
 }
 .kpi-kart--premium:focus-visible {
   outline: 2px solid var(--accent);

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
@@ -17,7 +17,7 @@ const karistir = (a, b, oran) => a.map((v, i) => v + (b[i] - v) * oran)
 const rgbHex = (dizi) => '#' + dizi.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')
 /** `useTheme` ile ayni yumusak aksan zemini: %18 aksan + kart. */
 const yumusakZemin = (renk, koyu) => rgbHex(
-  karistir(koyu ? [20, 27, 38] : [255, 255, 255], hexDizi(renk), 0.28)
+  karistir(koyu ? [22, 32, 51] : [255, 255, 255], hexDizi(renk), 0.28)
 )
 
 describe('useTheme', () => {
@@ -31,10 +31,23 @@ describe('useTheme', () => {
     localStorage.clear()
   })
 
-  it('defaults to dark mode', () => {
-    const { mode, isDark } = useTheme()
-    expect(mode.value).toBe('dark')
-    expect(isDark.value).toBe(true)
+  it('kayitli tercih yoksa acik temayla baslar (varsayilan)', async () => {
+    localStorage.clear()
+    vi.resetModules()
+    const taze = await import('../useTheme.js')
+    const { mode, isDark } = taze.useTheme()
+    expect(mode.value).toBe('light')
+    expect(isDark.value).toBe(false)
+  })
+
+  it('tema-color meta degerini temaya gore senkronlar', () => {
+    const { applyMode } = useTheme()
+    applyMode('light')
+    const oku = () =>
+      document.querySelector('meta[name="theme-color"]:not([media])')?.getAttribute('content')
+    expect(oku()).toBe('#f5f7fa')
+    applyMode('dark')
+    expect(oku()).toBe('#0f172a')
   })
 
   it('switches to light mode and persists', () => {
@@ -90,6 +103,8 @@ describe('tema paletleri tek kaynak', () => {
     expect(SIRKET_PALETLERI).toEqual(
       TEMA_PALETLERI.map(({ accent, accentHover }) => ({ accent, accentHover }))
     )
+    // Sirket paleti indeksi `id % 6`: varsayilan demo sirketi (id 4) petrol.
+    expect(SIRKET_PALETLERI[4]).toEqual({ accent: '#0f766e', accentHover: '#0d9488' })
   })
 
   it('tum palet etiket anahtarlari tr/en sozluklerinde tanimli', () => {

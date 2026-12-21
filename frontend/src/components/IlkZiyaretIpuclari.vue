@@ -102,13 +102,13 @@ const kapat = () => {
   gap: var(--space-4);
   padding: var(--space-5);
   margin-bottom: var(--space-6);
-  background: var(--purple-soft);
-  border: 1px solid var(--purple-border);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--text-primary);
 }
 .ipucu-ikon {
-  color: var(--purple-on-soft);
+  color: var(--info-text);
   font-size: var(--font-lg);
   margin-top: 2px;
   flex-shrink: 0;

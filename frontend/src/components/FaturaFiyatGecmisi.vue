@@ -49,9 +49,9 @@ const trendLabel = (trend) =>
 
 <style scoped>
 .fiyat-gecmisi-panel {
-  background: rgba(139, 92, 246, 0.06);
-  border: 1px solid rgba(139, 92, 246, 0.25);
-  border-radius: 10px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
   padding: 12px 14px;
   margin-bottom: 15px;
 }
@@ -61,7 +61,7 @@ const trendLabel = (trend) =>
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #a78bfa;
+  color: var(--accent-text);
   margin-bottom: 8px;
 }
 .fiyat-gecmisi-liste {
@@ -90,7 +90,7 @@ const trendLabel = (trend) =>
 .fiyat-gecmisi-guncel {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid rgba(139, 92, 246, 0.2);
+  border-top: 1px solid var(--border);
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -102,15 +102,15 @@ const trendLabel = (trend) =>
   font-weight: 600;
 }
 .trend-rozet.artis {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+  background: var(--success-soft);
+  color: var(--success-on-soft);
 }
 .trend-rozet.azalis {
-  background: rgba(239, 68, 68, 0.15);
-  color: #f87171;
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
 }
 .trend-rozet.stabil {
-  background: rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
+  background: var(--bg-muted);
+  color: var(--text-muted);
 }
 </style>

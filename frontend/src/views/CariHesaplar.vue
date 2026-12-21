@@ -1386,9 +1386,9 @@ import { formatTarih as formatDate } from '../utils/format.js'
 .cari-urun-fiyat-gecmisi {
   margin-top: 12px;
   padding: 12px;
-  background: rgba(139, 92, 246, 0.06);
-  border: 1px solid rgba(139, 92, 246, 0.25);
-  border-radius: 8px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 .fg-baslik {
   display: flex;
@@ -1396,7 +1396,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   align-items: center;
   font-size: 13px;
   font-weight: 600;
-  color: #a78bfa;
+  color: var(--accent-text);
   margin-bottom: 8px;
 }
 .fg-kapat {

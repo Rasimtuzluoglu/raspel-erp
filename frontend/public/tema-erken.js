@@ -30,11 +30,11 @@
   }
 
   var kayitli = oku()
-  var tema
+  var tema = ACIK
   if (kayitli === ACIK) tema = ACIK
   else if (kayitli === KOYU) tema = KOYU
   else if (kayitli === 'system') tema = sistemKoyu() ? KOYU : ACIK
-  else tema = KOYU // useTheme varsayilani
+  else tema = ACIK // useTheme varsayilani: acik tema
 
   var kok = document.documentElement
   kok.setAttribute('data-theme', tema)
@@ -45,6 +45,6 @@
   // dogru zeminde olsun; useTheme meta etiketini sonra senkron tutar.
   try {
     var meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', tema === KOYU ? '#0a0e14' : '#f1f5f9')
+    if (meta) meta.setAttribute('content', tema === KOYU ? '#0f172a' : '#f5f7fa')
   } catch (e) { /* yoksay */ }
 })()

@@ -215,10 +215,7 @@ const gunBasligi = (gun) =>
   padding: 13px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background:
-    radial-gradient(700px 150px at 0% 0%, var(--accent-soft), transparent 72%),
-    var(--surface-highlight),
-    var(--bg-card);
+  background: var(--bg-card);
   box-shadow: var(--surface-shadow);
 }
 .nakit-takvim-ust {

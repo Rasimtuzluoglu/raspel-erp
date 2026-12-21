@@ -3,39 +3,137 @@
 Bu belge, uygulamanın tek bir ürün gibi görünmesini sağlayan kuralları tanımlar.
 Yeni ekran ve bileşenler bu sözleşmeye uyar; istisnalar burada gerekçelendirilir.
 
+## 0. Görsel dil: "Sakin Kurumsal / Finans Ofisi"
+
+Hedef; finans ofisi ciddiyetinde, nötr yüzeylerin baskın olduğu, tek kurumsal
+aksanın (petrol) yönlendirdiği, düşük süslemeli bir arayüz. Göz önce içeriğe
+(başlık, tutar, tablo) gider; renk yalnız anlam ve eylem için kullanılır.
+
+- **Varsayılan tema: AÇIK (light).** Yeni ziyaretçi açık temayı görür; koyu tema
+  seçenek olarak korunur ve aynı sakin paletle yazılır. Kullanıcının kayıtlı
+  tema tercihi (`raspel_erp_theme`) korunur.
+- **60-30-10:** Nötr yüzeyler baskın, ikincil nötr, aksan yalnız vurgu.
+- **Düşük süsleme:** Kart ve paneller düz yüzey; gradyan, parlama (glow) ve
+  neon gölge yoktur. Hareket kısa ve geri bildirim amaçlıdır.
+- **Tek aksan:** Varsayılan aksan petrol `#0f766e`; şirket paleti veya
+  kullanıcı seçimi aksanı değiştirebilir (bkz. §2).
+
 ## 1. Tek kaynak: token'lar
 
-Tüm renk, tipografi, boşluk, yarıçap ve gölge değerleri `frontend/src/assets/app.css`
-içindeki CSS değişkenlerinden gelir.
+Tüm renk, tipografi, boşluk, yarıçap ve gölge değerleri
+`frontend/src/assets/app.css` içindeki CSS değişkenlerinden gelir.
+`:root` koyu temayı, `[data-theme='light']` açık temayı tanımlar; açık tema
+varsayılandır ve ilk boyamadan önce `public/tema-erken.js` ile işaretlenir.
 
 | Katman | Örnek | Kullanım |
 |---|---|---|
 | Primitive | `--slate-400`, `--white` | Yalnız token tanımında |
 | Semantik | `--bg-card`, `--text-secondary`, `--accent-soft` | Bileşenlerde doğrudan |
-| Bileşen | `--kokpit-kart-pad`, `--sidebar-w` | Yalnız ilgili modülde |
+| Bileşen | `--shadow-kart`, `--sidebar-w`, `--kpi-value` | Yalnız ilgili modülde |
 
-Kurallar:
+### Tema token tablosu
 
-- Yeni renk için ham `#hex` / `rgba()` yazılmaz; semantik token eklenir.
-- Metin renkleri için `--text-*`, durum metinleri için `--success-text`,
-  `--danger-text`, `--warning-text`, `--info-text` kullanılır. Yumuşak zeminlerde
-  `--*-on-soft` tercih edilir.
-- Yarıçap `--radius-xs|sm|md|lg|xl|pill`, boşluk `--space-1..8` ölçeğinden seçilir.
-- Tipografi `--font-2xs..3xl` ölçeğinden seçilir. Görünür metin 12 px'in altına inmez.
+| Token | Açık tema (varsayılan) | Koyu tema | Rol |
+|---|---|---|---|
+| `--bg-primary` | `#f5f7fa` | `#0f172a` | Sayfa zemini |
+| `--bg-secondary` | `#ffffff` | `#162033` | Sidebar / ikincil yüzey |
+| `--bg-card` | `#ffffff` | `#162033` | Kart, panel, dialog |
+| `--bg-muted` | `#f2f4f7` | `#1b2538` | Başlık satırı, pasif alan |
+| `--bg-header` | `rgba(255,255,255,0.92)` | `rgba(15,23,42,0.9)` | Yapışkan başlık |
+| `--text-primary` | `#101828` | `#f1f5f9` | Başlık, değer |
+| `--text-secondary` | `#475467` | `#cbd5e1` | Gövde, etiket |
+| `--text-muted` | `#5b6b80` | `#94a3b8` | Yardımcı metin |
+| `--border` | `#e4e7ec` | `rgba(148,163,184,0.16)` | İnce ayırıcı |
+| `--border-strong` | `#d0d5dd` | `rgba(148,163,184,0.28)` | Form kontrolü sınırı |
+| `--accent` | `#0f766e` | `#0f766e` | Birincil eylem |
+| `--accent-hover` | `#0b665f` | `#0b665f` | Hover (AA için koyu) |
+| `--accent-contrast` | `#ffffff` | `#ffffff` | Aksan üzeri metin |
+| `--accent-soft` | `rgba(15,118,110,0.18)` | `rgba(15,118,110,0.18)` | Seçili/aktif zemin |
+| `--success` | `#067647` | `#34d399` | Başarı |
+| `--warning` | `#b54708` | `#fbbf24` | Uyarı |
+| `--danger` | `#b42318` | `#f97066` | Hata / kritik |
+| `--info` | `#175cd3` | `#60a5fa` | Bilgi |
+| `--purple` | `#6941c6` | `#a78bfa` | Kategori / yardımcı |
+| `--elev-1..3` | düşük alfalı nötr gölge | düşük alfalı nötr gölge | Katman |
+| `--surface-glow` | `none` | `none` | Parlama yok |
+| `--surface-ambient` | `none` | `none` | Ortam gradyanı yok |
+| `--surface-highlight` | `none` | `none` | Üst ışık yok |
+| `--surface-bg` | `var(--bg-card)` | `var(--bg-card)` | Düz kart yüzeyi |
+| `--surface-row-hover` | `var(--bg-muted)` | nötr slate | Satır hover (aksan değil) |
+| `--kpi-*-bg` / `--kpi-*-kenar` | `var(--bg-card)` / `var(--border)` | aynı | KPI düz yüzey |
 
-Yardımcı sınıflar: `.text-primary`, `.text-secondary`, `.text-muted`, `.text-accent`,
-`.text-success|warning|danger|info`, `.bg-*-soft`, `.surface`, `.border-default`.
+Metin/ikon durum renkleri için `--success-text`, `--danger-text`,
+`--warning-text`, `--info-text`; yumuşak zeminlerde `--*-on-soft` kullanılır.
 
-## 2. Yoğunluk
+### Ölçekler
 
-- Masaüstü (fare, ≥901 px): taban 14 px / 1.5, form kontrolü 34 px,
-  sayfa başlığı 20 px, sidebar 216 px.
-- Mobil / dokunmatik: giriş alanları 16 px (iOS zoom'unu önler), dokunma hedefi
-  en az 44×44 px. Masaüstü kompakt kuralları dokunmatiği etkilemez.
-- Sayfa içi boşluk `--space-*` ölçeğinden; 13 px gibi ölçek dışı değerler yeni kodda
-  kullanılmaz.
+- **Yarıçap:** küçük kontrol `--radius-md` 8px, büyük kontrol `--radius-lg`
+  10px, kart `--radius-card` 12px, panel `--radius-panel` 16px, hap
+  `--radius-pill`.
+- **Boşluk:** `--space-1..8` (4/6/8/10/12/16/20/24px). Bölüm içi boşluk <
+  bölümler arası boşluk.
+- **Tipografi:** tek aile (Inter). Gövde 14px/1.5, başlık ölçeği modüler;
+  görünür metin 12px altına inmez. Başlıklarda `letter-spacing` -0.01..-0.03em.
+- **Hareket:** `--dur-fast` 150ms, `--dur-base` 200ms, `--dur-slow` 300ms;
+  `ease-out` tabanlı. Yalnız `transform`/`opacity`/renk geçişi; `prefers-reduced-motion`
+  global olarak desteklenir. Buton/kart hover'ında zıplama (translateY) yoktur.
 
-## 3. Sayfa iskeleti
+## 2. Aksan paletleri
+
+`useTheme.js` içindeki `TEMA_PALETLERI` tek kaynaktır; `SIRKET_PALETLERI`
+bundan türetilir (`şirket id % 6`). İndeks 4 (varsayılan demo şirketi) petrol
+aksanına denk gelir. Tüm tonlar iki temada da AA kontrast testlerinden geçer.
+
+| Sıra | id | Etiket (tr / en) | Aksan | Hover |
+|---|---|---|---|---|
+| 0 | `okyanus` | Okyanus Mavisi / Ocean Blue | `#175cd3` | `#1249a8` |
+| 1 | `mor` | Asil Mor / Royal Purple | `#6941c6` | `#55309e` |
+| 2 | `pembe` | Gül / Rose | `#be185d` | `#9d174d` |
+| 3 | `amber` | Sıcak Amber / Warm Amber | `#b54708` | `#93370d` |
+| 4 | `petrol` | Petrol Yeşili / Petrol Green | `#0f766e` | `#0d9488` |
+| 5 | `turkuaz` | Camgöbeği / Cyan | `#0e7090` | `#155e75` |
+
+Varsayılan aksan petrol `#0f766e`'dir. Runtime'da `useTheme` seçili aksana
+göre `--accent`, `--accent-text`, `--accent-contrast` ve PrimeVue primary
+token'larını üretir; kontrast 4.5:1 altına düşecek hover tonu otomatik
+koyulaştırılır. PrimeVue preset (`main.js`) ve Tailwind `brand` paleti de
+petrol 500 = `#0f766e` ile hizalanmıştır.
+
+Grafik/KPI paleti `src/utils/grafikRenkleri.js` içinde düşük doygun kurumsal
+tonlardır (mavi, yeşil, amber, mor, kırmızı, camgöbeği, lime); tema duyarlı
+grafikler `--info`, `--success`, `--warning`, `--purple`, `--danger`, `--accent`
+token'larını okur. Grafik yeşili `#067647`, mavi `#175cd3`, gül/camgöbeği gibi
+neon olmayan tonlardır.
+
+## 3. Yüzey ve kabuk dili
+
+- **Sidebar:** Açık temada beyaz (`--bg-secondary`), sağda ince `--border`.
+  Aktif öğe `--accent-soft` zemin + solda 3px `--accent` çizgi; hover nötr
+  `--bg-muted`. Grup başlıkları 12px, 600, hafif aralıklı, `--text-muted`.
+  `--sidebar-w` ve mobil erişilebilirlik yapısı korunur.
+- **Kartlar (`p-card`, `.card`, `.surface`, `PanelKart`, `KpiKart`):** düz
+  `--bg-card`, 1px `--border`, `--radius-card` (12px), `--shadow-kart`
+  (düşük gölge). Hover'da yükselme/parlama yok; en fazla sınır tonu değişir.
+  `PanelKart` `--radius-panel` (16px) kullanır; KPI yüzeyleri tonlu gradyan
+  taşımaz.
+- **DataTable:** başlık satırı `--bg-muted` + `--text-secondary`, satır
+  zemini şeffaf, ince `--border`, zebra `--bg-primary`, hover
+  `--surface-row-hover`. Seçili satır solunda ince aksan çizgisi.
+- **Dialog/Drawer:** `--bg-card` yüzey, `--radius-panel`, maske düz yarı
+  saydam; blur yok. Başlık/gövde/footer aynı yüzeyi paylaşır.
+- **Form kontrolleri:** `--bg-card` zemin, `--border-strong` sınır,
+  `--radius-md`; odakta `--accent` sınır + `--accent-soft` halka. Placeholder
+  `--text-muted`. Dokunmatikte alan yazısı 16px, hedef ≥44px.
+- **Butonlar:** birincil dolu `--accent` + `--accent-contrast`; ikincil
+  `--bg-card` + `--border`; metin butonu şeffaf; `p-button-info/success/...`
+  gradyansız düz semantik tonlar. Aynı ekranda tek birincil CTA olur.
+- **Giriş ekranı:** açık temada `#f5f7fa` zemin, beyaz form kartı, ince sınır,
+  petrol buton; mesh/grid dokusu çok düşük opaklıkta nötr kalır. Koyu temada
+  `#0f172a` tabanlı sakin karşılık kullanılır.
+- **Çevrimdışı/bekleyen şeritler:** `--warning-soft`/`--warning-on-soft` ve
+  `--info-soft`/`--info-on-soft` token'ları; sabit sarı/mavi hex yoktur.
+
+## 4. Sayfa iskeleti
 
 Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 
@@ -47,58 +145,59 @@ Her sayfa tek bir `PageHeader` ile başlar (global kayıtlı):
 </PageHeader>
 ```
 
-- Sayfada tek `h1` bulunur; `PageHeader` bunu sağlar. Alt bölümler `h2 → h3` sırasıyla
-  ilerler, seviye atlanmaz.
+- Sayfada tek `h1` bulunur; alt başlıklar `h2 → h3` sırasıyla ilerler.
 - Filtre çubuğu, tablo ve kartlar aynı dikey ritmi kullanır (`--space-*`).
 - Liste ekranları `AppDataTable` + `ListeDurumu` kullanır; boş, yükleme ve hata
-  durumları ayrı ayrı gösterilir.
-- Filtreler: masaüstünde arama + temel filtreler görünür, ikincil filtreler popover'da;
-  mobilde tek `Filtreler (n)` düğmesi alt sheet açar ve aktif filtreler çip olarak kalır.
-- Diyaloglar `AppDialog` (xs–xl/full) standardını kullanır; ham `<Dialog>` yeni kodda
-  tercih edilmez.
+  durumları ayrı gösterilir.
+- Diyaloglar `AppDialog` (xs–xl/full) standardını kullanır; ham `<Dialog>` yeni
+  kodda tercih edilmez.
+- Durumlar: `EmptyState`, `SkeletonLoader`/`ListeDurumu`, hata için aynı
+  bileşen + yeniden dene. Tehlikeli işlem onay ister; geri alınabilir
+  işlemlerde geri-al bandı gösterilir.
+- İkon-only butonlarda `aria-label` zorunludur. Odak halkası `--focus-ring`;
+  klavye ile tüm akışlar tamamlanabilir.
 
-## 4. Durumlar ve etkileşim
+## 5. Yasaklar
 
-- Boş: `EmptyState`, yükleme: `SkeletonLoader`/`ListeDurumu`, hata: aynı bileşen +
-  yeniden dene.
-- Yıkıcı işlem onay ister; geri alınabilir işlemlerde geri-al bandı gösterilir.
-- İkon-only butonların `aria-label`'ı zorunludur.
-- Odak halkası `--focus-ring`; klavye ile tüm akışlar tamamlanabilir.
-- Hareket `--dur-*` / `--ease-*` tokenlarını kullanır; `prefers-reduced-motion`
-  desteklenir.
+- Mor-mavi "AI gradient" estetiği, neon glow, pembe/mor ağırlıklı palet,
+  kartlarda parlama ve süs amaçlı gradyan.
+- Yüzey/kart/buton üzerinde `linear-gradient`/`radial-gradient` (yalnız giriş
+  ekranındaki düşük opaklıkta doku istisnadır).
+- Bileşen içinde ham `#hex`, `rgba()`, ham `font-size px/rem` veya ham
+  `border-radius px` yazmak.
+- Emoji'yi ikon yerine kullanmak; ikon gerekiyorsa PrimeIcons seti kullanılır.
+- Kullanıcının marka rengini, logosunu veya metinlerini sormadan değiştirmek.
+- Uydurma içerik, lorem ipsum, sahte istatistik, olmayan müşteri logosu eklemek.
+- Çalışan bir özelliği görsel gerekçeyle bozmak.
 
-## 5. Koruma kapısı
+## 6. Koruma kapısı
 
 `npm run design:check`, `frontend/src` altında (test/locale/app.css hariç) ham
 `hex`, `rgb`, `font-size px/rem` ve `border-radius px` sayılarını izler.
-`scripts/design-token-baseline.json` mevcut borcu tutar; sayı artarsa CI kırılır.
+`scripts/design-token-baseline.json` mevcut borcu tutar; sayı artarsa CI
+kırılır. Borç azaldığında tabanı düşürmek için `npm run design:update` çalıştırılır.
 
-- Borç azaldığında tabanı düşürmek için: `npm run design:update`.
 - Yeni kod token kullanmalıdır; ham değer eklemek için gerekçe ve baseline
   güncellemesi gerekir.
+- Tema/palet davranışı `useTheme.spec` ile iki temada AA kontrastı, varsayılan
+  açık tema ve `theme-color` senkronizasyonu açısından test edilir.
 
-## 6. Mevcut borç ve sıradaki geçiş
-
-Ölçüm (2026-12, Saha/Sohbet/Cari geçişi sonrası): ~800 ham hex, ~421 `rgb()`,
-~1383 ham `font-size`, ~567 ham `border-radius`. Dağınıklık ağırlıklı olarak eski
-view'ların scoped bloklarında.
-
-### Geçiş durumu
+## 7. Göç durumu
 
 | Alan | Durum |
 |---|---|
-| Standart sayfa başlığı | **Tamam** — 27 ekran `PageHeader` kullanıyor (Saha Portalı dahil) |
-| Özel yerleşimler | Dashboard, Fatura Detay, Hızlı Satış, Yönetici Kokpiti (bilinçli) |
-| Kompakt KPI / ipucu varyantları | **Tamam** — `KpiKart` `ton`+`compact`, `IlkZiyaretIpuclari` `compact` |
-| Token koruma kapısı | **Tamam** — `design:check` CI'da |
-| Tailwind `dark:*` renk sınıfları | **Tamam** — semantik tokenlara çevrildi |
-| Çip/segment ortak bileşeni | **Tamam** — `AppCip` (durum/filtre/aksiyon) + `AppSegment` (kısa etiket, 44 px mobil, `aria-label`) |
-| Ham `<Dialog>` → `AppDialog` | **Tamam** — 138/138; ham `<Dialog>` yalnız `AppDialog` sarmalayıcısında |
-| Ham renk borcunun azaltılması | Devam ediyor — hex 800, rgb 421, font 1451→1383, radius 567 (baseline ratchet) |
-| Boş/yükleme/hata durumları | Kısmi — 12 liste ekranı ortak `EmptyState`/`ListeDurumu`'ya taşındı |
+| Token katmanı (açık varsayılan + sakin palet) | **Tamam** — `app.css`, `main.js`, Tailwind, PWA `theme-color` |
+| Tema varsayılanı ve erken yükleme | **Tamam** — `useTheme.js` + `public/tema-erken.js` |
+| Kabuk (sidebar, kart, tablo, dialog, form, buton) | **Tamam** — token tabanlı sakin yüzey |
+| Giriş ekranı | **Tamam** — açık varsayılan, düz petrol buton, sade doku |
+| Grafik renkleri | **Tamam** — düşük doygun kurumsal palet |
+| Standart sayfa başlığı | **Tamam** — 27 ekran `PageHeader` kullanıyor |
+| Özel ekran içerikleri (Dashboard, POS, Cari, Fatura, Ayarlar) | **Sıradaki adım** — içerik yapısı korunarak ince ayar |
+| Ham renk borcu | Devam ediyor — `design:check` ratchet; token'a çevirdikçe azalır |
 
 Sıradaki adımlar:
 
-1. Ham renkleri semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
-2. POS ödeme türündeki `allowEmpty` tutarsızlığını ve 390 px POS yerleşimini düzelt.
+1. Özel ekranlardaki (Dashboard/POS/Cari/Fatura/Ayarlar) kalan ham renkleri
+   semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
+2. Kalan ham `font-size`/`border-radius` değerlerini ölçek tokenlarına taşı.
 3. `contentMaxHeight` ve `size` varyantlarını yeni diyaloglarda tutarlı kullan.

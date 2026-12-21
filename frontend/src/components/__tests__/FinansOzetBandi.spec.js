@@ -169,6 +169,26 @@ describe('FinansOzetBandi', () => {
     expect(satir.text()).toBe('Değişim: +%12')
   })
 
+  it('sifir onceki donem ve degisim yoksa karsilastirma satirini gizler', () => {
+    const veri = [
+      { anahtar: 'ciro', deger: 1000, onceki: 0 },
+      { anahtar: 'brutKar', deger: 500, onceki: 0 },
+      { anahtar: 'marj', deger: 30, onceki: 0 }
+    ]
+    const wrapper = mountBant({ kpi: veri })
+    expect(wrapper.find('[data-test="donem-karsilastirma-ciro"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="kpi-ciro"] .kpi-alt').exists()).toBe(false)
+    expect(wrapper.find('[data-test="donem-karsilastirma-brutKar"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="kpi-marj"]').text()).not.toContain('Önceki dönem')
+  })
+
+  it('sifir onceki donem ama anlamli degisim varsa satiri korur', () => {
+    const wrapper = mountBant({ kpi: [{ anahtar: 'ciro', deger: 1000, onceki: 0, degisimYuzde: 12 }] })
+    const satir = wrapper.find('[data-test="donem-karsilastirma-ciro"]')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toContain('+%12')
+  })
+
   it('ikincil serit cirosu ve kari da onceki donem bilgisini tasir', () => {
     const veri = kpi.map((oge) => {
       if (oge.anahtar === 'brutKar') return { ...oge, onceki: 750, degisimYuzde: 20 }

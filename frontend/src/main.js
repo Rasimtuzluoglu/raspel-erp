@@ -4,10 +4,9 @@ import PrimeVue from 'primevue/config'
 import Lara from '@primevue/themes/lara'
 import { definePreset } from '@primevue/themes'
 
-// Faz 4.4: kurumsal tasarim dili. Marka TEAL paleti Lara preset'ine islenir;
-// `app.css` icindeki `--accent` (#14b8a6) ve `tailwind.config.cjs` `brand`
-// token'lariyla AYNI degerler. (Once indigo idi; app.css teal kullandigi icin
-// ekranda IKI farkli vurgu rengi olusuyordu.)
+// Faz 4.4 / Sakin Kurumsal: tek petrol aksan paleti. `app.css` icindeki
+// `--accent` (#0f766e) ve `tailwind.config.cjs` `brand` token'lariyla AYNI
+// degerler; 500 = ana aksan, 400 = acik ton, 600+ = koyu tonlar.
 const RaspelPreset = definePreset(Lara, {
   semantic: {
     primary: {
@@ -16,11 +15,11 @@ const RaspelPreset = definePreset(Lara, {
       200: '#99f6e4',
       300: '#5eead4',
       400: '#2dd4bf',
-      500: '#14b8a6',
-      600: '#0d9488',
-      700: '#0f766e',
-      800: '#115e59',
-      900: '#134e4a',
+      500: '#0f766e',
+      600: '#0b665f',
+      700: '#0b5b55',
+      800: '#0e4d48',
+      900: '#103f3b',
       950: '#042f2e'
     }
   }

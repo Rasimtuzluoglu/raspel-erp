@@ -744,9 +744,9 @@ const kaydet = async () => {
   color: var(--accent-text);
 }
 .taksit-panel {
-  background: rgba(139, 92, 246, 0.08);
-  border: 1px solid rgba(139, 92, 246, 0.25);
-  border-radius: 12px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 12px;
 }
 .acik-faturalar {

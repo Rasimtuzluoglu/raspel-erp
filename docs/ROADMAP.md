@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.50.0)
+## Güncel Durum (v2.0.0)
 
-- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4212 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.50.0 kullanılabilirlik/görsel cila sürümü şema değişikliği içermez.
+- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4215 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.0.0 görsel yenileme sürümü şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,15 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Majör / v2.0.0 — Sakin Kurumsal / Finans Ofisi Görsel Yenileme (tamamlandı, v2.0.0)
+
+- **Tasarım yönü:** Açık varsayılan tema; `#f5f7fa` zemin, beyaz kartlar, `#101828/#475467` metin, `#e4e7ec` sınır, petrol aksan `#0f766e`; koyu tema derin slate (`#0f172a/#162033/#1b2538`) olarak yeniden yazıldı. Glow/neon gradyanlar kaldırıldı; yumuşak gölge, ince sınır, `12/16px` kart/panel radius dili.
+- **Tema altyapısı:** `app.css` iki tema token tablosu; `useTheme` varsayılan açık + `theme-color` senkronu; 6 sakin aksan paleti (`SIRKET_PALETLERI[4]` = petrol); `tema-erken.js`/`index.html`/`vite PWA manifest` açık yükleme ekranı; PrimeVue primary paleti petrol; Tailwind brand hizalanması.
+- **Kabuk/bileşenler:** Sidebar açık nötr yüzey + aktif öğede petrol yumuşak zemin ve sol çizgi; `KpiKart`/`PanelKart` düz yüzey; PrimeVue tablo/dialog/form/buton/tag stilleri token'a taşındı; giriş ekranı sade beyaz kart + petrol buton; grafik paleti kurumsal düşük doygun tonlar.
+- **Ekran cilası:** `IlkZiyaretIpuclari` ve ortak bilgi şeritleri nötr yüzey + mavi ikon; Dashboard sıfır önceki dönem karşılaştırmasını gizler; Fatura/Tahsilat/Cari/Ayarlar/POS/kokpit ekranlarındaki mor/neon/gradyan kalıntıları token'a çevrildi; koyu temada PrimeVue checkbox/radio/toggle düzeltildi; mobil 390 px yatay taşma yok.
+- **Doküman/testler:** `docs/TASARIM-SISTEMI.md` yeni tasarım sözleşmesiyle güncellendi; theme/palet/grafik renk testleri ve sıfır önceki dönem testi eklendi/güncellendi. `design:check` borcu azaldı (hex 735→698, rgb 392→361, radius 490→481); baseline artırılmadı.
+- **Doğrulama:** Ayrıntılar `CHANGELOG.md` içindedir.
 
 ### Bakım / v1.50.0 — Kullanılabilirlik ve Görsel Cila (tamamlandı, v1.50.0)
 

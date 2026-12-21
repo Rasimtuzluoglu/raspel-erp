@@ -45,14 +45,14 @@ function depoSil(anahtar) {
  * kontrasta islenir.
  */
 export const TEMA_PALETLERI = [
+  // Sakin kurumsal paletler: tum tonlar iki temada da AA kontrast verir.
+  // Sirket paleti indeksi `id % 6`; indeks 4 = varsayilan petrol aksan.
+  { id: 'okyanus', accent: '#175cd3', accentHover: '#1249a8', labelKey: 'hesapAyarlari.renkOkyanus' },
+  { id: 'mor', accent: '#6941c6', accentHover: '#55309e', labelKey: 'hesapAyarlari.renkAsilMor' },
+  { id: 'pembe', accent: '#be185d', accentHover: '#9d174d', labelKey: 'hesapAyarlari.renkPembe' },
+  { id: 'amber', accent: '#b54708', accentHover: '#93370d', labelKey: 'hesapAyarlari.renkAmber' },
   { id: 'petrol', accent: '#0f766e', accentHover: '#0d9488', labelKey: 'hesapAyarlari.renkPetrol' },
-  { id: 'okyanus', accent: '#3b82f6', accentHover: '#2563eb', labelKey: 'hesapAyarlari.renkOkyanus' },
-  // #8b5cf6 beyaz/ink ile 4.5 sinirinda kalir; kontrastRengi saf siyahi
-  // secer (4.96:1). Marka tonu degistirilmez.
-  { id: 'mor', accent: '#8b5cf6', accentHover: '#7c3aed', labelKey: 'hesapAyarlari.renkAsilMor' },
-  { id: 'amber', accent: '#f59e0b', accentHover: '#d97706', labelKey: 'hesapAyarlari.renkAmber' },
-  { id: 'pembe', accent: '#ec4899', accentHover: '#db2777', labelKey: 'hesapAyarlari.renkPembe' },
-  { id: 'turkuaz', accent: '#06b6d4', accentHover: '#0891b2', labelKey: 'hesapAyarlari.renkTurkuaz' }
+  { id: 'turkuaz', accent: '#0e7090', accentHover: '#155e75', labelKey: 'hesapAyarlari.renkTurkuaz' }
 ]
 
 export const SIRKET_PALETLERI = TEMA_PALETLERI.map(({ accent, accentHover }) => ({
@@ -60,7 +60,7 @@ export const SIRKET_PALETLERI = TEMA_PALETLERI.map(({ accent, accentHover }) => 
   accentHover
 }))
 
-const mode = ref(depoOku(MODE_KEY) || 'dark')
+const mode = ref(depoOku(MODE_KEY) || 'light')
 
 // Eski varsayılan renk kayıtlıysa (kullanıcı seçimi yoksa) yeni varsayılana taşı.
 let kayitliRenk = depoOku(COLOR_KEY)
@@ -128,7 +128,7 @@ function applyMode(m) {
  */
 function temaRengiSenkron(etkinTema) {
   try {
-    const renk = etkinTema === 'light' ? '#f1f5f9' : '#0a0e14'
+    const renk = etkinTema === 'light' ? '#f5f7fa' : '#0f172a'
     let meta = document.querySelector('meta[name="theme-color"]:not([media])')
     if (!meta) {
       // media'li eski meta etiketlerini kaldir; tek otorite runtime deger olsun.
@@ -220,7 +220,7 @@ export function kontrastOrani(hexA, hexB) {
 export function aksanMetinRengi(hex, koyu) {
   const taban = hexDizi(hex)
   if (!taban) return koyu ? '#2dd4bf' : '#115e59'
-  const kart = koyu ? [20, 27, 38] : [255, 255, 255]
+  const kart = koyu ? [22, 32, 51] : [255, 255, 255]
   const zemin = rgbHex(karistir(kart, taban, 0.28))
   if (kontrastOrani(hex, zemin) >= 5) return hex
   const hedef = koyu ? [255, 255, 255] : [0, 0, 0]

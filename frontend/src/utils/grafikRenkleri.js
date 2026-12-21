@@ -9,16 +9,16 @@
  */
 
 export const GRAFIK = {
-  mavi: '#3b82f6',
-  yesil: '#10b981',
-  amber: '#f59e0b',
-  amberAcik: '#fbbf24',
-  kirmizi: '#ef4444',
-  mor: '#8b5cf6',
-  teal: '#14b8a6',
-  gri: '#64748b',
-  camgobegi: '#06b6d4',
-  lime: '#a3e635'
+  mavi: '#175cd3',
+  yesil: '#067647',
+  amber: '#b54708',
+  amberAcik: '#dc6803',
+  kirmizi: '#b42318',
+  mor: '#6941c6',
+  teal: '#0f766e',
+  gri: '#5b6b80',
+  camgobegi: '#0e7090',
+  lime: '#4f7a21'
 }
 
 /** Çok serili grafiklerde sabit sıra (renk körlüğü için ayrışan tonlar). */

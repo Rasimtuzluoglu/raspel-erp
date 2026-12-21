@@ -20,8 +20,10 @@ const SRC = join(process.cwd(), 'src')
 const oku = (...yol) => readFileSync(join(SRC, ...yol), 'utf8')
 const appCss = oku('assets/app.css')
 
+const acikBlokBas = appCss.search(/\n\[data-theme='light'\]\s*\{/)
+const acikBlok = appCss.slice(acikBlokBas, appCss.indexOf('\n}', acikBlokBas))
 const tokenDegeri = (ad) => {
-  const eslesme = appCss.match(new RegExp(`${ad}:\\s*(#[0-9a-fA-F]{6})`))
+  const eslesme = acikBlok.match(new RegExp(`${ad}:\\s*(#[0-9a-fA-F]{6})`))
   return eslesme ? eslesme[1].toLowerCase() : null
 }
 

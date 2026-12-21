@@ -24,17 +24,17 @@ const mainKod = readFileSync(join(KOK, 'main.js'), 'utf8')
 const tailwindKod = readFileSync(join(process.cwd(), 'tailwind.config.cjs'), 'utf8')
 const appCss = readFileSync(join(KOK, 'assets/app.css'), 'utf8')
 
-describe('Faz10.1 — TEK vurgu rengi (teal)', () => {
-  it('PrimeVue primary = teal (#14b8a6)', () => {
-    expect(mainKod).toMatch(/primary:\s*\{[\s\S]*?500:\s*'#14b8a6'/)
+describe('Faz10.1 — TEK vurgu rengi (petrol)', () => {
+  it('PrimeVue primary = petrol (#0f766e)', () => {
+    expect(mainKod).toMatch(/primary:\s*\{[\s\S]*?500:\s*'#0f766e'/)
   })
 
-  it('Tailwind brand = teal (#14b8a6)', () => {
-    expect(tailwindKod).toMatch(/brand:\s*\{[\s\S]*?500:\s*'#14b8a6'/)
+  it('Tailwind brand = petrol (#0f766e)', () => {
+    expect(tailwindKod).toMatch(/brand:\s*\{[\s\S]*?500:\s*'#0f766e'/)
   })
 
-  it('app.css aksan teal', () => {
-    expect(appCss).toMatch(/--accent:\s*#14b8a6/i)
+  it('app.css aksan petrol', () => {
+    expect(appCss).toMatch(/--accent:\s*#0f766e/i)
   })
 
   it('Satis/Kalemlerde `p-button-success` (ikinci vurgu) KALMADI', () => {
