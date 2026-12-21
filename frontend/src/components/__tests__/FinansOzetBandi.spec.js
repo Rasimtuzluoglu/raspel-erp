@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import FinansOzetBandi from '../dashboard/kokpit/FinansOzetBandi.vue'
@@ -137,5 +139,53 @@ describe('FinansOzetBandi', () => {
     const brutKar = wrapper.find('[data-test="kpi-alt-brutKar"] .ikincil-degisim')
     expect(brutKar.classes()).toContain('ikincil-degisim--notr')
     expect(brutKar.classes()).not.toContain('ikincil-degisim--yukseis')
+  })
+
+  it('ciro ve kar kartlarinda onceki donem karsilastirmasini acikca gosterir', () => {
+    const veri = [
+      { anahtar: 'ciro', deger: 10368, onceki: 8000, degisimYuzde: 29.6 },
+      { anahtar: 'brutKar', deger: 1800, onceki: 1500, degisimYuzde: -7.5 }
+    ]
+    const wrapper = mountBant({ kpi: veri })
+
+    const ciro = wrapper.find('[data-test="donem-karsilastirma-ciro"]')
+    expect(ciro.exists()).toBe(true)
+    expect(ciro.text()).toBe('Önceki dönem: 8.000,00 ₺ · +%29,6')
+    expect(wrapper.find('[data-test="kpi-ciro"]').text()).toContain('Önceki dönem: 8.000,00 ₺')
+
+    const kar = wrapper.find('[data-test="donem-karsilastirma-brutKar"]')
+    expect(kar.exists()).toBe(true)
+    expect(kar.text()).toBe('Önceki dönem: 1.500,00 ₺ · -%7,5')
+  })
+
+  it('karsilastirma verisi yoksa satir gizlenir; yalnizca degisim varsa etiketli gosterilir', () => {
+    const bos = mountBant({ kpi: [{ anahtar: 'ciro', deger: 1000 }] })
+    expect(bos.find('[data-test="donem-karsilastirma-ciro"]').exists()).toBe(false)
+    expect(bos.find('[data-test="kpi-ciro"] .kpi-alt').exists()).toBe(false)
+
+    const sadeceDegisim = mountBant({ kpi: [{ anahtar: 'ciro', deger: 1000, degisimYuzde: 12 }] })
+    const satir = sadeceDegisim.find('[data-test="donem-karsilastirma-ciro"]')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toBe('Değişim: +%12')
+  })
+
+  it('ikincil serit cirosu ve kari da onceki donem bilgisini tasir', () => {
+    const veri = kpi.map((oge) => {
+      if (oge.anahtar === 'brutKar') return { ...oge, onceki: 750, degisimYuzde: 20 }
+      return oge
+    })
+    const wrapper = mountBant({ kpi: veri })
+    const satir = wrapper.find('[data-test="kpi-alt-brutKar"] [data-test="donem-karsilastirma-brutKar"]')
+    expect(satir.exists()).toBe(true)
+    expect(satir.text()).toContain('Önceki dönem: 750,00 ₺')
+    expect(satir.text()).toContain('+20%')
+    // Mevcut ikincil degisim gosterimi korunur.
+    expect(wrapper.find('[data-test="kpi-alt-brutKar"] .ikincil-degisim').exists()).toBe(true)
+  })
+
+  it('Dashboard para birimi donusumu onceki alanini kaybetmez', () => {
+    const dashboard = readFileSync(join(process.cwd(), 'src/views/Dashboard.vue'), 'utf8')
+    expect(dashboard).toContain('onceki: para(oge.onceki)')
+    expect(dashboard).toContain('const kpi = computed(() => (Array.isArray(gosterilenKokpit.value?.ozet)')
   })
 })

@@ -61,7 +61,10 @@
             <span
               v-else
               class="cari-thumb-yok"
-            ><i class="pi pi-user" /></span>
+            ><i
+              class="pi pi-user"
+              aria-hidden="true"
+            /></span>
             <span>{{ s.data.ad }}</span>
           </div>
         </template>
@@ -75,7 +78,7 @@
       >
         <template #body="s">
           <Tag
-            :value="s.data.tur || '-'"
+            :value="turEtiketi(s.data.tur)"
             :severity="s.data.tur === 'Musteri' ? 'info' : s.data.tur === 'Tedarikci' ? 'warn' : 'secondary'"
           />
         </template>
@@ -98,7 +101,10 @@
             class="kopyalanabilir"
             @click="kopyala(s.data.telefon, t('cariHesaplar.telefonKopyalandi'))"
           >
-            {{ s.data.telefon }} <i class="pi pi-copy kopyala-ikon" />
+            {{ s.data.telefon }} <i
+              class="pi pi-copy kopyala-ikon"
+              aria-hidden="true"
+            />
           </span>
           <span v-else>-</span>
         </template>
@@ -120,7 +126,11 @@
         :header="t('cariHesaplar.vadeGun')"
         sortable
         style="width: 80px"
-      />
+      >
+        <template #body="s">
+          {{ vadeEtiketi(s.data.odemeVadesi) }}
+        </template>
+      </Column>
       <Column
         v-if="kolonlar[7].visible"
         field="temsilciAd"
@@ -258,6 +268,15 @@
         />
       </template>
     </AppDataTable>
+    <div
+      v-if="secili && secili.length"
+      class="cari-secili-toplam"
+      data-test="cari-secili-toplam"
+    >
+      <span>{{ t('cariHesaplar.nSecili', { n: secili.length }) }}</span>
+      <span aria-hidden="true">·</span>
+      <span>{{ t('cariHesaplar.seciliNetBakiye', { tutar: formatCurrency(seciliNetBakiye) }) }}</span>
+    </div>
   </div>
 
   <!-- Kucuk ekran: tablo yerine kart listesi (CSS ile <768px'te gosterilir) -->
@@ -293,11 +312,14 @@
           <span
             v-else
             class="cari-thumb-yok"
-          ><i class="pi pi-user" /></span>
+          ><i
+            class="pi pi-user"
+            aria-hidden="true"
+          /></span>
           <div class="cari-kart-baslik">
             <strong>{{ c.ad }}</strong>
             <Tag
-              :value="c.tur || '-'"
+              :value="turEtiketi(c.tur)"
               :severity="c.tur === 'Musteri' ? 'info' : c.tur === 'Tedarikci' ? 'warn' : 'secondary'"
             />
           </div>
@@ -317,7 +339,7 @@
       </div>
       <!-- Tek bilgi satiri: telefon + risk (+ varsa temsilci). -->
       <div
-        v-if="c.telefon || c.riskOrani != null || c.temsilciAd"
+        v-if="c.telefon || c.riskOrani != null || c.temsilciAd || c.odemeVadesi != null"
         class="cari-kart-alt"
       >
         <button
@@ -347,6 +369,13 @@
           class="pi pi-briefcase"
           aria-hidden="true"
         /> {{ c.temsilciAd }}</span>
+        <span
+          v-if="c.odemeVadesi != null"
+          class="cari-vade"
+        ><i
+          class="pi pi-clock"
+          aria-hidden="true"
+        /> {{ vadeEtiketi(c.odemeVadesi) }}</span>
       </div>
       <div class="cari-kart-islemler">
         <Button
@@ -399,10 +428,11 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../../utils/format.js'
 
-defineProps({
+const props = defineProps({
   cariHesaplar: { type: Array, default: () => [] },
   toplamKayit: { type: [Number, String], default: 0 },
   secili: { type: Array, default: () => [] },
@@ -432,6 +462,27 @@ const emit = defineEmits([
 ])
 
 const { t } = useI18n()
+
+/** Secili carilerin isaretli net bakiyesi (negatif = cari bize borclu). */
+const seciliNetBakiye = computed(() =>
+  (props.secili || []).reduce((toplam, c) => toplam + (Number(c?.bakiye) || 0), 0)
+)
+
+const TUR_ETIKET_ANAHTARLARI = {
+  Musteri: 'cariTur.musteri',
+  Tedarikci: 'cariTur.tedarikci',
+  'Her Ikisi': 'cariTur.herIkisi'
+}
+/** Ham API degerlerini (Musteri/Tedarikci/Her Ikisi) gorunur etikete cevirir. */
+const turEtiketi = (tur) => {
+  const anahtar = TUR_ETIKET_ANAHTARLARI[tur]
+  return anahtar ? t(anahtar) : (tur || '-')
+}
+/** Vade 0 ise "Pesin" gosterilir; bos deger "-" kalir. */
+const vadeEtiketi = (vade) => {
+  if (vade === null || vade === undefined || vade === '') return '-'
+  return Number(vade) === 0 ? t('cariHesaplar.pesin') : vade
+}
 
 /** Bakiye isareti firma merkezli okunur:
  *  > 0: biz cariye borcluyuz -> odenecek; < 0: cari bize borclu -> tahsil;
@@ -475,6 +526,21 @@ const yeniEmit = () => emit('yeni')
 </script>
 
 <style scoped>
+/* Secili satir ozeti: tablo altinda, tablo gizliyken (mobil kart) gorunmez. */
+.cari-secili-toplam {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+}
 .cari-ad-hucre {
   display: flex;
   align-items: center;
@@ -620,6 +686,21 @@ const yeniEmit = () => emit('yeni')
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-4);
+}
+/* Sabit baslik: genis tabloda yatay kaydirma korunur, dikey kaydirma
+   tablo kaplamasi icinde kalir ve basliklar ustte tutunur. Mobilde tablo
+   zaten gizlenip kart listesi gosterildigi icin kart gorunumunu etkilemez. */
+.table-container :deep(.p-datatable-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg-card);
+}
+@media (min-width: 769px) {
+  .table-container :deep(.p-datatable-wrapper) {
+    max-height: min(70vh, 720px);
+    overflow-y: auto;
+  }
 }
 .table-container :deep(.cari-secim-kolon),
 .table-container :deep(.cari-ad-kolon),

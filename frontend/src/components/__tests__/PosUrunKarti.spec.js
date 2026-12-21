@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import PosUrunKarti from '../PosUrunKarti.vue'
 import i18n from '../../i18n.js'
@@ -37,16 +39,29 @@ const urun = (ek = {}) => ({
 })
 
 describe('PosUrunKarti — bilgi gosterimi', () => {
-  it('urun adi, kodu ve fiyati gosterir', () => {
+  it('urun adi ve fiyati gosterir; barkod gorselde degil kart ipucunda tasinir', () => {
     const w = kur()
     expect(w.text()).toContain('Vida M8')
-    expect(w.find('.product-kod').text()).toBe('8690000000001')
+    expect(w.find('.product-kod').exists()).toBe(false)
+    expect(w.text()).not.toContain('8690000000001')
+    expect(w.find('.product-card').attributes('title')).toContain('8690000000001')
     expect(w.find('.product-price').text()).toContain('12,50')
   })
 
-  it('barkod yoksa stok kodu gosterilir', () => {
+  it('barkod yoksa stok kodu kart ipucunda gosterilir', () => {
     const w = kur({ urun: urun({ barkod: null }) })
-    expect(w.find('.product-kod').text()).toBe('V-001')
+    expect(w.find('.product-kod').exists()).toBe(false)
+    expect(w.find('.product-card').attributes('title')).toContain('V-001')
+  })
+
+  it('urun adi en fazla 2 satira kirpilir ve kart yuksekligi esitlenir', () => {
+    const w = kur()
+    expect(w.find('.product-name').text()).toBe('Vida M8')
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/PosUrunKarti.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.product-name\s*\{[^}]*-webkit-line-clamp:\s*2/)
+    expect(kaynak).toMatch(/\.product-card\s*\{[^}]*height:\s*100%/)
+    const izgara = readFileSync(join(process.cwd(), 'src/assets/pos-hizli-satis.css'), 'utf8')
+    expect(izgara).toMatch(/\.product-grid\s*\{[^}]*align-items:\s*stretch/)
   })
 
   it('stok adedi ve birimi rozet icinde gorunur', () => {
@@ -94,9 +109,13 @@ describe('PosUrunKarti — stok durumu renkleri', () => {
     expect(w.find('.product-stok-satir').classes()).toContain('normal')
   })
 
-  it('stokta olmayan urun aria-disabled ile duyurulur', () => {
+  it('stokta olmayan urun aria-disabled ile duyurulur; sec olayi ust katmanda uyariya cevrilir', async () => {
     const w = kur({ urun: urun({ miktar: 0 }) })
-    expect(w.find('.product-card').attributes('aria-disabled')).toBe('true')
+    const kart = w.find('.product-card')
+    expect(kart.attributes('aria-disabled')).toBe('true')
+    await kart.trigger('click')
+    await kart.trigger('keydown', { key: 'Enter' })
+    expect(w.emitted('sec')).toBeTruthy()
   })
 })
 

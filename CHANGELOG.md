@@ -2,6 +2,26 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [1.50.0] - 2026-12-21 (Kullanılabilirlik ve görsel cila paketi)
+
+### Frontend
+- **Cari listesi:** `Musteri`/`Tedarikci`/`Her Ikisi` artık `Müşteri`/`Tedarikçi`/`Her İkisi` gösteriliyor; 0 gün vade `Peşin`. Tablo sticky başlık + seçili cariler için net bakiye toplamı (`cari-secili-toplam`).
+- **Ayarlar → Entegrasyonlar:** AI formu tek kolon/tam genişlik, sağlayıcıya özel API key placeholder’ı, hiyerarşik buton düzeni, kalıcı bağlantı testi sonucu (`ai-test-sonuc`), sağlayıcı API anahtarı yardım bağlantısı; giriş metni güncellendi.
+- **Sidebar/ikon netliği:** `Tekrarlayan Fatura` kısaltması; Faturalar/Cari/Tahsilat ikonlarına title/aria; iptal fatura satırları soluk; tekrar eden filtre kontrolleri sadeleştirildi.
+- **Hızlı Satış:** Ürün kartlarında barkod gizlendi, başlık 2 satır clamp, eşit kart yüksekliği, stok yok kartı pasif; son 5 müşteri çipleri (localStorage) ve barkod odağı; mevcut adet +/- kontrolleri doğrulandı.
+- **Tahsilat/Cari 360:** Tahsilat filtreleri masaüstünde tek satır; Cari 360 aksiyon çubuğu sticky; Tahsilat tablosu sticky başlık + seçili toplam.
+- **Dashboard/Yönetici Kokpiti:** Negatif nakit projeksiyonunda açıklayıcı not + Tahsilat Merkezi CTA’sı; AI değerlendirme/özet tek kartta, AI bütçe kartı ikincil konumda; KPI önceki dönem karşılaştırma satırı; aksan rengi kullanımı azaltıldı (nötr yüzeyler).
+- **Mini özellikler:** Borçlu caride e-posta/WhatsApp hatırlatma (ortak `utils/whatsapp.js`); fatura satırından tek tık PDF; Fatura/Tahsilat seçili toplamları; Ctrl+K son sayfalar.
+- **Testler:** 404 dosya / **4212 Vitest testi** (yeni: hatırlatma, hızlı PDF, seçili toplamlar, AI test/yardım, POS son müşteri, QuickSearch son sayfalar, dönem karşılaştırma).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz (ilk yük JS 216,9 KB / CSS 22,3 KB); 404 dosya / **4212 Vitest testi** geçti (coverage gate dahil).
+- Backend: `mvn -B clean verify` — **2849 test**, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
+- Cypress (etkilenen 7 spec): `cari-hesaplar` (5), `dashboard` (20), `fatura` (10), `tahsilat` (5), `hizli-satis` (38), `sepet-adet-kontrolleri` (2), `a11y-smoke` (9) — **89/89 geçti**. İlk koşuda yakalanan iki regresyon düzeltildi: KPI karşılaştırma `data-test` öneki Cypress kart sayımıyla çakışıyordu (`donem-karsilastirma-*` yapıldı); stok yok ürün kartı tıklaması uyarı toast’ını bastırıyordu (kart `sec` yayar, üst katman sepete eklemeden uyarı gösterir).
+- Docker: `backend`/`frontend` **1.50.0** imajları healthy; `/api/durum` → `{"surum":"1.50.0"}`.
+- Canlı Playwright: Dashboard nakit projeksiyon CTA’sı; ayarlar AI kartı (tam genişlik Google Gemini + Gemini 3.5 Flash Lite (Önerilen), sağlayıcı yardım bağlantısı, kalıcı bağlantı testi sonucu `Bağlantı başarılı — OK`); cari listesinde `Müşteri`/`Tedarikçi`/`Peşin`, sticky 360 aksiyon çubuğu ve borçlu cari menüsünde e-posta/WhatsApp hatırlatma; Faturalar’da iptal satırı, hızlı PDF butonu ve seçili toplam; Tahsilat’ta tek satır filtre ve seçili toplam; Hızlı Satış’ta kartlarda 13 haneli barkod görünmüyor; Ctrl+K “Son sayfalar”; Yönetici Kokpiti’nde AI değerlendirme/özet birleşik ve AI bütçe kartı sonda; konsol/JS hatası yok.
+- Lighthouse `/giris` (desktop): Accessibility **100**, Best Practices **100**, Agentic Browsing **100**, SEO 66 (özel uygulama `noindex`).
+
 ## [1.49.5] - 2026-12-20 (Cari aksiyonları, Gemini model düzeltmesi, Entegrasyonlar/Güncelleme düzeni)
 
 ### Backend

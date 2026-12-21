@@ -53,6 +53,30 @@
             </template>
           </AutoComplete>
           <div
+            v-if="sonMusteriler.length"
+            class="son-musteriler"
+            data-test="son-musteriler"
+          >
+            <span class="son-musteriler-baslik">{{ t('hizliSatis.sonMusteriler') }}</span>
+            <div class="son-musteriler-liste">
+              <button
+                v-for="m in sonMusteriler"
+                :key="`son-musteri-${m.id}`"
+                type="button"
+                class="son-musteri-cip"
+                :title="m.ad"
+                data-test="son-musteri-cip"
+                @click="$emit('son-musteri-sec', m)"
+              >
+                <i
+                  class="pi pi-user"
+                  aria-hidden="true"
+                />
+                <span class="son-musteri-ad">{{ m.ad }}</span>
+              </button>
+            </div>
+          </div>
+          <div
             v-if="seciliMusteri"
             class="secili-musteri-chip"
           >
@@ -256,6 +280,8 @@ const props = defineProps({
   musteriGiris: { type: String, default: '' },
   musteriOnerileri: { type: Array, default: () => [] },
   seciliMusteri: { type: Object, default: null },
+  /** Son kullanilan musteriler (localStorage; en yeni basta, en fazla 5). */
+  sonMusteriler: { type: Array, default: () => [] },
   musteriBakiyeUyarisi: { type: Object, default: null },
   degisimIadeId: { type: [Number, String, null], default: null },
   teslimatAcik: { type: Boolean, default: false },
@@ -274,7 +300,8 @@ defineEmits([
   'update:musteriAcik', 'update:musteriModu', 'update:musteriGiris',
   'update:teslimatAcik', 'update:seciliSofor', 'update:teslimatAdresi',
   'update:teslimDurumu', 'update:teslimNotu',
-  'musteri-ara', 'musteri-sec', 'musteri-temizle', 'degisim-kapat', 'yeni-musteri'
+  'musteri-ara', 'musteri-sec', 'musteri-temizle', 'degisim-kapat', 'yeni-musteri',
+  'son-musteri-sec'
 ])
 
 const { t } = useI18n()
@@ -303,6 +330,60 @@ const musteriPuanDegeri = computed(() =>
 </script>
 
 <style scoped>
+.customer-field :deep(.p-autocomplete) {
+  width: 100%;
+}
+.customer-field :deep(.p-autocomplete-input) {
+  width: 100%;
+  min-width: 0;
+}
+.son-musteriler {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.son-musteriler-baslik {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+.son-musteriler-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.son-musteri-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.son-musteri-cip:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.son-musteri-cip i {
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  flex: 0 0 auto;
+}
+.son-musteri-ad {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 180px;
+}
 .musteri-ozet {
   display: flex;
   flex-wrap: wrap;
@@ -342,6 +423,9 @@ const musteriPuanDegeri = computed(() =>
    yuksekligindeydi. Kasa tabletinde 44px'e cikarilir; masaustu degismez. */
 @media (pointer: coarse) {
   .pos-bolum .katlanir-baslik {
+    min-height: 44px;
+  }
+  .son-musteri-cip {
     min-height: 44px;
   }
   .customer-field :deep(.p-selectbutton .p-togglebutton),

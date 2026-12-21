@@ -47,6 +47,30 @@
       >
         <p>{{ $t('quickSearch.baslayin') }}</p>
         <div
+          v-if="sonSayfalar.length"
+          class="qs-son-sayfalar"
+          data-test="qs-son-sayfalar"
+        >
+          <div class="qs-son-baslik">
+            {{ $t('quickSearch.sonSayfalar') }}
+          </div>
+          <button
+            v-for="path in sonSayfalar"
+            :key="`son-sayfa-${path}`"
+            type="button"
+            class="qs-son-item qs-son-sayfa"
+            :title="path"
+            data-test="qs-son-sayfa"
+            @click="sonSayfaAc(path)"
+          >
+            <i
+              class="pi pi-clock"
+              aria-hidden="true"
+            />
+            <span class="qs-son-sayfa-etiket">{{ sayfaEtiketi(path) }}</span>
+          </button>
+        </div>
+        <div
           v-if="sonAramalar && sonAramalar.length"
           class="qs-son-aramalar"
         >
@@ -185,7 +209,7 @@ import {
   ayarBolumuErisilebilir,
   yonetimBaglantilari
 } from '../config/ayarlar.js'
-import { NAV_OGELERI } from '../config/navigasyon.js'
+import { NAV_OGELERI, rotaBilgisi } from '../config/navigasyon.js'
 
 const props = defineProps({ visible: Boolean })
 const emit = defineEmits(['update:visible'])
@@ -473,6 +497,48 @@ const kapat = () => {
 
 const SON_ARAMA_ANAHTAR = 'raspel_son_aramalar'
 const sonAramalar = ref(safeGet(SON_ARAMA_ANAHTAR, []))
+// Son ziyaret edilen sayfalar (en fazla 5, en yeni basta). Giris/kok rotalar
+// ve gecersiz degerler kaydedilmez; ayni yol tekilleştirilir.
+const SON_SAYFA_ANAHTAR = 'raspel_erp_son_sayfalar'
+const sonSayfalar = ref(
+  (Array.isArray(safeGet(SON_SAYFA_ANAHTAR, [])) ? safeGet(SON_SAYFA_ANAHTAR, []) : [])
+    .filter((p) => typeof p === 'string' && p.startsWith('/'))
+    .slice(0, 5)
+)
+const sayfaKaydedilebilirMi = (path) => {
+  if (typeof path !== 'string' || !path.startsWith('/')) return false
+  if (path === '/' || path === '/giris' || path === '/login' || path.startsWith('/giris/')) return false
+  return true
+}
+const yolNormalle = (path) => {
+  const temiz = (path || '').split('#')[0].split('?')[0]
+  return temiz.length > 1 ? temiz.replace(/\/+$/, '') : temiz
+}
+const sonSayfaKaydet = (hamYol) => {
+  const path = yolNormalle(hamYol)
+  if (!sayfaKaydedilebilirMi(path)) return
+  const liste = [path, ...sonSayfalar.value.filter((p) => p !== path)].slice(0, 5)
+  sonSayfalar.value = liste
+  safeSet(SON_SAYFA_ANAHTAR, liste)
+}
+const sayfaEtiketi = (path) => {
+  const bilgi = rotaBilgisi(path)
+  return bilgi?.labelKey ? t(bilgi.labelKey) : path
+}
+const sonSayfaAc = (path) => {
+  kapat()
+  router.push(path)
+}
+let sonSayfaKaldir = null
+onMounted(() => {
+  sonSayfaKaldir = router.afterEach((to) => {
+    if (to?.path) sonSayfaKaydet(to.path)
+  })
+  if (router.currentRoute.value?.path) sonSayfaKaydet(router.currentRoute.value.path)
+})
+onUnmounted(() => {
+  if (typeof sonSayfaKaldir === 'function') sonSayfaKaldir()
+})
 
 const sonAramaKaydet = (q) => {
   const temiz = (q || '').trim()
@@ -926,6 +992,25 @@ onUnmounted(() => {
 .qs-son-aramalar {
   text-align: left;
   margin-bottom: 14px;
+}
+.qs-son-sayfalar {
+  text-align: left;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qs-son-sayfa {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+.qs-son-sayfa-etiket {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .qs-son-baslik {
   font-size: var(--font-xs);

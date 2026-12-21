@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { h, inject, provide } from 'vue'
 import { mount } from '@vue/test-utils'
 import i18n from '../../i18n.js'
@@ -275,10 +277,68 @@ describe('CariListePaneli', () => {
     expect(wrapper.emitted('yeni')).toHaveLength(1)
   })
 
+  it('cari turu ham API degerini yerellesir; vade 0 ise Pesin gosterir', () => {
+    const TagStub = {
+      props: ['value', 'severity'],
+      template: '<span class="tag-stub">{{ value }}</span>'
+    }
+    const kayitlar = [
+      { id: 1, ad: 'A', tur: 'Musteri', bakiye: 0, etiketler: '', odemeVadesi: 0 },
+      { id: 2, ad: 'B', tur: 'Tedarikci', bakiye: 0, etiketler: '', odemeVadesi: 30 },
+      { id: 3, ad: 'C', tur: 'Her Ikisi', bakiye: 0, etiketler: '', odemeVadesi: null },
+      { id: 4, ad: 'D', tur: null, bakiye: 0, etiketler: '', odemeVadesi: 15 }
+    ]
+    const wrapper = mountPanel(
+      { cariHesaplar: kayitlar, toplamKayit: 4 },
+      { ...tabloStubs(), Tag: TagStub }
+    )
+    const satirlar = wrapper.findAll('.test-tablo-satir')
+    expect(satirlar).toHaveLength(4)
+
+    const etiket = (i18nAnahtar) => i18n.global.t(i18nAnahtar)
+    expect(satirlar[0].text()).toContain(etiket('cariTur.musteri'))
+    expect(satirlar[0].text()).toContain(etiket('cariHesaplar.pesin'))
+    expect(satirlar[1].text()).toContain(etiket('cariTur.tedarikci'))
+    expect(satirlar[1].text()).toContain('30')
+    expect(satirlar[2].text()).toContain(etiket('cariTur.herIkisi'))
+    expect(satirlar[3].find('.tag-stub').text()).toBe('-')
+
+    // Mobil kartta da ayni yerel etiket ve Pesin kurali uygulanir.
+    const kartlar = wrapper.findAll('.cari-kart')
+    expect(kartlar[0].text()).toContain(etiket('cariTur.musteri'))
+    expect(kartlar[1].text()).toContain(etiket('cariTur.tedarikci'))
+    expect(kartlar[2].text()).toContain(etiket('cariTur.herIkisi'))
+    expect(kartlar[0].find('.cari-vade').text()).toContain(etiket('cariHesaplar.pesin'))
+    expect(kartlar[1].find('.cari-vade').text()).toContain('30')
+  })
+
   it('ilk yuklemede liste govdesini gostermez', () => {
     const wrapper = mountPanel({ ilkYukleme: true })
 
     expect(wrapper.find('.table-container').exists()).toBe(false)
     expect(wrapper.find('.cari-kart-liste').exists()).toBe(false)
+  })
+
+  it('secili cariler varken net bakiye ozetini gosterir, secim yoksa gizler', () => {
+    const bos = mountPanel({ secili: [] })
+    expect(bos.find('[data-test="cari-secili-toplam"]').exists()).toBe(false)
+
+    const secili = mountPanel({ secili: [cariler[0], cariler[1]] })
+    const ozet = secili.find('[data-test="cari-secili-toplam"]')
+    expect(ozet.exists()).toBe(true)
+    expect(ozet.text()).toContain(i18n.global.t('cariHesaplar.nSecili', { n: 2 }))
+    expect(ozet.text()).toContain('Net bakiye:')
+    // 1000 + (-500) = 500 isaretli toplam.
+    expect(ozet.text()).toContain('500,00')
+    expect(secili.vm.seciliNetBakiye).toBe(500)
+  })
+
+  it('tablo basligi sticky ve kaydirma kaplamasi genis ekranda dikey kaydirilir', () => {
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/cari/CariListePaneli.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.table-container :deep\(\.p-datatable-thead > tr > th\)\s*\{[^}]*position:\s*sticky/)
+    expect(kaynak).toMatch(/\.table-container :deep\(\.p-datatable-thead > tr > th\)\s*\{[^}]*background:\s*var\(--bg-card\)/)
+    expect(kaynak).toMatch(/@media \(min-width: 769px\)\s*\{[\s\S]*?\.table-container :deep\(\.p-datatable-wrapper\)\s*\{[^}]*max-height:/)
+    // Mobilde tablo gizlenip kart listesi gosterilir; kart gorunumu etkilenmez.
+    expect(kaynak).toMatch(/@media \(max-width: 768px\)\s*\{[\s\S]*?\.table-container\s*\{[^}]*display:\s*none/)
   })
 })

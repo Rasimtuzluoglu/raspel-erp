@@ -173,7 +173,10 @@
             :aria-pressed="sadeceGecikmis"
             @click="gecikmisToggle"
           >
-            <i class="pi pi-exclamation-triangle" />
+            <i
+              class="pi pi-exclamation-triangle"
+              aria-hidden="true"
+            />
             {{ t('tahsilat.sadeceGecikmis') }}
           </button>
           <span class="arac-bosluk" />
@@ -321,7 +324,10 @@
                 class="fatura-satir"
               >
                 <div class="fatura-no">
-                  <i class="pi pi-file" /> {{ f.faturaNumarasi }}
+                  <i
+                    class="pi pi-file"
+                    aria-hidden="true"
+                  /> {{ f.faturaNumarasi }}
                 </div>
                 <div class="fatura-vade">
                   {{ t('tahsilat.vade') }}: {{ formatDate(f.vadeTarihi) }}
@@ -359,6 +365,16 @@
             />
           </template>
         </AppDataTable>
+
+        <div
+          v-if="seciliCariler.length"
+          class="tahsilat-secili-toplam"
+          data-test="tahsilat-secili-toplam"
+        >
+          <span>{{ t('tahsilat.nSecili', { n: seciliCariler.length }) }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ t('tahsilat.seciliToplamAlacak', { tutar: formatCurrency(seciliToplamAlacak) }) }}</span>
+        </div>
 
         <!-- Mobil kart görünümü -->
         <div class="yaslandirma-mobil">
@@ -403,6 +419,7 @@
                 size="small"
                 text
                 :aria-label="t('tahsilat.detayAc')"
+                :title="t('tahsilat.detayAc')"
                 @click="cariAc(c)"
               />
             </div>
@@ -633,7 +650,10 @@
                 v-if="slotProps.data.durum === 'IPTAL' && slotProps.data.iptalGerekce"
                 class="iptal-bant"
               >
-                <i class="pi pi-info-circle" />
+                <i
+                  class="pi pi-info-circle"
+                  aria-hidden="true"
+                />
                 {{ t('tahsilat.iptalGerekce') }}: {{ slotProps.data.iptalGerekce }}
               </div>
               <div
@@ -642,7 +662,10 @@
                 class="dagilim-satir"
               >
                 <div class="dagilim-fatura">
-                  <i class="pi pi-file" />
+                  <i
+                    class="pi pi-file"
+                    aria-hidden="true"
+                  />
                   {{ d.faturaNumarasi || t('tahsilat.avans') }}
                 </div>
                 <div class="dagilim-aciklama">
@@ -761,7 +784,10 @@
 
           <div class="trend-kart">
             <div class="trend-baslik">
-              <span><i class="pi pi-chart-bar" /> {{ t('tahsilat.trendBaslik') }}</span>
+              <span><i
+                class="pi pi-chart-bar"
+                aria-hidden="true"
+              /> {{ t('tahsilat.trendBaslik') }}</span>
               <div class="trend-efsane">
                 <span class="efsane tahsilat">{{ t('tahsilat.trendTahsilat') }}</span>
                 <span class="efsane hedef">{{ t('tahsilat.trendHedef') }}</span>
@@ -836,7 +862,10 @@
           v-if="seciliEpostasiz.length"
           class="dialog-uyari"
         >
-          <i class="pi pi-exclamation-triangle" />
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
           {{ t('tahsilat.topluEpostaAtlanacak', { n: seciliEpostasiz.length }) }}
         </p>
       </template>
@@ -982,6 +1011,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useMobilEkran } from '../composables/useMobilEkran.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { formatCurrency, formatDate, getLocalDateString } from '../utils/format.js'
+import { whatsappUrl } from '../utils/whatsapp.js'
 import KpiKart from '../components/KpiKart.vue'
 import FormField from '../components/FormField.vue'
 import AppDialog from '../components/AppDialog.vue'
@@ -1141,6 +1171,9 @@ const aySecenekleri = computed(() =>
 
 const seciliEpostali = computed(() => seciliCariler.value.filter((c) => !!c.email))
 const seciliEpostasiz = computed(() => seciliCariler.value.filter((c) => !c.email))
+const seciliToplamAlacak = computed(() =>
+  seciliCariler.value.reduce((toplam, c) => toplam + (Number(c?.toplamAlacak) || 0), 0)
+)
 
 const canliDuyuru = computed(() => {
   if (yukleniyor.value || gecmisYukleniyor.value) return ''
@@ -1441,19 +1474,9 @@ const hatirlat = async (cari) => {
   }
 }
 
-const telefonNormalle = (telefon) => {
-  let no = String(telefon || '').replace(/\D/g, '')
-  if (no.startsWith('0')) no = no.slice(1)
-  if (no.length === 10) no = '90' + no
-  return no
-}
-
 const whatsappAc = (cari) => {
-  const no = telefonNormalle(cari.telefon)
-  const mesaj = encodeURIComponent(
-    t('tahsilat.whatsappMesaj', { ad: cari.cariAd, tutar: formatCurrency(cari.toplamAlacak) })
-  )
-  window.open(`https://wa.me/${no}?text=${mesaj}`, '_blank')
+  const mesaj = t('tahsilat.whatsappMesaj', { ad: cari.cariAd, tutar: formatCurrency(cari.toplamAlacak) })
+  window.open(whatsappUrl(cari.telefon, mesaj), '_blank')
 }
 
 const ara = (cari) => {
@@ -1674,9 +1697,40 @@ onUnmounted(() => {
 .tahsilat-arac {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
   margin-bottom: 12px;
+}
+/* Masaustunde filtre cubugu tek satirda kalir (3 satira sarkmiyor). */
+@media (min-width: 901px) {
+  .tahsilat-arac {
+    flex-wrap: nowrap;
+  }
+  .tahsilat-arac .arac-secim {
+    flex: 0 1 150px;
+    min-width: 110px;
+  }
+  .tahsilat-arac .arac-tarih {
+    flex: 0 1 160px;
+    min-width: 130px;
+  }
+  .tahsilat-arac .min-tutar {
+    flex: 0 1 120px;
+    min-width: 100px;
+  }
+  .tahsilat-arac .filtre-arama {
+    flex: 1 1 200px;
+    min-width: 150px;
+    max-width: 300px;
+  }
+  .tahsilat-arac .gecikmis-sec,
+  .tahsilat-arac :deep(.p-button) {
+    flex: 0 0 auto;
+  }
+  .tahsilat-arac .arac-bosluk {
+    min-width: 0;
+    flex: 1 1 0;
+  }
 }
 .tahsilat-arac .arac-secim {
   min-width: 130px;
@@ -1720,6 +1774,34 @@ onUnmounted(() => {
 }
 .tablo-iskelet {
   padding: 4px 0;
+}
+/* Sabit baslik: genis tabloda yatay kaydirma korunur, dikey kaydirma
+   tablo kaplamasi icinde kalir ve basliklar ustte tutunur. */
+@media (min-width: 769px) {
+  .tahsilat-sayfasi :deep(.yaslandirma-masa .p-datatable-wrapper) {
+    max-height: min(70vh, 720px);
+    overflow-y: auto;
+  }
+}
+.tahsilat-sayfasi :deep(.yaslandirma-masa .p-datatable-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg-card);
+}
+.tahsilat-secili-toplam {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
 }
 .cari-link {
   display: flex;

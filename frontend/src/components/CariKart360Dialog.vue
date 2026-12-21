@@ -47,43 +47,44 @@
             </div>
           </div>
         </div>
-        <div class="kart-islemler">
-          <Button
-            v-if="aksiyonYonu === 'tahsil'"
-            :label="t('cariHesaplar.tahsilatAl')"
-            icon="pi pi-money-bill"
-            class="p-button-sm"
-            data-test="cari-360-tahsilat"
-            @click="emit('tahsilat', props.cari)"
-          />
-          <Button
-            v-else
-            :label="t('cariHesaplar.odemeYap')"
-            icon="pi pi-wallet"
-            class="p-button-sm p-button-info"
-            data-test="cari-360-odeme"
-            @click="emit('odeme', props.cari)"
-          />
-          <Button
-            :label="t('cariHesaplar.yeniFatura')"
-            icon="pi pi-file-plus"
-            class="p-button-sm p-button-outlined"
-            data-test="cari-360-fatura"
-            @click="emit('fatura', props.cari)"
-          />
-          <Button
-            :label="t('cariHesaplar.ekstreYazdir')"
-            icon="pi pi-print"
-            class="p-button-sm p-button-outlined"
-            @click="emit('ekstre')"
-          />
-          <Button
-            :label="t('cariHesaplar.adresler')"
-            icon="pi pi-map-marker"
-            class="p-button-sm p-button-outlined"
-            @click="emit('adresler')"
-          />
-        </div>
+      </div>
+
+      <div class="kart-islemler">
+        <Button
+          v-if="aksiyonYonu === 'tahsil'"
+          :label="t('cariHesaplar.tahsilatAl')"
+          icon="pi pi-money-bill"
+          class="p-button-sm"
+          data-test="cari-360-tahsilat"
+          @click="emit('tahsilat', props.cari)"
+        />
+        <Button
+          v-else
+          :label="t('cariHesaplar.odemeYap')"
+          icon="pi pi-wallet"
+          class="p-button-sm p-button-info"
+          data-test="cari-360-odeme"
+          @click="emit('odeme', props.cari)"
+        />
+        <Button
+          :label="t('cariHesaplar.yeniFatura')"
+          icon="pi pi-file-plus"
+          class="p-button-sm p-button-outlined"
+          data-test="cari-360-fatura"
+          @click="emit('fatura', props.cari)"
+        />
+        <Button
+          :label="t('cariHesaplar.ekstreYazdir')"
+          icon="pi pi-print"
+          class="p-button-sm p-button-outlined"
+          @click="emit('ekstre')"
+        />
+        <Button
+          :label="t('cariHesaplar.adresler')"
+          icon="pi pi-map-marker"
+          class="p-button-sm p-button-outlined"
+          @click="emit('adresler')"
+        />
       </div>
 
       <div class="kart-kpi">
@@ -789,9 +790,16 @@ watch(
   margin-top: 6px;
 }
 .kart-islemler {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky, 2);
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
+  padding: var(--space-3) 0;
+  margin-bottom: var(--space-3);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border);
 }
 .kart-kpi {
   display: grid;

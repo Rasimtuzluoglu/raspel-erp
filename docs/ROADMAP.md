@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v1.49.5)
+## Güncel Durum (v1.50.0)
 
-- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4176 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.49.5 aksiyon/Gemini/ayarlar düzeltmesi şema değişikliği içermez.
+- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4212 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 1.50.0 kullanılabilirlik/görsel cila sürümü şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,14 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Bakım / v1.50.0 — Kullanılabilirlik ve Görsel Cila (tamamlandı, v1.50.0)
+
+- **Sprint A — Görsel güven/terminoloji:** Cari tür ve vade etiketleri yerelleştirildi (`Müşteri`/`Tedarikçi`/`Peşin`); Ayarlar AI kartı tek kolon düzeni, sağlayıcıya özel placeholder, hiyerarşik butonlar ve kalıcı bağlantı testi sonucu; sidebar `Tekrarlayan Fatura` kısaltması; iptal fatura satırları soluk; ikon-only aksiyonlara title/aria; Hızlı Satış ürün kartlarında barkod gizlendi, 2 satır clamp, stok yok pasif.
+- **Sprint B — Kullanım hızı:** Tahsilat filtreleri masaüstünde tek satır; Hızlı Satış son 5 müşteri çipleri + barkod odağı; Cari 360 sticky aksiyon çubuğu; Dashboard negatif nakit projeksiyonu için Tahsilat Merkezi CTA’sı; Yönetici Kokpiti AI değerlendirme/özet birleştirmesi ve AI bütçe kartının ikincil konuma alınması; Ctrl+K son sayfalar; aksan rengi disiplini (nötr yüzeyler, düşük aksan yoğunluğu).
+- **Sprint C — Mini özellikler:** Borçlu caride e-posta/WhatsApp ödeme hatırlatması (`utils/whatsapp.js` ortak kullanım); fatura satırından tek tık PDF; Cari/Fatura/Tahsilat tablolarında sticky başlık + seçili satır toplamı; Dashboard KPI önceki dönem karşılaştırma satırı; AI sağlayıcı API anahtarı yardım bağlantıları.
+- **Testler:** Frontend 404 dosya / **4212 test**; backend 2849 test (%74,3 JaCoCo). Yeni testler: ayarlar AI test sonucu/yardım bağlantısı, cari hatırlatma, hızlı PDF, seçili toplamlar, sticky/kaynak kontrolleri, dönem karşılaştırması, QuickSearch son sayfalar, POS son müşteriler/kart.
+- **Doğrulama:** Ayrıntılar `CHANGELOG.md` içindedir.
 
 ### Bakım / v1.49.5 — Bakiye Yönüne Göre Cari Aksiyonları + Gemini Model Düzeltmesi + Ayarlar (tamamlandı, v1.49.5)
 

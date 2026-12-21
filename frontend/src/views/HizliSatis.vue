@@ -584,6 +584,7 @@
               :musteri-modlari="musteriModlari"
               :musteri-onerileri="musteriOnerileri"
               :secili-musteri="seciliMusteri"
+              :son-musteriler="sonMusteriler"
               :musteri-bakiye-uyarisi="musteriBakiyeUyarisi"
               :degisim-iade-id="degisimIadeId"
               :soforler="soforler"
@@ -591,6 +592,7 @@
               :teslim-durum-secenekleri="teslimDurumSecenekleri"
               @musteri-ara="musteriAra"
               @musteri-sec="musteriSec"
+              @son-musteri-sec="sonMusteriSec"
               @musteri-temizle="musteriTemizle"
               @degisim-kapat="degisimIadeId = null"
               @yeni-musteri="yeniMusteriDialog = true"
@@ -1782,6 +1784,38 @@ const tumKategorilerGoster = ref(false)
 // sunucu tarafi bir sey olmadigi icin burada kaliyor.
 
 const seciliMusteri = ref(null)
+// Son kullanilan 5 musteri (localStorage) musteri panelinde cipler olarak sunulur.
+const SON_MUSTERI_ANAHTAR = 'raspel_erp_son_musteriler'
+const sonMusterileriOku = () => {
+  try {
+    const ham = JSON.parse(localStorage.getItem(SON_MUSTERI_ANAHTAR) || '[]')
+    return Array.isArray(ham)
+      ? ham.filter((m) => m && m.id != null && m.ad).slice(0, 5)
+      : []
+  } catch {
+    return []
+  }
+}
+const sonMusteriler = ref(sonMusterileriOku())
+const sonMusteriKaydet = (musteri) => {
+  if (!musteri?.id) return
+  const kayit = { id: musteri.id, ad: musteri.ad || musteri.unvan || '' }
+  if (!kayit.ad) return
+  const liste = [kayit, ...sonMusteriler.value.filter((m) => m.id !== kayit.id)].slice(0, 5)
+  sonMusteriler.value = liste
+  try {
+    localStorage.setItem(SON_MUSTERI_ANAHTAR, JSON.stringify(liste))
+  } catch {
+    /* depolama kapaliysa oturum boyunca bellekte kalir */
+  }
+}
+watch(
+  seciliMusteri,
+  (m) => {
+    if (m?.id) sonMusteriKaydet(m)
+  },
+  { deep: false }
+)
 const acikDegisimKredisi = ref(null)
 const musteriGiris = ref('')
 const seciliSofor = ref(null)
@@ -2691,6 +2725,7 @@ onMounted(async () => {
     // Kullanici bos urun listesi gorup "urun yok" sanmasin; yukleme hatasini bildir.
     toastBildirim.hata(e?.response?.data?.message || t('hizliSatis.yuklemeHatasi'))
   }
+  nextTick(() => odakla(barkodInputRef))
 })
 
 const degisimSorgusunuUygula = async () => {
@@ -2807,6 +2842,20 @@ const musteriSec = (event) => {
   sepeteCariFiyatUygula()
   cariOzelFiyatlariYukle()
   musteriTazele(secilen?.id)
+}
+
+/** Son musteri cipinden secim: kaydi sunucudan tazeler, sonra normal secim akisi. */
+const sonMusteriSec = async (musteri) => {
+  if (!musteri?.id) return
+  try {
+    const r = await cariHesapAPI.getById(musteri.id)
+    const cari = r?.data
+    if (!cari?.id) throw new Error('cari bulunamadi')
+    musteriModu.value = 'musteri'
+    musteriSec({ value: cari })
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('hizliSatis.musteriSecilemedi'))
+  }
 }
 
 const musteriTemizle = () => {

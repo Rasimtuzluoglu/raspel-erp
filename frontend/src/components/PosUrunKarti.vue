@@ -11,6 +11,7 @@
     :tabindex="tabindex === undefined ? 0 : tabindex"
     :aria-selected="odakli"
     :aria-disabled="stokYokMu(urun)"
+    :title="kodMetni"
     @click="emit('sec')"
     @keydown.enter.prevent="emit('sec')"
     @keydown.space.prevent="emit('sec')"
@@ -31,7 +32,6 @@
     </div>
     <div class="product-icerik">
       <span class="product-name">{{ urun.ad }}</span>
-      <span class="product-kod">{{ urun.barkod || urun.stokKodu || '-' }}</span>
       <div
         class="product-stok-satir"
         :class="stokRenkSinifi(urun)"
@@ -73,10 +73,11 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 
-defineProps({
+const props = defineProps({
   urun: { type: Object, required: true },
   cariFiyat: { type: Number, default: null },
   sepetteAdet: { type: Number, default: 0 },
@@ -94,6 +95,11 @@ const { t } = useI18n()
 
 const satisFiyati = (u) => Number(u?.satisFiyati || u?.fiyat || 0)
 const stokYokMu = (u) => Number(u?.miktar || 0) <= 0
+/** Uzun barkod/stok kodu kartta yer kaplamaz; ipucu olarak title'a tasinir. */
+const kod = computed(() => props.urun?.barkod || props.urun?.stokKodu || '')
+const kodMetni = computed(() => (kod.value ? `${props.urun?.ad || ''} — ${kod.value}` : (props.urun?.ad || '')))
+// Stok yoksa kart pasif gorunur; tiklama `sec` yayar, ust katman (HizliSatis
+// `urunKartiTikla`) sepete eklemeden "stok yok" uyarisi gosterir.
 
 // Kartta stogun KDV orani gosterilir; tanimli degilse "KDV dahil" yazilir.
 const kdvNotu = (u) =>
@@ -151,9 +157,6 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
     opacity: 1;
   }
 }
-.pos-buyuk .product-kod {
-  font-size: 14px;
-}
 .pos-buyuk .product-name {
   font-size: 17px;
 }
@@ -174,6 +177,9 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -266,15 +272,6 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
    biniyordu; rozet varken ada sagdan yer birakilir. */
 .product-card.sepette .product-name {
   padding-right: var(--space-6);
-}
-.product-kod {
-  font-size: var(--font-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  font-family: monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .product-stok-satir {
   display: flex;

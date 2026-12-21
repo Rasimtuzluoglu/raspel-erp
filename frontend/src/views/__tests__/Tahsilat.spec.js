@@ -1,10 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
 import { tahsilatAPI, excelAPI } from '../../api/index.js'
+import { formatCurrency } from '../../utils/format.js'
 import Tahsilat from '../Tahsilat.vue'
 
 const cariler = [
@@ -335,6 +338,23 @@ describe('Tahsilat.vue', () => {
     expect(w.find('.cari-drawer').text()).toContain('A Ltd')
   })
 
+  it('yaşlandırma filtreleri masaüstünde tek satırda kompakt kalır, mobilde sarar', async () => {
+    const w = kur()
+    await flushPromises()
+
+    const arac = w.find('.tahsilat-arac')
+    expect(arac.exists()).toBe(true)
+    expect(arac.find('.filtre-arama').exists()).toBe(true)
+    expect(arac.find('.gecikmis-sec').exists()).toBe(true)
+    expect(arac.findAll('.arac-bosluk')).toHaveLength(1)
+
+    const kaynak = readFileSync(join(process.cwd(), 'src/views/Tahsilat.vue'), 'utf8')
+    expect(kaynak).toMatch(/@media \(min-width: 901px\)\s*\{\s*\.tahsilat-arac\s*\{[^}]*flex-wrap:\s*nowrap/)
+    expect(kaynak).toMatch(/\.tahsilat-arac \.filtre-arama\s*\{[^}]*min-width:\s*150px/)
+    // Mobilde eski davranis korunur: filtre alani sarar.
+    expect(kaynak).toMatch(/\.tahsilat-arac\s*\{[^}]*flex-wrap:\s*wrap/)
+  })
+
   it('yaşlandırma Excel’ini filtrelerle indirir', async () => {
     const w = kur()
     await flushPromises()
@@ -343,5 +363,51 @@ describe('Tahsilat.vue', () => {
     await w.vm.excelYaslandirmaIndir()
 
     expect(excelAPI.tahsilatYaslandirma).toHaveBeenCalledWith({ aralik: '0-30' })
+  })
+
+  it('secili cariler icin toplam alacak ozetini gosterir ve secim yoksa gizler', async () => {
+    const w = kur()
+    await flushPromises()
+
+    expect(w.find('[data-test="tahsilat-secili-toplam"]').exists()).toBe(false)
+
+    w.vm.seciliCariler = [cariler[0], cariler[1]]
+    await w.vm.$nextTick()
+
+    const ozet = w.find('[data-test="tahsilat-secili-toplam"]')
+    expect(ozet.exists()).toBe(true)
+    expect(w.vm.seciliToplamAlacak).toBe(6000)
+    expect(ozet.text()).toContain('2 seçili')
+    expect(ozet.text()).toContain('Toplam alacak:')
+    expect(ozet.text()).toContain('6.000,00')
+
+    w.vm.seciliCariler = []
+    await w.vm.$nextTick()
+    expect(w.find('[data-test="tahsilat-secili-toplam"]').exists()).toBe(false)
+  })
+
+  it('whatsapp hatirlatmasi telefonu normalleyip mesaji kodlayarak acar', async () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const w = kur()
+    await flushPromises()
+
+    w.vm.whatsappAc(cariler[0])
+
+    expect(openSpy).toHaveBeenCalledTimes(1)
+    const [url, hedef] = openSpy.mock.calls[0]
+    expect(hedef).toBe('_blank')
+    expect(url.startsWith('https://wa.me/905555555555?text=')).toBe(true)
+    expect(decodeURIComponent(url.split('?text=')[1])).toBe(
+      i18n.global.t('tahsilat.whatsappMesaj', { ad: 'A Ltd', tutar: formatCurrency(3000) })
+    )
+    openSpy.mockRestore()
+  })
+
+  it('tablo basligi sticky ve genis ekranda dikey kaydirma kaplamasi tanimlidir', () => {
+    const kaynak = readFileSync(join(process.cwd(), 'src/views/Tahsilat.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.tahsilat-sayfasi :deep\(\.yaslandirma-masa \.p-datatable-thead > tr > th\)\s*\{[^}]*position:\s*sticky/)
+    expect(kaynak).toMatch(/\.tahsilat-sayfasi :deep\(\.yaslandirma-masa \.p-datatable-thead > tr > th\)\s*\{[^}]*background:\s*var\(--bg-card\)/)
+    expect(kaynak).toMatch(/@media \(min-width: 769px\)\s*\{[\s\S]*?\.p-datatable-wrapper\)\s*\{[^}]*max-height:/)
+    expect(kaynak).toContain('data-test="tahsilat-secili-toplam"')
   })
 })

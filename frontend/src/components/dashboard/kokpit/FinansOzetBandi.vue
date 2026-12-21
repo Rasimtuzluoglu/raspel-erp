@@ -61,6 +61,8 @@
           :alt-etiket="t('dashboard.kokpitDegisim')"
           :kritik-etiket="t('dashboard.kokpitKritik')"
           :degisim-etiketi="t('dashboard.kokpitDegisim')"
+          :karsilastirma="karsilastirmaMetni(oge)"
+          :karsilastirma-test="karsilastirmaMetni(oge) ? `donem-karsilastirma-${oge.anahtar}` : null"
           :data-test="`kpi-${oge.anahtar}`"
         />
       </div>
@@ -82,11 +84,22 @@
           <span class="ikincil-etiket">{{ etiket(oge) }}</span>
           <strong class="ikincil-deger">{{ degerMetni(oge) }}</strong>
           <span
-            v-if="oge.degisimYuzde !== null && oge.degisimYuzde !== undefined"
-            class="ikincil-degisim"
-            :class="trendSinifi(oge.degisimYuzde)"
+            v-if="karsilastirmaMetni(oge)"
+            class="ikincil-karsilastirma"
+            :data-test="`donem-karsilastirma-${oge.anahtar}`"
           >
-            {{ bicimliDegisim(oge.degisimYuzde) }}
+            <span
+              v-if="oncekiMetni(oge)"
+              class="ikincil-onceki"
+            >{{ oncekiMetni(oge) }}</span>
+            <template v-if="oncekiMetni(oge) && degisimYuzdeVar(oge)">
+              <span aria-hidden="true">·</span>
+            </template>
+            <span
+              v-if="degisimYuzdeVar(oge)"
+              class="ikincil-degisim"
+              :class="trendSinifi(oge.degisimYuzde)"
+            >{{ bicimliDegisim(oge.degisimYuzde) }}</span>
           </span>
         </component>
       </div>
@@ -184,6 +197,44 @@ const bicimliDegisim = (yuzde) => {
   return `${isaret}${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
 }
 
+/** Karsilastirma satirinda yuzde isareti sayidan once kullanilir (or. +%29,6). */
+const karsilastirmaYuzdeMetni = (yuzde) => {
+  const sayi = Number(yuzde)
+  if (!Number.isFinite(sayi)) return ''
+  const isaret = sayi > 0 ? '+' : sayi < 0 ? '-' : ''
+  return `${isaret}%${Math.abs(sayi).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+}
+
+const degisimYuzdeVar = (oge) => {
+  const ham = oge?.degisimYuzde
+  if (ham === null || ham === undefined || ham === '') return false
+  return Number.isFinite(Number(ham))
+}
+
+/** Onceki donem tutari (marj yuzde olarak bicimlenir). Veri yoksa ''. */
+const oncekiMetni = (oge) => {
+  const ham = oge?.onceki
+  if (ham === null || ham === undefined || ham === '') return ''
+  const sayi = Number(ham)
+  if (!Number.isFinite(sayi)) return ''
+  const bicim = oge.anahtar === 'marj'
+    ? `%${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+    : formatPara(sayi, props.paraBirimi)
+  return `${t('dashboard.kokpitOncekiDonem')}: ${bicim}`
+}
+
+/** Ciro/kar kartlarindaki donem karsilastirma satiri; veri yoksa gizlenir. */
+const karsilastirmaMetni = (oge) => {
+  const parcalar = []
+  const onceki = oncekiMetni(oge)
+  if (onceki) parcalar.push(onceki)
+  if (degisimYuzdeVar(oge)) {
+    const yuzde = karsilastirmaYuzdeMetni(oge.degisimYuzde)
+    parcalar.push(onceki ? yuzde : `${t('dashboard.kokpitDegisim')}: ${yuzde}`)
+  }
+  return parcalar.join(' · ')
+}
+
 const trendSinifi = (yuzde) => {
   const sayi = Number(yuzde)
   if (!Number.isFinite(sayi) || sayi === 0) return 'ikincil-degisim--notr'
@@ -278,6 +329,15 @@ const trendSinifi = (yuzde) => {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+}
+.ikincil-karsilastirma {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .ikincil-degisim {
   font-size: var(--font-xs);

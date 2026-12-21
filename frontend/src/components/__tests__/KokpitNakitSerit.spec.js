@@ -70,6 +70,24 @@ describe('KokpitNakitSerit', () => {
     expect(durum.find('.pi-exclamation-triangle').exists()).toBe(true)
   })
 
+  it('negatif projeksiyonda aciklayici not ve Tahsilat Merkezine Git CTA gosterir', () => {
+    const wrapper = mountSerit({ projeksiyon: projeksiyon(-10000) })
+
+    const uyari = wrapper.find('[data-test="nakit-projeksiyon-uyari"]')
+    expect(uyari.exists()).toBe(true)
+    expect(uyari.text()).toContain(t('dashboard.kokpitNakitNegatifNot'))
+    const cta = wrapper.find('[data-test="nakit-projeksiyon-tahsilat-cta"]')
+    expect(cta.exists()).toBe(true)
+    expect(cta.text()).toContain(t('dashboard.kokpitNakitTahsilatCta'))
+    expect(cta.findComponent(RouterLinkStub).props('to')).toBe('/tahsilat')
+  })
+
+  it('pozitif projeksiyonda negatif Uyari CTA gosterilmez', () => {
+    const wrapper = mountSerit({ projeksiyon: projeksiyon(140000) })
+    expect(wrapper.find('[data-test="nakit-projeksiyon-uyari"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="nakit-projeksiyon-tahsilat-cta"]').exists()).toBe(false)
+  })
+
   it('para birimini degere yansitir', () => {
     const wrapper = mountSerit({ paraBirimi: 'USD' })
 

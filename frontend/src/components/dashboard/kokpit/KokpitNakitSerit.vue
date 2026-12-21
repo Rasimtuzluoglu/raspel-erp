@@ -66,6 +66,27 @@
           {{ formatPara(hedefBand.alt, paraBirimi) }} – {{ formatPara(hedefBand.ust, paraBirimi) }}
         </p>
 
+        <div
+          v-if="negatifProjeksiyon"
+          class="nakit-serit-negatif"
+          data-test="nakit-projeksiyon-uyari"
+        >
+          <p class="nakit-serit-negatif-not">
+            {{ t('dashboard.kokpitNakitNegatifNot') }}
+          </p>
+          <router-link
+            to="/tahsilat"
+            class="nakit-serit-link nakit-serit-tahsilat-cta"
+            data-test="nakit-projeksiyon-tahsilat-cta"
+          >
+            {{ t('dashboard.kokpitNakitTahsilatCta') }}
+            <i
+              class="pi pi-arrow-right"
+              aria-hidden="true"
+            />
+          </router-link>
+        </div>
+
         <router-link
           to="/kasa"
           class="nakit-serit-link"
@@ -176,6 +197,7 @@ const durum = computed(() => {
 })
 const durumMetni = computed(() => t(durum.value.anahtar))
 const riskli = computed(() => durum.value === DURUMLAR.altinda)
+const negatifProjeksiyon = computed(() => veriVar.value && tahminiBitis.value < 0)
 const hedefBand = computed(() => ({ alt: 0, ust: NAKIT_GUVENLI_BANT }))
 const grafikYukseklik = computed(() => (mobil.value ? 168 : 240))
 
@@ -302,6 +324,32 @@ const seriler = computed(() => [{
   font-weight: 600;
   text-decoration: none;
 }
+.nakit-serit-negatif {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+}
+.nakit-serit-negatif-not {
+  margin: 0;
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--danger-on-soft);
+}
+.nakit-serit-tahsilat-cta {
+  margin-top: 0;
+  padding: 0 var(--space-3);
+  min-height: 32px;
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--danger-text);
+  font-size: var(--font-sm);
+}
 .nakit-serit-link:hover,
 .nakit-serit-link:focus-visible {
   color: var(--accent-text);
@@ -310,6 +358,11 @@ const seriler = computed(() => [{
 .nakit-serit-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+.nakit-serit-tahsilat-cta:hover,
+.nakit-serit-tahsilat-cta:focus-visible {
+  color: var(--danger-text);
+  border-color: var(--danger);
 }
 .nakit-serit-grafik {
   min-width: 0;

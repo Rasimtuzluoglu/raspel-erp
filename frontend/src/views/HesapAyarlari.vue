@@ -1055,7 +1055,7 @@
                   </div>
                   <div
                     v-else
-                    class="form-grid"
+                    class="form-grid ai-form-grid"
                   >
                     <p class="kart-aciklama">
                       {{ t('hesapAyarlari.aiAciklama') }}
@@ -1072,18 +1072,30 @@
                         @change="onProviderChange"
                       />
                     </div>
-                    <div class="field">
+                    <div class="field ai-model-alan">
+                      <label>{{ t('hesapAyarlari.model') }}</label>
+                      <Dropdown
+                        v-model="aiForm.model"
+                        :options="aktifModelListesi"
+                        option-label="name"
+                        option-value="value"
+                        :placeholder="t('hesapAyarlari.modelSecin')"
+                        class="w-full"
+                      />
+                    </div>
+                    <div class="field ai-api-key-alan">
                       <label>API Key</label>
                       <div class="p-inputgroup w-full">
                         <InputText
                           v-model="aiForm.apiKey"
                           :type="aiKeyGoster ? 'text' : 'password'"
-                          :placeholder="t('hesapAyarlari.apiKeyPlaceholder')"
+                          :placeholder="aiKeyPlaceholder"
                           class="w-full"
                         />
                         <Button
                           :icon="aiKeyGoster ? 'pi pi-eye-slash' : 'pi pi-eye'"
                           :aria-label="aiKeyGoster ? t('common.hide') : t('common.show')"
+                          :title="aiKeyGoster ? t('common.hide') : t('common.show')"
                           severity="secondary"
                           outlined
                           @click="aiKeyGoster = !aiKeyGoster"
@@ -1095,25 +1107,57 @@
                       >
                         {{ t('hesapAyarlari.mevcutAnahtar') }}: <code>{{ aiMevcutMaskeliKey }}</code>
                       </small>
+                      <a
+                        v-if="aiApiKeyYardimUrl"
+                        :href="aiApiKeyYardimUrl"
+                        class="ai-api-key-yardim"
+                        data-test="ai-api-key-yardim"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <i
+                          class="pi pi-external-link"
+                          aria-hidden="true"
+                        />
+                        {{ t('hesapAyarlari.apiKeyNasilAlinir') }}
+                      </a>
                     </div>
-                    <div class="field">
-                      <label>{{ t('hesapAyarlari.model') }}</label>
-                      <Dropdown
-                        v-model="aiForm.model"
-                        :options="aktifModelListesi"
-                        option-label="name"
-                        option-value="value"
-                        :placeholder="t('hesapAyarlari.modelSecin')"
-                        class="w-full"
-                      />
+                  </div>
+                  <div
+                    v-if="aiTestSonucu"
+                    class="ai-test-sonuc"
+                    :class="aiTestSonucu.basarili ? 'ai-test-sonuc--basarili' : 'ai-test-sonuc--hata'"
+                    :role="aiTestSonucu.basarili ? 'status' : 'alert'"
+                    data-test="ai-test-sonuc"
+                  >
+                    <i
+                      :class="aiTestSonucu.basarili ? 'pi pi-check-circle' : 'pi pi-exclamation-triangle'"
+                      aria-hidden="true"
+                    />
+                    <div class="ai-test-sonuc-metin">
+                      <strong>
+                        {{ aiTestSonucu.basarili ? t('hesapAyarlari.aiTestBasariliBaslik') : t('hesapAyarlari.aiTestBasarisizBaslik') }}
+                      </strong>
+                      <span>{{ aiTestSonucu.mesaj }}</span>
                     </div>
+                    <span class="ai-test-sonuc-saat">{{ aiTestSonucu.zaman }}</span>
                   </div>
                 </template>
                 <template
                   v-if="aiYuklendi && !aiHata"
                   #footer
                 >
-                  <div class="kart-aksiyon">
+                  <div class="kart-aksiyon ai-kart-aksiyon">
+                    <Button
+                      v-if="aiDurum === 'AKTIF'"
+                      class="ai-kaldir-btn"
+                      :label="t('hesapAyarlari.kaldir')"
+                      icon="pi pi-trash"
+                      severity="danger"
+                      outlined
+                      :loading="aiKaydediliyor"
+                      @click="aiConfigSil"
+                    />
                     <Button
                       :label="t('hesapAyarlari.baglantiyiTestEt')"
                       icon="pi pi-bolt"
@@ -1121,22 +1165,15 @@
                       outlined
                       :loading="aiTestEdiliyor"
                       :disabled="aiDurum !== 'AKTIF' && !aiForm.apiKey"
+                      data-test="ai-baglanti-test"
                       @click="aiBaglantiTestEt"
                     />
                     <Button
                       :label="t('hesapAyarlari.aiAyarlariniKaydet')"
                       icon="pi pi-check"
                       :loading="aiKaydediliyor"
+                      data-test="ai-ayarlari-kaydet"
                       @click="aiConfigKaydet"
-                    />
-                    <Button
-                      v-if="aiDurum === 'AKTIF'"
-                      :label="t('hesapAyarlari.kaldir')"
-                      icon="pi pi-trash"
-                      severity="danger"
-                      outlined
-                      :loading="aiKaydediliyor"
-                      @click="aiConfigSil"
                     />
                   </div>
                 </template>
@@ -1496,7 +1533,7 @@ import { formatTarihKisa as formatTarih, formatTarihSaat } from '../utils/format
 const FaturaTasarimModal = defineAsyncComponent(() => import('../components/FaturaTasarimModal.vue'))
 const PasswordChangeModal = defineAsyncComponent(() => import('../components/PasswordChangeModal.vue'))
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { aktifDil, dilDegistir } = useLocale()
 const router = useRouter()
 const route = useRoute()
@@ -1971,10 +2008,41 @@ const tokenSil = (token) => {
 }
 const aiKaydediliyor = ref(false)
 const aiTestEdiliyor = ref(false)
+/** Son baglanti testinin kalici sonucu: { basarili, mesaj, zaman }. */
+const aiTestSonucu = ref(null)
+const aiTestSaati = () => {
+  try {
+    return new Date().toLocaleTimeString(locale.value || 'tr-TR', {
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  } catch {
+    return ''
+  }
+}
 
 const aktifModelListesi = computed(() => {
   return aiModeller[aiForm.value.provider] || aiModeller.OPENAI
 })
+
+/** Saglayiciya gore API anahtari ipucu metni. */
+const AI_KEY_PLACEHOLDER_ANAHTARLARI = {
+  OPENAI: 'hesapAyarlari.apiKeyPlaceholderOpenai',
+  GOOGLE: 'hesapAyarlari.apiKeyPlaceholderGemini',
+  ANTHROPIC: 'hesapAyarlari.apiKeyPlaceholderAnthropic'
+}
+const aiKeyPlaceholder = computed(() => {
+  const anahtar = AI_KEY_PLACEHOLDER_ANAHTARLARI[aiForm.value.provider]
+  return anahtar ? t(anahtar) : t('hesapAyarlari.apiKeyPlaceholder')
+})
+
+/** Saglayiciya gore API anahtarinin alinacagi resmi sayfa. */
+const AI_API_KEY_YARDIM_URL = {
+  OPENAI: 'https://platform.openai.com/api-keys',
+  GOOGLE: 'https://aistudio.google.com/app/apikey',
+  ANTHROPIC: 'https://console.anthropic.com/settings/keys'
+}
+const aiApiKeyYardimUrl = computed(() => AI_API_KEY_YARDIM_URL[aiForm.value.provider] || '')
 
 const onProviderChange = () => {
   const modeller = aktifModelListesi.value
@@ -1987,6 +2055,7 @@ const aiConfigGetir = async () => {
   if (aiYukleniyor.value) return
   aiYukleniyor.value = true
   aiHata.value = ''
+  aiTestSonucu.value = null
   try {
     const res = await aiConfigAPI.getConfig()
     if (res.data) {
@@ -2017,6 +2086,7 @@ const aiConfigKaydet = async () => {
   }
   aiKaydediliyor.value = true
   durumMesaji.value = ''
+  aiTestSonucu.value = null
   try {
     const payload = {
       provider: aiForm.value.provider,
@@ -2045,23 +2115,29 @@ const aiBaglantiTestEt = async () => {
     const res = await aiConfigAPI.testConnection()
     // Backend { success: boolean, message } dondurur (status degil).
     const basarili = res.data && (res.data.success === true || res.data.status === 'SUCCESS')
+    const mesaj = res.data?.message || (basarili
+      ? t('hesapAyarlari.aiBaglantiDogrulandi')
+      : t('hesapAyarlari.baglantiKurulamadi'))
+    aiTestSonucu.value = { basarili: Boolean(basarili), mesaj, zaman: aiTestSaati() }
     if (basarili) {
       toast.add({
         severity: 'success',
-      summary: t('hesapAyarlari.baglantiBasarili'),
-      detail: res.data.message || t('hesapAyarlari.aiBaglantiDogrulandi'),
+        summary: t('hesapAyarlari.baglantiBasarili'),
+        detail: mesaj,
         life: 3000
       })
     } else {
       toast.add({
         severity: 'warn',
-      summary: t('hesapAyarlari.baglantiUyarisi'),
-      detail: res.data?.message || t('hesapAyarlari.baglantiKurulamadi'),
+        summary: t('hesapAyarlari.baglantiUyarisi'),
+        detail: mesaj,
         life: 4000
       })
     }
   } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.apiAnahtariDogrulanamadi'))
+    const mesaj = err?.response?.data?.message || t('hesapAyarlari.apiAnahtariDogrulanamadi')
+    aiTestSonucu.value = { basarili: false, mesaj, zaman: aiTestSaati() }
+    toastBildirim.hata(mesaj)
   } finally {
     aiTestEdiliyor.value = false
   }
@@ -2069,6 +2145,7 @@ const aiBaglantiTestEt = async () => {
 
 const aiYapilandirmasiniSil = async () => {
   aiKaydediliyor.value = true
+  aiTestSonucu.value = null
   try {
     await aiConfigAPI.deleteConfig()
     aiDurum.value = 'YAPILANDIRILMADI'
@@ -2794,6 +2871,103 @@ const kopyala = async (text) => {
   align-items: center;
   width: 100%;
 }
+/* AI formu tek sutunda: model adlari (or. "Gemini 3.5 Flash Lite (Onerilen)")
+   dar yarim sutunda kirpiliyordu; her alan tam genislik alir. */
+.ai-form-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ai-model-alan,
+.ai-api-key-alan {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.ai-api-key-yardim {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  color: var(--accent-text);
+  font-size: var(--font-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.ai-api-key-yardim:hover {
+  color: var(--accent-hover);
+}
+.ai-api-key-yardim:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.ai-form-grid :deep(.p-dropdown),
+.ai-form-grid :deep(.p-select) {
+  width: 100%;
+  min-width: 0;
+}
+.ai-form-grid :deep(.p-dropdown-label),
+.ai-form-grid :deep(.p-select-label) {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.3;
+}
+.ai-kart-aksiyon {
+  align-items: center;
+}
+.ai-kaldir-btn {
+  margin-right: auto;
+}
+.ai-test-sonuc {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+.ai-test-sonuc > i {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+.ai-test-sonuc--basarili {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+.ai-test-sonuc--basarili > i {
+  color: var(--success-text);
+}
+.ai-test-sonuc--hata {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.ai-test-sonuc--hata > i {
+  color: var(--danger-text);
+}
+.ai-test-sonuc-metin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ai-test-sonuc-metin strong {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.ai-test-sonuc-metin span {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.ai-test-sonuc-saat {
+  flex: 0 0 auto;
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
 .secret-kutu {
   display: flex;
   align-items: center;
@@ -3287,6 +3461,12 @@ const kopyala = async (text) => {
   }
   .kart-aksiyon :deep(.p-button) {
     width: 100%;
+  }
+  .ai-kaldir-btn {
+    margin-right: 0;
+  }
+  .ai-test-sonuc {
+    flex-wrap: wrap;
   }
   /* Aciklama tamamen gizlenmez; iki satira kirpilir ve baglam korunur. */
   .bolum-aciklama {

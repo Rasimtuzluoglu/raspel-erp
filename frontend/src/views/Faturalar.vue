@@ -111,7 +111,10 @@
         :aria-label="t('faturalar.gelismisFiltre')"
         @click="filtrePopover.toggle($event)"
       >
-        <i class="pi pi-filter" />
+        <i
+          class="pi pi-filter"
+          aria-hidden="true"
+        />
         <span class="filtre-gelismis-metin">{{ t('faturalar.gelismisFiltre') }}</span>
         <span
           v-if="gelismisFiltreSayisi > 0"
@@ -230,6 +233,7 @@
         :rows-per-page-options="[10, 20, 50]"
         :current-page-report-template="'{first} - {last} ({totalRecords} ' + $t('common.recordsWord') + ')'"
         gorunum-anahtari="faturalar"
+        :row-class="faturaSatirSinifi"
         @page="sayfaDegisti"
         @sort="sirala"
       >
@@ -355,7 +359,10 @@
               class="yazdirma-rozet"
               :title="yazdirmaBaslik(s.data)"
             >
-              <i class="pi pi-print" /> {{ s.data.yazdirmaSayisi }}×
+              <i
+                class="pi pi-print"
+                aria-hidden="true"
+              /> {{ s.data.yazdirmaSayisi }}×
               <small v-if="s.data.sonYazdirmaFormat">{{ s.data.sonYazdirmaFormat }}</small>
             </span>
             <span
@@ -391,7 +398,10 @@
             <span
               v-if="s.data.teslimEden"
               class="teslim-eden-list"
-            ><i class="pi pi-truck" /> {{ s.data.teslimEden }}</span>
+            ><i
+              class="pi pi-truck"
+              aria-hidden="true"
+            /> {{ s.data.teslimEden }}</span>
             <span
               v-else
               class="islem-yapan-bos"
@@ -434,6 +444,14 @@
                 @click="viewFatura(s.data.id)"
               />
               <Button
+                icon="pi pi-file-pdf"
+                class="p-button-rounded p-button-sm p-button-text p-button-danger fatura-pdf-hizli"
+                :title="t('faturalar.pdfIndir')"
+                :aria-label="t('faturalar.pdfIndir')"
+                data-test="fatura-pdf-hizli"
+                @click.stop="pdfIndir(s.data)"
+              />
+              <Button
                 v-if="tahsilatYapilabilir(s.data)"
                 icon="pi pi-money-bill"
                 class="p-button-rounded p-button-sm p-button-text p-button-success"
@@ -473,6 +491,17 @@
           />
         </template>
       </AppDataTable>
+      <div
+        v-if="selectedItems.length"
+        class="fatura-secili-toplam"
+        data-test="fatura-secili-toplam"
+      >
+        <span>{{ t('faturalar.nSecili', { n: selectedItems.length }) }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ t('faturalar.seciliToplam', { tutar: formatPara(seciliFaturaToplamlari.toplam, 'TRY') }) }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ t('faturalar.seciliKalan', { tutar: formatPara(seciliFaturaToplamlari.kalan, 'TRY') }) }}</span>
+      </div>
     </div>
 
     <!-- Kucuk ekran: tablo yerine kart listesi (CSS ile <768px gosterilir) -->
@@ -485,6 +514,7 @@
         v-for="f in (faturaStore.faturalar || [])"
         :key="f.id"
         class="fatura-kart"
+        :class="{ 'iptal-kart': f.durum === 'IPTAL' }"
       >
         <div class="fatura-kart-ust">
           <div class="fatura-kart-baslik">
@@ -496,9 +526,18 @@
           <span class="fatura-kart-tutar">{{ formatPara(f.genelToplam, f.paraBirimi) }}</span>
         </div>
         <div class="fatura-kart-alt">
-          <span class="fatura-kart-cari"><i class="pi pi-user" /> {{ f.cariHesapAd || '-' }}</span>
-          <span><i class="pi pi-calendar" /> {{ formatDate(f.tarih) }}</span>
-          <span v-if="f.vadeTarihi"><i class="pi pi-clock" /> {{ formatDate(f.vadeTarihi) }}</span>
+          <span class="fatura-kart-cari"><i
+            class="pi pi-user"
+            aria-hidden="true"
+          /> {{ f.cariHesapAd || '-' }}</span>
+          <span><i
+            class="pi pi-calendar"
+            aria-hidden="true"
+          /> {{ formatDate(f.tarih) }}</span>
+          <span v-if="f.vadeTarihi"><i
+            class="pi pi-clock"
+            aria-hidden="true"
+          /> {{ formatDate(f.vadeTarihi) }}</span>
           <Tag
             v-if="gecikmisGun(f) > 0"
             class="gecikme-rozet"
@@ -530,6 +569,14 @@
               :aria-label="t('faturalar.goruntule')"
               data-test="fatura-kart-goruntule"
               @click="viewFatura(f.id)"
+            />
+            <Button
+              icon="pi pi-file-pdf"
+              class="p-button-rounded p-button-sm p-button-danger fatura-pdf-hizli"
+              :title="t('faturalar.pdfIndir')"
+              :aria-label="t('faturalar.pdfIndir')"
+              data-test="fatura-kart-pdf"
+              @click.stop="pdfIndir(f)"
             />
             <Button
               v-if="tahsilatYapilabilir(f)"
@@ -621,6 +668,13 @@ const loading = ref(false)
 const ilkYukleme = ref(true)
 const tarihAraligi = ref(null)
 const selectedItems = ref([])
+const seciliFaturaToplamlari = computed(() => {
+  const liste = selectedItems.value || []
+  return {
+    toplam: liste.reduce((toplam, f) => toplam + (Number(f?.genelToplam) || 0), 0),
+    kalan: liste.reduce((toplam, f) => toplam + (Number(f?.kalanTutar) || 0), 0)
+  }
+})
 const topluSiliniyor = ref(false)
 const arama = ref('')
 let aramaZamanlayici = null
@@ -1128,6 +1182,9 @@ const durumLabel = (d) => {
   return lbl[d] || d
 }
 
+/** Iptal edilen faturalar listede soluk/pasif satir olarak isaretlenir. */
+const faturaSatirSinifi = (fatura) => (fatura?.durum === 'IPTAL' ? 'iptal-satir' : '')
+
 const odemeDurumEtiket = (d) => ({
   ODENDI: t('faturaDetay.odendi'),
   KISMI_ODENDI: t('faturaDetay.kismiOdedi'),
@@ -1369,6 +1426,34 @@ h1 {
 .liste-hata {
   margin-bottom: var(--space-5);
 }
+/* Sabit baslik: genis tabloda yatay kaydirma korunur, dikey kaydirma
+   tablo kaplamasi icinde kalir ve basliklar ustte tutunur. */
+.table-container :deep(.p-datatable-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg-card);
+}
+@media (min-width: 769px) {
+  .table-container :deep(.p-datatable-wrapper) {
+    max-height: min(70vh, 720px);
+    overflow-y: auto;
+  }
+}
+.fatura-secili-toplam {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+}
 /* Yatay kaydirmada secim, fatura no ve islem kolonlari gorunur kalsin. */
 .table-container :deep(.fatura-secim-kolon),
 .table-container :deep(.fatura-no-kolon),
@@ -1393,16 +1478,16 @@ h1 {
 .table-container :deep(thead .fatura-islem-kolon) {
   z-index: 3;
 }
-/* Islem kolonu: uc aksiyon ayni boyutta, saga hizali ve tek satirda. */
+/* Islem kolonu: dort aksiyon ayni boyutta, saga hizali ve tek satirda. */
 .table-container :deep(th.fatura-islem-kolon),
 .table-container :deep(td.fatura-islem-kolon) {
-  width: 110px;
-  min-width: 110px;
+  width: 140px;
+  min-width: 140px;
 }
 .fatura-satir-eylemler {
   justify-content: flex-end;
   gap: 2px;
-  min-width: 96px;
+  min-width: 124px;
   padding: 2px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -1478,6 +1563,22 @@ h1 {
   color: var(--success-on-soft);
 }
 .durum-badge.iptal {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+}
+/* Iptal edilen fatura satiri soluk/pasif gorunur; aksiyon kolonu okunur kalir. */
+.table-container :deep(tr.iptal-satir > td) {
+  color: var(--text-muted);
+  background: var(--bg-muted);
+}
+.table-container :deep(tr.iptal-satir .fatura-no-kolon),
+.table-container :deep(tr.iptal-satir .fatura-no-kolon a) {
+  text-decoration: line-through;
+}
+.table-container :deep(tr.iptal-satir .fatura-islem-kolon) {
+  background: var(--bg-card);
+}
+.fatura-kart.iptal-kart {
   background: var(--bg-muted);
   color: var(--text-muted);
 }

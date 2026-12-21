@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -827,6 +829,171 @@ describe('Faz 2 — rol, tembel yukleme ve hata durumlari', () => {
     expect(wrapper.find('[data-test="marka-hata"]').exists()).toBe(false)
     expect(wrapper.find('.marka-onizleme').exists()).toBe(true)
     logoSpy.mockRestore()
+  })
+
+  it('AI kartinda model alani tam genislik ve footer hiyerarsisi duzenlidir', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'GOOGLE', model: 'gemini-3.5-flash-lite', apiKey: 'AIza****', durum: 'AKTIF' }
+    })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const kaynak = readFileSync(join(process.cwd(), 'src/views/HesapAyarlari.vue'), 'utf8')
+    expect(kaynak).toContain('class="form-grid ai-form-grid"')
+    expect(kaynak).toMatch(/\.ai-form-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/)
+    expect(kaynak).toMatch(/\.ai-model-alan,\s*\.ai-api-key-alan\s*\{[^}]*grid-column:\s*1 \/ -1/)
+    expect(kaynak).toMatch(/\.ai-kaldir-btn\s*\{[^}]*margin-right:\s*auto/)
+    expect(kaynak).toContain(':placeholder="aiKeyPlaceholder"')
+
+    const kart = wrapper.find('.ai-ayar-kart')
+    expect(kart.exists()).toBe(true)
+    const butonlar = kart.findAll('.p-card-footer button')
+    // Kaldir (danger outlined) en geride; Test Et ikincil; Kaydet birincil.
+    expect(butonlar).toHaveLength(3)
+    expect(butonlar[0].classes()).toContain('ai-kaldir-btn')
+
+    // Placeholder saglayiciya gore degisir.
+    expect(wrapper.vm.aiKeyPlaceholder).toBe(i18n.global.t('hesapAyarlari.apiKeyPlaceholderGemini'))
+    wrapper.vm.aiForm.provider = 'ANTHROPIC'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.aiKeyPlaceholder).toBe(i18n.global.t('hesapAyarlari.apiKeyPlaceholderAnthropic'))
+    wrapper.vm.aiForm.provider = 'OPENAI'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.vm.aiKeyPlaceholder).toBe(i18n.global.t('hesapAyarlari.apiKeyPlaceholderOpenai'))
+    expect(kaynak).toContain('apiKeyPlaceholderGemini')
+    expect(kaynak).toContain('apiKeyPlaceholderAnthropic')
+    expect(kaynak).toContain('apiKeyPlaceholderOpenai')
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
+  })
+
+  it('AI kartinda API Key altinda saglayiciya gore yardim baglantisi dogru hedef ve guvenli rel ile gosterilir', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'YAPILANDIRILMADI' }
+    })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const beklenen = {
+      OPENAI: 'https://platform.openai.com/api-keys',
+      GOOGLE: 'https://aistudio.google.com/app/apikey',
+      ANTHROPIC: 'https://console.anthropic.com/settings/keys'
+    }
+    for (const [saglayici, url] of Object.entries(beklenen)) {
+      wrapper.vm.aiForm.provider = saglayici
+      await wrapper.vm.$nextTick()
+      const link = wrapper.find('[data-test="ai-api-key-yardim"]')
+      expect(link.exists(), saglayici).toBe(true)
+      expect(link.element.tagName).toBe('A')
+      expect(link.attributes('href')).toBe(url)
+      expect(link.attributes('target')).toBe('_blank')
+      expect(link.attributes('rel')).toBe('noopener noreferrer')
+      expect(link.text()).toContain(i18n.global.t('hesapAyarlari.apiKeyNasilAlinir'))
+    }
+
+    wrapper.vm.aiForm.provider = 'BILINMEYEN'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="ai-api-key-yardim"]').exists()).toBe(false)
+
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
+  })
+
+  it('basarili baglanti testi kalici kutu gosterir; kaydetme, silme ve yeniden yuklemede sifirlanir', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', apiKey: 'sk-****abcd', durum: 'AKTIF' }
+    })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+    const testSpy = vi.spyOn(aiConfigAPI, 'testConnection').mockResolvedValue({
+      data: { success: true, message: 'Tüm modeller yanıt verdi' }
+    })
+    const saveSpy = vi.spyOn(aiConfigAPI, 'saveConfig').mockResolvedValue({
+      data: { durum: 'AKTIF', apiKey: 'sk-****abcd' }
+    })
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').exists()).toBe(false)
+    await wrapper.vm.aiBaglantiTestEt()
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const kutu = wrapper.find('[data-test="ai-test-sonuc"]')
+    expect(kutu.exists()).toBe(true)
+    expect(kutu.attributes('role')).toBe('status')
+    expect(kutu.classes()).toContain('ai-test-sonuc--basarili')
+    expect(kutu.text()).toContain(i18n.global.t('hesapAyarlari.aiTestBasariliBaslik'))
+    expect(kutu.text()).toContain('Tüm modeller yanıt verdi')
+    expect(kutu.find('.ai-test-sonuc-saat').text()).toMatch(/\d{2}:\d{2}/)
+
+    // Kaydetmeye baslayinca onceki test sonucu temizlenir.
+    await wrapper.vm.aiConfigKaydet()
+    await flushPromises()
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').exists()).toBe(false)
+
+    // Yeniden test + config yeniden yukleme temizler.
+    await wrapper.vm.aiBaglantiTestEt()
+    await flushPromises()
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').exists()).toBe(true)
+    await wrapper.vm.aiConfigGetir()
+    await flushPromises()
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').exists()).toBe(false)
+
+    // Yeniden test + silme temizler.
+    await wrapper.vm.aiBaglantiTestEt()
+    await flushPromises()
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').exists()).toBe(true)
+    const delSpy = vi.spyOn(aiConfigAPI, 'deleteConfig').mockResolvedValue({ data: {} })
+    await wrapper.vm.aiYapilandirmasiniSil()
+    await flushPromises()
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').exists()).toBe(false)
+
+    expect(testSpy).toHaveBeenCalled()
+    expect(saveSpy).toHaveBeenCalled()
+    delSpy.mockRestore()
+    testSpy.mockRestore()
+    saveSpy.mockRestore()
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
+  })
+
+  it('basarisiz baglanti testinde hata kutusu backend mesajini ve saati gosterir', async () => {
+    const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', apiKey: 'sk-****abcd', durum: 'AKTIF' }
+    })
+    const tokenSpy = vi.spyOn(apiTokenAPI, 'listele').mockResolvedValue({ data: [] })
+    const testSpy = vi.spyOn(aiConfigAPI, 'testConnection').mockRejectedValue({
+      response: { data: { message: 'API anahtarı reddedildi' } }
+    })
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    await wrapper.vm.aiBaglantiTestEt()
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    const kutu = wrapper.find('[data-test="ai-test-sonuc"]')
+    expect(kutu.exists()).toBe(true)
+    expect(kutu.attributes('role')).toBe('alert')
+    expect(kutu.classes()).toContain('ai-test-sonuc--hata')
+    expect(kutu.text()).toContain(i18n.global.t('hesapAyarlari.aiTestBasarisizBaslik'))
+    expect(kutu.text()).toContain('API anahtarı reddedildi')
+
+    // Basarisiz (success=false) yanit da hata kutusuna yazilir.
+    testSpy.mockResolvedValueOnce({ data: { success: false, message: 'Model bulunamadı' } })
+    await wrapper.vm.aiBaglantiTestEt()
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="ai-test-sonuc"]').text()).toContain('Model bulunamadı')
+    testSpy.mockRestore()
+    aiSpy.mockRestore()
+    tokenSpy.mockRestore()
   })
 
   it('bildirim toggle larinin her biri erisilebilir label ile iliskilendirilmistir', async () => {

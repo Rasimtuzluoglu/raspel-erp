@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
@@ -178,6 +180,18 @@ describe('CariKart360Dialog — Faz3', () => {
     expect(btn).toBeTruthy()
     await btn.trigger('click')
     expect(w.emitted('adresler')).toBeTruthy()
+  })
+
+  it('aksiyon cubugu dialog iceriginde sticky ust zonasinda kalir', async () => {
+    const w = await kur()
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/CariKart360Dialog.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.kart-islemler\s*\{[^}]*position:\s*sticky/)
+    expect(kaynak).toMatch(/\.kart-islemler\s*\{[^}]*top:\s*0/)
+    expect(kaynak).toMatch(/\.kart-islemler\s*\{[^}]*z-index:\s*var\(--z-sticky/)
+    expect(kaynak).toMatch(/\.kart-islemler\s*\{[^}]*background:\s*var\(--bg-card\)/)
+    // Aksiyon cubugu kimlik kartinin icinde degil, kaydirilan kok icerigin dogrudan cocugu.
+    expect(w.find('.kart-kimlik-kart .kart-islemler').exists()).toBe(false)
+    expect(w.find('.kart-islemler').exists()).toBe(true)
   })
 
   it('Notlar sekmesi açılınca sayfalı istek atar', async () => {

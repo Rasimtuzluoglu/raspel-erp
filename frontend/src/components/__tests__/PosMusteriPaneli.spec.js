@@ -71,6 +71,26 @@ describe('PosMusteriPaneli — müşteri modu', () => {
     expect(w.find('.autocomplete').exists()).toBe(true)
   })
 
+  it('son kullanilan musteriler cipler olarak gosterilir ve secim olayi yayar', async () => {
+    const son = [
+      { id: 7, ad: 'Son Cari A' },
+      { id: 9, ad: 'Son Cari B' }
+    ]
+    const w = kur(musteriModlu({ sonMusteriler: son }))
+    expect(w.find('[data-test="son-musteriler"]').exists()).toBe(true)
+    const cipler = w.findAll('[data-test="son-musteri-cip"]')
+    expect(cipler).toHaveLength(2)
+    expect(cipler[0].text()).toContain('Son Cari A')
+    expect(cipler[0].attributes('title')).toBe('Son Cari A')
+    await cipler[1].trigger('click')
+    expect(w.emitted('son-musteri-sec')[0][0]).toEqual(son[1])
+  })
+
+  it('son musteri yoksa cip bolumu render edilmez', () => {
+    const w = kur(musteriModlu({ sonMusteriler: [] }))
+    expect(w.find('[data-test="son-musteriler"]').exists()).toBe(false)
+  })
+
   it('mod degisince update:musteriModu yayar', async () => {
     const w = kur({ musteriModu: 'perakende', musteriModlari: MODLAR })
     const musteri = w.findAll('.sb-opt').find((b) => b.text() === 'Müşteri')

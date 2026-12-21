@@ -86,7 +86,8 @@
   /* Ortak yuzey, KPI ve grafik dili (eski kokpit tokenlarinin genel karsiliklari) */
   --surface-glow: radial-gradient(520px 180px at 100% 0%, rgba(20, 184, 166, 0.10), transparent 72%);
   --surface-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 38%);
-  --surface-top-line: linear-gradient(90deg, var(--accent), transparent 72%);
+  /* Yuzeyler notr kalir: ust cizgi aksan yerine notr kenar tonundan gelir. */
+  --surface-top-line: linear-gradient(90deg, var(--border), transparent 72%);
   --surface-shadow: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
   --surface-shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.035);
   --surface-card-pad: 13px;
@@ -98,20 +99,21 @@
   /* Katmanli yuzeyler, yumusak ortam isigi ve tonlu KPI yuzeyleri. Tümü
      mevcut tema/tenant tokenlarindan turetilir; bilesenler ham renk yazmaz. */
   --surface-ambient:
-    radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
-    radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 7%, transparent), transparent 72%);
+    radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 3%, transparent), transparent 72%);
   --surface-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%),
     var(--bg-card);
   --surface-border: color-mix(in srgb, var(--text-primary) 8%, var(--border));
   --chart-grid: color-mix(in srgb, var(--text-muted) 22%, transparent);
   --surface-row-hover: color-mix(in srgb, var(--accent) 8%, transparent);
+  /* Tonlu KPI yuzeyi: aksan yalniz hafif bir ton verir, kart yuzeyi notr kalir. */
   --kpi-vurgu-bg:
-    linear-gradient(155deg, color-mix(in srgb, var(--accent) 20%, var(--bg-card)), var(--bg-card) 72%);
-  --kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 36%, var(--border));
+    linear-gradient(155deg, color-mix(in srgb, var(--accent) 8%, var(--bg-card)), var(--bg-card) 72%);
+  --kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 20%, var(--border));
   --kpi-bilgi-bg:
-    linear-gradient(155deg, color-mix(in srgb, var(--info) 13%, var(--bg-card)), var(--bg-card) 74%);
-  --kpi-bilgi-kenar: color-mix(in srgb, var(--info) 28%, var(--border));
+    linear-gradient(155deg, color-mix(in srgb, var(--info) 8%, var(--bg-card)), var(--bg-card) 74%);
+  --kpi-bilgi-kenar: color-mix(in srgb, var(--info) 18%, var(--border));
   --kpi-notr-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 38%),
     var(--bg-card);
@@ -270,19 +272,19 @@
   --surface-shadow: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --surface-shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --surface-ambient:
-    radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
-    radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 4%, transparent), transparent 72%);
+    radial-gradient(1100px 460px at 14% -8%, color-mix(in srgb, var(--accent) 4%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 96% 0%, color-mix(in srgb, var(--info) 2%, transparent), transparent 72%);
   --surface-bg:
     linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 42%),
     var(--bg-card);
   --surface-border: color-mix(in srgb, var(--text-primary) 10%, var(--border));
   --surface-row-hover: color-mix(in srgb, var(--accent) 7%, transparent);
   --kpi-vurgu-bg:
-    linear-gradient(155deg, color-mix(in srgb, var(--accent) 14%, var(--bg-card)), var(--bg-card) 72%);
-  --kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 32%, var(--border));
+    linear-gradient(155deg, color-mix(in srgb, var(--accent) 6%, var(--bg-card)), var(--bg-card) 72%);
+  --kpi-vurgu-kenar: color-mix(in srgb, var(--accent) 16%, var(--border));
   --kpi-bilgi-bg:
-    linear-gradient(155deg, color-mix(in srgb, var(--info) 9%, var(--bg-card)), var(--bg-card) 74%);
-  --kpi-bilgi-kenar: color-mix(in srgb, var(--info) 24%, var(--border));
+    linear-gradient(155deg, color-mix(in srgb, var(--info) 6%, var(--bg-card)), var(--bg-card) 74%);
+  --kpi-bilgi-kenar: color-mix(in srgb, var(--info) 16%, var(--border));
   --kpi-notr-bg:
     linear-gradient(180deg, rgba(15, 23, 42, 0.02), transparent 38%),
     var(--bg-card);

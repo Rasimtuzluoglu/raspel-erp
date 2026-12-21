@@ -126,6 +126,20 @@ describe('YoneticiKokpiti.vue', () => {
     }
   })
 
+  it('AI kullanım/bütçe kartı ikincil konumda, ana KPI ve grafiklerin altında kalır', async () => {
+    const wrapper = await mountKokpit()
+    const html = wrapper.html()
+    const kullanim = wrapper.find('[data-test="ai-kullanim-kart"]')
+    expect(kullanim.exists()).toBe(true)
+    expect(html.indexOf('yonetici-kpi-ciro')).toBeGreaterThan(-1)
+    expect(html.indexOf('ai-kullanim-kart')).toBeGreaterThan(html.indexOf('yonetici-kpi-ciro'))
+    expect(html.indexOf('ai-kullanim-kart')).toBeGreaterThan(html.indexOf('yonetici-grafik-trend'))
+    // AI degerlendirme + AI yonetici ozeti ayni PanelKart icinde birlesiktir.
+    const aiPanel = wrapper.find('[data-test="yonetici-ai-panel"]')
+    expect(aiPanel.find('.yk-ai-yorum').exists()).toBe(true)
+    expect(aiPanel.find('.ai-ozet-bolum').exists()).toBe(true)
+  })
+
   it('Dashboard\'dan taşınan AI Yönetici Özeti kartını içerir', async () => {
     const wrapper = await mountKokpit()
 

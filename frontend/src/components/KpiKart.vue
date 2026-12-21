@@ -91,6 +91,11 @@
           >{{ altEtiket }}</span>
         </template>
         <slot name="alt" />
+        <span
+          v-if="karsilastirma"
+          class="kpi-karsilastirma"
+          :data-test="karsilastirmaTest || undefined"
+        >{{ karsilastirma }}</span>
       </div>
     </template>
 
@@ -164,6 +169,10 @@ const props = defineProps({
   bicim: { type: String, default: null },
   altEtiket: { type: String, default: '' },
   degisimEtiketi: { type: String, default: '' },
+  /** Donem karsilastirma satiri (or. "Önceki dönem: 8.000,00 ₺ · +%29,6"). */
+  karsilastirma: { type: String, default: '' },
+  /** Karsilastirma satirinin data-test degeri (kart basina). */
+  karsilastirmaTest: { type: String, default: null },
   to: { type: [Object, String], default: null },
   dataTest: { type: String, default: null },
   // Trend rengi icin "iyi" yonu: maliyet/gecikme gibi metriklerde artis kotudur.
@@ -263,7 +272,7 @@ const ikonStili = computed(() => {
   }
 })
 
-const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
+const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma || !!slots.alt)
 </script>
 
 <style scoped>
@@ -472,6 +481,15 @@ const premiumAltVar = computed(() => degisimVar.value || !!slots.alt)
   white-space: nowrap;
   font-size: var(--font-xs);
   color: var(--text-muted);
+}
+.kpi-karsilastirma {
+  flex-basis: 100%;
+  min-width: 0;
+  font-size: var(--font-xs);
+  line-height: 1.35;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .kpi-kart--premium .kpi-sparkline {
   margin-top: auto;

@@ -195,6 +195,50 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     }
   })
 
+  it('son ziyaret edilen sayfalari kaydeder, bos sorguda listeler ve tiklayinca gider', async () => {
+    await kur('ADMIN', [])
+    await router.push('/faturalar')
+    await flushPromises()
+    await router.push('/stoklar')
+    await flushPromises()
+    // Giris/kok rota ve tekrar eden yol kaydedilmez; en yeni basta.
+    await router.push('/')
+    await flushPromises()
+    await router.push('/faturalar')
+    await flushPromises()
+    await router.push('/giris')
+    await flushPromises()
+
+    const kayit = JSON.parse(localStorage.getItem('raspel_erp_son_sayfalar'))
+    expect(kayit[0]).toBe('/faturalar')
+    expect(kayit).toContain('/stoklar')
+    expect(kayit).not.toContain('/')
+    expect(kayit).not.toContain('/giris')
+    expect(new Set(kayit).size).toBe(kayit.length)
+    expect(kayit.length).toBeLessThanOrEqual(5)
+
+    const liste = wrapper.find('[data-test="qs-son-sayfalar"]')
+    expect(liste.exists()).toBe(true)
+    expect(liste.text()).toContain(i18n.global.t('quickSearch.sonSayfalar'))
+    const cipler = wrapper.findAll('[data-test="qs-son-sayfa"]')
+    expect(cipler[0].text()).toContain(i18n.global.t('nav.faturalar'))
+    await cipler[1].trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/stoklar')
+  })
+
+  it('bilinmeyen yol icin son sayfalarda path gosterilir; en fazla 5 kayit tutulur', async () => {
+    await kur('ADMIN', [])
+    for (const p of ['/a', '/b', '/c', '/d', '/e', '/f']) {
+      await router.push('/bilinmeyen' + p)
+      await flushPromises()
+    }
+    const kayit = JSON.parse(localStorage.getItem('raspel_erp_son_sayfalar'))
+    expect(kayit).toHaveLength(5)
+    expect(kayit[0]).toBe('/bilinmeyen/f')
+    expect(wrapper.find('[data-test="qs-son-sayfa"]').text()).toContain('/bilinmeyen/f')
+  })
+
   it('dialog/combobox/listbox erisilebilirlik semantigi ve klavye secimi korunur', async () => {
     await kur('ADMIN', [])
     const modal = wrapper.find('.qs-modal')

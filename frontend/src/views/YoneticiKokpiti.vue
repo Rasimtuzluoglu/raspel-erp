@@ -120,8 +120,6 @@
       </div>
     </PanelKart>
 
-    <AiKullanimKarti />
-
     <!-- 1. TEMEL 4 FINANSAL KPI KARTI -->
     <div class="yk-kpi-grid">
       <KpiKart
@@ -475,6 +473,9 @@
         :message="t('yoneticiKokpiti.dagilimVerisiYok')"
       />
     </PanelKart>
+
+    <!-- Ikincil konum: AI kullanim ve butce ozeti ana KPI/grafiklerin altinda. -->
+    <AiKullanimKarti />
 
     <!-- HEDEF BELIRLEME MODALI -->
     <AppDialog
@@ -1003,8 +1004,8 @@ const hatirlatWhatsApp = (cari) => {
   font-variant-numeric: tabular-nums;
 }
 .yk-rozet--vurgu {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
 }
 .yk-rozet--bilgi {
   background: var(--info-soft);
@@ -1279,8 +1280,8 @@ const hatirlatWhatsApp = (cari) => {
   height: 24px;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
   font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

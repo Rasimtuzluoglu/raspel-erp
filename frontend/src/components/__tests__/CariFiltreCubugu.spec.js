@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import CariFiltreCubugu from '../cari/CariFiltreCubugu.vue'
@@ -113,6 +115,13 @@ describe('CariFiltreCubugu', () => {
     await wrapper.find('[data-test="cari-riskli"]').trigger('click')
 
     expect(wrapper.emitted('riskli')).toHaveLength(1)
+  })
+
+  it('cari yonetiminde tek "Filtreler" denetimi vardir; ikincil filtre tetigi yoktur', () => {
+    const cari = readFileSync(join(process.cwd(), 'src/components/cari/CariFiltreCubugu.vue'), 'utf8')
+    expect(cari.match(/icon="pi pi-filter"/g) || []).toHaveLength(1)
+    expect(cari).toContain('data-test="cari-filtreler-ac"')
+    expect(cari).not.toContain('data-test="cari-filtreler-uygula"')
   })
 
   it('TabloAyarlari guncellemelerini yukari iletir', async () => {

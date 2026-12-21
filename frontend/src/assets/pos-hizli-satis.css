@@ -789,6 +789,7 @@
 .product-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  align-items: stretch;
   gap: 12px;
   max-height: calc(100vh - 230px);
   max-height: calc(100dvh - 230px);

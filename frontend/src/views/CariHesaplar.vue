@@ -214,7 +214,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useCariHesapStore } from '../stores/cariHesapStore.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useRouter, useRoute } from 'vue-router'
-import { excelAPI, hareketAPI, notAPI, faturaAPI, cariHesapAPI, raporAPI } from '../api/index.js'
+import { excelAPI, hareketAPI, notAPI, faturaAPI, cariHesapAPI, raporAPI, tahsilatAPI } from '../api/index.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import { usePanoyaKopyala } from '../composables/usePanoyaKopyala.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
@@ -226,6 +226,7 @@ import CariFaturaDetayDialog from '../components/CariFaturaDetayDialog.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Menu from 'primevue/menu'
 import { formatCurrency } from '../utils/format.js'
+import { telefonNormalle, whatsappUrl } from '../utils/whatsapp.js'
 import { CARI_TUR_ANAHTARLARI, cariAlacakYonlu, cariTurKodu } from '../utils/cariDefter.js'
 import { escapeHtml } from '../utils/escapeHtml.js'
 import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
@@ -704,9 +705,25 @@ const cariEylemleri = (c) => {
   const finansEylemleri = aksiyonYonu(c) === 'odeme'
     ? [odemeEylemi, tahsilatEylemi]
     : [tahsilatEylemi, odemeEylemi]
+  // Odeme hatirlatmasi yalnizca borclu (bakiye < 0) carilerde anlamlidir.
+  const hatirlatmaEylemleri = Number(c?.bakiye || 0) < 0
+    ? [
+        {
+          etiket: t('cariHesaplar.epostaHatirlat'),
+          ikon: 'pi pi-envelope',
+          islem: () => cariEpostaHatirlat(c)
+        },
+        {
+          etiket: t('cariHesaplar.whatsappHatirlat'),
+          ikon: 'pi pi-whatsapp',
+          islem: () => cariWhatsappHatirlat(c)
+        }
+      ]
+    : []
   const eylemler = [
     { grup: t('cariHesaplar.grupFinans') },
     ...finansEylemleri,
+    ...hatirlatmaEylemleri,
     {
       etiket: t('cariHesaplar.borcEkle'),
       aciklama: t('cariHesaplar.borcEkleAciklama'),
@@ -769,12 +786,37 @@ const cariEpostaGonder = (c) => {
 }
 
 const cariWhatsapp = (c) => {
-  const tel = String(c.telefon || '').replace(/\D/g, '')
+  const tel = telefonNormalle(c.telefon)
   if (!tel) {
     toastBildirim.uyari(t('cariHesaplar.telefonYok'))
     return
   }
   window.open(`https://wa.me/${tel}`, '_blank')
+}
+
+/** Borclu cariye e-posta ile odeme hatirlatmasi gonderir (Tahsilat Merkezi ucu). */
+const cariEpostaHatirlat = async (c) => {
+  try {
+    const r = await tahsilatAPI.hatirlat(c.id)
+    toastBildirim.basarili(
+      t('tahsilat.hatirlatmaGonderildi', { ad: c.ad, n: r.data?.gonderilen || 0 })
+    )
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('tahsilat.hatirlatmaGonderilemedi'))
+  }
+}
+
+/** Borclu cariye WhatsApp odeme hatirlatmasi mesajini acar. */
+const cariWhatsappHatirlat = (c) => {
+  if (!telefonNormalle(c.telefon)) {
+    toastBildirim.uyari(t('cariHesaplar.telefonYok'))
+    return
+  }
+  const mesaj = t('tahsilat.whatsappMesaj', {
+    ad: c.ad,
+    tutar: formatCurrency(Math.abs(Number(c.bakiye) || 0))
+  })
+  window.open(whatsappUrl(c.telefon, mesaj), '_blank')
 }
 
 const aktifPasifToggle = async (c) => {
