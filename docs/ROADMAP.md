@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.0.0)
+## Güncel Durum (v2.1.0)
 
-- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4215 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.0.0 görsel yenileme sürümü şema değişikliği içermez.
+- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4245 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.1.0 POS fiyat/döviz kartı sürümü şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -21,6 +21,13 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 - **İş Paketi 4 — İade/değişim + hızlı müşteri (tamamlandı, v1.42.0):** iade nedeni kodu/açıklaması, yönetici onay eşiği (varsayılan 1000 TL) + kısa süreli token, iade fiş no (`IAD-…`) ve yazdırılabilir iade fişi, kalem bazında Satılabilir/Hasarlı stok ayrımı (hasarlılar `stok.hasar_miktar` alanında izlenir, satılabilir stoğa girmez); POS’ta hızlı müşteri formu, bakiye + sadakat puanı gösterimi, Veresiye ödeme yöntemi, puan kullanımı (1 puan = 1 TL) ve her 10 TL net satışta 1 puan kazanımı, satış özeti/fişte puan satırları.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
+
+### Bakım / v2.1.0 — Hızlı Satış Manuel Fiyat Düzeltmesi + Anasayfa Döviz Kurları (tamamlandı, v2.1.0)
+
+- **Hızlı Satış manuel fiyat:** `usePosSepet.fiyatDegistir` ile manuel fiyat `fiyatManuel` olarak işaretleniyor ve `Manuel Fiyat` tipi oluşturuluyor; async fiyat listesi/cari son alış fiyatı zenginleştirmesi ve `sepeteCariFiyatUygula` manuel satırları ezmiyor. `PosSepetPaneli` girişi 96px, `inputmode=decimal`, Türkçe virgül/nokta, odakta seçim, Enter/blur commit, Esc eski değer, manuel rozeti ve terazi kilidi korunuyor. Müşteri seçiliyken gecikmeli cari fiyat cevabının manuel fiyatı ezmediği test edildi.
+- **Anasayfa Döviz Kurları:** Yeni `KokpitDovizKurlari` kartı USD/EUR/GBP/Gram Altın alış-satış, tarih/kaynak, bayat uyarısı, iskelet/boş/hata durumları, ADMIN/MUHASEBE için TCMB yenileme ve mevcut `DovizCevirici` dialogunu açma; masaüstü 4 kolon / mobil 2×2.
+- **Testler:** Frontend 405 dosya / **4245 test** (yeni `KokpitDovizKurlari.spec.js`, `usePosSepet`/`PosSepetPaneli`/`Dashboard` testleri, Cypress `hizli-satis` 39 ve `dashboard` 20); backend 2849 test.
+- **Doğrulama:** Ayrıntılar `CHANGELOG.md` içindedir.
 
 ### Majör / v2.0.0 — Sakin Kurumsal / Finans Ofisi Görsel Yenileme (tamamlandı, v2.0.0)
 

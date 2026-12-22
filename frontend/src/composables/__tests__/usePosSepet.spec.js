@@ -482,6 +482,183 @@ describe('usePosSepet — fiyat tipi degisimi', () => {
   })
 })
 
+describe('usePosSepet — manuel birim fiyati', () => {
+  const bekle = () => new Promise((r) => setTimeout(r, 0))
+
+  it('fiyatDegistir virgullu degeri parse eder, 2 ondaliga yuvarlar ve manuel isaretler', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    const sonuc = s.fiyatDegistir(0, ' 12,5 ')
+    const satir = s.sepet.value[0]
+    expect(sonuc).toMatchObject({ uygulandi: true, fiyat: 12.5 })
+    expect(satir.fiyat).toBe(12.5)
+    expect(satir.fiyatManuel).toBe(true)
+    expect(satir.fiyatTipi).toBe('hizliSatis.fiyatManuel')
+    expect(satir.fiyatlar.find((f) => f.ad === 'hizliSatis.fiyatManuel').fiyat).toBe(12.5)
+
+    // Binlik + ondalik virgul ve yukari yuvarlama
+    s.fiyatDegistir(0, '1.234,567')
+    expect(s.sepet.value[0].fiyat).toBe(1234.57)
+  })
+
+  it('gecersiz, bos ve negatif fiyat reddedilir; mevcut deger korunur', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    s.fiyatDegistir(0, '150')
+    for (const gecersiz of ['', '   ', 'abc', '-5', '12,3,4']) {
+      const sonuc = s.fiyatDegistir(0, gecersiz)
+      expect(sonuc.uygulandi, `girdi: ${gecersiz}`).toBe(false)
+      expect(sonuc.sorun).toBe('gecersiz')
+      expect(s.sepet.value[0].fiyat).toBe(150)
+    }
+  })
+
+  it('sifir fiyat gecerlidir (>= 0)', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    expect(s.fiyatDegistir(0, '0').uygulandi).toBe(true)
+    expect(s.sepet.value[0].fiyat).toBe(0)
+    expect(s.sepet.value[0].fiyatManuel).toBe(true)
+  })
+
+  it('musteri seciliyken manuel fiyat, geç gelen cari fiyat gecmisi tarafindan EZILMEZ', async () => {
+    const s = kur()
+    let coz
+    s.cariUrunFiyatGecmisi.mockReturnValue(
+      new Promise((resolve) => {
+        coz = resolve
+      })
+    )
+    s.seciliMusteri.value = { id: 5, ad: 'ABC' }
+    const ekleme = s.sepeteEkle(urun({ satisFiyati: 100 }))
+    await bekle()
+    expect(s.cariUrunFiyatGecmisi).toHaveBeenCalled()
+
+    // Cari cevabi beklerken kullanici fiyati elle yazar.
+    s.fiyatDegistir(0, '123,45')
+
+    coz({ data: { sonFiyat: 80, gecmis: [{ tarih: '2026-01-02' }] } })
+    await ekleme
+
+    const satir = s.sepet.value[0]
+    expect(satir.fiyat).toBe(123.45)
+    expect(satir.fiyatTipi).toBe('hizliSatis.fiyatManuel')
+    expect(satir.fiyatManuel).toBe(true)
+    // Gecmis bilgisi yine dolar.
+    expect(satir.sonAldigiFiyat).toBe(80)
+    expect(satir.sonAldigiTarih).toBe('2026-01-02')
+  })
+
+  it('manuel olmayan satirda cari fiyati gecmisi mevcut davranisi korur (fiyati ezer)', async () => {
+    const s = kur()
+    s.cariUrunFiyatGecmisi.mockResolvedValue({
+      data: { sonFiyat: 80, gecmis: [{ tarih: '2026-01-01' }] }
+    })
+    s.seciliMusteri.value = { id: 5, ad: 'ABC' }
+    await s.sepeteEkle(urun())
+    expect(s.sepet.value[0].fiyat).toBe(80)
+    expect(s.sepet.value[0].fiyatTipi).toBe('hizliSatis.fiyatSonAldigi')
+    expect(s.sepet.value[0].fiyatManuel).toBe(false)
+  })
+
+  it('sepeteCariFiyatUygula manuel satiri atlar, digerlerini gunceller', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun({ id: 1, ad: 'Urun 1' }))
+    await s.sepeteEkle(urun({ id: 2, ad: 'Urun 2' }))
+    s.fiyatDegistir(0, '120')
+    s.cariUrunFiyatGecmisi.mockClear()
+    s.cariUrunFiyatGecmisi.mockResolvedValue({ data: { sonFiyat: 70, gecmis: [] } })
+    s.seciliMusteri.value = { id: 5 }
+    await s.sepeteCariFiyatUygula()
+    expect(s.sepet.value[0].fiyat).toBe(120)
+    expect(s.sepet.value[0].fiyatManuel).toBe(true)
+    expect(s.sepet.value[1].fiyat).toBe(70)
+    expect(s.cariUrunFiyatGecmisi).toHaveBeenCalledTimes(1)
+    expect(s.cariUrunFiyatGecmisi).toHaveBeenCalledWith(5, 2)
+  })
+
+  it('cari fiyat yaniti beklenirken manuel girilen fiyat da ezilmez', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    let coz
+    s.cariUrunFiyatGecmisi.mockReturnValue(
+      new Promise((resolve) => {
+        coz = resolve
+      })
+    )
+    s.seciliMusteri.value = { id: 5 }
+    const uygulama = s.sepeteCariFiyatUygula()
+    await bekle()
+    s.fiyatDegistir(0, '95')
+    coz({ data: { sonFiyat: 70, gecmis: [] } })
+    await uygulama
+    expect(s.sepet.value[0].fiyat).toBe(95)
+    expect(s.sepet.value[0].fiyatManuel).toBe(true)
+    expect(s.sepet.value[0].sonAldigiFiyat).toBe(70)
+  })
+
+  it('bilincli fiyat tipi secimi manuel bayragini kaldirir ve preset fiyati uygular', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    s.fiyatDegistir(0, '120')
+    const satir = s.sepet.value[0]
+    expect(satir.fiyatManuel).toBe(true)
+    satir.fiyatTipi = 'hizliSatis.fiyatOzel'
+    s.fiyatTipiDegisti(satir)
+    expect(satir.fiyatManuel).toBe(false)
+    expect(satir.fiyat).toBe(80)
+  })
+
+  it('manuel fiyat secenegi fiyat tipi listesinden secilirse bayrak acilir', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    s.fiyatDegistir(0, '120')
+    const satir = s.sepet.value[0]
+    satir.fiyatTipi = 'hizliSatis.fiyatPerakende'
+    s.fiyatTipiDegisti(satir)
+    expect(satir.fiyatManuel).toBe(false)
+    satir.fiyatTipi = 'hizliSatis.fiyatManuel'
+    s.fiyatTipiDegisti(satir)
+    expect(satir.fiyatManuel).toBe(true)
+    expect(satir.fiyat).toBe(120)
+  })
+
+  it('terazi satirinda manuel fiyat degistirilemez (kilit korunur)', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun({ id: 3, teraziTipi: 'FIYAT' }), 1, {
+      terazi: true,
+      tip: 'FIYAT',
+      birimFiyat: 12.5,
+      birim: 'adet',
+      fiyatTipi: 'Terazi'
+    })
+    const sonuc = s.fiyatDegistir(0, '99')
+    expect(sonuc.uygulandi).toBe(false)
+    expect(sonuc.sorun).toBe('kilitli')
+    expect(s.sepet.value[0].fiyat).toBe(12.5)
+    expect(s.sepet.value[0].fiyatManuel).toBe(false)
+    expect(s.bildir.uyari).toHaveBeenCalledWith('hizliSatis.teraziKilidi')
+  })
+
+  it('geri alma ve cogaltma akislarinda manuel alanlar korunur', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    s.fiyatDegistir(0, '120')
+    // Sepet geneli geri alma kopyasi alani tasir.
+    s.sepetiGeriAlinabilirTemizle()
+    s.geriAlYap()
+    expect(s.sepet.value[0].fiyatManuel).toBe(true)
+    expect(s.sepet.value[0].fiyat).toBe(120)
+    expect(s.sepet.value[0].fiyatTipi).toBe('hizliSatis.fiyatManuel')
+
+    // Cogaltilan satir preset fiyat tipiyle acilir, manuel isaret tasimaz.
+    expect(s.satiriCogalt(0)).toBe(true)
+    expect(s.sepet.value[1].fiyatManuel).toBe(false)
+    expect(s.sepet.value[1].fiyatTipi).toBe('hizliSatis.fiyatPerakende')
+    expect(s.sepet.value[1].fiyat).toBe(100)
+  })
+})
+
 describe('usePosSepet — dayaniklilik', () => {
   it('bos sepette toplamlar 0', () => {
     const s = kur()

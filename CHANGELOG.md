@@ -2,6 +2,22 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.1.0] - 2026-12-22 (Hızlı Satış manuel fiyat düzeltmesi + Anasayfa Döviz Kurları)
+
+### Frontend
+- **Hızlı Satış manuel fiyat:** `usePosSepet.fiyatDegistir(idx, deger)` eklendi; Türkçe virgül/nokta ve binlik ayırıcı parse edilir, geçersiz/negatif değer reddedilir, satır `fiyatManuel` işaretlenir ve `Manuel Fiyat` tipi oluşturulur. `sepeteEkle` async fiyat listesi/cari son fiyat zenginleştirmesi ve `sepeteCariFiyatUygula` manuel fiyatı ezmez; cari son fiyat bilgisi yine görünür. Preset fiyat tipi seçimi manuel bayrağı temizler; terazi kilidi korunur.
+- **Fiyat girişi deneyimi:** `PosSepetPaneli` fiyat alanı 96px, `type=text` + `inputmode=decimal`, odakta seçim, Enter/change/blur commit, Esc eski değere dönüş, manuel rozeti/vurgu; mobil dokunmatikte 44px hedef. `HizliSatis` fiyat değişimini `usePosSepet`e bağlar.
+- **Anasayfa Döviz Kurları:** Yeni `KokpitDovizKurlari` kartı USD, EUR, GBP ve Gram Altın için alış/satış, TCMB tarih/kaynak, bayat uyarısı, iskelet/boş/hata, ADMIN/MUHASEBE için TCMB yenileme ve `DovizCevirici` dialogu; masaüstü 4 kolon, mobil 2×2. `dovizStore` varsayılan kurları artık `bayat`/`yuklendi=false` olarak işaretler; Dashboard açılışta `yuklendi` bayrağına bakarak `/api/doviz/kurlar` isteğini her zaman yapar, böylece kart eski sabit varsayılanlar yerine güncel TCMB kurlarını gösterir.
+- **Testler:** 405 dosya / **4245 Vitest testi** (yeni `KokpitDovizKurlari.spec.js`, `usePosSepet`/`PosSepetPaneli`/`Dashboard`/`dovizStore` testleri); Cypress `hizli-satis` 39/39 ve `dashboard` 20/20.
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz (ilk yük JS 216,8 KB / CSS 22,0 KB); 405 dosya / **4245 Vitest testi** geçti.
+- Backend: `mvn -B clean verify` — **2849 test**, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
+- Cypress: `hizli-satis.cy.js` **39/39**, `dashboard.cy.js` **20/20**.
+- Docker: `backend`/`frontend` **2.1.0** imajları derlendi, healthy; `/api/durum` → `{"durum":"UP","surum":"2.1.0"}`.
+- Canlı Playwright (Docker 2.1.0): Anasayfa Döviz Kurları kartı API ile aynı güncel kurları gösteriyor (USD 51,37/51,47, EUR 54,96/55,06, GBP 65,51/65,85, GAU 4.606,30/4.657,76; bayat uyarısı yok); Yenile `POST /api/doviz/guncelle` 200 ve başarı toast'ı; Çevirici dialogu açılıyor; masaüstü 4 kolon / 390px mobil 2 kolon, yatay taşma yok. Hızlı Satış'ta `Demo Müşteri A` seçiliyken `123,45` manuel fiyat girildi; değer `123.45`, `Manuel Fiyat` tipi ve `Manuel` rozeti korunuyor, 390px'te input 96×44px ve görünür. Konsol/JS hatası yok.
+- Lighthouse `/giris` (desktop): Accessibility **100**, Best Practices **100**, Agentic Browsing **100**, SEO 66 (`noindex`).
+
 ## [2.0.0] - 2026-12-21 (Sakin Kurumsal / Finans Ofisi görsel yenileme)
 
 ### Frontend

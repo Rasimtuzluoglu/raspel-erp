@@ -523,4 +523,42 @@ describe('Hızlı Satış (POS)', () => {
     cy.contains('.p-select-overlay .p-select-option', 'Fiyat (düşük').click()
     cy.get('.product-card .product-name').first().should('contain', 'Zzz Stoksuz Ürün')
   })
+
+  it('müşteri seçiliyken manuel birim fiyatı gecikmeli cari fiyatı tarafından ezilmez', () => {
+    const cari = { id: 5, ad: 'Ayşe Yılmaz', tur: 'MUSTERI', bakiye: 0, sadakatPuan: 0 }
+    cy.intercept('GET', '**/api/cari-hesaplar/5/fiyatlar', { statusCode: 200, body: [] })
+    cy.intercept('GET', '**/api/cari-hesaplar/5', { statusCode: 200, body: cari }).as('cariDetay')
+    cy.intercept('GET', '**/api/cari-hesaplar/filtreli*', {
+      statusCode: 200,
+      body: { content: [cari], totalElements: 1, totalPages: 1 }
+    }).as('cariAra')
+    // Cari fiyat geçmişi cevabı bilinçli GECİKTİRİLİR: kullanıcı cevap
+    // gelmeden manuel fiyat yazar; cevap gelince değer korunmalıdır.
+    cy.intercept(
+      'GET',
+      '**/api/faturalar/cari/5/stok/1/fiyat-gecmisi',
+      {
+        delay: 3000,
+        statusCode: 200,
+        body: { sonFiyat: 80, gecmis: [{ tarih: '2026-01-01' }] }
+      }
+    ).as('cariFiyatGecmisi')
+
+    cy.visit('/hizli-satis?cariHesapId=5')
+    cy.get('.secili-musteri-ad', { timeout: 15000 }).should('contain', 'Ayşe Yılmaz')
+
+    cy.get('input.komut-kutu-girdi').type('1234567890{enter}')
+    cy.get('.sepet-item').should('have.length', 1)
+    cy.get('.sepet-item .fiyat-giris-input').clear().type('123,45{enter}')
+    cy.get('.sepet-item .fiyat-giris-input').should('have.value', '123.45')
+    cy.get('.sepet-item [data-test="sepet-manuel-rozet"]').should('contain', 'Manuel')
+    cy.get('.sepet-item .fiyat-tip-select').should('have.value', 'Manuel Fiyat')
+
+    // Gecikmeli cari cevabı geldikten sonra da manuel fiyat EZİLMEZ.
+    cy.wait('@cariFiyatGecmisi', { timeout: 10000 })
+    cy.get('.sepet-item .fiyat-giris-input').should('have.value', '123.45')
+    cy.get('.sepet-item .fiyat-tip-select').should('have.value', 'Manuel Fiyat')
+    // Cari geçmişi bilgisi yine doldurulur.
+    cy.get('.sepet-item .sepet-son-alis').should('contain', '80')
+  })
 })

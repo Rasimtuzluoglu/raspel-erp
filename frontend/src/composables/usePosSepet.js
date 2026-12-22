@@ -28,6 +28,48 @@ import { sepetSatiriBul as posSatiriBul, kullanilanFiyatTipleri, sonrakiFiyatTip
 
 const GERI_AL_PENCERE_MS = 8000
 
+/**
+ * Kullanici girdisinden birim fiyat sayisi uretir.
+ *
+ * Turkce kasa aliskanligi virgul ondalik kullanir ("12,50"); bazi tarayici/
+ * yapistirmalar nokta gonderir. Binlik ayirici iceren degerler (1.234,56)
+ * de kabul edilir. Bos, metin, negatif veya birden fazla ondalik -> null.
+ */
+const fiyatSayisalDeger = (deger) => {
+  if (typeof deger === 'number') return Number.isFinite(deger) ? deger : null
+  if (deger === null || deger === undefined || typeof deger !== 'string') return null
+  let metin = deger.trim().replace(/\s+/g, '')
+  if (!metin) return null
+  const sonVirgul = metin.lastIndexOf(',')
+  const sonNokta = metin.lastIndexOf('.')
+  if (sonVirgul >= 0 && sonNokta >= 0) {
+    const ondalikVirgul = sonVirgul > sonNokta
+    const binlik = ondalikVirgul ? '.' : ','
+    metin = metin.split(binlik).join('')
+    if (ondalikVirgul) metin = metin.replace(',', '.')
+  } else if (sonVirgul >= 0) {
+    const parcalar = metin.split(',')
+    if (parcalar.length === 2) {
+      metin = `${parcalar[0]}.${parcalar[1]}`
+    } else if (parcalar.slice(1).every((p) => p.length === 3)) {
+      metin = parcalar.join('')
+    } else {
+      return null
+    }
+  } else if (sonNokta >= 0 && metin.split('.').length > 2) {
+    const parcalar = metin.split('.')
+    if (parcalar.slice(1).every((p) => p.length === 3)) {
+      metin = parcalar.join('')
+    } else {
+      return null
+    }
+  }
+  // Yalnizca rakam ve tek ondalik ayirici; negatif/isaret reddedilir.
+  if (!/^\d+(?:\.\d+)?$/.test(metin)) return null
+  const sayi = Number(metin)
+  return Number.isFinite(sayi) ? sayi : null
+}
+
 export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek, cariUrunFiyatGecmisi }) {
   // --- state ---
   const sepet = ref([])
@@ -87,6 +129,16 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
         birim: urun.birim || t('hizliSatis.adetBirimi')
       })
     )
+  }
+
+  /** Manuel fiyat secenegini satirin fiyat listesinde tutar/gunceller. */
+  const manuelFiyatSecenegiEkle = (item) => {
+    if (!item) return
+    const ad = t('hizliSatis.fiyatManuel')
+    if (!Array.isArray(item.fiyatlar)) item.fiyatlar = []
+    const mevcut = item.fiyatlar.find((f) => f.ad === ad)
+    if (mevcut) mevcut.fiyat = item.fiyat
+    else item.fiyatlar.push({ ad, fiyat: item.fiyat })
   }
 
   // --- sepete ekleme ---
@@ -188,6 +240,9 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       fiyat: temelFiyatlar[0]?.fiyat ?? stdFiyat,
       fiyatlar: temelFiyatlar,
       fiyatTipi: temelFiyatlar[0]?.ad ?? t('hizliSatis.fiyatPerakende'),
+      // Kullanici birim fiyati elle yazdiysa arka plandaki fiyat listesi / cari
+      // gecmisi zenginlestirmesi bu degeri EZMEZ.
+      fiyatManuel: false,
       birim,
       stokMiktari,
       // Stogun KDV orani sepete tasinir; tanimli degilse 0 kalir.
@@ -208,6 +263,9 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       }
     }
     sepet.value.push(yeniItem)
+    // Eklenen satirin reaktif referansi: fiyat tipi sonradan degisse bile
+    // (or. manuel fiyat) zenginlestirme DOGRU satiri bulur.
+    const eklenenSatir = sepet.value[sepet.value.length - 1]
     satiriVurgula(u.id)
 
     // Terazi satirinda gomulu fiyat ve miktar kesindir; fiyat listesi / cari
@@ -222,11 +280,17 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       }
       // Kullanici bu arada satiri sildiyse dokunma. Yalniz-id aramasi, ayni
       // urun FARKLI fiyat tipleriyle iki satir halindeyken YANLIS satiri
-      // zenginlestirirdi; eklenen satir (id + fiyatTipi) ile bulunur.
-      const guncel = sepetSatiriBul(u.id, hedefFiyatTipi)
+      // zenginlestirirdi; eklenen satir (id + fiyatTipi) ile bulunur. Fiyat
+      // tipi manuel olarak degistiyse referans eslesmesi satiri korur.
+      const guncel = sepet.value.includes(eklenenSatir)
+        ? eklenenSatir
+        : sepetSatiriBul(u.id, hedefFiyatTipi)
       if (!guncel) return
       guncel.fiyatlar = fiyatlar
-      if (!fiyatlar.some((f) => f.ad === guncel.fiyatTipi)) {
+      if (guncel.fiyatManuel) {
+        // Manuel fiyat korunur; secenek listede kalir.
+        manuelFiyatSecenegiEkle(guncel)
+      } else if (!fiyatlar.some((f) => f.ad === guncel.fiyatTipi)) {
         guncel.fiyat = fiyatlar[0]?.fiyat ?? stdFiyat
         guncel.fiyatTipi = fiyatlar[0]?.ad ?? t('hizliSatis.fiyatPerakende')
       }
@@ -237,14 +301,20 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
           const r = await cariUrunFiyatGecmisi(seciliMusteri.value.id, u.id)
           const data = r.data
           if (data && data.sonFiyat != null) {
+            // Gecmis bilgisi her durumda doldurulur; fiyat yalniz manuel
+            // degilse cari son alis fiyatina cekilir.
             guncel.sonAldigiFiyat = data.sonFiyat
             const enSon = (data.gecmis || [])[0]
             guncel.sonAldigiTarih = enSon?.tarih || null
-            guncel.fiyat = data.sonFiyat
             if (!guncel.fiyatlar.some((f) => f.ad === t('hizliSatis.fiyatSonAldigi'))) {
               guncel.fiyatlar.unshift({ ad: t('hizliSatis.fiyatSonAldigi'), fiyat: data.sonFiyat })
             }
-            guncel.fiyatTipi = guncel.fiyatlar[0]?.ad ?? t('hizliSatis.fiyatPerakende')
+            if (!guncel.fiyatManuel) {
+              guncel.fiyat = data.sonFiyat
+              guncel.fiyatTipi = guncel.fiyatlar[0]?.ad ?? t('hizliSatis.fiyatPerakende')
+            } else {
+              manuelFiyatSecenegiEkle(guncel)
+            }
           }
         } catch {
           /* cari fiyat gecmisi alinamadi */
@@ -259,17 +329,51 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
 
   const fiyatTipiDegisti = (item) => {
     if (item?.terazi?.fiyatKilitli) return
+    const manuelAd = t('hizliSatis.fiyatManuel')
     const secili = item.fiyatlar?.find((f) => f.ad === item.fiyatTipi)
     if (secili) item.fiyat = secili.fiyat
+    // Bilincli preset secimi manuel isareti kaldirir; manuel secenegi
+    // secilirse isaret yeniden acilir.
+    item.fiyatManuel = item.fiyatTipi === manuelAd
+    if (item.fiyatManuel) manuelFiyatSecenegiEkle(item)
+  }
+
+  /**
+   * Birim fiyati elle degistirir (TEK GIRIS NOKTASI).
+   *
+   * Gecersiz/negatif/bos girdi REDDEDILIR ve mevcut fiyat korunur. Gecerli
+   * girdi 2 ondaliga yuvarlanir, satir `fiyatManuel` isaretlenir ve fiyat
+   * tipleri listesinde "Manuel Fiyat" secenegi guncellenir. Boylece arka
+   * planda donen fiyat listesi / cari gecmisi zenginlestirmesi bu degeri
+   * ezemez.
+   */
+  const fiyatDegistir = (idx, deger) => {
+    const satir = sepet.value[idx]
+    if (!satir) return { uygulandi: false, fiyat: 0, sorun: null }
+    if (satir.terazi?.fiyatKilitli) {
+      bildir.uyari(t('hizliSatis.teraziKilidi'))
+      return { uygulandi: false, fiyat: satir.fiyat, sorun: 'kilitli' }
+    }
+    const ham = fiyatSayisalDeger(deger)
+    if (ham === null || ham < 0) {
+      return { uygulandi: false, fiyat: satir.fiyat, sorun: 'gecersiz' }
+    }
+    const fiyat = Math.round(ham * 100) / 100
+    satir.fiyat = fiyat
+    satir.fiyatManuel = true
+    satir.fiyatTipi = t('hizliSatis.fiyatManuel')
+    manuelFiyatSecenegiEkle(satir)
+    return { uygulandi: true, fiyat, sorun: null }
   }
 
   // Musteri secilince sepetteki tum urunlere cari bazli fiyati uygular.
+  // Manuel fiyatli satirlar atlanir: kullanicinin yazdigi deger korunur.
   const sepeteCariFiyatUygula = async () => {
     const cariId = seciliMusteri?.value?.id
     if (!cariId || !sepet.value.length) return
     await Promise.all(
       sepet.value.map(async (item) => {
-        if (item.terazi?.fiyatKilitli) return
+        if (item.terazi?.fiyatKilitli || item.fiyatManuel) return
         try {
           const r = await cariUrunFiyatGecmisi(cariId, item.id)
           const data = r.data
@@ -277,6 +381,8 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
             item.sonAldigiFiyat = data.sonFiyat
             const enSon = (data.gecmis || [])[0]
             item.sonAldigiTarih = enSon?.tarih || null
+            // Yanit beklenirken kullanici fiyati elle yazdiysa ezme.
+            if (item.fiyatManuel) return
             item.fiyat = data.sonFiyat
             if (!item.fiyatlar.some((f) => f.ad === t('hizliSatis.fiyatSonAldigi'))) {
               item.fiyatlar.unshift({ ad: t('hizliSatis.fiyatSonAldigi'), fiyat: data.sonFiyat })
@@ -389,12 +495,21 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       bildir.uyari(t('hizliSatis.teraziCogaltilamaz', { ad: kaynak.ad }))
       return false
     }
-    const alternatif = sonrakiFiyatTipi(kaynak.fiyatlar, urunFiyatTipleri(kaynak.id))
+    const alternatif = sonrakiFiyatTipi(
+      (kaynak.fiyatlar || []).filter((f) => f.ad !== t('hizliSatis.fiyatManuel')),
+      urunFiyatTipleri(kaynak.id)
+    )
     if (!alternatif) {
       bildir.uyari(t('hizliSatis.cogaltFiyatTipiYok', { ad: kaynak.ad }))
       return false
     }
-    sepet.value.splice(idx + 1, 0, { ...kaynak, fiyatTipi: alternatif.ad, fiyat: alternatif.fiyat })
+    // Kopya preset fiyat tipiyle acilir; manuel isaret tasinmaz.
+    sepet.value.splice(idx + 1, 0, {
+      ...kaynak,
+      fiyatTipi: alternatif.ad,
+      fiyat: alternatif.fiyat,
+      fiyatManuel: false
+    })
     geriAlSatirCogaltKaydet(idx + 1)
     return true
   }
@@ -564,6 +679,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
     // islemler
     sepeteEkle,
     fiyatTipiDegisti,
+    fiyatDegistir,
     sepeteCariFiyatUygula,
     miktarDegistir,
     miktarAzalt,

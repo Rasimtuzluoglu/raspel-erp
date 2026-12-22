@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import i18n from '../../i18n.js'
 import Dashboard from '../Dashboard.vue'
-import { dashboardAPI, excelAPI } from '../../api/index.js'
+import { dashboardAPI, excelAPI, dovizAPI } from '../../api/index.js'
 import { __sonOlay, __bagli, __aktif } from '../../composables/useDashboardCanli.js'
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }))
@@ -22,7 +22,8 @@ vi.mock('../../api/index.js', () => ({
     dashboard: vi.fn()
   },
   dovizAPI: {
-    getKurlar: vi.fn().mockResolvedValue({ data: [] })
+    getKurlar: vi.fn().mockResolvedValue({ data: [] }),
+    guncelle: vi.fn().mockResolvedValue({ data: [] })
   },
   hareketAPI: {
     create: vi.fn().mockResolvedValue({ data: {} })
@@ -191,6 +192,14 @@ describe('Dashboard kokpiti', () => {
     __bagli.value = true
     __aktif.value = true
     dashboardAPI.kokpit.mockResolvedValue({ data: kokpitVerisi() })
+    dovizAPI.getKurlar.mockResolvedValue({
+      data: [
+        { dovizKodu: 'USD', dovizAdi: 'ABD Dolari', alisKuru: 51.3744, satisKuru: 51.467, tarih: '2026-12-22' },
+        { dovizKodu: 'EUR', dovizAdi: 'Euro', alisKuru: 55.1, satisKuru: 55.2, tarih: '2026-12-22' },
+        { dovizKodu: 'GBP', dovizAdi: 'Ingiliz Sterlini', alisKuru: 64.1, satisKuru: 64.3, tarih: '2026-12-22' },
+        { dovizKodu: 'GAU', dovizAdi: 'Gram Altin', alisKuru: 4300, satisKuru: 4330, tarih: '2026-12-22' }
+      ]
+    })
     dashboardAPI.tercihGetir.mockResolvedValue({ data: { duzen: null } })
     dashboardAPI.tercihKaydet.mockResolvedValue({ data: { duzen: null } })
     dashboardAPI.akis.mockResolvedValue({
@@ -703,5 +712,26 @@ describe('Dashboard kokpiti', () => {
 
     expect(dashboardAPI.grafikler).toHaveBeenCalledTimes(2)
     expect(wrapper.find('[data-test="satis-kategorileri-donut"]').exists()).toBe(true)
+  })
+
+  it('doviz kurlari karti gorunur ve cevirici dugmesi diyalogu acar', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="kokpit-doviz-kurlari"]').exists()).toBe(true)
+    const usd = wrapper.find('[data-test="kokpit-doviz-USD"]')
+    expect(usd.exists()).toBe(true)
+    // Varsayilan 47,35 degil API'den gelen guncel kur gorunur.
+    expect(usd.text()).toContain('51,37')
+    expect(usd.text()).not.toContain('47,35')
+    expect(dovizAPI.getKurlar).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-test="kokpit-doviz-bayat"]').exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'AsyncComponentWrapper' }).exists()).toBe(false)
+
+    await wrapper.find('[data-test="kokpit-doviz-cevirici"]').trigger('click')
+    await flushPromises()
+    // Tembel yuklenen DovizCevirici diyalogu acilir (v-model:visible=true).
+    const asyncCevirici = wrapper.findComponent({ name: 'AsyncComponentWrapper' })
+    expect(asyncCevirici.exists()).toBe(true)
   })
 })

@@ -21,6 +21,10 @@ describe('dovizStore', () => {
   it('initializes with default kurlar', () => {
     expect(store.kurlar.length).toBe(6)
     expect(store.aktifParaBirimi).toBe('TRY')
+    // Varsayilan kurlar API'den gelmis gibi taze sayilmaz.
+    expect(store.bayat).toBe(true)
+    expect(store.yuklendi).toBe(false)
+    expect(store.sonGuncelleme).toBeNull()
   })
 
   it('getKur returns TRY identity', () => {
@@ -65,6 +69,18 @@ describe('dovizStore', () => {
     await store.kurlariYukle()
     expect(store.kurlar.length).toBe(1)
     expect(store.loading).toBe(false)
+    expect(store.bayat).toBe(false)
+    expect(store.yuklendi).toBe(true)
+    expect(store.sonGuncelleme).toBeInstanceOf(Date)
+  })
+
+  it('kurlariYukle bos yanitta varsayilanlari bayat isaretler', async () => {
+    dovizAPI.getKurlar.mockResolvedValue({ data: [] })
+    await store.kurlariYukle()
+    expect(store.kurlar.length).toBe(6)
+    expect(store.bayat).toBe(true)
+    expect(store.yuklendi).toBe(false)
+    expect(store.loading).toBe(false)
   })
 
   it('kurlariYukle keeps defaults on error', async () => {
@@ -72,5 +88,15 @@ describe('dovizStore', () => {
     await store.kurlariYukle()
     expect(store.kurlar.length).toBe(6)
     expect(store.loading).toBe(false)
+    expect(store.bayat).toBe(true)
+    expect(store.yuklendi).toBe(false)
+  })
+
+  it('kurlariGuncelle basarili yanitta bayat ve yuklendi durumunu gunceller', async () => {
+    dovizAPI.guncelle.mockResolvedValue({ data: [{ dovizKodu: 'USD', alisKuru: 51.1, satisKuru: 51.2 }] })
+    await store.kurlariGuncelle()
+    expect(store.kurlar).toHaveLength(1)
+    expect(store.bayat).toBe(false)
+    expect(store.yuklendi).toBe(true)
   })
 })

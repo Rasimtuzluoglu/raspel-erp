@@ -654,6 +654,7 @@
               @surukleme-birak="suruklemeBirak"
               @surukleme-bitir="suruklemeBitir"
               @fiyat-tipi-degisti="fiyatTipiDegisti"
+              @fiyat-degisti="({ idx, fiyat }) => { aktifSatir = idx; fiyatDegistir(idx, fiyat) }"
               @detay-toggle="detayAclicDegistir"
             />
 
@@ -2091,6 +2092,7 @@ const {
   satirAktifYap,
   sepeteEkle,
   fiyatTipiDegisti,
+  fiyatDegistir,
   sepeteCariFiyatUygula,
   miktarDegistir,
   miktarAzalt,
@@ -2666,6 +2668,7 @@ const urunDegistirSec = async ({ idx, urun }) => {
   kalem.agirlik = Number(urun.agirlik) || 0
   kalem.sonAldigiFiyat = null
   kalem.sonAldigiTarih = null
+  kalem.fiyatManuel = false
 
   // Fiyat listesi yeni ürüne göre; aynı fiyat tipi varsa o korunur, yoksa ilk
   // fiyat seçilir. sepete ekleme ile aynı mantık.

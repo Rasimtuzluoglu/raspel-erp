@@ -25,6 +25,17 @@ describe('usePosSepetParklari', () => {
     expect(p.parklar.value[0].sepet[0].miktar).toBe(1)
   })
 
+  it('park kopyasi manuel fiyat alanlarini korur', () => {
+    const p = usePosSepetParklari()
+    const aktif = [{ id: 1, ad: 'Urun 1', miktar: 1, fiyat: 120, fiyatTipi: 'Manuel Fiyat', fiyatManuel: true, fiyatlar: [{ ad: 'Manuel Fiyat', fiyat: 120 }] }]
+    p.parkEt({ sepet: aktif })
+    const park = p.parklar.value[0].sepet[0]
+    expect(park.fiyatManuel).toBe(true)
+    expect(park.fiyatTipi).toBe('Manuel Fiyat')
+    expect(park.fiyat).toBe(120)
+    expect(park.fiyatlar[0]).toEqual({ ad: 'Manuel Fiyat', fiyat: 120 })
+  })
+
   it('park listesi ust sinirini asmaz', () => {
     const p = usePosSepetParklari({ maks: 2 })
     expect(p.parkEt({ sepet: [satir(1)] })).toBeTruthy()

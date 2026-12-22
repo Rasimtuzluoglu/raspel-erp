@@ -238,17 +238,38 @@
               {{ f.ad }}
             </option>
           </select>
+          <span
+            v-if="item.fiyatManuel"
+            class="sepet-manuel-rozet"
+            data-test="sepet-manuel-rozet"
+            :title="t('hizliSatis.fiyatManuel')"
+          >
+            <i
+              class="pi pi-pencil"
+              aria-hidden="true"
+            />
+            {{ t('hizliSatis.manuelRozet') }}
+          </span>
+          <!-- Birim fiyat: `type=text` + inputmode=decimal Turkce virgul girisini
+               destekler. Deger dogrudan prop'a yazilmaz; odak/Enter/blur'da
+               `fiyat-degisti` yayilir ve ust taraf (`fiyatDegistir`) dogrular. -->
           <input
-            v-model.number="item.fiyat"
-            type="number"
+            :value="fiyatGirdiDegeri(item, idx)"
+            type="text"
             inputmode="decimal"
             enterkeyhint="done"
-            step="0.01"
             class="fiyat-giris-input"
+            :class="{ 'fiyat-giris-input--manuel': item.fiyatManuel }"
             :readonly="item.terazi?.fiyatKilitli"
             :disabled="item.terazi?.fiyatKilitli"
+            :aria-label="t('hizliSatis.birimFiyati')"
             :title="item.terazi?.fiyatKilitli ? t('hizliSatis.teraziKilidi') : t('hizliSatis.birimFiyati')"
-            @keydown.enter.prevent="$event.target.blur()"
+            @focus="$event.target.select()"
+            @input="fiyatGirdisiDegisti(idx, $event)"
+            @change="fiyatCommit(idx)"
+            @blur="fiyatCommit(idx)"
+            @keydown.enter.prevent="fiyatCommit(idx); $event.target.blur()"
+            @keydown.esc.prevent="fiyatVazgec(idx, $event)"
           >
         </div>
         <div
@@ -387,7 +408,7 @@ let puanSayaci = 0
 </script>
 
 <script setup>
-import { computed, ref, onMounted, nextTick, watch } from 'vue'
+import { computed, reactive, ref, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../utils/format.js'
 import SatirEylemleri from './SatirEylemleri.vue'
@@ -444,7 +465,7 @@ const emit = defineEmits([
   'sil', 'cogalt', 'miktar-azalt', 'miktar-artir', 'miktar-degistir', 'satir-sec', 'urun-degistir-ac',
   'urun-degistir-ara', 'urun-degistir-sec', 'urun-degistir-vazgec',
   'surukleme-basla', 'surukleme-uzerine', 'surukleme-birak', 'surukleme-bitir',
-  'fiyat-tipi-degisti', 'detay-toggle', 'adedi-sifirla',
+  'fiyat-tipi-degisti', 'fiyat-degisti', 'detay-toggle', 'adedi-sifirla',
   'update:indirimTipi', 'update:indirimDegeri',
   'update:hediyeCekiKodu', 'update:sadakatKullanPuan',
   'update:kuponKodu',
@@ -482,6 +503,29 @@ const satirEylemMenusu = (idx) => [
 islem: () => emit('adedi-sifirla', idx)
   }
 ]
+
+// --- Birim fiyat girdisi (taslak + commit) --------------------------------
+// Kullanici yazarken prop (`item.fiyat`) degistirilmez; taslak satir indeksinde
+// tutulur. Enter / change / blur tek noktadan `fiyat-degisti` yayar; ust taraf
+// gecersiz degeri reddederse girdi prop degerine geri doner. Boylece ayni
+// degerin Enter sonrasi blur'da ikinci kez yayilmasi da engellenir.
+const fiyatTaslaklari = reactive({})
+const taslakVar = (idx) => Object.prototype.hasOwnProperty.call(fiyatTaslaklari, idx)
+const fiyatGirdiDegeri = (item, idx) => (taslakVar(idx) ? fiyatTaslaklari[idx] : item.fiyat)
+const fiyatGirdisiDegisti = (idx, olay) => {
+  fiyatTaslaklari[idx] = olay?.target?.value ?? ''
+}
+const fiyatCommit = (idx) => {
+  if (!taslakVar(idx)) return
+  const ham = fiyatTaslaklari[idx]
+  delete fiyatTaslaklari[idx]
+  emit('fiyat-degisti', { idx, fiyat: ham })
+}
+const fiyatVazgec = (idx, olay) => {
+  delete fiyatTaslaklari[idx]
+  const satir = props.sepet?.[idx]
+  if (olay?.target && satir) olay.target.value = satir.fiyat
+}
 
 // Sepette ürün değiştirme seçicisinin arama girdisi (satır bazında değil, tek seferlik).
 // Model SECILEN URUN NESNESINI tutar (`option-label="ad"` bu yuzden eslesir);
@@ -573,11 +617,39 @@ onMounted(() => nextTick(() => {}))
 }
 
 /* Fiyat tipi secimi satirda en son sikisan oge; 59px'e inince "Perakende"
-   etiketi kirpiliyordu. Asgari 92px verilir, yer kalmzsa barkod rozeti
+   etiketi kirpiliyordu. Asgari 92px verilir, yer kalmazsa barkod rozeti
    (zaten ellipsis'li) kisalir. */
 .sepet-kontroller .fiyat-tip-select {
   flex: 0 0 92px;
   min-width: 92px;
+}
+
+/* Birim fiyat kutusu: 76px'lik eski genislikte 4 haneli + ondalikli fiyat
+   (orn. 1250,50) rahat okunmuyordu. 96px + tabular rakam. Manuel fiyat aktifken
+   vurgu cercevesi ve rozet, degerin kullanici tarafindan yazildigini gosterir. */
+.sepet-kontroller .fiyat-giris-input {
+  width: 96px;
+  min-width: 96px;
+  font-variant-numeric: tabular-nums;
+}
+.sepet-kontroller .fiyat-giris-input--manuel {
+  border-color: var(--accent-border);
+}
+.sepet-manuel-rozet {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.sepet-manuel-rozet i {
+  font-size: var(--font-xs);
 }
 
 /* ------------------------------------------------------- DAR EKRAN SATIRI ---

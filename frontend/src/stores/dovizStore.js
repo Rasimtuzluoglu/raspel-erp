@@ -13,9 +13,11 @@ export const useDovizStore = defineStore('doviz', () => {
   ])
   const aktifParaBirimi = ref('TRY')
   const loading = ref(false)
-  const sonGuncelleme = ref(new Date())
-  // Kurlar API'den alinamayip varsayilan/onbellek degerler kullanildiginda true olur.
-  const bayat = ref(false)
+  const sonGuncelleme = ref(null)
+  // Varsayilan kurlar API'den gelmis gibi taze gosterilmesin; ilk basarili yukleme bayragi temizler.
+  const bayat = ref(true)
+  // API'den en az bir kez basarili kur listesi alindi mi? Dashboard acilisinda tekrar tekrar cekmeyi onler.
+  const yuklendi = ref(false)
 
   const getKur = (kod) => {
     if (kod === 'TRY')
@@ -77,6 +79,10 @@ export const useDovizStore = defineStore('doviz', () => {
         kurlar.value = res.data
         sonGuncelleme.value = new Date()
         bayat.value = false
+        yuklendi.value = true
+      } else {
+        // Bos yanit varsayilan kurlari "guncel" gibi gostermemeli.
+        bayat.value = true
       }
     } catch (e) {
       // Varsayilan kurlarla devam edilir; arayuz "bayat kur" uyarisi gosterebilir.
@@ -95,14 +101,17 @@ export const useDovizStore = defineStore('doviz', () => {
         kurlar.value = res.data
         sonGuncelleme.value = new Date()
         bayat.value = false
+        yuklendi.value = true
+      } else {
+        bayat.value = true
       }
     } catch (e) {
       bayat.value = true
-      console.error('Kurlar güncellenemedi:', e)
+      console.error('Kurlar guncellenemedi:', e)
     } finally {
       loading.value = false
     }
   }
 
-  return { kurlar, aktifParaBirimi, loading, sonGuncelleme, bayat, getKur, convert, formatPara, kurlariYukle, kurlariGuncelle }
+  return { kurlar, aktifParaBirimi, loading, sonGuncelleme, bayat, yuklendi, getKur, convert, formatPara, kurlariYukle, kurlariGuncelle }
 })

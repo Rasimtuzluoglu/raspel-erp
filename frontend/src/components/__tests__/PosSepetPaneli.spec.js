@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import PosSepetPaneli from '../PosSepetPaneli.vue'
 import i18n from '../../i18n.js'
@@ -237,6 +239,73 @@ describe('PosSepetPaneli — adet ve fiyat girdileri', () => {
       sepet: [urun({ sonAldigiFiyat: 8, sonAldigiTarih: '2026-01-15' })]
     })
     expect(w.find('.sepet-son-alis').exists()).toBe(true)
+  })
+
+  it('birim fiyat girisi Turkce virgul kabul eder ve commit ile fiyat-degisti yayar', async () => {
+    const w = kur({ sepet: [urun()] })
+    const girdi = w.find('.fiyat-giris-input')
+    expect(girdi.attributes('type')).toBe('text')
+    expect(girdi.attributes('inputmode')).toBe('decimal')
+    expect(girdi.attributes('aria-label')).toBe(i18n.global.t('hizliSatis.birimFiyati'))
+    girdi.element.value = '12,5'
+    await girdi.trigger('input')
+    expect(w.emitted('fiyat-degisti')).toBeFalsy()
+    await girdi.trigger('change')
+    expect(w.emitted('fiyat-degisti')).toEqual([[{ idx: 0, fiyat: '12,5' }]])
+  })
+
+  it('Enter tusu commit eder ve ayni deger blurda ikinci kez yayilmaz', async () => {
+    const w = kur({ sepet: [urun()] })
+    const girdi = w.find('.fiyat-giris-input')
+    girdi.element.value = '150'
+    await girdi.trigger('input')
+    expect(w.emitted('fiyat-degisti')).toBeFalsy()
+    await girdi.trigger('keydown', { key: 'Enter' })
+    await girdi.trigger('blur')
+    expect(w.emitted('fiyat-degisti')).toHaveLength(1)
+    expect(w.emitted('fiyat-degisti')[0][0]).toEqual({ idx: 0, fiyat: '150' })
+  })
+
+  it('manuel fiyatli satirda Manuel rozeti gorunur ve input vurgulanir', () => {
+    const w = kur({
+      sepet: [urun({ fiyat: 120, fiyatManuel: true, fiyatTipi: 'Manuel Fiyat', fiyatlar: [{ ad: 'Manuel Fiyat', fiyat: 120 }] })]
+    })
+    const rozet = w.find('[data-test="sepet-manuel-rozet"]')
+    expect(rozet.exists()).toBe(true)
+    expect(rozet.text()).toContain(i18n.global.t('hizliSatis.manuelRozet'))
+    expect(w.find('.fiyat-giris-input').classes()).toContain('fiyat-giris-input--manuel')
+  })
+
+  it('manuel olmayan satirda Manuel rozeti gorunmez', () => {
+    const w = kur({ sepet: [urun()] })
+    expect(w.find('[data-test="sepet-manuel-rozet"]').exists()).toBe(false)
+  })
+
+  it('terazi satirinda fiyat girdisi kilitli kalir', () => {
+    const w = kur({
+      sepet: [urun({ terazi: { plu: '123', fiyatKilitli: true, miktarKilitli: false } })]
+    })
+    const girdi = w.find('.fiyat-giris-input')
+    expect(girdi.attributes('disabled')).toBeDefined()
+    expect(girdi.attributes('readonly')).toBeDefined()
+    expect(girdi.attributes('title')).toBe(i18n.global.t('hizliSatis.teraziKilidi'))
+  })
+
+  it('fiyat girisi genisligi 90-100px araliginda ve dokunma hedefi 44px tanimlidir', () => {
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/PosSepetPaneli.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-giris-input\s*\{[^}]*width:\s*96px/)
+    expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-giris-input\s*\{[^}]*min-width:\s*96px/)
+    expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-giris-input\s*\{\s*min-height:\s*44px/)
+  })
+
+  it('esc taslagi temizler ve commit yaymaz', async () => {
+    const w = kur({ sepet: [urun()] })
+    const girdi = w.find('.fiyat-giris-input')
+    girdi.element.value = '99'
+    await girdi.trigger('input')
+    await girdi.trigger('keydown', { key: 'Escape' })
+    await girdi.trigger('change')
+    expect(w.emitted('fiyat-degisti')).toBeFalsy()
   })
 })
 

@@ -98,6 +98,11 @@
       :yukleniyor="ilkYukleme"
     />
 
+    <KokpitDovizKurlari
+      :yenileyebilir="onayGorebilir"
+      @cevirici="ceviriciAcik = true"
+    />
+
     <div
       ref="grafikBolge"
       class="kokpit-grafikler-bolge"
@@ -262,11 +267,16 @@
       v-model:visible="onayDialogAcik"
       @guncellendi="hizliIslemKaydedildi"
     />
+
+    <DovizCevirici
+      v-if="ceviriciAcik"
+      v-model:visible="ceviriciAcik"
+    />
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
@@ -292,9 +302,13 @@ import KokpitOzellestirme from '../components/dashboard/kokpit/KokpitOzellestirm
 import KokpitIcgoruler from '../components/dashboard/kokpit/KokpitIcgoruler.vue'
 import KokpitNakitTakvimi from '../components/dashboard/kokpit/KokpitNakitTakvimi.vue'
 import KokpitNakitSerit from '../components/dashboard/kokpit/KokpitNakitSerit.vue'
+import KokpitDovizKurlari from '../components/dashboard/kokpit/KokpitDovizKurlari.vue'
 import KokpitGrafikler from '../components/dashboard/kokpit/KokpitGrafikler.vue'
 import KokpitAkis from '../components/dashboard/kokpit/KokpitAkis.vue'
 import KokpitBekleyenIsler from '../components/dashboard/kokpit/KokpitBekleyenIsler.vue'
+
+// Doviz cevirici yalniz acildiginda yuklenir; anasayfa ilk paketine girmez.
+const DovizCevirici = defineAsyncComponent(() => import('../components/DovizCevirici.vue'))
 
 const { t } = useI18n()
 const router = useRouter()
@@ -317,6 +331,7 @@ const hizliTahsilatAcik = ref(false)
 const hizliTahsilatTur = ref('TAHSILAT')
 const hizliTahsilatCariId = ref(null)
 const onayDialogAcik = ref(false)
+const ceviriciAcik = ref(false)
 
 // Görünüm yoğunluğu: kompakt (varsayılan) / ferah; tercih kalıcı.
 const YOGUNLUK_ANAHTAR = 'raspel_dashboard_yogunluk'
@@ -1037,8 +1052,8 @@ onMounted(async () => {
   altBolgeGozlemle()
   grafikBolgeGozlemle()
 
-  const kurlarHazir = Array.isArray(dovizStore.kurlar) && dovizStore.kurlar.length > 0
-  if (!kurlarHazir) arkaPlanYukle(() => dovizStore.kurlariYukle())
+  // Store varsayilan kurlarla baslar; API'den henuz basarili veri alinmadiysa her zaman yukle.
+  if (!dovizStore.yuklendi) arkaPlanYukle(() => dovizStore.kurlariYukle())
   arkaPlanYukle(() => kokpitStore.tercihYukle())
 
   await Promise.all([
