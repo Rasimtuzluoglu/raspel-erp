@@ -84,7 +84,18 @@ const swYenilemesi = (() => {
   }
 })()
 
-const acilisAktif = ref(!swYenilemesi)
+// Marka acilisi ilk ziyarette gosterilir; ayni oturumdaki sonraki girislerde
+// form dogrudan acilir (algilanan hiz). SW yenilemesinde de tekrar gosterilmez.
+const acilisDahaOnceGoruldu = (() => {
+  try {
+    if (sessionStorage.getItem('raspel_giris_acilis_goruldu') === '1') return true
+    sessionStorage.setItem('raspel_giris_acilis_goruldu', '1')
+    return false
+  } catch {
+    return false
+  }
+})()
+const acilisAktif = ref(!swYenilemesi && !acilisDahaOnceGoruldu)
 const pwaModu = ref(false)
 const sirketLogo = ref('')
 const sonSirketAd = ref('')
@@ -132,17 +143,8 @@ onMounted(() => {
     return
   }
 
-  // Giriş sonrası geçişi hızlandırmak için Dashboard chunk'ı boş zamanda önden
-  // yüklenir. Veri tasarrufu modunda veya yavaş bağlantıda atlanır.
-  try {
-    const tasarruf = navigator.connection && navigator.connection.saveData === true
-    if (!tasarruf) {
-      const bosZaman = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200))
-      bosZaman(() => { import('./Dashboard.vue').catch(() => {}) })
-    }
-  } catch {
-    /* yoksay */
-  }
+  // Giris ekraninda route chunk'indaki Dashboard onden yuklenmez; Dashboard
+  // oturum sonrasi router'in idle prefetch'i tarafindan istenirse gelir.
 })
 </script>
 

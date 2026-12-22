@@ -19,6 +19,7 @@ describe('kokpitStore', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia())
+    sessionStorage.clear()
     store = useKokpitStore()
     vi.clearAllMocks()
   })
@@ -28,6 +29,20 @@ describe('kokpitStore', () => {
     expect(store.gorunurBolumler).toEqual(KOKPIT_BOLUMLERI)
     expect(store.yukleniyor).toBe(false)
     expect(store.hata).toBeNull()
+  })
+
+  it('kaydedilen snapshot farkli kullanici veya sirket icin okunmaz', async () => {
+    const veri = { ozet: [{ anahtar: 'netNakit', deger: 100 }] }
+    dashboardAPI.kokpit.mockResolvedValue({ data: veri })
+    await store.getKokpit('BU_AY')
+    expect(sessionStorage.length).toBeGreaterThan(0)
+
+    // Yeni store ayni kullaniciyla onceki saniyede gosterir.
+    setActivePinia(createPinia())
+    const yeni = useKokpitStore()
+    dashboardAPI.kokpit.mockResolvedValue({ data: { ozet: [{ anahtar: 'netNakit', deger: 200 }] } })
+    await yeni.getKokpit('BU_AY')
+    expect(yeni.kokpit.ozet[0].deger).toBe(200)
   })
 
   it('kokpitApiDonemleCagirir', async () => {

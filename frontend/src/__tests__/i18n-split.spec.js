@@ -1,0 +1,35 @@
+import { describe, it, expect } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
+import routeNamespaces from '../locales/route-namespaces.json'
+import trKok from '../locales/tr.json'
+import enKok from '../locales/en.json'
+
+const LOCALES = path.resolve(process.cwd(), 'src/locales')
+
+const oku = (dil, ad) =>
+  JSON.parse(fs.readFileSync(path.join(LOCALES, dil, `${ad}.json`), 'utf8'))
+
+const birlestir = (dil, adlar) =>
+  adlar.reduce((toplam, ad) => ({ ...toplam, ...oku(dil, ad) }), {})
+
+describe('i18n paket bolumu', () => {
+  it.each(['tr', 'en'])('%s paketleri birlestiginde kok sozlukle ayni', (dil) => {
+    const kok = dil === 'tr' ? trKok : enKok
+    const adlar = ['core', ...(routeNamespaces.all || [])]
+    const birlestik = birlestir(dil, adlar)
+    expect(birlestik).toEqual(kok)
+  })
+
+  it('route haritasindaki tum paketler mevcut ve core ile cakismiyor', () => {
+    const core = new Set(routeNamespaces.core)
+    for (const adlar of Object.values(routeNamespaces.routes)) {
+      for (const ad of adlar) {
+        expect(core.has(ad), `${ad} core icinde olmamali`).toBe(false)
+        for (const dil of ['tr', 'en']) {
+          expect(fs.existsSync(path.join(LOCALES, dil, `${ad}.json`)), `${dil}/${ad}.json`).toBe(true)
+        }
+      }
+    }
+  })
+})

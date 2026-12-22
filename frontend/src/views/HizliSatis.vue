@@ -1907,25 +1907,31 @@ const cariOzelFiyatlar = ref({})
 // Müşterinin ürüne özel fiyatını döndürür
 const cariFiyati = (urunId) => cariOzelFiyatlar.value[urunId] || null
 
-// Görünen ürünlerin fiyat listelerini topluca çeker
-const urunFiyatlariniYukle = async (urunler) => {
-  const yeni = { ...urunFiyatlari.value }
-  const eksik = (urunler || []).filter((u) => u?.id != null && !yeni[u.id]).map((u) => u.id)
-  if (!eksik.length) return
-  try {
-    // Ürün başına ayrı istek yerine tek toplu istek.
-    const r = await stokAPI.getFiyatlarToplu(eksik)
-    const harita = r.data || {}
-    for (const id of eksik) {
-      const liste = harita[id] || []
-      if (liste.length) {
-        yeni[id] = liste.map((f) => ({ ad: f.ad || f.fiyatTipi || f.tip || t('hizliSatis.fiyat'), fiyat: Number(f.fiyat) }))
+// Görünen ürünlerin fiyat listelerini topluca çeker. İstekler sıraya alınır:
+// aynı anda tetiklenen "çok satanlar" + görünen ürünler çağrıları aynı id'ler
+// için iki kez `stoklar/fiyatlar?ids=...` isteği atmaz.
+let fiyatTopluIstek = Promise.resolve()
+const urunFiyatlariniYukle = (urunler) => {
+  fiyatTopluIstek = fiyatTopluIstek.then(async () => {
+    const yeni = { ...urunFiyatlari.value }
+    const eksik = (urunler || []).filter((u) => u?.id != null && !yeni[u.id]).map((u) => u.id)
+    if (!eksik.length) return
+    try {
+      // Ürün başına ayrı istek yerine tek toplu istek.
+      const r = await stokAPI.getFiyatlarToplu(eksik)
+      const harita = r.data || {}
+      for (const id of eksik) {
+        const liste = harita[id] || []
+        if (liste.length) {
+          yeni[id] = liste.map((f) => ({ ad: f.ad || f.fiyatTipi || f.tip || t('hizliSatis.fiyat'), fiyat: Number(f.fiyat) }))
+        }
       }
+      urunFiyatlari.value = yeni
+    } catch {
+      /* fiyat listesi alınamadı */
     }
-    urunFiyatlari.value = yeni
-  } catch {
-    /* fiyat listesi alınamadı */
-  }
+  })
+  return fiyatTopluIstek
 }
 
 // Sepete ürün eklenirken çoklu fiyat listesini de getirir
@@ -2716,8 +2722,6 @@ onMounted(async () => {
       soforleriYukle(),
       cokSatanlariYukle(),
       kasalariYukle(),
-      bankalariYukle(),
-      poslariYukle(),
       gunlukSatislariYukle(),
       ayarlariYukle()
     ])
@@ -3204,6 +3208,9 @@ const satisOncesiKampanyaEngeli = () => {
   return null
 }
 
+/** Odeme katmaninin banka/POS listeleri bir kez yuklendi mi? */
+const odemeVerileriHazir = ref(false)
+
 /** Ödeme katmanını açar; doğrulamalar burada yapılır (tek tamamlama yolu). */
 const odemeAc = async () => {
   if (odemeHazirlaniyor.value || odemeOverlayAcik.value) return
@@ -3219,6 +3226,12 @@ const odemeAc = async () => {
   // Odeme oncesi kampanya onizlemesini tazele (yetkili tutarlar + onay karari).
   odemeHazirlaniyor.value = true
   try {
+    // Banka/POS listeleri yalnizca odeme katmani acilirken gerekir; ilk
+    // yuklemede bekletilir (daha hizli POS acilisi).
+    if (!odemeVerileriHazir.value) {
+      odemeVerileriHazir.value = true
+      await Promise.all([bankalariYukle(), poslariYukle()])
+    }
     await onizlemeTazele()
     if (sepet.value.length === 0) return
     const engel = satisOncesiKampanyaEngeli()

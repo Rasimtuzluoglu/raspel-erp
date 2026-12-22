@@ -1,0 +1,472 @@
+{
+  "core": [
+    "app",
+    "auth",
+    "bildirim",
+    "cmp",
+    "common",
+    "durum",
+    "faturaGecmis",
+    "gecmisZaman",
+    "giris",
+    "gizlilikPolitikasi",
+    "guncellemeNotlari",
+    "hesapAyarlari",
+    "ibanDogrula",
+    "kitaplik",
+    "kullanimSartlari",
+    "kurulum",
+    "marjHesap",
+    "mobilMenu",
+    "nav",
+    "notFound",
+    "onboarding",
+    "pwa",
+    "qrOnay",
+    "quickSearch",
+    "rotaBasliklari",
+    "shortcuts",
+    "sifre",
+    "sifreKasasi",
+    "sirketler",
+    "sunumModu",
+    "taksitHesaplayici",
+    "tcDogrula",
+    "theme",
+    "topluStok",
+    "yasal"
+  ],
+  "routes": {
+    "Giris": [],
+    "QrOnay": [],
+    "SifreSifirla": [],
+    "Durum": [],
+    "Dashboard": [
+      "dashboard",
+      "hareketler",
+      "raporlar"
+    ],
+    "CariHesaplar": [
+      "cariHesaplar",
+      "cariKart",
+      "cariTur",
+      "dashboard",
+      "degisimKredi",
+      "faturalar",
+      "odeme",
+      "sadakat",
+      "stoklar",
+      "tahsilat"
+    ],
+    "Hareketler": [
+      "hareketler"
+    ],
+    "Faturalar": [
+      "faturaDetay",
+      "faturaTasarim",
+      "faturalar",
+      "hizliSatis",
+      "teslimatlar"
+    ],
+    "FaturaYeni": [
+      "faturaDetay",
+      "faturaKalemleri",
+      "faturaTasarim",
+      "faturalar",
+      "hizliSatis"
+    ],
+    "FaturaDuzenle": [
+      "faturaDetay",
+      "faturaKalemleri",
+      "faturaTasarim",
+      "faturalar",
+      "hizliSatis"
+    ],
+    "FaturaDetay": [
+      "faturaDetay",
+      "faturaTasarim",
+      "faturalar",
+      "satis"
+    ],
+    "TekrarlayanFaturalar": [
+      "status",
+      "tekrarlayanFaturalar"
+    ],
+    "Bankalar": [
+      "bankalar",
+      "dashboard"
+    ],
+    "Kasa": [
+      "dashboard",
+      "faturalar",
+      "kasa",
+      "kategoriler",
+      "posVardiya"
+    ],
+    "Raporlar": [
+      "faturalar",
+      "raporlar"
+    ],
+    "KarlilikAnalizi": [
+      "cariHesaplar",
+      "dashboard",
+      "karlilik",
+      "stoklar"
+    ],
+    "FaturaGecmisRaporu": [
+      "faturaGecmisRapor"
+    ],
+    "Gorunumler360": [
+      "dashboard",
+      "gorunum360"
+    ],
+    "Kategoriler": [
+      "dashboard",
+      "kategoriler",
+      "status"
+    ],
+    "AdresDefteri": [
+      "adresDefteri"
+    ],
+    "Kullanicilar": [
+      "kullanicilar"
+    ],
+    "Stoklar": [
+      "depolar",
+      "stokDetay",
+      "stoklar"
+    ],
+    "Satislar": [
+      "dashboard",
+      "faturaDetay",
+      "faturaKalemleri",
+      "faturalar",
+      "hizliSatis",
+      "satis",
+      "teslimatlar"
+    ],
+    "HizliSatis": [
+      "cariTur",
+      "faturalar",
+      "hizliSatis",
+      "iadeler",
+      "posVardiya",
+      "satis",
+      "stoklar"
+    ],
+    "Sirketler": [
+      "stoklar"
+    ],
+    "Donemler": [
+      "dashboard",
+      "donemler"
+    ],
+    "YeniYilSihirbazi": [
+      "kasa",
+      "yeniYilSihirbazi"
+    ],
+    "Satinalma": [
+      "satinalma",
+      "tedarikOneri"
+    ],
+    "Personel": [
+      "dashboard",
+      "izinler",
+      "personel",
+      "personelDetay",
+      "puantaj"
+    ],
+    "Izinler": [
+      "dashboard",
+      "izinler"
+    ],
+    "Puantaj": [
+      "dashboard",
+      "faturalar",
+      "puantaj"
+    ],
+    "Siparisler": [
+      "siparisler",
+      "uretim"
+    ],
+    "SiparisTakip": [
+      "denetim",
+      "siparisTakip",
+      "uretim"
+    ],
+    "Teklifler": [
+      "cariFiyat",
+      "teklifler"
+    ],
+    "YoneticiKokpiti": [
+      "aiKullanim",
+      "dashboard",
+      "karlilik",
+      "yoneticiKokpiti"
+    ],
+    "SahaPortali": [
+      "imzaPad",
+      "sahaPortali",
+      "tahsilat"
+    ],
+    "CekSenet": [
+      "cekSenet",
+      "dashboard"
+    ],
+    "Tahsilat": [
+      "cariHesaplar",
+      "dashboard",
+      "tahsilat"
+    ],
+    "TaksitTakvimi": [
+      "dashboard",
+      "hizliSatis",
+      "taksitTakvimi"
+    ],
+    "PosTerminalleri": [
+      "dashboard",
+      "posTerminalleri"
+    ],
+    "Irsaliyeler": [
+      "dashboard",
+      "irsaliyeler"
+    ],
+    "Teslimatlar": [
+      "imzaPad",
+      "teslimatlar"
+    ],
+    "Projeler": [
+      "projeler"
+    ],
+    "Denetim": [
+      "dashboard",
+      "denetim"
+    ],
+    "Yedekler": [
+      "yedekler"
+    ],
+    "Subeler": [
+      "dashboard",
+      "status",
+      "subeler"
+    ],
+    "Depolar": [
+      "dashboard",
+      "depolar",
+      "status"
+    ],
+    "Butceler": [
+      "butceler",
+      "dashboard",
+      "denetim"
+    ],
+    "Masraflar": [
+      "dashboard",
+      "masraflar"
+    ],
+    "FiyatListesi": [
+      "fiyatListesi"
+    ],
+    "IskontoKurallari": [
+      "iskontoKurallari"
+    ],
+    "PosKampanyalar": [
+      "posKampanyalar"
+    ],
+    "CrmMerkezi": [
+      "crmMerkezi"
+    ],
+    "Iadeler": [
+      "faturalar",
+      "hizliSatis",
+      "iadeler"
+    ],
+    "StokSeriler": [
+      "dashboard",
+      "stokSeriler"
+    ],
+    "StokSayim": [
+      "dashboard",
+      "stokSayim"
+    ],
+    "Uretim": [
+      "dashboard",
+      "denetim",
+      "uretim"
+    ],
+    "StokDuzeltmeler": [
+      "stokDuzeltmeler"
+    ],
+    "SubeTransferleri": [
+      "subeTransfer"
+    ],
+    "PerakendeRaporlari": [
+      "perakendeRapor"
+    ],
+    "MaasBordro": [
+      "maasBordro"
+    ],
+    "Vardiyalar": [
+      "dashboard",
+      "vardiyalar"
+    ],
+    "Anomaliler": [
+      "anomaliler"
+    ],
+    "Notlar": [
+      "faturalar",
+      "notlar"
+    ],
+    "VeriImport": [
+      "veriImport"
+    ],
+    "YasalMetinler": [],
+    "YetkiYonetimi": [
+      "yetkiYonetimi"
+    ],
+    "YetkiReddi": [
+      "yetkiReddi"
+    ],
+    "Muhasebe": [
+      "muhasebe"
+    ],
+    "Demirbaslar": [
+      "demirbas"
+    ],
+    "Crm": [
+      "crm"
+    ],
+    "EFatura": [
+      "efatura"
+    ],
+    "KritikStok": [
+      "kritikStok"
+    ],
+    "HesapAyarlari": [
+      "anomaliler",
+      "faturaTasarim",
+      "passkey"
+    ],
+    "BankaMutabakat": [
+      "bankaMutabakat"
+    ],
+    "VergiRaporlari": [
+      "vergiRaporlari"
+    ],
+    "Sohbet": [
+      "sohbet"
+    ],
+    "Ajanda": [
+      "ajanda",
+      "dashboard"
+    ],
+    "Iletisim": [
+      "iletisim"
+    ],
+    "Onaylar": [
+      "onaylar"
+    ],
+    "OnayAyarlari": [
+      "onayAyarlari"
+    ],
+    "Belgeler": [
+      "belgeler"
+    ],
+    "SistemDurum": [
+      "sistemDurum"
+    ],
+    "NotFound": []
+  },
+  "all": [
+    "adresDefteri",
+    "aiKullanim",
+    "ajanda",
+    "anomaliler",
+    "bankaMutabakat",
+    "bankalar",
+    "belgeler",
+    "butceler",
+    "cariFiyat",
+    "cariHesaplar",
+    "cariKart",
+    "cariTur",
+    "cekSenet",
+    "crm",
+    "crmMerkezi",
+    "dashboard",
+    "degisimKredi",
+    "demirbas",
+    "denetim",
+    "depolar",
+    "donemler",
+    "efatura",
+    "faturaDetay",
+    "faturaGecmisRapor",
+    "faturaKalemleri",
+    "faturaTasarim",
+    "faturalar",
+    "fiyatListesi",
+    "gorunum360",
+    "hareketler",
+    "hizliSatis",
+    "iadeler",
+    "iletisim",
+    "imzaPad",
+    "irsaliyeler",
+    "iskontoKurallari",
+    "izinler",
+    "karlilik",
+    "kasa",
+    "kategoriler",
+    "kritikStok",
+    "kullanicilar",
+    "maasBordro",
+    "masraflar",
+    "muhasebe",
+    "notlar",
+    "odeme",
+    "onayAyarlari",
+    "onaylar",
+    "passkey",
+    "perakendeRapor",
+    "personel",
+    "personelDetay",
+    "posKampanyalar",
+    "posTerminalleri",
+    "posVardiya",
+    "projeler",
+    "puantaj",
+    "raporlar",
+    "sadakat",
+    "sahaPortali",
+    "satinalma",
+    "satis",
+    "siparisTakip",
+    "siparisler",
+    "sistemDurum",
+    "sohbet",
+    "status",
+    "stokDetay",
+    "stokDuzeltmeler",
+    "stokSayim",
+    "stokSeriler",
+    "stoklar",
+    "subeTransfer",
+    "subeler",
+    "tahsilat",
+    "taksitTakvimi",
+    "tedarikOneri",
+    "teklifler",
+    "tekrarlayanFaturalar",
+    "teslimatlar",
+    "uretim",
+    "vardiyalar",
+    "vergiRaporlari",
+    "veriImport",
+    "yedekler",
+    "yeniYilSihirbazi",
+    "yetkiReddi",
+    "yetkiYonetimi",
+    "yoneticiKokpiti"
+  ]
+}

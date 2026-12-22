@@ -4,7 +4,7 @@
 
 ## Güncel Durum (v2.1.0)
 
-- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4245 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4253 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.1.0 POS fiyat/döviz kartı sürümü şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
@@ -26,7 +26,7 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 
 - **Hızlı Satış manuel fiyat:** `usePosSepet.fiyatDegistir` ile manuel fiyat `fiyatManuel` olarak işaretleniyor ve `Manuel Fiyat` tipi oluşturuluyor; async fiyat listesi/cari son alış fiyatı zenginleştirmesi ve `sepeteCariFiyatUygula` manuel satırları ezmiyor. `PosSepetPaneli` girişi 96px, `inputmode=decimal`, Türkçe virgül/nokta, odakta seçim, Enter/blur commit, Esc eski değer, manuel rozeti ve terazi kilidi korunuyor. Müşteri seçiliyken gecikmeli cari fiyat cevabının manuel fiyatı ezmediği test edildi.
 - **Anasayfa Döviz Kurları:** Yeni `KokpitDovizKurlari` kartı USD/EUR/GBP/Gram Altın alış-satış, tarih/kaynak, bayat uyarısı, iskelet/boş/hata durumları, ADMIN/MUHASEBE için TCMB yenileme ve mevcut `DovizCevirici` dialogunu açma; masaüstü 4 kolon / mobil 2×2.
-- **Testler:** Frontend 405 dosya / **4245 test** (yeni `KokpitDovizKurlari.spec.js`, `usePosSepet`/`PosSepetPaneli`/`Dashboard` testleri, Cypress `hizli-satis` 39 ve `dashboard` 20); backend 2849 test.
+- **Testler:** Frontend 405 dosya / **4253 test** (yeni `KokpitDovizKurlari.spec.js`, `usePosSepet`/`PosSepetPaneli`/`Dashboard` testleri, Cypress `hizli-satis` 39 ve `dashboard` 20); backend 2849 test.
 - **Doğrulama:** Ayrıntılar `CHANGELOG.md` içindedir.
 
 ### Majör / v2.0.0 — Sakin Kurumsal / Finans Ofisi Görsel Yenileme (tamamlandı, v2.0.0)

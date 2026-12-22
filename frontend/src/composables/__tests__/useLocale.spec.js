@@ -16,7 +16,8 @@ vi.mock('primevue/config', () => ({
 // useLocale artik i18n.js'ten tembel dil yukleme fonksiyonunu import eder;
 // burada no-op ile mock'lanir (gercek vue-i18n ornegi testte kurulmaz).
 vi.mock('../../i18n.js', () => ({
-  ingilizceYukle: vi.fn(() => Promise.resolve())
+  ingilizceYukle: vi.fn(() => Promise.resolve()),
+  dilPaketleriniHazirla: vi.fn(() => Promise.resolve())
 }))
 
 import { useLocale } from '../useLocale.js'

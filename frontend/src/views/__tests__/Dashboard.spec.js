@@ -186,6 +186,7 @@ describe('Dashboard kokpiti', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
+    sessionStorage.clear()
     vi.clearAllMocks()
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     __sonOlay.value = null

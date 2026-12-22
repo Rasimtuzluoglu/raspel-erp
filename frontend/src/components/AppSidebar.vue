@@ -644,27 +644,26 @@ const sifreUyariYukle = async () => {
 let rozetZamanlayici = null
 
 const rozetleriYukle = async () => {
+  // Uc bagimsiz rozet istegi paralel; menude sirali uc tur bekleme olmasin.
+  const [odaSonuc, genelSonuc, ajandaSonuc] = await Promise.allSettled([
+    sohbetOdaAPI.odalar(),
+    sohbetAPI.okunmamis(),
+    ajandaAPI.gorevler()
+  ])
   let odaOkunmamis = 0
-  try {
-    const r = await sohbetOdaAPI.odalar()
-    const odalar = r.data || []
+  if (odaSonuc.status === 'fulfilled') {
+    const odalar = odaSonuc.value?.data || []
     odaOkunmamis = odalar.reduce((t, o) => t + (o.okunmamisSayisi || 0), 0)
-  } catch {
-    odaOkunmamis = 0
   }
   let genelOkunmamis = 0
-  try {
-    const r = await sohbetAPI.okunmamis()
-    genelOkunmamis = Number(r.data?.okunmamis || 0)
-  } catch {
-    genelOkunmamis = 0
+  if (genelSonuc.status === 'fulfilled') {
+    genelOkunmamis = Number(genelSonuc.value?.data?.okunmamis || 0)
   }
   sohbetOkunmamis.value = odaOkunmamis + genelOkunmamis
-  try {
-    const r = await ajandaAPI.gorevler()
-    const gorevler = r.data || []
+  if (ajandaSonuc.status === 'fulfilled') {
+    const gorevler = ajandaSonuc.value?.data || []
     ajandaGorevSayisi.value = gorevler.filter((g) => g.tamamlandi !== true).length
-  } catch {
+  } else {
     ajandaGorevSayisi.value = 0
   }
 }

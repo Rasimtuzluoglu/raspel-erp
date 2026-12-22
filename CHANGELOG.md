@@ -2,6 +2,20 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.2.0] - 2026-12-22 (Frontend hız ve ilk açılış paketi)
+
+### Frontend
+- **Route prefetch güvenliği:** `routeOnYukle()` artık oturum yokken, gizli sekmede veya `saveData`/2G/3G bağlantıda çalışmıyor; oturum sonrası en fazla 2 rota indiriyor. `Giris.vue` içindeki Dashboard ön yüklemesi kaldırıldı.
+- **i18n paketleme:** `tr.json`/`en.json` route namespace paketlerine bölündü (`locales/tr`, `locales/en`, `core` + route paketleri); mount yalnız core paketini bekliyor, route paketleri router guard'da yükleniyor. Testler için kök `tr.json`/`en.json` uyumu `i18n-split.spec.js` ile korunuyor.
+- **Authenticated kabuk:** Sidebar, QuickSearch, güncelleme notları, PWA/kısayol/offline kuyruk bileşenleri `AppKabuk.vue` içine taşındı ve yalnız oturum açıkken tembel yüklendi. PrimeVue Lara teması yalnız kullanılan bileşen token'larıyla `primevuePreset.js` üzerinden alınıyor.
+- **Varlık/algılanan hız:** `logo-icon.png` 256→128 px (37,3→12,2 KB); giriş marka animasyonu aynı oturumda tekrar gösterilmiyor; dashboard özeti tenant/kullanıcı/dönem anahtarlı oturum snapshot'ından anında gösteriliyor. Kabuk rozet istekleri paralelleştirildi, mükerrer `/subeler/aktif` kaldırıldı.
+- **Hızlı Satış:** Banka/POS listeleri ödeme katmanı açılınca yükleniyor; aynı `stoklar/fiyatlar?ids=...` isteği sıraya alınarak tekrarı önlendi.
+- **Ölçüm:** İlk yük JS 216,8 → **179,0 KB gzip**; entry 133,9 → **96,4 KB gzip**; ilk locale 95,3 → **18,6 KB gzip**; ilk yük JS+locale 312,1 → **197,6 KB gzip**; CSS 22,0 → **17,9 KB gzip**. `/giris` 117 kaynak/564 KB → **22 kaynak/422 KB**, 82 script → 10 JS asset.
+- **Testler:** 407 dosya / **4253 Vitest testi**.
+
+### Doğrulama
+- `lint`, `i18n:strict`, `design:check`, `docs:check`, `build`, `bundle:check` temiz; Docker `frontend` healthy; canlı Playwright `/giris` + dashboard: eksik i18n anahtarı/konsol hatası yok, döviz kartı görünür.
+
 ## [2.1.0] - 2026-12-22 (Hızlı Satış manuel fiyat düzeltmesi + Anasayfa Döviz Kurları)
 
 ### Frontend

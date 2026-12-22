@@ -2,7 +2,7 @@ import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
 import { usePrimeVue } from 'primevue/config'
 import { primeVueLocale } from '../utils/primevueLocales.js'
-import { ingilizceYukle } from '../i18n.js'
+import { ingilizceYukle, dilPaketleriniHazirla } from '../i18n.js'
 
 const LANG_KEY = 'lang'
 
@@ -25,6 +25,12 @@ export function useLocale() {
         await ingilizceYukle()
       } catch {
         /* mesajlar yuklenemezse tr'de kal */
+      }
+    } else {
+      try {
+        await dilPaketleriniHazirla('tr')
+      } catch {
+        /* mevcut mesajlarla devam et */
       }
     }
     locale.value = hedef

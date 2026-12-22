@@ -31,11 +31,16 @@ for (const varlik of varliklar) {
   else if (varlik.endsWith('.css')) css += kb
 }
 
-const butce = { js: 220, css: 30 }
+const butce = { js: Number(process.env.BUNDLE_JS_KB || 220), css: Number(process.env.BUNDLE_CSS_KB || 30) }
+const entry = [...varliklar].find((v) => v.endsWith('.js') && new RegExp(`src="/${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).test(html))
 const satirlar = [
   `Ilk yuk JS: ${js.toFixed(1)} KB gzip (butce ${butce.js})`,
   `Ilk yuk CSS: ${css.toFixed(1)} KB gzip (butce ${butce.css})`
 ]
+for (const varlik of [...varliklar].sort()) {
+  const kb = boyut(varlik)
+  satirlar.push(`  - ${varlik}: ${kb.toFixed(1)} KB gzip${varlik === entry ? ' (entry)' : ''}`)
+}
 console.log(satirlar.join('\n'))
 
 if (js > butce.js || css > butce.css) {

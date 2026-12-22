@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '../stores/authStore.js'
 import { useSubeStore } from '../stores/subeStore.js'
-import i18n from '../i18n.js'
+import i18n, { rotaDilYukle } from '../i18n.js'
 import { rotaBasligi, NAV_OGELERI } from '../config/navigasyon.js'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
@@ -653,6 +653,17 @@ const SOFOR_YONLENDIRME = { '/': '/saha-portali', '/teslimatlar': '/saha-portali
 /** Saha/şoför için her zaman açık önekler (profil alias'ı, QR onay). */
 const serbestYol = (path) => path.startsWith('/profil') || path.startsWith('/qr-onay')
 
+/** Aktif Pinia oturumunun açık olup olmadığını güvenli biçimde döndürür. */
+function oturumAcikMi() {
+  const pinia = getActivePinia()
+  if (!pinia) return false
+  try {
+    return Boolean(useAuthStore(pinia).isLoggedIn)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Rota koruması (test edilebilir saf karar fonksiyonu).
  * Dönen değer vue-router guard sözleşmesidir: `true` (izin), `string` (redirect)
@@ -721,10 +732,17 @@ export async function rotaKorumasi(to) {
   return true
 }
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   NProgress.start()
   nprogressRolDuzelt()
   requestAnimationFrame(nprogressRolDuzelt)
+  try {
+    await rotaDilYukle(to)
+  } catch (hata) {
+    // Dil paketi yüklenemezse mevcut mesajlarla devam et; navigasyon kilitlenmesin.
+    // eslint-disable-next-line no-console
+    console.error('[RasPel] Route dil paketleri yuklenemedi:', hata)
+  }
   return rotaKorumasi(to)
 })
 
@@ -732,6 +750,8 @@ router.beforeEach((to) => {
 // turetilir (parametreli/detay rotalari icin fallback).
 router.afterEach((to) => {
   NProgress.done()
+  // Oturum acildiktan sonra bos zamanda en fazla 2 route chunk'i indir.
+  if (oturumAcikMi()) rotaOnYuklemeZamanla()
   // Sekme basligi: route meta basligi -> yol anahtari -> yol parcasi
   const son = to.path.split('/').filter(Boolean).pop()
   const anahtar = to.meta?.titleKey || rotaBasligi(to.path)
@@ -742,33 +762,69 @@ router.afterEach((to) => {
 })
 
 /**
- * Bos zaman on-yukleme: kullanicinin gezinmesini beklemeden, tarayici bos
- * kaldiginda en sik kullanilan route chunk'larini arka planda indirir.
- * Boylece sayfa gecisleri aninda acilir (hizli program).
+ * Bos zaman on-yukleme: yalnizca oturum acildiktan sonra ve baglanti uygunsa
+ * en sik kullanilan iki route chunk'ini arka planda indirir. Boylece giris
+ * sayfasinda gereksiz JS indirilmez; sayfa gecisleri yine hizli kalir.
  */
+const PREFETCH_ROTALARI = ['/', '/faturalar', '/hizli-satis']
+const PREFETCH_MAKS = 2
+
+/** Prefetch icin saf kosul kontrolu (test edilebilir). */
+export function rotaOnYuklemeKosullari({ girisYapildi = false, baglanti = null, gorunurluk = 'visible' } = {}) {
+  if (!girisYapildi) return false
+  if (gorunurluk !== 'visible') return false
+  if (!baglanti) return true
+  if (baglanti.saveData) return false
+  const etkin = String(baglanti.effectiveType || '').toLowerCase()
+  return !['slow-2g', '2g', '3g'].includes(etkin)
+}
+
+let rotaOnYuklemeBaslatildi = false
+let rotaOnYuklemeZamanlandi = false
+
 function routeOnYukle() {
-  const oncelikli = ['/', '/faturalar', '/cari-hesaplar', '/stoklar', '/hizli-satis', '/tahsilat', '/raporlar']
-  const adlar = new Set(oncelikli)
-  const indirilecek = routes.filter(
-    (r) => r.component && typeof r.component === 'function' && adlar.has(r.path)
-  )
+  if (rotaOnYuklemeBaslatildi) return
+  const baglanti = typeof navigator !== 'undefined' ? navigator.connection : null
+  const gorunurluk = typeof document !== 'undefined' ? document.visibilityState : 'visible'
+  if (!rotaOnYuklemeKosullari({ girisYapildi: oturumAcikMi(), baglanti, gorunurluk })) return
+  rotaOnYuklemeBaslatildi = true
+  const mevcutYol = typeof router !== 'undefined' ? router.currentRoute.value?.path : ''
+  const indirilecek = PREFETCH_ROTALARI
+    .filter((path) => path !== mevcutYol)
+    .map((path) => routes.find((r) => r.path === path))
+    .filter((r) => r && r.component && typeof r.component === 'function')
+    .slice(0, PREFETCH_MAKS)
   let i = 0
   const siradaki = () => {
     if (i >= indirilecek.length) return
     const r = indirilecek[i++]
     Promise.resolve(r.component()).catch(() => {}).finally(siradaki)
   }
-  // requestIdleCallback varsa onu kullan, yoksa kucuk bir gecikmeyle baslat.
-  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-    window.requestIdleCallback(siradaki, { timeout: 4000 })
+  siradaki()
+}
+
+export function rotaOnYuklemeZamanla() {
+  if (typeof window === 'undefined') return
+  const baglanti = typeof navigator !== 'undefined' ? navigator.connection : null
+  const gorunurluk = typeof document !== 'undefined' ? document.visibilityState : 'visible'
+  if (!rotaOnYuklemeKosullari({ girisYapildi: oturumAcikMi(), baglanti, gorunurluk })) return
+  if (rotaOnYuklemeZamanlandi || rotaOnYuklemeBaslatildi) return
+  rotaOnYuklemeZamanlandi = true
+  const baslat = () => {
+    rotaOnYuklemeZamanlandi = false
+    routeOnYukle()
+  }
+  if ('requestIdleCallback' in window) {
+    window.requestIdleCallback(baslat, { timeout: 4000 })
   } else {
-    setTimeout(siradaki, 1500)
+    setTimeout(baslat, 1500)
   }
 }
 
 if (typeof window !== 'undefined') {
-  // Ilk sayfa tamamen yuklendikten sonra baslat.
-  window.addEventListener('load', () => setTimeout(routeOnYukle, 500), { once: true })
+  // Ilk sayfa tamamen yuklendikten sonra; oturum yoksa routeOnYuklemeZamanla
+  // hicbir sey planlamaz, oturum sonrasi afterEach tekrar dener.
+  window.addEventListener('load', () => setTimeout(rotaOnYuklemeZamanla, 500), { once: true })
 }
 
 export default router

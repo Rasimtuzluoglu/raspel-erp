@@ -1,6 +1,44 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { dashboardAPI } from '../api/index.js'
+import { useAuthStore } from './authStore.js'
+
+const SNAPSHOT_ONEK = 'raspel_kokpit_snapshot:'
+
+/** Tenant/kullanici/donem bazli guvenli oturum snapshot anahtari. */
+function snapshotAnahtari(kod) {
+  try {
+    const auth = useAuthStore()
+    const sirket = auth?.sirketId ?? '0'
+    const kullanici = auth?.kullanici?.id ?? auth?.kullanici?.username ?? '0'
+    return `${SNAPSHOT_ONEK}${sirket}:${kullanici}:${kod || 'BU_AY'}`
+  } catch {
+    return null
+  }
+}
+
+function snapshotOku(kod) {
+  const anahtar = snapshotAnahtari(kod)
+  if (!anahtar || typeof sessionStorage === 'undefined') return null
+  try {
+    const ham = sessionStorage.getItem(anahtar)
+    if (!ham) return null
+    const veri = JSON.parse(ham)
+    return veri && typeof veri === 'object' && Array.isArray(veri.ozet) ? veri : null
+  } catch {
+    return null
+  }
+}
+
+function snapshotYaz(kod, veri) {
+  const anahtar = snapshotAnahtari(kod)
+  if (!anahtar || !veri || typeof sessionStorage === 'undefined') return
+  try {
+    sessionStorage.setItem(anahtar, JSON.stringify(veri))
+  } catch {
+    /* kota/ozel mod: snapshot opsiyonel */
+  }
+}
 
 /** Kokpit bölümlerinin küratörlü varsayılan sırası. */
 export const KOKPIT_BOLUMLERI = ['nakit', 'alacakVerecek', 'karMarj', 'faturaSiparis']
@@ -103,21 +141,31 @@ export const useKokpitStore = defineStore('kokpit', () => {
     Array.isArray(liste) ? liste.filter((anahtar, index) =>
       KOKPIT_BOLUMLERI.includes(anahtar) && liste.indexOf(anahtar) === index) : []
 
-  const getKokpit = async (kod = donem.value) => {
-    yukleniyor.value = true
-    hata.value = null
+  const getKokpit = async (kod = donem.value, { arkaPlan = false } = {}) => {
+    const anahtarKod = kod || donem.value
+    // Ilk açılışta onceki oturumun ayni kullanici/sirket/donem ozetini aninda
+    // goster; arka planda taze veri cekilip sessizce gunceller.
+    if (!kokpit.value && !arkaPlan) {
+      const anlik = snapshotOku(anahtarKod)
+      if (anlik) kokpit.value = anlik
+    }
+    if (!arkaPlan) {
+      yukleniyor.value = true
+      hata.value = null
+    }
     try {
       const response = await dashboardAPI.kokpit({ donem: kod })
       kokpit.value = response.data || null
       sonGuncelleme.value = new Date()
+      if (kokpit.value) snapshotYaz(anahtarKod, kokpit.value)
       return kokpit.value
     } catch (err) {
       hata.value = hataMesaji(err)
-      // Hata durumunda son başarılı veri korunur; ekran boşalmaz.
+      // Hata durumunda son basarili veri (veya snapshot) korunur; ekran bosalmaz.
       console.error('Kokpit verileri yuklenemedi:', err)
       return null
     } finally {
-      yukleniyor.value = false
+      if (!arkaPlan) yukleniyor.value = false
     }
   }
 

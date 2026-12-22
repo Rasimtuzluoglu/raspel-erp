@@ -20,7 +20,7 @@ npm ci                      # Install deps
 npm run dev                 # Dev server :5173
 npm run build               # Production build
 npm run build:analyze       # Bundle analiz raporu (dist/stats.html, dev-only)
-npm run test                # Run 4245 tests (Vitest) + coverage gate
+npm run test                # Run 4253 tests (Vitest) + coverage gate
 npm run lint                # ESLint
 npm run i18n:check          # i18n bütünlük kontrolü (scripts/check-i18n.mjs)
 npm run i18n:strict         # i18n + bağlanmamış Türkçe metin (CI gate)
@@ -43,7 +43,7 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Auth | JWT + BCrypt + TOTP 2FA |
 | Container | Docker Compose (11 services; adminer/k6 profilli) |
 | CI/CD | GitHub Actions |
-| Tests | JUnit 5 (2849) + Vitest (4245) + Cypress (35 spec) |
+| Tests | JUnit 5 (2849) + Vitest (4253) + Cypress (35 spec) |
 
 ## Project Structure
 
@@ -75,7 +75,7 @@ raspel-erp/
 │   │       ├── finans.js, ticaret.js, stok.js, ik.js, sistem.js, rapor.js, dosya.js
 │   ├── stores/               # 16 Pinia stores (auth, sube, banka, cari, fatura, stok, etc.)
 │   ├── views/                # 85 views (lazy-loaded)
-│   ├── components/            # 137 shared components
+│   ├── components/            # 138 shared components
 │   ├── composables/           # 49 composables
 │   ├── router/               # Vue Router with auth guards
 │   ├── locales/              # i18n (tr.json, en.json)
@@ -114,7 +114,7 @@ raspel-erp/
 ## Code Quality
 
 - Backend: 2849 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
-- Frontend: 4245 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
+- Frontend: 4253 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
 - CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build+bundle), e2e (Cypress + axe a11y), security (Trivy, Gitleaks)
 
 ## Dev Setup (Minimal)

@@ -1,7 +1,7 @@
 import { createApp, defineAsyncComponent } from 'vue'
 import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
-import Lara from '@primevue/themes/lara'
+import Lara from './primevuePreset.js'
 import { definePreset } from '@primevue/themes'
 
 // Faz 4.4 / Sakin Kurumsal: tek petrol aksan paleti. `app.css` icindeki
@@ -229,10 +229,8 @@ window.addEventListener('unhandledrejection', (event) => {
   }
 })
 
-// Dil mesajlari (tr/en ~300 KB) tembel yuklenir: ana pakete gomulmez.
-// Rota cozumlemesi dil dosyasindan ONCE baslatilir; boylece ilk route chunk'i
-// (varsayilan Dashboard) ile locale chunk'i paralel indirilir. Mount yine
-// ceviriler hazir olduktan sonra yapilir (anahtar gorunmesi olmaz).
+// Mount yalnızca core dil paketi hazır olduktan sonra yapılır; route'a özel
+// paketler router guard'ı içinde `rotaDilYukle(to)` ile gelir.
 app.use(router)
 dilleriYukle()
   .catch((hata) => {

@@ -170,9 +170,11 @@ const {
 
 const yukle = async () => {
   try {
-    const r = await bildirimAPI.liste()
+    const [r, c] = await Promise.all([
+      bildirimAPI.liste(),
+      bildirimAPI.okunmamis()
+    ])
     bildirimler.value = r.data || []
-    const c = await bildirimAPI.okunmamis()
     okunmamis.value = c.data?.adet || 0
   } catch {
     /* empty */
