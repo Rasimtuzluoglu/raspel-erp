@@ -18,14 +18,13 @@
             @click="yukle"
           />
         </div>
+        <IlkZiyaretIpuclari
+          anahtar="kritik-stok"
+          :baslik="t('kritikStok.title')"
+          :metin="t('kritikStok.ipucuMetin')"
+        />
       </template>
     </PageHeader>
-
-    <IlkZiyaretIpuclari
-      anahtar="kritik-stok"
-      :baslik="t('kritikStok.title')"
-      :metin="t('kritikStok.ipucuMetin')"
-    />
 
     <!-- 1. Akıllı Talep Tahmini Görünümü -->
     <template v-if="gorunumTipi === 'tahmin'">

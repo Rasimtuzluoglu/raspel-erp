@@ -435,7 +435,7 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
   font-variant-numeric: tabular-nums;
 }
 .kpi-kart--premium.kpi-kart--buyuk .kpi-deger {
-  font-size: var(--kpi-value-lg);
+  font-size: var(--kpi-value-hero);
   letter-spacing: -0.03em;
 }
 .kpi-kart--premium .kpi-alt {
@@ -612,6 +612,9 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
   }
   .kpi-kart--premium .kpi-deger {
     font-size: var(--kpi-value);
+  }
+  .kpi-kart--premium.kpi-kart--buyuk .kpi-deger {
+    font-size: var(--font-2xl);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -253,7 +253,7 @@
    cocuk bilesenlere ulusmadigi icin burada tekrar tanimlanamaz.
    .p-card-content yerlesimi C1 blogunda tek kez tanimlanir. */
 
-/* Sticky Satisi Tamamla */
+/* Sticky Satisi Tamamla: toplam + tek birincil aksiyon. */
 .sticky-tamamla {
   position: sticky;
   bottom: 0;
@@ -261,51 +261,63 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 0 6px;
+  padding: 12px 14px 10px;
   margin-top: 4px;
   background: var(--bg-card);
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
 }
 .sticky-tutar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  font-size: 14px;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .sticky-tutar strong {
-  font-size: 20px;
+  font-size: var(--kpi-value-lg);
   font-weight: 800;
-  color: var(--accent);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* Yeni POS akisi: sag panelde yigilan odeme alanlari yerine TEK birincil
    aksiyon. Toplam ve "Odeme Al" tek bakista gorunur; detay overlay'de. */
 .yeni-odeme-btn {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   width: 100%;
   min-height: 56px;
   padding: 12px 16px;
-  border: 1px solid var(--accent-border, var(--border));
-  border-radius: var(--pos-alan-radius, 12px);
-  background: var(--accent-soft, rgba(20, 184, 166, 0.12));
-  color: var(--accent-text);
-  font-size: 15px;
+  border: 1px solid var(--accent);
+  border-radius: var(--pos-alan-radius, var(--radius-card));
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--font-xl);
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--dur-fast, 0.15s) ease, transform var(--dur-fast, 0.15s) ease;
-}
-.yeni-odeme-btn:hover {
-  background: var(--accent-soft-strong, rgba(20, 184, 166, 0.2));
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
 }
 .yeni-odeme-btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
+}
+.yeni-odeme-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 .yeni-odeme-btn strong {
   margin-left: auto;
-  font-size: 18px;
+  font-size: var(--font-2xl);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -385,13 +397,29 @@
 }
 
 /* Erisilebilirlik: hareket azaltma tercihinde animasyonlar kapatilir. */
+@media (hover: hover) and (pointer: fine) {
+  .yeni-odeme-btn:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  .yeni-odeme-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .pos-container *,
   .pos-container *::before,
-  .pos-container *::after {
+  .pos-container *::after,
+  .yeni-odeme-btn {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+  .yeni-odeme-btn:active {
+    transform: none;
   }
 }
 

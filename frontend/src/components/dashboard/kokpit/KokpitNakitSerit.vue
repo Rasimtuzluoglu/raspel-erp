@@ -241,7 +241,6 @@ const seriler = computed(() => [{
 .nakit-serit:hover {
   border-color: var(--accent-border);
   box-shadow: var(--elev-2);
-  transform: translateY(-1px);
 }
 .nakit-serit-metin {
   display: flex;
@@ -332,37 +331,43 @@ const seriler = computed(() => [{
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-md);
-  background: var(--danger-soft);
+  background: color-mix(in srgb, var(--danger-soft) 55%, var(--bg-card));
 }
 .nakit-serit-negatif-not {
   margin: 0;
   font-size: var(--font-xs);
-  line-height: 1.4;
+  line-height: 1.45;
   color: var(--danger-on-soft);
 }
 .nakit-serit-tahsilat-cta {
   margin-top: 0;
-  padding: 0 var(--space-3);
-  min-height: 32px;
-  border: 1px solid var(--danger-border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--danger-text);
+  padding: 0 var(--space-4);
+  min-height: 36px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-contrast);
   font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
 }
-.nakit-serit-link:hover,
 .nakit-serit-link:focus-visible {
   color: var(--accent-text);
   text-decoration: underline;
-}
-.nakit-serit-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.nakit-serit-tahsilat-cta:hover,
-.nakit-serit-tahsilat-cta:focus-visible {
-  color: var(--danger-text);
-  border-color: var(--danger);
+@media (hover: hover) and (pointer: fine) {
+  .nakit-serit-link:hover {
+    color: var(--accent-text);
+    text-decoration: underline;
+  }
+  .nakit-serit-tahsilat-cta:hover,
+  .nakit-serit-tahsilat-cta:focus-visible {
+    color: var(--accent-contrast);
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+    text-decoration: none;
+  }
 }
 .nakit-serit-grafik {
   min-width: 0;

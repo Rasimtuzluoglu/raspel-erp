@@ -1,12 +1,14 @@
 <template>
   <div class="mutabakat-container">
-    <PageHeader :title="t('bankaMutabakat.title')" />
-
-    <IlkZiyaretIpuclari
-      anahtar="banka-mutabakat"
-      :baslik="t('bankaMutabakat.ipucuBaslik')"
-      :metin="t('bankaMutabakat.ipucuMetin')"
-    />
+    <PageHeader :title="t('bankaMutabakat.title')">
+      <template #actions>
+        <IlkZiyaretIpuclari
+          anahtar="banka-mutabakat"
+          :baslik="t('bankaMutabakat.ipucuBaslik')"
+          :metin="t('bankaMutabakat.ipucuMetin')"
+        />
+      </template>
+    </PageHeader>
 
     <div class="mutabakat-ust">
       <div class="banka-secim">

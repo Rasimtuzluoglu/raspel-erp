@@ -257,6 +257,24 @@ const trendSinifi = (yuzde) => {
   grid-template-columns: minmax(220px, 1.25fr) repeat(3, minmax(0, 1fr));
   gap: var(--space-3);
   min-width: 0;
+  align-items: stretch;
+}
+/* Odak kartı: ilk metrik genisligiyle oldugu kadar ince ust aksan cizgisiyle
+   de ayrilir; diger kartlar notr kalir (60-30-10). */
+.finans-ust--odakli {
+  grid-template-columns: minmax(240px, 1.4fr) repeat(3, minmax(0, 1fr));
+}
+.finans-ust--odakli > :deep(.kpi-kart--buyuk) {
+  position: relative;
+  border-color: var(--accent-border);
+}
+.finans-ust--odakli > :deep(.kpi-kart--buyuk)::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--accent);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
 /* Yukseklik yuklu KpiKart premium ile ayni: etiket + deger + sparkline + alt
    satir + dolgular. Boylece veri gelince izgara buyumez (CLS). */

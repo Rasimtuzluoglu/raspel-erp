@@ -22,15 +22,14 @@
           :model="islemMenusu"
           popup
         />
+        <IlkZiyaretIpuclari
+          anahtar="cari-hesaplar"
+          :baslik="t('cariHesaplar.ipucuBaslik')"
+          :metin="t('cariHesaplar.ipucuMetin')"
+          compact
+        />
       </template>
     </PageHeader>
-
-    <IlkZiyaretIpuclari
-      anahtar="cari-hesaplar"
-      :baslik="t('cariHesaplar.ipucuBaslik')"
-      :metin="t('cariHesaplar.ipucuMetin')"
-      compact
-    />
 
     <CariFiltreCubugu
       ref="filtreCubuguRef"

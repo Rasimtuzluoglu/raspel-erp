@@ -10,14 +10,13 @@
           icon="pi pi-file-plus"
           @click="olusturDialogAc"
         />
+        <IlkZiyaretIpuclari
+          anahtar="efatura"
+          :baslik="t('efatura.ipucuBaslik')"
+          :metin="t('efatura.ipucuMetin')"
+        />
       </template>
     </PageHeader>
-
-    <IlkZiyaretIpuclari
-      anahtar="efatura"
-      :baslik="t('efatura.ipucuBaslik')"
-      :metin="t('efatura.ipucuMetin')"
-    />
 
     <div class="bilgi-kutu">
       <i class="pi pi-info-circle" />

@@ -22,13 +22,13 @@
           :model="islemMenusu"
           popup
         />
+        <IlkZiyaretIpuclari
+          anahtar="stoklar"
+          :baslik="t('stoklar.ipucuBaslik')"
+          :metin="t('stoklar.ipucuMetin')"
+        />
       </template>
     </PageHeader>
-    <IlkZiyaretIpuclari
-      anahtar="stoklar"
-      :baslik="t('stoklar.ipucuBaslik')"
-      :metin="t('stoklar.ipucuMetin')"
-    />
 
     <div
       v-if="!stokStore.error"
@@ -66,47 +66,28 @@
         :compact="mobil"
       />
     </div>
-    <Toolbar class="toolbar">
-      <template #start>
-        <div
-          v-if="seciliStoklar && seciliStoklar.length > 0"
-          class="batch-actions"
-        >
-          <span class="batch-count">{{ seciliStoklar ? seciliStoklar.length : 0 }} {{ t('stoklar.secili') }}</span>
-          <Button
-            v-permission="'STOK_DELETE'"
-            :label="t('stoklar.topluSil')"
-            icon="pi pi-trash"
-            class="p-button-sm p-button-danger"
-            @click="batchSil"
-          />
-          <Button
-            :label="t('stoklar.csvAktar')"
-            icon="pi pi-download"
-            class="p-button-sm p-button-outlined"
-            @click="batchCsvExport"
-          />
-          <Button
-            :label="t('stoklar.topluEtiket')"
-            icon="pi pi-tags"
-            class="p-button-sm p-button-outlined"
-            @click="topluEtiketDialog = true"
-          />
-          <Button
-            :label="t('stoklar.barkodUretToplu')"
-            icon="pi pi-sparkles"
-            class="p-button-sm p-button-outlined"
-            @click="barkodUretToplu"
-          />
-        </div>
-      </template>
-      <template #end>
+    <!-- Tek arac satiri: kayit ozeti + gorunum kontrolleri. Toplu islemler
+         secim yapilinca AppDataTable'in kendi cubugunda gorunur. -->
+    <div class="stok-arac">
+      <div class="stok-arac-ozet">
+        <span class="toplam-bilgi">{{ stokStore.toplamKayit }} {{ t('stoklar.urun') }}</span>
+        <span
+          v-if="kritikAdet > 0"
+          class="kritik-bilgi"
+        ><i
+          class="pi pi-exclamation-triangle"
+          aria-hidden="true"
+        /> {{ kritikAdet }} {{ t('stoklar.kritik') }}</span>
+      </div>
+      <div class="stok-arac-sag">
         <Button
           icon="pi pi-filter"
           class="p-button-text p-button-sm filtre-toggle"
           :class="{ 'filtre-aktif': aktifFiltreSayisi > 0 }"
           :title="t('stoklar.filtreler')"
           :aria-label="t('stoklar.filtreler')"
+          :aria-expanded="filtreAcik ? 'true' : 'false'"
+          aria-controls="stok-filtre-karti"
           @click="filtreAcik = !filtreAcik"
         >
           <span
@@ -114,55 +95,29 @@
             class="filtre-rozet"
           >{{ aktifFiltreSayisi }}</span>
         </Button>
-        <div class="toolbar-end">
-          <Button
-            v-if="gosterim === 'tablo'"
-            :icon="'pi pi-sitemap'"
-            class="p-button-text p-button-sm"
-            :class="{ 'grupla-aktif': grupla }"
-            :title="t('stoklar.grupla')"
-            :aria-label="t('stoklar.grupla')"
-            :severity="grupla ? 'primary' : undefined"
-            @click="grupla = !grupla"
-          />
-          <Button
-            :icon="gosterim === 'tablo' ? 'pi pi-th-large' : 'pi pi-list'"
-            class="p-button-text p-button-sm"
-            :title="gosterim === 'tablo' ? t('stoklar.kartGorunumu') : t('stoklar.tabloGorunumu')"
-            :aria-label="gosterim === 'tablo' ? t('stoklar.kartGorunumu') : t('stoklar.tabloGorunumu')"
-            @click="gosterim = gosterim === 'tablo' ? 'kart' : 'tablo'"
-          />
-        </div>
-      </template>
-    </Toolbar>
-
-    <!-- Stok grubu hızlı filtre çipleri: grubun ne işe yaradığını görünür kılar -->
-    <div
-      v-if="gosterim === 'tablo' && stokGruplari.length > 1"
-      class="grup-cipler"
-    >
-      <span class="grup-cip-etiket">{{ t('stoklar.grup') }}:</span>
-      <button
-        type="button"
-        class="grup-cip"
-        :class="{ aktif: !filtreStokGrubu }"
-        @click="grubaFiltrele('')"
-      >
-        {{ t('stoklar.tumGruplar') }}
-      </button>
-      <button
-        v-for="g in stokGruplari"
-        :key="g"
-        type="button"
-        class="grup-cip"
-        :class="{ aktif: filtreStokGrubu === g }"
-        @click="grubaFiltrele(g)"
-      >
-        {{ g }}
-      </button>
+        <Button
+          v-if="gosterim === 'tablo'"
+          :icon="'pi pi-sitemap'"
+          class="p-button-text p-button-sm"
+          :class="{ 'grupla-aktif': grupla }"
+          :title="t('stoklar.grupla')"
+          :aria-label="t('stoklar.grupla')"
+          :aria-pressed="grupla ? 'true' : 'false'"
+          :severity="grupla ? 'primary' : undefined"
+          @click="grupla = !grupla"
+        />
+        <Button
+          :icon="gosterim === 'tablo' ? 'pi pi-th-large' : 'pi pi-list'"
+          class="p-button-text p-button-sm"
+          :title="gosterim === 'tablo' ? t('stoklar.kartGorunumu') : t('stoklar.tabloGorunumu')"
+          :aria-label="gosterim === 'tablo' ? t('stoklar.kartGorunumu') : t('stoklar.tabloGorunumu')"
+          @click="gosterim = gosterim === 'tablo' ? 'kart' : 'tablo'"
+        />
+      </div>
     </div>
 
     <div
+      id="stok-filtre-karti"
       class="filter-bar filtre-kart"
       :class="{ 'filtre-gizli': !filtreAcik }"
     >
@@ -227,8 +182,38 @@
         icon="pi pi-times"
         class="p-button-text p-button-sm"
         :title="t('stoklar.temizle')"
+        :aria-label="t('stoklar.temizle')"
         @click="filtreTemizle"
       />
+      <!-- Stok grubu hızlı filtre çipleri filtrin parçası: ayrı bir satır/kart yok. -->
+      <div
+        v-if="gosterim === 'tablo' && stokGruplari.length > 1"
+        class="grup-cipler"
+        role="group"
+        :aria-label="t('stoklar.grup')"
+      >
+        <span class="grup-cip-etiket">{{ t('stoklar.grup') }}:</span>
+        <button
+          type="button"
+          class="grup-cip"
+          :class="{ aktif: !filtreStokGrubu }"
+          :aria-pressed="!filtreStokGrubu ? 'true' : 'false'"
+          @click="grubaFiltrele('')"
+        >
+          {{ t('stoklar.tumGruplar') }}
+        </button>
+        <button
+          v-for="g in stokGruplari"
+          :key="g"
+          type="button"
+          class="grup-cip"
+          :class="{ aktif: filtreStokGrubu === g }"
+          :aria-pressed="filtreStokGrubu === g ? 'true' : 'false'"
+          @click="grubaFiltrele(g)"
+        >
+          {{ g }}
+        </button>
+      </div>
     </div>
 
     <!-- Ortak ust uc durum bileseni: iskelet / hata / bos liste.
@@ -273,14 +258,32 @@
             <span class="grup-adet">{{ grupAdetleri[slotProps.data.stokGrubu || ''] ?? '' }}</span>
           </span>
         </template>
-        <template #header>
-          <div class="table-header">
-            <span class="toplam-bilgi">{{ stokStore.toplamKayit }} {{ t('stoklar.urun') }}</span>
-            <span
-              v-if="kritikAdet > 0"
-              class="kritik-bilgi"
-            ><i class="pi pi-exclamation-triangle" /> {{ kritikAdet }} {{ t('stoklar.kritik') }}</span>
-          </div>
+        <template #batch-actions>
+          <Button
+            v-permission="'STOK_DELETE'"
+            :label="t('stoklar.topluSil')"
+            icon="pi pi-trash"
+            class="p-button-sm p-button-danger"
+            @click="batchSil"
+          />
+          <Button
+            :label="t('stoklar.csvAktar')"
+            icon="pi pi-download"
+            class="p-button-sm p-button-outlined"
+            @click="batchCsvExport"
+          />
+          <Button
+            :label="t('stoklar.topluEtiket')"
+            icon="pi pi-tags"
+            class="p-button-sm p-button-outlined"
+            @click="topluEtiketDialog = true"
+          />
+          <Button
+            :label="t('stoklar.barkodUretToplu')"
+            icon="pi pi-sparkles"
+            class="p-button-sm p-button-outlined"
+            @click="barkodUretToplu"
+          />
         </template>
         <template #empty>
           <EmptyState
@@ -308,6 +311,10 @@
                 </span>
                 <span v-if="slotProps.data.tedarikciFiyat">
                   {{ t('stoklar.tedarikciFiyati') }}: <b>{{ formatCurrency(slotProps.data.tedarikciFiyat) }}</b>
+                </span>
+                <span>
+                  {{ t('stoklar.colStokDegeri') }}:
+                  <b>{{ formatCurrency((slotProps.data.miktar || 0) * (slotProps.data.fiyat || 0)) }}</b>
                 </span>
               </div>
             </div>
@@ -356,7 +363,7 @@
              halde "⋮" menusunu acmak istemek detayi da acardi. -->
         <Column
           expander
-          style="width: 3rem"
+          style="width: 2.5rem"
           @click.stop
         >
           <!-- Basliksiz th, td-has-header denetimini dusuruyordu; gorsel
@@ -375,10 +382,10 @@
             <span class="sr-only">{{ t('stoklar.colSecim') }}</span>
           </template>
         </Column>
-        <Column
-          :header="t('stoklar.colGorsel')"
-          style="width: 64px"
-        >
+        <Column style="width: 52px">
+          <template #header>
+            <span class="sr-only">{{ t('stoklar.colGorsel') }}</span>
+          </template>
           <template #body="s">
             <img
               v-if="s.data.fotoThumbUrl || s.data.fotoUrl"
@@ -390,28 +397,45 @@
             >
             <span
               v-else
-              class="satir-thumb-yok"
-            ><i class="pi pi-image" /></span>
+              class="satir-thumb-yok satir-thumb-harf"
+              aria-hidden="true"
+            >{{ stokBasHarf(s.data.ad) }}</span>
           </template>
         </Column>
         <Column
           field="stokKodu"
           :header="t('stoklar.colStokKodu')"
           sortable
-          style="width: 120px"
+          style="width: 96px"
         />
         <Column
           field="ad"
           :header="t('stoklar.colUrunAdi')"
           sortable
-          style="min-width: 180px"
-        />
+          style="min-width: 150px"
+        >
+          <template #body="s">
+            <div class="stok-ad-hucre">
+              <span
+                class="stok-ad-metin"
+                :title="s.data.ad"
+              >{{ s.data.ad }}</span>
+              <span
+                v-if="s.data.tedarikciAd"
+                class="stok-tedarikci-alt"
+              ><i
+                class="pi pi-building"
+                aria-hidden="true"
+              /> {{ s.data.tedarikciAd }}</span>
+            </div>
+          </template>
+        </Column>
         <Column
           v-if="!grupla"
           field="stokGrubu"
           :header="t('stoklar.stokGrubu')"
           sortable
-          style="width: 130px"
+          style="width: 96px"
         >
           <template #body="s">
             <span
@@ -428,14 +452,14 @@
           field="birim"
           :header="t('stoklar.colBirim')"
           sortable
-          style="width: 90px"
+          style="width: 70px"
         />
         <Column
           field="miktar"
           :header="t('stoklar.colMiktar')"
           sortable
           class="sayisal"
-          style="width: 110px"
+          style="width: 88px"
         >
           <template #body="s">
             <span :class="s.data.minMiktar && s.data.miktar <= s.data.minMiktar ? 'kritik' : 'normal'">
@@ -445,7 +469,9 @@
         </Column>
         <Column
           :header="t('stoklar.colDepo')"
-          style="min-width: 150px"
+          header-class="stok-col-depo"
+          body-class="stok-col-depo"
+          style="min-width: 100px"
         >
           <template #body="s">
             <div
@@ -469,7 +495,7 @@
           :header="t('stoklar.alisFiyati')"
           sortable
           class="sayisal"
-          style="width: 120px"
+          style="width: 96px"
         >
           <template #body="s">
             <span class="gizli-veri">{{ formatCurrency(s.data.fiyat) }}</span>
@@ -480,7 +506,7 @@
           :header="t('stoklar.satisFiyati')"
           sortable
           class="sayisal"
-          style="width: 120px"
+          style="width: 96px"
         >
           <template #body="s">
             <span class="gizli-veri">{{ s.data.satisFiyati ? formatCurrency(s.data.satisFiyati) : '-' }}</span>
@@ -502,61 +528,38 @@
             >-</span>
           </template>
         </Column>
-        <Column
-          field="tedarikciAd"
-          :header="t('stoklar.colTedarikci')"
-          sortable
-          style="width: 150px"
-        >
-          <template #body="s">
-            <span class="gizli-veri">
-              <span v-if="s.data.tedarikciAd"><i
-                class="pi pi-building"
-                style="margin-right: 6px; color: #3b82f6"
-              />{{ s.data.tedarikciAd }}</span>
-              <span
-                v-else
-                class="text-muted"
-              >-</span>
-            </span>
+        <Column style="width: 48px">
+          <template #header>
+            <span class="sr-only">{{ t('stoklar.colKritik') }}</span>
           </template>
-        </Column>
-        <Column
-          :header="t('stoklar.colStokDegeri')"
-          sortable
-          style="width: 130px"
-        >
-          <template #body="s">
-            <span class="gizli-veri">{{ formatCurrency((s.data.miktar || 0) * (s.data.fiyat || 0)) }}</span>
-          </template>
-        </Column>
-        <Column
-          :header="t('stoklar.colKritik')"
-          style="width: 80px"
-        >
           <template #body="s">
             <i
               v-if="s.data.minMiktar && s.data.miktar <= s.data.minMiktar"
-              class="pi pi-exclamation-triangle"
-              style="color: #f87171; font-size: 16px"
+              class="pi pi-exclamation-triangle kritik-ikon"
+              :title="t('stoklar.colKritik')"
+              role="img"
+              :aria-label="t('stoklar.colKritik')"
             />
           </template>
         </Column>
         <Column
           :header="t('common.actions')"
-          style="width: 90px"
+          class="stok-islem-kolon"
+          style="width: 82px"
         >
           <template #body="s">
             <div class="satir-islemler">
               <Button
                 icon="pi pi-pencil"
-                class="p-button-rounded p-button-info p-button-sm"
+                class="p-button-rounded p-button-sm p-button-text stok-duzenle-btn"
                 :title="t('common.edit')"
+                :aria-label="t('common.edit')"
                 @click.stop="editStok(s.data)"
               />
               <SatirEylemleri
                 :gorunur="{ duzenle: false, cogalt: false, sil: false }"
                 :items="stokEylemleri(s.data)"
+                :baslik="s.data.ad"
               />
             </div>
           </template>
@@ -1501,6 +1504,17 @@ const grubaFiltrele = (g) => {
   filtreDegisti()
 }
 
+// Görseli olmayan ürünlerde boş kutu yerine tutarlı baş harf fallback'i.
+const stokBasHarf = (ad) => {
+  const temiz = String(ad || '').trim()
+  if (!temiz) return '?'
+  const kelimeler = temiz.split(/\s+/).filter(Boolean)
+  if (kelimeler.length > 1) {
+    return (kelimeler[0][0] + kelimeler[1][0]).toLocaleUpperCase('tr-TR')
+  }
+  return temiz.slice(0, 2).toLocaleUpperCase('tr-TR')
+}
+
 // Satış - alış üzerinden kâr marjı (%)
 const marjHesapla = (s) => {
   const alis = Number(s?.fiyat || 0)
@@ -2109,10 +2123,17 @@ const transferSonrasiYenile = async () => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-lg);
 }
 .dialog-baslik i {
   color: var(--accent);
+}
+/* 1440 px ve alti: ikincil depo dagilimi kolonu gizlenir (detayda mevcut);
+   fiyat, kar marji ve islemler kolonlari kirpilmadan sigar. */
+@media (max-width: 1500px) {
+  .stoklar-container :deep(.stok-col-depo) {
+    display: none;
+  }
 }
 </style>
 
@@ -2143,7 +2164,7 @@ const transferSonrasiYenile = async () => {
   margin-bottom: 16px;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--bg-secondary);
 }
 .stok-form-dialog .form-section:last-child {

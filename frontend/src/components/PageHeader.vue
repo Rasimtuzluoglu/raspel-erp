@@ -183,10 +183,12 @@ const ayarlaraDon = () => {
     color var(--dur-fast) ease,
     border-color var(--dur-fast) ease;
 }
-.page-header-ayarlar:hover {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border-color: var(--accent-border, var(--border));
+@media (hover: hover) and (pointer: fine) {
+  .page-header-ayarlar:hover {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border-color: var(--accent-border, var(--border));
+  }
 }
 .page-header-ayarlar:focus-visible {
   outline: 2px solid var(--accent);
@@ -212,6 +214,14 @@ const ayarlaraDon = () => {
   }
   .page-header-actions > :deep(*) {
     flex: 0 0 auto;
+  }
+  /* Yalnizca yardim tetikleyicisi olan sayfalarda aksiyon cubugu basligin
+     yaninda kalir; tek basina alt satira dusup bosluk yaratmaz. */
+  .page-header-actions:has(> :only-child) {
+    width: auto;
+    margin-left: auto;
+    overflow: visible;
+    padding-bottom: 0;
   }
   .page-header-actions :deep(.tarih-hizli) {
     flex-wrap: nowrap;

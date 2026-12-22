@@ -2,6 +2,33 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.4.0] - 2026-12-22 (API/veri hızı + görsel olgunluk ve ürün cilası)
+
+> Planlanan v2.3.0 API/veri hızı değişiklikleri bu sürümle birlikte yayınlandı.
+
+### Backend
+- `KokpitDTO.gorevler` eklendi; `KokpitService.kokpitGetir` içinde kritik durum için zaten hesaplanan rol filtreli görev listesi kokpit yanıtına taşındı. Frontend, yanıt `gorevler` içerdiğinde ikinci `/api/dashboard/gorevler` isteğini atmaz (eski backend/mock için geriye uyumlu fallback korunur).
+- Mevcut Hikari/Redis/Hibernate ayarları doğrulandı; `mvn -B clean verify` 2849 test, 0 hata, 1 atlanmış, JaCoCo %74,3.
+
+### Frontend
+- **Hızlı Satış:** Toplu fiyat istekleri sıraya alındı; boş fiyat listesi sonuçları da önbelleğe yazılarak aynı `stoklar/fiyatlar?ids=...` isteğinin tekrarı önlendi. Banka/POS listeleri ödeme katmanı açıldığında yüklenir.
+- **Dashboard finans bandı:** Nakit projeksiyonu ve Döviz Kurları tek finans satırında birleştirildi; odak KPI kartı güçlendirildi, negatif nakit projeksiyonu CTA'sı solid aksana taşındı.
+- **Tekrarlayan bilgi şeritleri:** `IlkZiyaretIpuclari` üst şeritten talep üzerine açılan kompakt `?` yardım popover'ına dönüştürüldü; 11 ekrandaki tekrar eden bantlar kaldırıldı.
+- **Stoklar:** Boş toolbar kaldırıldı, filtre/grup çipleri tek alanda birleştirildi; 1500 px altında ikincil kolon gizlenerek 1440 px'te Kâr Marjı ve İşlemler dahil tüm kolonlar sığdırıldı; ürün görselleri için baş harf fallback'i eklendi.
+- **Faturalar / Cari:** Çok renkli yuvarlak satır aksiyonları sadeleştirildi; durum/ödeme/tür rozetleri standartlaştırıldı; Cari satır birincil aksiyonu açık etiketli butona dönüştürüldü ve bakiye semantiği korundu.
+- **Ayarlar:** Genel Bakış kartları dengeli yüksekliğe getirildi, iç içe scroll kaldırıldı, mobilde ana kartlar öne alındı.
+- **Hızlı Satış görsel/erişilebilirlik:** Ürün kartı baş harf fallback'i ve token tabanlı tipografi; sticky toplam alanı ve tek solid `Ödeme Al` CTA; favori yıldızı teleport ile `nested-interactive`/`aria-required-children` axe bulguları giderildi.
+- **Motion:** `--ease-out`/`--dur-press` tokenları, buton `:active` geri bildirimi, hover kurallarının yalnız hover destekli cihazlara sınırlandırılması ve reduced-motion desteği eklendi.
+- **Tasarım borcu:** `design:check` baseline 698/361/1088/481 → **690/356/1025/455** (hex/rgb/fontPxRem/radiusPx); yeni ham değer eklenmedi.
+- **Ölçüm:** İlk yük JS **179,1 KB gzip** (entry 96,4 KB + vue-vendor 82,7 KB), CSS **18,0 KB gzip**; `/giris` 22 kaynak; Döviz Kurları kartı ve dashboard işlevleri korunuyor.
+- **Testler:** 407 dosya / **4253 Vitest testi**.
+
+### Doğrulama
+- `lint`, `i18n:strict`, `design:check`, `docs:check`, `test`, `build`, `bundle:check` temiz; Playwright ile 1440/390 px açık/koyu ekranlarda yatay taşma 0, Stoklar tablo taşması 0, konsol hatası 0; Docker backend/frontend 2.4.0 healthy; `/api/durum` 2.4.0.
+- Canlı Docker 2.4.0 Playwright: `/giris` 22 kaynak / 10 JS asset / 422 KB, eksik anahtar 0; dashboard reload 16 API isteği (`/dashboard/gorevler` 0, tek `/subeler/aktif`), Döviz Kurları USD/EUR/GBP/GAU değerleri tam görünür; Hızlı Satış 22 API isteği ve tek `stoklar/fiyatlar?ids=...` isteği; bankalar/POS terminalleri ödeme katmanı açılana kadar istenmiyor.
+- Backend: `mvn -B clean verify` — **2849 test**, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
+- Cypress (6 spec): `login` 4/4, `dashboard` 20/20, `hizli-satis` 39/39, `fatura` 10/10, `cari-hesaplar` 5/5, `a11y-smoke` 9/9 — toplam **87/87**.
+
 ## [2.2.0] - 2026-12-22 (Frontend hız ve ilk açılış paketi)
 
 ### Frontend

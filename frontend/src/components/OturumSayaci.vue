@@ -3,6 +3,8 @@
     v-if="gorunur"
     class="oturum-sayaci"
     :class="{ kritik }"
+    role="complementary"
+    :aria-label="$t('auth.sessionTimer')"
   >
     <i
       class="pi pi-clock"

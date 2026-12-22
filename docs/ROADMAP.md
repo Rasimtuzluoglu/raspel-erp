@@ -2,10 +2,10 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.1.0)
+## Güncel Durum (v2.4.0)
 
 - Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4253 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.1.0 POS fiyat/döviz kartı sürümü şema değişikliği içermez.
+- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.4.0 API/görsel sürümü şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
@@ -22,11 +22,30 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 
 **Faz 2 tamamlandı (v1.45.0 → v1.48.0):** şube kapsamı + RBAC, çok kalemli şube transferi + tedarikçi bazlı sipariş önerisi, perakende rapor paketi, demirbaş & amortisman modülü ve şube kapsamlı dashboard/rapor erişimi devreye alındı.
 
+### Majör / v2.4.0 — API/Veri Hızı + Görsel Olgunluk ve Ürün Cilası (tamamlandı, v2.4.0)
+
+> Planlanan v2.3.0 API/veri hızı çalışmaları bu sürüme dahil edildi.
+
+- **Dashboard API:** `KokpitDTO.gorevler` eklendi; frontend kokpit yanıtındaki görevleri kullanarak ikinci `/dashboard/gorevler` isteğini atlıyor (geriye uyumlu fallback korunuyor).
+- **Hızlı Satış:** Banka/POS listeleri ödeme açılınca yüklenir; toplu fiyat istekleri sıraya alınır ve boş sonuçlar da önbelleğe yazılarak mükerrer `stoklar/fiyatlar` isteği kaldırıldı.
+- **Görsel sistem:** `IlkZiyaretIpuclari` kompakt yardım popover'ına dönüştürüldü (11 ekrandaki üst bant kaldırıldı); buton `:active`/focus/reduced-motion/hover-only motion tokenları eklendi; tasarım borcu 698/361/1088/481 → **690/356/1025/455**.
+- **Ekranlar:** Dashboard finans bandı (nakit + döviz), Stoklar kolon/fallback/filtre düzeni, Faturalar sade aksiyonlar ve rozetler, Cari açık etiketli birincil aksiyon, Ayarlar dengeli kart/scroll düzeni, Hızlı Satış ürün kartı + sticky toplam + erişilebilir favori yıldızı.
+- **Doğrulama:** `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (407 dosya / 4253), `build`, `bundle:check` (JS 179,1 KB / CSS 18,0 KB gzip); Playwright 1440/390 açık-koyu taşma 0; Docker 2.4.0 healthy. Ayrıntılar `CHANGELOG.md` ve `docs/PERFORMANS.md` içindedir.
+
+### Bakım / v2.2.0 — Frontend Hız ve İlk Açılış Paketi (tamamlandı, v2.2.0)
+
+- **Route prefetch:** `routeOnYukle` yalnız oturum sonrası, görünür sekmede, `saveData`/2G/3G dışı bağlantıda en fazla 2 rota indirir; `Giris.vue` Dashboard ön yüklemesi kaldırıldı.
+- **i18n paketleme:** `tr.json`/`en.json` route namespace paketlerine bölündü; mount yalnız core paketini bekler, route paketleri router guard'da yüklenir. `i18n-split.spec.js` kök sözlükle senkronu korur.
+- **Kabuk/asset:** `AppKabuk.vue` tembel yüklenir; kullanılan PrimeVue Lara token'ları `primevuePreset.js` ile seçilir; `logo-icon.png` 128 px'e küçültüldü; giriş marka animasyonu aynı oturumda tekrar etmez; dashboard özeti tenant/kullanıcı/dönem anahtarlı oturum snapshot'ı kullanır.
+- **Hızlı Satış:** Banka/POS listeleri ödeme açılınca yüklenir; mükerrer `stoklar/fiyatlar?ids=...` istekleri sıraya alınır. Kabuk rozet istekleri paralelleştirildi, mükerrer `/subeler/aktif` kaldırıldı.
+- **Ölçüm:** İlk yük JS 216,8 → **179,0 KB gzip**, entry 133,9 → **96,4 KB gzip**, ilk locale 95,3 → **18,6 KB gzip**, `/giris` 117 → **22 kaynak** / 82 script → 10 JS asset.
+- **Doğrulama:** Ayrıntılar `CHANGELOG.md` ve `docs/PERFORMANS.md` içindedir.
+
 ### Bakım / v2.1.0 — Hızlı Satış Manuel Fiyat Düzeltmesi + Anasayfa Döviz Kurları (tamamlandı, v2.1.0)
 
 - **Hızlı Satış manuel fiyat:** `usePosSepet.fiyatDegistir` ile manuel fiyat `fiyatManuel` olarak işaretleniyor ve `Manuel Fiyat` tipi oluşturuluyor; async fiyat listesi/cari son alış fiyatı zenginleştirmesi ve `sepeteCariFiyatUygula` manuel satırları ezmiyor. `PosSepetPaneli` girişi 96px, `inputmode=decimal`, Türkçe virgül/nokta, odakta seçim, Enter/blur commit, Esc eski değer, manuel rozeti ve terazi kilidi korunuyor. Müşteri seçiliyken gecikmeli cari fiyat cevabının manuel fiyatı ezmediği test edildi.
 - **Anasayfa Döviz Kurları:** Yeni `KokpitDovizKurlari` kartı USD/EUR/GBP/Gram Altın alış-satış, tarih/kaynak, bayat uyarısı, iskelet/boş/hata durumları, ADMIN/MUHASEBE için TCMB yenileme ve mevcut `DovizCevirici` dialogunu açma; masaüstü 4 kolon / mobil 2×2.
-- **Testler:** Frontend 405 dosya / **4253 test** (yeni `KokpitDovizKurlari.spec.js`, `usePosSepet`/`PosSepetPaneli`/`Dashboard` testleri, Cypress `hizli-satis` 39 ve `dashboard` 20); backend 2849 test.
+- **Testler:** Frontend 405 dosya / **4245 test** (yeni `KokpitDovizKurlari.spec.js`, `usePosSepet`/`PosSepetPaneli`/`Dashboard` testleri, Cypress `hizli-satis` 39 ve `dashboard` 20); backend 2849 test.
 - **Doğrulama:** Ayrıntılar `CHANGELOG.md` içindedir.
 
 ### Majör / v2.0.0 — Sakin Kurumsal / Finans Ofisi Görsel Yenileme (tamamlandı, v2.0.0)

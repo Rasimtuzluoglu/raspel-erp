@@ -35,6 +35,12 @@ public class KokpitDTO {
     private FaturaSiparisDTO faturaSiparis;
     /** Kural tabanlı yönetici içgörüleri (en fazla 3). */
     private List<DashboardIcgoruDTO> icgoruler;
+    /**
+     * Rol filtresine göre bekleyen iş/görev listesi. Aynı hesaplama kritik durum
+     * şeridi için zaten yapıldığından ilk ekranda ikinci `/dashboard/gorevler`
+     * isteğini önlemek üzere kokpit yanıtına eklenir.
+     */
+    private List<DashboardGorevDTO> gorevler;
 
     @Data
     @NoArgsConstructor

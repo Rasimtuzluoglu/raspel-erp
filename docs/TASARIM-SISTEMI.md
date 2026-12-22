@@ -192,12 +192,13 @@ kırılır. Borç azaldığında tabanı düşürmek için `npm run design:updat
 | Giriş ekranı | **Tamam** — açık varsayılan, düz petrol buton, sade doku |
 | Grafik renkleri | **Tamam** — düşük doygun kurumsal palet |
 | Standart sayfa başlığı | **Tamam** — 27 ekran `PageHeader` kullanıyor |
-| Özel ekran içerikleri (Dashboard, POS, Cari, Fatura, Ayarlar) | **Sıradaki adım** — içerik yapısı korunarak ince ayar |
-| Ham renk borcu | Devam ediyor — `design:check` ratchet; token'a çevirdikçe azalır |
+| Özel ekran içerikleri (Dashboard, POS, Cari, Fatura, Ayarlar) | **Tamam (v2.4.0)** — finans bandı, sade satır aksiyonları, Stoklar kolon/fallback düzeni, yardım popover'ı |
+| Motion / etkileşim | **Tamam (v2.4.0)** — `--ease-out`, `--dur-press`, buton `:active`, hover-only kurallar, reduced-motion |
+| Ham değer borcu | Devam ediyor — v2.4.0: hex 690, rgb 356, fontPxRem 1025, radiusPx 455; `design:check` ratchet |
 
 Sıradaki adımlar:
 
-1. Özel ekranlardaki (Dashboard/POS/Cari/Fatura/Ayarlar) kalan ham renkleri
-   semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
+1. Kalan ham renkleri (hex/rgb) semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
 2. Kalan ham `font-size`/`border-radius` değerlerini ölçek tokenlarına taşı.
 3. `contentMaxHeight` ve `size` varyantlarını yeni diyaloglarda tutarlı kullan.
+4. Yeni ekranlarda `IlkZiyaretIpuclari`'ni üst şerit olarak değil, PageHeader `?` yardım popover'ı olarak kullan.

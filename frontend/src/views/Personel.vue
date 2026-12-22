@@ -19,14 +19,13 @@
           :loading="yukleniyor"
           @click="yukle"
         />
+        <IlkZiyaretIpuclari
+          anahtar="personel"
+          :baslik="t('personel.ipucuBaslik')"
+          :metin="t('personel.ipucuMetin')"
+        />
       </template>
     </PageHeader>
-
-    <IlkZiyaretIpuclari
-      anahtar="personel"
-      :baslik="t('personel.ipucuBaslik')"
-      :metin="t('personel.ipucuMetin')"
-    />
 
     <div class="kpi-satiri">
       <KpiKart

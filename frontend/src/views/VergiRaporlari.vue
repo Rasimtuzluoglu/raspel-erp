@@ -1,12 +1,14 @@
 <template>
   <div class="vergi-container">
-    <PageHeader :title="t('vergiRaporlari.title')" />
-
-    <IlkZiyaretIpuclari
-      anahtar="vergi-raporlari"
-      :baslik="t('vergiRaporlari.ipucuBaslik')"
-      :metin="t('vergiRaporlari.ipucuMetin')"
-    />
+    <PageHeader :title="t('vergiRaporlari.title')">
+      <template #actions>
+        <IlkZiyaretIpuclari
+          anahtar="vergi-raporlari"
+          :baslik="t('vergiRaporlari.ipucuBaslik')"
+          :metin="t('vergiRaporlari.ipucuMetin')"
+        />
+      </template>
+    </PageHeader>
 
     <div class="donem-secim">
       <label for="vergi-donem">{{ t('vergiRaporlari.donemAy') }}</label>

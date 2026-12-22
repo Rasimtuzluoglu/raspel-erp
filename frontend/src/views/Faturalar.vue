@@ -17,18 +17,17 @@
           class="p-button-sm p-button-outlined"
           @click="excelIndir"
         />
+        <IlkZiyaretIpuclari
+          anahtar="faturalar"
+          :baslik="t('faturalar.ipucuBaslik')"
+          :metin="t('faturalar.ipucuMetin')"
+        />
       </template>
     </PageHeader>
 
     <TarihAraligiUyarisi
       :baslangic="tarihAraligi?.[0]"
       :bitis="tarihAraligi?.[1]"
-    />
-
-    <IlkZiyaretIpuclari
-      anahtar="faturalar"
-      :baslik="t('faturalar.ipucuBaslik')"
-      :metin="t('faturalar.ipucuMetin')"
     />
 
     <div
@@ -437,7 +436,7 @@
             <div class="satir-islemler fatura-satir-eylemler">
               <Button
                 icon="pi pi-eye"
-                class="p-button-rounded p-button-sm p-button-text p-button-info"
+                class="p-button-rounded p-button-sm p-button-text fatura-goruntule-btn"
                 :title="t('faturalar.goruntule')"
                 :aria-label="t('faturalar.goruntule')"
                 data-test="fatura-goruntule"
@@ -445,7 +444,7 @@
               />
               <Button
                 icon="pi pi-file-pdf"
-                class="p-button-rounded p-button-sm p-button-text p-button-danger fatura-pdf-hizli"
+                class="p-button-rounded p-button-sm p-button-text fatura-pdf-hizli"
                 :title="t('faturalar.pdfIndir')"
                 :aria-label="t('faturalar.pdfIndir')"
                 data-test="fatura-pdf-hizli"
@@ -454,7 +453,7 @@
               <Button
                 v-if="tahsilatYapilabilir(s.data)"
                 icon="pi pi-money-bill"
-                class="p-button-rounded p-button-sm p-button-text p-button-success"
+                class="p-button-rounded p-button-sm p-button-text fatura-tahsilat-hizli"
                 :title="t('faturalar.tahsilatAl')"
                 :aria-label="t('faturalar.tahsilatAl')"
                 data-test="fatura-tahsilat"
@@ -564,7 +563,7 @@
           <div class="fatura-kart-eylem-grup">
             <Button
               icon="pi pi-eye"
-              class="p-button-rounded p-button-sm p-button-info"
+              class="p-button-rounded p-button-sm p-button-text fatura-goruntule-btn"
               :title="t('faturalar.goruntule')"
               :aria-label="t('faturalar.goruntule')"
               data-test="fatura-kart-goruntule"
@@ -572,7 +571,7 @@
             />
             <Button
               icon="pi pi-file-pdf"
-              class="p-button-rounded p-button-sm p-button-danger fatura-pdf-hizli"
+              class="p-button-rounded p-button-sm p-button-text fatura-pdf-hizli"
               :title="t('faturalar.pdfIndir')"
               :aria-label="t('faturalar.pdfIndir')"
               data-test="fatura-kart-pdf"
@@ -581,7 +580,7 @@
             <Button
               v-if="tahsilatYapilabilir(f)"
               icon="pi pi-money-bill"
-              class="p-button-rounded p-button-sm p-button-success"
+              class="p-button-rounded p-button-sm p-button-text fatura-tahsilat-hizli"
               :title="t('faturalar.tahsilatAl')"
               :aria-label="t('faturalar.tahsilatAl')"
               data-test="fatura-kart-tahsilat"
@@ -1318,7 +1317,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   min-width: 0;
 }
@@ -1364,7 +1363,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   padding: 0;
 }
 .fatura-kart-eylem-grup :deep(.p-button .pi) {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 @media (max-width: 768px) {
   .table-container {
@@ -1381,7 +1380,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 /* Cozy tipografi sonrasi fatura no/cari/tutar tek satirda kalsin; genis
    tablo kendi scroll konteynerinde yatay kaydirilir (kirpma yok). */
 .faturalar-container :deep(.p-datatable-table) {
-  min-width: 1120px;
+  min-width: 1040px;
 }
 .faturalar-container :deep(.p-datatable-thead > tr > th),
 .faturalar-container :deep(.p-datatable-tbody > tr > td) {
@@ -1390,7 +1389,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 h1 {
   color: var(--text-primary);
   margin-bottom: 20px;
-  font-size: 28px;
+  font-size: var(--font-3xl);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -1499,7 +1498,18 @@ h1 {
   padding: 0;
 }
 .fatura-satir-eylemler :deep(.p-button .pi) {
-  font-size: 13px;
+  font-size: var(--font-md);
+}
+/* Sakin ikon grubu: renkli yuvarlak butonlar yerine notr ikonlar;
+   yalnizca tahsilat ikonu aksan rengiyle isaretlenir (ikincil vurgu). */
+.fatura-satir-eylemler :deep(.fatura-tahsilat-hizli .pi),
+.fatura-kart-eylem-grup :deep(.fatura-tahsilat-hizli .pi) {
+  color: var(--accent-text);
+}
+.fatura-satir-eylemler :deep(.p-button:focus-visible),
+.fatura-kart-eylem-grup :deep(.p-button:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 /* Tutar hucreleri tek satirda kalsin (sayisal sinif sag hizalar). */
 .table-container :deep(td.sayisal),
@@ -1520,19 +1530,24 @@ h1 {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
+  gap: var(--space-1);
+  padding: 3px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
   white-space: nowrap;
 }
 .badge.satis {
   /* 28% tint uzerinde accent-text 4.36:1 kaliyordu; 18% tint 5:1 uzeri. */
   background: var(--accent-soft);
+  border-color: var(--accent-border);
   color: var(--accent-text);
 }
 .badge.alis {
   background: var(--danger-soft);
+  border-color: var(--danger-border);
   color: var(--danger-on-soft);
 }
 .durum-hucre {
@@ -1544,26 +1559,32 @@ h1 {
 .durum-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 3px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
   white-space: nowrap;
 }
 .durum-badge.taslak {
   background: var(--warning-soft);
+  border-color: var(--warning-border);
   color: var(--warning-on-soft);
 }
 .durum-badge.teklif {
   background: var(--info-soft);
+  border-color: var(--info-border);
   color: var(--info-on-soft);
 }
 .durum-badge.kesildi {
   background: var(--success-soft);
+  border-color: var(--success-border);
   color: var(--success-on-soft);
 }
 .durum-badge.iptal {
   background: var(--bg-muted);
+  border-color: var(--border);
   color: var(--text-muted);
 }
 /* Iptal edilen fatura satiri soluk/pasif gorunur; aksiyon kolonu okunur kalir. */
@@ -1585,35 +1606,40 @@ h1 {
 .odeme-badge {
   display: inline-flex;
   align-items: center;
-  padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 700;
+  padding: 3px var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
   white-space: nowrap;
 }
 .odeme-badge.odendi {
   background: var(--success-soft);
+  border-color: var(--success-border);
   color: var(--success-on-soft);
 }
 .odeme-badge.kismi_odendi {
   background: var(--warning-soft);
+  border-color: var(--warning-border);
   color: var(--warning-on-soft);
 }
 .odeme-badge.odenmedi {
   background: var(--danger-soft);
+  border-color: var(--danger-border);
   color: var(--danger-on-soft);
 }
 .kalan-tutar {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--danger-on-soft);
 }
 .islem-yapan {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .islem-yapan-bos {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .yazdirma-rozet {
@@ -1633,7 +1659,7 @@ h1 {
   opacity: 0.8;
 }
 .teslim-eden-list {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
@@ -1641,7 +1667,7 @@ h1 {
 }
 .teslim-eden-list i {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .w-full {
   width: 100% !important;
@@ -1705,9 +1731,9 @@ h1 {
   border: 1px solid var(--border);
   background: var(--bg-muted);
   color: var(--text-secondary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1738,9 +1764,9 @@ h1 {
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1753,7 +1779,7 @@ h1 {
   min-width: 17px;
   height: 17px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--accent-contrast);
   font-size: var(--font-xs);
@@ -1810,7 +1836,7 @@ h1 {
   gap: 12px;
   width: 250px;
 }.filtre-panel-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -1827,7 +1853,7 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   cursor: pointer;
 }

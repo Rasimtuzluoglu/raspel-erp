@@ -147,7 +147,10 @@ export const useKokpitStore = defineStore('kokpit', () => {
     // goster; arka planda taze veri cekilip sessizce gunceller.
     if (!kokpit.value && !arkaPlan) {
       const anlik = snapshotOku(anahtarKod)
-      if (anlik) kokpit.value = anlik
+      if (anlik) {
+        kokpit.value = anlik
+        if (Array.isArray(anlik.gorevler)) gorevler.value = anlik.gorevler
+      }
     }
     if (!arkaPlan) {
       yukleniyor.value = true
@@ -156,6 +159,9 @@ export const useKokpitStore = defineStore('kokpit', () => {
     try {
       const response = await dashboardAPI.kokpit({ donem: kod })
       kokpit.value = response.data || null
+      // /kokpit yanıtı gorevleri de taşır (backend'de aynı hesaplama zaten
+      // kritik durum için yapılıyor); ikinci /dashboard/gorevler isteğine gerek kalmasın.
+      if (Array.isArray(kokpit.value?.gorevler)) gorevler.value = kokpit.value.gorevler
       sonGuncelleme.value = new Date()
       if (kokpit.value) snapshotYaz(anahtarKod, kokpit.value)
       return kokpit.value

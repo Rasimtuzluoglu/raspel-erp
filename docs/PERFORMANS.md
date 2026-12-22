@@ -48,12 +48,12 @@ nötr/olumsuz değişiklikleri geri almak ve sürümler arası regresyonu yakala
 
 ### Tasarım borcu (design:check)
 
-| Değer türü | Başlangıç |
-|---|---:|
-| ham hex | 698 |
-| ham rgb/rgba | 361 |
-| ham font-size px/rem | 1088 |
-| ham border-radius px | 481 |
+| Değer türü | Başlangıç (v2.1.0) | v2.4.0 |
+|---|---:|---:|
+| ham hex | 698 | **690** |
+| ham rgb/rgba | 361 | **356** |
+| ham font-size px/rem | 1088 | **1025** |
+| ham border-radius px | 481 | **455** |
 
 ### Kök nedenler
 
@@ -95,11 +95,12 @@ nötr/olumsuz değişiklikleri geri almak ve sürümler arası regresyonu yakala
 | 1 | `routeOnYukle` yalnız oturum sonrası + en fazla 2 rota + bağlantı/saveData saygılı; `Giris.vue` Dashboard prefetch'i kaldırıldı | `/giris` 82 script / 331 KB JS / 117 kaynak / 564 KB | `/giris` **22 kaynak, 10 JS asset, 422 KB transfer**; eksik anahtar/konsol hatası yok | uygulandı | Görev 1.1 |
 | 2 | i18n route namespace parçalama; mount yalnız core paketi bekliyor | locale 95,3 KB gzip, mount bloklu | locale core **18,6 KB gzip**; ilk JS+locale 312,1 → **197,6 KB gzip** | uygulandı | Görev 1.2 |
 | 3 | Authenticated kabuk `App.vue`'dan ayrıldı (`AppKabuk.vue` lazy) | entry 133,9 KB gzip | entry **96,4 KB gzip**; toplam ilk yük JS 216,8 → **179,0 KB** | uygulandı | Görev 1.3 |
-| 4 | CSS/ikon/logo hafifletme + giriş ekranı intro tekrarı kaldırma | CSS 22 KB gzip; logo-icon 37,3 KB | CSS **17,9 KB gzip**; logo-icon **12,2 KB**; intro aynı oturumda tekrar göstermiyor | uygulandı | Görev 1.4 |
-| 5 | Dashboard snapshot/iskelet + ağır bölge erteleme | soğuk dashboard skeleton | oturum snapshot'ı eklendi (tenant/kullanıcı/dönem anahtarlı) | uygulandı | Görev 1.5 |
-| 6 | Dashboard çift istek/çift hesap temizliği | 21 XHR; kokpit 198 ms | doldurulacak | bekliyor | Görev 2.2 |
-| 7 | Kabuk rozet istekleri paralelleştirildi; mükerrer `/subeler/aktif` kaldırıldı | ~15 kabuk XHR; 2× subeler/aktif | canlıda tek `/subeler/aktif`; dashboard toplam API 24 (giriş dahil) | uygulandı (kısmi) | Görev 2.3 |
-| 8 | Hızlı Satış: banka/POS lazy init + mükerrer fiyat isteği sıraya alındı | 27 XHR; 2× aynı `stoklar/fiyatlar?ids=` | canlı Docker/Playwright ölçümü bekliyor | uygulandı | Görev 2.4 |
+| 4 | CSS/ikon/logo hafifletme + giriş ekranı intro tekrarı kaldırma | CSS 22 KB gzip; logo-icon 37,3 KB | CSS **18,0 KB gzip**; logo-icon **12,2 KB**; intro aynı oturumda tekrar göstermiyor | uygulandı | Görev 1.4 |
+| 5 | Dashboard snapshot/iskelet + ağır bölge erteleme | soğuk dashboard skeleton | oturum snapshot'ı eklendi (tenant/kullanıcı/dönem anahtarlı; `gorevler` de snapshot ile gelir) | uygulandı | Görev 1.5 |
+| 6 | Dashboard çift istek/çift hesap temizliği: `/kokpit` yanıtına `gorevler` eklendi, frontend ikinci `/gorevler` isteğini atlıyor | 21 XHR; kokpit 198 ms; ayrı `/gorevler` 83 ms | canlı Docker 2.4.0: dashboard reload **16 API**, `/dashboard/gorevler` **0**; kokpit yanıtı görevleri taşıyor | uygulandı | Görev 2.2 |
+| 7 | Kabuk rozet istekleri paralelleştirildi; mükerrer `/subeler/aktif` kaldırıldı | ~15 kabuk XHR; 2× subeler/aktif | canlıda **tek `/subeler/aktif`**; dashboard toplam API 16 | uygulandı (kısmi) | Görev 2.3 |
+| 8 | Hızlı Satış: banka/POS lazy init + toplu fiyat isteği sıraya alındı, boş sonuçlar da önbelleklendi | 27 XHR; 2× aynı `stoklar/fiyatlar?ids=`; bankalar/POS açılışta | canlı Docker 2.4.0: **22 API**, **tek** `stoklar/fiyatlar?ids=...`; bankalar/POS yalnız ödeme açılınca | uygulandı | Görev 2.4 |
+| 9 | Görsel olgunluk: bilgi şeritleri popover, Stoklar/Faturalar/Cari/Ayarlar/Dashboard/POS cilası, motion | design borcu 698/361/1088/481; 1440 Stoklar kırpma | **690/356/1025/455**; 1440/390 taşma 0; POS axe nested-interactive giderildi | uygulandı | Faz 3 |
 
 ## Doğrulama Komutları
 
@@ -126,10 +127,9 @@ curl http://localhost/api/durum
 
 ## Backend Baseline (Faz 0 / Görev 0.2)
 
-- [ ] `docker compose --profile loadtest run --rm k6 run smoke.js` sonucu (RPS, p95, hata oranı)
-- [ ] `smoke.js` + kısa `load.js` karşılaştırması
-- [ ] `/actuator/prometheus` kritik uç p95/p99 değerleri
-- [ ] En pahalı 10 sorgu (`pg_stat_statements` / `EXPLAIN (ANALYZE, BUFFERS)`)
-- [ ] N+1 şüpheli servis metotları listesi (`DashboardService`, `FaturaService`, `StokService`, `CariHesapService`)
+- **Canlı Docker API süreleri (Playwright `performance` resource timings):** giriş 88 ms; dashboard soğuk `/dashboard/kokpit` 198 ms, sıcak 32 ms; `/dashboard/grafikler` 114/31 ms; `/dashboard/akis?limit=20` 83/61 ms; `/dashboard/gorevler` 83/22 ms; `/dashboard/tercihler` 29 ms; `/doviz/kurlar` 31 ms; `/cari-hesaplar/filtreli` 32 ms; `/stoklar/filtreli?size=60` 39 ms; `/faturalar?size=200...` 67 ms.
+- **k6 smoke notu:** `docker compose --profile loadtest run --rm k6 run smoke.js` izole test şirketi/`admin_test` verisi oluşturulmadan 400 (kullanıcı adı/şifre hatalı) döndü; `scripts/generate-test-data.ps1` çalıştırılmadan bu profil kullanılmamalı. Referans yük sonuçları `docs/YUK-TESTI.md` içinde (smoke p95 74,9 ms, load p95 20,7 ms, hata %0).
+- **Faz 2 başlangıcı:** `KokpitService.kokpitGetir` içinde zaten hesaplanan `gorevler` listesi `KokpitDTO.gorevler` alanına eklendi (backend hazır); frontend entegrasyonu Faz 2 kapanışında yapılacak.
+- **Cache/pool:** Hikari `maximum-pool-size=15`, Redis global TTL 300 sn (prod 600 sn), Hibernate batch 50, `open-in-view=false`; `CacheYardimci` commit sonrası anahtar bazlı temizleme kullanıyor.
 
-> Bu bölüm Faz 0/2 sırasında ölçüm çıktılarıyla doldurulacaktır.
+> Bu bölüm Faz 2 kapanışında frontend entegrasyonu ve doğrulama çıktılarıyla güncellenecektir.

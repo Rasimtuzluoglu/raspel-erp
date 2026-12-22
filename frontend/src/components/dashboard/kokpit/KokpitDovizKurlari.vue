@@ -240,12 +240,9 @@ const kurlariYenile = async () => {
     color var(--dur-fast) var(--ease-standard),
     background var(--dur-fast) var(--ease-standard);
 }
-.doviz-kart-btn:hover,
 .doviz-kart-btn:focus-visible {
   border-color: var(--accent-border);
   color: var(--accent-text);
-}
-.doviz-kart-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -255,7 +252,7 @@ const kurlariYenile = async () => {
 }
 .doviz-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: var(--space-3);
   min-width: 0;
 }
@@ -304,26 +301,33 @@ const kurlariYenile = async () => {
   font-size: var(--font-xs);
   font-weight: 600;
 }
+/* Her kur kutusunda alis/satis etiket-deger satirlari alt alta: 2×2
+   izgarada daralan kolonda uzun tutarlar (or. GAU) kesilmeden okunur. */
 .doviz-kurlar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
   margin: 0;
 }
 .doviz-kur {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
   min-width: 0;
 }
 .doviz-kur dt {
+  flex: 0 0 auto;
   margin: 0;
   color: var(--text-muted);
   font-size: var(--font-xs);
   font-weight: 600;
 }
 .doviz-kur dd {
-  margin: 2px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  margin: 0;
   white-space: nowrap;
+  text-align: right;
   color: var(--text-primary);
   font-size: var(--font-md);
   font-weight: 700;
@@ -378,6 +382,12 @@ const kurlariYenile = async () => {
 @media (max-width: 900px) {
   .doviz-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .doviz-kart-btn:hover {
+    border-color: var(--accent-border);
+    color: var(--accent-text);
   }
 }
 @media (pointer: coarse) {

@@ -22,14 +22,13 @@
           :loading="fxYukleniyor"
           @click="fxDegerlemeCalistir"
         />
+        <IlkZiyaretIpuclari
+          anahtar="muhasebe"
+          :baslik="t('muhasebe.title')"
+          :metin="t('muhasebe.ipucuMetin')"
+        />
       </template>
     </PageHeader>
-
-    <IlkZiyaretIpuclari
-      anahtar="muhasebe"
-      :baslik="t('muhasebe.title')"
-      :metin="t('muhasebe.ipucuMetin')"
-    />
 
     <TabView
       v-model:active-index="aktifSekme"

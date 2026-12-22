@@ -1911,20 +1911,20 @@ const cariFiyati = (urunId) => cariOzelFiyatlar.value[urunId] || null
 // aynı anda tetiklenen "çok satanlar" + görünen ürünler çağrıları aynı id'ler
 // için iki kez `stoklar/fiyatlar?ids=...` isteği atmaz.
 let fiyatTopluIstek = Promise.resolve()
+const urunFiyatlariYuklendi = (id) => Object.prototype.hasOwnProperty.call(urunFiyatlari.value, id)
 const urunFiyatlariniYukle = (urunler) => {
   fiyatTopluIstek = fiyatTopluIstek.then(async () => {
     const yeni = { ...urunFiyatlari.value }
-    const eksik = (urunler || []).filter((u) => u?.id != null && !yeni[u.id]).map((u) => u.id)
+    const eksik = (urunler || []).filter((u) => u?.id != null && !urunFiyatlariYuklendi(u.id)).map((u) => u.id)
     if (!eksik.length) return
     try {
       // Ürün başına ayrı istek yerine tek toplu istek.
       const r = await stokAPI.getFiyatlarToplu(eksik)
       const harita = r.data || {}
       for (const id of eksik) {
-        const liste = harita[id] || []
-        if (liste.length) {
-          yeni[id] = liste.map((f) => ({ ad: f.ad || f.fiyatTipi || f.tip || t('hizliSatis.fiyat'), fiyat: Number(f.fiyat) }))
-        }
+        const liste = harita[id] || harita[String(id)] || []
+        // Boş sonuç da önbelleğe yazılır; aynı id için ikinci kez istek atılmaz.
+        yeni[id] = liste.map((f) => ({ ad: f.ad || f.fiyatTipi || f.tip || t('hizliSatis.fiyat'), fiyat: Number(f.fiyat) }))
       }
       urunFiyatlari.value = yeni
     } catch {
@@ -1936,15 +1936,13 @@ const urunFiyatlariniYukle = (urunler) => {
 
 // Sepete ürün eklenirken çoklu fiyat listesini de getirir
 const urunFiyatlariniYukleTek = async (urun) => {
-  if (urunFiyatlari.value[urun.id]) return urunFiyatlari.value[urun.id]
+  if (urunFiyatlariYuklendi(urun.id)) return urunFiyatlari.value[urun.id] || []
   try {
     const r = await stokAPI.getFiyatlar(urun.id)
     const liste = r.data || []
-    if (liste.length) {
-      const map = liste.map((f) => ({ ad: f.ad || f.fiyatTipi || 'Fiyat', fiyat: Number(f.fiyat) }))
-      urunFiyatlari.value = { ...urunFiyatlari.value, [urun.id]: map }
-      return map
-    }
+    const map = liste.map((f) => ({ ad: f.ad || f.fiyatTipi || 'Fiyat', fiyat: Number(f.fiyat) }))
+    urunFiyatlari.value = { ...urunFiyatlari.value, [urun.id]: map }
+    return map
   } catch {
     /* */
   }

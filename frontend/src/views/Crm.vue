@@ -13,14 +13,13 @@
           icon="pi pi-plus"
           @click="dialogAc()"
         />
+        <IlkZiyaretIpuclari
+          anahtar="crm"
+          :baslik="t('crm.ipucuBaslik')"
+          :metin="t('crm.ipucuMetin')"
+        />
       </template>
     </PageHeader>
-
-    <IlkZiyaretIpuclari
-      anahtar="crm"
-      :baslik="t('crm.ipucuBaslik')"
-      :metin="t('crm.ipucuMetin')"
-    />
 
     <div
       v-if="gorunumTipi === 'tablo'"

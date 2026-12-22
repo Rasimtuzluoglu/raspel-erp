@@ -15,10 +15,11 @@
         loading="lazy"
         decoding="async"
       >
-      <i
+      <span
         v-else
-        class="pi pi-image"
-      />
+        class="kart-gorsel-harf"
+        aria-hidden="true"
+      >{{ basHarfler }}</span>
     </div>
     <div class="kart-ust">
       <div
@@ -105,6 +106,15 @@ const props = defineProps({
 defineEmits(['sec', 'duzenle', 'sil'])
 const { t } = useI18n()
 
+// Görseli olmayan kartlarda bos kutu yerine tutarli bas harf fallback'i.
+const basHarfler = computed(() => {
+  const temiz = String(props.stok?.ad || '').trim()
+  if (!temiz) return '?'
+  const kelimeler = temiz.split(/\s+/).filter(Boolean)
+  if (kelimeler.length > 1) return (kelimeler[0][0] + kelimeler[1][0]).toLocaleUpperCase('tr-TR')
+  return temiz.slice(0, 2).toLocaleUpperCase('tr-TR')
+})
+
 // Satış - alış üzerinden kâr marjı (%)
 const marj = computed(() => {
   const alis = Number(props.stok?.fiyat || 0)
@@ -128,15 +138,25 @@ const marj = computed(() => {
     border-color var(--dur-base) var(--ease-standard);
 }
 .stok-kart:hover {
-  transform: translateY(-2px);
   box-shadow: var(--elev-2);
   border-color: var(--accent-soft-strong);
+}
+@media (hover: hover) and (pointer: fine) {
+  .stok-kart:hover {
+    transform: translateY(-2px);
+  }
+}
+.stok-kart:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .stok-kart.dusuk-stok {
   border-color: var(--danger-border);
 }
-.stok-kart.dusuk-stok:hover {
-  border-color: var(--danger-text);
+@media (hover: hover) and (pointer: fine) {
+  .stok-kart.dusuk-stok:hover {
+    border-color: var(--danger-text);
+  }
 }
 .kart-gorsel {
   height: 120px;
@@ -155,8 +175,16 @@ const marj = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+}
+.kart-gorsel-harf {
   font-size: var(--font-3xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
 }
 .kart-ust {
   display: flex;

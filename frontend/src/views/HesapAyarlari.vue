@@ -3,13 +3,15 @@
     <PageHeader
       :title="t('hesapAyarlari.title')"
       icon="pi pi-cog"
-    />
-
-    <IlkZiyaretIpuclari
-      anahtar="hesap-ayarlari"
-      :baslik="t('hesapAyarlari.title')"
-      :metin="t('hesapAyarlari.introText')"
-    />
+    >
+      <template #actions>
+        <IlkZiyaretIpuclari
+          anahtar="hesap-ayarlari"
+          :baslik="t('hesapAyarlari.title')"
+          :metin="t('hesapAyarlari.introText')"
+        />
+      </template>
+    </PageHeader>
 
     <div class="ayarlar-duzen">
       <nav
@@ -2369,14 +2371,14 @@ const kopyala = async (text) => {
   gap: var(--space-1);
   padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--bg-card);
   position: sticky;
   top: var(--space-5);
-  max-height: calc(100vh - var(--space-5) * 2);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  align-self: start;
+  /* Ic ice kaydirma yok: nav sayfayla birlikte akar; kendi scrollbar'i
+     olusturmaz. Uzun menude alt ogeler sayfa kaydirilarak gorunur. */
+  overflow: visible;
 }
 .ayarlar-nav > * {
   flex-shrink: 0;
@@ -3234,28 +3236,36 @@ const kopyala = async (text) => {
   font-size: var(--font-md);
   line-height: 1.55;
 }
-/* Kart sutunlari icerige gore: her kart en az 280px ister; dar icerikte tek
-   kolona iner, 1440'ta uc kolon olur. */
+/* Kart sutunlari icerige gore: her kart en az 300px ister; 1440'ta iki
+   dengeli kolon olusur, dar icerikte tek kolona iner. */
 .ozet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--space-5);
-  align-items: start;
+  align-items: stretch;
+}
+/* Tek kalan kart (ornek 5 kartli admin gorunumu) satiri tamamlar; bos
+   sutun / dengesiz yukseklik olusmaz. */
+.ozet-kart:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .ozet-kart {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  height: 100%;
   min-width: 0;
   padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--bg-card);
   box-shadow: var(--elev-1);
-  transition: border-color var(--dur-base) var(--ease-standard);
+  transition: border-color var(--dur-base) var(--ease-out);
 }
-.ozet-kart:hover {
-  border-color: var(--accent-border);
+@media (hover: hover) and (pointer: fine) {
+  .ozet-kart:hover {
+    border-color: var(--accent-border);
+  }
 }
 .ozet-kart-ust {
   display: flex;
@@ -3405,8 +3415,10 @@ const kopyala = async (text) => {
 .ozet-aksiyonlar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
   margin-top: auto;
+  padding-top: var(--space-2);
 }
 /* Dokunma hedefi: küçük butonlar bile 44px yüksekliğinde kalır. */
 .ozet-aksiyonlar :deep(.p-button) {
@@ -3428,11 +3440,20 @@ const kopyala = async (text) => {
     gap: var(--space-1);
     margin-bottom: var(--space-5);
   }
+  /* Mobilde yonetim kisayollari ana icerigin (Genel Bakis / bolum) altina
+     iner; ekrana ilk once secili bolumun karti gelir. */
+  .ayar-icerik {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
   .yonetim-mobil {
     display: flex;
     flex-direction: column;
+    order: 50;
     gap: var(--space-1);
-    margin-bottom: var(--space-5);
+    margin-top: var(--space-5);
+    margin-bottom: 0;
     padding: var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);

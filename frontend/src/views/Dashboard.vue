@@ -89,19 +89,22 @@
       />
     </div>
 
-    <!-- İlk ekran: 30 günlük nakit projeksiyonu özeti (grafik fold içinde). -->
-    <KokpitNakitSerit
-      v-if="nakitProjeksiyon || ilkYukleme"
-      :projeksiyon="nakitProjeksiyon"
-      :nakit-toplam="gosterilenKokpit?.nakit?.toplam"
-      :para-birimi="kokpitStore.paraBirimi"
-      :yukleniyor="ilkYukleme"
-    />
+    <!-- Finans bandı: 30 günlük nakit projeksiyonu + döviz kurları aynı
+         ızgarada; iki tam genişlikli kart yığını yerine tek ritim. -->
+    <div class="kokpit-finans-satir">
+      <KokpitNakitSerit
+        v-if="nakitProjeksiyon || ilkYukleme"
+        :projeksiyon="nakitProjeksiyon"
+        :nakit-toplam="gosterilenKokpit?.nakit?.toplam"
+        :para-birimi="kokpitStore.paraBirimi"
+        :yukleniyor="ilkYukleme"
+      />
 
-    <KokpitDovizKurlari
-      :yenileyebilir="onayGorebilir"
-      @cevirici="ceviriciAcik = true"
-    />
+      <KokpitDovizKurlari
+        :yenileyebilir="onayGorebilir"
+        @cevirici="ceviriciAcik = true"
+      />
+    </div>
 
     <div
       ref="grafikBolge"
@@ -1056,11 +1059,12 @@ onMounted(async () => {
   if (!dovizStore.yuklendi) arkaPlanYukle(() => dovizStore.kurlariYukle())
   arkaPlanYukle(() => kokpitStore.tercihYukle())
 
-  await Promise.all([
-    kokpitStore.getKokpit(),
-    kokpitStore.akisYukle(20),
-    kokpitStore.gorevlerYukle()
-  ])
+  const akisIstegi = kokpitStore.akisYukle(20)
+  await kokpitStore.getKokpit()
+  // Kokpit yanıtı gorevleri içeriyorsa ikinci isteği atma; eski backend/test
+  // mock'unda alan yoksa geriye uyumlu olarak /dashboard/gorevler çağrılır.
+  if (!kokpitStore.gorevler.length) await kokpitStore.gorevlerYukle()
+  await akisIstegi
 })
 
 onBeforeUnmount(() => {
@@ -1098,6 +1102,23 @@ onBeforeUnmount(() => {
 }
 .kokpit-grafikler-bolge {
   min-width: 0;
+}
+/* Nakit projeksiyonu + doviz kurlari: tek yatay finans bandi. Dar ekranda
+   tek kolona iner; iki kart ayni satirda esit yukseklige uzar. */
+.kokpit-finans-satir {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) minmax(280px, 1fr);
+  gap: var(--dashboard-bosluk);
+  align-items: stretch;
+  min-width: 0;
+}
+.kokpit-finans-satir > * {
+  min-width: 0;
+}
+@media (max-width: 1200px) {
+  .kokpit-finans-satir {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 /* Geniş ekran: tavan kademeli büyür. Sonuç: 2K'da yan boşluk ~4%,
    ultrawide'da ~13%. Tavan altındaki viewport'larda kural bağlamaz. */

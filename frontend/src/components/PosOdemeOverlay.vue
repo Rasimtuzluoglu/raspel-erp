@@ -494,7 +494,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   gap: 10px;
   min-width: 0;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-xl);
   color: var(--text-primary);
 }
 .odeme-baslik-ikon {
@@ -506,7 +506,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 16px;
+  font-size: var(--font-xl);
 }
 .odeme-baslik-tutar {
   display: inline-flex;
@@ -546,7 +546,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   gap: 4px;
   padding: 10px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
 }
 .tutar-stat-etiket {
@@ -557,7 +557,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   letter-spacing: 0.5px;
 }
 .tutar-stat-deger {
-  font-size: 18px;
+  font-size: var(--font-xl);
   font-weight: 800;
   line-height: 1.15;
   color: var(--text-primary);
@@ -604,8 +604,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   font-weight: 600;
   cursor: pointer;
 }
-.karma-baslat-btn:hover {
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .karma-baslat-btn:hover {
+    background: var(--accent-soft);
+  }
+}
+.karma-baslat-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .odeme-detay {
   min-width: 0;
@@ -647,31 +653,38 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 19px;
+  font-size: var(--font-2xl);
   font-weight: 700;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
   transition:
-    background var(--dur-fast, 0.15s) ease,
-    border-color var(--dur-fast, 0.15s) ease,
-    color var(--dur-fast, 0.15s) ease;
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
 }
-.keypad-tus:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+@media (hover: hover) and (pointer: fine) {
+  .keypad-tus:hover {
+    border-color: var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+  }
 }
 .keypad-tus:active {
-  transform: translateY(1px);
+  transform: scale(0.97);
+}
+.keypad-tus:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .keypad-tus-genis {
   grid-column: span 1;
-  font-size: 15px;
+  font-size: var(--font-lg);
 }
 .keypad-tus-islev {
   background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 16px;
+  font-size: var(--font-xl);
 }
 .keypad-tus-tam {
   grid-column: 1 / -1;
@@ -780,7 +793,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   gap: 6px;
   margin-top: 8px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
   font-size: var(--font-xs);

@@ -25,7 +25,8 @@
           <span
             v-else
             class="kart-avatar-yok"
-          ><i class="pi pi-user" /></span>
+            aria-hidden="true"
+          >{{ basHarfler(kart.cariAd) }}</span>
           <div class="kart-kimlik-metin">
             <div class="kart-ad-satir">
               <h3>{{ kart.cariAd }}</h3>
@@ -62,7 +63,7 @@
           v-else
           :label="t('cariHesaplar.odemeYap')"
           icon="pi pi-wallet"
-          class="p-button-sm p-button-info"
+          class="p-button-sm"
           data-test="cari-360-odeme"
           @click="emit('odeme', props.cari)"
         />
@@ -645,6 +646,15 @@ watch(aktifSekme, (indeks) => sekmeYukle(indeks))
 /** Liste satirindan avatar; kart API'sinde foto alani yok. */
 const avatarUrl = computed(() => props.cari?.fotoThumbUrl || props.cari?.fotoUrl || null)
 
+/** Görseli olmayan caride tutarli bas harf avatari. */
+const basHarfler = (ad) => {
+  const temiz = String(ad || '').trim()
+  if (!temiz) return '?'
+  const kelimeler = temiz.split(/\s+/).filter(Boolean)
+  if (kelimeler.length > 1) return (kelimeler[0][0] + kelimeler[1][0]).toLocaleUpperCase('tr-TR')
+  return temiz.slice(0, 2).toLocaleUpperCase('tr-TR')
+}
+
 /** Bakiye yonune gore birincil aksiyon: < 0 cari bize borclu -> tahsilat;
  *  > 0 biz cariye borcluyuz -> odeme; = 0 ise cari turu varsayilani. */
 const aksiyonYonu = computed(() => {
@@ -727,7 +737,7 @@ watch(
 .kart-yukleniyor {
   padding: 40px;
   text-align: center;
-  color: var(--text-secondary, #94a3b8);
+  color: var(--text-secondary);
 }
 
 .kart-kimlik-kart {
@@ -738,7 +748,7 @@ watch(
   flex-wrap: wrap;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--bg-secondary);
   margin-bottom: 14px;
 }
@@ -759,14 +769,18 @@ watch(
 .kart-avatar-yok {
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-  border: 1px dashed var(--border);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
-  font-size: 20px;
+  color: var(--accent-text);
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
   flex: 0 0 auto;
+  user-select: none;
 }
 .kart-kimlik-metin {
   min-width: 0;
@@ -779,14 +793,15 @@ watch(
 }
 .kart-ad-satir h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-xl);
+  letter-spacing: -0.02em;
 }
 .kart-meta {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--text-secondary, #94a3b8);
+  font-size: var(--font-md);
+  color: var(--text-secondary);
   margin-top: 6px;
 }
 .kart-islemler {
@@ -813,7 +828,7 @@ watch(
   gap: 4px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
 }
 .kpi-hucre span {
@@ -824,7 +839,7 @@ watch(
   letter-spacing: 0.5px;
 }
 .kpi-hucre strong {
-  font-size: 17px;
+  font-size: var(--font-xl);
   font-weight: 800;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -834,7 +849,7 @@ watch(
   justify-self: start;
 }
 .limit-asimi {
-  color: #ef4444;
+  color: var(--danger-text);
 }
 .kpi-hucre strong.bakiye-alacak {
   color: var(--success-text);
@@ -851,12 +866,12 @@ watch(
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
 }
 .kart-ozet-kutu h4 {
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -873,7 +888,7 @@ watch(
   gap: 2px;
   padding: 7px 9px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
 }
 .kart-stat span {
@@ -881,7 +896,7 @@ watch(
   color: var(--text-muted);
 }
 .kart-stat strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -902,7 +917,7 @@ watch(
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .kart-mini-tarih {
   color: var(--text-muted);
@@ -928,7 +943,7 @@ watch(
 .kart-bos {
   margin: 0;
   padding: 8px 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .kart-mini-link {

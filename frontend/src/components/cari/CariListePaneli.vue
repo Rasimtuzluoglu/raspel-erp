@@ -61,10 +61,8 @@
             <span
               v-else
               class="cari-thumb-yok"
-            ><i
-              class="pi pi-user"
               aria-hidden="true"
-            /></span>
+            >{{ basHarfler(s.data.ad) }}</span>
             <span>{{ s.data.ad }}</span>
           </div>
         </template>
@@ -193,7 +191,7 @@
       <Column
         :header="t('common.actions')"
         class="cari-islem-kolon"
-        style="width: 110px"
+        style="width: 156px"
       >
         <template #body="slotProps">
           <div class="satir-islemler">
@@ -203,7 +201,8 @@
             <Button
               v-if="aksiyonYonu(slotProps.data) === 'tahsil'"
               icon="pi pi-money-bill"
-              class="p-button-rounded p-button-success p-button-sm"
+              :label="t('cariHesaplar.tahsilatAl')"
+              class="p-button-sm p-button-outlined cari-aksiyon-btn"
               :title="t('cariHesaplar.tahsilatAl')"
               :aria-label="t('cariHesaplar.tahsilatAl')"
               data-test="cari-tahsilat"
@@ -212,7 +211,8 @@
             <Button
               v-else
               icon="pi pi-wallet"
-              class="p-button-rounded p-button-info p-button-sm"
+              :label="t('cariHesaplar.odemeYap')"
+              class="p-button-sm p-button-outlined cari-aksiyon-btn"
               :title="t('cariHesaplar.odemeYap')"
               :aria-label="t('cariHesaplar.odemeYap')"
               data-test="cari-odeme"
@@ -312,10 +312,8 @@
           <span
             v-else
             class="cari-thumb-yok"
-          ><i
-            class="pi pi-user"
             aria-hidden="true"
-          /></span>
+          >{{ basHarfler(c.ad) }}</span>
           <div class="cari-kart-baslik">
             <strong>{{ c.ad }}</strong>
             <Tag
@@ -381,7 +379,8 @@
         <Button
           v-if="aksiyonYonu(c) === 'tahsil'"
           icon="pi pi-money-bill"
-          class="p-button-rounded p-button-success p-button-sm"
+          :label="t('cariHesaplar.tahsilatAl')"
+          class="p-button-sm p-button-outlined cari-aksiyon-btn"
           :title="t('cariHesaplar.tahsilatAl')"
           :aria-label="t('cariHesaplar.tahsilatAl')"
           data-test="cari-tahsilat"
@@ -390,7 +389,8 @@
         <Button
           v-else
           icon="pi pi-wallet"
-          class="p-button-rounded p-button-info p-button-sm"
+          :label="t('cariHesaplar.odemeYap')"
+          class="p-button-sm p-button-outlined cari-aksiyon-btn"
           :title="t('cariHesaplar.odemeYap')"
           :aria-label="t('cariHesaplar.odemeYap')"
           data-test="cari-odeme"
@@ -462,6 +462,15 @@ const emit = defineEmits([
 ])
 
 const { t } = useI18n()
+
+/** Görseli olmayan carilerde tutarli bas harf avatari. */
+const basHarfler = (ad) => {
+  const temiz = String(ad || '').trim()
+  if (!temiz) return '?'
+  const kelimeler = temiz.split(/\s+/).filter(Boolean)
+  if (kelimeler.length > 1) return (kelimeler[0][0] + kelimeler[1][0]).toLocaleUpperCase('tr-TR')
+  return temiz.slice(0, 2).toLocaleUpperCase('tr-TR')
+}
 
 /** Secili carilerin isaretli net bakiyesi (negatif = cari bize borclu). */
 const seciliNetBakiye = computed(() =>
@@ -563,14 +572,18 @@ const yeniEmit = () => emit('yeni')
 .cari-thumb-yok {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
-  border: 1px dashed var(--border);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted);
-  font-size: var(--font-md);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
   flex: 0 0 auto;
+  user-select: none;
 }
 .bakiye-rozet {
   display: inline-flex;
@@ -584,10 +597,12 @@ const yeniEmit = () => emit('yeni')
 }
 .bakiye-rozet--tahsil {
   background: var(--success-soft);
+  border-color: var(--success-border);
   color: var(--success-on-soft);
 }
 .bakiye-rozet--odenecek {
   background: var(--danger-soft);
+  border-color: var(--danger-border);
   color: var(--danger-on-soft);
 }
 .bakiye-rozet--notr {
@@ -742,12 +757,36 @@ const yeniEmit = () => emit('yeni')
 }
 .table-container :deep(.cari-islem-kolon .satir-islemler) {
   flex-wrap: nowrap;
+  justify-content: flex-end;
 }
 .satir-islemler {
   display: flex;
   align-items: center;
   gap: 4px;
   flex-wrap: nowrap;
+}
+/* Satir birincil aksiyonu: acik etiketli, sakin outline dugme.
+   Ikon aksan rengiyle baskin aksiyonu isaret eder. */
+.satir-islemler :deep(.cari-aksiyon-btn) {
+  white-space: nowrap;
+}
+.satir-islemler :deep(.cari-aksiyon-btn .p-button-icon) {
+  color: var(--accent-text);
+}
+.satir-islemler :deep(.cari-aksiyon-btn .p-button-label) {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .satir-islemler :deep(.cari-aksiyon-btn:hover .p-button-label) {
+    color: var(--accent-text);
+  }
+  .kopyalanabilir:hover {
+    color: var(--accent);
+  }
+  .kopyalanabilir:hover .kopyala-ikon {
+    opacity: 1;
+  }
 }
 .kopyalanabilir {
   cursor: pointer;
@@ -756,14 +795,8 @@ const yeniEmit = () => emit('yeni')
   gap: 6px;
   white-space: nowrap;
 }
-.kopyalanabilir:hover {
-  color: var(--accent);
-}
 .kopyala-ikon {
   font-size: var(--font-xs);
   opacity: 0.5;
-}
-.kopyalanabilir:hover .kopyala-ikon {
-  opacity: 1;
 }
 </style>

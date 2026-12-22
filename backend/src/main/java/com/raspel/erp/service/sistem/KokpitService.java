@@ -116,6 +116,7 @@ public class KokpitService {
                 .faturaSiparis(faturaSiparisBolumu(sirketId, grafikler, vadesiGecenTutar,
                         vadesiGecenAdet, tahsilatOrani))
                 .icgoruler(icgoruler)
+                .gorevler(gorevler)
                 .build();
     }
 

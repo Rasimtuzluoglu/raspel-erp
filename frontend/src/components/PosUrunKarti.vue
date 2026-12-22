@@ -1,79 +1,100 @@
 ﻿<template>
   <div
-    :id="domId"
-    class="product-card"
-    :class="{
-      'stok-yok': stokYokMu(urun),
-      sepette: sepetteAdet > 0,
-      'izgara-odakli': odakli
-    }"
-    role="option"
-    :tabindex="tabindex === undefined ? 0 : tabindex"
-    :aria-selected="odakli"
-    :aria-disabled="stokYokMu(urun)"
-    :title="kodMetni"
-    @click="emit('sec')"
-    @keydown.enter.prevent="emit('sec')"
-    @keydown.space.prevent="emit('sec')"
-    @contextmenu.prevent="emit('adet-ist', $event)"
+    ref="sarmalEl"
+    class="product-kart-sarmal"
+    role="presentation"
   >
-    <div class="product-gorsel">
-      <img
-        v-if="urun.fotoThumbUrl || urun.fotoUrl"
-        :src="urun.fotoThumbUrl || urun.fotoUrl"
-        :alt="urun.ad"
-        loading="lazy"
-        decoding="async"
-      >
-      <span
-        v-else
-        class="product-bas-harf"
-      >{{ (urun.ad || '?').charAt(0).toLocaleUpperCase('tr-TR') }}</span>
-    </div>
-    <div class="product-icerik">
-      <span class="product-name">{{ urun.ad }}</span>
-      <div
-        class="product-stok-satir"
-        :class="stokRenkSinifi(urun)"
-      >
-        <i class="pi pi-circle-fill" />
-        <span>{{ stokEtiketi(urun) }}</span>
-      </div>
-      <div class="product-fiyat-satir">
-        <span class="product-price">{{ formatCurrency(satisFiyati(urun)) }}</span>
-        <span class="kdv-not">{{ kdvNotu(urun) }}</span>
-      </div>
-      <span
-        v-if="cariFiyat"
-        class="product-cari-fiyat"
-        :title="t('hizliSatis.cariOzelFiyat')"
-      >
-        <i class="pi pi-user" /> {{ formatCurrency(cariFiyat) }}
-      </span>
-    </div>
-    <button
-      type="button"
-      class="favori-yildiz"
-      :class="{ aktif: favori }"
-      :aria-pressed="favori ? 'true' : 'false'"
-      :aria-label="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
-      :title="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
-      data-test="favori-yildiz"
-      @click.stop="emit('favori-toggle')"
-      @keydown.enter.stop
-      @keydown.space.stop
+    <div
+      :id="domId"
+      class="product-card"
+      :class="{
+        'stok-yok': stokYokMu(urun),
+        sepette: sepetteAdet > 0,
+        'izgara-odakli': odakli
+      }"
+      role="option"
+      :tabindex="tabindex === undefined ? 0 : tabindex"
+      :aria-selected="odakli"
+      :aria-disabled="stokYokMu(urun)"
+      :title="kodMetni"
+      @click="emit('sec')"
+      @keydown.enter.prevent="emit('sec')"
+      @keydown.space.prevent="emit('sec')"
+      @contextmenu.prevent="emit('adet-ist', $event)"
+      @mouseenter="goster = true"
+      @mouseleave="goster = false"
+      @focusin="goster = true"
+      @focusout="goster = false"
     >
-      <i :class="favori ? 'pi pi-star-fill' : 'pi pi-star'" />
-    </button>
-    <span
-      v-if="sepetteAdet > 0"
-      class="sepette-rozet"
-    >{{ sepetteAdet }}</span>
+      <div class="product-gorsel">
+        <img
+          v-if="urun.fotoThumbUrl || urun.fotoUrl"
+          :src="urun.fotoThumbUrl || urun.fotoUrl"
+          :alt="urun.ad"
+          loading="lazy"
+          decoding="async"
+        >
+        <span
+          v-else
+          class="product-bas-harf"
+          aria-hidden="true"
+        >{{ (urun.ad || '?').charAt(0).toLocaleUpperCase('tr-TR') }}</span>
+      </div>
+      <div class="product-icerik">
+        <span class="product-name">{{ urun.ad }}</span>
+        <div
+          class="product-stok-satir"
+          :class="stokRenkSinifi(urun)"
+        >
+          <i class="pi pi-circle-fill" />
+          <span>{{ stokEtiketi(urun) }}</span>
+        </div>
+        <div class="product-fiyat-satir">
+          <span class="product-price">{{ formatCurrency(satisFiyati(urun)) }}</span>
+          <span class="kdv-not">{{ kdvNotu(urun) }}</span>
+        </div>
+        <span
+          v-if="cariFiyat"
+          class="product-cari-fiyat"
+          :title="t('hizliSatis.cariOzelFiyat')"
+        >
+          <i class="pi pi-user" /> {{ formatCurrency(cariFiyat) }}
+        </span>
+      </div>
+      <span
+        v-if="sepetteAdet > 0"
+        class="sepette-rozet"
+      >{{ sepetteAdet }}</span>
+    </div>
+    <!-- Favori dugmesi listbox'in disinda (body'ye teleport) durur: role=option
+         icinde ic ice etkilesimli kontrol olmaz (axe nested-interactive /
+         aria-required-children). Konum kartin sag ust kosesine sabitlenir. -->
+    <Teleport to="body">
+      <button
+        type="button"
+        class="favori-yildiz"
+        :class="{ aktif: favori, gorunur: goster || favori }"
+        :style="favoriStil"
+        :aria-pressed="favori ? 'true' : 'false'"
+        :aria-label="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
+        :title="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
+        data-test="favori-yildiz"
+        @click.stop="emit('favori-toggle')"
+        @mouseenter="goster = true"
+        @mouseleave="goster = false"
+        @focus="goster = true"
+        @blur="goster = false"
+        @keydown.enter.stop
+        @keydown.space.stop
+      >
+        <i :class="favori ? 'pi pi-star-fill' : 'pi pi-star'" />
+      </button>
+    </Teleport>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 
@@ -92,6 +113,48 @@ const props = defineProps({
 })
 const emit = defineEmits(['sec', 'adet-ist', 'favori-toggle'])
 const { t } = useI18n()
+
+// Teleport edilen favori dugmesinin kart koselerine sabit konumu.
+const sarmalEl = ref(null)
+const goster = ref(false)
+const favoriStil = ref({ position: 'fixed', left: '-9999px', top: '0', visibility: 'hidden' })
+let konumGozlemci = null
+
+const favoriKonumla = () => {
+  const kart = sarmalEl.value?.getBoundingClientRect?.()
+  if (!kart || !kart.width) return
+  const kap = sarmalEl.value?.closest?.('.product-grid')?.getBoundingClientRect?.()
+  if (kap && (kart.bottom <= kap.top || kart.top >= kap.bottom)) {
+    favoriStil.value = { ...favoriStil.value, visibility: 'hidden' }
+    return
+  }
+  const top = kap ? Math.max(kart.top + 6, kap.top + 6) : kart.top + 6
+  favoriStil.value = {
+    position: 'fixed',
+    left: `${Math.round(kart.right - 6 - 30)}px`,
+    top: `${Math.round(top)}px`,
+    visibility: 'visible'
+  }
+}
+
+const konumDinle = () => favoriKonumla()
+
+onMounted(() => {
+  nextTick(favoriKonumla)
+  window.addEventListener('scroll', konumDinle, true)
+  window.addEventListener('resize', konumDinle)
+  if (typeof ResizeObserver === 'function' && sarmalEl.value) {
+    konumGozlemci = new ResizeObserver(favoriKonumla)
+    konumGozlemci.observe(sarmalEl.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', konumDinle, true)
+  window.removeEventListener('resize', konumDinle)
+  konumGozlemci?.disconnect()
+  konumGozlemci = null
+})
 
 const satisFiyati = (u) => Number(u?.satisFiyati || u?.fiyat || 0)
 const stokYokMu = (u) => Number(u?.miktar || 0) <= 0
@@ -122,10 +185,15 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 </script>
 
 <style scoped>
+/* Birincil/ikincil bilgi: ad + stok durumu + fiyat. Görsel yoksa bas harf
+   yer tutucu ayni aksan yuzeyini kullanir. */
+.product-kart-sarmal {
+  position: relative;
+  height: 100%;
+  min-width: 0;
+}
 .favori-yildiz {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+  position: fixed;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -136,12 +204,14 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   background: var(--bg-card);
   color: var(--text-muted);
   cursor: pointer;
-  z-index: 2;
+  /* Kartlarin uzerinde, POS cekmecesi (40) ve modal katmanlarinin altinda. */
+  z-index: 15;
   opacity: 0;
-  transition: opacity 0.15s ease, color 0.15s ease;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.product-card:hover .favori-yildiz,
-.product-card:focus-within .favori-yildiz,
+.favori-yildiz.gorunur,
 .favori-yildiz.aktif {
   opacity: 1;
 }
@@ -149,8 +219,15 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   color: var(--warning);
   border-color: var(--warning);
 }
-.favori-yildiz:hover {
-  color: var(--warning);
+@media (hover: hover) and (pointer: fine) {
+  .favori-yildiz:hover {
+    color: var(--warning);
+  }
+  .product-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--elev-1);
+    transform: translateY(-2px);
+  }
 }
 @media (hover: none) {
   .favori-yildiz {
@@ -158,16 +235,16 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   }
 }
 .pos-buyuk .product-name {
-  font-size: 17px;
+  font-size: var(--font-xl);
 }
 .pos-buyuk .product-price {
-  font-size: 19px;
+  font-size: var(--font-2xl);
 }
 .pos-buyuk .product-cari-fiyat {
-  font-size: 15px;
+  font-size: var(--font-lg);
 }
 .pos-buyuk .product-cari-fiyat i {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .pos-buyuk .product-card {
   padding: 14px;
@@ -183,16 +260,15 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   padding: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   cursor: pointer;
-  transition: transform var(--dur-fast, 0.15s) var(--ease-standard, ease),
-    box-shadow var(--dur-fast, 0.15s) var(--ease-standard, ease),
-    border-color var(--dur-fast, 0.15s) var(--ease-standard, ease);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
-.product-card:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--elev-1, 0 2px 10px rgba(0, 0, 0, 0.25));
-  transform: translateY(-2px);
+.product-card:active {
+  transform: scale(0.99);
 }
 .product-card:focus-visible {
   outline: 2px solid var(--accent);
@@ -214,8 +290,9 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
-  border-radius: 12px;
-  background: var(--accent-soft, rgba(20, 184, 166, 0.12));
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,12 +303,14 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   height: 100%;
   object-fit: cover;
   display: block;
+  border: 0;
 }
 .product-bas-harf {
-  font-size: 22px;
+  font-size: var(--font-2xl);
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-text);
   line-height: 1;
+  user-select: none;
 }
 .sepette-rozet {
   position: absolute;
@@ -242,13 +321,13 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   padding: 0 5px;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast);
   font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--elev-1);
 }
 .product-icerik {
   display: flex;
@@ -259,7 +338,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   align-self: stretch;
 }
 .product-name {
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.3;
@@ -278,7 +357,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   align-items: center;
   gap: 6px;
   min-height: 18px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .product-stok-satir i {
   font-size: var(--font-xs);
@@ -305,10 +384,11 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 }
 .product-price {
   display: inline-block;
-  font-size: 17px;
+  font-size: var(--font-xl);
   font-weight: 800;
   color: var(--accent-text);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .kdv-not {
   font-size: var(--font-xs);
@@ -321,7 +401,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--success-on-soft);
   background: var(--success-soft);
@@ -332,5 +412,14 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 }
 .product-cari-fiyat i {
   font-size: var(--font-xs);
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .favori-yildiz {
+    transition: none;
+  }
+  .product-card:active {
+    transform: none;
+  }
 }
 </style>

@@ -70,6 +70,8 @@ class KokpitServiceTest {
 
         assertEquals(4, kokpit.getKritikDurum().size());
         assertTrue(kokpit.getKritikDurum().stream().anyMatch(k -> "bekleyenOnay".equals(k.getAnahtar())));
+        assertEquals(3, kokpit.getGorevler().size());
+        assertTrue(kokpit.getGorevler().stream().anyMatch(g -> "VADESI_GECEN".equals(g.getTur())));
 
         assertEquals(0, kokpit.getNakit().getKasa().compareTo(new BigDecimal("1000")));
         assertEquals(0, kokpit.getNakit().getBanka().compareTo(new BigDecimal("11000")));
