@@ -927,11 +927,11 @@ watch(
 }
 .detay-baslik > i {
   color: var(--accent);
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .detay-baslik-ad {
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
   color: var(--text-primary);
 }
 .detay-aksiyonlar {
@@ -954,15 +954,15 @@ watch(
   margin-bottom: 6px;
   font-weight: 600;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .transfer-urun {
   margin: 0 0 14px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -983,7 +983,7 @@ watch(
   gap: 4px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-secondary);
 }
 .kpi-hucre > span {
@@ -994,7 +994,7 @@ watch(
   letter-spacing: 0.5px;
 }
 .kpi-hucre > strong {
-  font-size: 17px;
+  font-size: var(--font-xl);
   font-weight: 800;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -1013,10 +1013,10 @@ watch(
 }
 .depo-chip {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
-  font-size: 12px;
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 /* Genel sekmesi: ürün görseli + bilgi kartları */
@@ -1027,16 +1027,16 @@ watch(
   align-items: start;
   padding: 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   margin-bottom: 18px;
 }
 .detay-gorsel {
   width: 150px;
   height: 150px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1048,7 +1048,7 @@ watch(
   display: block;
 }
 .detay-gorsel i {
-  font-size: 40px;
+  font-size: var(--font-40);
   color: var(--text-muted);
   opacity: 0.5;
 }
@@ -1068,7 +1068,7 @@ watch(
   margin-bottom: 3px;
 }
 .detail-value {
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -1079,7 +1079,7 @@ watch(
   color: var(--danger-text);
 }
 .form-section-title {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -1095,10 +1095,10 @@ watch(
 }
 .analiz-hata {
   padding: 14px;
-  border-radius: 8px;
-  background: rgba(239, 68, 68, 0.12);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--red-500) 12%, transparent);
   color: var(--danger-text);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .analiz-ozet {
   display: grid;
@@ -1108,7 +1108,7 @@ watch(
 }
 .analiz-kart {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--bg-card);
   transition: border-color var(--dur-fast, 0.15s) var(--ease-standard, ease);
@@ -1125,7 +1125,7 @@ watch(
   margin-bottom: 5px;
 }
 .analiz-kart-deger {
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -1157,7 +1157,7 @@ watch(
   margin-bottom: 18px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .analiz-filtre-grup {
@@ -1176,26 +1176,26 @@ watch(
   position: relative;
   width: 100%;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 10px;
   background: var(--bg-card);
 }
 .badge {
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   font-size: var(--font-xs);
   font-weight: 700;
 }
 .badge.giris {
-  background: rgba(34, 197, 94, 0.15);
+  background: color-mix(in srgb, var(--green-500) 15%, transparent);
   color: var(--success-text);
 }
 .badge.cikis {
-  background: rgba(239, 68, 68, 0.15);
+  background: color-mix(in srgb, var(--red-500) 15%, transparent);
   color: var(--danger-text);
 }
 .badge.alis {
-  background: rgba(34, 197, 94, 0.15);
+  background: color-mix(in srgb, var(--green-500) 15%, transparent);
   color: var(--success-text);
 }
 .badge.satis {

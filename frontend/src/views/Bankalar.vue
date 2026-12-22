@@ -39,13 +39,13 @@
         :deger="ozet.toplamBanka"
         ikon="pi pi-building"
         :para-birimi="false"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
       />
       <KpiKart
         :baslik="t('bankalar.kpiToplamBakiye')"
         :deger="ozet.toplamBakiye"
         ikon="pi pi-wallet"
-        renk="#10b981"
+        renk="var(--emerald-500)"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.toplamBakiye) : '••••' }}
@@ -55,7 +55,7 @@
         :baslik="t('bankalar.kpiPozitifBakiye')"
         :deger="ozet.pozitifBakiye"
         ikon="pi pi-arrow-up-right"
-        renk="#0ea5e9"
+        renk="var(--sky-500)"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.pozitifBakiye) : '••••' }}
@@ -66,7 +66,7 @@
         :deger="ozet.eslesmemisHareket"
         ikon="pi pi-exclamation-circle"
         :para-birimi="false"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
       />
     </div>
 
@@ -872,7 +872,7 @@ const excelIndir = async () => {
 .alan-hata {
   display: block;
   margin-top: var(--space-2);
-  color: var(--danger-text, #ef4444);
+  color: var(--danger-text, var(--red-500));
   font-size: var(--font-xs);
 }
 

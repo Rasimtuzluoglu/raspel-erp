@@ -59,7 +59,7 @@ const trendLabel = (trend) =>
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--accent-text);
   margin-bottom: 8px;
@@ -73,7 +73,7 @@ const trendLabel = (trend) =>
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .fg-tarih {
@@ -91,13 +91,13 @@ const trendLabel = (trend) =>
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .trend-rozet {
   margin-left: auto;
   padding: 1px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   font-size: var(--font-xs);
   font-weight: 600;
 }

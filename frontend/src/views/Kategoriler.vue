@@ -26,28 +26,28 @@
         :baslik="t('kategoriler.kpiToplam')"
         :deger="ozet.toplam"
         ikon="pi pi-tags"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('kategoriler.kpiAktif')"
         :deger="ozet.aktif"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('kategoriler.kpiPasif')"
         :deger="ozet.pasif"
         ikon="pi pi-times-circle"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('kategoriler.kpiAltKategori')"
         :deger="ozet.altKategori"
         ikon="pi pi-sitemap"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
     </div>
@@ -1195,7 +1195,7 @@ defineExpose({
   border-radius: var(--radius-md, 10px);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -1205,12 +1205,12 @@ defineExpose({
   background: var(--bg-muted);
 }
 .kapsam-sekme.aktif {
-  background: var(--accent-soft, rgba(20, 184, 166, 0.16));
-  border-color: var(--accent-border, rgba(20, 184, 166, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--teal-500) 50%, transparent));
   color: var(--accent-text);
 }
 .kapsam-sekme i {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .kasa-alt-cubugu {
   display: flex;
@@ -1222,11 +1222,11 @@ defineExpose({
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -1265,7 +1265,7 @@ defineExpose({
 }
 .arama-kutu > i {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-lg);
   margin-left: 4px;
 }
 .arama-input {
@@ -1288,17 +1288,17 @@ defineExpose({
   flex: 1 1 auto;
 }
 .sonuc-rozet {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 12px;
 }
 .kategori-masa {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 12px;
 }
 .kategori-hucre {
@@ -1318,7 +1318,7 @@ defineExpose({
   height: 24px;
   flex-shrink: 0;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-7);
   background: var(--bg-muted);
   color: var(--text-secondary);
   cursor: pointer;
@@ -1343,7 +1343,7 @@ defineExpose({
   flex-shrink: 0;
 }
 .kategori-ikon {
-  font-size: 14px;
+  font-size: var(--font-lg);
   flex-shrink: 0;
 }
 .kategori-ad {
@@ -1376,11 +1376,11 @@ defineExpose({
   align-items: center;
   gap: 5px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-muted);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -1408,12 +1408,12 @@ defineExpose({
   flex-wrap: wrap;
 }
 .sayfa-bilgi {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   color: var(--text-primary);
 }
 .sayfa-toplam {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin-left: 4px;
 }
@@ -1426,7 +1426,7 @@ defineExpose({
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .kategori-mobil-kart.alt {
@@ -1445,7 +1445,7 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -1454,14 +1454,14 @@ defineExpose({
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .sistem-kart {
   margin-top: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px 16px;
 }
 .sistem-baslik {
@@ -1483,11 +1483,11 @@ defineExpose({
   min-width: 0;
 }
 .sistem-metin strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   color: var(--text-primary);
 }
 .sistem-metin span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .sistem-liste {
@@ -1513,7 +1513,7 @@ defineExpose({
   font-weight: 700;
   color: var(--accent-text);
   background: var(--accent-soft);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 2px 6px;
 }
 .sistem-ad {
@@ -1522,13 +1522,13 @@ defineExpose({
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-primary);
 }
 .sistem-durum,
 .sistem-bos {
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   text-align: center;
 }
@@ -1539,7 +1539,7 @@ defineExpose({
 }
 .birlestir-aciklama {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   line-height: 1.5;
 }
@@ -1564,12 +1564,12 @@ defineExpose({
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
 }
 .birlestir-ozet {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .birlestir-uyari {
@@ -1579,9 +1579,9 @@ defineExpose({
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--radius-md, 10px);
-  background: var(--warning-soft, rgba(245, 158, 11, 0.12));
-  color: var(--warning, #f59e0b);
-  font-size: 12.5px;
+  background: var(--warning-soft, color-mix(in srgb, var(--amber-500) 12%, transparent));
+  color: var(--warning, var(--amber-500));
+  font-size: var(--font-12-5);
   line-height: 1.45;
 }
 .alan {
@@ -1590,7 +1590,7 @@ defineExpose({
   gap: 6px;
 }
 .alan label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

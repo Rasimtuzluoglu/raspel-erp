@@ -44,28 +44,28 @@
         :baslik="t('donemler.kpiToplam')"
         :deger="donemler.length"
         ikon="pi pi-calendar"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('donemler.kpiAktif')"
         :deger="istatistik.aktifAdet"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('donemler.kpiKilitli')"
         :deger="istatistik.kilitliAdet"
         ikon="pi pi-lock"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('donemler.kpiGuncel')"
         :deger="guncelDonem ? 1 : 0"
         ikon="pi pi-flag"
-        renk="#8b5cf6"
+        renk="var(--violet-500)"
         :para-birimi="false"
         class="kpi-guncel"
       >
@@ -77,7 +77,7 @@
         :baslik="t('donemler.kpiSonKapanis')"
         :deger="sonKapanisYili || 0"
         ikon="pi pi-history"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
       >
         <template #deger>
@@ -882,11 +882,11 @@ const sil = (data) => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -896,12 +896,12 @@ const sil = (data) => {
   color: var(--text-primary);
 }
 .donem-cip.aktif {
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 50%, transparent));
   color: var(--accent-text);
 }
 .donem-cip i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 /* KPI şeridi: toplam / aktif / kilitli / güncel dönem / son kapanış */
@@ -912,7 +912,7 @@ const sil = (data) => {
   margin-bottom: 20px;
 }
 .kpi-guncel :deep(.kpi-deger) {
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -930,13 +930,13 @@ const sil = (data) => {
   gap: 10px;
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   background: var(--bg-card);
   transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 .donem-kart:hover {
   border-color: var(--accent-border);
-  box-shadow: var(--elev-1, 0 2px 10px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--elev-1, 0 2px 10px color-mix(in srgb, var(--black) 12%, transparent));
   transform: translateY(-2px);
 }
 .donem-kart-aktif {
@@ -954,7 +954,7 @@ const sil = (data) => {
 }
 .donem-no {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -967,7 +967,7 @@ const sil = (data) => {
 .donem-ad {
   margin: 0;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -978,7 +978,7 @@ const sil = (data) => {
   gap: 8px;
   flex-wrap: wrap;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
 }
 .donem-tarih {
   display: inline-flex;
@@ -1007,7 +1007,7 @@ const sil = (data) => {
   align-items: center;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
 }
 .donem-eylemler {
@@ -1027,7 +1027,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1038,7 +1038,7 @@ const sil = (data) => {
   margin-top: 20px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
 }
 .kapanis-satir {
   display: grid;
@@ -1047,7 +1047,7 @@ const sil = (data) => {
   gap: 12px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .kapanis-baslik-satir {
   font-size: var(--font-xs);
@@ -1072,7 +1072,7 @@ const sil = (data) => {
   margin-top: 16px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
 }
 .kapanis-onizleme-ust {
@@ -1080,7 +1080,7 @@ const sil = (data) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   color: var(--text-secondary);
   margin-bottom: 8px;
@@ -1098,11 +1098,11 @@ const sil = (data) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .kapanis-satir:last-child {
   border-bottom: none;

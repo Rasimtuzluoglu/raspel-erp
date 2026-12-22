@@ -191,10 +191,10 @@ watch([tutar, kaynak, hedef], cevir)
   flex: 1;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
   text-align: right;
-  font-size: 24px;
+  font-size: var(--font-24);
   font-weight: 700;
   font-family: monospace;
   color: var(--text-primary);
@@ -206,7 +206,7 @@ watch([tutar, kaynak, hedef], cevir)
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   padding: 6px 2px 0;
 }

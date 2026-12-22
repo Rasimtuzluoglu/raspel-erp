@@ -134,7 +134,7 @@ const odemeEtiket = (kod) => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -142,7 +142,7 @@ const odemeEtiket = (kod) => {
   color: var(--accent);
 }
 .detay-tutar {
-  font-size: 1.1rem;
+  font-size: var(--font-r-1100);
   color: var(--accent);
 }
 .detay-grid {

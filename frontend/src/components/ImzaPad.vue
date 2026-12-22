@@ -138,15 +138,15 @@ defineExpose({ hazirla, temizle, bosMu, toBlob })
   justify-content: space-between;
 }
 .imza-pad-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .imza-temizle {
   border: none;
   background: transparent;
-  color: var(--danger, #ef4444);
-  font-size: 12px;
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-xs);
   cursor: pointer;
   padding: 0;
 }
@@ -157,10 +157,10 @@ defineExpose({ hazirla, temizle, bosMu, toBlob })
   width: 100%;
   height: 160px;
   border: 2px dashed var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   /* Imza alani her temada beyaz kalir; sabit koyu murekkep boylece koyu
      temada da gorunur (onceden var(--bg-primary) idi, imza kayboluyordu). */
-  background: #ffffff;
+  background: var(--white);
   touch-action: none;
   cursor: crosshair;
 }

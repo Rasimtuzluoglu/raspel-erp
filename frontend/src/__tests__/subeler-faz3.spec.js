@@ -14,7 +14,7 @@ const okuB = (p) => readFileSync(join(ROOT, 'backend/src/main/java/com/raspel/er
 
 const view = oku('views/Subeler.vue')
 const drawer = oku('components/SubeDetayDrawer.vue')
-const sistemApi = oku('api/modules/sistem.js')
+const sistemApi = oku('api/modules/kimlik.js')
 const tr = oku('locales/tr.json')
 const en = oku('locales/en.json')
 

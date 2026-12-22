@@ -25,18 +25,10 @@ const RaspelPreset = definePreset(Lara, {
   }
 })
 import App from './App.vue'
-import router, { nprogressRolDuzelt } from './router/index.js'
+import router from './router/index.js'
 import i18n, { dilleriYukle, kayitliDil } from './i18n.js'
-import { unloadDinleyicileriniKapat } from './utils/unloadUyumlulugu.js'
-import { hataRaporlamayiBaslat } from './utils/hataRaporlama.js'
-import { telemetriAPI } from './api/index.js'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
-
-import PageHeader from './components/PageHeader.vue'
-import EmptyState from './components/EmptyState.vue'
-import SkeletonLoader from './components/SkeletonLoader.vue'
-import TarihAraligiUyarisi from './components/TarihAraligiUyarisi.vue'
 
 // Agir global bilesenler tembel yuklenir; boylece entry chunk'i (ilk yuk) kuculur.
 // Ilk kullanimda indirilir (oturum acildiktan sonra), login ekranini etkilemez.
@@ -44,10 +36,12 @@ const AppDataTable = defineAsyncComponent(() => import('./components/AppDataTabl
 const GecmisZamanCizelgesi = defineAsyncComponent(() => import('./components/GecmisZamanCizelgesi.vue'))
 const FaturaGecmisDialog = defineAsyncComponent(() => import('./components/FaturaGecmisDialog.vue'))
 const SatirEylemleri = defineAsyncComponent(() => import('./components/SatirEylemleri.vue'))
+const PageHeaderAsync = defineAsyncComponent(() => import('./components/PageHeader.vue'))
+const EmptyStateAsync = defineAsyncComponent(() => import('./components/EmptyState.vue'))
+const SkeletonLoaderAsync = defineAsyncComponent(() => import('./components/SkeletonLoader.vue'))
+const TarihAraligiUyarisiAsync = defineAsyncComponent(() => import('./components/TarihAraligiUyarisi.vue'))
 
 import permissionDirective from './directives/permission.js'
-import tabloEtiketDirective, { initTabloEtiketleri } from './directives/tabloEtiket.js'
-import { initA11yUyumlulugu } from './utils/a11yUyumlulugu.js'
 
 import 'primeicons/primeicons.css'
 import './assets/fonts.css'
@@ -55,7 +49,7 @@ import './assets/tailwind.css'
 import './assets/app.css'
 import { useTheme } from './composables/useTheme.js'
 import { formatCurrency, formatDate, formatDateTime } from './utils/format.js'
-import { primeVueLocale } from './utils/primevueLocales.js'
+import { primeVueLocale } from './utils/primevueLocalesTr.js'
 
 const { initTheme } = useTheme()
 initTheme()
@@ -102,8 +96,12 @@ initTheme()
 })()
 
 // Chrome'un kaldırdığı `unload` olayına üçüncü taraf dinleyicilerini (SockJS)
-// kaydetmeden önce yamayı kur; Lighthouse errors-in-console temiz kalır.
-unloadDinleyicileriniKapat()
+// kaydetmeden önce yamayı kur; ilk boyayı bloklamamak için tembel yüklenir.
+setTimeout(() => {
+  import('./utils/unloadUyumlulugu.js')
+    .then((m) => m.unloadDinleyicileriniKapat())
+    .catch(() => {})
+}, 0)
 
 const app = createApp(App)
 
@@ -146,16 +144,15 @@ app.use(i18n)
 
 app.component('AppDataTable', AppDataTable)
   app.component('ListeDurumu', defineAsyncComponent(() => import('./components/ListeDurumu.vue')))
-app.component('PageHeader', PageHeader)
-app.component('EmptyState', EmptyState)
-app.component('SkeletonLoader', SkeletonLoader)
-app.component('TarihAraligiUyarisi', TarihAraligiUyarisi)
+app.component('PageHeader', PageHeaderAsync)
+app.component('EmptyState', EmptyStateAsync)
+app.component('SkeletonLoader', SkeletonLoaderAsync)
+app.component('TarihAraligiUyarisi', TarihAraligiUyarisiAsync)
 app.component('GecmisZamanCizelgesi', GecmisZamanCizelgesi)
 app.component('FaturaGecmisDialog', FaturaGecmisDialog)
 app.component('SatirEylemleri', SatirEylemleri)
 
 app.directive('permission', permissionDirective)
-app.directive('tablo-etiket', tabloEtiketDirective)
 
 // PrimeVue 4'te bazi bilesenler yeniden adlandirildi (Dropdown->Select,
 // InputSwitch->ToggleSwitch, TabView->Tabs...). Eski adlar hala calisir ancak
@@ -168,33 +165,51 @@ console.warn = (...args) => {
   _orijinalWarn.apply(console, args)
 }
 
-// Frontend hata telemetrisi: yalniz uretim derlemesinde gonderilir; oturum
-// yoksa veya ag kapaliysa kayit cihazda kuyruga alinir.
-const hataRaporlayici = hataRaporlamayiBaslat({
-  gonderici: (govde) => telemetriAPI.hata(govde),
-  surum: __APP_VERSION__,
-  tarayici: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-  kimlikVarMi: () => {
-    try {
-      // Oturum "beni hatırla" kapalıyken sessionStorage'da tutulur.
-      return !!(
-        localStorage.getItem('raspel_erp_auth') ||
-        sessionStorage.getItem('raspel_erp_auth')
-      )
-    } catch {
-      return false
-    }
+// Frontend hata telemetrisi: yalniz uretim derlemesinde gonderilir; modul
+// ilk boyayi bloklamamasi icin tembel yuklenir; oturum yoksa/ag kapaliysa
+// kayit cihazda kuyruga alinir.
+let hataRaporlayici = null
+const hataRaporla = (veri) => {
+  try {
+    hataRaporlayici?.hataYakala(veri)
+  } catch {
+    /* telemetri hatasi uygulamayi etkilemesin */
   }
-})
+}
 if (import.meta.env.PROD) {
-  hataRaporlayici.dinleyicileriKur()
-  window.addEventListener('online', () => {
-    hataRaporlayici.kuyruguBosalt()
-  })
-  // Oturum sonradan açılırsa bekleyen kayıtlar bir dakika içinde gönderilir.
-  setInterval(() => {
-    if (navigator.onLine) hataRaporlayici.kuyruguBosalt()
-  }, 60_000)
+  setTimeout(() => {
+    import('./utils/hataRaporlama.js')
+      .then(({ hataRaporlamayiBaslat }) => {
+        hataRaporlayici = hataRaporlamayiBaslat({
+          // Telemetri API modulu agir oldugu icin hata gonderilirken tembel yuklenir;
+          // boylece ilk yuk paketine API modulleri sizmaz.
+          gonderici: (govde) =>
+            import('./api/modules/sistem.js').then((m) => m.telemetriAPI.hata(govde)),
+          surum: __APP_VERSION__,
+          tarayici: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+          kimlikVarMi: () => {
+            try {
+              // Oturum "beni hatırla" kapalıyken sessionStorage'da tutulur.
+              return !!(
+                localStorage.getItem('raspel_erp_auth') ||
+                sessionStorage.getItem('raspel_erp_auth')
+              )
+            } catch {
+              return false
+            }
+          }
+        })
+        hataRaporlayici.dinleyicileriKur()
+        window.addEventListener('online', () => {
+          hataRaporlayici?.kuyruguBosalt()
+        })
+        // Oturum sonradan açılırsa bekleyen kayıtlar bir dakika içinde gönderilir.
+        setInterval(() => {
+          if (navigator.onLine) hataRaporlayici?.kuyruguBosalt()
+        }, 60_000)
+      })
+      .catch(() => {})
+  }, 0)
 }
 
 // Vue genel hata yakalayici: bir gorunum cokerse beyaz ekran yerine
@@ -203,7 +218,7 @@ app.config.errorHandler = (err, instance, info) => {
   // eslint-disable-next-line no-console
   console.error('[RasPel] Uygulama hatasi:', err, info)
   if (import.meta.env.PROD) {
-    hataRaporlayici.hataYakala({
+    hataRaporla({
       tur: 'vue',
       mesaj: err?.message || String(err),
       stack: err?.stack || String(info || '')
@@ -221,7 +236,7 @@ window.addEventListener('unhandledrejection', (event) => {
   // eslint-disable-next-line no-console
   console.error('[RasPel] Yakalanmayan promise hatasi:', reason)
   if (import.meta.env.PROD) {
-    hataRaporlayici.hataYakala({
+    hataRaporla({
       tur: 'promise',
       mesaj: reason?.message || String(reason || ''),
       stack: reason?.stack
@@ -237,69 +252,31 @@ dilleriYukle()
     // eslint-disable-next-line no-console
     console.error('[RasPel] Dil dosyalari yuklenemedi:', hata)
   })
-  .then(() => {
-    // Ilk gezinmede ceviriler henuz yuklenmemisken NProgress cubugunun
-    // aria-label'i bos kalmisti; dil dosyalari hazir oldugu icin simdi
-    // gercek ceviriyle tamamla (konsolda "missing key" uyarisi basmaz).
-    nprogressRolDuzelt()
+  .then(async () => {
+    // EN paketi tembel yuklenir; TR varsayilan paketi entry'dedir.
+    if (kayitliDil === 'en') {
+      try {
+        const { primeVueLocale: tamLocale } = await import('./utils/primevueLocales.js')
+        if (app.config.globalProperties.$primevue?.config) {
+          app.config.globalProperties.$primevue.config.locale = tamLocale('en')
+        }
+      } catch {
+        /* dil paketi yuklenemezse varsayilan kalir */
+      }
+    }
+    // Ilk gezinmede ceviriler hazir olduktan sonra mount et.
     app.mount('#app')
   })
 
-initTabloEtiketleri()
-initA11yUyumlulugu()
-
-// Erisilebilirlik guvenlik agi: `title` (veya tooltip) tasiyip `aria-label`'i olmayan
-// butonlara aria-label kopyala. Boylece mevcut tum gorunumlerdeki ikon-only butonlar
-// ekran okuyucularda anlamli etiket kazanir; tek tek gorunum duzenlemek gerekmez.
-// Performans: gozlemci tum dokumani degil yalnizca eklenen dugumleri isler; ilk
-// yuklemede bir kez tam tarama yapilir.
-;(function () {
-  const etiketle = (kok) => {
-    try {
-      kok.querySelectorAll('button[title]:not([aria-label])').forEach((b) => {
-        const baslik = b.getAttribute('title')
-        // Gorunur metni olan butona title'dan aria-label eklemek erisilebilir
-        // adi gorunur metinle uyumsuz yapar (Lighthouse label-content-name).
-        // Yalnizca ikon-only butonlari etiketle.
-        if (baslik && !(b.textContent || '').trim()) b.setAttribute('aria-label', baslik)
-      })
-    } catch {
-      /* yoksay */
-    }
-  }
-  const duzelt = () => etiketle(document)
-  duzelt()
-  let zamanlayici = null
-  let bekleyenler = []
-  const planla = (dugumler) => {
-    if (dugumler && dugumler.length) bekleyenler.push(...dugumler)
-    if (zamanlayici) return
-    // DOM toplu guncellemelerinde tek seferde calis (kisa debounce).
-    zamanlayici = setTimeout(() => {
-      zamanlayici = null
-      const dugumler = bekleyenler
-      bekleyenler = []
-      if (!dugumler.length) {
-        duzelt()
-        return
-      }
-      for (const d of dugumler) {
-        if (!d || d.nodeType !== 1) continue
-        if (d.matches && d.matches('button[title]:not([aria-label])')) {
-          const baslik = d.getAttribute('title')
-          if (baslik && !(d.textContent || '').trim()) d.setAttribute('aria-label', baslik)
-        }
-        etiketle(d)
-      }
-    }, 300)
-  }
-  const observer = new MutationObserver((kayitlar) => {
-    const eklenenler = []
-    for (const kayit of kayitlar) kayit.addedNodes.forEach((n) => eklenenler.push(n))
-    if (eklenenler.length) planla(eklenenler)
-  })
-  observer.observe(document.body, { childList: true, subtree: true })
-})()
+  // Erisilebilirlik/tablo yardimcilari ilk boyayi bloklamaz; bos zamanda yuklenir.
+setTimeout(() => {
+  import('./utils/a11yUyumlulugu.js')
+    .then((m) => m.initA11yUyumlulugu())
+    .catch(() => {})
+  import('./directives/tabloEtiket.js')
+    .then((m) => m.initTabloEtiketleri())
+    .catch(() => {})
+}, 0)
 
 // Yeni surum hazir oldugunda gosterilen hafif sabit bildirim (bagimliliksiz).
 let __guncellemeBannerVar = false

@@ -140,7 +140,7 @@ const gecikmis = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
   word-break: break-word;
@@ -171,7 +171,7 @@ const gecikmis = computed(() => {
   color: var(--text-muted);
 }
 .metin-gecikmis {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
   font-weight: 600;
 }
 .detay-aksiyonlar {

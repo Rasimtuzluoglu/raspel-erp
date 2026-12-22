@@ -67,7 +67,7 @@ const kontrol = () => {
 }
 .form-satir label {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   margin-bottom: 4px;
 }
@@ -76,19 +76,19 @@ const kontrol = () => {
   align-items: center;
   gap: 10px;
   padding: 14px;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-lg);
 }
 .tc-sonuc i {
-  font-size: 24px;
+  font-size: var(--font-24);
 }
 .gecerli {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: color-mix(in srgb, var(--emerald-500) 12%, transparent);
+  color: var(--emerald-500);
 }
 .gecersiz {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 12%, transparent);
+  color: var(--red-500);
 }
 .tc-uyari {
   font-size: var(--font-xs);

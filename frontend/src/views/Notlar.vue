@@ -331,14 +331,14 @@ const geriAl = async () => {
   gap: 10px;
   background: var(--warning-soft);
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 10px 16px;
   margin-bottom: 1rem;
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
   color: var(--warning-text);
 }
 .geri-al-banner i {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .not-bos {
   margin-top: var(--space-6);
@@ -352,7 +352,7 @@ const geriAl = async () => {
 .not-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 1.25rem;
   transition: all 0.2s;
   display: flex;
@@ -374,7 +374,7 @@ const geriAl = async () => {
   border-left: 4px solid var(--text-muted);
 }
 [data-theme='light'] .not-card {
-  background: #ffffff;
+  background: var(--white);
 }
 .not-card-header {
   display: flex;
@@ -384,7 +384,7 @@ const geriAl = async () => {
 }
 .onem-badge {
   padding: 0.2rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
@@ -418,10 +418,10 @@ const geriAl = async () => {
   border-left: 4px solid var(--danger);
 }
 .not-card.renk-mor {
-  border-left: 4px solid #8b5cf6;
+  border-left: 4px solid var(--violet-500);
 }
 .not-card.renk-pembe {
-  border-left: 4px solid #ec4899;
+  border-left: 4px solid var(--pink-500);
 }
 .not-card.renk-gri {
   border-left: 4px solid var(--text-muted);
@@ -447,17 +447,17 @@ const geriAl = async () => {
   box-shadow: 0 0 0 3px var(--accent-border);
 }
 .not-tarih {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .not-baslik {
   margin: 0 0 0.5rem;
-  font-size: 1rem;
+  font-size: var(--font-r-1000);
   color: var(--text-primary);
   font-weight: 600;
 }
 .not-icerik {
-  font-size: 0.875rem;
+  font-size: var(--font-r-0875);
   color: var(--text-secondary);
   flex: 1;
   margin-bottom: 0.75rem;
@@ -475,7 +475,7 @@ const geriAl = async () => {
   width: 100% !important;
 }
 [data-theme='light'] .onem-badge.normal {
-  background: rgba(100, 116, 139, 0.1);
-  color: #475569;
+  background: color-mix(in srgb, var(--slate-500) 10%, transparent);
+  color: var(--slate-600);
 }
 </style>

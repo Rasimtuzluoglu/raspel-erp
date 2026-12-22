@@ -27,28 +27,28 @@
         :baslik="t('subeler.kpiToplam')"
         :deger="ozet.toplam"
         ikon="pi pi-building"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('subeler.kpiAktif')"
         :deger="ozet.aktif"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('subeler.kpiPasif')"
         :deger="ozet.pasif"
         ikon="pi pi-times-circle"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('subeler.kpiDepo')"
         :deger="ozet.depo"
         ikon="pi pi-warehouse"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
     </div>
@@ -512,11 +512,11 @@ const excelIndir = async () => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -526,12 +526,12 @@ const excelIndir = async () => {
   color: var(--text-primary);
 }
 .sube-cip.aktif {
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 50%, transparent));
   color: var(--accent-text);
 }
 .sube-cip i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .sube-mobil {
   display: none;
@@ -547,7 +547,7 @@ const excelIndir = async () => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .smk-ust {
@@ -565,7 +565,7 @@ const excelIndir = async () => {
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -587,7 +587,7 @@ const excelIndir = async () => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .smk-satir > span {
@@ -600,7 +600,7 @@ const excelIndir = async () => {
   color: var(--text-muted);
 }
 .smk-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .smk-adres {
@@ -630,7 +630,7 @@ const excelIndir = async () => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -638,7 +638,7 @@ const excelIndir = async () => {
   width: 100%;
 }
 .zorunlu {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 @media (max-width: 768px) {
   .sube-masa {

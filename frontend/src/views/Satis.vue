@@ -16,25 +16,25 @@
         :deger="ozet.adet"
         :para-birimi="false"
         icon="pi pi-receipt"
-        renk="#14b8a6"
+        renk="var(--teal-500)"
       />
       <KpiKart
         :baslik="t('satis.kpiCiro')"
         :deger="ozet.ciro"
         icon="pi pi-chart-line"
-        renk="#0d9488"
+        renk="var(--teal-600)"
       />
       <KpiKart
         :baslik="t('satis.kpiTahsil')"
         :deger="ozet.tahsilEdilen"
         icon="pi pi-wallet"
-        renk="#2dd4bf"
+        renk="var(--teal-400)"
       />
       <KpiKart
         :baslik="t('satis.kpiKalan')"
         :deger="ozet.kalan"
         icon="pi pi-exclamation-circle"
-        renk="#ef4444"
+        renk="var(--red-500)"
       />
     </div>
 
@@ -2155,21 +2155,21 @@ const printTermalFis = (satisData) => {
       <title>${t('satis.fisBaslik')} - ${escapeHtml(satisData.faturaNumarasi || '')}</title>
       <style>
         @page { size: 80mm auto; margin: 0; }
-        body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 10px 0; font-size: 12px; color: #000; }
+        body { font-family: 'Courier New', Courier, monospace; width: 72mm; margin: 0 auto; padding: 10px 0; font-size: var(--font-xs); color: var(--black); }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .bold { font-weight: bold; }
-        .line { border-top: 1px dashed #000; margin: 6px 0; }
+        .line { border-top: 1px dashed var(--black); margin: 6px 0; }
         table { width: 100%; border-collapse: collapse; margin: 6px 0; }
         td, th { padding: 3px 0; vertical-align: top; font-size: var(--font-xs); }
         .header { margin-bottom: 8px; }
-        .header h2 { margin: 0; font-size: 16px; font-weight: bold; }
+        .header h2 { margin: 0; font-size: var(--font-16); font-weight: bold; }
         .logo { display: block; max-height: 48px; max-width: 140px; margin: 0 auto 4px; object-fit: contain; }
-        .raspel-mini { font-size: var(--font-xs); color: #666; margin: 0; }
+        .raspel-mini { font-size: var(--font-xs); color: var(--gray-550); margin: 0; }
         .header p { margin: 2px 0; font-size: var(--font-xs); }
         .footer { margin-top: 10px; text-align: center; font-size: var(--font-xs); }
         .no-print { text-align: center; margin-bottom: 12px; }
-        .no-print button { padding: 6px 16px; background: var(--accent-hover); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .no-print button { padding: 6px 16px; background: var(--accent-hover); color: var(--white); border: none; border-radius: var(--radius-xs); cursor: pointer; font-weight: bold; }
         @media print { .no-print { display: none !important; } }
       </style>
     </head>
@@ -2239,13 +2239,13 @@ const printTermalFis = (satisData) => {
 .footer-neden {
   margin-right: auto;
   align-self: center;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 h1 {
   color: var(--text-primary);
   margin-bottom: 20px;
-  font-size: 28px;
+  font-size: var(--font-3xl);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -2273,7 +2273,7 @@ h1 {
   flex-wrap: wrap;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 12px 16px;
   margin-bottom: 16px;
 }
@@ -2294,7 +2294,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
@@ -2302,7 +2302,7 @@ h1 {
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 .satis-tablo :deep(.p-datatable-table) {
@@ -2341,7 +2341,7 @@ h1 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   background: var(--accent-soft-strong);
   color: var(--accent-text);
@@ -2364,7 +2364,7 @@ h1 {
   margin-bottom: 6px;
   font-weight: 600;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -2372,9 +2372,9 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
 }
 /* Hızlı kalem ekleme satırı artık `FaturaKalemleri` içinde
@@ -2393,14 +2393,14 @@ h1 {
    (capraz isaretli duz <details>) gosteriliyordu. */
 .opsiyon-bolum {
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   background: var(--bg-secondary);
   overflow: hidden;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .opsiyon-bolum[open] {
   border-color: var(--accent-border);
-  box-shadow: var(--elev-1, 0 2px 10px rgba(0, 0, 0, 0.12));
+  box-shadow: var(--elev-1, 0 2px 10px color-mix(in srgb, var(--black) 12%, transparent));
 }
 .opsiyon-bolum > summary {
   display: flex;
@@ -2416,7 +2416,7 @@ h1 {
   display: none;
 }
 .opsiyon-bolum > summary:hover {
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
 }
 .opsiyon-bolum > summary:focus-visible {
   outline: 2px solid var(--accent);
@@ -2429,8 +2429,8 @@ h1 {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 9px;
-  font-size: 14px;
+  border-radius: var(--radius-9);
+  font-size: var(--font-lg);
 }
 .opsiyon-ikon-odeme {
   background: var(--success-soft);
@@ -2451,7 +2451,7 @@ h1 {
 }
 .opsiyon-baslik strong {
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
 }
 .opsiyon-baslik small {
@@ -2461,7 +2461,7 @@ h1 {
 .opsiyon-ozet {
   max-width: 46%;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
   color: var(--accent-text);
@@ -2475,7 +2475,7 @@ h1 {
 .opsiyon-ok {
   flex-shrink: 0;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   transition: transform 0.2s ease;
 }
 .opsiyon-bolum[open] .opsiyon-ok {
@@ -2497,9 +2497,9 @@ h1 {
   padding: 9px 11px;
   border-left: 3px solid var(--accent-border);
   border-radius: 0 8px 8px 0;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.4;
 }
 .opsiyon-ipucu i {
@@ -2512,10 +2512,10 @@ h1 {
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--accent-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--accent-soft);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .opsiyon-kalan i {
   color: var(--accent);
@@ -2523,7 +2523,7 @@ h1 {
 .opsiyon-kalan strong {
   margin-left: auto;
   color: var(--accent);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -2541,7 +2541,7 @@ h1 {
 }
 .opsiyon-personel i {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .opsiyon-personel .opsiyon-uyari {
   margin-left: auto;
@@ -2552,7 +2552,7 @@ h1 {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2570,7 +2570,7 @@ h1 {
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--accent-soft);
 }
 .opsiyon-secili-ikon {
@@ -2580,10 +2580,10 @@ h1 {
   width: 30px;
   height: 30px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
-  font-size: 13px;
+  color: var(--accent-contrast, var(--teal-975));
+  font-size: var(--font-md);
 }
 .opsiyon-secili-metin {
   display: flex;
@@ -2593,7 +2593,7 @@ h1 {
 }
 .opsiyon-secili-metin strong {
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2616,14 +2616,14 @@ h1 {
 .bolum-etiket {
   color: var(--text-muted);
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .bolum-baslik {
   margin: 0;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 700;
 }
 .ipucu-metin {
@@ -2647,17 +2647,17 @@ h1 {
 }
 .urun-stok {
   color: var(--success-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .urun-fiyat {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .durum-badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 .durum-badge.taslak {
@@ -2673,7 +2673,7 @@ h1 {
   color: var(--success-on-soft);
 }
 .durum-badge.iptal {
-  background: var(--bg-muted, rgba(148, 163, 184, 0.1));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 10%, transparent));
   color: var(--text-muted);
 }
 .fatura-no-link {
@@ -2707,7 +2707,7 @@ h1 {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   color: var(--text-secondary);
 }
 .detay-satir strong {
@@ -2716,7 +2716,7 @@ h1 {
 }
 .detay-baslik {
   margin: 16px 0 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
@@ -2726,7 +2726,7 @@ h1 {
   flex-direction: column;
   gap: 6px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 10px;
 }
 .detay-kalem {
@@ -2734,7 +2734,7 @@ h1 {
   grid-template-columns: 1fr auto auto;
   gap: 8px;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .detay-kalem-ad {
   overflow: hidden;
@@ -2757,7 +2757,7 @@ h1 {
   padding-top: 8px;
 }
 .detay-toplamlar .detay-genel strong {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .detay-toplamlar .kalan-var strong {
   color: var(--danger-text);
@@ -2778,15 +2778,15 @@ h1 {
   display: flex;
   gap: 2px;
   background: var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 3px;
 }
 .modu-option {
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -2827,15 +2827,15 @@ h1 {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary);
 }
 .cari-kart-danger {
-  border-left-color: var(--danger, #dc2626);
-  background: color-mix(in srgb, var(--danger, #dc2626) 6%, var(--bg-primary));
+  border-left-color: var(--danger, var(--red-600));
+  background: color-mix(in srgb, var(--danger, var(--red-600)) 6%, var(--bg-primary));
 }
 .cari-kart-warn {
-  border-left-color: var(--warning, #f59e0b);
+  border-left-color: var(--warning, var(--amber-500));
 }
 .cari-kart-ust {
   display: flex;
@@ -2850,7 +2850,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .cari-kart-satir {
@@ -2860,26 +2860,26 @@ h1 {
 }
 .cari-kart-satir i {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .cari-kart-adres {
   flex-basis: 100%;
 }
 .bakiye-borc {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--red-600));
 }
 .bakiye-alacak {
-  color: var(--success, #10b981);
+  color: var(--success, var(--emerald-500));
 }
 .cari-kart-uyari {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  color: var(--danger, #dc2626);
+  font-size: var(--font-xs);
+  color: var(--danger, var(--red-600));
 }
 .cari-kart-warn .cari-kart-uyari {
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--amber-500));
 }
 .satis-barkod-arama {
   position: relative;

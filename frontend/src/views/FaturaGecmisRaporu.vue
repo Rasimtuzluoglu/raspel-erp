@@ -355,7 +355,7 @@ onMounted(yukle)
   cursor: pointer;
 }
 .gecmis-tablo :deep(.p-datatable-tbody > tr:hover) {
-  background: var(--surface-hover, rgba(148, 163, 184, 0.12));
+  background: var(--surface-hover, color-mix(in srgb, var(--slate-400) 12%, transparent));
 }
 .fgr-container {
   padding: 0;
@@ -370,7 +370,7 @@ onMounted(yukle)
 }
 .page-title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--font-22);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -378,7 +378,7 @@ onMounted(yukle)
   margin-bottom: 16px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .filtreler {
@@ -407,16 +407,16 @@ onMounted(yukle)
   flex-direction: column;
   gap: 4px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   border: 1px solid var(--border);
 }
 .ozet-kart span {
-  font-size: 0.78rem;
+  font-size: var(--font-r-0780);
   color: var(--text-secondary);
 }
 .ozet-kart strong {
-  font-size: 1.4rem;
+  font-size: var(--font-r-1400);
   color: var(--text-primary);
 }
 .grafik-kart {
@@ -427,7 +427,7 @@ onMounted(yukle)
 }
 .olay-badge {
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);

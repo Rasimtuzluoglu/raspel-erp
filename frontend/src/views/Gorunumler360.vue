@@ -31,21 +31,21 @@
             :baslik="t('gorunum360.toplamCiro')"
             :deger="stokKar.toplamCiro"
             ikon="pi pi-dollar"
-            renk="#3b82f6"
+            renk="var(--blue-500)"
             para-birimi
           />
           <KpiKart
             :baslik="t('gorunum360.toplamKar')"
             :deger="stokKar.toplamKar"
             ikon="pi pi-chart-line"
-            renk="#10b981"
+            renk="var(--emerald-500)"
             para-birimi
           />
           <KpiKart
             :baslik="t('gorunum360.genelMarj')"
             :deger="stokKar.genelMarj"
             ikon="pi pi-percentage"
-            renk="#8b5cf6"
+            renk="var(--violet-500)"
             :para-birimi="false"
           >
             <template #deger>
@@ -56,7 +56,7 @@
             :baslik="t('gorunum360.negatifMarj')"
             :deger="stokKar.negatifMarjAdet"
             ikon="pi pi-exclamation-triangle"
-            renk="#ef4444"
+            renk="var(--red-500)"
             :para-birimi="false"
             class="kpi-tiklanabilir"
             :class="{ 'kpi-aktif': sadeceNegatif }"
@@ -70,7 +70,7 @@
             :baslik="t('gorunum360.toplamUrun')"
             :deger="stokKar.toplamUrun"
             ikon="pi pi-box"
-            renk="#f59e0b"
+            renk="var(--amber-500)"
             :para-birimi="false"
           />
         </div>
@@ -304,21 +304,21 @@
             :baslik="t('gorunum360.toplamTeslimat')"
             :deger="calisan.toplamTeslimat"
             ikon="pi pi-truck"
-            renk="#3b82f6"
+            renk="var(--blue-500)"
             :para-birimi="false"
           />
           <KpiKart
             :baslik="t('gorunum360.tamamlananTeslimat')"
             :deger="calisan.tamamlananTeslimat"
             ikon="pi pi-check-circle"
-            renk="#10b981"
+            renk="var(--emerald-500)"
             :para-birimi="false"
           />
           <KpiKart
             :baslik="t('gorunum360.tamamlanmaOrani')"
             :deger="tamamlanmaOrani"
             ikon="pi pi-percentage"
-            renk="#8b5cf6"
+            renk="var(--violet-500)"
             :para-birimi="false"
           >
             <template #deger>
@@ -329,7 +329,7 @@
             :baslik="t('gorunum360.calisanSayisi')"
             :deger="calisan.calisanlar.length"
             ikon="pi pi-users"
-            renk="#f59e0b"
+            renk="var(--amber-500)"
             :para-birimi="false"
           />
         </div>
@@ -804,8 +804,8 @@ onMounted(yukle)
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
   color: var(--accent-text);
   font-size: var(--font-xs);
   font-weight: 700;
@@ -820,8 +820,8 @@ onMounted(yukle)
   cursor: pointer;
 }
 .kpi-tiklanabilir.kpi-aktif {
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.55));
-  box-shadow: 0 0 0 2px var(--accent-soft, rgba(245, 158, 11, 0.18));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 55%, transparent));
+  box-shadow: 0 0 0 2px var(--accent-soft, color-mix(in srgb, var(--amber-500) 18%, transparent));
 }
 .kpi-tiklanabilir:focus-visible {
   outline: 2px solid var(--accent);
@@ -854,11 +854,11 @@ onMounted(yukle)
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -868,12 +868,12 @@ onMounted(yukle)
   color: var(--text-primary);
 }
 .stok-cip.aktif {
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 50%, transparent));
   color: var(--accent-text);
 }
 .stok-cip i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .veri-arac {
   display: flex;
@@ -903,8 +903,8 @@ onMounted(yukle)
   border-color: var(--accent-border);
 }
 .segment-kart.aktif {
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.55));
-  box-shadow: 0 0 0 2px var(--accent-soft, rgba(245, 158, 11, 0.18));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 55%, transparent));
+  box-shadow: 0 0 0 2px var(--accent-soft, color-mix(in srgb, var(--amber-500) 18%, transparent));
 }
 .tiklanabilir-tablo :deep(.p-datatable-tbody > tr) {
   cursor: pointer;
@@ -921,7 +921,7 @@ onMounted(yukle)
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .mobil-kart.tiklanabilir {
@@ -934,7 +934,7 @@ onMounted(yukle)
   gap: 8px;
 }
 .mobil-kart-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -944,7 +944,7 @@ onMounted(yukle)
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 
@@ -993,7 +993,7 @@ onMounted(yukle)
   gap: 14px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
 }
 .calisan-avatar {
@@ -1001,12 +1001,12 @@ onMounted(yukle)
   height: 46px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-  color: #fff;
+  color: var(--white);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--font-18);
   flex-shrink: 0;
 }
 .calisan-bilgi {
@@ -1034,12 +1034,12 @@ onMounted(yukle)
   align-items: center;
 }
 .sayi {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   font-weight: 800;
   color: var(--text-primary);
 }
 .sayi.pozitif {
-  color: #4ade80;
+  color: var(--green-400);
 }
 .maliyet-uyari {
   display: flex;
@@ -1062,7 +1062,7 @@ onMounted(yukle)
   white-space: nowrap;
 }
 .sayi.uyari {
-  color: #fb923c;
+  color: var(--orange-400);
 }
 .sayi-blok small {
   font-size: var(--font-xs);
@@ -1079,33 +1079,33 @@ onMounted(yukle)
   flex-direction: column;
   gap: 2px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--border);
   background: var(--bg-card);
 }
 .segment-ad {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .segment-adet {
-  font-size: 24px;
+  font-size: var(--font-24);
 }
 .segment-rozet {
   display: inline-block;
   padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: 700;
   cursor: help;
 }
-.segment-vip { background: rgba(168, 85, 247, 0.15); color: #c084fc; }
-.segment-duzenli { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
-.segment-yeni { background: rgba(96, 165, 250, 0.15); color: #60a5fa; }
-.segment-riskli { background: rgba(239, 68, 68, 0.15); color: #f87171; }
-.segment-pasif { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
-.segment-gelismede { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
-.pozitif { color: #4ade80; }
-.negatif { color: #f87171; }
+.segment-vip { background: color-mix(in srgb, var(--purple-500) 15%, transparent); color: var(--purple-400); }
+.segment-duzenli { background: color-mix(in srgb, var(--green-500) 15%, transparent); color: var(--green-400); }
+.segment-yeni { background: color-mix(in srgb, var(--blue-400) 15%, transparent); color: var(--blue-400); }
+.segment-riskli { background: color-mix(in srgb, var(--red-500) 15%, transparent); color: var(--red-400); }
+.segment-pasif { background: color-mix(in srgb, var(--slate-400) 15%, transparent); color: var(--slate-400); }
+.segment-gelismede { background: color-mix(in srgb, var(--amber-400) 15%, transparent); color: var(--amber-400); }
+.pozitif { color: var(--green-400); }
+.negatif { color: var(--red-400); }
 </style>

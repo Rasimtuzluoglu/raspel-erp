@@ -46,8 +46,10 @@ export { stokAPI, depoAPI, kategoriAPI, stokSeriAPI, stokSayimAPI, depoTransferA
 export { personelAPI, personelIzinAPI, puantajAPI, maasBordroAPI, vardiyaAPI, personelMasrafTalepAPI } from './modules/ik.js'
 
 
+export { kullaniciAPI, sirketAPI } from './modules/kimlik.js'
+export { subeAPI } from './modules/kimlik.js'
+
 export {
-  kullaniciAPI,
   kurulumAPI,
   durumAPI,
   sohbetAPI,
@@ -56,8 +58,6 @@ export {
   bildirimAPI,
   iletisimAPI,
   sistemDurumAPI,
-  sirketAPI,
-  subeAPI,
   donemAPI,
   auditLogAPI,
   notAPI,

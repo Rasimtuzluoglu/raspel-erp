@@ -26,28 +26,28 @@
         :baslik="t('vardiyalar.kpiToplam')"
         :deger="ozet.toplam"
         ikon="pi pi-calendar"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('vardiyalar.kpiBugun')"
         :deger="ozet.bugun"
         ikon="pi pi-clock"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('vardiyalar.kpiBuHafta')"
         :deger="ozet.buHafta"
         ikon="pi pi-calendar-clock"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('vardiyalar.kpiPersonel')"
         :deger="ozet.personelSayisi"
         ikon="pi pi-users"
-        renk="#8b5cf6"
+        renk="var(--violet-500)"
         :para-birimi="false"
       />
     </div>
@@ -627,7 +627,7 @@ const sil = (data) => {
 }
 .arac-arama i {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .arac-arama :deep(.arama-input) {
   border: none;
@@ -656,7 +656,7 @@ const sil = (data) => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .vmk-ust {
@@ -674,7 +674,7 @@ const sil = (data) => {
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -696,7 +696,7 @@ const sil = (data) => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .vmk-satir i {
@@ -707,7 +707,7 @@ const sil = (data) => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .sr-only {
@@ -739,7 +739,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

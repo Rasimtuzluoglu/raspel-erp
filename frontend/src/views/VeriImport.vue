@@ -330,19 +330,19 @@ const aktar = async (tur) => {
   margin-top: 1.5rem;
 }
 .import-desc {
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
   margin-bottom: 1rem;
 }
 .import-desc code {
-  background: rgba(148, 163, 184, 0.1);
+  background: color-mix(in srgb, var(--slate-400) 10%, transparent);
   padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-r-0800);
 }
 .import-dropzone {
   border: 2px dashed var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 2rem;
   text-align: center;
   cursor: pointer;
@@ -351,7 +351,7 @@ const aktar = async (tur) => {
   align-items: center;
   gap: 8px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   transition: all 0.2s;
   margin-bottom: 1rem;
 }
@@ -360,7 +360,7 @@ const aktar = async (tur) => {
   color: var(--text-secondary);
 }
 .import-dropzone i {
-  font-size: 2rem;
+  font-size: var(--font-r-2000);
 }
 .w-full {
   width: 100% !important;
@@ -371,8 +371,8 @@ const aktar = async (tur) => {
 .hata-listesi {
   margin: 0.5rem 0 0;
   padding-left: 1.2rem;
-  font-size: 0.8rem;
-  color: #f87171;
+  font-size: var(--font-r-0800);
+  color: var(--red-400);
   max-height: 150px;
   overflow-y: auto;
 }

@@ -67,12 +67,12 @@
                   >
                     <stop
                       offset="0%"
-                      stop-color="var(--giris-aksan, #14b8a6)"
+                      stop-color="var(--giris-aksan, var(--teal-500))"
                       stop-opacity="0.35"
                     />
                     <stop
                       offset="100%"
-                      stop-color="var(--giris-aksan, #14b8a6)"
+                      stop-color="var(--giris-aksan, var(--teal-500))"
                       stop-opacity="0"
                     />
                   </linearGradient>
@@ -85,7 +85,7 @@
                   class="mock-chart-line"
                   d="M0,72 C40,52 62,60 92,40 C122,20 152,46 182,30 C212,14 244,36 300,12"
                   fill="none"
-                  stroke="var(--giris-aksan, #14b8a6)"
+                  stroke="var(--giris-aksan, var(--teal-500))"
                   stroke-width="2.5"
                   stroke-linecap="round"
                 />
@@ -355,16 +355,16 @@ const sec = (id) => {
 
 /* Pencere */
 .preview-window {
-  border-radius: 14px;
-  background: rgba(2, 6, 23, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.7);
+  border-radius: var(--radius-14);
+  background: color-mix(in srgb, var(--slate-950) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 22%, transparent);
+  box-shadow: 0 18px 44px -18px color-mix(in srgb, var(--black) 70%, transparent);
   overflow: hidden;
 }
 [data-theme='light'] .preview-window {
-  background: rgba(255, 255, 255, 0.92);
-  border-color: rgba(203, 213, 225, 0.9);
-  box-shadow: 0 16px 36px -18px rgba(15, 23, 42, 0.25);
+  background: color-mix(in srgb, var(--white) 92%, transparent);
+  border-color: color-mix(in srgb, var(--slate-300) 90%, transparent);
+  box-shadow: 0 16px 36px -18px color-mix(in srgb, var(--slate-900) 25%, transparent);
 }
 
 .preview-chrome {
@@ -372,8 +372,8 @@ const sec = (id) => {
   align-items: center;
   gap: 6px;
   padding: 9px 12px;
-  background: rgba(148, 163, 184, 0.08);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--slate-400) 14%, transparent);
 }
 .chrome-dot {
   width: 9px;
@@ -381,23 +381,23 @@ const sec = (id) => {
   border-radius: 50%;
   flex-shrink: 0;
 }
-.dot-red { background: #f87171; }
-.dot-yellow { background: #fbbf24; }
-.dot-green { background: #34d399; }
+.dot-red { background: var(--red-400); }
+.dot-yellow { background: var(--amber-400); }
+.dot-green { background: var(--emerald-400); }
 .chrome-url {
   margin-left: 8px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
-  color: var(--text-muted, #94a3b8);
-  background: rgba(148, 163, 184, 0.1);
-  border-radius: 8px;
+  font-size: var(--font-10-5);
+  color: var(--text-muted, var(--slate-400));
+  background: color-mix(in srgb, var(--slate-400) 10%, transparent);
+  border-radius: var(--radius-md);
   padding: 2px 10px;
 }
 .chrome-url i {
-  font-size: 9px;
-  color: #34d399;
+  font-size: var(--font-9);
+  color: var(--emerald-400);
 }
 
 /* Govde */
@@ -411,8 +411,8 @@ const sec = (id) => {
   align-items: center;
   gap: 8px;
   padding: 12px 9px;
-  background: rgba(148, 163, 184, 0.05);
-  border-right: 1px solid rgba(148, 163, 184, 0.12);
+  background: color-mix(in srgb, var(--slate-400) 5%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--slate-400) 12%, transparent);
 }
 .side-logo {
   width: 26px;
@@ -430,17 +430,17 @@ const sec = (id) => {
 .side-item {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-muted, #94a3b8);
-  font-size: 12px;
-  background: rgba(148, 163, 184, 0.08);
+  color: var(--text-muted, var(--slate-400));
+  font-size: var(--font-xs);
+  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
 }
 .side-item.aktif {
-  background: var(--giris-tint-18, rgba(16, 185, 129,0.18));
-  color: var(--giris-aksan-parlak, #34d399);
+  background: var(--giris-tint-18, color-mix(in srgb, var(--emerald-500) 18%, transparent));
+  color: var(--giris-aksan-parlak, var(--emerald-400));
 }
 
 .preview-main {
@@ -465,8 +465,8 @@ const sec = (id) => {
 .mock-badge {
   display: block;
   height: 8px;
-  border-radius: 5px;
-  background: rgba(148, 163, 184, 0.22);
+  border-radius: var(--radius-5);
+  background: color-mix(in srgb, var(--slate-400) 22%, transparent);
 }
 .mock-line {
   height: 7px;
@@ -482,13 +482,13 @@ const sec = (id) => {
 .w65 { width: 65%; }
 .w70 { width: 70%; }
 .w85 { width: 85%; }
-.accent { background: var(--giris-tint-55, rgba(16, 185, 129,0.55)); }
+.accent { background: var(--giris-tint-55, color-mix(in srgb, var(--emerald-500) 55%, transparent)); }
 /* NOT: `.low` bir uyari semantigi tasir, aksan degil. Kapsam `.mock-bar > i` ile
    sinirlandirilir; boylece sinif sayinin kendisine tasmaz ve `.mock-qty.low`
    sifirlamasi (background:none) calisir. Onceki tek kural `!important` ile yesil
    aksan kullaniyordu; bu, alttaki amber `color` ile celisip zemini yasiyordu. */
 .mock-bar > i.low {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24) !important;
+  background: linear-gradient(90deg, var(--amber-500), var(--amber-400)) !important;
 }
 
 /* Panel */
@@ -498,16 +498,16 @@ const sec = (id) => {
   gap: 8px;
 }
 .mock-kpi {
-  background: rgba(148, 163, 184, 0.08);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  border-radius: 9px;
+  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 12%, transparent);
+  border-radius: var(--radius-9);
   padding: 8px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.kpi-label { width: 60%; background: rgba(148, 163, 184, 0.18); }
-.kpi-value { width: 85%; height: 11px; background: var(--giris-tint-50, rgba(16, 185, 129,0.5)); }
+.kpi-label { width: 60%; background: color-mix(in srgb, var(--slate-400) 18%, transparent); }
+.kpi-value { width: 85%; height: 11px; background: var(--giris-tint-50, color-mix(in srgb, var(--emerald-500) 50%, transparent)); }
 .mock-chart {
   width: 100%;
   height: 46px;
@@ -530,14 +530,14 @@ const sec = (id) => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: rgba(148, 163, 184, 0.25);
+  background: color-mix(in srgb, var(--slate-400) 25%, transparent);
   flex-shrink: 0;
 }
 .mock-pill {
   width: 34px;
   height: 12px;
-  border-radius: 8px;
-  background: var(--giris-tint-30, rgba(16, 185, 129,0.3));
+  border-radius: var(--radius-md);
+  background: var(--giris-tint-30, color-mix(in srgb, var(--emerald-500) 30%, transparent));
   margin-left: auto;
 }
 
@@ -547,13 +547,13 @@ const sec = (id) => {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 8px;
-  border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
+  border-bottom: 1px dashed color-mix(in srgb, var(--slate-400) 20%, transparent);
 }
 .mock-badge {
   width: 46px;
   height: 14px;
-  border-radius: 8px;
-  background: var(--giris-tint-28, rgba(16, 185, 129,0.28));
+  border-radius: var(--radius-md);
+  background: var(--giris-tint-28, color-mix(in srgb, var(--emerald-500) 28%, transparent));
 }
 .mock-inv-rows {
   display: flex;
@@ -567,7 +567,7 @@ const sec = (id) => {
 }
 .mock-inv-row.total {
   padding-top: 8px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  border-top: 1px solid color-mix(in srgb, var(--slate-400) 18%, transparent);
 }
 .mock-inv-row.total .mock-line {
   height: 10px;
@@ -582,8 +582,8 @@ const sec = (id) => {
 .mock-thumb {
   width: 26px;
   height: 26px;
-  border-radius: 7px;
-  background: rgba(148, 163, 184, 0.16);
+  border-radius: var(--radius-7);
+  background: color-mix(in srgb, var(--slate-400) 16%, transparent);
   flex-shrink: 0;
 }
 .mock-stock-info {
@@ -596,25 +596,25 @@ const sec = (id) => {
 .mock-bar {
   display: block;
   height: 6px;
-  border-radius: 4px;
-  background: rgba(148, 163, 184, 0.16);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--slate-400) 16%, transparent);
   overflow: hidden;
 }
 .mock-bar > i {
   display: block;
   height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--giris-aksan, #14b8a6), var(--giris-aksan-parlak, #34d399));
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--giris-aksan, var(--teal-500)), var(--giris-aksan-parlak, var(--emerald-400)));
 }
 .mock-qty {
-  font-size: 11px;
+  font-size: var(--font-11);
   font-weight: 700;
-  color: var(--text-secondary, #cbd5e1);
+  color: var(--text-secondary, var(--slate-300));
   min-width: 22px;
   text-align: right;
 }
 .mock-qty.low {
-  color: #f59e0b;
+  color: var(--amber-500);
   background: none;
 }
 /* Dusuk stok satiri yalnizca renkle degil, satir ici ipucuyla da ayrilsin: renk
@@ -622,15 +622,15 @@ const sec = (id) => {
 .mock-row-low {
   margin: -5px -7px;
   padding: 5px 7px;
-  border-radius: 8px;
-  background: rgba(245, 158, 11, 0.09);
-  box-shadow: inset 2px 0 0 rgba(245, 158, 11, 0.75);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--amber-500) 9%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--amber-500) 75%, transparent);
 }
 .mock-low-uyari {
-  font-size: 9px;
+  font-size: var(--font-9);
   margin-right: 3px;
   vertical-align: -1px;
-  color: #f59e0b;
+  color: var(--amber-500);
 }
 
 /* AI */
@@ -638,7 +638,7 @@ const sec = (id) => {
   gap: 8px;
 }
 .mock-bubble {
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   padding: 9px 11px;
   display: flex;
   flex-direction: column;
@@ -647,27 +647,27 @@ const sec = (id) => {
 .mock-bubble.user {
   align-self: flex-end;
   width: 72%;
-  background: var(--giris-tint-16, rgba(16, 185, 129,0.16));
-  border: 1px solid var(--giris-tint-25, rgba(16, 185, 129,0.25));
+  background: var(--giris-tint-16, color-mix(in srgb, var(--emerald-500) 16%, transparent));
+  border: 1px solid var(--giris-tint-25, color-mix(in srgb, var(--emerald-500) 25%, transparent));
 }
 .mock-bubble.bot {
   align-self: flex-start;
   width: 88%;
-  background: rgba(148, 163, 184, 0.1);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: color-mix(in srgb, var(--slate-400) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 16%, transparent);
 }
 .mock-insight {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 9px 11px;
-  border-radius: 11px;
-  background: var(--giris-tint-14, rgba(16, 185, 129,0.14));
-  border: 1px solid var(--giris-tint-28, rgba(16, 185, 129,0.28));
+  border-radius: var(--radius-11);
+  background: var(--giris-tint-14, color-mix(in srgb, var(--emerald-500) 14%, transparent));
+  border: 1px solid var(--giris-tint-28, color-mix(in srgb, var(--emerald-500) 28%, transparent));
 }
 .mock-insight i {
-  color: var(--giris-aksan-parlak, #34d399);
-  font-size: 13px;
+  color: var(--giris-aksan-parlak, var(--emerald-400));
+  font-size: var(--font-md);
 }
 .mock-insight .mock-line {
   flex: 1;
@@ -688,12 +688,12 @@ const sec = (id) => {
   justify-content: center;
   gap: 5px;
   padding: 5px 7px;
-  border-radius: 9px;
-  background: rgba(148, 163, 184, 0.07);
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  color: var(--text-secondary, #cbd5e1);
+  border-radius: var(--radius-9);
+  background: color-mix(in srgb, var(--slate-400) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 16%, transparent);
+  color: var(--text-secondary, var(--slate-300));
   /* Mock icindeki sekmeler gercek etkilesimli kontrol; metin 12px altina inmez. */
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.18s ease;
@@ -701,22 +701,22 @@ const sec = (id) => {
   touch-action: manipulation;
 }
 .preview-tab i {
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 .preview-tab:hover {
-  border-color: var(--giris-tint-40, rgba(16, 185, 129,0.4));
-  color: var(--text-primary, #f1f5f9);
+  border-color: var(--giris-tint-40, color-mix(in srgb, var(--emerald-500) 40%, transparent));
+  color: var(--text-primary, var(--slate-100));
 }
 .preview-tab.aktif {
-  background: var(--giris-tint-16, rgba(16, 185, 129,0.16));
-  border-color: var(--giris-tint-50, rgba(16, 185, 129,0.5));
-  color: var(--giris-aksan-parlak, #34d399);
+  background: var(--giris-tint-16, color-mix(in srgb, var(--emerald-500) 16%, transparent));
+  border-color: var(--giris-tint-50, color-mix(in srgb, var(--emerald-500) 50%, transparent));
+  color: var(--giris-aksan-parlak, var(--emerald-400));
 }
 
 .preview-caption {
   margin: 8px 2px 0;
-  font-size: 12px;
-  color: var(--text-secondary, #cbd5e1);
+  font-size: var(--font-xs);
+  color: var(--text-secondary, var(--slate-300));
   line-height: 1.4;
   min-height: 30px;
 }
@@ -740,7 +740,7 @@ const sec = (id) => {
   align-items: center;
   justify-content: space-between;
   padding-bottom: 8px;
-  border-bottom: 1px dashed rgba(148, 163, 184, 0.2);
+  border-bottom: 1px dashed color-mix(in srgb, var(--slate-400) 20%, transparent);
 }
 .mock-prod-row {
   display: flex;
@@ -750,14 +750,14 @@ const sec = (id) => {
 .mock-prod-icon {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--giris-tint-16, rgba(16, 185, 129,0.16));
-  color: var(--giris-aksan-parlak, #34d399);
-  font-size: 12px;
+  background: var(--giris-tint-16, color-mix(in srgb, var(--emerald-500) 16%, transparent));
+  color: var(--giris-aksan-parlak, var(--emerald-400));
+  font-size: var(--font-xs);
 }
 .mock-prod-info {
   flex: 1;
@@ -779,19 +779,19 @@ const sec = (id) => {
   gap: 8px;
   height: 84px;
   padding: 8px 4px 0;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  border-bottom: 1px solid color-mix(in srgb, var(--slate-400) 18%, transparent);
 }
 .mock-bars span {
   flex: 1;
   min-height: 10px;
-  border-radius: 6px 6px 0 0;
-  background: linear-gradient(180deg, var(--giris-aksan-parlak, #34d399), var(--giris-tint-25, rgba(16, 185, 129,0.25)));
+  border-radius: var(--radius-sm) 6px 0 0;
+  background: linear-gradient(180deg, var(--giris-aksan-parlak, var(--emerald-400)), var(--giris-tint-25, color-mix(in srgb, var(--emerald-500) 25%, transparent)));
 }
 
 @media (max-width: 520px) {
   .preview-tab span,
   .preview-tab {
-    font-size: 12px;
+    font-size: var(--font-xs);
   }
 }
 

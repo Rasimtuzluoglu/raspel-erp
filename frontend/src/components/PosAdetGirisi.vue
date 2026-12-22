@@ -169,10 +169,10 @@ defineExpose({ sec })
   width: 36px;
   height: 36px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-size: 18px;
+  font-size: var(--font-18);
   line-height: 1;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -181,7 +181,7 @@ defineExpose({ sec })
   background: var(--accent);
   /* Aksan zeminli metin rengi tema jetonundan gelir (koyu aksanda beyaz
      varsayimi kontrasti bozabiliyordu). */
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast, var(--white));
   border-color: var(--accent);
 }
 .adet-btn:disabled {
@@ -193,17 +193,17 @@ defineExpose({ sec })
   height: 36px;
   padding: 0 4px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-card, #fff);
+  border-radius: var(--radius-md);
+  background: var(--bg-card, var(--white));
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-lg);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 /* Depodaki miktardan fazla girildi: sessizce kabul edilmez. */
 .adet-uyari .adet-girdi {
-  border-color: var(--danger, #dc2626);
-  background: color-mix(in srgb, var(--danger, #dc2626) 8%, transparent);
+  border-color: var(--danger, var(--red-600));
+  background: color-mix(in srgb, var(--danger, var(--red-600)) 8%, transparent);
 }
 
 /* DOKUNMA HEDEFI: adet +/- ve adet kutusu 34-36px idi; kasa tabletinde

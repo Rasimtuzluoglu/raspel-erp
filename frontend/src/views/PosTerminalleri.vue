@@ -448,7 +448,7 @@ onMounted(() => {
 .pos-ozet-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px 16px;
 }
 .ozet-ust {
@@ -458,12 +458,12 @@ onMounted(() => {
   margin-bottom: 10px;
 }
 .ozet-ust i {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   color: var(--accent, var(--accent));
 }
 .ozet-ust strong {
   display: block;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .ozet-ust small {
   color: var(--text-muted);
@@ -472,14 +472,14 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .ozet-degerler strong {
   color: var(--success-text);
 }
 .ozet-komisyon {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   border-top: 1px solid var(--border);
   padding-top: 8px;
@@ -495,7 +495,7 @@ onMounted(() => {
   gap: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 10px 14px;
 }
 .pos-kart-bilgi {
@@ -507,7 +507,7 @@ onMounted(() => {
 }
 .pos-banka,
 .pos-komisyon {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .pos-form {
@@ -521,7 +521,7 @@ onMounted(() => {
   gap: 6px;
 }
 .pos-form .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -534,7 +534,7 @@ onMounted(() => {
   align-items: center;
   padding: 10px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .musteri-satir:last-child {
   border-bottom: none;
@@ -545,13 +545,13 @@ onMounted(() => {
 .pos-ozet-kart.vurgulu,
 .pos-kart.vurgulu {
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent-soft-strong, rgba(20, 184, 166, 0.35));
+  box-shadow: 0 0 0 2px var(--accent-soft-strong, color-mix(in srgb, var(--teal-500) 35%, transparent));
 }
 .alan-uyari {
   display: block;
   margin-top: 6px;
-  color: var(--danger, #ef4444);
-  font-size: 0.75rem;
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-r-0750);
 }
 .musteri-arac {
   display: flex;
@@ -580,7 +580,7 @@ onMounted(() => {
   padding-left: 32px;
 }
 .musteri-toplam {
-  font-size: 0.82rem;
+  font-size: var(--font-r-0820);
   color: var(--text-secondary);
   white-space: nowrap;
 }

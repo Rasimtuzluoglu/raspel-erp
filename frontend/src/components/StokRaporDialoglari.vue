@@ -168,7 +168,7 @@ const { t } = useI18n()
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .dialog-baslik i {
   color: var(--accent);
@@ -178,7 +178,7 @@ const { t } = useI18n()
   gap: 24px;
   /* AppDialog icerik alani `gap: 16px`; margin ile ikinci kez bosluk eklenmesin. */
   margin-bottom: 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-secondary);
 }
 </style>

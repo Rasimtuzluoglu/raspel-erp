@@ -27,25 +27,25 @@
         :baslik="t('masraflar.kpiBuAy')"
         :deger="ozet.buAyToplam"
         ikon="pi pi-calendar"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
       />
       <KpiKart
         :baslik="t('masraflar.kpiBuYil')"
         :deger="ozet.buYilToplam"
         ikon="pi pi-chart-line"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
       />
       <KpiKart
         :baslik="t('masraflar.kpiKdv')"
         :deger="ozet.buYilKdv"
         ikon="pi pi-percentage"
-        renk="#8b5cf6"
+        renk="var(--violet-500)"
       />
       <KpiKart
         :baslik="t('masraflar.kpiKayitSayisi')"
         :deger="ozet.toplamKayit"
         ikon="pi pi-list"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
     </div>
@@ -761,7 +761,7 @@ const sil = (data) => {
 }
 .arac-arama i {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .arac-arama :deep(.arama-input) {
   border: none;
@@ -790,7 +790,7 @@ const sil = (data) => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .mmk-ust {
@@ -808,7 +808,7 @@ const sil = (data) => {
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -830,7 +830,7 @@ const sil = (data) => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .mmk-satir i {
@@ -838,19 +838,19 @@ const sil = (data) => {
   color: var(--text-muted);
 }
 .mmk-tutar {
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   color: var(--accent);
 }
 .mmk-alt {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .mmk-aciklama {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   overflow: hidden;
   display: -webkit-box;
@@ -876,10 +876,10 @@ const sil = (data) => {
 .kdv-ozet {
   display: flex;
   gap: 16px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
-  background: var(--surface-100, rgba(148, 163, 184, 0.08));
-  border-radius: 8px;
+  background: var(--surface-100, color-mix(in srgb, var(--slate-400) 8%, transparent));
+  border-radius: var(--radius-md);
   padding: 8px 12px;
 }
 .field {
@@ -888,7 +888,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

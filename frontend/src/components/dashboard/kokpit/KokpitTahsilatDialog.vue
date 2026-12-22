@@ -356,7 +356,7 @@ watch(
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgba(2, 6, 12, 0.55);
+  background: color-mix(in srgb, var(--ink-1000) 55%, transparent);
   backdrop-filter: blur(2px);
 }
 .hizli-panel {

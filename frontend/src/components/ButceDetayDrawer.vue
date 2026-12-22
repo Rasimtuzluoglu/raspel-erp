@@ -201,7 +201,7 @@ const islemIkon = (i) =>
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
   word-break: break-word;
@@ -235,11 +235,11 @@ const islemIkon = (i) =>
   color: var(--text-muted);
 }
 .red-metin {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .revizyon-yukleniyor {
   color: var(--text-muted);
@@ -274,9 +274,9 @@ h4 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--success-soft, rgba(16, 185, 129, 0.15));
-  border: 1px solid var(--success, #10b981);
-  color: var(--success, #10b981);
+  background: var(--success-soft, color-mix(in srgb, var(--emerald-500) 15%, transparent));
+  border: 1px solid var(--success, var(--emerald-500));
+  color: var(--success, var(--emerald-500));
   flex-shrink: 0;
   z-index: 1;
 }
@@ -286,14 +286,14 @@ h4 {
   color: var(--text-muted);
 }
 .zc-adim.uretimde .zc-nokta {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
+  background: color-mix(in srgb, var(--blue-500) 15%, transparent);
+  border-color: var(--blue-500);
+  color: var(--blue-500);
 }
 .zc-adim.iptal .zc-nokta {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: #ef4444;
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 12%, transparent);
+  border-color: var(--red-500);
+  color: var(--red-500);
 }
 .zc-icerik {
   display: flex;
@@ -307,20 +307,20 @@ h4 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
   font-weight: 600;
   color: var(--text-primary);
 }
 .zc-tutar {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .zc-alt {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .muted {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

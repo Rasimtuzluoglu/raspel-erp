@@ -315,21 +315,21 @@ const xmlIndir = async (data) => {
   gap: 10px;
   padding: 10px 14px;
   margin-bottom: 18px;
-  background: rgba(59, 130, 246, 0.08);
+  background: color-mix(in srgb, var(--blue-500) 8%, transparent);
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .bilgi-kutu code {
   background: var(--bg-muted);
   color: var(--text-primary);
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .mono {
   font-family: monospace;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .eylem-btns {
   display: flex;
@@ -356,7 +356,7 @@ const xmlIndir = async (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

@@ -131,7 +131,7 @@ const ayarlaraDon = () => {
   line-height: 1.2;
 }
 .page-header-icon {
-  font-size: 24px;
+  font-size: var(--font-24);
   line-height: 1;
   display: inline-flex;
   align-items: center;
@@ -140,7 +140,7 @@ const ayarlaraDon = () => {
   color: var(--primary-color, var(--accent));
 }
 .page-header-heading {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   font-weight: 600;
   margin: 0;
   color: var(--text-primary);
@@ -150,7 +150,7 @@ const ayarlaraDon = () => {
 }
 .page-header-desc {
   margin: 4px 0 0 0;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   color: var(--text-secondary, var(--text-muted));
   overflow-wrap: anywhere;
 }

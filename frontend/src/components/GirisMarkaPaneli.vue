@@ -106,7 +106,7 @@ const markaLogo = '/logo-icon.png'
 }
 
 .gmp-ad {
-  font-size: 18px;
+  font-size: var(--font-18);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -114,7 +114,7 @@ const markaLogo = '/logo-icon.png'
 .gmp-baslik {
   margin: 6px 0 0;
   max-width: 15ch;
-  font-size: 30px;
+  font-size: var(--font-30);
   line-height: 36px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -124,7 +124,7 @@ const markaLogo = '/logo-icon.png'
 .gmp-vaat {
   margin: 0;
   max-width: 46ch;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   line-height: 1.55;
   color: var(--giris-metin-2);
 }
@@ -146,7 +146,7 @@ const markaLogo = '/logo-icon.png'
   border-radius: var(--radius-pill, 999px);
   border: 1px solid var(--giris-aksan-yumusak-2);
   background: var(--giris-aksan-yumusak);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   line-height: 1.4;
   color: var(--giris-metin-2);
@@ -201,7 +201,7 @@ const markaLogo = '/logo-icon.png'
     display: none;
   }
   .gmp-baslik {
-    font-size: 26px;
+    font-size: var(--font-26);
     line-height: 32px;
   }
 }

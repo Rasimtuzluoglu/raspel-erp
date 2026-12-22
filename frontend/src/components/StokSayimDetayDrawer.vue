@@ -137,7 +137,7 @@ const durumSeverity = (d) => (d === 'TAMAMLANDI' ? 'success' : d === 'IPTAL' ? '
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -162,18 +162,18 @@ const durumSeverity = (d) => (d === 'TAMAMLANDI' ? 'success' : d === 'IPTAL' ? '
 }
 .detay-aciklama {
   padding: 10px;
-  border-radius: 8px;
-  background: var(--bg-hover, rgba(148, 163, 184, 0.1));
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover, color-mix(in srgb, var(--slate-400) 10%, transparent));
+  font-size: var(--font-md);
 }
 .metin-soluk {
   color: var(--text-muted);
 }
 .positive {
-  color: #4ade80;
+  color: var(--green-400);
 }
 .negative {
-  color: #f87171;
+  color: var(--red-400);
 }
 .detay-aksiyonlar {
   display: flex;

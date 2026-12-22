@@ -194,9 +194,9 @@ defineProps({
   padding: 12px 8px;
   background: white;
   color: black;
-  font-size: 11px;
+  font-size: var(--font-11);
   font-family: 'Courier New', monospace;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--black) 10%, transparent);
 }
 .fis-header {
   text-align: center;
@@ -210,25 +210,25 @@ defineProps({
   object-fit: contain;
 }
 .fis-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
 }
 .fis-tarih {
-  font-size: 10px;
+  font-size: var(--font-10);
   margin-top: 2px;
 }
 .fis-fisno {
-  font-size: 10px;
+  font-size: var(--font-10);
   margin-top: 1px;
-  color: #555;
+  color: var(--gray-650);
 }
 .fis-musteri {
   margin-bottom: 4px;
-  font-size: 10px;
+  font-size: var(--font-10);
 }
 .fis-ayrac {
   text-align: center;
-  color: #999;
+  color: var(--gray-400);
   margin: 3px 0;
   letter-spacing: 2px;
 }
@@ -251,7 +251,7 @@ defineProps({
   justify-content: space-between;
   gap: var(--space-2);
   padding: 3px 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .fis-indirim,
 .fis-kampanya-indirim,
@@ -260,17 +260,17 @@ defineProps({
   justify-content: space-between;
   gap: var(--space-2);
   padding: 2px 0;
-  color: #c00;
-  font-size: 11px;
+  color: var(--red-900);
+  font-size: var(--font-11);
 }
 .fis-genel-toplam {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
   padding: 4px 0;
-  border-top: 2px solid #000;
+  border-top: 2px solid var(--black);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .fis-odeme {
   margin-top: 4px;
@@ -280,7 +280,7 @@ defineProps({
   justify-content: space-between;
   gap: var(--space-2);
   padding: 2px 0;
-  font-size: 10px;
+  font-size: var(--font-10);
 }
 .fis-odeme-durum {
   font-weight: 600;
@@ -290,12 +290,12 @@ defineProps({
   margin-top: 4px;
 }
 .fis-tesekkur {
-  font-size: 10px;
-  color: #555;
+  font-size: var(--font-10);
+  color: var(--gray-650);
 }
 .fis-satici {
-  font-size: 9px;
-  color: #888;
+  font-size: var(--font-9);
+  color: var(--gray-450);
   margin-top: 2px;
   text-align: center;
 }

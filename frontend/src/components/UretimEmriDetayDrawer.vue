@@ -264,24 +264,24 @@ const durumIkon = (d) =>
 }
 .detay-aciklama {
   padding: 10px;
-  border-radius: 8px;
-  background: var(--bg-hover, rgba(148, 163, 184, 0.1));
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover, color-mix(in srgb, var(--slate-400) 10%, transparent));
+  font-size: var(--font-md);
 }
 h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .gecikme-uyari {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--danger, #ef4444);
-  font-size: 0.82rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--red-500) 30%, transparent);
+  background: color-mix(in srgb, var(--red-500) 10%, transparent);
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-r-0820);
   font-weight: 600;
 }
 .zaman-cizelgesi {
@@ -314,9 +314,9 @@ h4 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--success-soft, rgba(16, 185, 129, 0.15));
-  border: 1px solid var(--success, #10b981);
-  color: var(--success, #10b981);
+  background: var(--success-soft, color-mix(in srgb, var(--emerald-500) 15%, transparent));
+  border: 1px solid var(--success, var(--emerald-500));
+  color: var(--success, var(--emerald-500));
   flex-shrink: 0;
   z-index: 1;
 }
@@ -326,17 +326,17 @@ h4 {
   color: var(--text-muted);
 }
 .zc-adim.uretimde .zc-nokta {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: #3b82f6;
-  color: #3b82f6;
+  background: color-mix(in srgb, var(--blue-500) 15%, transparent);
+  border-color: var(--blue-500);
+  color: var(--blue-500);
 }
 .zc-adim.iptal .zc-nokta {
-  background: rgba(239, 68, 68, 0.12);
-  border-color: #ef4444;
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 12%, transparent);
+  border-color: var(--red-500);
+  color: var(--red-500);
 }
 .metin-gecikmis {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 .zc-icerik {
   display: flex;
@@ -345,20 +345,20 @@ h4 {
   min-width: 0;
 }
 .zc-baslik {
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
   font-weight: 600;
   color: var(--text-primary);
 }
 .zc-alt {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .gecmis-yukleniyor {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .muted {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

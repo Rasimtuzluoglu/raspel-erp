@@ -100,7 +100,7 @@ const turEtiket = (tur) => ({
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }

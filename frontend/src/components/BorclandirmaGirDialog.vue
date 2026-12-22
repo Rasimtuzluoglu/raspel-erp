@@ -227,12 +227,12 @@ const kaydet = async () => {
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-secondary);
 }
 .etki-bandi.etki-negatif {
-  border-color: var(--danger-border, rgba(239, 68, 68, 0.4));
-  background: var(--danger-soft, rgba(239, 68, 68, 0.12));
+  border-color: var(--danger-border, color-mix(in srgb, var(--red-500) 40%, transparent));
+  background: var(--danger-soft, color-mix(in srgb, var(--red-500) 12%, transparent));
 }
 .etki-ikon {
   display: inline-flex;
@@ -240,10 +240,10 @@ const kaydet = async () => {
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: var(--danger-soft, rgba(239, 68, 68, 0.15));
-  color: var(--danger, #ef4444);
-  font-size: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft, color-mix(in srgb, var(--red-500) 15%, transparent));
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-16);
   flex-shrink: 0;
 }
 .etki-icerik {
@@ -253,14 +253,14 @@ const kaydet = async () => {
   min-width: 0;
 }
 .etki-icerik strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .etki-bakiye {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -269,7 +269,7 @@ const kaydet = async () => {
   color: var(--text-muted);
 }
 .etki-bakiye > strong {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 .form-panel {
   display: flex;
@@ -280,7 +280,7 @@ const kaydet = async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -300,7 +300,7 @@ const kaydet = async () => {
   width: 100%;
 }
 .bilgi-notu {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 @media (max-width: 480px) {
   .form-grid-2 {

@@ -45,7 +45,7 @@
         :baslik="t('uretim.kpiTaslak')"
         :deger="ozet.taslak"
         ikon="pi pi-file-edit"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
         class="kpi-tiklanabilir"
         :class="{ 'kpi-aktif': aktifCip === 'TASLAK' }"
@@ -59,7 +59,7 @@
         :baslik="t('uretim.kpiUretimde')"
         :deger="ozet.uretimde"
         ikon="pi pi-cog"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
         class="kpi-tiklanabilir"
         :class="{ 'kpi-aktif': aktifCip === 'URETIMDE' }"
@@ -73,7 +73,7 @@
         :baslik="t('uretim.kpiBuAy')"
         :deger="ozet.buAyTamamlanan"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
         class="kpi-tiklanabilir"
         :class="{ 'kpi-aktif': aktifCip === 'BUAY' }"
@@ -87,7 +87,7 @@
         :baslik="t('uretim.kpiGeciken')"
         :deger="ozet.geciken"
         ikon="pi pi-clock"
-        renk="#ef4444"
+        renk="var(--red-500)"
         :para-birimi="false"
         class="kpi-tiklanabilir"
         :class="{ 'kpi-aktif': aktifCip === 'GECIKEN' }"
@@ -101,7 +101,7 @@
         :baslik="t('uretim.kpiFireOrani')"
         :deger="Number(ozet.fireOrani) || 0"
         ikon="pi pi-exclamation-triangle"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       >
         <template #deger>
@@ -112,7 +112,7 @@
         :baslik="t('uretim.kpiOrtSure')"
         :deger="Number(ozet.ortalamaSureSaat) || 0"
         ikon="pi pi-hourglass"
-        renk="#8b5cf6"
+        renk="var(--violet-500)"
         :para-birimi="false"
       >
         <template #deger>
@@ -381,6 +381,9 @@
             v-else-if="!emirSayfa.length"
             :message="emirFiltreVar ? t('uretim.emirFiltreYok') : t('uretim.emirYok')"
             icon="pi pi-cog"
+            :action-label="t('uretim.yeniEmir')"
+            action-icon="pi pi-plus"
+            @action="emirDialogAc()"
           />
           <div
             v-for="e in emirSayfa"
@@ -854,27 +857,27 @@
               :baslik="t('uretim.toplamUretilen')"
               :deger="Number(analiz.toplamUretilen) || 0"
               ikon="pi pi-box"
-              renk="#3b82f6"
+              renk="var(--blue-500)"
               :para-birimi="false"
             />
             <KpiKart
               :baslik="t('uretim.kpiFireOrani')"
               :deger="Number(analiz.fireOrani) || 0"
               ikon="pi pi-exclamation-triangle"
-              renk="#f59e0b"
+              renk="var(--amber-500)"
               :para-birimi="false"
             />
             <KpiKart
               :baslik="t('uretim.toplamMaliyet')"
               :deger="analiz.toplamMaliyet"
               ikon="pi pi-wallet"
-              renk="#10b981"
+              renk="var(--emerald-500)"
             />
             <KpiKart
               :baslik="t('uretim.birimMaliyet')"
               :deger="analiz.birimMaliyet"
               ikon="pi pi-tag"
-              renk="#8b5cf6"
+              renk="var(--violet-500)"
             />
           </div>
 
@@ -2541,8 +2544,8 @@ onMounted(() => {
   cursor: pointer;
 }
 .kpi-tiklanabilir.kpi-aktif {
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.55));
-  box-shadow: 0 0 0 2px var(--accent-soft, rgba(245, 158, 11, 0.18));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 55%, transparent));
+  box-shadow: 0 0 0 2px var(--accent-soft, color-mix(in srgb, var(--amber-500) 18%, transparent));
 }
 .kpi-tiklanabilir:focus-visible {
   outline: 2px solid var(--accent);
@@ -2582,11 +2585,11 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -2596,12 +2599,12 @@ onMounted(() => {
   color: var(--text-primary);
 }
 .emir-cip.aktif {
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 50%, transparent));
   color: var(--accent-text);
 }
 .emir-cip i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 .emir-mobil {
@@ -2609,7 +2612,7 @@ onMounted(() => {
 }
 .mobil-bos {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   padding: 8px 0;
 }
 .emir-mobil-kart {
@@ -2618,7 +2621,7 @@ onMounted(() => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .emir-mobil-kart.tiklanabilir {
@@ -2631,7 +2634,7 @@ onMounted(() => {
   gap: 8px;
 }
 .emk-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2646,7 +2649,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 
@@ -2671,7 +2674,7 @@ onMounted(() => {
 .rapor-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -2697,18 +2700,18 @@ onMounted(() => {
   flex-wrap: wrap;
 }
 .ihtiyac-toplam {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .eksik-vurgu {
-  color: #ef4444;
+  color: var(--red-500);
   font-weight: 700;
 }
 
 .rapor-kart h3,
 .rapor-kart h4 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .rapor-ust {
   display: flex;
@@ -2729,18 +2732,18 @@ onMounted(() => {
   gap: 12px;
 }
 .dagilim-etiket {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .dagilim-bar {
   height: 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border);
   overflow: hidden;
 }
 .dagilim-dolu {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: width 0.4s ease;
 }
 .dagilim-deger {
@@ -2759,14 +2762,14 @@ onMounted(() => {
   gap: 4px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .rapor-metric-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .rapor-metric-deger {
-  font-size: 18px;
+  font-size: var(--font-18);
   font-weight: 700;
 }
 
@@ -2787,7 +2790,7 @@ onMounted(() => {
   gap: 12px;
 }
 .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -2798,13 +2801,13 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .w-full {
   width: 100%;
 }
 .muted {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 
@@ -2823,7 +2826,7 @@ onMounted(() => {
   gap: 10px;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   transition: border-color var(--dur-base, 0.2s) var(--ease-standard, ease);
 }
@@ -2844,11 +2847,11 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .hat-aciklama {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -2859,30 +2862,30 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .hat-doluluk {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   overflow: hidden;
 }
 .hat-doluluk-dolu {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   transition: width var(--dur-base, 0.2s) var(--ease-standard, ease);
 }
 .hat-doluluk-dolu.dolu {
-  background: var(--danger, #ef4444);
+  background: var(--danger, var(--red-500));
 }
 .hat-metrikler {
   display: flex;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .hat-metrikler i {
@@ -2891,7 +2894,7 @@ onMounted(() => {
 }
 .hat-ata-ozet {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .field-inline {
@@ -2901,7 +2904,7 @@ onMounted(() => {
   gap: 10px;
 }
 .metin-gecikmis {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
   font-weight: 600;
 }
 
@@ -2922,7 +2925,7 @@ onMounted(() => {
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .lejant {
@@ -2933,21 +2936,21 @@ onMounted(() => {
 .lejant-nokta {
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: var(--radius-3);
   display: inline-block;
 }
 .lejant-nokta.taslak {
-  background: #64748b;
+  background: var(--slate-500);
 }
 .lejant-nokta.uretimde {
-  background: #3b82f6;
+  background: var(--blue-500);
 }
 .lejant-nokta.tamamlandi {
-  background: #10b981;
+  background: var(--emerald-500);
 }
 .gantt {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   overflow: auto;
 }
@@ -2992,7 +2995,7 @@ onMounted(() => {
   cursor: pointer;
 }
 .gantt-etiket strong {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3016,8 +3019,8 @@ onMounted(() => {
   top: 8px;
   height: 24px;
   border: none;
-  border-radius: 6px;
-  color: #fff;
+  border-radius: var(--radius-sm);
+  color: var(--white);
   font-size: var(--font-xs);
   font-weight: 700;
   cursor: pointer;
@@ -3027,16 +3030,16 @@ onMounted(() => {
   text-align: left;
 }
 .gantt-cubuk.taslak {
-  background: #64748b;
+  background: var(--slate-500);
 }
 .gantt-cubuk.uretimde {
-  background: #3b82f6;
+  background: var(--blue-500);
 }
 .gantt-cubuk.tamamlandi {
-  background: #10b981;
+  background: var(--emerald-500);
 }
 .gantt-cubuk.iptal {
-  background: #ef4444;
+  background: var(--red-500);
 }
 .gantt-cubuk:focus-visible {
   outline: 2px solid var(--accent);
@@ -3052,14 +3055,14 @@ onMounted(() => {
 }
 .analiz-kart {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px 16px;
   background: var(--bg-card);
   margin-top: 12px;
 }
 .analiz-kart h3 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .trend-liste {
   display: flex;
@@ -3071,7 +3074,7 @@ onMounted(() => {
   grid-template-columns: 90px minmax(120px, 1fr) 150px 130px;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .trend-donem {
   color: var(--text-secondary);
@@ -3080,20 +3083,20 @@ onMounted(() => {
 .trend-bar {
   display: flex;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   overflow: hidden;
   gap: 2px;
 }
 .trend-dolu {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .trend-dolu.uretim {
   background: var(--accent);
 }
 .trend-dolu.fire {
-  background: #ef4444;
+  background: var(--red-500);
 }
 .trend-deger,
 .trend-maliyet {
@@ -3143,7 +3146,7 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .olcek-etiket {
@@ -3213,18 +3216,18 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .planlanan-hucre i {
   font-size: var(--font-xs);
 }
 .planlanan-hucre.gecikti {
-  color: #ef4444;
+  color: var(--red-500);
   font-weight: 600;
 }
 .planlanan-hucre.gecikti i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 @media (max-width: 768px) {

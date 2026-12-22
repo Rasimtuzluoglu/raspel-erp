@@ -325,7 +325,7 @@ const sorumluSec = (event) => {
 }
 .anomali-detay-ad {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--font-19);
   line-height: 1.35;
   letter-spacing: -0.01em;
   color: var(--text-primary);

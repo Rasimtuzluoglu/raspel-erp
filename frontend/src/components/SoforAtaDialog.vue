@@ -215,7 +215,7 @@ defineExpose({ open })
   margin-bottom: 16px;
   padding: 11px 13px;
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--accent-soft);
 }
 .sofor-ata-ikon {
@@ -225,11 +225,11 @@ defineExpose({ open })
   width: 32px;
   height: 32px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-9);
   background: var(--bg-card);
   border: 1px solid var(--accent-soft-strong);
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .sofor-ata-metin {
   display: flex;
@@ -245,20 +245,20 @@ defineExpose({ open })
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
-  font-size: 13px;
+  color: var(--accent-contrast, var(--teal-975));
+  font-size: var(--font-md);
 }
 .sofor-ata-fatura {
   font-weight: 800;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-variant-numeric: tabular-nums;
 }
 .sofor-ata-cari {
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -305,7 +305,7 @@ defineExpose({ open })
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--warning-soft);
   color: var(--warning-text);
   font-size: var(--font-xs);

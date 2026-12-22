@@ -2693,7 +2693,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 .rapor-bilgi {
   background: var(--bg-secondary);
   padding: 15px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   margin-bottom: 15px;
 }
 .rapor-bilgi h2 {
@@ -2705,14 +2705,14 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 }
 .ekstre-meta {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .ekstre-ozet {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 22px;
   margin: 8px 0 10px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .ozet-kartlar {
@@ -2723,18 +2723,18 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 .ozet-kart {
   background: var(--bg-card);
   padding: 20px;
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   border: 1px solid var(--border);
   text-align: center;
 }
 .ozet-kart span {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
   margin-bottom: 8px;
 }
 .ozet-kart strong {
-  font-size: 22px;
+  font-size: var(--font-22);
 }
 .ozet-kart.gelir strong {
   color: var(--success-text);
@@ -2750,8 +2750,8 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 }
 .badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
   display: inline-flex;
   align-items: center;
@@ -2777,8 +2777,8 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 }
 .vade-badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
 }
 .risk-yok {
@@ -2813,12 +2813,12 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   gap: 4px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
 }
 .yas-kova-kart.toplam {
   border-color: var(--accent-text);
-  background: var(--accent-soft, rgba(59, 130, 246, 0.08));
+  background: var(--accent-soft, color-mix(in srgb, var(--blue-500) 8%, transparent));
 }
 .yas-kova-ad {
   font-size: var(--font-xs);
@@ -2828,7 +2828,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   letter-spacing: 0.03em;
 }
 .yas-kova-tutar {
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 700;
   color: var(--text-primary);
 }

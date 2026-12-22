@@ -575,12 +575,12 @@ const cariEkstreYazdir = async () => {
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
     <title>${escapeHtml(t('cariHesaplar.ekstreBaslik'))}</title>
     <style>
-      body{font-family:'Segoe UI',Arial,sans-serif;color:#111;margin:24px;font-size:12px;}
-      h1{font-size:16px;margin:0 0 4px;} h2{font-size:14px;margin:0 0 12px;color:#444;}
+      body{font-family:'Segoe UI',Arial,sans-serif;color:var(--gray-975);margin:24px;font-size:var(--font-xs);}
+      h1{font-size:var(--font-16);margin:0 0 4px;} h2{font-size:var(--font-lg);margin:0 0 12px;color:var(--gray-750);}
       table{width:100%;border-collapse:collapse;margin-top:12px;}
-      th,td{border-bottom:1px solid #ddd;padding:6px 8px;text-align:left;}
-      th{background:#f3f4f6;} .sag{text-align:right;} .poz{color:#15803d;} .neg{color:#b91c1c;}
-      .ozet{margin-top:12px;text-align:right;font-size:13px;}
+      th,td{border-bottom:1px solid var(--gray-300);padding:6px 8px;text-align:left;}
+      th{background:var(--gray-100);} .sag{text-align:right;} .poz{color:var(--green-700);} .neg{color:var(--red-700);}
+      .ozet{margin-top:12px;text-align:right;font-size:var(--font-md);}
       @media print{.no-print{display:none;}}
     </style></head><body>
       <div class="no-print" style="text-align:right;margin-bottom:8px;">
@@ -1316,11 +1316,11 @@ import { formatTarih as formatDate } from '../utils/format.js'
 }
 .ozel-fiyat-urun {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .ozel-fiyat-tutar {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--accent);
 }
@@ -1359,7 +1359,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   padding: 8px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: all 0.15s;
   text-align: left;
@@ -1369,7 +1369,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   transform: translateY(-1px);
 }
 .cari-urun-ad {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -1378,7 +1378,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   color: var(--text-muted);
 }
 .cari-urun-fiyat {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--accent);
 }
@@ -1393,7 +1393,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--accent-text);
   margin-bottom: 8px;
@@ -1408,7 +1408,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   padding: 3px 0;
 }
@@ -1436,7 +1436,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 }
 .cari-not-baslik h4 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .cari-not-ekle {
   display: flex;
@@ -1454,7 +1454,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 }
 .not-onem-rozet {
   padding: 1px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   font-size: var(--font-xs);
   font-weight: 700;
 }
@@ -1471,7 +1471,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 }
 .cari-not-bos {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   padding: 8px 0;
 }
 .cari-not-satir {
@@ -1482,11 +1482,11 @@ import { formatTarih as formatDate } from '../utils/format.js'
   border-bottom: 1px solid var(--border);
 }
 .cari-not-icerik strong {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .cari-not-icerik p {
   margin: 2px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .cari-not-icerik small {
   color: var(--text-muted);
@@ -1501,7 +1501,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 h1 {
   color: var(--text-primary);
   margin-bottom: 20px;
-  font-size: 28px;
+  font-size: var(--font-3xl);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -1570,12 +1570,12 @@ h3 {
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
 }
 .ekstre-hizli :deep(.p-button) {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .ekstre-tarih {
   width: 150px;
@@ -1605,8 +1605,8 @@ h3 {
 
 .badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
 }
 
@@ -1621,14 +1621,14 @@ h3 {
 }
 
 .badge.borclandirma {
-  background-color: var(--warning-soft, rgba(245, 158, 11, 0.15));
-  color: var(--warning, #f59e0b);
+  background-color: var(--warning-soft, color-mix(in srgb, var(--amber-500) 15%, transparent));
+  color: var(--warning, var(--amber-500));
 }
 
 .hareket-info {
   background: var(--bg-muted);
   padding: 15px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   margin-bottom: 15px;
 }
 
@@ -1652,7 +1652,7 @@ h3 {
 }
 
 .ozet-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 

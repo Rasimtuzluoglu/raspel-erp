@@ -2296,7 +2296,7 @@ onUnmounted(() => {
 .saha-segment--aktif {
   background: var(--bg-card);
   color: var(--accent-text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--black) 12%, transparent);
 }
 .saha-segment:focus-visible {
   outline: 2px solid var(--accent);

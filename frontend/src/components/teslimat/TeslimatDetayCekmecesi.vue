@@ -430,7 +430,7 @@ function durumAdi(durum) {
 .detay-musteri {
   margin: 0;
   color: var(--text-primary);
-  font-size: 18px;
+  font-size: var(--font-18);
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.25;
@@ -470,7 +470,7 @@ function durumAdi(durum) {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .detay-meta-satir dt {
   color: var(--text-muted);
@@ -487,7 +487,7 @@ function durumAdi(durum) {
   gap: 6px;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   line-height: 1.4;
 }
 .detay-adres i {
@@ -506,7 +506,7 @@ function durumAdi(durum) {
   gap: 5px;
   padding: 5px 9px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-size: var(--font-xs);
   font-weight: 600;
@@ -521,10 +521,10 @@ function durumAdi(durum) {
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.45;
 }
 .detay-kanit {
@@ -547,7 +547,7 @@ function durumAdi(durum) {
   max-height: 140px;
   object-fit: contain;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface-card, var(--bg-card));
 }
 .detay-kanit-aksiyonlar {
@@ -616,10 +616,10 @@ function durumAdi(durum) {
   height: 32px;
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-family: inherit;
 }
 .detay-butonlar {
@@ -636,7 +636,7 @@ function durumAdi(durum) {
   min-height: 36px;
   padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-size: var(--font-xs);

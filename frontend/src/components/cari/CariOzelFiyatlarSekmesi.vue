@@ -107,7 +107,7 @@ const ekle = () => {
 
 .cari-not-baslik h4 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .ozel-fiyat-satir {
@@ -120,12 +120,12 @@ const ekle = () => {
 
 .ozel-fiyat-urun {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 
 .ozel-fiyat-tutar {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--accent);
 }

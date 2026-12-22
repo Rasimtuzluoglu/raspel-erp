@@ -163,7 +163,7 @@ const marj = computed(() => {
   margin: -6px -4px var(--space-5);
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
 }
 .kart-gorsel img {
   width: 100%;

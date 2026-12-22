@@ -352,46 +352,46 @@ const talepOlustur = async (data) => {
 .ozet-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
   display: flex;
   align-items: center;
   gap: 14px;
 }
 .ozet-kart i {
-  font-size: 28px;
+  font-size: var(--font-3xl);
 }
 .ozet-kart.acil {
-  border-left: 5px solid #ef4444;
+  border-left: 5px solid var(--red-500);
 }
 .ozet-kart.acil i {
-  color: #ef4444;
+  color: var(--red-500);
 }
 .ozet-kart.dikkat {
-  border-left: 5px solid #f59e0b;
+  border-left: 5px solid var(--amber-500);
 }
 .ozet-kart.dikkat i {
-  color: #f59e0b;
+  color: var(--amber-500);
 }
 .ozet-kart.guvenli {
-  border-left: 5px solid #10b981;
+  border-left: 5px solid var(--emerald-500);
 }
 .ozet-kart.guvenli i {
-  color: #10b981;
+  color: var(--emerald-500);
 }
 .ozet-kart span {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
 }
 .ozet-kart strong {
-  font-size: 18px;
+  font-size: var(--font-18);
   color: var(--text-primary);
 }
 .ai-oneri {
-  font-size: 13px;
+  font-size: var(--font-md);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -412,14 +412,14 @@ const talepOlustur = async (data) => {
   gap: 10px;
   padding: 12px 16px;
   margin-bottom: 18px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  border-radius: 10px;
-  color: #fbbf24;
-  font-size: 14px;
+  background: color-mix(in srgb, var(--amber-500) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amber-500) 30%, transparent);
+  border-radius: var(--radius-lg);
+  color: var(--amber-400);
+  font-size: var(--font-lg);
 }
 .onem-uyari i {
-  font-size: 18px;
+  font-size: var(--font-18);
 }
 .bos-durum {
   text-align: center;
@@ -427,11 +427,11 @@ const talepOlustur = async (data) => {
   color: var(--text-muted);
   background: var(--bg-card);
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
 }
 .bos-durum i {
-  font-size: 40px;
-  color: #10b981;
+  font-size: var(--font-40);
+  color: var(--emerald-500);
   display: block;
   margin-bottom: 12px;
 }

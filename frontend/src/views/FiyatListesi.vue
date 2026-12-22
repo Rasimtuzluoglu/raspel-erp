@@ -73,6 +73,15 @@
           />
         </template>
       </Column>
+      <template #empty>
+        <EmptyState
+          :message="t('fiyatListesi.empty')"
+          icon="pi pi-tags"
+          :action-label="t('fiyatListesi.yeniFiyat')"
+          action-icon="pi pi-plus"
+          @action="dialogAc()"
+        />
+      </template>
     </AppDataTable>
 
     <AppDialog
@@ -166,6 +175,7 @@ import { useStokOnerileri } from '../composables/useStokOnerileri.js'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../components/AppDialog.vue'
+import EmptyState from '../components/EmptyState.vue'
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()
@@ -354,7 +364,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

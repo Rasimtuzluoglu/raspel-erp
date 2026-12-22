@@ -106,7 +106,7 @@ const ekle = () => {
 
 .cari-not-baslik h4 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .cari-not-ekle {
@@ -122,7 +122,7 @@ const ekle = () => {
 
 .cari-not-bos {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   padding: 8px 0;
 }
 
@@ -142,7 +142,7 @@ const ekle = () => {
 
 .not-onem-rozet {
   padding: 1px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   font-size: var(--font-xs);
   font-weight: 700;
 }
@@ -158,12 +158,12 @@ const ekle = () => {
 }
 
 .cari-not-icerik strong {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 
 .cari-not-icerik p {
   margin: 2px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 
 .cari-not-icerik small {

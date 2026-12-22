@@ -125,25 +125,25 @@ const kaydet = async () => {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--bg-body, #0b0f14);
+  background: var(--bg-body, var(--ink-800));
 }
 .sifirla-kart {
   width: 100%;
   max-width: 420px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
 }
 .kart-baslik {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 20px;
+  font-size: var(--font-2xl);
   color: var(--text-primary);
 }
 .aciklama {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-lg);
   margin-bottom: 20px;
 }
 .form-grup {
@@ -153,7 +153,7 @@ const kaydet = async () => {
   gap: 6px;
 }
 .form-grup label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -167,7 +167,7 @@ const kaydet = async () => {
   gap: 16px;
 }
 .basari-ikon {
-  font-size: 48px;
-  color: var(--accent, #10b981);
+  font-size: var(--font-48);
+  color: var(--accent, var(--emerald-500));
 }
 </style>

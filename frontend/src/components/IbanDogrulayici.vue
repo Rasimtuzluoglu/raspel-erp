@@ -85,7 +85,7 @@ const kontrol = () => {
 }
 .form-satir label {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   margin-bottom: 4px;
 }
@@ -94,23 +94,23 @@ const kontrol = () => {
   align-items: flex-start;
   gap: 12px;
   padding: 14px;
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-lg);
 }
 .iban-sonuc i {
-  font-size: 24px;
+  font-size: var(--font-24);
 }
 .iban-sonuc p {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .gecerli {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: color-mix(in srgb, var(--emerald-500) 12%, transparent);
+  color: var(--emerald-500);
 }
 .gecersiz {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 12%, transparent);
+  color: var(--red-500);
 }
 </style>

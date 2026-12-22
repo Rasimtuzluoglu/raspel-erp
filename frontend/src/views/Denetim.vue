@@ -40,35 +40,35 @@
         :deger="ozet.toplam"
         ikon="pi pi-list"
         :para-birimi="false"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
       />
       <KpiKart
         :baslik="t('denetim.kpiOlustur')"
         :deger="ozetIslem('OLUSTUR')"
         ikon="pi pi-plus-circle"
         :para-birimi="false"
-        renk="#10b981"
+        renk="var(--emerald-500)"
       />
       <KpiKart
         :baslik="t('denetim.kpiGuncelle')"
         :deger="ozetIslem('GUNCELLE')"
         ikon="pi pi-pencil"
         :para-birimi="false"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
       />
       <KpiKart
         :baslik="t('denetim.kpiSil')"
         :deger="ozetIslem('SIL')"
         ikon="pi pi-trash"
         :para-birimi="false"
-        renk="#ef4444"
+        renk="var(--red-500)"
       />
       <KpiKart
         :baslik="t('denetim.kpiHata')"
         :deger="ozetIslem('HATA')"
         ikon="pi pi-exclamation-triangle"
         :para-birimi="false"
-        renk="#dc2626"
+        renk="var(--red-600)"
       />
     </div>
 
@@ -953,7 +953,7 @@ onUnmounted(() => {
 .filtre-alan label {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -965,10 +965,10 @@ onUnmounted(() => {
 }
 /* Riskli (silme/hata) satirlari ve kartlari one cikar. */
 :deep(.riskli-satir) > td {
-  background: rgba(239, 68, 68, 0.06) !important;
+  background: color-mix(in srgb, var(--red-500) 6%, transparent) !important;
 }
 :deep(.riskli-satir) {
-  box-shadow: inset 3px 0 0 var(--danger, #ef4444);
+  box-shadow: inset 3px 0 0 var(--danger, var(--red-500));
 }
 .entity-cip {
   display: inline-flex;
@@ -977,10 +977,10 @@ onUnmounted(() => {
   max-width: 100%;
   padding: 2px 10px;
   border: 1px solid var(--border);
-  border-radius: 9999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-secondary, transparent);
   color: var(--text-primary);
-  font-size: 0.78rem;
+  font-size: var(--font-r-0780);
   cursor: pointer;
 }
 .entity-cip:hover {
@@ -1002,7 +1002,7 @@ onUnmounted(() => {
   border-radius: 1rem;
 }
 .riskli-kart {
-  box-shadow: inset 4px 0 0 var(--danger, #ef4444);
+  box-shadow: inset 4px 0 0 var(--danger, var(--red-500));
 }
 .kart-ust {
   display: flex;
@@ -1011,7 +1011,7 @@ onUnmounted(() => {
   gap: 8px;
 }
 .kart-tarih {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -1019,12 +1019,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
 }
 .kart-aciklama {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-primary);
 }
 .kart-alt {
@@ -1034,12 +1034,12 @@ onUnmounted(() => {
   margin-top: auto;
 }
 .kart-ip {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .detay-metin {
   font-family: monospace;
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
@@ -1065,13 +1065,13 @@ onUnmounted(() => {
   margin-bottom: 4px;
 }
 .detay-dialog-tarih {
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-muted);
 }
 .detay-dialog-satir {
   display: flex;
   gap: 12px;
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
 }
 .detay-dialog-etiket {
   min-width: 90px;
@@ -1096,16 +1096,16 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   font-weight: 700;
   color: var(--text-secondary);
 }
 .detay-json {
-  background: rgba(0, 0, 0, 0.05);
+  background: color-mix(in srgb, var(--black) 5%, transparent);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 12px;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   font-family: monospace;
   white-space: pre-wrap;
   word-break: break-all;
@@ -1117,9 +1117,9 @@ onUnmounted(() => {
   margin: 0;
   padding: 10px 12px;
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-family: monospace;
-  font-size: 0.78rem;
+  font-size: var(--font-r-0780);
   color: var(--text-secondary);
 }
 .detay-json-aciklama {

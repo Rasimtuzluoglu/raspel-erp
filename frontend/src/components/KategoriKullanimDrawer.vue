@@ -174,7 +174,7 @@ defineExpose({ modulAd, modulIkon, modulYol, git })
   gap: 8px;
   padding: 28px 12px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .kullanim-ust {
   display: flex;
@@ -189,7 +189,7 @@ defineExpose({ modulAd, modulIkon, modulYol, git })
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
   min-width: 0;
@@ -209,11 +209,11 @@ defineExpose({ modulAd, modulIkon, modulYol, git })
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 4px 12px;
 }
 .kullanim-toplam strong {
@@ -256,11 +256,11 @@ defineExpose({ modulAd, modulIkon, modulYol, git })
 .kullanim-modul {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .kullanim-adet {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -273,10 +273,10 @@ defineExpose({ modulAd, modulIkon, modulYol, git })
   padding: 32px 12px;
   text-align: center;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .kullanim-bos i {
-  font-size: 2rem;
+  font-size: var(--font-r-2000);
   color: var(--text-muted);
 }
 .kullanim-bos p {

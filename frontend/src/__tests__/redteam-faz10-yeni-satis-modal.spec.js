@@ -43,11 +43,16 @@ describe('Faz10.1 — TEK vurgu rengi (petrol)', () => {
   })
 
   it('Satis KPI renkleri teal ailesinde (kalan/alacak kirmizisi haric)', () => {
-    const kpiRenkler = [...satisKod.matchAll(/renk="#([0-9a-fA-F]{6})"/g)].map((m) => m[1].toLowerCase())
-    expect(kpiRenkler).toContain('14b8a6')
-    // Mavi (#3b82f6) ve yesil (#10b981) accent'leri kaldirildi.
-    expect(kpiRenkler).not.toContain('3b82f6')
-    expect(kpiRenkler).not.toContain('10b981')
+    const kpiRenkler = [...satisKod.matchAll(/renk="([^"]+)"/g)].map((m) => m[1])
+    expect(kpiRenkler).toContain('var(--teal-500)')
+    expect(kpiRenkler).toContain('var(--teal-600)')
+    expect(kpiRenkler).toContain('var(--teal-400)')
+    expect(kpiRenkler).toContain('var(--red-500)')
+    // Mavi (#3b82f6) ve yesil (#10b981) accent'leri kaldirildi (token karsiliklari da yok).
+    expect(kpiRenkler).not.toContain('var(--blue-500)')
+    expect(kpiRenkler).not.toContain('var(--emerald-500)')
+    expect(satisKod).not.toContain('#3b82f6')
+    expect(satisKod).not.toContain('#10b981')
   })
 })
 

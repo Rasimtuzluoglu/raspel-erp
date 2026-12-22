@@ -272,7 +272,7 @@ watch(
 }
 .saha-imza-ozet {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -286,7 +286,7 @@ watch(
   min-width: 0;
 }
 .saha-imza-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -298,7 +298,7 @@ watch(
   border-radius: var(--radius-md, 10px);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-family: inherit;
 }
 .saha-imza-metin {
@@ -353,14 +353,14 @@ watch(
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   cursor: pointer;
 }
 .saha-imza-birincil {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast, var(--white));
 }
 .saha-imza-birincil:disabled {
   opacity: 0.55;

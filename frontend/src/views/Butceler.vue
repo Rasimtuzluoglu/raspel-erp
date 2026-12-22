@@ -38,25 +38,25 @@
               :baslik="t('butceler.kpiButce')"
               :deger="ozet.butceToplam"
               ikon="pi pi-wallet"
-              renk="#3b82f6"
+              renk="var(--blue-500)"
             />
             <KpiKart
               :baslik="t('butceler.kpiGerceklesen')"
               :deger="ozet.gerceklesenToplam"
               ikon="pi pi-chart-line"
-              renk="#10b981"
+              renk="var(--emerald-500)"
             />
             <KpiKart
               :baslik="t('butceler.kpiSapma')"
               :deger="ozet.sapma"
               ikon="pi pi-arrows-h"
-              :renk="Number(ozet.sapma) > 0 ? '#ef4444' : '#64748b'"
+              :renk="Number(ozet.sapma) > 0 ? 'var(--red-500)' : 'var(--slate-500)'"
             />
             <KpiKart
               :baslik="t('butceler.kpiKullanim')"
               :deger="Number(ozet.kullanimYuzde) || 0"
               ikon="pi pi-percentage"
-              :renk="Number(ozet.kullanimYuzde) > 100 ? '#ef4444' : '#8b5cf6'"
+              :renk="Number(ozet.kullanimYuzde) > 100 ? 'var(--red-500)' : 'var(--violet-500)'"
               :para-birimi="false"
             >
               <template #deger>
@@ -1494,7 +1494,7 @@ onMounted(() => {
 .tur-seg {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--bg-card);
 }
@@ -1502,7 +1502,7 @@ onMounted(() => {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   padding: 7px 14px;
   cursor: pointer;
@@ -1524,7 +1524,7 @@ onMounted(() => {
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   margin-bottom: 8px;
 }
@@ -1535,7 +1535,7 @@ onMounted(() => {
   gap: 8px;
 }
 .bm-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1544,11 +1544,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .bm-tutar {
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 700;
 }
 .gelir-notu {
@@ -1556,7 +1556,7 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   margin: 0 0 12px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ger-ozet {
@@ -1571,13 +1571,13 @@ onMounted(() => {
   gap: 4px;
   padding: 10px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ger-metrik strong {
-  font-size: 16px;
+  font-size: var(--font-16);
   color: var(--text-primary);
 }
 .kullanim-hucre {
@@ -1590,21 +1590,21 @@ onMounted(() => {
 .kullanim-bar {
   flex: 1;
   height: 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   overflow: hidden;
 }
 .kullanim-dolu {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
 }
 .kullanim-dolu.asim {
-  background: var(--danger, #ef4444);
+  background: var(--danger, var(--red-500));
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .form-grid {
   display: flex;
@@ -1624,7 +1624,7 @@ onMounted(() => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1632,24 +1632,24 @@ onMounted(() => {
   width: 100%;
 }
 .positive {
-  color: #10b981;
+  color: var(--emerald-500);
   font-weight: 600;
 }
 .negative {
-  color: #ef4444;
+  color: var(--red-500);
   font-weight: 600;
 }
 .matris-sarmal {
   overflow-x: auto;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .matris {
   width: 100%;
   min-width: 900px;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .matris th,
 .matris td {
@@ -1711,7 +1711,7 @@ onMounted(() => {
   gap: 10px;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .onay-kart-ust {
@@ -1721,7 +1721,7 @@ onMounted(() => {
   gap: 8px;
 }
 .onay-kart-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1736,7 +1736,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .onay-aksiyonlar {
@@ -1746,7 +1746,7 @@ onMounted(() => {
 }
 .red-ozet {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 @media (max-width: 768px) {

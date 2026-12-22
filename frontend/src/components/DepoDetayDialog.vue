@@ -190,23 +190,23 @@ watch(
 .depo-360-ikon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 1.2rem;
+  font-size: var(--font-r-1200);
   flex-shrink: 0;
 }
 .depo-360-ad h3 {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-r-1150);
   font-weight: 700;
   color: var(--text-primary);
 }
 .depo-360-alt {
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-secondary);
 }
 .depo-360-bilgi {
@@ -220,7 +220,7 @@ watch(
   gap: 2px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   min-width: 0;
 }
@@ -230,7 +230,7 @@ watch(
   font-weight: 600;
 }
 .bilgi-satir strong {
-  font-size: 0.88rem;
+  font-size: var(--font-r-0880);
   color: var(--text-primary);
   word-break: break-word;
 }
@@ -245,20 +245,20 @@ watch(
   gap: 2px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
 }
 .ozet-deger {
-  font-size: 1.35rem;
+  font-size: var(--font-r-1350);
   font-weight: 800;
   color: var(--primary-color, var(--accent));
 }
 .ozet-etiket {
-  font-size: 0.76rem;
+  font-size: var(--font-r-0760);
   color: var(--text-secondary);
 }
 .sifir {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
   font-weight: 700;
 }
 </style>

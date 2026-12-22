@@ -126,12 +126,12 @@ const kapat = () => {
   align-items: flex-start;
   gap: 8px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .surum li i {
-  color: #4ade80;
-  font-size: 14px;
+  color: var(--green-400);
+  font-size: var(--font-lg);
   margin-top: 2px;
 }
 .surum-etiketi {
@@ -139,8 +139,8 @@ const kapat = () => {
   background: var(--accent-soft-strong);
   color: var(--accent-text);
   padding: 2px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: 700;
 }
 </style>

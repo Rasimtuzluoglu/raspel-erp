@@ -17,6 +17,11 @@
       <span>{{ subeKapsamBilgisi }}</span>
     </div>
 
+    <Onboarding
+      v-if="onboardingGorunur"
+      @atla="onboardingAtla"
+    />
+
     <KokpitGlobalFiltre
       :donem="kokpitStore.donem"
       :para-birimi="kokpitStore.paraBirimi"
@@ -309,6 +314,7 @@ import KokpitDovizKurlari from '../components/dashboard/kokpit/KokpitDovizKurlar
 import KokpitGrafikler from '../components/dashboard/kokpit/KokpitGrafikler.vue'
 import KokpitAkis from '../components/dashboard/kokpit/KokpitAkis.vue'
 import KokpitBekleyenIsler from '../components/dashboard/kokpit/KokpitBekleyenIsler.vue'
+import Onboarding from '../components/Onboarding.vue'
 
 // Doviz cevirici yalniz acildiginda yuklenir; anasayfa ilk paketine girmez.
 const DovizCevirici = defineAsyncComponent(() => import('../components/DovizCevirici.vue'))
@@ -469,6 +475,50 @@ const bekleyenOnaySayisi = computed(() => {
   )
   return Number(oge?.adet) || 0
 })
+
+// --- Ilk kullanim onboarding checklist'i -------------------------------------
+// localStorage erisimi gizli mod/iframe gibi ortamlarda hata firlatabilir.
+const ONBOARDING_ANAHTAR = 'raspel_onboarding_tamam'
+const ONBOARDING_ESKI_ANAHTAR = 'raspel_erp_onboarding_atlandi'
+const onboardingDepoOku = (anahtar) => {
+  try {
+    return localStorage.getItem(anahtar)
+  } catch {
+    return null
+  }
+}
+const onboardingDepoYaz = (anahtar, deger) => {
+  try {
+    localStorage.setItem(anahtar, deger)
+  } catch {
+    /* depolama kapaliysa oturum boyunca gizli kalir */
+  }
+}
+const onboardingTamam = ref(
+  onboardingDepoOku(ONBOARDING_ANAHTAR) === '1' ||
+    onboardingDepoOku(ONBOARDING_ESKI_ANAHTAR) === '1'
+)
+const onboardingSistemBos = computed(() => {
+  const veri = kokpit.value
+  if (!veri) return false
+  const ozet = Array.isArray(veri.ozet) ? veri.ozet : []
+  if (ozet.some((oge) => Math.abs(Number(oge?.deger) || 0) > 0)) return false
+  const kritikDolu = (Array.isArray(veri.kritikDurum) ? veri.kritikDurum : []).some(
+    (oge) => Number(oge?.adet) > 0 || Math.abs(Number(oge?.tutar) || 0) > 0
+  )
+  if (kritikDolu) return false
+  const eskiAlanlar = ['toplamCariSayisi', 'toplamFatura', 'toplamStok', 'toplamBankaBakiye', 'toplamKasaBakiye']
+  return !eskiAlanlar.some((alan) => Number(veri[alan]) > 0)
+})
+const onboardingGorunur = computed(() => {
+  if (onboardingTamam.value) return false
+  return onboardingSistemBos.value || onboardingDepoOku(ONBOARDING_ANAHTAR) === null
+})
+const onboardingAtla = () => {
+  onboardingTamam.value = true
+  onboardingDepoYaz(ONBOARDING_ANAHTAR, '1')
+  onboardingDepoYaz(ONBOARDING_ESKI_ANAHTAR, '1')
+}
 
 // Bekleyen işler kartı: `/api/dashboard/gorevler` (izin, masraf, satın alma,
 // sipariş, vadesi geçen, kritik stok, bekleyen teslimat). Uç alınamazsa kokpitteki

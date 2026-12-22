@@ -545,23 +545,23 @@ defineExpose({ emailAc, acilisAc, adresAc, topluAc, riskliAc })
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .dialog-baslik i {
   color: var(--accent);
 }
 .toplu-email-aciklama {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
   margin-bottom: 14px;
 }
 .toplu-secim-bilgi {
   margin: 0 0 14px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -572,7 +572,7 @@ defineExpose({ emailAc, acilisAc, adresAc, topluAc, riskliAc })
   margin-bottom: 14px;
 }
 .form-alani label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -607,7 +607,7 @@ defineExpose({ emailAc, acilisAc, adresAc, topluAc, riskliAc })
   margin-bottom: 6px;
   font-weight: 700;
   color: var(--text-primary) !important;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 @media (max-width: 640px) {
   .adres-form {

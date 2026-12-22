@@ -114,20 +114,20 @@ const hareketTuruEtiketi = (tur) => {
   text-align: center;
   padding: 40px;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 
 .badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
 }
 

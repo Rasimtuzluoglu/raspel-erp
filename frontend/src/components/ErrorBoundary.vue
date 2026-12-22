@@ -66,30 +66,30 @@ const goHome = () => {
 .error-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 2.5rem;
   text-align: center;
   max-width: 480px;
   width: 100%;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--black) 8%, transparent);
 }
 
 .error-icon {
-  font-size: 3rem;
-  color: #ef4444;
+  font-size: var(--font-r-3000);
+  color: var(--red-500);
   margin-bottom: 1rem;
 }
 
 .error-card h2 {
   margin: 0 0 0.5rem 0;
-  font-size: 1.5rem;
+  font-size: var(--font-r-1500);
   color: var(--text-primary);
 }
 
 .error-message {
   color: var(--text-secondary);
   margin-bottom: 1.5rem;
-  font-size: 0.95rem;
+  font-size: var(--font-r-0950);
   word-break: break-word;
 }
 
@@ -105,9 +105,9 @@ const goHome = () => {
   align-items: center;
   gap: 0.5rem;
   padding: 0.6rem 1.2rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font-weight: 500;
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
   cursor: pointer;
   border: none;
   transition: background 0.2s;
@@ -115,7 +115,7 @@ const goHome = () => {
 
 .retry-btn {
   background: var(--primary-color, var(--accent));
-  color: #ffffff;
+  color: var(--white);
 }
 
 .retry-btn:hover {
@@ -128,6 +128,6 @@ const goHome = () => {
 }
 
 .home-btn:hover {
-  background: rgba(148, 163, 184, 0.18);
+  background: color-mix(in srgb, var(--slate-400) 18%, transparent);
 }
 </style>

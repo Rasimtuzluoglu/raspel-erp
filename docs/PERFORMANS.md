@@ -50,10 +50,12 @@ nötr/olumsuz değişiklikleri geri almak ve sürümler arası regresyonu yakala
 
 | Değer türü | Başlangıç (v2.1.0) | v2.4.0 |
 |---|---:|---:|
-| ham hex | 698 | **690** |
-| ham rgb/rgba | 361 | **356** |
-| ham font-size px/rem | 1088 | **1025** |
-| ham border-radius px | 481 | **455** |
+| ham hex | 698 | **134** |
+| ham rgb/rgba | 361 | **30** |
+| ham font-size px/rem | 1088 | **12** |
+| ham border-radius px | 481 | **3** |
+
+Toplam tasarım borcu 2526 → **179** (%92,9 azalma); hedef %80 azaltma aşıldı. Kalan ham değerler ağırlıklı olarak script içi grafik/tema paletleri, canvas ve fiş/yazdırma HTML'idir.
 
 ### Kök nedenler
 
@@ -88,6 +90,8 @@ nötr/olumsuz değişiklikleri geri almak ve sürümler arası regresyonu yakala
 | API genel p95 | ölçülecek | — | ≤ 200 ms |
 | Tasarım borcu | 698/361/1088/481 | yeni borç 0 | %80 azaltılmış |
 
+**v2.4.0 ölçülen sonuç:** İlk yük JS **138,6 KB gzip** (entry 55,8 KB + vue-vendor 82,8 KB) ≤ 140 KB hedefi; CSS **17,7 KB gzip**; entry ≤ 75 KB; ilk locale 18,6 KB; `/giris` 22 kaynak; dashboard 16 API; Hızlı Satış 22 API; tasarım borcu **134/30/12/3**; `/giris` Lighthouse Accessibility **100**, Best Practices **100**, Agentic Browsing **100**, SEO 66 (`noindex` beklenen); k6 smoke **38/38 check, %0 hata, p95 79,09 ms**.
+
 ## Deney Defteri
 
 | # | Hipotez / Değişiklik | Önce | Sonra | Karar | Not |
@@ -101,6 +105,7 @@ nötr/olumsuz değişiklikleri geri almak ve sürümler arası regresyonu yakala
 | 7 | Kabuk rozet istekleri paralelleştirildi; mükerrer `/subeler/aktif` kaldırıldı | ~15 kabuk XHR; 2× subeler/aktif | canlıda **tek `/subeler/aktif`**; dashboard toplam API 16 | uygulandı (kısmi) | Görev 2.3 |
 | 8 | Hızlı Satış: banka/POS lazy init + toplu fiyat isteği sıraya alındı, boş sonuçlar da önbelleklendi | 27 XHR; 2× aynı `stoklar/fiyatlar?ids=`; bankalar/POS açılışta | canlı Docker 2.4.0: **22 API**, **tek** `stoklar/fiyatlar?ids=...`; bankalar/POS yalnız ödeme açılınca | uygulandı | Görev 2.4 |
 | 9 | Görsel olgunluk: bilgi şeritleri popover, Stoklar/Faturalar/Cari/Ayarlar/Dashboard/POS cilası, motion | design borcu 698/361/1088/481; 1440 Stoklar kırpma | **690/356/1025/455**; 1440/390 taşma 0; POS axe nested-interactive giderildi | uygulandı | Faz 3 |
+| 10 | Token codemod + bundle parçalama (vendor service worker/telemetry, `sistem.js` → `kimlik.js`, lazy global bileşenler, Toast/ConfirmDialog AppKabuk, axios-retry/NProgress yerel) | JS 179,1 KB; design borcu 690/356/1025/455 | JS **138,6 KB gzip** (entry 55,8 + vue-vendor 82,8); CSS **17,7 KB**; design borcu **134/30/12/3**; 409 dosya / **4285 test**; Cypress visual kritik ekranlar 20/20; k6 smoke 38/38 check p95 79,09 ms | uygulandı | v2.4.0 takip |
 
 ## Doğrulama Komutları
 
@@ -128,7 +133,7 @@ curl http://localhost/api/durum
 ## Backend Baseline (Faz 0 / Görev 0.2)
 
 - **Canlı Docker API süreleri (Playwright `performance` resource timings):** giriş 88 ms; dashboard soğuk `/dashboard/kokpit` 198 ms, sıcak 32 ms; `/dashboard/grafikler` 114/31 ms; `/dashboard/akis?limit=20` 83/61 ms; `/dashboard/gorevler` 83/22 ms; `/dashboard/tercihler` 29 ms; `/doviz/kurlar` 31 ms; `/cari-hesaplar/filtreli` 32 ms; `/stoklar/filtreli?size=60` 39 ms; `/faturalar?size=200...` 67 ms.
-- **k6 smoke notu:** `docker compose --profile loadtest run --rm k6 run smoke.js` izole test şirketi/`admin_test` verisi oluşturulmadan 400 (kullanıcı adı/şifre hatalı) döndü; `scripts/generate-test-data.ps1` çalıştırılmadan bu profil kullanılmamalı. Referans yük sonuçları `docs/YUK-TESTI.md` içinde (smoke p95 74,9 ms, load p95 20,7 ms, hata %0).
+- **k6 smoke doğrulaması (v2.4.0):** `scripts/generate-test-data.ps1` ile izole `YUK TESTI` şirketi/`admin_test` verisi üretilip `docker compose --profile loadtest run --rm k6 run smoke.js` koşuldu: **38/38 check (%100)**, hata **%0 (0/40)**, ortalama **35,54 ms**, p95 **79,09 ms**; ardından `scripts/delete-load-test-company.sql` ile test verisi temizlendi. Test verisi üretilmeden aynı komut 400 (kullanıcı adı/şifre hatalı) döner. Referans yük sonuçları `docs/YUK-TESTI.md` içinde (smoke p95 74,9 ms, load p95 20,7 ms, hata %0).
 - **Faz 2 başlangıcı:** `KokpitService.kokpitGetir` içinde zaten hesaplanan `gorevler` listesi `KokpitDTO.gorevler` alanına eklendi (backend hazır); frontend entegrasyonu Faz 2 kapanışında yapılacak.
 - **Cache/pool:** Hikari `maximum-pool-size=15`, Redis global TTL 300 sn (prod 600 sn), Hibernate batch 50, `open-in-view=false`; `CacheYardimci` commit sonrası anahtar bazlı temizleme kullanıyor.
 

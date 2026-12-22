@@ -753,14 +753,14 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   margin-top: 12px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-primary);
 }
 .hizli-kalem-baslik {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-secondary);
   margin-bottom: 10px;
@@ -804,7 +804,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 }
 .hizli-alan > label,
 .hizli-alan-bos {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   line-height: 1.2;
@@ -827,7 +827,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   display: block;
   margin-top: 8px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 /* NOT: `.stok-opsiyon*` kurallari BURADA degil, `assets/app.css` icinde
    tanimlidir. AutoComplete paneli body'ye teleport edilir; scoped CSS
@@ -839,8 +839,8 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   gap: 8px;
   margin-top: 10px;
   padding: 9px 12px;
-  border-radius: 10px;
-  font-size: 12.5px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-12-5);
   font-weight: 600;
   color: var(--warning-on-soft);
   background: var(--warning-soft);
@@ -863,9 +863,9 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   gap: 8px;
   padding: 18px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   border: 1px dashed var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
 }
 /* Tablo ici KOMPAKT bos durum (bkz. DataTable #empty). */
 .kalem-yok-tablo {
@@ -875,14 +875,14 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   gap: 8px;
   padding: 22px 16px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .kalem-yok-tablo i {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .kalem-kart {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 10px;
   background: var(--bg-primary);
 }
@@ -909,7 +909,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 }
 .kalem-kart-grid small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .kalem-kart-tutar {
   display: flex;
@@ -918,7 +918,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   margin-top: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .kalem-kart-tutar strong {
@@ -933,17 +933,17 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   gap: 2px;
 }
 .stok-notu {
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.2;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .stok-notu.kritik {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--red-600));
 }
 .adet-sarici.stok-yetersiz :deep(.p-inputnumber-input) {
-  border-color: var(--danger, #dc2626);
-  color: var(--danger, #dc2626);
+  border-color: var(--danger, var(--red-600));
+  color: var(--danger, var(--red-600));
   font-weight: 600;
 }
 
@@ -956,7 +956,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 .summary-box {
   background: var(--border);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 12px 16px;
   margin-top: 12px;
   /* OZET SAGDA ve KOMPAKT: once tam genislikteydi ve ilgi dagitiyordu. */
@@ -971,12 +971,12 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   justify-content: space-between;
   gap: 32px;
   padding: 5px 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-secondary);
 }
 .summary-row.total {
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--font-18);
   border-top: 2px solid var(--accent);
   margin-top: 5px;
   padding-top: 10px;
@@ -995,7 +995,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   align-items: center;
   gap: 5px;
   margin-top: 8px;
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--red-600));
 }
 /* NOT: `.stok-opsiyon-stok` (onerideki stok adedi rozeti) BURADA DEGIL,
    `assets/app.css` icinde. Oneri listesi body'ye teleport edilir; scoped
@@ -1017,9 +1017,9 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   margin-top: 10px;
   padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--danger, #dc2626) 8%, var(--bg-primary));
-  font-size: 12.5px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--danger, var(--red-600)) 8%, var(--bg-primary));
+  font-size: var(--font-12-5);
 }
 .geri-al-bar button {
   display: inline-flex;

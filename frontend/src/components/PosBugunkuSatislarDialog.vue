@@ -120,7 +120,7 @@ const toplam = computed(() =>
   text-align: center;
   padding: 20px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .gunluk-toplam {
   display: flex;
@@ -129,10 +129,10 @@ const toplam = computed(() =>
   gap: 8px;
   padding: 8px 12px;
   margin-bottom: 6px;
-  border-radius: 10px;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
   border: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .gunluk-toplam strong {
@@ -155,7 +155,7 @@ const toplam = computed(() =>
   min-width: 0;
 }
 .gunluk-satis-no {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .gunluk-satis-cari {
@@ -163,7 +163,7 @@ const toplam = computed(() =>
   color: var(--text-muted);
 }
 .gunluk-satis-tutar {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -173,7 +173,7 @@ const toplam = computed(() =>
   width: 34px;
   height: 34px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);

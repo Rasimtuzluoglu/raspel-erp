@@ -4,12 +4,17 @@
     :class="{ 'print-mode': printMode }"
   >
     <div class="detay-header">
-      <Button
-        :label="t('faturaDetay.geri')"
-        icon="pi pi-arrow-left"
-        class="p-button-text no-print"
-        @click="$router.push('/faturalar')"
-      />
+      <div class="detay-baslik-grup">
+        <Button
+          :label="t('faturaDetay.geri')"
+          icon="pi pi-arrow-left"
+          class="p-button-text no-print"
+          @click="$router.push('/faturalar')"
+        />
+        <h1 class="detay-baslik">
+          {{ sayfaBasligi }}
+        </h1>
+      </div>
       <div class="detay-ayarlar no-print">
         <AppSegment
           v-model="faturaFiyatli"
@@ -101,7 +106,9 @@
           </p>
         </div>
         <div class="fatura-bilgi">
-          <h1>{{ fatura.tur === 'SATIS' ? t('faturaDetay.satisFaturasi') : t('faturaDetay.alisFaturasi') }}</h1>
+          <div class="fatura-tur-baslik">
+            {{ fatura.tur === 'SATIS' ? t('faturaDetay.satisFaturasi') : t('faturaDetay.alisFaturasi') }}
+          </div>
           <p><strong>{{ t('faturaDetay.faturaNo') }}</strong> {{ fatura.faturaNumarasi }}</p>
           <p><strong>{{ t('faturaDetay.tarihLabel') }}</strong> {{ formatDate(fatura.tarih) }}</p>
           <p>
@@ -587,6 +594,13 @@ const belgeSil = (id) => {
   })
 }
 
+const sayfaBasligi = computed(() => {
+  if (fatura.value) {
+    return fatura.value.tur === 'SATIS' ? t('faturaDetay.satisFaturasi') : t('faturaDetay.alisFaturasi')
+  }
+  return t('rotaBasliklari.faturaDetayi')
+})
+
 const faturaFiyatli = ref(true)
 const fiyatSecenekleri = computed(() => [
   { label: t('faturaDetay.fiyatli'), value: true },
@@ -654,7 +668,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   z-index: 5;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 @media (max-width: 768px) {
@@ -665,6 +679,23 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   .detay-ayarlar {
     flex-wrap: wrap;
   }
+}
+.detay-baslik-grup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.detay-baslik {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .detay-ayarlar {
   display: flex;
@@ -681,7 +712,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   color: var(--text-primary);
   padding: 40px;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   max-width: 800px;
   margin: 0 auto;
 }
@@ -692,9 +723,11 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   border-bottom: 2px solid var(--accent);
   padding-bottom: 20px;
 }
-.fatura-baslik h1 {
+.fatura-baslik h1,
+.fatura-baslik .fatura-tur-baslik {
   color: var(--accent);
-  font-size: 22px;
+  font-size: var(--font-22);
+  font-weight: var(--weight-bold);
   margin: 0 0 10px 0;
 }
 .fatura-baslik h2 {
@@ -704,22 +737,22 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 .firma-bilgi p,
 .fatura-bilgi p {
   margin: 3px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .cari-bilgi {
   background: var(--bg-muted);
   padding: 15px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   margin-bottom: 20px;
 }
 .cari-bilgi h2 {
   margin: 0 0 8px 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-muted);
 }
 .cari-bilgi p {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .fatura-tablo {
   width: 100%;
@@ -728,15 +761,15 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .fatura-tablo th {
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast, var(--white));
   padding: 10px;
   text-align: left;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .fatura-tablo td {
   padding: 10px;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .fatura-tablo tr:nth-child(even) {
   background: var(--bg-muted);
@@ -749,23 +782,23 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   width: 300px;
   background: var(--bg-muted);
   padding: 15px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .ozet-row {
   display: flex;
   justify-content: space-between;
   padding: 5px 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .ozet-row.total {
   font-weight: bold;
-  font-size: 18px;
+  font-size: var(--font-18);
   border-top: 2px solid var(--accent);
   margin-top: 5px;
   padding-top: 10px;
 }
 .ozet-row.odeme {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .ozet-row .negative {
@@ -784,14 +817,14 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   padding: 15px;
   background: var(--warning-soft);
   border: 1px solid var(--warning-border);
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .belgeler {
   margin-top: 20px;
   padding: 15px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .belgeler-baslik {
   display: flex;
@@ -801,13 +834,13 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .belgeler-baslik h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .belge-bos {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .belge-liste {
@@ -821,15 +854,15 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   gap: 10px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .belge-ikon {
   color: var(--accent);
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .belge-ad {
   flex: 1;
-  font-size: 13px;
+  font-size: var(--font-md);
   word-break: break-all;
 }
 .belge-tarih {
@@ -845,21 +878,21 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 .fatura-alt {
   margin-top: 30px;
   text-align: center;
-  color: #999;
-  font-size: 12px;
-  border-top: 1px solid #eee;
+  color: var(--gray-400);
+  font-size: var(--font-xs);
+  border-top: 1px solid var(--gray-150);
   padding-top: 15px;
 }
 .para-izi {
   margin-top: 24px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
-  background: var(--surface-2, rgba(148, 163, 184, 0.06));
+  background: var(--surface-2, color-mix(in srgb, var(--slate-400) 6%, transparent));
 }
 .para-izi-baslik h3 {
   margin: 0 0 12px;
-  font-size: 15px;
+  font-size: var(--font-15);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -869,7 +902,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .para-izi-grup h4 {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .para-izi-satir {
@@ -878,7 +911,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   gap: 12px;
   padding: 6px 0;
   border-bottom: 1px dashed var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .para-izi-etiket {
   flex: 1;
@@ -892,15 +925,15 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 }
 .para-izi-tarih {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   min-width: 90px;
   text-align: right;
 }
 .para-izi-kaynak {
   font-size: var(--font-xs);
   padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(96, 165, 250, 0.15);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--blue-400) 15%, transparent);
   color: var(--accent);
 }
 .para-izi-link {
@@ -911,7 +944,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 1px 7px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .hareket-tur.giris {
   background: var(--success-soft);
@@ -925,8 +958,8 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   display: inline-flex;
   align-items: center;
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
   white-space: nowrap;
 }
@@ -934,7 +967,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   display: inline-flex;
   align-items: center;
   padding: 2px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -955,7 +988,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   margin-top: 10px;
   max-width: 260px;
   max-height: 180px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
 }
 .durum-badge.taslak {
@@ -1004,8 +1037,8 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
     border: none;
     border-radius: 0;
     /* Yazdırmada tema ne olursa olsun beyaz kağıt + koyu metin. */
-    background: #ffffff !important;
-    color: #111827 !important;
+    background: var(--white) !important;
+    color: var(--gray-900) !important;
   }
   /* Tablo basliklari her sayfada tekrarlansin, satirlar bolunmesin. */
   .fatura-kagit .fatura-tablo thead {
@@ -1018,19 +1051,19 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   .fatura-kagit .fatura-ozet,
   .fatura-kagit .fatura-yazi,
   .fatura-kagit .fatura-tablo tr:nth-child(even) {
-    background: #f5f5f5 !important;
+    background: var(--gray-50) !important;
   }
   .fatura-kagit .fatura-baslik h2,
   .fatura-kagit .cari-bilgi h2,
   .fatura-kagit .ozet-row.odeme {
-    color: #374151 !important;
+    color: var(--gray-700) !important;
   }
   .fatura-detay {
     padding: 0;
     background: white;
   }
   .durum-badge.kesildi {
-    border: 1px solid #2e7d32;
+    border: 1px solid var(--green-850);
   }
 }
 </style>

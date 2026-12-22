@@ -735,4 +735,45 @@ describe('Dashboard kokpiti', () => {
     const asyncCevirici = wrapper.findComponent({ name: 'AsyncComponentWrapper' })
     expect(asyncCevirici.exists()).toBe(true)
   })
+
+  it('onboarding ilk kullanimda gorunur, atla kalici olarak gizler', async () => {
+    const ilk = mountDashboard()
+    await flushPromises()
+    expect(ilk.find('[data-test="onboarding"]').exists()).toBe(true)
+
+    await ilk.find('[data-test="onboarding-atla"]').trigger('click')
+    expect(ilk.find('[data-test="onboarding"]').exists()).toBe(false)
+    expect(localStorage.getItem('raspel_onboarding_tamam')).toBe('1')
+    ilk.unmount()
+    mountEdilenler.splice(mountEdilenler.indexOf(ilk), 1)
+
+    const ikinci = mountDashboard()
+    await flushPromises()
+    expect(ikinci.find('[data-test="onboarding"]').exists()).toBe(false)
+  })
+
+  it('onboarding tamam anahtari varsa gizlenir', async () => {
+    localStorage.setItem('raspel_onboarding_tamam', '1')
+    const wrapper = mountDashboard()
+    await flushPromises()
+    expect(wrapper.find('[data-test="onboarding"]').exists()).toBe(false)
+  })
+
+  it('onboarding adim butonu ilgili rotaya yonlendirir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+    routerPush.mockClear()
+    await wrapper.find('[data-test="onboarding-adim-buton"]').trigger('click')
+    expect(routerPush).toHaveBeenCalledWith('/sirketler')
+  })
+
+  it('onboarding localStorage okunamazsa da hata vermez', async () => {
+    const hata = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('depolama kapali')
+    })
+    const wrapper = mountDashboard()
+    await flushPromises()
+    expect(wrapper.find('[data-test="dashboard-kokpit"]').exists()).toBe(true)
+    hata.mockRestore()
+  })
 })

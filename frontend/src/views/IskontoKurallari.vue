@@ -418,7 +418,7 @@ const sil = (data) => {
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-r-1500);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -434,7 +434,7 @@ const sil = (data) => {
   flex-wrap: wrap;
 }
 .miktar-aralik {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .oran {
@@ -455,7 +455,7 @@ const sil = (data) => {
   grid-column: 1 / -1;
 }
 .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;

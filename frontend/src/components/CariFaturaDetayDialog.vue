@@ -99,12 +99,12 @@ const { t } = useI18n()
 }
 .fatura-detay-tarih {
   margin-left: 12px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .fatura-detay-cari {
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .fatura-detay-ozet {
@@ -116,10 +116,10 @@ const { t } = useI18n()
   display: flex;
   justify-content: space-between;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .fatura-detay-ozet .ozet-genel {
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 </style>

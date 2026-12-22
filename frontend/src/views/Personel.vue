@@ -32,28 +32,28 @@
         :baslik="t('personel.kpiToplam')"
         :deger="ozet.toplam"
         ikon="pi pi-users"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('personel.kpiAktif')"
         :deger="ozet.aktif"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('personel.kpiPasif')"
         :deger="ozet.pasif"
         ikon="pi pi-user-minus"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('personel.kpiBekleyenIzin')"
         :deger="ozet.bekleyenIzin"
         ikon="pi pi-calendar-clock"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
     </div>
@@ -1293,7 +1293,7 @@ const izinKaydet = async () => {
 }
 .arac-arama i {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .arac-arama :deep(.arama-input) {
   border: none;

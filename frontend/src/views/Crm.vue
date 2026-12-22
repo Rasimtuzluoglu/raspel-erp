@@ -597,20 +597,20 @@ const sil = (data) => {
   min-width: 160px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .istatistik-kutu span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
 }
 .istatistik-kutu strong {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   color: var(--text-primary);
 }
 .crm-kanban-board {
@@ -623,7 +623,7 @@ const sil = (data) => {
 .kanban-kolon {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 12px;
   min-height: 280px;
   min-width: 0;
@@ -639,12 +639,12 @@ const sil = (data) => {
   border-bottom: 1px solid var(--border);
 }
 .kolon-sayi {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-muted);
-  background: rgba(148, 163, 184, 0.1);
+  background: color-mix(in srgb, var(--slate-400) 10%, transparent);
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
 }
 .kolon-icerik {
   display: flex;
@@ -653,9 +653,9 @@ const sil = (data) => {
   flex: 1;
 }
 .kanban-kart {
-  background: var(--bg-primary, #0f172a);
+  background: var(--bg-primary, var(--slate-900));
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 12px;
   cursor: grab;
   transition: all 0.2s ease;
@@ -666,7 +666,7 @@ const sil = (data) => {
 .kanban-kart:hover {
   transform: translateY(-2px);
   border-color: var(--accent, var(--accent));
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--black) 15%, transparent);
 }
 .kanban-kart:active {
   cursor: grabbing;
@@ -678,13 +678,13 @@ const sil = (data) => {
   gap: 8px;
 }
 .kart-baslik strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .kart-tutar {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
-  color: #10b981;
+  color: var(--emerald-500);
   white-space: nowrap;
 }
 .kart-cari,
@@ -711,7 +711,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -720,14 +720,14 @@ const sil = (data) => {
 }
 .zorunlu::after {
   content: ' *';
-  color: #ef4444;
+  color: var(--red-500);
 }
 .hata-mesaj {
-  color: #ef4444;
-  font-size: 12px;
+  color: var(--red-500);
+  font-size: var(--font-xs);
 }
 :deep(.p-invalid) {
-  border-color: #ef4444 !important;
+  border-color: var(--red-500) !important;
 }
 .churn-kart {
   margin-top: 24px;
@@ -745,7 +745,7 @@ const sil = (data) => {
   min-width: 0;
 }
 .churn-aciklama {
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
   margin-bottom: 12px;
 }

@@ -151,48 +151,48 @@ onMounted(() => {
 <style scoped>
 .giris-sayfasi {
   /* Giriş ekranı görsel dil tokenları — koyu ve açık tema buradan beslenir. */
-  --giris-aksan: var(--accent, #0f766e);
-  --giris-aksan-parlak: #5eead4;
-  --giris-aksan-koyu: #0b665f;
-  --giris-aksan-yumusak: rgba(15, 118, 110, 0.18);
-  --giris-aksan-yumusak-2: rgba(15, 118, 110, 0.28);
-  --giris-aksan-kenar: rgba(20, 184, 166, 0.4);
-  --giris-aksan-kenar-2: rgba(20, 184, 166, 0.55);
-  --giris-aksan-halka: rgba(20, 184, 166, 0.25);
-  --giris-buton-1: #0f766e;
-  --giris-buton-2: #0b665f;
-  --giris-buton-metin: #ffffff;
-  --giris-zemin-1: #0b1220;
-  --giris-zemin-2: #0f172a;
-  --giris-yuzey: rgba(22, 32, 51, 0.88);
-  --giris-yuzey-2: #162033;
-  --giris-yuzey-3: #1b2538;
-  --giris-yuzey-4: #162033;
-  --giris-kenar: rgba(148, 163, 184, 0.16);
-  --giris-kenar-2: rgba(148, 163, 184, 0.22);
-  --giris-kenar-3: rgba(148, 163, 184, 0.32);
-  --giris-kenar-4: rgba(148, 163, 184, 0.24);
-  --giris-hover: rgba(148, 163, 184, 0.1);
-  --giris-metin: #f1f5f9;
-  --giris-metin-2: #cbd5e1;
-  --giris-metin-3: #94a3b8;
-  --giris-vurgu: rgba(255, 255, 255, 0.03);
-  --giris-vurgu-2: rgba(255, 255, 255, 0.06);
-  --giris-golge-renk: rgba(0, 0, 0, 0.42);
-  --giris-hata-metin: #fda29b;
-  --giris-hata-yumusak: rgba(249, 112, 102, 0.14);
-  --giris-hata-kenar: rgba(249, 112, 102, 0.36);
-  --giris-uyari: #fcd34d;
-  --giris-uyari-yumusak: rgba(251, 191, 36, 0.14);
-  --giris-uyari-kenar: rgba(251, 191, 36, 0.3);
-  --giris-basari: #6ee7b7;
+  --giris-aksan: var(--accent, var(--teal-700));
+  --giris-aksan-parlak: var(--teal-300);
+  --giris-aksan-koyu: var(--teal-750);
+  --giris-aksan-yumusak: color-mix(in srgb, var(--teal-700) 18%, transparent);
+  --giris-aksan-yumusak-2: color-mix(in srgb, var(--teal-700) 28%, transparent);
+  --giris-aksan-kenar: color-mix(in srgb, var(--teal-500) 40%, transparent);
+  --giris-aksan-kenar-2: color-mix(in srgb, var(--teal-500) 55%, transparent);
+  --giris-aksan-halka: color-mix(in srgb, var(--teal-500) 25%, transparent);
+  --giris-buton-1: var(--teal-700);
+  --giris-buton-2: var(--teal-750);
+  --giris-buton-metin: var(--white);
+  --giris-zemin-1: var(--ink-875);
+  --giris-zemin-2: var(--slate-900);
+  --giris-yuzey: color-mix(in srgb, var(--navy-900) 88%, transparent);
+  --giris-yuzey-2: var(--navy-900);
+  --giris-yuzey-3: var(--slate-875);
+  --giris-yuzey-4: var(--navy-900);
+  --giris-kenar: color-mix(in srgb, var(--slate-400) 16%, transparent);
+  --giris-kenar-2: color-mix(in srgb, var(--slate-400) 22%, transparent);
+  --giris-kenar-3: color-mix(in srgb, var(--slate-400) 32%, transparent);
+  --giris-kenar-4: color-mix(in srgb, var(--slate-400) 24%, transparent);
+  --giris-hover: color-mix(in srgb, var(--slate-400) 10%, transparent);
+  --giris-metin: var(--slate-100);
+  --giris-metin-2: var(--slate-300);
+  --giris-metin-3: var(--slate-400);
+  --giris-vurgu: color-mix(in srgb, var(--white) 3%, transparent);
+  --giris-vurgu-2: color-mix(in srgb, var(--white) 6%, transparent);
+  --giris-golge-renk: color-mix(in srgb, var(--black) 42%, transparent);
+  --giris-hata-metin: var(--coral-300);
+  --giris-hata-yumusak: color-mix(in srgb, var(--coral-400) 14%, transparent);
+  --giris-hata-kenar: color-mix(in srgb, var(--coral-400) 36%, transparent);
+  --giris-uyari: var(--amber-300);
+  --giris-uyari-yumusak: color-mix(in srgb, var(--amber-400) 14%, transparent);
+  --giris-uyari-kenar: color-mix(in srgb, var(--amber-400) 30%, transparent);
+  --giris-basari: var(--emerald-300);
   --giris-radius: 16px;
 
   --text-primary: var(--giris-metin);
   --text-secondary: var(--giris-metin-2);
   --text-muted: var(--giris-metin-3);
   --bg-primary: var(--giris-zemin-2);
-  --bg-card: #162033;
+  --bg-card: var(--navy-900);
   --border: var(--giris-kenar-2);
   --primary-color: var(--giris-aksan);
 
@@ -218,61 +218,61 @@ onMounted(() => {
 }
 
 [data-theme='light'] .giris-sayfasi {
-  --giris-aksan: #0f766e;
-  --giris-aksan-parlak: #0f766e;
-  --giris-aksan-koyu: #0b665f;
-  --giris-aksan-yumusak: rgba(15, 118, 110, 0.08);
-  --giris-aksan-yumusak-2: rgba(15, 118, 110, 0.12);
-  --giris-aksan-kenar: rgba(15, 118, 110, 0.25);
-  --giris-aksan-kenar-2: rgba(15, 118, 110, 0.4);
-  --giris-aksan-halka: rgba(15, 118, 110, 0.18);
-  --giris-buton-1: #0f766e;
-  --giris-buton-2: #0b665f;
-  --giris-buton-metin: #ffffff;
-  --giris-zemin-1: #f5f7fa;
-  --giris-zemin-2: #eef2f7;
-  --giris-yuzey: #ffffff;
-  --giris-yuzey-2: #ffffff;
-  --giris-yuzey-3: #f7f8fa;
-  --giris-yuzey-4: #f2f4f7;
-  --giris-kenar: rgba(16, 24, 40, 0.1);
-  --giris-kenar-2: #e4e7ec;
-  --giris-kenar-3: rgba(16, 24, 40, 0.2);
-  --giris-kenar-4: rgba(16, 24, 40, 0.16);
-  --giris-hover: rgba(16, 24, 40, 0.05);
-  --giris-metin: #101828;
-  --giris-metin-2: #475467;
-  --giris-metin-3: #5b6b80;
-  --giris-vurgu: rgba(255, 255, 255, 0.7);
-  --giris-vurgu-2: rgba(255, 255, 255, 0.9);
-  --giris-golge-renk: rgba(16, 24, 40, 0.08);
-  --giris-hata-metin: #912018;
-  --giris-hata-yumusak: rgba(180, 35, 24, 0.08);
-  --giris-hata-kenar: rgba(180, 35, 24, 0.3);
-  --giris-uyari: #93370d;
-  --giris-uyari-yumusak: rgba(181, 71, 8, 0.1);
-  --giris-uyari-kenar: rgba(181, 71, 8, 0.28);
-  --giris-basari: #067647;
+  --giris-aksan: var(--teal-700);
+  --giris-aksan-parlak: var(--teal-700);
+  --giris-aksan-koyu: var(--teal-750);
+  --giris-aksan-yumusak: color-mix(in srgb, var(--teal-700) 8%, transparent);
+  --giris-aksan-yumusak-2: color-mix(in srgb, var(--teal-700) 12%, transparent);
+  --giris-aksan-kenar: color-mix(in srgb, var(--teal-700) 25%, transparent);
+  --giris-aksan-kenar-2: color-mix(in srgb, var(--teal-700) 40%, transparent);
+  --giris-aksan-halka: color-mix(in srgb, var(--teal-700) 18%, transparent);
+  --giris-buton-1: var(--teal-700);
+  --giris-buton-2: var(--teal-750);
+  --giris-buton-metin: var(--white);
+  --giris-zemin-1: var(--slate-25);
+  --giris-zemin-2: var(--slate-60);
+  --giris-yuzey: var(--white);
+  --giris-yuzey-2: var(--white);
+  --giris-yuzey-3: var(--slate-35);
+  --giris-yuzey-4: var(--slate-45);
+  --giris-kenar: color-mix(in srgb, var(--gray-925) 10%, transparent);
+  --giris-kenar-2: var(--slate-150);
+  --giris-kenar-3: color-mix(in srgb, var(--gray-925) 20%, transparent);
+  --giris-kenar-4: color-mix(in srgb, var(--gray-925) 16%, transparent);
+  --giris-hover: color-mix(in srgb, var(--gray-925) 5%, transparent);
+  --giris-metin: var(--gray-925);
+  --giris-metin-2: var(--slate-625);
+  --giris-metin-3: var(--slate-525);
+  --giris-vurgu: color-mix(in srgb, var(--white) 70%, transparent);
+  --giris-vurgu-2: color-mix(in srgb, var(--white) 90%, transparent);
+  --giris-golge-renk: color-mix(in srgb, var(--gray-925) 8%, transparent);
+  --giris-hata-metin: var(--red-850);
+  --giris-hata-yumusak: color-mix(in srgb, var(--red-750) 8%, transparent);
+  --giris-hata-kenar: color-mix(in srgb, var(--red-750) 30%, transparent);
+  --giris-uyari: var(--amber-850);
+  --giris-uyari-yumusak: color-mix(in srgb, var(--amber-750) 10%, transparent);
+  --giris-uyari-kenar: color-mix(in srgb, var(--amber-750) 28%, transparent);
+  --giris-basari: var(--emerald-650);
 
   --text-primary: var(--giris-metin);
   --text-secondary: var(--giris-metin-2);
   --text-muted: var(--giris-metin-3);
   --bg-primary: var(--giris-zemin-2);
-  --bg-card: #ffffff;
+  --bg-card: var(--white);
   --border: var(--giris-kenar-2);
   --primary-color: var(--giris-aksan);
 }
 
 [data-theme='light'] .giris-mesh {
   background:
-    radial-gradient(38% 44% at 20% 18%, rgba(15, 118, 110, 0.06), transparent 70%),
-    radial-gradient(42% 46% at 82% 24%, rgba(16, 24, 40, 0.03), transparent 72%);
+    radial-gradient(38% 44% at 20% 18%, color-mix(in srgb, var(--teal-700) 6%, transparent), transparent 70%),
+    radial-gradient(42% 46% at 82% 24%, color-mix(in srgb, var(--gray-925) 3%, transparent), transparent 72%);
 }
 
 [data-theme='light'] .giris-grid {
   background-image:
-    linear-gradient(rgba(16, 24, 40, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(16, 24, 40, 0.04) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--gray-925) 4%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--gray-925) 4%, transparent) 1px, transparent 1px);
 }
 
 .giris-sahne {
@@ -287,19 +287,19 @@ onMounted(() => {
   position: absolute;
   inset: -18%;
   background:
-    radial-gradient(38% 44% at 20% 18%, rgba(15, 118, 110, 0.12), transparent 70%),
-    radial-gradient(42% 46% at 82% 24%, rgba(148, 163, 184, 0.05), transparent 72%);
+    radial-gradient(38% 44% at 20% 18%, color-mix(in srgb, var(--teal-700) 12%, transparent), transparent 70%),
+    radial-gradient(42% 46% at 82% 24%, color-mix(in srgb, var(--slate-400) 5%, transparent), transparent 72%);
 }
 
 .giris-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--slate-400) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--slate-400) 5%, transparent) 1px, transparent 1px);
   background-size: 52px 52px;
-  -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 78%);
-  mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, var(--black) 0%, transparent 78%);
+  mask-image: radial-gradient(circle at 50% 42%, var(--black) 0%, transparent 78%);
   opacity: 0.7;
 }
 
@@ -352,7 +352,7 @@ onMounted(() => {
 }
 
 .giris-mobil-ad {
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--giris-metin);
@@ -360,7 +360,7 @@ onMounted(() => {
 
 .giris-mobil-vaat {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.4;
   color: var(--giris-metin-2);
 }

@@ -74,9 +74,9 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
 
 <style scoped>
 .cari-fiyat-panel {
-  background: rgba(16, 185, 129, 0.06);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--emerald-500) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--emerald-500) 25%, transparent);
+  border-radius: var(--radius-lg);
   padding: 10px 14px;
   margin-bottom: 15px;
   display: flex;
@@ -89,9 +89,9 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
-  color: #34d399;
+  color: var(--emerald-400);
 }
 .cf-icerik {
   display: flex;
@@ -103,7 +103,7 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .cf-etiket {
   color: var(--text-secondary);
@@ -113,7 +113,7 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
 }
 .cf-tarih,
 .cf-fatura {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .cf-secenekler {
@@ -128,11 +128,11 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
   gap: 8px;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-primary);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--font-xs);
   transition:
     border-color 0.15s,
     transform 0.15s;
@@ -152,7 +152,7 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
   font-size: var(--font-xs);
 }
 .cf-bos {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 </style>

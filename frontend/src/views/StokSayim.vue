@@ -56,35 +56,35 @@
         :baslik="t('stokSayim.kpiToplam')"
         :deger="ozet.toplam"
         ikon="pi pi-clipboard"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSayim.kpiTaslak')"
         :deger="ozet.taslak"
         ikon="pi pi-file-edit"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSayim.kpiTamamlanan')"
         :deger="ozet.tamamlanan"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSayim.kpiFarkli')"
         :deger="ozet.farkli"
         ikon="pi pi-exclamation-triangle"
-        renk="#ef4444"
+        renk="var(--red-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSayim.kpiBugun')"
         :deger="ozet.bugun"
         ikon="pi pi-calendar"
-        renk="#8b5cf6"
+        renk="var(--violet-500)"
         :para-birimi="false"
       />
     </div>
@@ -874,7 +874,7 @@ const sil = (data) => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .dialog-baslik i {
   color: var(--accent);
@@ -917,11 +917,11 @@ const sil = (data) => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -931,12 +931,12 @@ const sil = (data) => {
   color: var(--text-primary);
 }
 .sayim-cip.aktif {
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 50%, transparent));
   color: var(--accent-text);
 }
 .sayim-cip i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .sayim-mobil {
   display: none;
@@ -952,7 +952,7 @@ const sil = (data) => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   cursor: pointer;
 }
@@ -963,7 +963,7 @@ const sil = (data) => {
   gap: 8px;
 }
 .smk-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -975,7 +975,7 @@ const sil = (data) => {
   flex-wrap: wrap;
 }
 .smk-tarih {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .smk-satir {
@@ -983,7 +983,7 @@ const sil = (data) => {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 
@@ -1057,7 +1057,7 @@ const sil = (data) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1070,17 +1070,17 @@ const sil = (data) => {
   gap: 8px;
   padding: 10px 14px;
   margin-bottom: 16px;
-  background: rgba(74, 222, 128, 0.08);
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--green-400) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green-400) 35%, transparent);
+  border-radius: var(--radius-md);
 }
 .tarama-paneli-baslik {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
-  color: #4ade80;
+  color: var(--green-400);
 }
 .tarama-chips {
   display: flex;
@@ -1105,7 +1105,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

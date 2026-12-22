@@ -123,7 +123,7 @@ const durumSeverity = (k) => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -131,7 +131,7 @@ const durumSeverity = (k) => {
   color: var(--accent);
 }
 .detay-tutar {
-  font-size: 1.35rem;
+  font-size: var(--font-r-1350);
   font-weight: 800;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -157,7 +157,7 @@ const durumSeverity = (k) => {
 }
 .detay-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .detay-aksiyonlar {
   display: flex;

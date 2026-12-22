@@ -298,7 +298,7 @@ defineExpose({ store })
 .depo-arac-cubugu.filtre-kart { margin-bottom: 0; }
 .arama-kutu { display: inline-flex; align-items: center; gap: 6px; }
 .arama-input { min-width: 220px; }
-.kritik-filtre { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.kritik-filtre { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-md); }
 .arac-sag { margin-left: auto; display: flex; gap: 4px; }
 .depo-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-5); }
 .depo-kart { border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5); background: var(--bg-card); box-shadow: var(--elev-1); display: flex; flex-direction: column; gap: var(--space-3); }

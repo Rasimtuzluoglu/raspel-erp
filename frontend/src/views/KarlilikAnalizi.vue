@@ -568,7 +568,7 @@ onMounted(yukle)
 }
 .page-title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--font-22);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -636,7 +636,7 @@ onMounted(yukle)
 }
 .uyari-kart {
   margin-bottom: 20px;
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid color-mix(in srgb, var(--amber-500) 40%, transparent);
 }
 .uyari-baslik {
   color: var(--warning-on-soft);
@@ -648,7 +648,7 @@ onMounted(yukle)
   gap: 12px;
   padding: 6px 0;
   border-bottom: 1px dashed var(--border);
-  font-size: 0.88rem;
+  font-size: var(--font-r-0880);
 }
 .uyari-ad {
   flex: 1;
@@ -675,7 +675,7 @@ onMounted(yukle)
   cursor: pointer;
 }
 .kirilim-tablo :deep(.p-datatable-tbody > tr:hover) {
-  background: var(--surface-hover, rgba(148, 163, 184, 0.12));
+  background: var(--surface-hover, color-mix(in srgb, var(--slate-400) 12%, transparent));
 }
 .detay-ozet {
   display: flex;
@@ -683,9 +683,9 @@ onMounted(yukle)
   gap: 18px;
   padding: 10px 12px;
   margin-bottom: 12px;
-  border-radius: 10px;
-  background: var(--surface-100, rgba(148, 163, 184, 0.08));
-  font-size: 0.9rem;
+  border-radius: var(--radius-lg);
+  background: var(--surface-100, color-mix(in srgb, var(--slate-400) 8%, transparent));
+  font-size: var(--font-r-0900);
   color: var(--text-secondary);
 }
 </style>

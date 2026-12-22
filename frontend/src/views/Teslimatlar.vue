@@ -726,16 +726,16 @@ onMounted(() => {
   gap: 8px;
   padding: 9px 12px;
   border: 1px solid var(--danger-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .board-hata-buton {
   margin-left: auto;
   padding: 3px 9px;
   border: 1px solid currentColor;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: inherit;
   font-size: var(--font-xs);
@@ -761,7 +761,7 @@ onMounted(() => {
 }
 .board-ozet-cip strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-variant-numeric: tabular-nums;
 }
 .board-ozet-cip--bekleyen {
@@ -822,12 +822,12 @@ onMounted(() => {
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 .board-arama i {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .board-arama input {
   flex: 1;
@@ -835,7 +835,7 @@ onMounted(() => {
   border: 0;
   background: transparent;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-family: inherit;
   outline: none;
 }
@@ -886,7 +886,7 @@ onMounted(() => {
   min-height: 140px;
   padding: 8px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-primary);
 }
 .board-kolon--beklemede .board-kolon-govde {
@@ -905,7 +905,7 @@ onMounted(() => {
 }
 .board-iskelet-kolon {
   height: 220px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-muted);
   animation: board-parla 1.4s ease-in-out infinite;
 }
@@ -932,7 +932,7 @@ onMounted(() => {
   display: block;
   margin-bottom: 4px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .imza-foto-satir {
@@ -948,10 +948,10 @@ onMounted(() => {
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -967,7 +967,7 @@ onMounted(() => {
 .iptal-bilgi {
   margin: 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.45;
 }
 @media (max-width: 768px) {
@@ -997,7 +997,7 @@ onMounted(() => {
     min-height: 36px;
     padding: 6px 8px;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     background: var(--bg-card);
     color: var(--text-secondary);
     font-size: var(--font-xs);

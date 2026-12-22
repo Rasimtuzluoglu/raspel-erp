@@ -190,8 +190,8 @@ onMounted(yukle)
     calc(20px + env(safe-area-inset-right))
     calc(24px + env(safe-area-inset-bottom))
     calc(20px + env(safe-area-inset-left));
-  background: linear-gradient(180deg, #070b10 0%, #0b1219 100%);
-  color: #e8eef5;
+  background: linear-gradient(180deg, var(--ink-950) 0%, var(--ink-900) 100%);
+  color: var(--slate-75);
   overflow-x: hidden;
 }
 
@@ -206,19 +206,19 @@ onMounted(yukle)
   position: absolute;
   inset: -18%;
   background:
-    radial-gradient(38% 44% at 22% 20%, rgba(20, 184, 166, 0.14), transparent 70%),
-    radial-gradient(42% 46% at 80% 26%, rgba(45, 212, 191, 0.09), transparent 72%);
+    radial-gradient(38% 44% at 22% 20%, color-mix(in srgb, var(--teal-500) 14%, transparent), transparent 70%),
+    radial-gradient(42% 46% at 80% 26%, color-mix(in srgb, var(--teal-400) 9%, transparent), transparent 72%);
 }
 
 .durum-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--slate-400) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--slate-400) 5%, transparent) 1px, transparent 1px);
   background-size: 52px 52px;
-  -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 78%);
-  mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 78%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, var(--black) 0%, transparent 78%);
+  mask-image: radial-gradient(circle at 50% 42%, var(--black) 0%, transparent 78%);
 }
 
 .durum-kart {
@@ -227,12 +227,12 @@ onMounted(yukle)
   width: 100%;
   max-width: 460px;
   padding: 28px;
-  border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background: rgba(16, 24, 33, 0.78);
+  border-radius: var(--radius-18);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 14%, transparent);
+  background: color-mix(in srgb, var(--ink-925) 78%, transparent);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    0 24px 60px color-mix(in srgb, var(--black) 45%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--white) 4%, transparent);
 }
 
 .durum-ust {
@@ -255,18 +255,18 @@ onMounted(yukle)
 
 .durum-baslik {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--font-22);
   line-height: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #e8eef5;
+  color: var(--slate-75);
 }
 
 .durum-alt {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   line-height: 1.5;
-  color: #9fb0c0;
+  color: var(--slate-350);
 }
 
 .durum-genel {
@@ -274,10 +274,10 @@ onMounted(yukle)
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: 13px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: rgba(7, 11, 16, 0.55);
-  font-size: 14px;
+  border-radius: var(--radius-13);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 16%, transparent);
+  background: color-mix(in srgb, var(--ink-950) 55%, transparent);
+  font-size: var(--font-lg);
   line-height: 1.45;
 }
 
@@ -286,31 +286,31 @@ onMounted(yukle)
   height: 9px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #fbbf24;
-  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.16);
+  background: var(--amber-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber-400) 16%, transparent);
 }
 
 .durum-genel--up .durum-nokta {
-  background: #34d399;
-  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.16);
+  background: var(--emerald-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--emerald-400) 16%, transparent);
 }
 
 .durum-genel--down .durum-nokta,
 .durum-genel--hata .durum-nokta {
-  background: #f87171;
-  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.16);
+  background: var(--red-400);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--red-400) 16%, transparent);
 }
 
 .durum-genel--bekliyor .durum-nokta {
-  background: #6f8294;
-  box-shadow: 0 0 0 4px rgba(111, 130, 148, 0.16);
+  background: var(--slate-450);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--slate-450) 16%, transparent);
 }
 
 .durum-hata-metin {
   margin: 10px 2px 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   line-height: 1.5;
-  color: #9fb0c0;
+  color: var(--slate-350);
 }
 
 .durum-detay {
@@ -319,9 +319,9 @@ onMounted(yukle)
   gap: 8px;
   margin: 18px 0 0;
   padding: 14px 16px;
-  border-radius: 13px;
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  background: rgba(148, 163, 184, 0.04);
+  border-radius: var(--radius-13);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 12%, transparent);
+  background: color-mix(in srgb, var(--slate-400) 4%, transparent);
 }
 
 .durum-detay-satir {
@@ -333,16 +333,16 @@ onMounted(yukle)
 }
 
 .durum-detay-satir dt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: #6f8294;
+  color: var(--slate-450);
 }
 
 .durum-detay-satir dd {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
-  color: #c8d4df;
+  color: var(--slate-250);
   text-align: right;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -364,19 +364,19 @@ onMounted(yukle)
   gap: 7px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid rgba(20, 184, 166, 0.32);
-  border-radius: 11px;
-  background: rgba(20, 184, 166, 0.12);
-  color: #2dd4bf;
+  border: 1px solid color-mix(in srgb, var(--teal-500) 32%, transparent);
+  border-radius: var(--radius-11);
+  background: color-mix(in srgb, var(--teal-500) 12%, transparent);
+  color: var(--teal-400);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   cursor: pointer;
   transition: background 160ms ease-out;
 }
 
 .durum-buton:hover:not(:disabled) {
-  background: rgba(20, 184, 166, 0.2);
+  background: color-mix(in srgb, var(--teal-500) 20%, transparent);
 }
 
 .durum-buton:disabled {
@@ -386,7 +386,7 @@ onMounted(yukle)
 
 .durum-buton:focus-visible,
 .durum-baglanti:focus-visible {
-  outline: 2px solid #14b8a6;
+  outline: 2px solid var(--teal-500);
   outline-offset: 2px;
 }
 
@@ -395,16 +395,16 @@ onMounted(yukle)
   align-items: center;
   min-height: 44px;
   padding: 0 6px;
-  border-radius: 8px;
-  color: #9fb0c0;
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  color: var(--slate-350);
+  font-size: var(--font-md);
   font-weight: 600;
   text-decoration: none;
   transition: color 160ms ease-out;
 }
 
 .durum-baglanti:hover {
-  color: #2dd4bf;
+  color: var(--teal-400);
 }
 
 @media (max-width: 480px) {

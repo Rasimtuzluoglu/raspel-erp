@@ -221,12 +221,12 @@ defineExpose({ open })
   flex-direction: column;
   gap: 2px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 12px;
 }
 .gun-sonu-kart .gun-sonu-alt-baslik {
-  font-size: 15px;
+  font-size: var(--font-15);
   margin-bottom: 6px;
 }
 .gun-sonu-bos {
@@ -235,7 +235,7 @@ defineExpose({ open })
   padding: 24px 0;
 }
 .gun-sonu-vurgu strong {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .gun-sonu-sayim {
   margin-top: 10px;
@@ -244,21 +244,21 @@ defineExpose({ open })
 }
 .gun-sonu-satir.pozitif strong,
 .gun-sonu-satir strong.pozitif {
-  color: var(--yesil, #16a34a);
+  color: var(--yesil, var(--green-600));
 }
 .gun-sonu-satir.negatif strong,
 .gun-sonu-satir strong.negatif {
-  color: var(--kirmizi, #dc2626);
+  color: var(--kirmizi, var(--red-600));
 }
 .gun-sonu-satir.fark-sifir strong {
-  color: var(--yesil, #16a34a);
+  color: var(--yesil, var(--green-600));
 }
 .gun-sonu-satir.fark-var strong {
-  color: var(--turuncu, #ea580c);
+  color: var(--turuncu, var(--orange-600));
 }
 .gun-sonu-detay {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .gun-sonu-detay summary {
   cursor: pointer;
@@ -267,7 +267,7 @@ defineExpose({ open })
 }
 .gun-sonu-hareket {
   padding: 5px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .gun-sonu-aciklama {
   overflow: hidden;
@@ -281,13 +281,13 @@ defineExpose({ open })
   align-items: center;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .gun-sonu-satir span {
   color: var(--text-secondary);
 }
 .gun-sonu-alt-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 4px;

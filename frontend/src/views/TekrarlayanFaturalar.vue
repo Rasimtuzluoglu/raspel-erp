@@ -433,7 +433,7 @@ onMounted(() => {
 .field label {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   font-weight: 600;
   color: var(--text-secondary);
 }

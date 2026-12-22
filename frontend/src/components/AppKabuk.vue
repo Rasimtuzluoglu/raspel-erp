@@ -164,6 +164,12 @@
   />
 
   <MobilAltMenu v-if="altMenuGoster" />
+
+  <Toast
+    position="top-right"
+    :life="5000"
+  />
+  <ConfirmDialog />
 </template>
 
 <script setup>

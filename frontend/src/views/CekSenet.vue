@@ -2295,7 +2295,7 @@ onBeforeUnmount(() => {
 .tur-seg {
   display: inline-flex;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
   background: var(--bg-card);
 }
@@ -2303,7 +2303,7 @@ onBeforeUnmount(() => {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   padding: 7px 14px;
   cursor: pointer;
@@ -2326,14 +2326,14 @@ onBeforeUnmount(() => {
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text-secondary);
-  border-radius: 10px;
-  font-size: 12.5px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-12-5);
   font-weight: 600;
   padding: 7px 12px;
   cursor: pointer;
 }
 .protesto-sec.aktif {
-  background: rgba(239, 68, 68, 0.14);
+  background: color-mix(in srgb, var(--red-500) 14%, transparent);
   border-color: var(--danger-text);
   color: var(--danger-text);
 }
@@ -2531,7 +2531,7 @@ onBeforeUnmount(() => {
 .gun-hucre {
   min-height: 72px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 4px;
   background: var(--bg-primary);
   display: flex;
@@ -2565,10 +2565,10 @@ onBeforeUnmount(() => {
   padding: 2px;
   cursor: pointer;
   color: inherit;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .gun-buton:hover {
-  background: var(--accent-soft-strong, rgba(20, 184, 166, 0.2));
+  background: var(--accent-soft-strong, color-mix(in srgb, var(--teal-500) 20%, transparent));
 }
 .gun-buton:focus-visible {
   outline: 2px solid var(--accent);
@@ -2624,7 +2624,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .gecmis-gecis i {
@@ -2633,7 +2633,7 @@ onBeforeUnmount(() => {
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .form-grid {
   display: flex;
@@ -2653,13 +2653,13 @@ onBeforeUnmount(() => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .modal-aciklama {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   line-height: 1.5;
 }
@@ -2676,14 +2676,14 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .hata-metin {
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .w-full {
   width: 100%;

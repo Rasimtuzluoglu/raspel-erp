@@ -166,7 +166,7 @@ onMounted(async () => {
   min-width: 40px;
   padding: 0 6px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-7);
   background: transparent;
   color: var(--giris-metin-3);
   font-family: inherit;
@@ -202,7 +202,7 @@ onMounted(async () => {
   gap: 6px;
   min-height: 44px;
   padding: 0 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   color: var(--giris-metin-2);
   text-decoration: none;
   font-weight: 600;
@@ -219,12 +219,12 @@ onMounted(async () => {
   border-radius: 50%;
   flex-shrink: 0;
   background: var(--giris-uyari);
-  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber-400) 16%, transparent);
 }
 
 .gab-durum--up .gab-nokta {
   background: var(--giris-basari);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--emerald-400) 16%, transparent);
 }
 
 .gab-surum {

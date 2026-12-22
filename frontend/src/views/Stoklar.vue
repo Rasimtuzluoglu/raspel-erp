@@ -1071,7 +1071,7 @@
           <span>{{ t('stoklar.topluEtiketBaslik') }}</span>
         </div>
       </template>
-      <p style="font-size: 13px; color: var(--text-secondary); margin-top: 0">
+      <p style="font-size: var(--font-md); color: var(--text-secondary); margin-top: 0">
         {{ t('stoklar.topluEtiketAciklama') }}
       </p>
       <div class="form-grup">

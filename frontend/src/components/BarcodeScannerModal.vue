@@ -190,8 +190,8 @@ onUnmounted(() => {
   position: relative;
   width: 100%;
   height: 260px;
-  background: #000;
-  border-radius: 12px;
+  background: var(--black);
+  border-radius: var(--radius-xl);
   overflow: hidden;
 }
 .camera-video {
@@ -205,15 +205,15 @@ onUnmounted(() => {
   left: 10%;
   right: 10%;
   bottom: 15%;
-  border: 2px dashed rgba(59, 130, 246, 0.8);
-  border-radius: 10px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4);
+  border: 2px dashed color-mix(in srgb, var(--blue-500) 80%, transparent);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--black) 40%, transparent);
 }
 .scan-laser {
   width: 100%;
   height: 2px;
-  background: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
+  background: var(--red-500);
+  box-shadow: 0 0 8px var(--red-500);
   animation: scanAnim 2s infinite ease-in-out;
 }
 @keyframes scanAnim {
@@ -228,14 +228,14 @@ onUnmounted(() => {
   }
 }
 .error-msg {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 15%, transparent);
+  color: var(--red-500);
   padding: 1rem;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
 }
 .input-group {
   display: flex;
@@ -246,11 +246,11 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
 }
 .continuous-toggle .hint {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .w-full {

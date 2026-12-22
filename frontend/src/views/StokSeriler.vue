@@ -26,35 +26,35 @@
         :baslik="t('stokSeriler.kpiToplam')"
         :deger="ozet.toplam"
         ikon="pi pi-tags"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSeriler.kpiStokta')"
         :deger="ozet.stokta"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSeriler.kpiTuketildi')"
         :deger="ozet.tuketildi"
         ikon="pi pi-box"
-        renk="#64748b"
+        renk="var(--slate-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSeriler.kpiSktYaklasan')"
         :deger="ozet.sktYaklasan"
         ikon="pi pi-exclamation-triangle"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('stokSeriler.kpiSktGecmis')"
         :deger="ozet.sktGecmis"
         ikon="pi pi-times-circle"
-        renk="#ef4444"
+        renk="var(--red-500)"
         :para-birimi="false"
       />
     </div>
@@ -675,7 +675,7 @@ const sil = (data) => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .dialog-baslik i {
   color: var(--accent);
@@ -721,11 +721,11 @@ const sil = (data) => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: all var(--dur-base, 0.2s) var(--ease-standard, ease);
@@ -735,12 +735,12 @@ const sil = (data) => {
   color: var(--text-primary);
 }
 .seri-cip.aktif {
-  background: var(--accent-soft, rgba(245, 158, 11, 0.16));
-  border-color: var(--accent-border, rgba(245, 158, 11, 0.5));
+  background: var(--accent-soft, color-mix(in srgb, var(--amber-500) 16%, transparent));
+  border-color: var(--accent-border, color-mix(in srgb, var(--amber-500) 50%, transparent));
   color: var(--accent-text);
 }
 .seri-cip i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .seri-mobil {
   display: none;
@@ -756,7 +756,7 @@ const sil = (data) => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   cursor: pointer;
 }
@@ -767,7 +767,7 @@ const sil = (data) => {
   gap: 8px;
 }
 .smk-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -779,7 +779,7 @@ const sil = (data) => {
   flex-wrap: wrap;
 }
 .smk-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .smk-satir {
@@ -787,7 +787,7 @@ const sil = (data) => {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 
@@ -831,7 +831,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -840,38 +840,38 @@ const sil = (data) => {
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .skt-uyari {
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--amber-500) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--amber-500) 35%, transparent);
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 16px;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .skt-uyari > i {
-  color: #f59e0b;
+  color: var(--amber-500);
   margin-right: 6px;
 }
 .skt-satir {
   padding: 2px 0 2px 22px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .durum-badge {
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-xs);
   font-weight: 600;
 }
 .durum-badge.stokta {
-  background: rgba(34, 197, 94, 0.15);
-  color: #16a34a;
+  background: color-mix(in srgb, var(--green-500) 15%, transparent);
+  color: var(--green-600);
 }
 .durum-badge.tuketildi {
-  background: rgba(148, 163, 184, 0.2);
+  background: color-mix(in srgb, var(--slate-400) 20%, transparent);
   color: var(--text-secondary);
 }
 </style>

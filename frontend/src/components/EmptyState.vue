@@ -285,12 +285,12 @@ defineEmits(['action'])
 .empty-state-text {
   font-size: var(--font-lg);
   font-weight: var(--weight-medium);
-  color: var(--text-secondary, #94a3b8);
+  color: var(--text-secondary, var(--slate-400));
   margin: 0;
 }
 .empty-state-sub {
   font-size: var(--font-md);
-  color: var(--text-muted, #64748b);
+  color: var(--text-muted, var(--slate-500));
   margin: var(--space-2) 0 0;
   max-width: 320px;
   line-height: 1.5;

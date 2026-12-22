@@ -12,7 +12,7 @@ const ROOT = join(process.cwd(), '..')
 const oku = (p) => readFileSync(join(SRC, p), 'utf8')
 
 const view = oku('views/Subeler.vue')
-const sistemApi = oku('api/modules/sistem.js')
+const sistemApi = oku('api/modules/kimlik.js')
 const tr = oku('locales/tr.json')
 const en = oku('locales/en.json')
 

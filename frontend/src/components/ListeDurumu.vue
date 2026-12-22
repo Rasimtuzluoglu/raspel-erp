@@ -114,12 +114,12 @@ const hataMetni = computed(() => hataMesaji(props.hata))
 }
 
 .liste-durumu__hata {
-  color: var(--danger-text, #ef4444);
+  color: var(--danger-text, var(--red-500));
 }
 
 .liste-durumu__ikon {
   font-size: var(--ikon-hero);
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--slate-400));
 }
 
 .liste-durumu__metin {
@@ -129,7 +129,7 @@ const hataMetni = computed(() => hataMesaji(props.hata))
 }
 
 .liste-durumu__metin span {
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--slate-500));
   font-size: var(--font-md);
 }
 

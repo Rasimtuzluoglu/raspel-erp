@@ -128,7 +128,7 @@ const ekstreYazdir = () => {
 .hareket-info {
   background: var(--bg-muted);
   padding: 15px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   margin-bottom: 15px;
 }
 
@@ -152,7 +152,7 @@ const ekstreYazdir = () => {
 }
 
 .ozet-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 
@@ -173,12 +173,12 @@ const ekstreYazdir = () => {
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
 }
 .ekstre-hizli :deep(.p-button) {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .ekstre-tarih {
   width: 150px;

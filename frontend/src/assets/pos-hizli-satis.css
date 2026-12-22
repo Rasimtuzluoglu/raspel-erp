@@ -7,51 +7,51 @@
 }
 /* Buyuk yazi modu: yasli/uzak mesafeden kullanan personel icin olcekler */
 .pos-buyuk {
-  font-size: 18px;
+  font-size: var(--font-18);
 }
 .pos-buyuk .breadcrumb,
 .pos-buyuk .user-info {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 /* Urun karti */
 .pos-buyuk .urun-sayaci {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-buyuk .cok-satan-ad {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-buyuk .cok-satan-fiyat {
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .pos-buyuk .cok-satan-chip {
   padding: 11px 15px;
 }
 /* Bolum basliklari */
 .pos-container.pos-buyuk .product-header .product-baslik {
-  font-size: 18px;
+  font-size: var(--font-18);
 }
 /* NOT: Sepet / musteri / odeme panelinin buyuk yazi olcekleri
    `assets/pos-panels.css` icinde (`.pos-container.pos-buyuk ...`). */
 /* Gunluk satislar */
 .pos-buyuk :deep(.gunluk-satis-cari) {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .pos-buyuk :deep(.gunluk-satis-tutar) {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-buyuk :deep(.gunluk-satis-no) {
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 /* Kisa yol ipucu */
 .pos-buyuk .pos-ipucu {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 /* Sticky tamamla */
 .pos-buyuk .sticky-tutar {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-buyuk .sticky-tutar strong {
-  font-size: 24px;
+  font-size: var(--font-24);
 }
 .pos-tercih-btn,
 .pos-ikon-btn {
@@ -60,12 +60,12 @@
   color: var(--text-secondary);
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: var(--font-15);
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 .pos-tercih-btn:hover,
@@ -76,7 +76,7 @@
 .pos-tercih-btn.aktif {
   background: var(--accent, var(--primary-color));
   border-color: var(--accent, var(--primary-color));
-  color: var(--accent-contrast, #ffffff);
+  color: var(--accent-contrast, var(--white));
 }
 /* Bugunku satislar butonu + sayac rozeti */
 .bugunku-btn {
@@ -89,9 +89,9 @@
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
   font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
@@ -103,17 +103,17 @@
   padding: 8px 0;
 }
 .satis-onay-ikon {
-  font-size: 2.4rem;
+  font-size: var(--font-r-2400);
   color: var(--accent, var(--primary-color));
   margin-bottom: 10px;
 }
 .satis-onay-metin {
-  font-size: 15px;
+  font-size: var(--font-15);
   color: var(--text-primary);
   margin: 0 0 8px;
 }
 .satis-onay-tutar {
-  font-size: 18px;
+  font-size: var(--font-18);
   color: var(--text-primary);
   margin: 0;
 }
@@ -126,14 +126,14 @@
   flex-wrap: wrap;
 }
 .breadcrumb {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .breadcrumb i {
   margin-right: 4px;
 }
 .user-info {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .user-info i {
@@ -150,7 +150,7 @@
   color: var(--text-secondary);
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -168,9 +168,9 @@
   padding: 8px 12px;
   margin-bottom: 12px;
   border: 1px dashed var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .pos-ipucu span {
@@ -183,7 +183,7 @@
   background: var(--bg-primary);
   border: 1px solid var(--border);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--radius-5);
   padding: 1px 6px;
   font-family: monospace;
   font-size: var(--font-xs);
@@ -205,7 +205,7 @@
 }
 .form-grup label {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 4px;
@@ -336,10 +336,10 @@
   min-height: 32px;
   padding: 4px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -354,10 +354,10 @@
   min-height: 32px;
   padding: 4px 10px;
   border: 1px solid var(--accent-border, var(--border));
-  border-radius: 8px;
-  background: var(--accent-soft, rgba(20, 184, 166, 0.12));
+  border-radius: var(--radius-md);
+  background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -371,7 +371,7 @@
   height: 38px;
   flex: 0 0 auto;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary);
   color: var(--text-secondary);
   cursor: pointer;
@@ -379,7 +379,7 @@
 .kart-modu-btn.aktif {
   border-color: var(--accent-text);
   color: var(--accent);
-  background: var(--accent-soft, rgba(20, 184, 166, 0.12));
+  background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
 }
 
 /* Yogun kart modu: daha fazla urun, daha az gorsel alan. */
@@ -390,10 +390,10 @@
   display: none;
 }
 .pos-kart-yogun .product-name {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-kart-yogun .product-price {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 /* Erisilebilirlik: hareket azaltma tercihinde animasyonlar kapatilir. */
@@ -430,7 +430,7 @@
   gap: 8px;
 }
 .fis-modu-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
@@ -443,7 +443,7 @@
 }
 .fis-modu-satir :deep(.p-selectbutton .p-button) {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 .filter-card :deep(.p-card-content) {
@@ -486,7 +486,7 @@
   left: 0.9rem;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 15px;
+  font-size: var(--font-15);
   color: var(--text-muted);
   z-index: 1;
   pointer-events: none;
@@ -497,17 +497,17 @@
   padding-left: 2.75rem;
   padding-right: 5.5rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-primary, var(--bg-card));
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 600;
   outline: none;
   transition: border-color var(--dur-fast, 0.15s) ease, box-shadow var(--dur-fast, 0.15s) ease;
 }
 .komut-kutu-girdi:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft, rgba(20, 184, 166, 0.16));
+  box-shadow: 0 0 0 3px var(--accent-soft, color-mix(in srgb, var(--teal-500) 16%, transparent));
 }
 .komut-kutu-temizle {
   position: absolute;
@@ -519,7 +519,7 @@
   color: var(--text-muted);
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -527,7 +527,7 @@
 }
 .komut-kutu-temizle:hover {
   color: var(--text-primary);
-  background: var(--bg-muted, rgba(148, 163, 184, 0.12));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 12%, transparent));
 }
 .komut-kutu-kamera {
   position: absolute;
@@ -535,11 +535,11 @@
   top: 50%;
   transform: translateY(-50%);
   border: none;
-  background: var(--bg-muted, rgba(148, 163, 184, 0.12));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 12%, transparent));
   color: var(--text-secondary);
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -560,8 +560,8 @@
   list-style: none;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--elev-2, 0 8px 24px rgba(0, 0, 0, 0.35));
+  border-radius: var(--radius-xl);
+  box-shadow: var(--elev-2, 0 8px 24px color-mix(in srgb, var(--black) 35%, transparent));
   max-height: 320px;
   overflow-y: auto;
   z-index: 30;
@@ -571,16 +571,16 @@
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 .komut-oneriler li:hover {
-  background: var(--accent-soft, rgba(20, 184, 166, 0.12));
+  background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
 }
 .komut-oneri-ad {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -593,7 +593,7 @@
   white-space: nowrap;
 }
 .komut-oneri-fiyat {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--accent);
   font-variant-numeric: tabular-nums;
@@ -604,11 +604,11 @@
   position: relative;
   height: 42px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -629,9 +629,9 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
   font-size: var(--font-xs);
   font-weight: 800;
   display: inline-flex;
@@ -645,13 +645,13 @@
   width: 260px;
 }
 .filtre-panel-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
 }
 .filtre-alan label {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -670,11 +670,11 @@
   align-items: center;
   gap: 6px;
   padding: 3px 8px 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .aktif-filtre-cip button {
@@ -689,7 +689,7 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -701,7 +701,7 @@
   width: 240px;
 }
 .tercih-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -713,7 +713,7 @@
   cursor: pointer;
 }
 .tercih-metin {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .katlanir-ikon-btn {
@@ -725,7 +725,7 @@
   align-items: center;
   justify-content: center;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 .katlanir-ikon-btn:hover {
   color: var(--accent-text);
@@ -754,7 +754,7 @@
   margin-bottom: 10px;
 }
 .pos-container .product-header .product-baslik {
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 600;
   margin: 0;
   color: var(--text-primary);
@@ -771,19 +771,19 @@
   gap: 8px;
 }
 .siralama-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .siralama-dropdown {
   min-width: 130px;
 }
 .urun-sayaci {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--accent-text);
   background: var(--accent-soft);
   padding: 1px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .kategori-cipler {
   display: flex;
@@ -798,9 +798,9 @@
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 5px 13px;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   cursor: pointer;
   transition: all var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
@@ -852,10 +852,10 @@
   position: fixed;
   z-index: 1260; /* uygulama ici menu katmaninin uzerinde (bkz. main.js zIndex) */
   width: min(320px, calc(100vw - 24px));
-  background: var(--surface, #fff);
+  background: var(--surface, var(--white));
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--black) 28%, transparent);
   padding: 12px;
 }
 .adet-popover-ust {
@@ -869,7 +869,7 @@
   color: var(--text-primary);
 }
 .adet-popover-stok {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .adet-popover-govde {
@@ -903,7 +903,7 @@
 }
 .cok-satanlar-baslik i {
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .cok-satanlar-grid {
   display: flex;
@@ -924,7 +924,7 @@
   max-width: 200px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
   transition: all 0.15s;
   text-align: left;
@@ -942,7 +942,7 @@
   transform: none;
 }
 .cok-satan-ad {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-primary);
   max-width: 100%;
@@ -951,12 +951,12 @@
   white-space: nowrap;
 }
 .cok-satan-fiyat {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--accent-text);
 }
 .empty-products i {
-  font-size: 36px;
+  font-size: var(--font-36);
   display: block;
   margin-bottom: 8px;
 }
@@ -985,7 +985,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-secondary);
 }
@@ -994,7 +994,7 @@
 }
 .fis-detay-ozet .katlanir-ok {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   transition: transform 0.15s ease;
 }
 .fis-card-header {
@@ -1076,7 +1076,7 @@
 }
 .field label {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -1139,7 +1139,7 @@
 .pos-ipucu-btn {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
@@ -1161,13 +1161,13 @@
   padding: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
 }
 .product-grid {
   gap: 12px;
 }
 .siparis-kart {
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   border: 1px solid var(--border);
 }
 :deep(.siparis-kart .p-card-body) {
@@ -1189,11 +1189,11 @@
 .pos-marka-ikon {
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: var(--radius-11);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--font-18);
   color: var(--accent-contrast);
   background: var(--accent);
   box-shadow: var(--elev-1);
@@ -1204,7 +1204,7 @@
   line-height: 1.15;
 }
 .pos-marka-metin strong {
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -1218,7 +1218,7 @@
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
@@ -1238,9 +1238,9 @@
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
   font-size: var(--font-xs);
   font-weight: 700;
   display: inline-flex;
@@ -1250,16 +1250,16 @@
 
 /* Kategori + cok satan cipleri */
 .kategori-cip {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: all var(--dur-fast, 0.15s) ease;
 }
 .kategori-cip.aktif {
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
   border-color: var(--accent);
 }
 .cok-satan-chip {
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   transition: transform var(--dur-fast, 0.15s) ease, border-color var(--dur-fast, 0.15s) ease;
 }
 .cok-satan-chip:hover:not(:disabled) {
@@ -1420,15 +1420,15 @@
   text-align: center;
 }
 .product-durum i {
-  font-size: 28px;
+  font-size: var(--font-3xl);
   color: var(--text-muted);
 }
 .product-durum p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .product-durum-hata i {
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--red-600));
 }
 
 /* Kategori cipindeki gercek urun sayisi. TUM katalogdan gelir; once
@@ -1436,7 +1436,7 @@
 .kategori-cip-adet {
   margin-left: 5px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--text-primary) 10%, transparent);
   font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
@@ -1467,16 +1467,16 @@
     z-index: 45;
     padding: 12px 16px;
     border: 1px solid var(--accent-border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--accent);
-    color: var(--accent-contrast, #04211d);
-    font-size: 14px;
+    color: var(--accent-contrast, var(--teal-975));
+    font-size: var(--font-lg);
     font-weight: 700;
-    box-shadow: var(--elev-2, 0 8px 24px rgba(0, 0, 0, 0.35));
+    box-shadow: var(--elev-2, 0 8px 24px color-mix(in srgb, var(--black) 35%, transparent));
     cursor: pointer;
   }
   .sepet-fab i {
-    font-size: 16px;
+    font-size: var(--font-16);
   }
   .sepet-fab-adet {
     display: inline-flex;
@@ -1485,8 +1485,8 @@
     min-width: 20px;
     height: 20px;
     padding: 0 5px;
-    border-radius: 999px;
-    background: var(--accent-contrast, #04211d);
+    border-radius: var(--radius-pill);
+    background: var(--accent-contrast, var(--teal-975));
     color: var(--accent);
     font-size: var(--font-xs);
     font-weight: 800;
@@ -1500,7 +1500,7 @@
     position: fixed;
     inset: 0;
     z-index: 35;
-    background: rgba(0, 0, 0, 0.45);
+    background: color-mix(in srgb, var(--black) 45%, transparent);
   }
   .pos-right {
     position: fixed;
@@ -1512,7 +1512,7 @@
     padding: 12px;
     background: var(--bg-primary);
     border-left: 1px solid var(--border);
-    box-shadow: var(--elev-3, 0 16px 40px rgba(0, 0, 0, 0.45));
+    box-shadow: var(--elev-3, 0 16px 40px color-mix(in srgb, var(--black) 45%, transparent));
     transform: translateX(100%);
     transition: transform var(--dur-base, 0.2s) var(--ease-standard, ease);
   }
@@ -1533,10 +1533,10 @@
     width: 44px;
     height: 44px;
     border: 1px solid var(--border);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     background: var(--bg-secondary);
     color: var(--text-primary);
-    font-size: 16px;
+    font-size: var(--font-16);
     cursor: pointer;
   }
   .sepet-drawer-kapat:hover {

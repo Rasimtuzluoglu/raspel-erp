@@ -425,7 +425,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text-primary);
@@ -438,10 +438,10 @@ onMounted(() => {
 .role-tab-btn.aktif {
   background: var(--primary-color, var(--accent));
   border-color: var(--primary-color, var(--accent));
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
 }
 .role-tab-btn.aktif .text-muted {
-  color: var(--accent-contrast, #04211d) !important;
+  color: var(--accent-contrast, var(--teal-975)) !important;
 }
 
 .matrix-card {
@@ -449,9 +449,9 @@ onMounted(() => {
   min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 20px;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--black) 3%, transparent);
   overflow-x: auto;
 }
 
@@ -462,12 +462,12 @@ onMounted(() => {
 }
 .rbac-table th {
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   color: var(--text-secondary);
   border-bottom: 2px solid var(--border);
-  background: rgba(0,0,0,0.02);
+  background: color-mix(in srgb, var(--black) 2%, transparent);
 }
 .rbac-table td {
   padding: 10px 12px;
@@ -487,10 +487,10 @@ onMounted(() => {
   accent-color: var(--accent);
 }
 .yetki-cb.danger {
-  accent-color: #ef4444;
+  accent-color: var(--red-500);
 }
 .yetki-cb.success {
-  accent-color: #10b981;
+  accent-color: var(--emerald-500);
 }
 
 .p-button-xs {

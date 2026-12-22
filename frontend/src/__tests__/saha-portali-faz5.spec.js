@@ -54,7 +54,7 @@ describe('Faz5 — Saha Portalı', () => {
   })
 
   it('ImzaPad koyu temada okunur (her temada beyaz zemin)', () => {
-    expect(imza).toMatch(/background:\s*#ffffff/)
+    expect(imza).toMatch(/background:\s*var\(--white\)/)
   })
 
   it('a11y: imza canvas etiketi ve görev kutusu aria-label taşır', () => {

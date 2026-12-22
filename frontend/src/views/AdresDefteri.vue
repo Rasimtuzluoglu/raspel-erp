@@ -416,7 +416,7 @@ const confirmDel = (k) => {
 .page-title {
   color: var(--text-primary);
   margin-bottom: 20px;
-  font-size: 28px;
+  font-size: var(--font-3xl);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -424,7 +424,7 @@ const confirmDel = (k) => {
   margin-bottom: 20px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px 18px;
   display: flex;
   flex-wrap: wrap;
@@ -440,13 +440,13 @@ const confirmDel = (k) => {
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 .tur-badge {
   padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: 600;
   background: var(--accent-soft-strong);
   color: var(--accent-text);
@@ -463,10 +463,10 @@ const confirmDel = (k) => {
   display: inline-block;
   margin: 2px 4px 2px 0;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-xs);
-  background: rgba(139, 92, 246, 0.15);
-  color: #8b5cf6;
+  background: color-mix(in srgb, var(--violet-500) 15%, transparent);
+  color: var(--violet-500);
 }
 .qa {
   display: flex;
@@ -478,18 +478,18 @@ const confirmDel = (k) => {
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   text-decoration: none;
   color: var(--accent-text);
   background: var(--accent-soft);
 }
 .qa-btn.wa {
-  color: #25d366;
-  background: rgba(37, 211, 102, 0.12);
+  color: var(--whatsapp-500);
+  background: color-mix(in srgb, var(--whatsapp-500) 12%, transparent);
 }
 .qa-btn.map {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.12);
+  color: var(--red-500);
+  background: color-mix(in srgb, var(--red-500) 12%, transparent);
 }
 .form-grid {
   display: flex;
@@ -506,7 +506,7 @@ const confirmDel = (k) => {
   margin-bottom: 6px;
   font-weight: 600;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .w-full {
   width: 100% !important;

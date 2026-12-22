@@ -273,7 +273,7 @@
         <div class="bulut-baslik">
           <span><i
             class="pi pi-cloud"
-            style="margin-right: 8px; color: #3b82f6"
+            style="margin-right: 8px; color: var(--blue-500)"
           />{{ t('yedekler.bulutYedekleme') }}</span>
           <Tag
             :value="cloudConfig.encryptionEnabled ? t('yedekler.aesSifreli') : t('yedekler.sifresiz')"
@@ -378,7 +378,7 @@
             <template #body="s">
               <i
                 class="pi pi-file"
-                style="margin-right: 8px; color: #3b82f6"
+                style="margin-right: 8px; color: var(--blue-500)"
               />{{ s.data.filename }}
             </template>
           </Column>
@@ -744,7 +744,7 @@ onMounted(() => {
   margin-bottom: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
 }
 .baslik-satir {
   display: flex;
@@ -769,19 +769,19 @@ onMounted(() => {
 }
 .dogrulama-detay {
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
 }
 .bulut-kart {
   margin-bottom: 24px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
 }
 .bulut-baslik {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .bulut-grid {
   display: grid;
@@ -800,7 +800,7 @@ onMounted(() => {
   gap: 6px;
 }
 .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -839,11 +839,11 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .klasor-not {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   line-height: 1.4;
 }
@@ -855,7 +855,7 @@ onMounted(() => {
   margin-bottom: 24px;
 }
 .ozet-kart .p-card-title {
-  font-size: 14px !important;
+  font-size: var(--font-lg) !important;
 }
 .ozet-satir {
   display: flex;
@@ -863,7 +863,7 @@ onMounted(() => {
   align-items: center;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .ozet-satir:last-of-type {
   border-bottom: none;
@@ -884,7 +884,7 @@ onMounted(() => {
   text-align: center;
   padding: 40px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .geri-yukle-uyari {
@@ -905,7 +905,7 @@ onMounted(() => {
   gap: 6px;
 }
 .geri-yukle-form label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-muted);
 }

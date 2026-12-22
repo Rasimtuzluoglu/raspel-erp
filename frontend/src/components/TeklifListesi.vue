@@ -313,7 +313,7 @@ const durumSeverity = (durum) => {
 <style scoped>
 .kart-kutu {
   background: var(--bg-card);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--border);
   padding: 16px;
 }
@@ -353,8 +353,8 @@ const durumSeverity = (durum) => {
   align-items: center;
   min-height: 30px;
   padding: 0 11px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: 500;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -363,21 +363,21 @@ const durumSeverity = (durum) => {
 }
 .chip-btn.aktif {
   background: var(--primary-color, var(--accent));
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
   border-color: var(--primary-color, var(--accent));
 }
 .badge-rev {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--indigo-100);
+  color: var(--indigo-800);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   font-weight: 700;
 }
 .badge-kalem {
-  background: rgba(0,0,0,0.05);
+  background: color-mix(in srgb, var(--black) 5%, transparent);
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   font-size: var(--font-xs);
 }
 </style>

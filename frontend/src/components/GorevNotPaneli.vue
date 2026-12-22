@@ -221,7 +221,7 @@ onMounted(() => gorevleriYukle())
   min-height: 44px;
   padding: 8px 4px;
   border-bottom: 1px solid var(--border);
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
 }
 .gorev-liste .gorev-satir:last-child {
   border-bottom: none;

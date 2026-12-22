@@ -248,7 +248,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -294,7 +294,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -315,7 +315,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   background: var(--bg-muted);
 }
 .pk strong {
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   color: var(--text-primary);
 }
 .pk span {
@@ -323,16 +323,16 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   color: var(--text-muted);
 }
 .pk-geldi {
-  border-color: rgba(16, 185, 129, 0.35);
+  border-color: color-mix(in srgb, var(--emerald-500) 35%, transparent);
 }
 .pk-gelmedi {
-  border-color: rgba(239, 68, 68, 0.35);
+  border-color: color-mix(in srgb, var(--red-500) 35%, transparent);
 }
 .pk-izinli {
-  border-color: rgba(245, 158, 11, 0.35);
+  border-color: color-mix(in srgb, var(--amber-500) 35%, transparent);
 }
 .puantaj-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .izin-liste {
@@ -366,7 +366,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
 .bolum-bos {
   padding: 12px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

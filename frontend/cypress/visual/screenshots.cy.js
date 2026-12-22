@@ -245,6 +245,9 @@ describe('Take Screenshots for Documentation', () => {
       }))
       win.localStorage.setItem('raspel_erp_theme', 'dark')
       win.localStorage.setItem('raspel_primary_color', '#3b82f6')
+      win.localStorage.setItem('raspel_onboarding_tamam', '1')
+      win.localStorage.setItem('raspel_erp_onboarding_atlandi', '1')
+      win.localStorage.setItem('raspel_gosterilen_ipuclari', '[]')
     })
   })
 

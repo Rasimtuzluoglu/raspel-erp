@@ -224,3 +224,74 @@ describe('aksen metin rengi (WCAG)', () => {
     expect(kontrastOrani(acik, '#ffffff')).toBeGreaterThanOrEqual(4.5)
   })
 })
+
+describe('6 sirket paleti x 2 tema kontrast matrisi (WCAG AA)', () => {
+  const rgbOku = (deger) => {
+    const m = String(deger).match(/rgba?\(\s*(\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\s*\)/)
+    if (!m) return null
+    return { rgb: [Number(m[1]), Number(m[2]), Number(m[3])], a: m[4] === undefined ? 1 : Number(m[4]) }
+  }
+  const katmanliZemin = (katman, zeminHex) => {
+    const zemin = hexDizi(zeminHex)
+    return katman.rgb.map((v, i) => Math.round(v * katman.a + zemin[i] * (1 - katman.a)))
+  }
+
+  for (const palet of TEMA_PALETLERI) {
+    for (const koyu of [true, false]) {
+      it(`${palet.id} / ${koyu ? 'koyu' : 'acik'}: --accent, --accent-contrast ve --accent-text AA`, () => {
+        const { applyMode, applySirketPaleti } = useTheme()
+        applyMode(koyu ? 'dark' : 'light')
+        applySirketPaleti(palet.accent, palet.accentHover)
+        const stil = document.documentElement.style
+        const accent = stil.getPropertyValue('--accent')
+        const contrast = stil.getPropertyValue('--accent-contrast')
+        const metin = stil.getPropertyValue('--accent-text')
+        const kart = koyu ? '#162033' : '#ffffff'
+
+        expect(accent).toBe(palet.accent)
+        expect(contrast).toMatch(/^#[0-9a-f]{6}$/)
+        expect(metin).toMatch(/^#[0-9a-f]{6}$/)
+
+        // Dolu aksan (buton/checkbox) uzerindeki metin: normal metin AA 4.5:1.
+        expect(
+          kontrastOrani(contrast, accent),
+          `${palet.id} accent-contrast/accent`
+        ).toBeGreaterThanOrEqual(4.5)
+        // Hover tonu da AA metin rengini korumali (gerekirse runtime turetilir).
+        expect(
+          kontrastOrani(contrast, stil.getPropertyValue('--accent-hover')),
+          `${palet.id} accent-contrast/accent-hover`
+        ).toBeGreaterThanOrEqual(4.5)
+        // Yumusak aksan yuzeyleri (--accent-soft / --accent-soft-strong) icin
+        // runtime'da uretilen gercek rgba degerleri kullanilir.
+        for (const token of ['--accent-soft', '--accent-soft-strong']) {
+          const katman = rgbOku(stil.getPropertyValue(token))
+          expect(katman, token).not.toBeNull()
+          const zemin = katmanliZemin(katman, kart)
+          expect(
+            blokKontrast(metin, zemin),
+            `${palet.id} ${token} accent-text`
+          ).toBeGreaterThanOrEqual(4.5)
+        }
+        // Accent metni dogrudan kart uzerinde de okunabilir olmali.
+        expect(
+          kontrastOrani(metin, kart),
+          `${palet.id} accent-text/kart`
+        ).toBeGreaterThanOrEqual(4.5)
+      })
+    }
+  }
+
+  function blokKontrast(hex, rgb) {
+    const dizi = hexDizi(hex)
+    const [l1, l2] = [parlaklik(dizi), parlaklik(rgb)].sort((a, b) => b - a)
+    return (l1 + 0.05) / (l2 + 0.05)
+  }
+  function parlaklik(dizi) {
+    const kanal = (v) => {
+      const s = v / 255
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * kanal(dizi[0]) + 0.7152 * kanal(dizi[1]) + 0.0722 * kanal(dizi[2])
+  }
+})

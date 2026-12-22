@@ -149,14 +149,14 @@ onMounted(yukle)
 }
 .sayfa-baslik h1 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--font-2xl);
   display: flex;
   align-items: center;
 }
 .bolum {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
 }
 .bolum-baslik {
@@ -167,7 +167,7 @@ onMounted(yukle)
 }
 .bolum-baslik h2 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .form-satir {
   display: flex;
@@ -196,7 +196,7 @@ onMounted(yukle)
   align-items: center;
 }
 .muted {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 </style>

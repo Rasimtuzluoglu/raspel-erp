@@ -6,21 +6,18 @@ const { requestHandlers, responseHandlers } = vi.hoisted(() => ({
 }))
 
 vi.mock('axios', () => {
-  const instance = {
-    get: vi.fn(),
-    post: vi.fn(),
-    put: vi.fn(),
-    delete: vi.fn(),
-    interceptors: {
-      request: { use: (f, r) => requestHandlers.push({ fulfilled: f, rejected: r }) },
-      response: { use: (f, r) => responseHandlers.push({ fulfilled: f, rejected: r }) }
-    }
+  const instance = vi.fn(async (config) => ({ data: 'yeniden', config }))
+  instance.get = vi.fn()
+  instance.post = vi.fn()
+  instance.put = vi.fn()
+  instance.delete = vi.fn()
+  instance.interceptors = {
+    request: { use: (f, r) => requestHandlers.push({ fulfilled: f, rejected: r }) },
+    response: { use: (f, r) => responseHandlers.push({ fulfilled: f, rejected: r }) }
   }
   return { default: { create: () => instance }, create: () => instance }
 })
 
-vi.mock('axios-retry', () => ({ default: vi.fn() }))
-vi.mock('nprogress', () => ({ default: { start: vi.fn(), done: vi.fn() } }))
 
 const cikisYap = vi.fn()
 vi.mock('../../stores/authStore.js', () => ({
@@ -33,6 +30,10 @@ vi.mock('../../router/index.js', () => ({
 }))
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
+
+// Ilk yanit interceptor'u idempotent istek tekraridir; is mantigi (hata bildirimi,
+// 401/403 yonlendirmesi, blob cozumu) ondan sonra gelen ana isleyicidedir.
+const anaYanit = () => responseHandlers[responseHandlers.length - 1]
 
 describe('api/client.js interceptors', () => {
   let client
@@ -104,12 +105,12 @@ describe('api/client.js interceptors', () => {
 
   it('yanit: basarili yanit gecer', () => {
     const response = { data: 'ok' }
-    expect(responseHandlers[0].fulfilled(response)).toEqual(response)
+    expect(anaYanit().fulfilled(response)).toEqual(response)
   })
 
   it('yanit: ag hatasinda banner gosterilir', async () => {
     const error = { response: undefined }
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
     expect(client.networkStatus.showBanner).toBe(true)
   })
 
@@ -118,7 +119,7 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const error = { code: 'ERR_NETWORK', config: { url: '/stoklar' }, response: undefined }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(client.networkStatus.sunucuyaUlasilamiyor).toBe(true)
     expect(client.networkStatus.showBanner).toBe(true)
@@ -130,7 +131,7 @@ describe('api/client.js interceptors', () => {
   it('yanit: zaman asimi banner gostermez, sadece bilgilendirir', async () => {
     const error = { code: 'ECONNABORTED', config: { url: '/rapor/xyz' }, response: undefined }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(client.networkStatus.sunucuyaUlasilamiyor).toBe(false)
     expect(client.networkStatus.showBanner).toBe(false)
@@ -139,7 +140,7 @@ describe('api/client.js interceptors', () => {
   it('yanit: basarisiz yanit sonrasi sunucu erisilebilirlik bayragi temizlenir', () => {
     client.networkStatus.sunucuyaUlasilamiyor = true
     client.networkStatus.showBanner = true
-    const before = responseHandlers[0].fulfilled
+    const before = anaYanit().fulfilled
     before({ data: 'ok' })
     expect(client.networkStatus.sunucuyaUlasilamiyor).toBe(false)
     expect(client.networkStatus.showBanner).toBe(false)
@@ -150,7 +151,7 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const error = { response: { status: 500, data: '' }, config: { url: '/faturalar' } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(dinleyici).toHaveBeenCalledTimes(1)
     expect(dinleyici.mock.calls[0][0].detail).toEqual({ status: 500, anahtar: 'common.sunucuHatasi' })
@@ -162,7 +163,7 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const error = { response: { status: 502, data: '<html>502 Bad Gateway</html>' }, config: { url: '/' } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(dinleyici).toHaveBeenCalledTimes(1)
     expect(dinleyici.mock.calls[0][0].detail.anahtar).toBe('common.sunucuHatasi')
@@ -174,7 +175,7 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const error = { response: { status: 404, data: {} }, config: { url: '/stok/9' } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(dinleyici).not.toHaveBeenCalled()
     window.removeEventListener('api-error', dinleyici)
@@ -185,7 +186,7 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const error = { response: { status: 503, data: { message: 'Yetersiz stok!' } }, config: { url: '/faturalar' } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(dinleyici.mock.calls[0][0].detail).toEqual({ status: 503, message: 'Yetersiz stok!' })
     window.removeEventListener('api-error', dinleyici)
@@ -196,7 +197,7 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const error = { response: { status: 400, data: { message: 'Gecersiz' } } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(dinleyici).toHaveBeenCalledTimes(1)
     expect(dinleyici.mock.calls[0][0].detail).toEqual({ status: 400, message: 'Gecersiz' })
@@ -220,7 +221,7 @@ describe('api/client.js interceptors', () => {
       }
     }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     const mesaj = dinleyici.mock.calls[0][0].detail.message
     expect(mesaj).toContain('Kullanıcı adı boş olamaz')
@@ -243,7 +244,7 @@ describe('api/client.js interceptors', () => {
       }
     }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     const mesaj = dinleyici.mock.calls[0][0].detail.message
     expect(mesaj).toContain('Ad zorunlu')
@@ -262,7 +263,7 @@ describe('api/client.js interceptors', () => {
       response: { status: 409, data: { message: 'Çakışma', errors: { ad: 'Ad zorunlu' } } }
     }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(dinleyici.mock.calls[0][0].detail.message).toBe('Çakışma')
     window.removeEventListener('api-error', dinleyici)
@@ -288,8 +289,8 @@ describe('api/client.js interceptors', () => {
     window.addEventListener('api-error', dinleyici)
     const hata = () => ({ config: { url: '/stoklar' }, response: { status: 500, data: { message: 'Sunucu hatasi' } } })
 
-    await expect(responseHandlers[0].rejected(hata())).rejects.toBeDefined()
-    await expect(responseHandlers[0].rejected(hata())).rejects.toBeDefined()
+    await expect(anaYanit().rejected(hata())).rejects.toBeDefined()
+    await expect(anaYanit().rejected(hata())).rejects.toBeDefined()
 
     expect(dinleyici).toHaveBeenCalledTimes(1)
     window.removeEventListener('api-error', dinleyici)
@@ -298,7 +299,7 @@ describe('api/client.js interceptors', () => {
   it('yanit: 401 oturumu kapatir ve giris sayfasina yonlendirir', async () => {
     const error = { response: { status: 401, data: {} } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
     await flush()
 
     expect(cikisYap).toHaveBeenCalledTimes(1)
@@ -309,7 +310,7 @@ describe('api/client.js interceptors', () => {
     window.history.replaceState({}, '', '/giris')
     const error = { response: { status: 401, data: {} } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
     await flush()
 
     expect(cikisYap).not.toHaveBeenCalled()
@@ -320,7 +321,7 @@ describe('api/client.js interceptors', () => {
     localStorage.setItem('raspel_erp_auth', JSON.stringify({ tokenExpiresAt: Date.now() - 1000 }))
     const error = { response: { status: 403, data: {} } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
     await flush()
 
     expect(cikisYap).toHaveBeenCalledTimes(1)
@@ -330,7 +331,7 @@ describe('api/client.js interceptors', () => {
     localStorage.setItem('raspel_erp_auth', JSON.stringify({ tokenExpiresAt: Date.now() + 100000 }))
     const error = { response: { status: 403, data: {} } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
     await flush()
 
     expect(cikisYap).not.toHaveBeenCalled()
@@ -343,8 +344,39 @@ describe('api/client.js interceptors', () => {
     blob.text = vi.fn().mockResolvedValue(JSON.stringify({ message: 'BlobHata' }))
     const error = { response: { status: 400, data: blob } }
 
-    await expect(responseHandlers[0].rejected(error)).rejects.toEqual(error)
+    await expect(anaYanit().rejected(error)).rejects.toEqual(error)
 
     expect(error.response.data).toEqual({ message: 'BlobHata' })
+  })
+
+  describe('idempotent istek tekrari (axios-retry yerine yerel uygulama)', () => {
+    it('GET istegi 5xx hatasinda artan gecikmeyle yeniden denenir', async () => {
+      vi.useFakeTimers()
+      try {
+        const { default: axios } = await import('axios')
+        const instance = axios.create()
+        instance.mockClear()
+        const error = { config: { method: 'get', url: '/stoklar' }, response: { status: 503, data: {} } }
+        const sonuc = responseHandlers[0].rejected(error)
+        await vi.advanceTimersByTimeAsync(1000)
+        const yanit = await sonuc
+        expect(instance).toHaveBeenCalledTimes(1)
+        expect(yanit.data).toBe('yeniden')
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('en fazla 2 tekrar denenir', async () => {
+      const tukenen = { config: { method: 'get', url: '/stoklar', __tekrarSayisi: 2 }, response: { status: 500, data: {} } }
+      await expect(responseHandlers[0].rejected(tukenen)).rejects.toBe(tukenen)
+    })
+
+    it('POST ve 4xx hatalari yeniden denenmez', async () => {
+      const postHatasi = { config: { method: 'post', url: '/faturalar' }, response: { status: 500, data: {} } }
+      await expect(responseHandlers[0].rejected(postHatasi)).rejects.toBe(postHatasi)
+      const badRequest = { config: { method: 'get', url: '/stoklar' }, response: { status: 400, data: {} } }
+      await expect(responseHandlers[0].rejected(badRequest)).rejects.toBe(badRequest)
+    })
   })
 })

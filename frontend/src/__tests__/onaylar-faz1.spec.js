@@ -73,7 +73,7 @@ describe('Onaylar — Faz 1', () => {
     expect(router).toMatch(/path: '\/onay-ayarlari'/)
     expect(router).toMatch(/name: 'OnayAyarlari'/)
     expect(router).toMatch(/import\('\.\.\/views\/OnayAyarlari\.vue'\)/)
-    expect(router).toMatch(/rotaBasligi\(to\.path\)/)
+    expect(router).toMatch(/rotaMetaBasligi\(to\.path\)/)
     // IA: /onay-ayarlari sidebar'dan Ayarlar > Yonetim'e tasindi; baslik
     // registry'si ayni kayittan (config/ayarlar.js) turetilir.
     expect(ayarConfig).toMatch(/yol: '\/onay-ayarlari'/)

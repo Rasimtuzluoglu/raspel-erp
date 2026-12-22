@@ -129,4 +129,47 @@ export function initA11yUyumlulugu() {
     if (eklendi) planla()
   })
   observer.observe(document.body, { childList: true, subtree: true })
+
+  // Ikon-only butonlara title'dan aria-label kopyala (erisilebilirlik guvenlik agi).
+  // Gozlemci tum dokumani degil yalnizca eklenen dugumleri isler.
+  const etiketle = (kok) => {
+    try {
+      kok.querySelectorAll('button[title]:not([aria-label])').forEach((b) => {
+        const baslik = b.getAttribute('title')
+        if (baslik && !(b.textContent || '').trim()) b.setAttribute('aria-label', baslik)
+      })
+    } catch {
+      /* yoksay */
+    }
+  }
+  etiketle(document)
+  let baslikKuyrugu = []
+  let baslikZamanlayici = null
+  const basliklariPlanla = (dugumler) => {
+    if (dugumler && dugumler.length) baslikKuyrugu.push(...dugumler)
+    if (baslikZamanlayici) return
+    baslikZamanlayici = setTimeout(() => {
+      baslikZamanlayici = null
+      const liste = baslikKuyrugu
+      baslikKuyrugu = []
+      if (!liste.length) {
+        etiketle(document)
+        return
+      }
+      for (const d of liste) {
+        if (!d || d.nodeType !== 1) continue
+        if (d.matches?.('button[title]:not([aria-label])')) {
+          const baslik = d.getAttribute('title')
+          if (baslik && !(d.textContent || '').trim()) d.setAttribute('aria-label', baslik)
+        }
+        etiketle(d)
+      }
+    }, 300)
+  }
+  const baslikGozlemci = new MutationObserver((kayitlar) => {
+    const eklenenler = []
+    for (const kayit of kayitlar) kayit.addedNodes.forEach((n) => eklenenler.push(n))
+    if (eklenenler.length) basliklariPlanla(eklenenler)
+  })
+  baslikGozlemci.observe(document.body, { childList: true, subtree: true })
 }

@@ -1354,7 +1354,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
 }
 .fatura-kart-eylem-grup :deep(.p-button) {
@@ -1466,11 +1466,11 @@ h1 {
 }
 .table-container :deep(.fatura-no-kolon) {
   left: 3rem;
-  box-shadow: 8px 0 12px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: 8px 0 12px -12px color-mix(in srgb, var(--black) 80%, transparent);
 }
 .table-container :deep(.fatura-islem-kolon) {
   right: 0;
-  box-shadow: -8px 0 12px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: -8px 0 12px -12px color-mix(in srgb, var(--black) 80%, transparent);
 }
 .table-container :deep(thead .fatura-secim-kolon),
 .table-container :deep(thead .fatura-no-kolon),
@@ -1489,7 +1489,7 @@ h1 {
   min-width: 124px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
 }
 .fatura-satir-eylemler :deep(.p-button) {

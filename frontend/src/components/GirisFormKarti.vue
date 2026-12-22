@@ -968,7 +968,7 @@ const tumAdimlariSifirla = () => {
   max-width: 420px;
   min-width: 0;
   padding: 32px;
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--giris-kenar);
   background: var(--giris-yuzey);
   box-shadow: 0 8px 24px var(--giris-golge-renk);
@@ -1011,7 +1011,7 @@ const tumAdimlariSifirla = () => {
   flex-shrink: 0;
   padding: 2px;
   border: 1px solid var(--giris-kenar-2);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
 }
 
@@ -1023,7 +1023,7 @@ const tumAdimlariSifirla = () => {
   min-height: 28px;
   padding: 0 9px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--giris-metin-3);
   font-family: inherit;
@@ -1073,7 +1073,7 @@ const tumAdimlariSifirla = () => {
   width: 36px;
   height: 36px;
   object-fit: contain;
-  border-radius: 9px;
+  border-radius: var(--radius-9);
 }
 
 .gk-marka-metin {
@@ -1084,7 +1084,7 @@ const tumAdimlariSifirla = () => {
 }
 
 .gk-ad {
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -1104,7 +1104,7 @@ const tumAdimlariSifirla = () => {
 
 .gk-baslik {
   margin: 0;
-  font-size: 30px;
+  font-size: var(--font-30);
   line-height: 36px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -1113,7 +1113,7 @@ const tumAdimlariSifirla = () => {
 
 .gk-alt {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   line-height: 1.55;
   color: var(--giris-metin-2);
 }
@@ -1124,18 +1124,18 @@ const tumAdimlariSifirla = () => {
   gap: 9px;
   margin-bottom: 16px;
   padding: 11px 13px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   border: 1px solid var(--giris-hata-kenar);
   background: var(--giris-hata-yumusak);
   color: var(--giris-hata-metin);
-  font-size: 13px;
+  font-size: var(--font-md);
   line-height: 1.45;
 }
 
 .gk-hata i {
   flex-shrink: 0;
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .gk-hata-enter-active,
@@ -1164,7 +1164,7 @@ const tumAdimlariSifirla = () => {
 }
 
 .gk-alan label {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   color: var(--giris-metin-2);
 }
@@ -1201,7 +1201,7 @@ const tumAdimlariSifirla = () => {
   top: 50%;
   transform: translateY(-50%);
   color: var(--giris-metin-3);
-  font-size: 15px;
+  font-size: var(--font-15);
   pointer-events: none;
   transition: color 160ms ease-out;
 }
@@ -1216,11 +1216,11 @@ const tumAdimlariSifirla = () => {
   min-height: 46px;
   padding: 11px 13px;
   border: 1px solid var(--giris-kenar-2);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--giris-yuzey-2);
   color: var(--giris-metin);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--font-lg);
   line-height: 1.4;
   transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
 }
@@ -1270,7 +1270,7 @@ const tumAdimlariSifirla = () => {
 }
 
 .gk-etiket {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   color: var(--giris-metin-2);
 }
@@ -1288,11 +1288,11 @@ const tumAdimlariSifirla = () => {
   height: 54px;
   padding: 0;
   border: 1px solid var(--giris-kenar-4);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--giris-yuzey-3);
   color: var(--giris-metin);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 22px;
+  font-size: var(--font-22);
   font-weight: 700;
   text-align: center;
   transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
@@ -1319,8 +1319,8 @@ const tumAdimlariSifirla = () => {
   }
   .gk-otp-hane {
     height: 48px;
-    border-radius: 10px;
-    font-size: 20px;
+    border-radius: var(--radius-lg);
+    font-size: var(--font-2xl);
   }
 }
 
@@ -1341,10 +1341,10 @@ const tumAdimlariSifirla = () => {
   width: 44px;
   height: 44px;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--radius-9);
   background: transparent;
   color: var(--giris-metin-3);
-  font-size: 15px;
+  font-size: var(--font-15);
   cursor: pointer;
   transition: color 160ms ease-out, background 160ms ease-out;
 }
@@ -1370,7 +1370,7 @@ const tumAdimlariSifirla = () => {
   align-items: center;
   gap: 9px;
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--giris-metin-2);
   cursor: pointer;
   user-select: none;
@@ -1393,11 +1393,11 @@ const tumAdimlariSifirla = () => {
   min-height: 46px;
   padding: 11px 16px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--giris-buton-1);
   color: var(--giris-buton-metin);
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: var(--font-14-5);
   font-weight: 700;
   cursor: pointer;
   transition: background-color 160ms ease-out;
@@ -1439,11 +1439,11 @@ const tumAdimlariSifirla = () => {
   min-height: 44px;
   padding: 0 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--giris-metin-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   cursor: pointer;
   transition: color 160ms ease-out;
@@ -1460,7 +1460,7 @@ const tumAdimlariSifirla = () => {
   flex-direction: column;
   min-width: 0;
   border: 1px solid var(--giris-kenar);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--giris-yuzey-4);
   transition:
     border-color 180ms ease-out,
@@ -1493,7 +1493,7 @@ const tumAdimlariSifirla = () => {
   min-height: 58px;
   padding: 10px 12px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   background: transparent;
   color: var(--giris-metin);
   font-family: inherit;
@@ -1508,12 +1508,12 @@ const tumAdimlariSifirla = () => {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--giris-aksan-kenar);
   background: var(--giris-aksan-yumusak);
   box-shadow: none;
   color: var(--giris-aksan-parlak);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .gk-kod-metin {
@@ -1532,7 +1532,7 @@ const tumAdimlariSifirla = () => {
 }
 
 .gk-kod-baslik {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--giris-metin);
@@ -1546,7 +1546,7 @@ const tumAdimlariSifirla = () => {
   overflow: hidden;
   padding: 2px 7px;
   border: 1px solid var(--giris-aksan-kenar);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--giris-aksan-yumusak-2);
   color: var(--giris-basari);
   font-size: var(--font-xs);
@@ -1583,7 +1583,7 @@ const tumAdimlariSifirla = () => {
   flex-shrink: 0;
   width: 26px;
   height: 26px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   color: var(--giris-metin-3);
   font-size: var(--font-xs);
   transition:
@@ -1617,7 +1617,7 @@ const tumAdimlariSifirla = () => {
   position: absolute;
   left: 13px;
   color: var(--giris-metin-3);
-  font-size: 14px;
+  font-size: var(--font-lg);
   pointer-events: none;
   transition: color 160ms ease-out;
 }
@@ -1630,7 +1630,7 @@ const tumAdimlariSifirla = () => {
   min-height: 44px;
   padding-left: 37px;
   padding-right: 44px;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   letter-spacing: 0.01em;
 }
 
@@ -1643,7 +1643,7 @@ const tumAdimlariSifirla = () => {
   width: 34px;
   height: 34px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-9);
   background: transparent;
   color: var(--giris-metin-3);
   font-size: var(--font-xs);
@@ -1695,21 +1695,21 @@ const tumAdimlariSifirla = () => {
   gap: 12px;
   margin-top: 4px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   border: 1px solid var(--giris-kenar);
   background: var(--giris-yuzey-3);
 }
 
 .gk-sifirla-baslik {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 700;
   color: var(--giris-metin);
 }
 
 .gk-sifirla-alt {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   line-height: 1.5;
   color: var(--giris-metin-2);
 }
@@ -1717,7 +1717,7 @@ const tumAdimlariSifirla = () => {
 .gk-basarili,
 .gk-hata-metin {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   line-height: 1.45;
 }
 
@@ -1737,11 +1737,11 @@ const tumAdimlariSifirla = () => {
   width: 46px;
   height: 46px;
   margin-bottom: 2px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--giris-aksan-yumusak-2);
   border: 1px solid var(--giris-aksan-kenar);
   color: var(--giris-aksan-parlak);
-  font-size: 19px;
+  font-size: var(--font-19);
 }
 
 /* Şirket seçimi */
@@ -1774,7 +1774,7 @@ const tumAdimlariSifirla = () => {
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid var(--giris-kenar-2);
-  border-radius: 13px;
+  border-radius: var(--radius-13);
   background: var(--giris-yuzey-3);
   color: var(--giris-metin);
   font-family: inherit;
@@ -1801,10 +1801,10 @@ const tumAdimlariSifirla = () => {
   width: 38px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--giris-buton-1);
   color: var(--giris-buton-metin);
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 
 .sirket-kart-bilgi {
@@ -1816,7 +1816,7 @@ const tumAdimlariSifirla = () => {
 }
 
 .sirket-kart-ad {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -1843,7 +1843,7 @@ const tumAdimlariSifirla = () => {
 .sirket-tur-badge,
 .sirket-yil-badge {
   padding: 2px 7px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-xs);
   font-weight: 600;
   background: var(--giris-kenar);
@@ -1864,13 +1864,13 @@ const tumAdimlariSifirla = () => {
 
 .son-secilen-yildiz {
   color: var(--giris-uyari);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 .sirket-yok {
   margin: 4px 0;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--giris-metin-2);
 }
 
@@ -1893,10 +1893,10 @@ const tumAdimlariSifirla = () => {
 @media (max-width: 480px) {
   .giris-kart {
     padding: 22px;
-    border-radius: 16px;
+    border-radius: var(--radius-panel);
   }
   .gk-baslik {
-    font-size: 26px;
+    font-size: var(--font-26);
     line-height: 32px;
   }
   .sirket-tur-badge {

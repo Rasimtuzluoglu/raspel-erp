@@ -139,19 +139,19 @@ onBeforeUnmount(() => {
   inset: -20%;
   background:
     radial-gradient(36% 42% at 24% 22%, var(--giris-aksan-yumusak-2), transparent 70%),
-    radial-gradient(40% 44% at 78% 28%, rgba(45, 212, 191, 0.1), transparent 72%),
-    radial-gradient(44% 48% at 62% 82%, rgba(13, 148, 136, 0.12), transparent 74%);
+    radial-gradient(40% 44% at 78% 28%, color-mix(in srgb, var(--teal-400) 10%, transparent), transparent 72%),
+    radial-gradient(44% 48% at 62% 82%, color-mix(in srgb, var(--teal-600) 12%, transparent), transparent 74%);
 }
 
 .ga-grid {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--slate-400) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--slate-400) 5%, transparent) 1px, transparent 1px);
   background-size: 48px 48px;
-  -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 76%);
-  mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 76%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, var(--black) 0%, transparent 76%);
+  mask-image: radial-gradient(circle at 50% 42%, var(--black) 0%, transparent 76%);
 }
 
 .ga-icerik {
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
 }
 
 .ga-marka {
-  font-size: 21px;
+  font-size: var(--font-21);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -185,7 +185,7 @@ onBeforeUnmount(() => {
   margin: 0;
   width: 100%;
   max-width: 340px;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   line-height: 1.55;
   color: var(--giris-metin-2);
 }
@@ -194,7 +194,7 @@ onBeforeUnmount(() => {
   width: 168px;
   height: 3px;
   margin-top: 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--giris-kenar-2);
   overflow: hidden;
 }
@@ -223,11 +223,11 @@ onBeforeUnmount(() => {
   min-width: 44px;
   padding: 0 14px;
   border: 1px solid var(--giris-kenar-4);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--giris-yuzey-2);
   color: var(--giris-metin-2);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: color 160ms ease-out, border-color 160ms ease-out, background 160ms ease-out;

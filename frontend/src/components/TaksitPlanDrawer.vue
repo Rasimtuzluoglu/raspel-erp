@@ -172,23 +172,23 @@ const durumSeverity = (k) => {
   min-width: 0;
 }
 .ozet-cari {
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }
 .ozet-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .ilerleme {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   overflow: hidden;
 }
 .ilerleme-bar {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   transition: width var(--dur-base, 0.2s) var(--ease-standard, ease);
 }
@@ -209,7 +209,7 @@ const durumSeverity = (k) => {
   color: var(--text-muted);
 }
 .pozitif {
-  color: var(--success, #22c55e);
+  color: var(--success, var(--green-500));
 }
 .kalemler {
   border-top: 1px solid var(--border);
@@ -222,7 +222,7 @@ const durumSeverity = (k) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -246,7 +246,7 @@ const durumSeverity = (k) => {
   background: var(--bg-muted);
 }
 .kalem-no {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--text-secondary);
   min-width: 40px;
@@ -257,7 +257,7 @@ const durumSeverity = (k) => {
   gap: 2px;
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-primary);
 }
 .kalem-alt {
@@ -267,7 +267,7 @@ const durumSeverity = (k) => {
 .kalem-bos {
   padding: 12px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

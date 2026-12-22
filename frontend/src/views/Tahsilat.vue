@@ -1755,10 +1755,10 @@ onUnmounted(() => {
   gap: 6px;
   padding: 7px 14px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: background var(--dur-fast, 0.15s) ease, color var(--dur-fast, 0.15s) ease;
@@ -1821,10 +1821,10 @@ onUnmounted(() => {
 .cari-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .cari-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .islem-grup {
@@ -1834,11 +1834,11 @@ onUnmounted(() => {
   flex-wrap: wrap;
 }
 .negatif {
-  color: var(--danger-on-soft, #b91c1c);
+  color: var(--danger-on-soft, var(--red-700));
   font-weight: 700;
 }
 .pozitif {
-  color: var(--success-on-soft, #047857);
+  color: var(--success-on-soft, var(--emerald-700));
 }
 .iptal-tutar {
   color: var(--text-muted);
@@ -1846,13 +1846,13 @@ onUnmounted(() => {
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .fatura-liste,
 .dagilim-liste {
   padding: 8px 16px;
-  background: var(--bg-secondary, #f8fafc);
-  border-radius: 8px;
+  background: var(--bg-secondary, var(--slate-50));
+  border-radius: var(--radius-md);
 }
 .fatura-satir,
 .dagilim-satir {
@@ -1861,7 +1861,7 @@ onUnmounted(() => {
   gap: 16px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
   flex-wrap: wrap;
 }
 .fatura-satir:last-child,
@@ -1888,21 +1888,21 @@ onUnmounted(() => {
 }
 .gecikme-pill {
   margin-left: 8px;
-  background: rgba(239, 68, 68, 0.15);
+  background: color-mix(in srgb, var(--red-500) 15%, transparent);
   color: var(--danger-text);
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .vade-pill {
   margin-left: 8px;
-  background: rgba(16, 185, 129, 0.15);
+  background: color-mix(in srgb, var(--emerald-500) 15%, transparent);
   color: var(--success-text);
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .bos-satir {
   color: var(--text-muted);
@@ -1914,14 +1914,14 @@ onUnmounted(() => {
   gap: 8px;
   padding: 8px 10px;
   margin-bottom: 8px;
-  border-radius: 8px;
-  background: var(--danger-soft, rgba(239, 68, 68, 0.12));
-  color: var(--danger, #ef4444);
-  font-size: 12.5px;
+  border-radius: var(--radius-md);
+  background: var(--danger-soft, color-mix(in srgb, var(--red-500) 12%, transparent));
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-12-5);
 }
 .iptal-not {
   font-size: var(--font-xs);
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
   font-weight: 700;
 }
 .yaslandirma-mobil {
@@ -1933,7 +1933,7 @@ onUnmounted(() => {
   gap: 8px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   margin-bottom: 8px;
 }
@@ -1944,7 +1944,7 @@ onUnmounted(() => {
   gap: 8px;
 }
 .cm-ust strong {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1954,7 +1954,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .cm-aksiyonlar {
@@ -1974,7 +1974,7 @@ onUnmounted(() => {
   gap: 6px;
   padding: 16px 18px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   box-shadow: var(--shadow);
 }
@@ -1985,37 +1985,37 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .perf-deger {
-  font-size: 1.4rem;
+  font-size: var(--font-r-1400);
   font-weight: 800;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .perf-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .perf-uyari {
   font-size: var(--font-xs);
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--amber-500));
 }
 .gerceklesme-bar {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   overflow: hidden;
 }
 .gerceklesme-dolu {
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
   transition: width var(--dur-base, 0.3s) var(--ease-standard, ease);
 }
 .gerceklesme-dolu.asim {
-  background: var(--success, #10b981);
+  background: var(--success, var(--emerald-500));
 }
 .trend-kart {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   padding: 16px 18px;
 }
@@ -2026,7 +2026,7 @@ onUnmounted(() => {
   gap: 12px;
   flex-wrap: wrap;
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -2046,11 +2046,11 @@ onUnmounted(() => {
   display: inline-block;
   width: 9px;
   height: 9px;
-  border-radius: 3px;
+  border-radius: var(--radius-3);
   margin-right: 5px;
 }
 .efsane.tahsilat::before {
-  background: var(--success, #10b981);
+  background: var(--success, var(--emerald-500));
 }
 .efsane.hedef::before {
   background: var(--accent);
@@ -2083,12 +2083,12 @@ onUnmounted(() => {
 }
 .trend-cubuk {
   width: min(18px, 38%);
-  border-radius: 5px 5px 2px 2px;
+  border-radius: var(--radius-5) 5px 2px 2px;
   min-height: 4px;
   transition: height var(--dur-base, 0.3s) var(--ease-standard, ease);
 }
 .trend-cubuk.tahsilat {
-  background: var(--success, #10b981);
+  background: var(--success, var(--emerald-500));
 }
 .trend-cubuk.hedef {
   background: var(--accent);
@@ -2100,7 +2100,7 @@ onUnmounted(() => {
 }
 .dialog-metin {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .dialog-uyari {
@@ -2108,12 +2108,12 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 12.5px;
-  color: var(--warning, #f59e0b);
+  font-size: var(--font-12-5);
+  color: var(--warning, var(--amber-500));
 }
 .dialog-ozet {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -2127,14 +2127,14 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .hata-liste {
   margin: 4px 0 0;
   padding-left: 18px;
-  font-size: 12px;
-  color: var(--danger, #ef4444);
+  font-size: var(--font-xs);
+  color: var(--danger, var(--red-500));
 }
 .hedef-form {
   display: flex;

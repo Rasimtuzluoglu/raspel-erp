@@ -1233,7 +1233,7 @@ onMounted(() => {
   border-bottom: none;
 }
 .olay-karti i {
-  font-size: 18px;
+  font-size: var(--font-18);
 }
 .olay-icerik {
   flex: 1;
@@ -1380,11 +1380,11 @@ onMounted(() => {
   color: var(--accent);
 }
 .metin-gecikmis {
-  color: var(--danger, #ef4444) !important;
+  color: var(--danger, var(--red-500)) !important;
   font-weight: 600;
 }
 .gorev-ozet-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 8px;
@@ -1401,7 +1401,7 @@ onMounted(() => {
   gap: 10px;
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .gorev-satir:last-child {
   border-bottom: none;
@@ -1446,13 +1446,13 @@ onMounted(() => {
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-md);
   padding: 2px 4px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .gorev-sil:hover {
   color: var(--danger-text);
-  background: rgba(239, 68, 68, 0.1);
+  background: color-mix(in srgb, var(--red-500) 10%, transparent);
 }
 .ajanda-form {
   display: flex;
@@ -1465,7 +1465,7 @@ onMounted(() => {
   gap: 6px;
 }
 .ajanda-form .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1476,11 +1476,11 @@ onMounted(() => {
   flex: 1;
 }
 .olay-karti strong {
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .olay-karti p {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   white-space: pre-wrap;
   word-break: break-word;

@@ -857,7 +857,7 @@ const kampanyaSil = (data) => {
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-r-1500);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -883,7 +883,7 @@ const kampanyaSil = (data) => {
   grid-column: 1 / -1;
 }
 .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;

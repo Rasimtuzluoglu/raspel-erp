@@ -148,7 +148,7 @@ const sifreDegistir = async () => {
   display: block;
   font-weight: 500;
   margin-bottom: 0.35rem;
-  font-size: 0.875rem;
+  font-size: var(--font-r-0875);
 }
 .w-full {
   width: 100%;
@@ -162,28 +162,28 @@ const sifreDegistir = async () => {
 .guc-cubuk {
   flex: 1;
   height: 6px;
-  background: rgba(148, 163, 184, 0.15);
-  border-radius: 3px;
+  background: color-mix(in srgb, var(--slate-400) 15%, transparent);
+  border-radius: var(--radius-3);
   overflow: hidden;
 }
 .guc-dolgu {
   height: 100%;
-  border-radius: 3px;
+  border-radius: var(--radius-3);
   transition:
     width 0.3s ease,
     background 0.3s ease;
 }
 .guc-dolgu.zayif {
-  background: #ef4444;
+  background: var(--red-500);
 }
 .guc-dolgu.orta {
-  background: #f59e0b;
+  background: var(--amber-500);
 }
 .guc-dolgu.iyi {
   background: var(--accent);
 }
 .guc-dolgu.guclu {
-  background: #22c55e;
+  background: var(--green-500);
 }
 .guc-etiket {
   font-size: var(--font-xs);
@@ -191,15 +191,15 @@ const sifreDegistir = async () => {
   white-space: nowrap;
 }
 .guc-etiket.zayif {
-  color: #ef4444;
+  color: var(--red-500);
 }
 .guc-etiket.orta {
-  color: #f59e0b;
+  color: var(--amber-500);
 }
 .guc-etiket.iyi {
   color: var(--accent);
 }
 .guc-etiket.guclu {
-  color: #4ade80;
+  color: var(--green-400);
 }
 </style>

@@ -72,19 +72,19 @@ const ozetAl = async () => {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-primary);
 }
 .ai-ozet-metin {
   margin: 0;
   line-height: 1.5;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-secondary);
 }
 .ai-ozet-bos {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
 }
 .ai-ozet-btn {
   align-self: flex-start;

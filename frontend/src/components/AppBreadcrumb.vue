@@ -93,7 +93,7 @@ const items = computed(() => {
 .breadcrumb {
   padding: 0;
   margin: 0 0 8px;
-  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.18));
+  border-bottom: 1px solid var(--border, color-mix(in srgb, var(--slate-400) 18%, transparent));
   background: transparent;
   max-width: 100%;
   overflow: hidden;
@@ -111,7 +111,7 @@ const items = computed(() => {
 .breadcrumb-item {
   display: flex;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .breadcrumb-link {
   display: inline-flex;
@@ -119,7 +119,7 @@ const items = computed(() => {
   gap: 5px;
   min-height: var(--dokunma-hedef);
   padding: 0 6px;
-  color: var(--text-secondary, #64748b);
+  color: var(--text-secondary, var(--slate-500));
   text-decoration: none;
   border-radius: var(--radius-xs);
   transition:
@@ -128,14 +128,14 @@ const items = computed(() => {
 }
 .breadcrumb-link:hover {
   color: var(--primary-color, var(--accent));
-  background: rgba(148, 163, 184, 0.14);
+  background: color-mix(in srgb, var(--slate-400) 14%, transparent);
 }
 .breadcrumb-home {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .breadcrumb-sep {
   font-size: var(--font-xs);
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--slate-400));
   margin: 0 4px;
 }
 .breadcrumb-current {

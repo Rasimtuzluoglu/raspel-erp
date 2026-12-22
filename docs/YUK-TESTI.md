@@ -61,6 +61,8 @@ Ortam: izole `YUK TESTI` şirketi (5.000 cari, 2.000 stok, 100.000 fatura, 300.0
 
 Yeniden koşumda hata eşikleri (`http_req_failed < %0,5`, `p95 < 1000 ms`, `p99 < 2000 ms`) rahatça sağlandı. Load sonuçları, 20 VU gerçekçi üretim yükünde (3 kasa + 2 depo) sistemin rahat çalıştığını doğruladı.
 
+**v2.4.0 smoke doğrulaması (22.12.2026):** izole `YUK TESTI` verisi üretilip smoke koşulduktan sonra temizlendi: **40 istek, 38/38 check (%100), hata %0**, ortalama **35,54 ms**, median 21,51 ms, p90 59,8 ms, **p95 79,09 ms**, max 303,27 ms.
+
 ### Önceki Koşu Referansı (tek makine, Docker Desktop)
 
 | Senaryo | Eşzamanlılık | Sonuç |

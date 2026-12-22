@@ -3874,7 +3874,7 @@ usePosKisayollar(
     padding: 10mm;
     background: white;
     color: black;
-    font-size: 12px;
+    font-size: var(--font-xs);
     font-family: 'Courier New', monospace;
   }
 }

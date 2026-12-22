@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
   margin: 0 0 10px;
   padding: 8px 10px;
   border: 1px solid var(--accent-border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   color: var(--text-primary);
   box-shadow: var(--elev-1, var(--elev-2));
@@ -252,10 +252,10 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .pwa-kurulum-metin {
   display: flex;
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
   flex: 1;
 }
 .pwa-kurulum-baslik {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   line-height: 1.25;
   overflow: hidden;
@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .pwa-kurulum-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.3;
   color: var(--text-muted);
   overflow: hidden;
@@ -290,11 +290,11 @@ onBeforeUnmount(() => {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--accent);
   color: var(--accent-contrast);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   cursor: pointer;
 }
@@ -309,10 +309,10 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 44px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   cursor: pointer;
 }
 .pwa-kapat:hover {

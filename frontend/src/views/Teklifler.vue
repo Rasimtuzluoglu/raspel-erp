@@ -959,44 +959,44 @@ const whatsAppPaylas = () => {
 .istatistik-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
   display: flex;
   align-items: center;
   gap: 16px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--black) 3%, transparent);
 }
 .kart-ikon {
   width: 46px;
   height: 46px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: var(--font-2xl);
 }
 .kart-toplam .kart-ikon { background: var(--accent-soft); color: var(--accent-text); }
-.kart-bekleyen .kart-ikon { background: rgba(245, 158, 11, 0.1); color: var(--warning-text); }
-.kart-onayli .kart-ikon { background: rgba(16, 185, 129, 0.1); color: var(--success-text); }
-.kart-donusen .kart-ikon { background: rgba(139, 92, 246, 0.1); color: var(--purple); }
+.kart-bekleyen .kart-ikon { background: color-mix(in srgb, var(--amber-500) 10%, transparent); color: var(--warning-text); }
+.kart-onayli .kart-ikon { background: color-mix(in srgb, var(--emerald-500) 10%, transparent); color: var(--success-text); }
+.kart-donusen .kart-ikon { background: color-mix(in srgb, var(--violet-500) 10%, transparent); color: var(--purple); }
 
 .kart-icerik {
   display: flex;
   flex-direction: column;
 }
 .kart-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .kart-deger {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   font-weight: 700;
   color: var(--text-primary);
 }
 
 .chip-btn.aktif {
   background: var(--primary-color, var(--accent));
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
   border-color: var(--primary-color, var(--accent));
 }
 
@@ -1005,9 +1005,9 @@ const whatsAppPaylas = () => {
   border-collapse: collapse;
 }
 .kalem-tablosu th {
-  background: rgba(0,0,0,0.03);
+  background: color-mix(in srgb, var(--black) 3%, transparent);
   padding: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   text-align: left;
   border-bottom: 2px solid var(--border);
 }
@@ -1017,17 +1017,17 @@ const whatsAppPaylas = () => {
 }
 
 .teklif-mektup-kagit {
-  background: #ffffff;
-  color: #1f2937;
+  background: var(--white);
+  color: var(--gray-800);
   padding: 24px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   /* Kagit kendi "ink" renklerini tanimlar; koyu temada da okunur kalir. */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --bg-secondary: #f1f5f9;
-  --bg-muted: #f1f5f9;
-  --border: #e2e8f0;
+  --text-primary: var(--slate-900);
+  --text-secondary: var(--slate-600);
+  --text-muted: var(--slate-500);
+  --bg-secondary: var(--slate-100);
+  --bg-muted: var(--slate-100);
+  --border: var(--slate-200);
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;
 }
@@ -1043,7 +1043,7 @@ const whatsAppPaylas = () => {
   position: relative;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   transition: border-color var(--dur-fast, 0.15s) ease;
 }
@@ -1079,7 +1079,7 @@ const whatsAppPaylas = () => {
 }
 .tk-tutar-deger {
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--font-md);
   text-align: right;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
@@ -1104,7 +1104,7 @@ const whatsAppPaylas = () => {
 }
 .tk-sil:hover {
   background: var(--danger);
-  color: #fff;
+  color: var(--white);
 }
 @media (max-width: 1100px) {
   .teklif-kalem-grid {

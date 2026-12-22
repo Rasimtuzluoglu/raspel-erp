@@ -170,7 +170,7 @@ onBeforeUnmount(temizle)
   gap: 8px;
   padding: 14px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-muted);
   text-align: center;
 }
@@ -180,7 +180,7 @@ onBeforeUnmount(temizle)
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -188,15 +188,15 @@ onBeforeUnmount(temizle)
 .qr-aciklama {
   margin: 0;
   max-width: 300px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.45;
   color: var(--text-secondary);
 }
 
 .qr-gorsel {
   padding: 8px;
-  border-radius: 10px;
-  background: #fff;
+  border-radius: var(--radius-lg);
+  background: var(--white);
 }
 
 .qr-gorsel img {
@@ -207,7 +207,7 @@ onBeforeUnmount(temizle)
 
 .qr-durum {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   color: var(--accent);
 }
@@ -221,7 +221,7 @@ onBeforeUnmount(temizle)
 
 .qr-hata {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--danger-text);
 }
 

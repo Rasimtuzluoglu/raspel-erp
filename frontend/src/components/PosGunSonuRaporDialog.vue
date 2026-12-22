@@ -159,7 +159,7 @@ watch(
   min-width: 0;
 }
 .rapor-ozet {
-  font-size: 0.82rem;
+  font-size: var(--font-r-0820);
   color: var(--text-secondary);
 }
 .rapor-ozet strong {

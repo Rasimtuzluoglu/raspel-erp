@@ -19,13 +19,18 @@ Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 - **Ayarlar:** Genel Bakış kartları dengeli yüksekliğe getirildi, iç içe scroll kaldırıldı, mobilde ana kartlar öne alındı.
 - **Hızlı Satış görsel/erişilebilirlik:** Ürün kartı baş harf fallback'i ve token tabanlı tipografi; sticky toplam alanı ve tek solid `Ödeme Al` CTA; favori yıldızı teleport ile `nested-interactive`/`aria-required-children` axe bulguları giderildi.
 - **Motion:** `--ease-out`/`--dur-press` tokenları, buton `:active` geri bildirimi, hover kurallarının yalnız hover destekli cihazlara sınırlandırılması ve reduced-motion desteği eklendi.
-- **Tasarım borcu:** `design:check` baseline 698/361/1088/481 → **690/356/1025/455** (hex/rgb/fontPxRem/radiusPx); yeni ham değer eklenmedi.
-- **Ölçüm:** İlk yük JS **179,1 KB gzip** (entry 96,4 KB + vue-vendor 82,7 KB), CSS **18,0 KB gzip**; `/giris` 22 kaynak; Döviz Kurları kartı ve dashboard işlevleri korunuyor.
-- **Testler:** 407 dosya / **4253 Vitest testi**.
+- **Bundle parçalama:** `rotaMeta.js` ile router tam navigasyon registry'sinden ayrıldı; Toast/ConfirmDialog `AppKabuk`'a taşındı; `PageHeader`/`EmptyState`/`SkeletonLoader`/`TarihAraligiUyarisi` async global bileşen; a11y/tablo/unload/telemetri yardımcıları tembel yüklendi; `axios-retry` ve `nprogress` bağımlılıkları yerel hafif çözümlerle değiştirildi; `sistem.js` içindeki oturum/şube uçları `kimlik.js`'e ayrıldı. İlk yük JS **138,6 KB gzip** (entry 55,8 KB + vue-vendor 82,8 KB), CSS **17,7 KB gzip**; ≤140 KB / ≤18 KB hedefleri sağlandı.
+- **Tasarım borcu:** `design:check` baseline 698/361/1088/481 → **134/30/12/3** (hex/rgb/fontPxRem/radiusPx; %92,9 azalma); eksik tipografi/radius/semantik renk tokenları eklendi, 179 dosyada güvenli codemod uygulandı; grafik/tema/print script renkleri bilinçli olarak ham bırakıldı.
+- **Onboarding ve boş durumlar:** `Onboarding.vue` Dashboard'a bağlandı (ilk kullanım/boş sistem koşulu, kalıcı “Atla”, mobil 44 px hedef, güvenli `localStorage` okuma); `FiyatListesi`, `BankaMutabakat`, `Uretim` ekranlarına `EmptyState` + birincil CTA eklendi; `FaturaDetay` ve `YetkiReddi` tek erişilebilir `h1` aldı; `Giris`/`HizliSatis`/`Dashboard` özel başlıkları korundu.
+- **Palet ve görsel regresyon:** 6 şirket paleti × açık/koyu tema için AA kontrast matrisi testleri eklendi; yeni `cypress/visual/kritik-ekranlar-audit.cy.js` Dashboard/Faturalar/Stoklar/Ayarlar/Hızlı Satış × 1440/390 × açık/koyu (20 test) taşma ve tek `h1` kontrolünü ekran görüntüleriyle doğruladı.
+- **Testler:** 409 dosya / **4285 Vitest testi**.
 
 ### Doğrulama
 - `lint`, `i18n:strict`, `design:check`, `docs:check`, `test`, `build`, `bundle:check` temiz; Playwright ile 1440/390 px açık/koyu ekranlarda yatay taşma 0, Stoklar tablo taşması 0, konsol hatası 0; Docker backend/frontend 2.4.0 healthy; `/api/durum` 2.4.0.
 - Canlı Docker 2.4.0 Playwright: `/giris` 22 kaynak / 10 JS asset / 422 KB, eksik anahtar 0; dashboard reload 16 API isteği (`/dashboard/gorevler` 0, tek `/subeler/aktif`), Döviz Kurları USD/EUR/GBP/GAU değerleri tam görünür; Hızlı Satış 22 API isteği ve tek `stoklar/fiyatlar?ids=...` isteği; bankalar/POS terminalleri ödeme katmanı açılana kadar istenmiyor.
+- Lighthouse `/giris` (desktop): Accessibility **100**, Best Practices **100**, Agentic Browsing **100**, SEO 66 (özel uygulama `noindex`).
+- k6 smoke (izole `YUK TESTI` verisi, sonrasında temizlendi): **38/38 check**, hata **%0**, ortalama 35,54 ms, p95 **79,09 ms**.
+- Cypress visual `kritik-ekranlar-audit`: **20/20**; Playwright 5 kritik ekran × 1440/390 × açık/koyu taşma 0, tek h1; Onboarding 390 px taşma 0.
 - Backend: `mvn -B clean verify` — **2849 test**, 0 hata, 1 atlanmış; JaCoCo satır kapsamı %74,3.
 - Cypress (6 spec): `login` 4/4, `dashboard` 20/20, `hizli-satis` 39/39, `fatura` 10/10, `cari-hesaplar` 5/5, `a11y-smoke` 9/9 — toplam **87/87**.
 

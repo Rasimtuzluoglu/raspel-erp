@@ -170,19 +170,19 @@ onMounted(yukle)
   place-items: center;
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
   background:
-    radial-gradient(60% 50% at 50% 0%, rgba(20, 184, 166, 0.12), transparent 70%),
-    linear-gradient(180deg, #070b10 0%, #0b1219 100%);
-  color: #e8eef5;
+    radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--teal-500) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--ink-950) 0%, var(--ink-900) 100%);
+  color: var(--slate-75);
 }
 
 .qr-onay-kart {
   width: 100%;
   max-width: 420px;
   padding: 24px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  border-radius: 18px;
-  background: rgba(16, 24, 33, 0.82);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 16%, transparent);
+  border-radius: var(--radius-18);
+  background: color-mix(in srgb, var(--ink-925) 82%, transparent);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--black) 45%, transparent);
 }
 
 .qr-onay-marka {
@@ -193,12 +193,12 @@ onMounted(yukle)
 }
 
 .qr-onay-marka img {
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .qr-onay-ad {
   display: block;
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 800;
 }
 
@@ -206,12 +206,12 @@ onMounted(yukle)
   display: block;
   margin-top: 2px;
   font-size: var(--font-xs);
-  color: #9fb0c0;
+  color: var(--slate-350);
 }
 
 h1 {
   margin: 0 0 18px;
-  font-size: 24px;
+  font-size: var(--font-24);
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
@@ -230,32 +230,32 @@ h1 {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: rgba(20, 184, 166, 0.12);
-  color: #2dd4bf;
-  font-size: 24px;
+  background: color-mix(in srgb, var(--teal-500) 12%, transparent);
+  color: var(--teal-400);
+  font-size: var(--font-24);
 }
 
 .qr-onay-ikon--ok {
-  background: rgba(34, 197, 94, 0.14);
-  color: #22c55e;
+  background: color-mix(in srgb, var(--green-500) 14%, transparent);
+  color: var(--green-500);
 }
 
 .qr-onay-ikon--hata {
-  background: rgba(239, 68, 68, 0.14);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 14%, transparent);
+  color: var(--red-500);
 }
 
 .qr-onay-baslik {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 700;
 }
 
 .qr-onay-metin {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   line-height: 1.5;
-  color: #9fb0c0;
+  color: var(--slate-350);
 }
 
 .qr-onay-eylemler {
@@ -268,8 +268,8 @@ h1 {
 
 .qr-onay-hata {
   margin: 12px 0 0;
-  font-size: 12.5px;
-  color: #f87171;
+  font-size: var(--font-12-5);
+  color: var(--red-400);
   text-align: center;
 }
 </style>

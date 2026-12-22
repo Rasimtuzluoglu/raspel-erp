@@ -232,9 +232,9 @@ const adimlar = computed(() => {
   z-index: 1;
 }
 .zc-adim.tamam .zc-nokta {
-  background: var(--success-soft, rgba(16, 185, 129, 0.15));
-  border-color: var(--success, #10b981);
-  color: var(--success, #10b981);
+  background: var(--success-soft, color-mix(in srgb, var(--emerald-500) 15%, transparent));
+  border-color: var(--success, var(--emerald-500));
+  color: var(--success, var(--emerald-500));
 }
 .zc-adim.aktif .zc-nokta {
   background: var(--accent-soft);
@@ -252,12 +252,12 @@ const adimlar = computed(() => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
   font-weight: 600;
   color: var(--text-primary);
 }
 .zc-alt {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .gecikme-uyari {
@@ -265,11 +265,11 @@ const adimlar = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--danger, #ef4444);
-  font-size: 0.82rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--red-500) 30%, transparent);
+  background: color-mix(in srgb, var(--red-500) 10%, transparent);
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-r-0820);
   font-weight: 600;
 }
 .detay-aksiyonlar {

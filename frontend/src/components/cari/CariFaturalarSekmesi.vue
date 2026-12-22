@@ -74,7 +74,7 @@ const { t } = useI18n()
 
 .cari-not-baslik h4 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .fatura-link {
@@ -91,8 +91,8 @@ const { t } = useI18n()
 
 .badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
 }
 

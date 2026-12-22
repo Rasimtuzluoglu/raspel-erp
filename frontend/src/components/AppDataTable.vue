@@ -208,7 +208,7 @@ watch(
 }
 .tablo-arama > i {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-lg);
   margin-left: 4px;
 }
 .arama-input {
@@ -239,17 +239,17 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 
 .batch-info i {
   color: var(--accent);
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 
 .batch-sayfa {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 

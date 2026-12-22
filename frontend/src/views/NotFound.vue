@@ -33,13 +33,13 @@ const { t } = useI18n()
 }
 
 .not-found-content h1 {
-  font-size: 96px;
+  font-size: var(--font-96);
   margin: 0;
   color: var(--p-primary-color);
 }
 
 .not-found-content p {
-  font-size: 18px;
+  font-size: var(--font-18);
   margin: 16px 0 24px;
   color: var(--text-secondary);
 }

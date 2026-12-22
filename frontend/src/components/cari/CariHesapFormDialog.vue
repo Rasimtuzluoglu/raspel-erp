@@ -637,14 +637,14 @@ defineExpose({ kaydet })
 .form-section {
   padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-secondary);
 }
 .form-section-genis {
   grid-column: 1 / -1;
 }
 .form-section-title {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--accent);
   text-transform: uppercase;
@@ -664,7 +664,7 @@ defineExpose({ kaydet })
   margin-bottom: 6px;
   font-weight: 700;
   color: var(--text-primary) !important;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .form-group .required {
   color: var(--danger-text);
@@ -683,10 +683,10 @@ defineExpose({ kaydet })
   margin: 0 0 14px;
   padding: 9px 12px;
   border: 1px solid var(--danger-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--danger-soft);
   color: var(--danger-text);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
 }
 .form-group :deep(.p-inputtext[aria-invalid='true']),
 .form-group :deep(.p-textarea[aria-invalid='true']) {
@@ -698,10 +698,10 @@ defineExpose({ kaydet })
   width: 100%;
   background: var(--bg-primary) !important;
   border: 1px solid var(--border) !important;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 10px 12px !important;
   color: var(--text-primary) !important;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .form-group :deep(.p-inputtext:enabled:focus),
 .form-group :deep(.p-textarea:enabled:focus) {
@@ -727,7 +727,7 @@ defineExpose({ kaydet })
   width: 56px;
   height: 56px;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
 }
 .iban-gecerli {

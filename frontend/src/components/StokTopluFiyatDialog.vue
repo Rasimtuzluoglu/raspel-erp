@@ -93,7 +93,7 @@ const stokGrubu = defineModel('stokGrubu', { type: String, default: '' })
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .dialog-baslik i {
   color: var(--accent);
@@ -106,6 +106,6 @@ const stokGrubu = defineModel('stokGrubu', { type: String, default: '' })
   margin-bottom: 6px;
   font-weight: 600;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 </style>

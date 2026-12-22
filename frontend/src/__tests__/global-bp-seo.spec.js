@@ -13,7 +13,8 @@ const oku = (p) => readFileSync(join(KOK, p), 'utf8')
 describe('Global BP/SEO', () => {
   it('unload yaması uygulama açılışında kurulur', () => {
     const main = oku('src/main.js')
-    expect(main).toContain("import { unloadDinleyicileriniKapat } from './utils/unloadUyumlulugu.js'")
+    // Ilk boyayi bloklamamak icin yama tembel yuklenir; cagri korunur.
+    expect(main).toMatch(/import\(['"]\.\/utils\/unloadUyumlulugu\.js['"]\)/)
     expect(main).toContain('unloadDinleyicileriniKapat()')
   })
 

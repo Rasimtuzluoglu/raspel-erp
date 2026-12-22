@@ -12,6 +12,7 @@ import {
   rotaBilgisi
 } from '../config/navigasyon.js'
 import { YONETIM_BAGLANTILARI, YONETIM_GRUPLARI } from '../config/ayarlar.js'
+import { ROTA_BASLIKLARI, ROTA_IZINLERI, rotaMetaBasligi } from '../config/rotaMeta.js'
 import router from '../router/index.js'
 
 const SRC = join(process.cwd(), 'src')
@@ -290,10 +291,27 @@ describe('Navigasyon registry', () => {
     expect(gorunum?.meta?.titleKey).toBe('nav.gorunum360')
   })
 
-  it('router afterEach yerel baslik haritasi yerine registry kullanir', () => {
+  it('router afterEach tam registry yerine hafif rotaMeta haritasini kullanir', () => {
     const kaynak = oku('router/index.js')
-    expect(kaynak).toContain('rotaBasligi(to.path)')
+    expect(kaynak).toContain('rotaMetaBasligi(to.path)')
     expect(kaynak).not.toContain('ROTA_BASLIK_ANAHTARLARI')
+    expect(kaynak).not.toContain("from '../config/navigasyon.js'")
+  })
+
+  it('hafif rotaMeta haritasi registry ile tam parite saglar', () => {
+    expect(ROTA_BASLIKLARI).toEqual(ROTA_BASLIK_ANAHTARLARI)
+    for (const [path, baslik] of Object.entries(ROTA_BASLIK_ANAHTARLARI)) {
+      expect(rotaMetaBasligi(path), path).toBe(baslik)
+      expect(rotaBasligi(path), path).toBe(baslik)
+    }
+    const beklenenIzinler = {}
+    for (const oge of NAV_OGELERI) {
+      const kayit = [oge.permission || '', oge.roller || null, oge.admin ? 1 : 0]
+      if (kayit[0] || kayit[1] || kayit[2]) beklenenIzinler[oge.path] = kayit
+    }
+    expect(ROTA_IZINLERI).toEqual(beklenenIzinler)
+    expect(rotaMetaBasligi('/faturalar/42/duzenle')).toBe('rotaBasliklari.faturaDuzenle')
+    expect(rotaMetaBasligi('/bilinmeyen')).toBeNull()
   })
 
   it('AppSidebar yerel menu dizisi tutmaz; registry helper kullanir', () => {

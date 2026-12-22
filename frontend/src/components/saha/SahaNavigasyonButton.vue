@@ -48,7 +48,7 @@ function ac() {
   border-radius: var(--radius-md, 10px);
   background: var(--bg-card);
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   text-decoration: none;
 }

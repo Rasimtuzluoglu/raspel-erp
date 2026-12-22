@@ -148,33 +148,33 @@ watch(
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .hareket-baslik.giris i {
-  color: #22c55e;
+  color: var(--green-500);
 }
 .hareket-baslik.cikis i {
-  color: #ef4444;
+  color: var(--red-500);
 }
 .hareket-bandi {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-md);
   font-weight: 600;
   margin-bottom: 16px;
 }
 .hareket-bandi.pozitif {
-  background: var(--success-soft, rgba(34, 197, 94, 0.12));
-  border: 1px solid var(--success-border, rgba(34, 197, 94, 0.4));
-  color: var(--success, #22c55e);
+  background: var(--success-soft, color-mix(in srgb, var(--green-500) 12%, transparent));
+  border: 1px solid var(--success-border, color-mix(in srgb, var(--green-500) 40%, transparent));
+  color: var(--success, var(--green-500));
 }
 .hareket-bandi.negatif {
-  background: var(--danger-soft, rgba(239, 68, 68, 0.12));
-  border: 1px solid var(--danger-border, rgba(239, 68, 68, 0.4));
-  color: var(--danger, #ef4444);
+  background: var(--danger-soft, color-mix(in srgb, var(--red-500) 12%, transparent));
+  border: 1px solid var(--danger-border, color-mix(in srgb, var(--red-500) 40%, transparent));
+  color: var(--danger, var(--red-500));
 }
 .form-grid-2 {
   display: grid;
@@ -194,6 +194,6 @@ watch(
   margin-bottom: 6px;
   font-weight: 600;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 </style>

@@ -168,7 +168,7 @@
       >
         <i
           class="pi pi-file"
-          style="font-size: 40px"
+          style="font-size: var(--font-40)"
         />
         <p>{{ t('belgeler.onizlemeYok') }}</p>
         <Button

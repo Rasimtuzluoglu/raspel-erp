@@ -41,7 +41,9 @@ describe('Layout Violation Audit', () => {
     ['kritik-stok', '/kritik-stok'],
     ['ajanda', '/ajanda'],
     ['onaylar', '/onaylar'],
-    ['notlar', '/notlar']
+    ['notlar', '/notlar'],
+    ['hesap-ayarlari', '/hesap-ayarlari'],
+    ['hizli-satis', '/hizli-satis']
   ]
 
   beforeEach(() => {
@@ -131,6 +133,9 @@ describe('Layout Violation Audit', () => {
       }))
       win.localStorage.setItem('raspel_erp_theme', 'light')
       win.localStorage.setItem('raspel_primary_color', '#3b82f6')
+      win.localStorage.setItem('raspel_onboarding_tamam', '1')
+      win.localStorage.setItem('raspel_erp_onboarding_atlandi', '1')
+      win.localStorage.setItem('raspel_gosterilen_ipuclari', '[]')
     })
   })
 

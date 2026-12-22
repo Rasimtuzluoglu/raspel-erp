@@ -151,7 +151,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   width: 54px;
   height: 54px;
   margin: 0 auto 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -170,7 +170,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   }
 }
 .kurulum-ikon i {
-  font-size: 24px;
+  font-size: var(--font-24);
   color: var(--accent-contrast);
 }
 .kurulum-iki-kolon {
@@ -193,13 +193,13 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
 .iki-fa-baslik {
   text-align: center;
   color: var(--text-primary);
-  font-size: 17px;
+  font-size: var(--font-xl);
   margin: 0 0 4px;
 }
 .iki-fa-alt {
   text-align: center;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   margin: 0 0 16px;
 }
 .form-grup {
@@ -208,7 +208,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
 .form-grup label {
   display: block;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -223,7 +223,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--font-16);
   z-index: 2;
   pointer-events: none;
   transition: color 0.2s ease;
@@ -233,15 +233,15 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   padding: 12px 14px 12px 40px !important;
   background: var(--bg-primary);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   color: var(--text-primary);
-  font-size: 14.5px;
+  font-size: var(--font-14-5);
   min-height: 46px;
   transition: all 0.2s ease;
 }
 .input-wrapper :deep(.p-inputtext:focus) {
   border-color: var(--accent) !important;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue-500) 22%, transparent) !important;
   outline: none;
 }
 .input-wrapper:focus-within > i {
@@ -256,10 +256,10 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   border: none;
   color: var(--text-muted);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--font-16);
   z-index: 2;
   padding: 4px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   transition: color 0.2s;
 }
 .sifre-toggle:hover {
@@ -271,8 +271,8 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   margin-top: 4px;
   background: linear-gradient(135deg, var(--accent), var(--accent-hover));
   border: none;
-  border-radius: 12px;
-  font-size: 15px;
+  border-radius: var(--radius-xl);
+  font-size: var(--font-15);
   font-weight: 600;
   color: white;
   transition: all 0.2s ease;
@@ -280,7 +280,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
 .giris-buton:hover {
   background: linear-gradient(135deg, var(--accent-hover), var(--accent-hover));
   transform: translateY(-1px);
-  box-shadow: 0 6px 22px rgba(59, 130, 246, 0.4);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--blue-500) 40%, transparent);
 }
 
 /* Hareket azaltma tercihi */

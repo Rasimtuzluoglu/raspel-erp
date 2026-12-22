@@ -4,7 +4,7 @@
 
 ## Güncel Durum (v2.4.0)
 
-- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4253 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4285 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.4.0 API/görsel sürümü şema değişikliği içermez.
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
@@ -28,9 +28,10 @@ Hedef segment: perakende/POS ağırlıklı KOBİ.
 
 - **Dashboard API:** `KokpitDTO.gorevler` eklendi; frontend kokpit yanıtındaki görevleri kullanarak ikinci `/dashboard/gorevler` isteğini atlıyor (geriye uyumlu fallback korunuyor).
 - **Hızlı Satış:** Banka/POS listeleri ödeme açılınca yüklenir; toplu fiyat istekleri sıraya alınır ve boş sonuçlar da önbelleğe yazılarak mükerrer `stoklar/fiyatlar` isteği kaldırıldı.
-- **Görsel sistem:** `IlkZiyaretIpuclari` kompakt yardım popover'ına dönüştürüldü (11 ekrandaki üst bant kaldırıldı); buton `:active`/focus/reduced-motion/hover-only motion tokenları eklendi; tasarım borcu 698/361/1088/481 → **690/356/1025/455**.
-- **Ekranlar:** Dashboard finans bandı (nakit + döviz), Stoklar kolon/fallback/filtre düzeni, Faturalar sade aksiyonlar ve rozetler, Cari açık etiketli birincil aksiyon, Ayarlar dengeli kart/scroll düzeni, Hızlı Satış ürün kartı + sticky toplam + erişilebilir favori yıldızı.
-- **Doğrulama:** `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (407 dosya / 4253), `build`, `bundle:check` (JS 179,1 KB / CSS 18,0 KB gzip); Playwright 1440/390 açık-koyu taşma 0; Docker 2.4.0 healthy. Ayrıntılar `CHANGELOG.md` ve `docs/PERFORMANS.md` içindedir.
+- **Görsel sistem:** `IlkZiyaretIpuclari` kompakt yardım popover'ına dönüştürüldü (11 ekrandaki üst bant kaldırıldı); buton `:active`/focus/reduced-motion/hover-only motion tokenları eklendi; tasarım borcu 698/361/1088/481 → **134/30/12/3** (%92,9 azalma, hedef %80 aşıldı).
+- **Ekranlar:** Dashboard finans bandı (nakit + döviz), Stoklar kolon/fallback/filtre düzeni, Faturalar sade aksiyonlar ve rozetler, Cari açık etiketli birincil aksiyon, Ayarlar dengeli kart/scroll düzeni, Hızlı Satış ürün kartı + sticky toplam + erişilebilir favori yıldızı; Dashboard onboarding, `FiyatListesi`/`BankaMutabakat`/`Uretim` boş durumları, `FaturaDetay`/`YetkiReddi` erişilebilir tek `h1`.
+- **Bundle/görsel regresyon:** JS **138,6 KB gzip** (entry 55,8 + vue-vendor 82,8), CSS **17,7 KB gzip**; 6 palet × açık/koyu AA kontrast matrisi; Cypress visual `kritik-ekranlar-audit` 20/20 (5 ekran × 1440/390 × açık/koyu).
+- **Doğrulama:** `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (409 dosya / 4285), `build`, `bundle:check`; Playwright 1440/390 açık-koyu taşma 0; Lighthouse `/giris` Accessibility 100 / Best Practices 100; k6 smoke 38/38 check, hata %0, p95 79,09 ms; Docker 2.4.0 healthy. Ayrıntılar `CHANGELOG.md` ve `docs/PERFORMANS.md` içindedir.
 
 ### Bakım / v2.2.0 — Frontend Hız ve İlk Açılış Paketi (tamamlandı, v2.2.0)
 

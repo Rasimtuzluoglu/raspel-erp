@@ -440,13 +440,13 @@ watch(esikMetin, () => {
   min-height: var(--kural-dokunma);
 }
 .kural-kaydet {
-  background: #115e59 !important;
-  border-color: #115e59 !important;
+  background: var(--teal-800) !important;
+  border-color: var(--teal-800) !important;
   color: var(--white) !important;
 }
 .kural-kaydet:hover {
-  background: #0b4f4a !important;
-  border-color: #0b4f4a !important;
+  background: var(--teal-850) !important;
+  border-color: var(--teal-850) !important;
 }
 .kural-kaydet:disabled {
   background: var(--bg-muted) !important;

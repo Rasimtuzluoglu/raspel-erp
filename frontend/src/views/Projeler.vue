@@ -429,8 +429,8 @@ const rowCollapse = (e) => {
 }
 .gorevler {
   padding: 16px;
-  background: rgba(0, 0, 0, 0.1);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--black) 10%, transparent);
+  border-radius: var(--radius-md);
 }
 .gorev-baslik {
   display: flex;
@@ -440,7 +440,7 @@ const rowCollapse = (e) => {
 }
 .gorev-baslik h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--font-15);
   color: var(--text-secondary);
 }
 .form-grid {
@@ -461,7 +461,7 @@ const rowCollapse = (e) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

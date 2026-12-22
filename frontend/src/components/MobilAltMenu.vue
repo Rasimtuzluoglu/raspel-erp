@@ -80,10 +80,10 @@ const menuAc = () => {
     padding-bottom: env(safe-area-inset-bottom);
     display: flex;
     align-items: stretch;
-    background: var(--bg-card, #121821);
+    background: var(--bg-card, var(--ink-850));
     border-top: 1px solid var(--border);
     z-index: 900;
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 -4px 16px color-mix(in srgb, var(--black) 25%, transparent);
   }
 }
 .mam-item {
@@ -96,7 +96,7 @@ const menuAc = () => {
   gap: 3px;
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   min-height: 48px;
   min-width: 0;
@@ -115,7 +115,7 @@ const menuAc = () => {
   display: none;
 }
 .mam-item i {
-  font-size: 20px;
+  font-size: var(--font-2xl);
 }
 .mam-item.aktif {
   color: var(--accent);

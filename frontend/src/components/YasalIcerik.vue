@@ -155,13 +155,13 @@ const aramaEslesiyor = (m) => {
 .hero-icon {
   width: 56px;
   height: 56px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--accent);
   color: var(--accent-contrast);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: var(--font-26);
   flex-shrink: 0;
   box-shadow: 0 4px 12px var(--accent-border);
 }
@@ -171,20 +171,20 @@ const aramaEslesiyor = (m) => {
 }
 .hero-text h2 {
   margin: 0 0 4px;
-  font-size: 1.35rem;
+  font-size: var(--font-r-1350);
   font-weight: 700;
   color: var(--text-primary);
 }
 .hero-text p {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
 }
 .search-box {
   width: 320px;
 }
 .search-input {
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .layout-grid {
   display: grid;
@@ -197,16 +197,16 @@ const aramaEslesiyor = (m) => {
   }
 }
 .toc-card {
-  background: var(--bg-card, #1e293b);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 14px;
+  background: var(--bg-card, var(--slate-800));
+  border: 1px solid var(--border, color-mix(in srgb, var(--white) 10%, transparent));
+  border-radius: var(--radius-14);
   padding: 1.25rem;
   height: fit-content;
   position: sticky;
   top: 1.5rem;
 }
 .toc-card h3 {
-  font-size: 1rem;
+  font-size: var(--font-r-1000);
   margin: 0 0 1rem;
   color: var(--text-primary);
   display: flex;
@@ -223,10 +223,10 @@ const aramaEslesiyor = (m) => {
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   text-decoration: none;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   font-weight: 500;
   transition: all 0.2s;
 }
@@ -236,7 +236,7 @@ const aramaEslesiyor = (m) => {
 }
 .toc-item.active {
   background: var(--accent);
-  color: var(--accent-contrast, #04211d);
+  color: var(--accent-contrast, var(--teal-975));
 }
 .toc-item.arama-disi {
   display: none;
@@ -245,8 +245,8 @@ const aramaEslesiyor = (m) => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  font-size: 0.75rem;
+  background: color-mix(in srgb, var(--white) 15%, transparent);
+  font-size: var(--font-r-0750);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -263,16 +263,16 @@ const aramaEslesiyor = (m) => {
   gap: 1.25rem;
 }
 .madde-card {
-  background: var(--bg-card, #1e293b);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-  border-radius: 14px;
+  background: var(--bg-card, var(--slate-800));
+  border: 1px solid var(--border, color-mix(in srgb, var(--white) 10%, transparent));
+  border-radius: var(--radius-14);
   padding: 1.5rem;
   transition: all 0.25s;
 }
 .madde-card:hover {
   border-color: var(--accent-border);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--black) 15%, transparent);
 }
 .madde-card.highlighted {
   border-color: var(--accent);
@@ -291,16 +291,16 @@ const aramaEslesiyor = (m) => {
 .icon-badge {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
+  font-size: var(--font-r-1200);
   flex-shrink: 0;
 }
 .title-wrap h3 {
   margin: 2px 0 0;
-  font-size: 1.1rem;
+  font-size: var(--font-r-1100);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -308,11 +308,11 @@ const aramaEslesiyor = (m) => {
   font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--slate-400));
   letter-spacing: 0.5px;
 }
 .card-text {
-  font-size: 0.92rem;
+  font-size: var(--font-r-0920);
   line-height: 1.65;
   color: var(--text-secondary);
   margin: 0 0 1rem;
@@ -323,9 +323,9 @@ const aramaEslesiyor = (m) => {
   gap: 8px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 8px 12px;
-  font-size: 0.82rem;
+  font-size: var(--font-r-0820);
   color: var(--accent-text);
 }
 .no-results {
@@ -333,11 +333,11 @@ const aramaEslesiyor = (m) => {
   padding: 3rem;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   color: var(--text-secondary);
 }
 .no-results i {
-  font-size: 3rem;
+  font-size: var(--font-r-3000);
   margin-bottom: 1rem;
   opacity: 0.5;
 }

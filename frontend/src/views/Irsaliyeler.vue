@@ -2792,7 +2792,7 @@ onMounted(async () => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -2901,7 +2901,7 @@ h4 {
 }
 .dialog-ozet {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .iptal-uyari {
@@ -2910,15 +2910,15 @@ h4 {
   gap: 8px;
   padding: 10px 12px;
   margin: 0 0 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  background: rgba(239, 68, 68, 0.1);
-  color: var(--danger, #ef4444);
-  font-size: 12.5px;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, var(--red-500) 30%, transparent);
+  background: color-mix(in srgb, var(--red-500) 10%, transparent);
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-12-5);
 }
 .alan-hatasi {
-  color: var(--danger, #ef4444);
-  font-size: 12px;
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .sonuc-liste {
@@ -2936,9 +2936,9 @@ h4 {
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
 }
 .sonuc-etiket {
   color: var(--text-muted);

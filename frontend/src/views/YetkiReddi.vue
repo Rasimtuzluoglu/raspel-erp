@@ -1,8 +1,16 @@
 <template>
-  <div class="yetki-reddi">
+  <div
+    class="yetki-reddi"
+    aria-labelledby="yetki-reddi-baslik"
+  >
     <div class="hata-kart">
-      <i class="pi pi-lock hata-icon" />
-      <h1>{{ t('yetkiReddi.title') }}</h1>
+      <i
+        class="pi pi-lock hata-icon"
+        aria-hidden="true"
+      />
+      <h1 id="yetki-reddi-baslik">
+        {{ t('yetkiReddi.title') }}
+      </h1>
       <p>{{ t('yetkiReddi.description') }}</p>
       <p class="ipucu">
         {{ t('yetkiReddi.hint') }}
@@ -38,26 +46,26 @@ const { t } = useI18n()
   max-width: 480px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 3rem 2rem;
   box-shadow: var(--shadow);
 }
 .hata-icon {
-  font-size: 3.5rem;
-  color: #f59e0b;
+  font-size: var(--font-r-3500);
+  color: var(--amber-500);
   margin-bottom: 1rem;
 }
 .hata-kart h1 {
   margin: 0 0 0.75rem;
-  font-size: 1.5rem;
+  font-size: var(--font-r-1500);
 }
 .hata-kart p {
   color: var(--text-secondary);
   margin: 0 0 0.5rem;
-  font-size: 0.95rem;
+  font-size: var(--font-r-0950);
 }
 .ipucu {
-  font-size: 0.85rem !important;
+  font-size: var(--font-r-0850) !important;
   color: var(--text-muted) !important;
 }
 .hata-aksiyon {

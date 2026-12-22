@@ -953,12 +953,12 @@ const fisYazdir = (data) => {
     <style>
       @page { size: A4; margin: 15mm; }
       * { box-sizing: border-box; }
-      body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: #111827; margin: 0; }
-      h1 { font-size: 20px; margin: 0 0 4px; }
-      .alt { color: #6b7280; font-size: 12px; margin: 0 0 20px; }
-      .satir { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
-      .satir.toplam { font-weight: 700; font-size: 16px; border-bottom: 2px solid #111827; }
-      .etiket { color: #4b5563; }
+      body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--gray-900); margin: 0; }
+      h1 { font-size: var(--font-2xl); margin: 0 0 4px; }
+      .alt { color: var(--gray-500); font-size: var(--font-xs); margin: 0 0 20px; }
+      .satir { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--gray-200); font-size: var(--font-lg); }
+      .satir.toplam { font-weight: 700; font-size: var(--font-16); border-bottom: 2px solid var(--gray-900); }
+      .etiket { color: var(--gray-600); }
       @media print { body { margin: 0; } }
     </style></head><body>
       <h1>${t('maasBordro.fisBaslik')}</h1>
@@ -1090,7 +1090,7 @@ const onayKaldir = async (data) => {
 .kpi-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 12px 14px;
   display: flex;
   flex-direction: column;
@@ -1104,7 +1104,7 @@ const onayKaldir = async (data) => {
   font-weight: 600;
 }
 .kpi-deger {
-  font-size: 18px;
+  font-size: var(--font-18);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -1135,17 +1135,17 @@ const onayKaldir = async (data) => {
 }
 .durum-rozet {
   padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 0.8rem;
+  border-radius: var(--radius-xl);
+  font-size: var(--font-r-0800);
   font-weight: 600;
 }
 .durum-onayli {
-  background: var(--green-100, #dcfce7);
-  color: var(--green-700, #15803d);
+  background: var(--green-100, var(--green-100));
+  color: var(--green-700, var(--green-700));
 }
 .durum-taslak {
-  background: var(--yellow-100, #fef9c3);
-  color: var(--yellow-700, #a16207);
+  background: var(--yellow-100, var(--yellow-100));
+  color: var(--yellow-700, var(--amber-725));
 }
 .form-grid {
   display: flex;
@@ -1165,7 +1165,7 @@ const onayKaldir = async (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -1174,12 +1174,12 @@ const onayKaldir = async (data) => {
 }
 .net-deger {
   font-weight: 700;
-  font-size: 18px;
-  color: var(--green-600, #16a34a);
+  font-size: var(--font-18);
+  color: var(--green-600, var(--green-600));
 }
 .hesap-kutu {
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 12px 14px;
   background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
@@ -1188,7 +1188,7 @@ const onayKaldir = async (data) => {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
   margin-bottom: 8px;
 }
@@ -1204,17 +1204,17 @@ const onayKaldir = async (data) => {
 .hesap-satir {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .hesap-uyari {
   margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--red-500, #ef4444);
+  font-size: var(--font-xs);
+  color: var(--red-500, var(--red-500));
 }
 .hesap-bos {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-muted);
 }
 .dilim-baslik,
@@ -1244,16 +1244,16 @@ const onayKaldir = async (data) => {
   font-size: var(--font-xs);
 }
 .odeme-bilgi {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .toplu-not {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   line-height: 1.5;
 }
 .onizleme-ozet {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }

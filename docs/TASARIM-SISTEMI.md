@@ -194,11 +194,11 @@ kırılır. Borç azaldığında tabanı düşürmek için `npm run design:updat
 | Standart sayfa başlığı | **Tamam** — 27 ekran `PageHeader` kullanıyor |
 | Özel ekran içerikleri (Dashboard, POS, Cari, Fatura, Ayarlar) | **Tamam (v2.4.0)** — finans bandı, sade satır aksiyonları, Stoklar kolon/fallback düzeni, yardım popover'ı |
 | Motion / etkileşim | **Tamam (v2.4.0)** — `--ease-out`, `--dur-press`, buton `:active`, hover-only kurallar, reduced-motion |
-| Ham değer borcu | Devam ediyor — v2.4.0: hex 690, rgb 356, fontPxRem 1025, radiusPx 455; `design:check` ratchet |
+| Ham değer borcu | **Tamam (v2.4.0)** — hex 134, rgb 30, fontPxRem 12, radiusPx 3; %92,9 azalma; `design:check` ratchet |
 
 Sıradaki adımlar:
 
-1. Kalan ham renkleri (hex/rgb) semantik tokenlara çevir; `design-token-baseline` ratchet'ını sürdür.
-2. Kalan ham `font-size`/`border-radius` değerlerini ölçek tokenlarına taşı.
+1. Script içi sabit renkler (grafik paletleri, tema paletleri, canvas, fiş/yazdırma HTML'i) bilinçli olarak ham bırakıldı; yeni ekranlarda ham değer eklenmemeli.
+2. `color-mix()` kullanan yüzeyler modern tarayıcı gerektirir; eski tarayıcı desteği gerekirse fallback değerleri eklenmeli.
 3. `contentMaxHeight` ve `size` varyantlarını yeni diyaloglarda tutarlı kullan.
-4. Yeni ekranlarda `IlkZiyaretIpuclari`'ni üst şerit olarak değil, PageHeader `?` yardım popover'ı olarak kullan.
+4. Yeni ekranlarda `IlkZiyaretIpuclari`'ni üst şerit olarak değil, PageHeader `?` yardım popover'ı olarak kullan; boş durumlarda `EmptyState` + birincil CTA'yı koru.

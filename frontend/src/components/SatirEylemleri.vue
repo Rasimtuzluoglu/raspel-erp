@@ -299,7 +299,7 @@ onUnmounted(() => {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg, 14px);
-  box-shadow: var(--elev-2, 0 12px 32px rgba(0, 0, 0, 0.35));
+  box-shadow: var(--elev-2, 0 12px 32px color-mix(in srgb, var(--black) 35%, transparent));
   padding: 6px;
   scrollbar-width: thin;
 }
@@ -307,14 +307,14 @@ onUnmounted(() => {
   width: 8px;
 }
 .eylem-menu::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
-  border-radius: 999px;
+  background: color-mix(in srgb, var(--slate-400) 25%, transparent);
+  border-radius: var(--radius-pill);
   border: 2px solid transparent;
   background-clip: content-box;
 }
 .eylem-baslik {
   padding: 6px 10px 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   color: var(--text-primary);
   border-bottom: 1px solid var(--border);
@@ -346,7 +346,7 @@ onUnmounted(() => {
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 500;
   border-radius: var(--radius-md, 10px);
   cursor: pointer;
@@ -375,10 +375,10 @@ onUnmounted(() => {
   width: 26px;
   height: 26px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--font-lg);
   transition:
     background var(--dur-fast, 0.15s) var(--ease-standard, ease),
     color var(--dur-fast, 0.15s) var(--ease-standard, ease);
@@ -408,46 +408,46 @@ onUnmounted(() => {
 /* Renk kodlama: finansal aksiyonlar bir bakista ayirt edilir. */
 .eylem-item.eylem-pozitif > i {
   background: var(--success-soft);
-  color: var(--success, #22c55e);
+  color: var(--success, var(--green-500));
 }
 .eylem-item.eylem-pozitif:hover {
   background: var(--success-soft);
-  color: var(--success, #22c55e);
+  color: var(--success, var(--green-500));
 }
 .eylem-item.eylem-pozitif:hover > i {
   background: var(--success-soft);
-  color: var(--success, #22c55e);
+  color: var(--success, var(--green-500));
 }
 .eylem-item.eylem-uyari > i {
   background: var(--warning-soft);
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--amber-500));
 }
 .eylem-item.eylem-uyari:hover {
   background: var(--warning-soft);
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--amber-500));
 }
 .eylem-item.eylem-uyari:hover > i {
   background: var(--warning-soft);
-  color: var(--warning, #f59e0b);
+  color: var(--warning, var(--amber-500));
 }
 /* Yikici aksiyon: ayrac + kirmizi. */
 .eylem-item.eylem-sil {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
   margin-top: 6px;
   border-top: 1px solid var(--border);
   border-radius: 0 0 var(--radius-md, 10px) var(--radius-md, 10px);
 }
 .eylem-item.eylem-sil > i {
   background: var(--danger-soft);
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 .eylem-item.eylem-sil:hover {
   background: var(--danger-soft);
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 .eylem-item.eylem-sil:hover > i {
   background: var(--danger-soft);
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 .fade-enter-active,
 .fade-leave-active {

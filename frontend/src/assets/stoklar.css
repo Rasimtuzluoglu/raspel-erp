@@ -226,7 +226,7 @@ h2 {
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
-  background: var(--bg-muted, rgba(148, 163, 184, 0.08));
+  background: var(--bg-muted, color-mix(in srgb, var(--slate-400) 8%, transparent));
   border-radius: var(--radius-pill);
   padding: 1px 8px;
 }
@@ -475,7 +475,7 @@ h2 {
   padding: 0 3px;
   border-radius: var(--radius-md);
   background: var(--accent);
-  color: var(--accent-contrast, #fff);
+  color: var(--accent-contrast, var(--white));
   font-size: var(--font-xs);
   font-weight: 700;
   line-height: 15px;

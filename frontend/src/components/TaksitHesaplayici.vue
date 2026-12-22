@@ -117,7 +117,7 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
 }
 .form-satir label {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   margin-bottom: 4px;
 }
@@ -128,12 +128,12 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
   padding: 12px 14px;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .ozet-satir {
   display: flex;
   justify-content: space-between;
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-secondary);
 }
 .ozet-satir strong {
@@ -141,6 +141,6 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
   font-family: monospace;
 }
 .ozet-satir .faiz {
-  color: #f59e0b;
+  color: var(--amber-500);
 }
 </style>

@@ -137,7 +137,7 @@ const getMarkerClass = (islem) => {
   color: var(--text-muted);
 }
 .timeline-bos i {
-  font-size: 2rem;
+  font-size: var(--font-r-2000);
   margin-bottom: 0.5rem;
   display: block;
 }
@@ -147,24 +147,24 @@ const getMarkerClass = (islem) => {
   height: 2rem;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--white);
   border-radius: 50%;
   z-index: 1;
 }
 .marker-success {
-  background-color: #10b981;
+  background-color: var(--emerald-500);
 }
 .marker-info {
   background-color: var(--accent);
 }
 .marker-danger {
-  background-color: #ef4444;
+  background-color: var(--red-500);
 }
 .marker-warning {
-  background-color: #f59e0b;
+  background-color: var(--amber-500);
 }
 .marker-secondary {
-  background-color: #6b7280;
+  background-color: var(--gray-500);
 }
 .timeline-card {
   margin-bottom: 1rem;
@@ -172,14 +172,14 @@ const getMarkerClass = (islem) => {
   border: 1px solid var(--border);
 }
 .timeline-islem {
-  font-size: 0.95rem;
+  font-size: var(--font-r-0950);
   font-weight: 600;
   color: var(--text-primary);
 }
 .timeline-meta {
   display: flex;
   gap: 1rem;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-muted);
   margin-top: 0.25rem;
 }
@@ -190,7 +190,7 @@ const getMarkerClass = (islem) => {
 }
 .timeline-detay {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
 }
 </style>

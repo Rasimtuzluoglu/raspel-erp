@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
   z-index: var(--z-modal);
   display: flex;
   justify-content: flex-end;
-  background: rgba(2, 6, 12, 0.55);
+  background: color-mix(in srgb, var(--ink-1000) 55%, transparent);
   backdrop-filter: blur(2px);
 }
 .ozellestirme-panel {

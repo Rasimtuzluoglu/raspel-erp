@@ -184,7 +184,7 @@ const degisiklikler = (kayit) => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .fg-dialog-baslik i {
   color: var(--accent);
@@ -195,7 +195,7 @@ const degisiklikler = (kayit) => {
   color: var(--text-muted);
 }
 .fg-bos i {
-  font-size: 2rem;
+  font-size: var(--font-r-2000);
   display: block;
   margin-bottom: 0.5rem;
 }
@@ -217,7 +217,7 @@ const degisiklikler = (kayit) => {
 .fg-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 10px 14px;
   margin-bottom: 0.75rem;
 }
@@ -230,16 +230,16 @@ const degisiklikler = (kayit) => {
 .fg-baslik {
   font-weight: 600;
   color: var(--text-primary);
-  font-size: 0.92rem;
+  font-size: var(--font-r-0920);
 }
 .fg-tarih {
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   color: var(--text-muted);
 }
 .fg-meta {
   display: flex;
   gap: 1rem;
-  font-size: 0.78rem;
+  font-size: var(--font-r-0780);
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -272,7 +272,7 @@ const degisiklikler = (kayit) => {
 }
 .fg-aciklama {
   margin: 6px 0 0;
-  font-size: 0.82rem;
+  font-size: var(--font-r-0820);
   color: var(--text-secondary);
   white-space: pre-wrap;
 }
@@ -285,7 +285,7 @@ const degisiklikler = (kayit) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: var(--font-r-0780);
   padding: 2px 0;
 }
 .fg-alan {

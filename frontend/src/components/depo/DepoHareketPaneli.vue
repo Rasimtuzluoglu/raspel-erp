@@ -156,5 +156,5 @@ watch(() => props.depo?.id, () => {
 <style scoped>
 .depo-hareket-paneli { display: flex; flex-direction: column; gap: 10px; }
 .hareket-arac { display: flex; align-items: center; gap: 12px; }
-.toplam { color: var(--text-muted); font-size: 13px; }
+.toplam { color: var(--text-muted); font-size: var(--font-md); }
 </style>

@@ -292,7 +292,7 @@ const metaSatirlari = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
   word-break: break-word;
@@ -309,7 +309,7 @@ const metaSatirlari = computed(() => {
 }
 .detay-alt {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -335,7 +335,7 @@ const metaSatirlari = computed(() => {
 }
 .meta-bolum h4 {
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-primary);
 }
 .meta-liste {
@@ -343,7 +343,7 @@ const metaSatirlari = computed(() => {
   display: grid;
   grid-template-columns: minmax(110px, auto) 1fr;
   gap: 6px 12px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .meta-liste dt {
   color: var(--text-muted);
@@ -357,7 +357,7 @@ const metaSatirlari = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
@@ -367,7 +367,7 @@ const metaSatirlari = computed(() => {
   text-decoration: underline;
 }
 .muted {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

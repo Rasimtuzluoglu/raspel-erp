@@ -43,43 +43,45 @@
           </button>
         </div>
       </transition>
-      <ErrorBoundary :key="errorBoundaryKey">
-        <router-view v-slot="{ Component }">
-          <transition
-            name="sayfa-gecis"
-            mode="out-in"
-          >
-            <component :is="Component" />
-          </transition>
-        </router-view>
-      </ErrorBoundary>
+      <router-view v-slot="{ Component }">
+        <transition
+          name="sayfa-gecis"
+          mode="out-in"
+        >
+          <component :is="Component" />
+        </transition>
+      </router-view>
     </main>
-
-    <Toast
-      position="top-right"
-      :life="5000"
-    />
-    <ConfirmDialog />
   </div>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, defineAsyncComponent, ref, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from './stores/authStore.js'
-import { networkStatus } from './api/index.js'
-import { useCevrimici } from './composables/useCevrimici.js'
+import { networkStatus } from './api/client.js'
 import { useI18n } from 'vue-i18n'
-import ErrorBoundary from './components/ErrorBoundary.vue'
 
 const AppKabuk = defineAsyncComponent(() => import('./components/AppKabuk.vue'))
 
 const authStore = useAuthStore()
-const route = useRoute()
-const { cevrimici } = useCevrimici()
 const { t } = useI18n()
 
-const errorBoundaryKey = computed(() => `giris:${route?.path || 'app'}`)
+// Tarayici cevrimici durumu; ortak composable yerine kucuk yerel dinleyici
+// entry chunk'ini hafif tutar (oturum acikken AppKabuk zaten ayni sinyali kullanir).
+const cevrimici = ref(typeof navigator === 'undefined' ? true : navigator.onLine !== false)
+const cevrimiciGuncelle = () => {
+  cevrimici.value = typeof navigator === 'undefined' ? true : navigator.onLine !== false
+}
+onMounted(() => {
+  cevrimiciGuncelle()
+  window.addEventListener('online', cevrimiciGuncelle)
+  window.addEventListener('offline', cevrimiciGuncelle)
+})
+onUnmounted(() => {
+  window.removeEventListener('online', cevrimiciGuncelle)
+  window.removeEventListener('offline', cevrimiciGuncelle)
+})
+
 const offlineBannerVisible = computed(() => networkStatus.showBanner && (!networkStatus.online || networkStatus.sunucuyaUlasilamiyor))
 const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && networkStatus.online
   ? t('app.sunucuyaUlasilamiyor')
@@ -100,15 +102,15 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   margin-bottom: 10px;
   padding: 6px 12px;
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--warning-soft);
   color: var(--warning-on-soft);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .cevrimdisi-serit i {
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .cevrimdisi-serit span {
   min-width: 0;
@@ -138,10 +140,10 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   background: var(--warning-soft);
   color: var(--warning-on-soft);
   padding: 10px 16px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 500;
   border-bottom: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
@@ -156,7 +158,7 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   cursor: not-allowed;
 }
 .offline-banner i {
-  font-size: 16px;
+  font-size: var(--font-16);
   flex-shrink: 0;
 }
 .offline-banner span {
@@ -173,7 +175,7 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   padding: 6px 14px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   cursor: pointer;
   display: flex;
@@ -224,7 +226,7 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   text-align: center;
 }
 .oturum-ikon {
-  font-size: 2.5rem;
+  font-size: var(--font-r-2500);
   color: var(--warning);
   margin-bottom: 0.75rem;
 }
@@ -233,7 +235,7 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
   color: var(--text-secondary);
 }
 .oturum-ipucu {
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-muted);
 }
 </style>

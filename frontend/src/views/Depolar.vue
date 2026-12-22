@@ -795,14 +795,14 @@ const talepReddet = async (t) => {
 .field :deep(.p-select),
 .field :deep(.p-inputnumber-input) {
   padding: 0.5rem 0.7rem;
-  font-size: 0.875rem;
+  font-size: var(--font-r-0875);
 }
 .field small {
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -810,7 +810,7 @@ const talepReddet = async (t) => {
   width: 100%;
 }
 .text-danger {
-  color: #f87171;
+  color: var(--red-400);
 }
 .arama-kutu {
   position: relative;
@@ -836,7 +836,7 @@ const talepReddet = async (t) => {
   gap: 6px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
 }
 .etki-satir {
@@ -844,14 +844,14 @@ const talepReddet = async (t) => {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
 }
 .alan-hata {
   display: block;
   margin-top: 4px;
-  color: var(--danger, #ef4444);
-  font-size: 0.75rem;
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-r-0750);
 }
 .talep-arac {
   display: flex;

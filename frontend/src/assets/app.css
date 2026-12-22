@@ -237,6 +237,152 @@
   --print-text: #000000;
   --print-muted: #333333;
   --print-border: #999999;
+  /* ===== Tasarim token genislemesi (v2.4 token borcu azaltma) =====
+     Asagidaki degerler, bilesen stil bloklarindaki tekrar eden ham
+     font-size / border-radius / renk literallerinin birebir karsiligidir.
+     Renkler sabit palettir (tema degiskeni degildir); boylece acik/koyu
+     temada mevcut gorunum ve kontrast korunur. */
+  --radius-3: 3px;
+  --radius-5: 5px;
+  --radius-7: 7px;
+  --radius-9: 9px;
+  --radius-11: 11px;
+  --radius-13: 13px;
+  --radius-14: 14px;
+  --radius-18: 18px;
+  --radius-20: 20px;
+  --font-8-5: 8.5px;
+  --font-9: 9px;
+  --font-9-5: 9.5px;
+  --font-10: 10px;
+  --font-10-5: 10.5px;
+  --font-11: 11px;
+  --font-11-5: 11.5px;
+  --font-12-5: 12.5px;
+  --font-13-5: 13.5px;
+  --font-14-5: 14.5px;
+  --font-15: 15px;
+  --font-16: 16px;
+  --font-18: 18px;
+  --font-19: 19px;
+  --font-21: 21px;
+  --font-22: 22px;
+  --font-24: 24px;
+  --font-26: 26px;
+  --font-30: 30px;
+  --font-32: 32px;
+  --font-36: 36px;
+  --font-40: 40px;
+  --font-48: 48px;
+  --font-96: 96px;
+  --font-r-0750: 0.75rem;
+  --font-r-0760: 0.76rem;
+  --font-r-0780: 0.78rem;
+  --font-r-0800: 0.8rem;
+  --font-r-0820: 0.82rem;
+  --font-r-0850: 0.85rem;
+  --font-r-0875: 0.875rem;
+  --font-r-0880: 0.88rem;
+  --font-r-0900: 0.9rem;
+  --font-r-0920: 0.92rem;
+  --font-r-0950: 0.95rem;
+  --font-r-1000: 1rem;
+  --font-r-1050: 1.05rem;
+  --font-r-1100: 1.1rem;
+  --font-r-1150: 1.15rem;
+  --font-r-1200: 1.2rem;
+  --font-r-1350: 1.35rem;
+  --font-r-1400: 1.4rem;
+  --font-r-1500: 1.5rem;
+  --font-r-2000: 2rem;
+  --font-r-2400: 2.4rem;
+  --font-r-2500: 2.5rem;
+  --font-r-3000: 3rem;
+  --font-r-3500: 3.5rem;
+  --black: #000000;
+  --slate-25: #f5f7fa;
+  --slate-35: #f7f8fa;
+  --slate-45: #f2f4f7;
+  --slate-50: #f8fafc;
+  --slate-60: #eef2f7;
+  --slate-75: #e8eef5;
+  --slate-150: #e4e7ec;
+  --slate-250: #c8d4df;
+  --slate-350: #9fb0c0;
+  --slate-450: #6f8294;
+  --slate-525: #5b6b80;
+  --slate-625: #475467;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-875: #1b2538;
+  --slate-950: #020617;
+  --gray-25: #fafafa;
+  --gray-50: #f5f5f5;
+  --gray-100: #f3f4f6;
+  --gray-150: #eeeeee;
+  --gray-200: #e5e7eb;
+  --gray-300: #dddddd;
+  --gray-400: #999999;
+  --gray-450: #888888;
+  --gray-500: #6b7280;
+  --gray-550: #666666;
+  --gray-600: #4b5563;
+  --gray-650: #555555;
+  --gray-700: #374151;
+  --gray-750: #444444;
+  --gray-800: #1f2937;
+  --gray-850: #333333;
+  --gray-900: #111827;
+  --gray-925: #101828;
+  --gray-975: #111111;
+  --navy-900: #162033;
+  --ink-1000: #02060c;
+  --ink-950: #070b10;
+  --ink-925: #101821;
+  --ink-900: #0b1219;
+  --ink-875: #0b1220;
+  --ink-850: #121821;
+  --ink-800: #0b0f14;
+  --teal-300: #5eead4;
+  --teal-400: #2dd4bf;
+  --teal-500: #14b8a6;
+  --teal-600: #0d9488;
+  --teal-700: #0f766e;
+  --teal-750: #0b665f;
+  --teal-800: #115e59;
+  --teal-850: #0b4f4a;
+  --teal-950: #042f2e;
+  --teal-975: #04211d;
+  --emerald-300: #6ee7b7;
+  --emerald-500: #10b981;
+  --emerald-650: #067647;
+  --emerald-700: #047857;
+  --green-850: #2e7d32;
+  --amber-300: #fcd34d;
+  --amber-725: #a16207;
+  --amber-750: #b54708;
+  --amber-850: #93370d;
+  --yellow-100: #fef9c3;
+  --orange-400: #fb923c;
+  --orange-600: #ea580c;
+  --coral-300: #fda29b;
+  --coral-400: #f97066;
+  --red-750: #b42318;
+  --red-850: #912018;
+  --red-900: #cc0000;
+  --blue-400: #60a5fa;
+  --blue-500: #3b82f6;
+  --blue-800: #1e40af;
+  --sky-100: #e0f2fe;
+  --sky-500: #0ea5e9;
+  --sky-700: #0369a1;
+  --indigo-100: #e0e7ff;
+  --indigo-800: #3730a3;
+  --purple-400: #c084fc;
+  --purple-500: #a855f7;
+  --pink-500: #ec4899;
+  --whatsapp-500: #25d366;
+
 }
 
 [data-theme='light'] {
@@ -3017,17 +3163,27 @@ label .required,
   }
 }
 
-/* NProgress - aksan rengi */
-#nprogress .bar {
-  background: var(--accent) !important;
+/* NProgress - aksan rengi (hafif ilerleme cubugu) */
+#nprogress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
   height: 3px;
+  z-index: var(--z-toast, 1400);
+  pointer-events: none;
+}
+#nprogress .bar {
+  height: 3px;
+  background: var(--accent) !important;
+  width: 0;
+  transition: width var(--dur-base) var(--ease-out);
 }
 #nprogress .peg {
-  box-shadow: 0 0 10px var(--accent), 0 0 5px var(--accent);
+  display: none;
 }
 #nprogress .spinner-icon {
-  border-top-color: var(--accent) !important;
-  border-left-color: var(--accent) !important;
+  display: none;
 }
 
 /* Popover (PrimeVue 4; eski OverlayPanel) - tema uyumlu yuzey.

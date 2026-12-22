@@ -373,7 +373,7 @@ const etiketPdfIndir = async () => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .dialog-baslik i {
   color: var(--accent);
@@ -386,11 +386,11 @@ const etiketPdfIndir = async () => {
 .etiket-tip-secim button {
   flex: 1;
   padding: 7px 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--bg-primary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
 }
@@ -414,25 +414,25 @@ const etiketPdfIndir = async () => {
   gap: 8px;
   padding: 16px;
   border: 1px dashed var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .etiket-ad {
-  font-size: 1.1rem;
+  font-size: var(--font-r-1100);
   font-weight: 700;
   text-align: center;
 }
 .etiket-kod {
-  font-size: 0.9rem;
+  font-size: var(--font-r-0900);
   color: var(--text-secondary);
   font-family: monospace;
 }
 .etiket-raf {
-  font-size: 0.85rem;
+  font-size: var(--font-r-0850);
   color: var(--text-secondary);
   font-weight: 600;
 }
 .etiket-uyari {
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-muted);
   font-style: italic;
   text-align: center;
@@ -446,7 +446,7 @@ const etiketPdfIndir = async () => {
   height: 70px;
 }
 .etiket-fiyat {
-  font-size: 1.35rem;
+  font-size: var(--font-r-1350);
   font-weight: 800;
   letter-spacing: 0.3px;
 }

@@ -614,7 +614,7 @@ const sil = (data) => {
   gap: 6px;
 }
 .field label {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -635,7 +635,7 @@ const sil = (data) => {
   max-width: 120px;
   max-height: 60px;
   margin-top: 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   object-fit: contain;
 }
 </style>

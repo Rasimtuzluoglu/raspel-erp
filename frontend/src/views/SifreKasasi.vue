@@ -646,7 +646,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 24px;
+  font-size: var(--font-24);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -674,7 +674,7 @@ onUnmounted(() => {
 .kasa-icerik {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 .sifre-hucre {
@@ -697,7 +697,7 @@ onUnmounted(() => {
   gap: 4px;
 }
 .kopyalanabilir:hover {
-  color: var(--primary-color, #14b8a6);
+  color: var(--primary-color, var(--teal-500));
 }
 .form-alani {
   margin-bottom: 16px;
@@ -706,7 +706,7 @@ onUnmounted(() => {
   display: block;
   margin-bottom: 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .form-ikili {
   display: grid;
@@ -714,12 +714,12 @@ onUnmounted(() => {
   gap: 12px;
 }
 .zorunlu {
-  color: var(--red-500, #ef4444);
+  color: var(--red-500, var(--red-500));
 }
 .ipucu {
   display: block;
   margin-top: 6px;
-  color: var(--text-color-secondary, #64748b);
+  color: var(--text-color-secondary, var(--slate-500));
 }
 .w-full {
   width: 100%;

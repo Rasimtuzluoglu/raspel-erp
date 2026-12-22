@@ -125,7 +125,7 @@ const ariaEtiket = computed(() => (
   padding: 11px 12px 10px;
   border: 1px solid var(--border);
   border-left: 3px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   color: inherit;
   cursor: pointer;
@@ -180,7 +180,7 @@ const ariaEtiket = computed(() => (
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-primary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
 }
 .board-kart-fatura {

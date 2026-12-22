@@ -1,5 +1,4 @@
 import axios from 'axios'
-import axiosRetry from 'axios-retry'
 import { reactive } from 'vue'
 import i18n from '../i18n.js'
 
@@ -45,6 +44,29 @@ const apiClient = axios.create({
   }
 })
 
+// Hafif idempotent istek tekrarı (axios-retry yerine): ağ/5xx hatalarında
+// GET/HEAD/OPTIONS/PUT/DELETE en fazla 2 kez, artan gecikmeyle denenir.
+// POST/PATCH tekrarı finansal belgelerin mükerrer oluşmasına yol açabileceği
+// için kapsam dışıdır.
+const YENIDEN_DENEN_METOTLAR = ['get', 'head', 'options', 'put', 'delete']
+const MAKS_TEKRAR = 2
+apiClient.interceptors.response.use(
+  (yanit) => yanit,
+  (hata) => {
+    const config = hata?.config
+    if (!config) return Promise.reject(hata)
+    const metot = (config.method || 'get').toLowerCase()
+    const denenebilir = YENIDEN_DENEN_METOTLAR.includes(metot)
+    const geciciHata = !hata.response || hata.response.status >= 500
+    const sayi = config.__tekrarSayisi || 0
+    if (!denenebilir || !geciciHata || sayi >= MAKS_TEKRAR) return Promise.reject(hata)
+    config.__tekrarSayisi = sayi + 1
+    const gecikme = config.__tekrarSayisi * 1000
+    console.warn(`API retry (${config.__tekrarSayisi}/2):`, config.url)
+    return new Promise((coz) => setTimeout(coz, gecikme)).then(() => apiClient(config))
+  }
+)
+
 // Sunucu tarafi (PDF/fis) belge dili icin aktif arayuz dilini bildir.
 apiClient.interceptors.request.use((config) => {
   try {
@@ -63,7 +85,7 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-import NProgress from 'nprogress'
+import NProgress from '../utils/ilerlemeCubugu.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { subeBasligiOku } from './subeBaglami.js'
 
@@ -344,21 +366,6 @@ const tokenSuresiDolduMu = () => {
     return false
   }
 }
-
-axiosRetry(apiClient, {
-  retries: 2,
-  retryDelay: (retryCount) => retryCount * 1000,
-  retryCondition: (error) => {
-    // Yalnızca idempotent istekler tekrar denenir. POST/PATCH tekrarı finansal
-    // belgelerin (fatura/tahsilat/sipariş) mükerrer oluşmasına yol açabilir.
-    const method = (error.config?.method || 'get').toLowerCase()
-    const idempotent = ['get', 'head', 'options', 'put', 'delete'].includes(method)
-    return idempotent && (!error.response || error.response.status >= 500)
-  },
-  onRetry: (retryCount, error) => {
-    console.warn(`API retry (${retryCount}/2):`, error.config?.url)
-  }
-})
 
 export { apiClient }
 export default apiClient

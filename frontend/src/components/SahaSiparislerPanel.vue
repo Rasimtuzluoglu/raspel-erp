@@ -139,14 +139,14 @@ const durumEtiket = (kod) => {
   border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 1.15rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--black) 4%, transparent);
   display: flex;
   flex-direction: column;
   transition: transform 0.2s, box-shadow 0.2s;
 }
 .saha-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--black) 10%, transparent);
   border-color: var(--primary-color, var(--accent));
 }
 .card-top {
@@ -160,12 +160,12 @@ const durumEtiket = (kod) => {
   white-space: nowrap;
 }
 .order-code {
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   font-weight: 700;
   color: var(--primary-color, var(--accent));
 }
 .customer-title {
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   margin: 0 0 0.5rem 0;
   color: var(--text-primary);
@@ -174,7 +174,7 @@ const durumEtiket = (kod) => {
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--font-r-0800);
   color: var(--text-secondary);
   margin-bottom: 0.85rem;
 }
@@ -185,7 +185,7 @@ const durumEtiket = (kod) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--bg-muted, rgba(0,0,0,0.03));
+  background: var(--bg-muted, color-mix(in srgb, var(--black) 3%, transparent));
   border-radius: 0.625rem;
   padding: 0.65rem 0.85rem;
   margin-bottom: 0.85rem;
@@ -199,9 +199,9 @@ const durumEtiket = (kod) => {
   text-align: right;
 }
 .price-val {
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 800;
-  color: #10b981;
+  color: var(--emerald-500);
 }
 .card-bottom-actions {
   display: flex;
@@ -214,7 +214,7 @@ const durumEtiket = (kod) => {
   min-height: 40px;
   text-align: center;
   padding: 0.5rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--font-r-0750);
   font-weight: 600;
   border-radius: 0.5rem;
   text-decoration: none;
@@ -226,20 +226,20 @@ const durumEtiket = (kod) => {
   transition: all 0.2s;
 }
 .call-btn {
-  background: rgba(16, 185, 129, 0.1);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: color-mix(in srgb, var(--emerald-500) 10%, transparent);
+  color: var(--emerald-500);
+  border: 1px solid color-mix(in srgb, var(--emerald-500) 30%, transparent);
 }
 .call-btn:hover {
-  background: rgba(16, 185, 129, 0.2);
+  background: color-mix(in srgb, var(--emerald-500) 20%, transparent);
 }
 .whatsapp-btn {
-  background: rgba(37, 211, 102, 0.1);
-  color: #25d366;
-  border: 1px solid rgba(37, 211, 102, 0.3);
+  background: color-mix(in srgb, var(--whatsapp-500) 10%, transparent);
+  color: var(--whatsapp-500);
+  border: 1px solid color-mix(in srgb, var(--whatsapp-500) 30%, transparent);
 }
 .whatsapp-btn:hover {
-  background: rgba(37, 211, 102, 0.2);
+  background: color-mix(in srgb, var(--whatsapp-500) 20%, transparent);
 }
 .map-btn {
   background: var(--accent-soft);

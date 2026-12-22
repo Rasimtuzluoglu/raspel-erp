@@ -62,7 +62,7 @@ onUnmounted(() => window.removeEventListener('kisayol-rehberi-ac', acListener))
 }
 .kisayol-baslik {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -75,7 +75,7 @@ onUnmounted(() => window.removeEventListener('kisayol-rehberi-ac', acListener))
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .kisayol-satir span {
   margin-left: auto;
@@ -85,10 +85,10 @@ kbd {
   background: var(--bg-primary);
   border: 1px solid var(--border);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--radius-5);
   padding: 2px 7px;
   font-family: monospace;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-primary);
 }
 </style>

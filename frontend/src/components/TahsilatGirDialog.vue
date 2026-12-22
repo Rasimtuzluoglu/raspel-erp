@@ -613,12 +613,12 @@ const kaydet = async () => {
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-secondary);
 }
 .etki-bandi.etki-pozitif {
-  border-color: var(--success-border, rgba(34, 197, 94, 0.4));
-  background: var(--success-soft, rgba(34, 197, 94, 0.12));
+  border-color: var(--success-border, color-mix(in srgb, var(--green-500) 40%, transparent));
+  background: var(--success-soft, color-mix(in srgb, var(--green-500) 12%, transparent));
 }
 .etki-ikon {
   display: inline-flex;
@@ -626,10 +626,10 @@ const kaydet = async () => {
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: var(--success-soft, rgba(34, 197, 94, 0.15));
-  color: var(--success, #22c55e);
-  font-size: 16px;
+  border-radius: var(--radius-lg);
+  background: var(--success-soft, color-mix(in srgb, var(--green-500) 15%, transparent));
+  color: var(--success, var(--green-500));
+  font-size: var(--font-16);
   flex-shrink: 0;
 }
 .etki-icerik {
@@ -639,14 +639,14 @@ const kaydet = async () => {
   min-width: 0;
 }
 .etki-icerik strong {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .etki-bakiye {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -655,7 +655,7 @@ const kaydet = async () => {
   color: var(--text-muted);
 }
 .etki-bakiye > strong {
-  color: var(--success, #22c55e);
+  color: var(--success, var(--green-500));
 }
 .etki-durum {
   display: inline-flex;
@@ -688,7 +688,7 @@ const kaydet = async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -724,10 +724,10 @@ const kaydet = async () => {
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
@@ -755,7 +755,7 @@ const kaydet = async () => {
 }
 .acik-listesi {
   background: var(--bg-secondary);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 8px;
   max-height: 180px;
   overflow-y: auto;
@@ -767,7 +767,7 @@ const kaydet = async () => {
   gap: 8px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .acik-satir:last-child {
   border-bottom: none;
@@ -789,6 +789,6 @@ const kaydet = async () => {
   text-align: center;
   color: var(--text-muted);
   padding: 16px;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 </style>

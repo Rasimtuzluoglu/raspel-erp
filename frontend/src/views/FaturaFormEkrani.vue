@@ -945,7 +945,7 @@ onMounted(hazirla)
   min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
 }
 
@@ -959,7 +959,7 @@ onMounted(hazirla)
   align-items: center;
   gap: 8px;
   margin: 0 0 14px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -978,13 +978,13 @@ onMounted(hazirla)
 }
 
 .form-etiket {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .zorunlu {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 
 .son-fatura-kopyala {
@@ -1008,7 +1008,7 @@ onMounted(hazirla)
   align-items: center;
   gap: 7px;
   margin: 0 0 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
@@ -1028,8 +1028,8 @@ onMounted(hazirla)
   padding: 8px 10px;
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 12.5px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 
@@ -1044,7 +1044,7 @@ onMounted(hazirla)
   padding: 10px;
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .efatura-satir {
@@ -1078,7 +1078,7 @@ onMounted(hazirla)
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   padding: 6px 0;
 }
@@ -1093,11 +1093,11 @@ onMounted(hazirla)
   margin-top: 4px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 
 .ozet-genel strong {
-  font-size: 18px;
+  font-size: var(--font-18);
   font-weight: 800;
 }
 
@@ -1106,7 +1106,7 @@ onMounted(hazirla)
   padding: 10px 12px;
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 
 .form-hata {
@@ -1183,7 +1183,7 @@ onMounted(hazirla)
     padding: 10px 14px;
     background: var(--bg-card);
     border-top: 1px solid var(--border);
-    box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 -4px 16px color-mix(in srgb, var(--black) 25%, transparent);
   }
   .mobil-ozet {
     display: flex;
@@ -1195,7 +1195,7 @@ onMounted(hazirla)
     color: var(--text-muted);
   }
   .mobil-ozet strong {
-    font-size: 15px;
+    font-size: var(--font-15);
     font-weight: 800;
     white-space: nowrap;
     font-variant-numeric: tabular-nums;

@@ -294,7 +294,7 @@ const excelIndir = async (tip) => {
   flex-wrap: wrap;
 }
 .donem-secim label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 6px;
@@ -310,7 +310,7 @@ const excelIndir = async (tip) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 18px;
+  font-size: var(--font-18);
   margin-bottom: 16px;
   color: var(--text-primary);
 }
@@ -331,26 +331,26 @@ const excelIndir = async (tip) => {
   min-width: min(180px, 100%);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .ozet-kutu span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
 }
 .ozet-kutu strong {
-  font-size: 20px;
+  font-size: var(--font-2xl);
 }
 .ozet-kutu.odenecek strong {
-  color: #ef4444;
+  color: var(--red-500);
 }
 .ozet-kutu.devreden strong {
-  color: #10b981;
+  color: var(--emerald-500);
 }
 .kdv-tablolar {
   display: grid;
@@ -358,7 +358,7 @@ const excelIndir = async (tip) => {
   gap: 16px;
 }
 .kdv-tablo h3 {
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-secondary);
   margin: 0 0 10px;
 }
@@ -368,9 +368,9 @@ const excelIndir = async (tip) => {
 .ba-bs-toplam {
   margin-top: 12px;
   padding: 10px 14px;
-  background: rgba(59, 130, 246, 0.08);
-  border-radius: 8px;
-  font-size: 13px;
+  background: color-mix(in srgb, var(--blue-500) 8%, transparent);
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
 }
 @media (max-width: 900px) {
   .kdv-tablolar {

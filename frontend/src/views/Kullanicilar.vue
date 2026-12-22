@@ -730,19 +730,19 @@ const confirmDel = (id) => {
 h1 {
   color: var(--text-primary);
   margin-bottom: 20px;
-  font-size: 28px;
+  font-size: var(--font-3xl);
 }
 .toolbar {
   margin-bottom: 20px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 15px;
 }
 .loading {
   text-align: center;
   padding: 40px;
-  color: #94a3b8;
+  color: var(--slate-400);
 }
 .kullanici-grid {
   display: grid;
@@ -752,7 +752,7 @@ h1 {
 .kullanici-kart {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-14);
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -760,7 +760,7 @@ h1 {
 }
 .kullanici-kart:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 30px color-mix(in srgb, var(--black) 30%, transparent);
   border-color: var(--accent-border);
 }
 .kart-ust {
@@ -791,7 +791,7 @@ h1 {
   background: linear-gradient(135deg, var(--accent), var(--accent-hover));
   color: white;
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--font-18);
 }
 .kart-bilgi {
   flex: 1;
@@ -799,16 +799,16 @@ h1 {
 }
 .kart-bilgi h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-16);
   color: var(--text-primary);
 }
 .kullanici-ad {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .rol-badge {
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-20);
   font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
@@ -835,7 +835,7 @@ h1 {
   display: flex;
   justify-content: space-between;
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: var(--font-md);
   flex-shrink: 0;
 }
 .sirket {
@@ -846,7 +846,7 @@ h1 {
 }
 .durum {
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-xs);
 }
 .durum.aktif {
@@ -863,13 +863,13 @@ h1 {
   justify-content: flex-end;
   padding-top: 14px;
   margin-top: auto;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
   flex-shrink: 0;
 }
 .islem-btn {
   width: 32px !important;
   height: 32px !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-md) !important;
   border: none !important;
 }
 .islem-btn.duzenle {
@@ -880,23 +880,23 @@ h1 {
   background: var(--accent-soft-strong) !important;
 }
 .islem-btn.sil {
-  background: rgba(239, 68, 68, 0.12) !important;
-  color: #f87171 !important;
+  background: color-mix(in srgb, var(--red-500) 12%, transparent) !important;
+  color: var(--red-400) !important;
 }
 .islem-btn.sil:hover {
-  background: rgba(239, 68, 68, 0.25) !important;
+  background: color-mix(in srgb, var(--red-500) 25%, transparent) !important;
 }
 .islem-btn.sifirla {
-  background: rgba(245, 158, 11, 0.12) !important;
-  color: #fbbf24 !important;
+  background: color-mix(in srgb, var(--amber-500) 12%, transparent) !important;
+  color: var(--amber-400) !important;
 }
 .islem-btn.sifirla:hover {
-  background: rgba(245, 158, 11, 0.25) !important;
+  background: color-mix(in srgb, var(--amber-500) 25%, transparent) !important;
 }
 .sifirla-aciklama {
   margin-bottom: 16px;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .form-grup {
   margin-bottom: 18px;
@@ -914,16 +914,16 @@ h1 {
 .saha-grup .saha-ipucu {
   flex-basis: 100%;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.45;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, var(--slate-400));
 }
 .form-grup label {
   display: block;
   margin-bottom: 6px;
   font-weight: 600;
-  color: #94a3b8;
-  font-size: 12px;
+  color: var(--slate-400);
+  font-size: var(--font-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -965,7 +965,7 @@ h1 {
   background: linear-gradient(135deg, var(--accent), var(--accent-hover));
   color: white;
   font-weight: 700;
-  font-size: 20px;
+  font-size: var(--font-2xl);
 }
 .avatar-upload-inputs {
   flex: 1;
@@ -974,7 +974,7 @@ h1 {
   gap: 6px;
 }
 .avatar-dosya-adi {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .avatar-veya {

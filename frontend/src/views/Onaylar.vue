@@ -1367,7 +1367,7 @@ onBeforeUnmount(() => {
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -1387,7 +1387,7 @@ onBeforeUnmount(() => {
   outline-offset: -2px;
 }
 .onay-sekme i {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .sekme-rozet {
   display: inline-flex;
@@ -1396,9 +1396,9 @@ onBeforeUnmount(() => {
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent);
-  color: #042f2e;
+  color: var(--teal-950);
   font-size: var(--font-xs);
   font-weight: 800;
   line-height: 1;
@@ -1428,7 +1428,7 @@ onBeforeUnmount(() => {
 }
 .muted {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 /* Toplu çubuk (mobil) */
@@ -1440,15 +1440,15 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 10px 12px;
   margin-bottom: 12px;
-  border: 1px solid var(--accent-border, rgba(20, 184, 166, 0.35));
+  border: 1px solid var(--accent-border, color-mix(in srgb, var(--teal-500) 35%, transparent));
   border-radius: var(--radius-md, 10px);
-  background: var(--accent-soft, rgba(20, 184, 166, 0.12));
+  background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
 }
 .toplu-bilgi {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .toplu-bilgi i {
@@ -1470,7 +1470,7 @@ onBeforeUnmount(() => {
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .satir-aksiyonlar {
   display: inline-flex;
@@ -1490,14 +1490,14 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   cursor: pointer;
   transition: border-color var(--dur-base, 0.2s) var(--ease-standard, ease);
 }
 .onay-kart:focus-within,
 .onay-kart:hover {
-  border-color: var(--accent-border, rgba(20, 184, 166, 0.35));
+  border-color: var(--accent-border, color-mix(in srgb, var(--teal-500) 35%, transparent));
 }
 .kart-ust {
   display: flex;
@@ -1517,12 +1517,12 @@ onBeforeUnmount(() => {
 }
 .kart-baslik-alan small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   overflow-wrap: anywhere;
 }
 .kart-sec {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-secondary);
   width: 40px;
@@ -1545,11 +1545,11 @@ onBeforeUnmount(() => {
 }
 .kart-tarih {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .kart-gerekce {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -1571,7 +1571,7 @@ onBeforeUnmount(() => {
 }
 .modal-aciklama {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .field {
@@ -1580,7 +1580,7 @@ onBeforeUnmount(() => {
   gap: 6px;
 }
 .field label {
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .ipucu {
@@ -1588,8 +1588,8 @@ onBeforeUnmount(() => {
   font-size: var(--font-xs);
 }
 .hata-metin {
-  color: var(--danger, #ef4444);
-  font-size: 12px;
+  color: var(--danger, var(--red-500));
+  font-size: var(--font-xs);
 }
 .sonuc-ozet {
   display: flex;
@@ -1602,11 +1602,11 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 0;
   font-weight: 600;
-  color: var(--success, #10b981);
+  color: var(--success, var(--emerald-500));
 }
 .sonuc-ozet h4 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .atlanan-liste {
@@ -1625,8 +1625,8 @@ onBeforeUnmount(() => {
   gap: 2px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 12.5px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-12-5);
 }
 .atlanan-liste span {
   color: var(--text-secondary);

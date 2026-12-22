@@ -181,6 +181,15 @@
           />
         </template>
       </Column>
+      <template #empty>
+        <EmptyState
+          :message="t('bankaMutabakat.empty')"
+          icon="pi pi-list"
+          :action-label="duzenleyebilir && seciliBanka ? t('bankaMutabakat.hesapOzetiYukle') : ''"
+          action-icon="pi pi-upload"
+          @action="dosyaSec"
+        />
+      </template>
     </AppDataTable>
   </div>
 </template>
@@ -193,6 +202,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { bankaAPI, bankaMutabakatAPI, faturaAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
+import EmptyState from '../components/EmptyState.vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { useI18n } from 'vue-i18n'
 const authStore = useAuthStore()
@@ -261,6 +271,11 @@ const yukle = async () => {
     toastBildirim.hata(err?.response?.data?.message || t('bankaMutabakat.hataYukleme'))
   }
   yukleniyor.value = false
+}
+
+const dosyaSec = () => {
+  if (!duzenleyebilir.value || !seciliBanka.value) return
+  dosyaInput.value?.click()
 }
 
 const dosyaSecildi = async (e) => {
@@ -356,7 +371,7 @@ const eslestirmeyiKaldir = (hareket) => {
   gap: 6px;
 }
 .banka-secim label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -376,32 +391,32 @@ const eslestirmeyiKaldir = (hareket) => {
   min-width: min(140px, 100%);
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .ozet-kutu span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-weight: 600;
   text-transform: uppercase;
 }
 .ozet-kutu strong {
-  font-size: 18px;
+  font-size: var(--font-18);
 }
 .pozitif {
-  color: #10b981;
+  color: var(--emerald-500);
   font-weight: 600;
 }
 .negatif {
-  color: #ef4444;
+  color: var(--red-500);
   font-weight: 600;
 }
 .eslesen-fatura {
   font-size: var(--font-xs);
-  color: #10b981;
+  color: var(--emerald-500);
   margin-top: 4px;
   font-weight: 600;
 }
@@ -415,25 +430,25 @@ const eslestirmeyiKaldir = (hareket) => {
   flex-wrap: wrap;
 }
 .oneri-fatura i {
-  color: #f59e0b;
+  color: var(--amber-500);
 }
 .guven-skoru {
   font-weight: 700;
   padding: 1px 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   font-size: var(--font-xs);
 }
 .guven-skoru.yuksek {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  background: color-mix(in srgb, var(--emerald-500) 15%, transparent);
+  color: var(--emerald-500);
 }
 .guven-skoru.orta {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  background: color-mix(in srgb, var(--amber-500) 15%, transparent);
+  color: var(--amber-500);
 }
 .guven-skoru.dusuk {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 15%, transparent);
+  color: var(--red-500);
 }
 .fatura-bagla {
   min-width: 160px;

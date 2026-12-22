@@ -45,12 +45,12 @@
   color: var(--text-primary);
   font: inherit;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--font-md);
   text-transform: uppercase;
   letter-spacing: 0.4px;
   text-align: left;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   transition: background 0.15s, color 0.15s;
 }
 .pos-container .katlanir-baslik:hover {
@@ -68,7 +68,7 @@
 }
 .pos-container .katlanir-sol i {
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--font-lg);
   flex-shrink: 0;
 }
 /* Basligin sonundaki acilma oku her zaman saga yaslanir (ikon + metin + ok
@@ -76,7 +76,7 @@
 .pos-container .katlanir-baslik > .katlanir-ok {
   margin-left: auto;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   flex-shrink: 0;
   transition: transform 0.15s ease;
 }
@@ -84,10 +84,10 @@
   margin-left: auto;
   max-width: 140px;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
@@ -101,7 +101,7 @@
   justify-content: center;
   padding: 4px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -162,7 +162,7 @@
 }
 .musteri-option-detay {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -191,14 +191,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .urun-oneri-fiyat {
   flex: 0 0 auto;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -208,13 +208,13 @@
   gap: 8px;
   padding: 7px 10px;
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--accent-soft);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-container .secili-musteri-chip i {
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .pos-container .secili-musteri-ad {
   flex: 1;
@@ -231,10 +231,10 @@
   justify-content: center;
   padding: 2px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
@@ -250,8 +250,8 @@
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  border-radius: 8px;
-  font-size: 12px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-xs);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -276,10 +276,10 @@
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
 }
 .pos-container .degisim-bilgi span {
@@ -292,7 +292,7 @@
   justify-content: center;
   padding: 2px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -309,7 +309,7 @@
   border-radius: 0 8px 8px 0;
   background: var(--bg-secondary);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.4;
 }
 .pos-container .teslim-durum-secim .p-selectbutton {
@@ -355,20 +355,20 @@
   white-space: nowrap;
 }
 .personel-opsiyon i {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .personel-opsiyon .sofor-rol-uyari {
   margin-left: auto;
   color: var(--warning-text);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .personel-opsiyon .sofor-bekleyen {
   margin-left: auto;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -399,10 +399,10 @@
   min-height: 40px;
   padding: 4px 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -430,10 +430,10 @@
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--warning-border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
 }
 .pos-container .geri-al-bar button {
@@ -442,7 +442,7 @@
   gap: 4px;
   padding: 6px 12px;
   border: 1px solid var(--accent-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--accent);
   font-weight: 700;
@@ -471,11 +471,11 @@
   gap: 8px;
   padding: 28px 16px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
   text-align: center;
 }
 .pos-container .sepet-bos i {
-  font-size: 30px;
+  font-size: var(--font-30);
   opacity: 0.5;
   color: var(--accent);
 }
@@ -485,7 +485,7 @@
   color: var(--text-secondary);
 }
 .pos-container .sepet-bos small {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .pos-container .sepet-item {
   /* REDTEAM/Faz5: Kaydirma kabugu flex column (`HizliSatis.vue`
@@ -495,7 +495,7 @@
   flex-shrink: 0;
   padding: 10px 12px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   transition: border-color 0.15s, background 0.15s;
 }
 .pos-container .sepet-item:hover {
@@ -542,10 +542,10 @@
   min-width: 0;
   max-width: 130px;
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-5);
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
@@ -562,7 +562,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 600;
   line-height: 1.32;
 }
@@ -591,7 +591,7 @@
 .pos-container .sepet-ad-degistir:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .urun-degistir-ikon {
   font-size: var(--font-xs);
@@ -610,7 +610,7 @@
   flex: 0 0 auto;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-secondary);
@@ -625,7 +625,7 @@
 .pos-container .sepet-tutar {
   flex-shrink: 0;
   min-width: 62px;  color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -641,10 +641,10 @@
   height: 30px;
   margin-top: -2px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--font-15);
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -679,10 +679,10 @@
   width: 34px;
   min-height: 34px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-secondary);
   color: var(--text-secondary);
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 700;
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, background 0.15s;
@@ -696,10 +696,10 @@
   height: 34px;
   padding: 0 4px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 700;
   text-align: center;
   outline: none;
@@ -710,10 +710,10 @@
   height: 34px;
   padding: 0 4px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   outline: none;
 }
 .pos-container .fiyat-giris-input {
@@ -721,10 +721,10 @@
   height: 34px;
   padding: 0 6px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   text-align: right;
   outline: none;
 }
@@ -741,13 +741,13 @@
   margin-top: 8px;
   padding: 5px 8px;
   border: 1px solid var(--warning-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--warning-soft);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .pos-container .sepet-son-alis i {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--warning-text);
 }
 .pos-container .sepet-son-alis strong {
@@ -766,7 +766,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 6px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-container .ozet-indirim {
   display: flex;
@@ -784,7 +784,7 @@
 }
 .pos-container .genel-toplam-deger {
   color: var(--accent);
-  font-size: 18px;
+  font-size: var(--font-18);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -796,10 +796,10 @@
   min-height: 34px;
   padding: 4px 6px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 600;
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
@@ -838,7 +838,7 @@
   border-radius: var(--pos-alan-radius);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   text-align: center;
   cursor: pointer;
@@ -854,14 +854,14 @@
   justify-content: center;
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-muted);
   transition:
     background var(--dur-fast, 0.15s) ease,
     color var(--dur-fast, 0.15s) ease;
 }
 .pos-container .odeme-yontem-btn .odeme-yontem-ikon i {
-  font-size: 17px;
+  font-size: var(--font-xl);
   color: var(--text-muted);
   transition: color var(--dur-fast, 0.15s) ease;
 }
@@ -919,13 +919,13 @@
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--success-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--success-soft);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .pos-container .para-ustu strong {
   color: var(--success-text);
-  font-size: 16px;
+  font-size: var(--font-16);
   font-variant-numeric: tabular-nums;
 }
 .pos-container .hizli-nakit {
@@ -937,7 +937,7 @@
   min-width: 0;
   min-height: 42px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-primary);
   font-weight: 700;
@@ -972,7 +972,7 @@
   color: var(--accent-contrast);
 }
 .pos-container .hizli-nakit-tam-etiket {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   opacity: 0.85;
 }
@@ -993,7 +993,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-container .kalan-deger {
   color: var(--accent);
@@ -1004,39 +1004,39 @@
   display: block;
   margin-top: 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.4;
 }
 
 /* ------------------------------------------------ BUYUK YAZI (POS-BUYUK) */
 .pos-container.pos-buyuk .katlanir-baslik,
 .pos-container.pos-buyuk .sepet-baslik-toggle {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-container.pos-buyuk .sepet-ad,
 .pos-container.pos-buyuk .secili-musteri-ad,
 .pos-container.pos-buyuk .musteri-option {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-container.pos-buyuk .musteri-option-detay {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-container.pos-buyuk .sepet-kod {
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .pos-container.pos-buyuk .sepet-tutar {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-container.pos-buyuk .sepet-item {
   padding: 14px 12px;
 }
 .pos-container.pos-buyuk .sepet-son-alis {
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .pos-container.pos-buyuk .adet-btn {
   width: 42px;
   min-height: 42px;
-  font-size: 19px;
+  font-size: var(--font-19);
 }
 .pos-container.pos-buyuk .adet-girdi,
 .pos-container.pos-buyuk .fiyat-giris-input,
@@ -1045,41 +1045,41 @@
 }
 .pos-container.pos-buyuk .adet-girdi {
   width: clamp(52px, 8vw, 62px);
-  font-size: 17px;
+  font-size: var(--font-xl);
 }
 .pos-container.pos-buyuk .odenen-satir label,
 .pos-container.pos-buyuk .teslim-eden-alan label {
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .pos-container.pos-buyuk .odeme-yontem-btn {
   min-height: 88px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .pos-container.pos-buyuk .odeme-yontem-ikon {
   width: 44px;
   height: 44px;
 }
 .pos-container.pos-buyuk .odeme-yontem-btn i {
-  font-size: 20px;
+  font-size: var(--font-2xl);
 }
 .pos-container.pos-buyuk .ozet-satir,
 .pos-container.pos-buyuk .odeme-kalan {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .pos-container.pos-buyuk .genel-toplam-deger {
-  font-size: 24px;
+  font-size: var(--font-24);
 }
 .pos-container.pos-buyuk .kalan-deger {
-  font-size: 17px;
+  font-size: var(--font-xl);
 }
 .pos-container.pos-buyuk .ozet-detay-btn {
   min-height: 40px;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .pos-container.pos-buyuk .sepet-sil {
   width: 42px;
   height: 42px;
-  font-size: 19px;
+  font-size: var(--font-19);
 }
 
 /* ------------------------------------------------------------ RESPONSIVE */
@@ -1118,14 +1118,14 @@
    zorunlu adres alani hic gorunmuyordu ("gizli zorunlu alan"). */
 .alan-hata .p-inputtext,
 .alan-hata input {
-  border-color: var(--danger, #dc2626) !important;
+  border-color: var(--danger, var(--red-600)) !important;
 }
 .alan-hata-metin {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-top: 4px;
-  color: var(--danger, #dc2626);
+  color: var(--danger, var(--red-600));
   font-size: var(--font-xs);
 }
 
@@ -1142,7 +1142,7 @@
   .pos-container .sepet-sil {
     width: 44px;
     height: 44px;
-    font-size: 18px;
+    font-size: var(--font-18);
   }
   .pos-container .adet-btn {
     width: 44px;

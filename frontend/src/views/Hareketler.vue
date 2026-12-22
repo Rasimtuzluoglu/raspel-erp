@@ -690,7 +690,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 h1 {
   color: var(--text-primary);
   margin-bottom: 20px;
-  font-size: 28px;
+  font-size: var(--font-3xl);
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -699,7 +699,7 @@ h1 {
   margin-bottom: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 10px 12px;
 }
 
@@ -733,15 +733,15 @@ h1 {
 .table-container {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 
 .loading {
   text-align: center;
   padding: 40px;
-  color: #666;
-  font-size: 16px;
+  color: var(--gray-550);
+  font-size: var(--font-16);
 }
 
 .form-group {
@@ -751,15 +751,15 @@ h1 {
 .fatura-ipucu {
   display: block;
   margin-top: 6px;
-  font-size: 12px;
-  color: var(--text-muted, #64748b);
+  font-size: var(--font-xs);
+  color: var(--text-muted, var(--slate-500));
 }
 
 .form-group label {
   display: block;
   margin-bottom: 8px;
   font-weight: bold;
-  color: #333;
+  color: var(--gray-850);
 }
 
 .form-group :deep(.p-inputtext),
@@ -783,8 +783,8 @@ h1 {
 
 .badge {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-20);
+  font-size: var(--font-xs);
   font-weight: bold;
 }
 

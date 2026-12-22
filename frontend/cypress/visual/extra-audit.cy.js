@@ -37,6 +37,9 @@ describe('Extra Viewport Audit', () => {
     cy.window().then((win) => {
       win.localStorage.setItem('raspel_erp_auth', JSON.stringify({ kullanici: { id: 1, username: 'admin', displayName: 'Ahmet', role: 'ADMIN' }, token: 'mock', sirketId: 1, yetkiler: ['ADMIN'] }))
       win.localStorage.setItem('raspel_erp_theme', 'light')
+      win.localStorage.setItem('raspel_onboarding_tamam', '1')
+      win.localStorage.setItem('raspel_erp_onboarding_atlandi', '1')
+      win.localStorage.setItem('raspel_gosterilen_ipuclari', '[]')
     })
   })
 

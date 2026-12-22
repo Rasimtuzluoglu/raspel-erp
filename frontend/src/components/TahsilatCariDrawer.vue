@@ -248,7 +248,7 @@ const odemeYontemiLabel = (y) =>
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
   word-break: break-word;
@@ -279,14 +279,14 @@ const odemeYontemiLabel = (y) =>
   color: var(--text-muted);
 }
 .negatif {
-  color: var(--danger, #ef4444);
+  color: var(--danger, var(--red-500));
 }
 .detay-bolum h4 {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0 0 8px;
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-primary);
 }
 .detay-bolum h4 i {
@@ -303,7 +303,7 @@ const odemeYontemiLabel = (y) =>
   gap: 8px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .iletisim-satir:hover {
   color: var(--accent);
@@ -324,9 +324,9 @@ const odemeYontemiLabel = (y) =>
   gap: 4px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
 }
 .fatura-ust,
 .tahsilat-ust {
@@ -344,24 +344,24 @@ const odemeYontemiLabel = (y) =>
   color: var(--text-muted);
 }
 .gecikme-pill {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  background: color-mix(in srgb, var(--red-500) 15%, transparent);
+  color: var(--red-500);
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .vade-pill {
-  background: rgba(16, 185, 129, 0.15);
-  color: #10b981;
+  background: color-mix(in srgb, var(--emerald-500) 15%, transparent);
+  color: var(--emerald-500);
   font-size: var(--font-xs);
   font-weight: 700;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
 }
 .muted {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

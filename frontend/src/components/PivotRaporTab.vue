@@ -168,7 +168,7 @@ const pivotYukle = async () => {
   gap: 4px;
 }
 .pivot-alan label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -178,7 +178,7 @@ const pivotYukle = async () => {
 .pivot-genel {
   margin-top: 12px;
   text-align: right;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .pivot-genel strong {
   color: var(--accent);

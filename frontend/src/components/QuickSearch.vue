@@ -895,7 +895,7 @@ onUnmounted(() => {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--black) 60%, transparent);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: flex-start;
@@ -905,10 +905,10 @@ onUnmounted(() => {
 .qs-modal {
   width: 580px;
   max-width: 90vw;
-  background: var(--bg-card, #1e293b);
-  border: 1px solid rgba(148, 163, 184, 0.15);
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  background: var(--bg-card, var(--slate-800));
+  border: 1px solid color-mix(in srgb, var(--slate-400) 15%, transparent);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--black) 50%, transparent);
   overflow: hidden;
 }
 .qs-input-wrapper {
@@ -916,10 +916,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 10px;
   padding: var(--space-3) var(--space-7);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  border-bottom: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
 }
 .qs-icon {
-  font-size: 18px;
+  font-size: var(--font-18);
   color: var(--text-muted);
   flex-shrink: 0;
 }
@@ -929,18 +929,18 @@ onUnmounted(() => {
   border: none;
   outline: none;
   background: transparent;
-  color: var(--text-primary, #f1f5f9);
-  font-size: 16px;
+  color: var(--text-primary, var(--slate-100));
+  font-size: var(--font-16);
   font-family: inherit;
 }
 .qs-input::placeholder {
   color: var(--text-secondary);
 }
 .qs-esc {
-  background: rgba(148, 163, 184, 0.1);
+  background: color-mix(in srgb, var(--slate-400) 10%, transparent);
   color: var(--text-muted);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   font-family: inherit;
   flex-shrink: 0;
@@ -949,7 +949,7 @@ onUnmounted(() => {
   background: transparent;
   border: none;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--font-16);
   cursor: pointer;
   padding: 0;
   min-width: var(--dokunma-hedef);
@@ -984,7 +984,7 @@ onUnmounted(() => {
   padding: 24px 20px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .qs-hint p {
   margin: 0 0 12px;
@@ -1026,17 +1026,17 @@ onUnmounted(() => {
   gap: 8px;
   min-height: var(--dokunma-hedef);
   padding: 6px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .qs-son-item:hover {
-  background: rgba(148, 163, 184, 0.08);
+  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
   color: var(--border);
 }
 .qs-son-item i:first-child {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
 }
 .qs-son-sil {
@@ -1058,21 +1058,21 @@ onUnmounted(() => {
   justify-content: center;
 }
 .qs-hint-items span {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .qs-hint-items kbd {
-  background: rgba(148, 163, 184, 0.1);
+  background: color-mix(in srgb, var(--slate-400) 10%, transparent);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   color: var(--text-secondary);
   font-family: inherit;
-  border: 1px solid rgba(148, 163, 184, 0.15);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 15%, transparent);
 }
 .qs-komutlar {
   margin-top: 16px;
-  border-top: 1px solid rgba(148, 163, 184, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
   padding-top: 12px;
 }
 .qs-komut-baslik {
@@ -1094,11 +1094,11 @@ onUnmounted(() => {
   gap: 8px;
   min-height: var(--dokunma-hedef);
   padding: 8px 12px;
-  background: rgba(148, 163, 184, 0.06);
-  border: 1px solid rgba(148, 163, 184, 0.12);
-  border-radius: 8px;
+  background: color-mix(in srgb, var(--slate-400) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--slate-400) 12%, transparent);
+  border-radius: var(--radius-md);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-md);
   cursor: pointer;
   text-align: left;
 }
@@ -1115,10 +1115,10 @@ onUnmounted(() => {
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .qs-empty i {
-  font-size: 32px;
+  font-size: var(--font-32);
   display: block;
   margin-bottom: 8px;
   color: var(--text-secondary);
@@ -1143,13 +1143,13 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .qs-grup-baslik i {
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .qs-grup-sayi {
   margin-left: auto;
-  background: rgba(148, 163, 184, 0.15);
+  background: color-mix(in srgb, var(--slate-400) 15%, transparent);
   color: var(--text-muted);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 0 7px;
   font-size: var(--font-xs);
   font-weight: 600;
@@ -1162,7 +1162,7 @@ onUnmounted(() => {
   min-height: var(--dokunma-hedef);
   padding: 10px 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1179,7 +1179,7 @@ onUnmounted(() => {
   outline-offset: -2px;
 }
 .qs-item-icon {
-  font-size: 16px;
+  font-size: var(--font-16);
   color: var(--text-muted);
   width: 24px;
   text-align: center;
@@ -1191,8 +1191,8 @@ onUnmounted(() => {
 }
 .qs-item-title {
   display: block;
-  font-size: 14px;
-  color: var(--text-primary, #f1f5f9);
+  font-size: var(--font-lg);
+  color: var(--text-primary, var(--slate-100));
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -1200,7 +1200,7 @@ onUnmounted(() => {
 }
 .qs-item-sub {
   display: block;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;

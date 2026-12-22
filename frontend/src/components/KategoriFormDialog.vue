@@ -356,8 +356,8 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   align-items: center;
   gap: 7px;
   padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 13px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-md);
   font-weight: 700;
   max-width: 100%;
 }
@@ -382,7 +382,7 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
 }
 .alan label,
 .alan-etiket {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
@@ -404,9 +404,9 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--white);
   font-size: var(--font-xs);
-  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.3);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--slate-400) 30%, transparent);
   transition: transform var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
 .renk-nokta:hover {
@@ -431,12 +431,12 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   align-items: center;
   justify-content: center;
   height: 34px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: var(--bg-muted);
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--font-lg);
   transition: all var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
 .ikon-secim:hover {

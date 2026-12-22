@@ -1,22 +1,40 @@
 <template>
-  <div class="onboarding">
+  <section
+    class="onboarding"
+    data-test="onboarding"
+    :aria-labelledby="baslikId"
+  >
     <div class="onboard-kart">
       <div class="onboard-ust">
-        <i class="pi pi-bolt onboard-ikon" />
-        <h2>{{ $t('onboarding.hosGeldiniz') }}</h2>
-        <p>{{ $t('onboarding.bosSistem') }}</p>
+        <span
+          class="onboard-ikon-kutu"
+          aria-hidden="true"
+        >
+          <i class="pi pi-bolt onboard-ikon" />
+        </span>
+        <h2
+          :id="baslikId"
+          class="onboard-baslik"
+        >
+          {{ $t('onboarding.hosGeldiniz') }}
+        </h2>
+        <p class="onboard-aciklama">
+          {{ $t('onboarding.bosSistem') }}
+        </p>
       </div>
 
-      <div class="onboard-adimlar">
-        <div
+      <ol class="onboard-adimlar">
+        <li
           v-for="(adim, i) in adimlar"
-          :key="i"
+          :key="adim.path"
           class="adim"
           :class="{ tamamlandi: adim.tamam }"
+          data-test="onboarding-adim"
         >
           <span
             class="adim-no"
             :class="{ 'adim-yesil': adim.tamam }"
+            aria-hidden="true"
           >
             <i
               v-if="adim.tamam"
@@ -25,38 +43,49 @@
             <template v-else>{{ i + 1 }}</template>
           </span>
           <div class="adim-icerik">
-            <strong>{{ adim.baslik }}</strong>
-            <p>{{ adim.aciklama }}</p>
+            <strong class="adim-baslik">{{ adim.baslik }}</strong>
+            <p class="adim-aciklama">
+              {{ adim.aciklama }}
+            </p>
             <Button
               :label="adim.buton"
               :icon="adim.ikon"
-              class="p-button-sm p-button-outlined"
+              class="p-button-sm p-button-outlined adim-buton"
+              data-test="onboarding-adim-buton"
               @click="adimTikla(adim)"
             />
           </div>
-        </div>
-      </div>
+        </li>
+      </ol>
 
       <div class="onboard-alt">
-        <a
+        <button
+          type="button"
           class="onboard-atla"
+          data-test="onboarding-atla"
           @click="atla"
-        >{{ $t('onboarding.atla') }}</a>
+        >
+          {{ $t('onboarding.atla') }}
+        </button>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
-import { reactive } from 'vue'
+import { computed, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+
+const TAMAM_ANAHTAR = 'raspel_onboarding_tamam'
+const ESKI_ANAHTAR = 'raspel_erp_onboarding_atlandi'
 
 const router = useRouter()
 const { t } = useI18n()
 const emit = defineEmits(['atla'])
+const baslikId = useId()
 
-const adimlar = reactive([
+const adimlar = computed(() => [
   {
     baslik: t('onboarding.adim1Baslik'),
     aciklama: t('onboarding.adim1Aciklama'),
@@ -95,7 +124,14 @@ const adimTikla = (adim) => {
   router.push(adim.path)
 }
 
+// "Atla" kalici olarak kapatir: eski ve yeni anahtar birlikte yazilir.
 const atla = () => {
+  try {
+    localStorage.setItem(TAMAM_ANAHTAR, '1')
+    localStorage.setItem(ESKI_ANAHTAR, '1')
+  } catch {
+    /* depolama kapaliysa oturum boyunca Dashboard gizler */
+  }
   emit('atla')
 }
 </script>
@@ -104,90 +140,143 @@ const atla = () => {
 .onboarding {
   display: flex;
   justify-content: center;
-  padding: 2rem 0;
+  padding: var(--space-6) 0;
 }
 .onboard-kart {
-  max-width: 560px;
   width: 100%;
+  max-width: 560px;
+  min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 2.5rem;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-panel);
+  padding: var(--space-8);
+  box-shadow: var(--shadow-kart);
 }
 .onboard-ust {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: var(--space-5);
+}
+.onboard-ikon-kutu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dokunma-hedef);
+  height: var(--dokunma-hedef);
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .onboard-ikon {
-  font-size: 3rem;
-  color: var(--accent);
-  margin-bottom: 0.5rem;
+  font-size: var(--font-2xl);
+  line-height: 1;
 }
-.onboard-ust h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.4rem;
+.onboard-baslik {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-2xl);
+  line-height: 1.25;
+  color: var(--text-primary);
 }
-.onboard-ust p {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
+.onboard-aciklama {
   margin: 0;
+  font-size: var(--font-lg);
+  line-height: 1.5;
+  color: var(--text-secondary);
 }
 .onboard-adimlar {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-bottom: 2rem;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
 }
 .adim {
   display: flex;
-  gap: 1rem;
   align-items: flex-start;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
 }
 .adim-no {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft-strong);
   color: var(--accent-text);
-  font-weight: 700;
-  font-size: 14px;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-bold);
 }
 .adim-no.adim-yesil {
-  background: rgba(34, 197, 94, 0.15);
-  color: #4ade80;
+  background: var(--success-soft);
+  color: var(--success-on-soft);
 }
 .adim-icerik {
   flex: 1;
+  min-width: 0;
 }
-.adim-icerik strong {
-  font-size: 0.95rem;
+.adim-baslik {
+  display: block;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
 }
-.adim-icerik p {
-  font-size: 0.85rem;
+.adim-aciklama {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--font-md);
+  line-height: 1.5;
   color: var(--text-secondary);
-  margin: 2px 0 8px;
+  overflow-wrap: anywhere;
+}
+.adim-buton {
+  min-height: 36px;
 }
 .onboard-alt {
-  border-top: 1px solid var(--border);
-  padding-top: 1.25rem;
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  align-items: center;
+  justify-content: center;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
 }
 .onboard-atla {
-  font-size: 0.8rem;
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--font-md);
   text-decoration: underline;
+  text-underline-offset: 2px;
   cursor: pointer;
-  margin-top: 4px;
 }
 .onboard-atla:hover {
   color: var(--text-primary);
+  background: var(--bg-muted);
+}
+@media (max-width: 640px) {
+  .onboarding {
+    padding: var(--space-3) 0;
+  }
+  .onboard-kart {
+    padding: var(--space-6) var(--space-4);
+  }
+  .onboard-ust {
+    margin-bottom: var(--space-6);
+  }
+  .adim {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+  .adim-buton {
+    min-height: var(--dokunma-hedef);
+  }
 }
 </style>

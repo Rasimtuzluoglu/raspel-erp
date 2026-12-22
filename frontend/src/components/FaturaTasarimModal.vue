@@ -963,7 +963,7 @@ const yazdir = async () => {
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--font-15);
 }
 .tasarim-baslik i {
   color: var(--accent);
@@ -981,11 +981,11 @@ const yazdir = async () => {
   width: 440px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--black) 8%, transparent);
 }
 
 /* Dar ekranlarda yan panel alt alta iner; ic yatay scroll olusmaz */
@@ -1003,7 +1003,7 @@ const yazdir = async () => {
   border-bottom: 1px solid var(--border);
 }
 .sidebar-header h3 {
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 700;
   margin: 0 0 4px;
   display: flex;
@@ -1015,7 +1015,7 @@ const yazdir = async () => {
   color: var(--primary-color);
 }
 .sidebar-sub {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin: 0;
 }
@@ -1031,11 +1031,11 @@ const yazdir = async () => {
 .ayar-kutu {
   background: var(--bg-primary);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 .ayar-baslik {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -1049,7 +1049,7 @@ const yazdir = async () => {
   color: var(--primary-color);
 }
 .alt-etiket {
-  font-size: 11.5px;
+  font-size: var(--font-11-5);
   color: var(--text-muted);
   font-weight: 600;
   display: block;
@@ -1066,9 +1066,9 @@ const yazdir = async () => {
   padding: 10px 8px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   display: flex;
   flex-direction: column;
@@ -1079,7 +1079,7 @@ const yazdir = async () => {
 }
 .sablon-btn:hover {
   border-color: var(--primary-color);
-  background: rgba(59, 130, 246, 0.05);
+  background: color-mix(in srgb, var(--blue-500) 5%, transparent);
 }
 .sablon-btn.aktif {
   border-color: var(--primary-color);
@@ -1087,7 +1087,7 @@ const yazdir = async () => {
   color: var(--primary-color);
 }
 .sablon-btn i {
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 
 /* Renk Paleti */
@@ -1139,7 +1139,7 @@ const yazdir = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-primary);
 }
 
@@ -1156,7 +1156,7 @@ const yazdir = async () => {
   flex-direction: column;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   overflow: hidden;
 }
 .onizleme-toolbar {
@@ -1173,7 +1173,7 @@ const yazdir = async () => {
   gap: 6px;
 }
 .zoom-text {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-muted);
   min-width: 40px;
@@ -1190,15 +1190,15 @@ const yazdir = async () => {
 
 /* Kağıt / Fatura Belgesi Temel Stilleri */
 .fatura-a4-kagit {
-  background: #ffffff !important;
-  color: #1e293b !important;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
-  border-radius: 4px;
+  background: var(--white) !important;
+  color: var(--slate-800) !important;
+  box-shadow: 0 10px 40px color-mix(in srgb, var(--black) 25%, transparent);
+  border-radius: var(--radius-xs);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: var(--font-xs);
   line-height: 1.4;
   transition: width 0.2s, min-height 0.2s, padding 0.2s;
 }
@@ -1219,23 +1219,23 @@ const yazdir = async () => {
   width: 148mm;
   min-height: 210mm;
   padding: 10mm 12mm;
-  font-size: 10.5px;
+  font-size: var(--font-10-5);
 }
-.kagit-a5.yon-portrait .fatura-ust-header h1 { font-size: 16px; }
-.kagit-a5.yon-portrait .firma-unvani { font-size: 15px; }
+.kagit-a5.yon-portrait .fatura-ust-header h1 { font-size: var(--font-16); }
+.kagit-a5.yon-portrait .firma-unvani { font-size: var(--font-15); }
 .kagit-a5.yon-portrait :deep(.fatura-kalem-tablosu th),
-.kagit-a5.yon-portrait :deep(.fatura-kalem-tablosu td) { padding: 4px 6px; font-size: 9.5px; }
+.kagit-a5.yon-portrait :deep(.fatura-kalem-tablosu td) { padding: 4px 6px; font-size: var(--font-9-5); }
 
 .kagit-a5.yon-landscape {
   width: 210mm;
   min-height: 148mm;
   padding: 8mm 12mm;
-  font-size: 10px;
+  font-size: var(--font-10);
 }
-.kagit-a5.yon-landscape .fatura-ust-header h1 { font-size: 16px; }
-.kagit-a5.yon-landscape .firma-unvani { font-size: 14px; }
+.kagit-a5.yon-landscape .fatura-ust-header h1 { font-size: var(--font-16); }
+.kagit-a5.yon-landscape .firma-unvani { font-size: var(--font-lg); }
 .kagit-a5.yon-landscape :deep(.fatura-kalem-tablosu th),
-.kagit-a5.yon-landscape :deep(.fatura-kalem-tablosu td) { padding: 3px 5px; font-size: 9px; }
+.kagit-a5.yon-landscape :deep(.fatura-kalem-tablosu td) { padding: 3px 5px; font-size: var(--font-9); }
 
 .kagit-letter.yon-portrait {
   width: 216mm;
@@ -1253,7 +1253,7 @@ const yazdir = async () => {
   width: 80mm;
   min-height: auto;
   padding: 6mm 6mm;
-  font-size: 9.5px;
+  font-size: var(--font-9-5);
 }
 .kagit-termal80 .fatura-ust-header {
   flex-direction: column;
@@ -1278,7 +1278,7 @@ const yazdir = async () => {
   width: 58mm;
   min-height: auto;
   padding: 4mm 4mm;
-  font-size: 8.5px;
+  font-size: var(--font-8-5);
 }
 .kagit-termal58 .fatura-ust-header {
   flex-direction: column;
@@ -1311,7 +1311,7 @@ const yazdir = async () => {
   justify-content: space-between;
   align-items: flex-start;
   padding-bottom: 16px;
-  border-bottom: 2px solid var(--vurgu-renk, #1e40af);
+  border-bottom: 2px solid var(--vurgu-renk, var(--blue-800));
   gap: 20px;
 }
 .header-sol {
@@ -1344,14 +1344,14 @@ const yazdir = async () => {
 }
 
 .firma-unvani {
-  font-size: 18px;
+  font-size: var(--font-18);
   font-weight: 800;
-  color: var(--vurgu-renk, #1e40af);
+  color: var(--vurgu-renk, var(--blue-800));
   margin: 0 0 4px;
 }
 .firma-alt-bilgi {
-  font-size: 10.5px;
-  color: #475569;
+  font-size: var(--font-10-5);
+  color: var(--slate-600);
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -1370,19 +1370,19 @@ const yazdir = async () => {
   align-items: flex-end;
 }
 .fatura-ana-baslik-band h1 {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   font-weight: 900;
-  color: var(--vurgu-renk, #1e40af);
+  color: var(--vurgu-renk, var(--blue-800));
   margin: 0;
   letter-spacing: 0.5px;
 }
 .fatura-alt-slogan {
-  font-size: 10px;
-  color: #64748b;
+  font-size: var(--font-10);
+  color: var(--slate-500);
   margin: 2px 0 8px;
 }
 .belge-meta-tablo {
-  font-size: 11px;
+  font-size: var(--font-11);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1394,35 +1394,35 @@ const yazdir = async () => {
   gap: 8px;
 }
 .meta-label {
-  color: #64748b;
+  color: var(--slate-500);
   font-weight: 600;
 }
 .meta-deger {
-  color: #0f172a;
+  color: var(--slate-900);
   font-weight: 700;
 }
 .durum-etiket {
   padding: 1px 6px;
-  background: #e0f2fe;
-  color: #0369a1;
-  border-radius: 4px;
-  font-size: 10px;
+  background: var(--sky-100);
+  color: var(--sky-700);
+  border-radius: var(--radius-xs);
+  font-size: var(--font-10);
 }
 
 /* 2. CARİ KUTUSU */
 .fatura-cari-kutusu {
   margin: 14px 0;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 .cari-kutu-baslik {
-  background: #f1f5f9;
+  background: var(--slate-100);
   padding: 4px 10px;
-  font-size: 10px;
+  font-size: var(--font-10);
   font-weight: 700;
-  color: var(--vurgu-renk, #1e40af);
-  border-bottom: 1px solid #e2e8f0;
+  color: var(--vurgu-renk, var(--blue-800));
+  border-bottom: 1px solid var(--slate-200);
   letter-spacing: 0.5px;
 }
 .cari-kutu-icerik {
@@ -1432,19 +1432,19 @@ const yazdir = async () => {
   gap: 16px;
 }
 .cari-unvan {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 700;
-  color: #0f172a;
+  color: var(--slate-900);
   margin: 0 0 2px;
 }
 .cari-adres {
-  font-size: 11px;
-  color: #475569;
+  font-size: var(--font-11);
+  color: var(--slate-600);
   margin: 0;
 }
 .cari-sag {
-  font-size: 10.5px;
-  color: #334155;
+  font-size: var(--font-10-5);
+  color: var(--slate-700);
   text-align: right;
 }
 
@@ -1464,15 +1464,15 @@ const yazdir = async () => {
   gap: 10px;
 }
 .banka-bilgi-karti {
-  border: 1px dashed #cbd5e1;
-  border-radius: 6px;
+  border: 1px dashed var(--slate-300);
+  border-radius: var(--radius-sm);
   padding: 8px 10px;
-  font-size: 10.5px;
-  background: #fafafa;
+  font-size: var(--font-10-5);
+  background: var(--gray-25);
 }
 .banka-kart-baslik {
   font-weight: 700;
-  color: var(--vurgu-renk, #1e40af);
+  color: var(--vurgu-renk, var(--blue-800));
   margin-bottom: 4px;
   display: flex;
   align-items: center;
@@ -1487,16 +1487,16 @@ const yazdir = async () => {
 }
 
 .yaziyla-tutar-kutusu {
-  font-size: 10.5px;
+  font-size: var(--font-10-5);
   font-style: italic;
-  color: #334155;
+  color: var(--slate-700);
   padding: 4px 8px;
-  background: #f1f5f9;
-  border-left: 3px solid var(--vurgu-renk, #1e40af);
+  background: var(--slate-100);
+  border-left: 3px solid var(--vurgu-renk, var(--blue-800));
 }
 .fatura-not-kutusu {
-  font-size: 10.5px;
-  color: #475569;
+  font-size: var(--font-10-5);
+  color: var(--slate-600);
 }
 
 .alt-sag-alani {
@@ -1507,25 +1507,25 @@ const yazdir = async () => {
 }
 .toplamlar-tablosu {
   width: 100%;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 .toplam-satir {
   display: flex;
   justify-content: space-between;
   padding: 5px 10px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--slate-100);
 }
 .toplam-satir.iskonto {
-  color: #dc2626;
+  color: var(--red-600);
 }
 .toplam-satir.genel-toplam {
-  background: var(--vurgu-renk, #1e40af);
-  color: #ffffff;
+  background: var(--vurgu-renk, var(--blue-800));
+  color: var(--white);
   font-weight: 800;
-  font-size: 12px;
+  font-size: var(--font-xs);
   border-bottom: none;
 }
 
@@ -1537,14 +1537,14 @@ const yazdir = async () => {
   align-items: center;
   gap: 8px;
   padding: 6px 10px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  font-size: 10px;
-  color: #64748b;
+  border: 1px solid var(--slate-200);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-10);
+  color: var(--slate-500);
 }
 .qr-placeholder i {
-  font-size: 24px;
-  color: #0f172a;
+  font-size: var(--font-24);
+  color: var(--slate-900);
 }
 
 /* 5. İMZA ALANI */
@@ -1555,19 +1555,19 @@ const yazdir = async () => {
   margin-top: 24px;
 }
 .imza-kutusu {
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid var(--slate-300);
   padding-top: 6px;
   text-align: center;
 }
 .imza-baslik {
-  font-size: 11px;
+  font-size: var(--font-11);
   font-weight: 700;
-  color: #334155;
+  color: var(--slate-700);
   display: block;
 }
 .imza-alt-not {
-  font-size: 9.5px;
-  color: #94a3b8;
+  font-size: var(--font-9-5);
+  color: var(--slate-400);
   margin-top: 25px;
 }
 
@@ -1575,42 +1575,42 @@ const yazdir = async () => {
 .fatura-dipnot-alani {
   margin-top: 16px;
   padding-top: 8px;
-  border-top: 1px solid #e2e8f0;
-  font-size: 9.5px;
-  color: #64748b;
+  border-top: 1px solid var(--slate-200);
+  font-size: var(--font-9-5);
+  color: var(--slate-500);
   text-align: center;
 }
 
 /* TEMALAR */
 /* Klasik Resmi Tema */
 .tema-klasik .fatura-ust-header {
-  border-bottom: 3px double var(--vurgu-renk, #1e40af);
+  border-bottom: 3px double var(--vurgu-renk, var(--blue-800));
 }
 .tema-klasik :deep(.fatura-kalem-tablosu th) {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--slate-300);
 }
 .tema-klasik :deep(.fatura-kalem-tablosu td) {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--slate-200);
 }
 
 /* Minimalist Tema */
 .tema-minimal .fatura-ust-header {
-  border-bottom: 1px solid #0f172a;
+  border-bottom: 1px solid var(--slate-900);
 }
 .tema-minimal :deep(.fatura-kalem-tablosu th) {
   background: transparent;
-  color: #0f172a;
-  border-bottom: 2px solid #0f172a;
-  border-top: 1px solid #0f172a;
+  color: var(--slate-900);
+  border-bottom: 2px solid var(--slate-900);
+  border-top: 1px solid var(--slate-900);
 }
 .tema-minimal .toplam-satir.genel-toplam {
-  background: #0f172a;
+  background: var(--slate-900);
 }
 
 /* Kompakt Fiş Tema */
 .tema-kompakt {
   padding: 10mm 12mm;
-  font-size: 10.5px;
+  font-size: var(--font-10-5);
 }
 .tema-kompakt :deep(.fatura-kalem-tablosu th),
 .tema-kompakt :deep(.fatura-kalem-tablosu td) {

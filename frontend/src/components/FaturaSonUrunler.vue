@@ -41,9 +41,9 @@ defineEmits(['ekle', 'gizle'])
 
 <style scoped>
 .son-urunler-panel {
-  background: rgba(16, 185, 129, 0.06);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 10px;
+  background: color-mix(in srgb, var(--emerald-500) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--emerald-500) 25%, transparent);
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
   margin-bottom: 15px;
 }
@@ -51,22 +51,22 @@ defineEmits(['ekle', 'gizle'])
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
-  color: #34d399;
+  color: var(--emerald-400);
   margin-bottom: 10px;
 }
 .son-urunler-kapat {
   margin-left: auto;
   background: none;
   border: none;
-  color: #94a3b8;
+  color: var(--slate-400);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--font-md);
   padding: 2px 4px;
 }
 .son-urunler-kapat:hover {
-  color: #f87171;
+  color: var(--red-400);
 }
 .son-urunler-liste {
   display: flex;
@@ -78,20 +78,20 @@ defineEmits(['ekle', 'gizle'])
   align-items: center;
   gap: 10px;
   background: var(--bg-card);
-  border: 1px solid rgba(16, 185, 129, 0.2);
-  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--emerald-500) 20%, transparent);
+  border-radius: var(--radius-md);
   padding: 8px 12px;
   cursor: pointer;
   transition: all 0.2s;
   color: var(--text-primary);
 }
 .son-urun-item:hover {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.1);
+  border-color: var(--emerald-500);
+  background: color-mix(in srgb, var(--emerald-500) 10%, transparent);
   transform: translateY(-1px);
 }
 .son-urun-ad {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
 }
 .son-urun-bilgi {
@@ -99,12 +99,12 @@ defineEmits(['ekle', 'gizle'])
   color: var(--text-muted);
 }
 .son-urun-fiyat {
-  font-size: 12px;
-  color: #34d399;
+  font-size: var(--font-xs);
+  color: var(--emerald-400);
   font-weight: 600;
 }
 .son-urun-ekle {
-  font-size: 12px;
-  color: #10b981;
+  font-size: var(--font-xs);
+  color: var(--emerald-500);
 }
 </style>

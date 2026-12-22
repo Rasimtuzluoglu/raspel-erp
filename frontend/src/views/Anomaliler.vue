@@ -1709,13 +1709,13 @@ onMounted(() => {
 }
 /* Beyaz metin acik teal uzerinde 2.48:1 kaliyordu; koyu marka tonu AA saglar. */
 .anomaliler-page :deep(.anomali-yeniden-tara) {
-  background: #115e59 !important;
-  border-color: #115e59 !important;
+  background: var(--teal-800) !important;
+  border-color: var(--teal-800) !important;
   color: var(--white) !important;
 }
 .anomaliler-page :deep(.anomali-yeniden-tara:hover) {
-  background: #0b4f4a !important;
-  border-color: #0b4f4a !important;
+  background: var(--teal-850) !important;
+  border-color: var(--teal-850) !important;
 }
 .anomali-ozet {
   display: grid;
@@ -1747,7 +1747,7 @@ onMounted(() => {
   outline-offset: -2px;
 }
 .anomali-ozet-cip i {
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .anomali-ozet-etiket {
@@ -2218,7 +2218,7 @@ onMounted(() => {
 }
 .anomali-vaka-ok {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .anomali-vaka-baslik-grup {
   display: flex;
@@ -2388,7 +2388,7 @@ onMounted(() => {
   background: var(--danger-soft);
 }
 .anomali-hata-ikon {
-  font-size: 20px;
+  font-size: var(--font-2xl);
   color: var(--danger-on-soft);
 }
 .anomali-hata-metin {

@@ -600,7 +600,7 @@ onUnmounted(() => clearTimeout(aramaZamanlayici))
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 24px;
+  font-size: var(--font-24);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -624,7 +624,7 @@ onUnmounted(() => clearTimeout(aramaZamanlayici))
 .kitaplik-icerik {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 14px;
 }
 .satir-icerik {
@@ -633,7 +633,7 @@ onUnmounted(() => clearTimeout(aramaZamanlayici))
   gap: 6px;
 }
 .baglanti {
-  color: var(--primary-color, #14b8a6);
+  color: var(--primary-color, var(--teal-500));
   text-decoration: none;
   word-break: break-all;
 }
@@ -642,7 +642,7 @@ onUnmounted(() => clearTimeout(aramaZamanlayici))
 }
 .snippet-onizleme {
   font-family: monospace;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 .islem-butonlari {
   display: flex;
@@ -655,7 +655,7 @@ onUnmounted(() => clearTimeout(aramaZamanlayici))
   display: block;
   margin-bottom: 6px;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .form-ikili {
   display: grid;
@@ -663,12 +663,12 @@ onUnmounted(() => clearTimeout(aramaZamanlayici))
   gap: 12px;
 }
 .zorunlu {
-  color: var(--red-500, #ef4444);
+  color: var(--red-500, var(--red-500));
 }
 .ipucu {
   display: block;
   margin-top: 6px;
-  color: var(--text-color-secondary, #64748b);
+  color: var(--text-color-secondary, var(--slate-500));
 }
 .w-full {
   width: 100%;

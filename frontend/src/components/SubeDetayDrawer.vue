@@ -130,7 +130,7 @@ const { t } = useI18n()
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.05rem;
+  font-size: var(--font-r-1050);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -167,7 +167,7 @@ const { t } = useI18n()
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -204,7 +204,7 @@ const { t } = useI18n()
 .depo-bos {
   padding: 12px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-muted);
 }
 .detay-aksiyonlar {

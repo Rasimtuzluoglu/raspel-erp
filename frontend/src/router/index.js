@@ -3,43 +3,8 @@ import { getActivePinia } from 'pinia'
 import { useAuthStore } from '../stores/authStore.js'
 import { useSubeStore } from '../stores/subeStore.js'
 import i18n, { rotaDilYukle } from '../i18n.js'
-import { rotaBasligi, NAV_OGELERI } from '../config/navigasyon.js'
-import NProgress from 'nprogress'
-import 'nprogress/nprogress.css'
-
-NProgress.configure({
-  showSpinner: false,
-  minimum: 0.12,
-  trickleSpeed: 200,
-  // Rol degistirildiginde NProgress'in varsayilan `[role="bar"]` secicisi
-  // kirilmasin; bar sinifla bulunur.
-  barSelector: '.bar'
-})
-
-// NProgress `.bar` elementi `role="bar"` (gecersiz ARIA) ile olusturulur.
-// Lighthouse erisilebilirlik denetimini dusurmemesi icin baslatildiktan sonra
-// gecerli `progressbar` rolune cevrilir.
-//
-// NOT: Dil dosyalari tembel yuklenir (bkz. i18n.js). Ilk gezinme, ceviriler
-// hazir olmadan baslar; bu anda `t('common.loading')` cagirmak vue-i18n'in
-// "Not found 'common.loading' key" uyarisini basar ve aria-label anahtar
-// metniyle ("common.loading") kalir. Bu yuzden etiket yalnizca ceviri hazirsa
-// yazilir; main.js dil dosyalari yuklendikten sonra bu fonksiyonu bir kez daha
-// cagirarak ilk ilerleme cubugunun etiketini tamamlar.
-const nprogressEtiketi = () => {
-  const { t, te } = i18n.global
-  return te('common.loading') ? t('common.loading') : ''
-}
-
-export const nprogressRolDuzelt = () => {
-  const bar = document.querySelector('#nprogress .bar')
-  if (!bar) return
-  bar.setAttribute('role', 'progressbar')
-  const etiket = nprogressEtiketi()
-  if (etiket) bar.setAttribute('aria-label', etiket)
-  bar.setAttribute('aria-valuemin', '0')
-  bar.setAttribute('aria-valuemax', '100')
-}
+import { ROTA_IZINLERI, rotaMetaBasligi } from '../config/rotaMeta.js'
+import NProgress from '../utils/ilerlemeCubugu.js'
 
 const routes = [
   {
@@ -582,7 +547,7 @@ const routes = [
 // Navigasyon registry'sinden route meta titleKey (yalnizca path birebir
 // eslesenler; parametreli/detay rotalari mevcut fallback'i kullanir).
 for (const route of routes) {
-  const anahtar = rotaBasligi(route.path)
+  const anahtar = rotaMetaBasligi(route.path)
   if (anahtar && !route.meta?.titleKey) {
     route.meta = { ...(route.meta || {}), titleKey: anahtar }
   }
@@ -597,14 +562,13 @@ for (const route of routes) {
  * registry ile route tablosu arasındaki fark `navigasyon-registry.spec.js`
  * parite testiyle de yakalanır.
  */
-const MENU_KAYITLARI = new Map(NAV_OGELERI.map((oge) => [oge.path, oge]))
 for (const route of routes) {
-  const menu = MENU_KAYITLARI.get(route.path)
-  if (!menu) continue
+  const izin = ROTA_IZINLERI[route.path]
+  if (!izin) continue
   const meta = { ...(route.meta || {}) }
-  if (menu.permission && !meta.permission) meta.permission = menu.permission
-  if (menu.roller && !meta.roller) meta.roller = menu.roller
-  if (menu.admin && !meta.requiresAdmin) meta.requiresAdmin = true
+  if (izin[0] && !meta.permission) meta.permission = izin[0]
+  if (izin[1] && !meta.roller) meta.roller = izin[1]
+  if (izin[2] && !meta.requiresAdmin) meta.requiresAdmin = true
   route.meta = meta
 }
 
@@ -734,8 +698,6 @@ export async function rotaKorumasi(to) {
 
 router.beforeEach(async (to) => {
   NProgress.start()
-  nprogressRolDuzelt()
-  requestAnimationFrame(nprogressRolDuzelt)
   try {
     await rotaDilYukle(to)
   } catch (hata) {
@@ -754,7 +716,7 @@ router.afterEach((to) => {
   if (oturumAcikMi()) rotaOnYuklemeZamanla()
   // Sekme basligi: route meta basligi -> yol anahtari -> yol parcasi
   const son = to.path.split('/').filter(Boolean).pop()
-  const anahtar = to.meta?.titleKey || rotaBasligi(to.path)
+  const anahtar = to.meta?.titleKey || rotaMetaBasligi(to.path)
   const baslik = anahtar
     ? i18n.global.t(anahtar)
     : (son ? son.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toLocaleUpperCase('tr-TR')) : i18n.global.t('nav.dashboard'))

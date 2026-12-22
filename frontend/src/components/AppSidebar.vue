@@ -673,7 +673,7 @@ const rozetleriYukle = async () => {
 .menu-sayac {
   margin-left: auto;
   background: var(--red-700);
-  color: #ffffff;
+  color: var(--white);
   border-radius: var(--radius-pill);
   min-width: 20px;
   height: 20px;
@@ -758,7 +758,7 @@ const rozetleriYukle = async () => {
 }
 .sirket-degistir-bilgi > i {
   color: var(--accent);
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .sirket-degistir-bilgi > div {
   display: flex;
@@ -766,7 +766,7 @@ const rozetleriYukle = async () => {
   min-width: 0;
 }
 .sirket-degistir-ad {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -778,7 +778,7 @@ const rozetleriYukle = async () => {
 }
 .sirket-degistir-aktif {
   color: var(--success-text);
-  font-size: 16px;
+  font-size: var(--font-16);
 }
 .sirket-degistir-bos {
   text-align: center;
@@ -786,7 +786,7 @@ const rozetleriYukle = async () => {
   color: var(--text-muted);
 }
 .sirket-degistir-bos i {
-  font-size: 28px;
+  font-size: var(--font-3xl);
   display: block;
   margin-bottom: 8px;
 }

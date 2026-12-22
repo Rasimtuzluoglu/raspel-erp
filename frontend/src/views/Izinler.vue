@@ -21,28 +21,28 @@
         :baslik="t('izinler.kpiBekleyen')"
         :deger="ozet.bekleyen"
         ikon="pi pi-hourglass"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('izinler.kpiOnaylanan')"
         :deger="ozet.onaylandi"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('izinler.kpiReddedilen')"
         :deger="ozet.reddedildi"
         ikon="pi pi-times-circle"
-        renk="#ef4444"
+        renk="var(--red-500)"
         :para-birimi="false"
       />
       <KpiKart
         :baslik="t('izinler.kpiBugunIzinli')"
         :deger="ozet.bugunIzinli"
         ikon="pi pi-user-minus"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
         :para-birimi="false"
       />
     </div>
@@ -590,7 +590,7 @@ const sil = (data) => {
 }
 .arac-arama i {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .arac-arama :deep(.arama-input) {
   border: none;
@@ -619,7 +619,7 @@ const sil = (data) => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .imk-ust {
@@ -637,7 +637,7 @@ const sil = (data) => {
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -659,7 +659,7 @@ const sil = (data) => {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .imk-tarih span {
@@ -672,12 +672,12 @@ const sil = (data) => {
   color: var(--text-muted);
 }
 .imk-alt {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .imk-aciklama {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   overflow: hidden;
   display: -webkit-box;

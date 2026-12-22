@@ -160,7 +160,7 @@ init()
   z-index: 100;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   padding: 12px;
   min-width: 210px;
@@ -178,7 +178,7 @@ init()
   align-items: center;
   gap: 8px;
   padding: 4px 0;
-  font-size: 13px;
+  font-size: var(--font-md);
   cursor: pointer;
 }
 .ayar-ayrac {

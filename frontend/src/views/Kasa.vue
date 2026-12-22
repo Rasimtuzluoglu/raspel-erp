@@ -53,13 +53,13 @@
         :deger="ozet.toplamKasa"
         ikon="pi pi-wallet"
         :para-birimi="false"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
       />
       <KpiKart
         :baslik="t('kasa.kpiToplamBakiye')"
         :deger="ozet.toplamBakiye"
         ikon="pi pi-money-bill"
-        renk="#10b981"
+        renk="var(--emerald-500)"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.toplamBakiye) : '••••' }}
@@ -69,7 +69,7 @@
         :baslik="t('kasa.kpiBugunGelir')"
         :deger="ozet.bugunGelir"
         ikon="pi pi-arrow-down-left"
-        renk="#22c55e"
+        renk="var(--green-500)"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.bugunGelir) : '••••' }}
@@ -79,7 +79,7 @@
         :baslik="t('kasa.kpiBugunGider')"
         :deger="ozet.bugunGider"
         ikon="pi pi-arrow-up-right"
-        renk="#ef4444"
+        renk="var(--red-500)"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.bugunGider) : '••••' }}
@@ -1316,7 +1316,7 @@ h2 {
 .alan-hata {
   display: block;
   margin-top: var(--space-2);
-  color: var(--danger-text, #ef4444);
+  color: var(--danger-text, var(--red-500));
   font-size: var(--font-xs);
 }
 

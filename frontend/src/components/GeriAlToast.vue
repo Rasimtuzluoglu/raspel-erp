@@ -40,10 +40,10 @@ const { durum, geriAl, gizle } = useGeriAl()
   gap: 10px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 8px 12px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-  font-size: 13px;
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--black) 40%, transparent);
+  font-size: var(--font-md);
   color: var(--text-primary);
 }
 .geri-al-bar > i {

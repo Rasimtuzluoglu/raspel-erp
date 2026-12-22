@@ -393,7 +393,7 @@ const tamamla = async () => {
   align-items: center;
   gap: 10px;
   margin: 0 0 6px;
-  font-size: 1.5rem;
+  font-size: var(--font-r-1500);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -403,14 +403,14 @@ const tamamla = async () => {
 .sayfa-baslik .aciklama {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 
 .adim-icerik {
   margin-top: 20px;
   padding: 20px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .step-content {
@@ -421,7 +421,7 @@ const tamamla = async () => {
   align-items: center;
   gap: 8px;
   margin: 0 0 16px;
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -440,7 +440,7 @@ const tamamla = async () => {
   gap: 6px;
 }
 .field label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -463,7 +463,7 @@ const tamamla = async () => {
 }
 .aktarim-kutu {
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 12px 14px;
 }
 .aktarim-satir {
@@ -472,7 +472,7 @@ const tamamla = async () => {
   gap: 8px;
 }
 .aktarim-etiket {
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
@@ -485,7 +485,7 @@ const tamamla = async () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   margin-top: 6px;
 }
@@ -496,8 +496,8 @@ const tamamla = async () => {
   padding: 14px 16px;
   background: var(--accent-soft);
   border: 1px solid var(--accent-soft-strong);
-  border-radius: 10px;
-  font-size: 13px;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .bos-uyari i {
@@ -507,7 +507,7 @@ const tamamla = async () => {
 .ozet-kutu {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   padding: 18px;
   margin-bottom: 16px;
 }
@@ -515,7 +515,7 @@ const tamamla = async () => {
   margin: 0 0 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--font-lg);
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -525,7 +525,7 @@ const tamamla = async () => {
   align-items: center;
   gap: 12px;
   padding: 6px 0;
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
 }
 .ozet-satir span {
   color: var(--text-muted);
@@ -535,10 +535,10 @@ const tamamla = async () => {
   text-align: right;
 }
 .ozet-satir strong.pozitif {
-  color: #10b981;
+  color: var(--emerald-500);
 }
 .ozet-satir strong.negatif {
-  color: #ef4444;
+  color: var(--red-500);
 }
 .mt-4 {
   margin-top: 16px;

@@ -76,7 +76,7 @@ const { t } = useI18n()
 
 .cari-not-baslik h4 {
   margin: 0 0 10px;
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 
 .cari-urunler-grid {
@@ -93,14 +93,14 @@ const { t } = useI18n()
   padding: 8px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   cursor: pointer;
   transition: all 0.15s;
   text-align: left;
 }
 
 .cari-urun-ad {
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -111,7 +111,7 @@ const { t } = useI18n()
 }
 
 .cari-urun-fiyat {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 700;
   color: var(--accent);
 }
@@ -128,7 +128,7 @@ const { t } = useI18n()
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: var(--font-md);
   font-weight: 600;
   color: var(--accent-text);
   margin-bottom: 8px;
@@ -145,7 +145,7 @@ const { t } = useI18n()
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   padding: 3px 0;
 }

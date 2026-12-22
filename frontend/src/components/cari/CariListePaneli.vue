@@ -733,11 +733,11 @@ const yeniEmit = () => emit('yeni')
 }
 .table-container :deep(.cari-ad-kolon) {
   left: 56px;
-  box-shadow: 8px 0 12px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: 8px 0 12px -12px color-mix(in srgb, var(--black) 80%, transparent);
 }
 .table-container :deep(.cari-islem-kolon) {
   right: 0;
-  box-shadow: -8px 0 12px -12px rgba(0, 0, 0, 0.8);
+  box-shadow: -8px 0 12px -12px color-mix(in srgb, var(--black) 80%, transparent);
 }
 .table-container :deep(thead .cari-secim-kolon),
 .table-container :deep(thead .cari-ad-kolon),

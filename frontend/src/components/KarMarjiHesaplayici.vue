@@ -78,14 +78,14 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
 }
 .form-satir label {
   display: block;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
   margin-bottom: 4px;
 }
 .marj-sonuc {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
 }
 .sonuc-satir {
@@ -93,7 +93,7 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
   justify-content: space-between;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--font-lg);
   color: var(--text-secondary);
 }
 .sonuc-satir:last-child {
@@ -104,9 +104,9 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
   font-family: monospace;
 }
 .positive {
-  color: #10b981;
+  color: var(--emerald-500);
 }
 .negative {
-  color: #ef4444;
+  color: var(--red-500);
 }
 </style>

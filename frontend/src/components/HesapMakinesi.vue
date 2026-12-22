@@ -292,7 +292,7 @@ onUnmounted(() => {
 .calc-display {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   padding: 12px 16px;
   text-align: right;
   margin-bottom: 12px;
@@ -305,7 +305,7 @@ onUnmounted(() => {
   gap: 8px;
 }
 .calc-gecmis {
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
   min-height: 18px;
   flex: 1;
@@ -316,14 +316,14 @@ onUnmounted(() => {
   color: var(--text-muted);
   cursor: pointer;
   padding: 2px;
-  font-size: 14px;
+  font-size: var(--font-lg);
   transition: color 0.15s;
 }
 .calc-kopyala:hover {
   color: var(--accent);
 }
 .calc-sonuc {
-  font-size: 28px;
+  font-size: var(--font-3xl);
   font-weight: 700;
   font-family: monospace;
   color: var(--text-primary);
@@ -338,9 +338,9 @@ onUnmounted(() => {
 }
 .calc-btn {
   padding: 12px 8px;
-  font-size: 16px;
+  font-size: var(--font-16);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--bg-secondary);
   color: var(--text-primary);
   cursor: pointer;
@@ -348,7 +348,7 @@ onUnmounted(() => {
   transition: all 0.15s;
 }
 .calc-btn:hover {
-  background: rgba(148, 163, 184, 0.12);
+  background: color-mix(in srgb, var(--slate-400) 12%, transparent);
 }
 .calc-btn.operator {
   background: var(--accent-soft-strong);

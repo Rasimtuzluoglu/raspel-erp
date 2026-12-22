@@ -122,8 +122,8 @@ const { t } = useI18n()
   font-size: var(--font-xs);
 }
 .fatura-kalem-tablosu th {
-  background: var(--vurgu-renk, #1e40af);
-  color: #ffffff;
+  background: var(--vurgu-renk, var(--blue-800));
+  color: var(--white);
   font-weight: 700;
   padding: 7px 8px;
   text-align: left;
@@ -131,16 +131,16 @@ const { t } = useI18n()
 }
 .fatura-kalem-tablosu td {
   padding: 6px 8px;
-  border-bottom: 1px solid #e2e8f0;
-  color: #1e293b;
+  border-bottom: 1px solid var(--slate-200);
+  color: var(--slate-800);
 }
 .fatura-kalem-tablosu tr:nth-child(even) td {
-  background: #f8fafc;
+  background: var(--slate-50);
 }
 .kod-td {
   font-family: monospace;
   font-size: var(--font-xs);
-  color: #475569;
+  color: var(--slate-600);
 }
 .kalem-ad {
   font-weight: 600;

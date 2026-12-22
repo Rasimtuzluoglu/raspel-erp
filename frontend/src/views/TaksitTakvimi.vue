@@ -27,25 +27,25 @@
         :baslik="t('taksitTakvimi.bekleyen')"
         :deger="ozet.bekleyenToplam"
         ikon="pi pi-hourglass"
-        renk="#f59e0b"
+        renk="var(--amber-500)"
       />
       <KpiKart
         :baslik="t('taksitTakvimi.gecikmis')"
         :deger="ozet.gecikmisToplam"
         ikon="pi pi-exclamation-triangle"
-        renk="#ef4444"
+        renk="var(--red-500)"
       />
       <KpiKart
         :baslik="t('taksitTakvimi.buAy')"
         :deger="ozet.buAyToplam"
         ikon="pi pi-calendar"
-        renk="#3b82f6"
+        renk="var(--blue-500)"
       />
       <KpiKart
         :baslik="t('taksitTakvimi.kpiOdenen')"
         :deger="ozet.odenenBuYilToplam"
         ikon="pi pi-check-circle"
-        renk="#10b981"
+        renk="var(--emerald-500)"
       />
     </div>
 
@@ -1338,7 +1338,7 @@ onMounted(async () => {
 .takvim-kart,
 .liste-kart {
   padding: 16px 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
   border: 1px solid var(--border);
   margin-bottom: 20px;
@@ -1353,7 +1353,7 @@ onMounted(async () => {
 }
 
 .takvim-ay {
-  font-size: 16px;
+  font-size: var(--font-16);
   text-transform: capitalize;
   color: var(--text-primary);
 }
@@ -1371,16 +1371,16 @@ onMounted(async () => {
 
 .gun-baslik {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
-  color: var(--text-secondary, #94a3b8);
+  color: var(--text-secondary, var(--slate-400));
   padding-bottom: 4px;
 }
 
 .gun-hucre {
   min-height: 84px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 4px;
   display: flex;
   flex-direction: column;
@@ -1398,14 +1398,14 @@ onMounted(async () => {
 }
 
 .gun-no {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
 }
 
 .kalem {
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 2px 5px;
   font-size: var(--font-xs);
   text-align: left;
@@ -1418,19 +1418,19 @@ onMounted(async () => {
 }
 
 .kalem-bekleyen {
-  background: #f59e0b;
+  background: var(--amber-500);
 }
 
 .kalem-gecikmis {
-  background: #ef4444;
+  background: var(--red-500);
 }
 
 .kalem-odendi {
-  background: #10b981;
+  background: var(--emerald-500);
 }
 
 .liste-baslik {
-  font-size: 16px;
+  font-size: var(--font-16);
   margin: 0 0 12px 0;
 }
 
@@ -1458,7 +1458,7 @@ onMounted(async () => {
 }
 .arac-arama i {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-md);
 }
 .arac-arama :deep(.arama-input) {
   border: none;
@@ -1483,8 +1483,8 @@ onMounted(async () => {
 }
 
 .form-satir label {
-  font-size: 13px;
-  color: var(--text-secondary, #94a3b8);
+  font-size: var(--font-md);
+  color: var(--text-secondary, var(--slate-400));
 }
 
 .form-ikili {
@@ -1496,11 +1496,11 @@ onMounted(async () => {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
   background: var(--bg-muted);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   padding: 8px 12px;
   margin-bottom: 14px;
 }
@@ -1509,7 +1509,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-secondary);
   min-width: 110px;
 }
@@ -1517,7 +1517,7 @@ onMounted(async () => {
   display: inline-block;
   width: 56px;
   height: 6px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--bg-muted);
   overflow: hidden;
 }
@@ -1525,11 +1525,11 @@ onMounted(async () => {
   display: block;
   height: 100%;
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .detay-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--font-xs);
 }
 
 .w-full {
@@ -1545,14 +1545,14 @@ onMounted(async () => {
   margin-bottom: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg, 12px);
-  background: var(--bg-subtle, rgba(148, 163, 184, 0.05));
+  background: var(--bg-subtle, color-mix(in srgb, var(--slate-400) 5%, transparent));
 }
 .odeme-ozet-satir {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .odeme-ozet-satir strong {
@@ -1563,11 +1563,11 @@ onMounted(async () => {
   padding-top: 6px;
   margin-top: 2px;
   border-top: 1px solid var(--border);
-  font-size: 14px;
+  font-size: var(--font-lg);
 }
 .odeme-ozet-satir.toplam strong {
   color: var(--accent);
-  font-size: 16px;
+  font-size: var(--font-16);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1577,7 +1577,7 @@ onMounted(async () => {
   gap: 8px;
 }
 .odeme-form > label {
-  font-size: 12px;
+  font-size: var(--font-xs);
   font-weight: 600;
   color: var(--text-secondary);
   margin-top: 4px;
@@ -1600,7 +1600,7 @@ onMounted(async () => {
   gap: 8px;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--bg-card);
 }
 .tmk-ust,
@@ -1620,7 +1620,7 @@ onMounted(async () => {
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 13.5px;
+  font-size: var(--font-13-5);
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -1642,7 +1642,7 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  font-size: var(--font-12-5);
   color: var(--text-secondary);
 }
 .tmk-satir i {
@@ -1657,7 +1657,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--font-xs);
   color: var(--text-muted);
 }
 .pmk-oran {
