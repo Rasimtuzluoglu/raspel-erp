@@ -81,6 +81,7 @@ const MENU_TANIMLARI = [
   { path: '/depolar', labelKey: 'nav.depo', icon: 'pi pi-warehouse', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/stok-seriler', labelKey: 'nav.serilot', icon: 'pi pi-qrcode', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/stok-sayim', labelKey: 'nav.stokSayim', icon: 'pi pi-sort-alt', group: 'envanter', permission: 'STOK_READ', advanced: true },
+  { path: '/stok-zekasi', labelKey: 'nav.stokZekasi', icon: 'pi pi-lightbulb', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/stok-duzeltmeler', labelKey: 'nav.stokDuzeltmeler', icon: 'pi pi-sliders-h', group: 'envanter', permission: 'STOK_READ', advanced: true },
   { path: '/sube-transferleri', labelKey: 'nav.subeTransferleri', icon: 'pi pi-arrows-h', group: 'envanter', permission: 'STOK_READ' },
   { path: '/uretim', labelKey: 'nav.uretim', icon: 'pi pi-wrench', group: 'envanter' },

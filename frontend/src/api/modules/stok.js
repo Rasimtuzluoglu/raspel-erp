@@ -400,3 +400,100 @@ export const stokSayimAPI = {
     return apiClient.delete(`/stok-sayim/${id}`)
   }
 }
+
+/**
+ * Stok Zekasi API: uyumluluk/alternatif, rulo, lokasyon, siparis toplama,
+ * rezervasyon, sayim oturumu, yaslandirma ve hareket gecmisi.
+ */
+export const stokZekasiAPI = {
+  ozet() {
+    return apiClient.get('/stok-zekasi/ozet')
+  },
+  iliskiler(params = {}) {
+    return apiClient.get('/stok-zekasi/iliskiler', { params })
+  },
+  iliskiKaydet(data) {
+    return apiClient.post('/stok-zekasi/iliskiler', data)
+  },
+  iliskiSil(id) {
+    return apiClient.delete(`/stok-zekasi/iliskiler/${id}`)
+  },
+  uyumluUrunler(stokId) {
+    return apiClient.get(`/stok-zekasi/stoklar/${stokId}/uyumlu`)
+  },
+  alternatifler(stokId) {
+    return apiClient.get(`/stok-zekasi/stoklar/${stokId}/alternatifler`)
+  },
+  rulolar(params = {}) {
+    return apiClient.get('/stok-zekasi/rulolar', { params })
+  },
+  ruloGiris(data) {
+    return apiClient.post('/stok-zekasi/rulo-giris', data)
+  },
+  ruloCikis(data) {
+    return apiClient.post('/stok-zekasi/rulo-cikis', data)
+  },
+  lokasyonlar(params = {}) {
+    return apiClient.get('/stok-zekasi/lokasyonlar', { params })
+  },
+  lokasyonKaydet(data) {
+    return apiClient.post('/stok-zekasi/lokasyonlar', data)
+  },
+  lokasyonSil(id) {
+    return apiClient.delete(`/stok-zekasi/lokasyonlar/${id}`)
+  },
+  lokasyonStokAyarla(id, data) {
+    return apiClient.put(`/stok-zekasi/lokasyonlar/${id}/stok`, data)
+  },
+  yaslandirma() {
+    return apiClient.get('/stok-zekasi/yaslandirma')
+  },
+  hareketGecmisi(stokId, params = {}) {
+    return apiClient.get(`/stok-zekasi/stoklar/${stokId}/hareket-gecmisi`, { params })
+  },
+  toplamalar(params = {}) {
+    return apiClient.get('/stok-zekasi/toplamalar', { params })
+  },
+  toplamaOlustur(data) {
+    return apiClient.post('/stok-zekasi/toplamalar', data)
+  },
+  toplama(id) {
+    return apiClient.get(`/stok-zekasi/toplamalar/${id}`)
+  },
+  toplamaTara(id, barkod) {
+    return apiClient.post(`/stok-zekasi/toplamalar/${id}/tara`, { barkod })
+  },
+  kalemTopla(id, kalemId, data) {
+    return apiClient.post(`/stok-zekasi/toplamalar/${id}/kalem/${kalemId}/topla`, data)
+  },
+  kalemFarkNedeni(id, kalemId, neden) {
+    return apiClient.put(`/stok-zekasi/toplamalar/${id}/kalem/${kalemId}/fark-nedeni`, { neden })
+  },
+  toplamaTamamla(id) {
+    return apiClient.post(`/stok-zekasi/toplamalar/${id}/tamamla`)
+  },
+  toplamaIptal(id) {
+    return apiClient.post(`/stok-zekasi/toplamalar/${id}/iptal`)
+  },
+  sayimOturumlari() {
+    return apiClient.get('/stok-zekasi/sayim-oturumlari')
+  },
+  sayimOturumuOlustur(data = {}) {
+    return apiClient.post('/stok-zekasi/sayim-oturumlari', data)
+  },
+  sayimOturumu(id) {
+    return apiClient.get(`/stok-zekasi/sayim-oturumlari/${id}`)
+  },
+  sayimTara(id, barkod, adet) {
+    return apiClient.post(`/stok-zekasi/sayim-oturumlari/${id}/tara`, { barkod, adet })
+  },
+  sayimSatirGuncelle(id, satirId, sayilanMiktar) {
+    return apiClient.put(`/stok-zekasi/sayim-oturumlari/${id}/satir/${satirId}`, { sayilanMiktar })
+  },
+  sayimTamamla(id) {
+    return apiClient.post(`/stok-zekasi/sayim-oturumlari/${id}/tamamla`)
+  },
+  sayimIptal(id) {
+    return apiClient.post(`/stok-zekasi/sayim-oturumlari/${id}/iptal`)
+  }
+}

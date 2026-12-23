@@ -36,6 +36,24 @@ public class StokSeriService {
     private final SeriTuketimRepository seriTuketimRepository;
     private final SeriIadeRepository seriIadeRepository;
     private final TenantChecker tenantChecker;
+    private final com.raspel.erp.repository.sube.DepoLokasyonStokRepository lokasyonStokRepository;
+
+    private void lokasyonStokDegistir(StokSeri seri, java.math.BigDecimal delta) {
+        if (seri == null || seri.getLokasyonId() == null || delta == null || delta.signum() == 0) return;
+        Long stokId = seri.getStok() != null ? seri.getStok().getId() : null;
+        Long sirketId = seri.getStok() != null ? seri.getStok().getSirketId() : null;
+        if (stokId == null || sirketId == null) return;
+        var mevcut = lokasyonStokRepository.findByLokasyonIdAndStokId(seri.getLokasyonId(), stokId).orElse(null);
+        if (mevcut == null) {
+            if (delta.signum() < 0) return;
+            mevcut = com.raspel.erp.entity.sube.DepoLokasyonStok.builder()
+                    .sirketId(sirketId).lokasyonId(seri.getLokasyonId()).stokId(stokId)
+                    .miktar(java.math.BigDecimal.ZERO).build();
+        }
+        java.math.BigDecimal yeni = (mevcut.getMiktar() != null ? mevcut.getMiktar() : java.math.BigDecimal.ZERO).add(delta);
+        mevcut.setMiktar(yeni.signum() < 0 ? java.math.BigDecimal.ZERO : yeni);
+        lokasyonStokRepository.save(mevcut);
+    }
 
     @Transactional(readOnly = true)
     public Page<StokSeriDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -129,6 +147,7 @@ public class StokSeriService {
                 .lotNo(dto.getLotNo())
                 .sonKullanmaTarihi(dto.getSonKullanmaTarihi())
                 .depoId(dto.getDepoId())
+                .lokasyonId(dto.getLokasyonId())
                 .miktar(miktar)
                 .kalanMiktar(miktar)
                 .durum("STOKTA")
@@ -167,6 +186,7 @@ public class StokSeriService {
             s.setKalanMiktar(yeni);
             if (yeni.signum() == 0) s.setDurum("TUKETILDI");
             stokSeriRepository.save(s);
+            lokasyonStokDegistir(s, al.negate());
             tuketilen.add(new TuketimDetay(s.getId(), al));
             kalan = kalan.subtract(al);
             if (s.getSonKullanmaTarihi() != null && s.getSonKullanmaTarihi().isBefore(java.time.LocalDate.now())) {
@@ -218,6 +238,7 @@ public class StokSeriService {
             seri.setKalanMiktar(yeni);
             if (yeni.signum() > 0) seri.setDurum("STOKTA");
             stokSeriRepository.save(seri);
+            lokasyonStokDegistir(seri, yeni.subtract(mevcut));
             toplam = toplam.add(yeni.subtract(mevcut));
         }
         if (!tuketimler.isEmpty()) seriTuketimRepository.deleteAll(tuketimler);
@@ -271,6 +292,7 @@ public class StokSeriService {
             seri.setKalanMiktar(mevcut.add(al).min(ust));
             if (seri.getKalanMiktar().signum() > 0) seri.setDurum("STOKTA");
             stokSeriRepository.save(seri);
+            lokasyonStokDegistir(seri, al);
 
             java.math.BigDecimal yeniTuketim = t.getMiktar().subtract(al);
             if (yeniTuketim.signum() <= 0) {
@@ -311,6 +333,7 @@ public class StokSeriService {
             seri.setKalanMiktar(yeni);
             seri.setDurum(yeni.signum() == 0 ? "TUKETILDI" : "STOKTA");
             stokSeriRepository.save(seri);
+            lokasyonStokDegistir(seri, m.getMiktar().negate());
 
             if (m.getStokHareketId() != null) {
                 SeriTuketim tuketim = seriTuketimRepository
@@ -359,6 +382,7 @@ public class StokSeriService {
         if (dto.getSonKullanmaTarihi() != null) seri.setSonKullanmaTarihi(dto.getSonKullanmaTarihi());
         // depo temizlenebilsin diye her zaman yazılır (form tam gönderilir).
         seri.setDepoId(dto.getDepoId());
+        if (dto.getLokasyonId() != null) seri.setLokasyonId(dto.getLokasyonId());
         return entityToDTO(stokSeriRepository.save(seri));
     }
 
@@ -385,6 +409,7 @@ public class StokSeriService {
                 .lotNo(s.getLotNo())
                 .sonKullanmaTarihi(s.getSonKullanmaTarihi())
                 .depoId(s.getDepoId())
+                .lokasyonId(s.getLokasyonId())
                 .miktar(s.getMiktar())
                 .kalanMiktar(s.getKalanMiktar())
                 .durum(s.getDurum())

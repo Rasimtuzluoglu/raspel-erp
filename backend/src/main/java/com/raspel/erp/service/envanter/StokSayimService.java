@@ -193,9 +193,12 @@ public class StokSayimService {
                 throw new BusinessException("Sayılan miktar negatif olamaz");
             }
             sayim.setSayilanMiktar(dto.getSayilanMiktar());
+            sayim.setSayildi(true);
         }
+        if (dto.getSayildi() != null) sayim.setSayildi(dto.getSayildi());
         // Fark istemciden ALINMAZ; güncel beklenen/sayılan üzerinden sunucuda hesaplanır.
         sayim.setFark(nz(sayim.getSayilanMiktar()).subtract(nz(sayim.getBeklenenMiktar())));
+        if (dto.getOturumId() != null) sayim.setOturumId(dto.getOturumId());
         if (dto.getAciklama() != null) sayim.setAciklama(dto.getAciklama());
         return entityToDTO(stokSayimRepository.save(sayim));
     }
@@ -425,6 +428,7 @@ public class StokSayimService {
                 });
         sayim.setSayilanMiktar(sayim.getSayilanMiktar() != null ? sayim.getSayilanMiktar() : BigDecimal.ZERO);
         sayim.setSayilanMiktar(sayim.getSayilanMiktar().add(miktar));
+        sayim.setSayildi(true);
         sayim.setFark(sayim.getSayilanMiktar()
                 .subtract(sayim.getBeklenenMiktar() != null ? sayim.getBeklenenMiktar() : BigDecimal.ZERO));
         StokSayimDTO dto = entityToDTO(stokSayimRepository.save(sayim));
@@ -463,6 +467,8 @@ public class StokSayimService {
                 .fark(s.getFark())
                 .durum(s.getDurum())
                 .sirketId(s.getSirketId())
+                .oturumId(s.getOturumId())
+                .sayildi(s.getSayildi() != null ? s.getSayildi() : true)
                 .aciklama(s.getAciklama())
                 .olusturmaTarihi(s.getOlusturmaTarihi())
                 .build();

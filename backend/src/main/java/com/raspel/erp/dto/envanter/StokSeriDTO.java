@@ -16,6 +16,7 @@ public class StokSeriDTO {
     private String lotNo;
     private LocalDate sonKullanmaTarihi;
     private Long depoId;
+    private Long lokasyonId;
     private java.math.BigDecimal miktar;
     private java.math.BigDecimal kalanMiktar;
     private String durum;

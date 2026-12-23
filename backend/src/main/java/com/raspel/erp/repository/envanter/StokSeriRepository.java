@@ -44,13 +44,13 @@ public interface StokSeriRepository extends JpaRepository<StokSeri, Long> {
      * {@code :q} {@code AramaTemizleyici.like(q)} desenidir (joker kaçışlı).
      */
     @Query("SELECT s FROM StokSeri s WHERE s.stok.sirketId = :sirketId " +
-           "AND (:durum IS NULL OR s.durum = :durum) " +
-           "AND (:depoId IS NULL OR s.depoId = :depoId) " +
-           "AND (:q IS NULL OR LOWER(s.stok.ad) LIKE :q ESCAPE '\\' " +
-           "  OR LOWER(s.seriNo) LIKE :q ESCAPE '\\' " +
-           "  OR LOWER(s.lotNo) LIKE :q ESCAPE '\\') " +
-           "AND s.sonKullanmaTarihi >= COALESCE(:sktBaslangic, s.sonKullanmaTarihi) " +
-           "AND s.sonKullanmaTarihi <= COALESCE(:sktBitis, s.sonKullanmaTarihi)")
+            "AND (:durum IS NULL OR s.durum = :durum) " +
+            "AND (:depoId IS NULL OR s.depoId = :depoId) " +
+            "AND (:q IS NULL OR LOWER(s.stok.ad) LIKE :q ESCAPE '\\' " +
+            "  OR LOWER(s.seriNo) LIKE :q ESCAPE '\\' " +
+            "  OR LOWER(s.lotNo) LIKE :q ESCAPE '\\') " +
+            "AND s.sonKullanmaTarihi >= COALESCE(:sktBaslangic, s.sonKullanmaTarihi) " +
+            "AND s.sonKullanmaTarihi <= COALESCE(:sktBitis, s.sonKullanmaTarihi)")
     Page<StokSeri> filtreliGetir(@Param("sirketId") Long sirketId,
                                  @Param("q") String q,
                                  @Param("durum") String durum,
@@ -58,6 +58,22 @@ public interface StokSeriRepository extends JpaRepository<StokSeri, Long> {
                                  @Param("sktBaslangic") LocalDate sktBaslangic,
                                  @Param("sktBitis") LocalDate sktBitis,
                                  Pageable pageable);
+
+    @Query("SELECT s FROM StokSeri s WHERE s.stok.sirketId = :sirketId " +
+            "AND s.durum IN ('STOKTA','KISMI') AND s.kalanMiktar > 0 " +
+            "AND (:depoId IS NULL OR s.depoId = :depoId) " +
+            "AND (:stokId IS NULL OR s.stok.id = :stokId) " +
+            "ORDER BY s.girisTarihi ASC, s.id ASC")
+    List<StokSeri> aktifRulolar(@Param("sirketId") Long sirketId,
+                                @Param("depoId") Long depoId,
+                                @Param("stokId") Long stokId);
+
+    /** Lokasyon bazli stok toplamini guncellemek icin seri kayitlari. */
+    List<StokSeri> findByLokasyonIdAndDurumIn(Long lokasyonId, java.util.Collection<String> durumlar);
+
+    java.util.Optional<StokSeri> findFirstByStokSirketIdAndSeriNo(Long sirketId, String seriNo);
+
+    List<StokSeri> findByStokSirketIdAndDurumIn(Long sirketId, java.util.Collection<String> durumlar);
 
     @Query("SELECT s FROM StokSeri s WHERE s.stok.sirketId = :sirketId AND s.sonKullanmaTarihi IS NOT NULL " +
             "AND s.sonKullanmaTarihi <= :tarih ORDER BY s.sonKullanmaTarihi ASC")

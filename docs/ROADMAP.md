@@ -2,13 +2,23 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.6.0)
+## Güncel Durum (v2.7.0)
 
-- Testler: **2886 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **4380 frontend** (Vitest, 416 dosya) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V210** uygulanıyor (`V210__crm_musteri_zekasi.sql` — müşteri profili/özel gün, fiyat geçmişi, ziyaret, şikâyet, anket, metrik, risk sinyali, ürün ilişkisi, teklif dönüşüm alanları, görev kaynak bağı).
+- Testler: **2891 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **4393 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V211** uygulanıyor (`V211__stok_zekasi.sql` — stok uyumluluk/alternatif, rulo/parçalı stok, ölçüm birimleri, depo lokasyonları, sipariş toplama/rezervasyon ve sayım oturumları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **139,1 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+- İlk yük bundle: **139,2 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+
+### Majör / v2.7.0 — Stok Zekâsı (tamamlandı, v2.7.0)
+
+- **Ürün uyumluluk & alternatif:** MDF → çoklu PVC bant uyumluluk ilişkileri, çift yönlü alternatif ürün ilişkileri, öncelik sırası ve ürün kartından yönetim.
+- **Rulo ve parçalı stok:** Baz birim metre, değişken rulo uzunluğu, `olcum_hassasiyeti` ve `bolunebilir`; 100 m rulodan 35 m satışta 65 m kalan takibi, FEFO tüketimi, lokasyon ve maliyet senkronu, aşım/negatif stok engeli.
+- **Depo lokasyonu:** Koridor/raf/bölme + barkodlu çoklu lokasyon, lokasyon bazlı stok ve lokasyon CRUD.
+- **Akıllı sipariş hazırlama:** Sipariş toplama görevleri, rulo bazlı otomatik bölme/rezervasyon, kullanılabilir stok kontrolü, barkodla hatalı ürün/rulo engeli, kalem bazlı toplama ve eksik toplamada zorunlu fark nedeni; sipariş durumuna yansıma; fiziksel stok düşümü belge akışında.
+- **Sayım oturumları:** Frizli snapshot, barkodla sayma, fark hesabı, sayılmayan satırı stok etkilemeden kapatma, tek seferlik düzeltme.
+- **Analitik:** Stok yaşlandırma, birleşik hareket geçmişi, stok zekâsı özeti; mevcut stok devir ve akıllı sipariş önerisi modülleriyle entegrasyon.
+- **Testler/doğrulama:** Backend **2891 test**; frontend **StokZekasi** testleri dahil (bkz. CHANGELOG); V211 canlı PostgreSQL’de doğrulandı; Docker 2.7.0 healthy.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
 

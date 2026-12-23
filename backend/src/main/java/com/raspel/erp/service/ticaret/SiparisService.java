@@ -65,6 +65,7 @@ public class SiparisService {
     private final com.raspel.erp.repository.muhasebe.IrsaliyeRepository irsaliyeRepository;
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     private final com.raspel.erp.service.sistem.DonemService donemService;
+    private final com.raspel.erp.repository.ticaret.StokRezervasyonRepository rezervasyonRepository;
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
     private BigDecimal varsayilanKdvOrani;
@@ -340,6 +341,16 @@ public class SiparisService {
 
         s.setDurum(durum);
         SiparisDTO sonuc = entityToDTO(siparisRepository.save(s));
+        if (rezervasyonRepository != null && List.of("FATURA_KESILDI", "TESLIM_EDILDI", "IPTAL").contains(durum)) {
+            String yeniRezDurum = "IPTAL".equals(durum) ? "IPTAL" : "TESLIM_EDILDI";
+            for (com.raspel.erp.entity.ticaret.StokRezervasyon r
+                    : rezervasyonRepository.findBySirketIdAndSiparisIdAndDurumIn(
+                    s.getSirketId(), s.getId(), List.of("ACIK", "TOPLAMA", "TOPLANDI"))) {
+                r.setDurum(yeniRezDurum);
+                r.setKapanmaTarihi(java.time.LocalDateTime.now());
+                rezervasyonRepository.save(r);
+            }
+        }
         if ("TESLIM_EDILDI".equals(durum)) {
             try {
                 teslimatService.siparisTeslimEdildi(s.getId(), s.getSirketId());
@@ -517,8 +528,8 @@ public class SiparisService {
 
     /** Gecerli siparis durumlari. Serbest metin kabul edilmez; rapor/onay sayaclari bozulmaz. */
     private static final java.util.Set<String> GECERLI_DURUMLAR = java.util.Set.of(
-            "TEKLIF", "SIPARIS", "BEKLIYOR", "HAZIRLANIYOR", "YOLDA",
-            "TESLIM_EDILDI", "FATURA_KESILDI", "IPTAL");
+            "TEKLIF", "SIPARIS", "BEKLIYOR", "HAZIRLANIYOR", "TOPLANIYOR", "TOPLANDI",
+            "KISMEN_TOPLANDI", "YOLDA", "TESLIM_EDILDI", "FATURA_KESILDI", "IPTAL");
 
     private void durumDogrula(String durum) {
         if (durum == null || !GECERLI_DURUMLAR.contains(durum)) {

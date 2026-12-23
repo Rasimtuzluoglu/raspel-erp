@@ -22,16 +22,16 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 65
-const GORUNUR_SAYISI = 64
+const SIDEBAR_SAYISI = 66
+const GORUNUR_SAYISI = 65
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
-// Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) = 30.
-const ADVANCED_SAYISI = 30
+// Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) = 31.
+const ADVANCED_SAYISI = 31
 // Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) = 3.
 const ADMIN_SAYISI = 3
-// Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) = 47.
+// Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) + 1 (Stok Zekasi) = 48.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 47
+const PERMISSION_SAYISI = 48
 
 describe('Navigasyon registry', () => {
   it('61 kayit / 60 gorunur menu ve bayrak sayilarini korur', () => {
@@ -233,8 +233,8 @@ describe('Navigasyon registry', () => {
       'rapor',
       'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([14, 17, 8, 6, 1, 10, 3])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(59)
+    expect(gruplar.map((g) => g.items.length)).toEqual([14, 17, 9, 6, 1, 10, 3])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(60)
   })
 
   it('sidebarOgeleri order ile sirali ve 73 kayit', () => {
@@ -251,7 +251,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(79)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(80)
   })
 
   it('parametreli fatura ve giris/404 rotalari anlamli baslik anahtari tasir', () => {

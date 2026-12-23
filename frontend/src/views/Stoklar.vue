@@ -687,6 +687,50 @@
             />
           </div>
         </div>
+        <div class="form-row">
+          <div class="form-grup">
+            <label for="stok-dekor-kodu">{{ t('stoklar.dekorKodu') }}</label>
+            <InputText
+              id="stok-dekor-kodu"
+              v-model="form.dekorKodu"
+              :placeholder="t('stoklar.dekorKoduPlaceholder')"
+              class="w-full"
+              autocomplete="off"
+            />
+          </div>
+          <div class="form-grup">
+            <label for="stok-izleme-tipi">{{ t('stoklar.izlemeTipi') }}</label>
+            <Select
+              v-model="form.izlemeTipi"
+              input-id="stok-izleme-tipi"
+              :options="izlemeTipiSecenekleri"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-grup">
+            <label for="stok-olcum-hassasiyeti">{{ t('stoklar.olcumHassasiyeti') }}</label>
+            <InputNumber
+              id="stok-olcum-hassasiyeti"
+              v-model="form.olcumHassasiyeti"
+              :min="0"
+              :max="4"
+              :use-grouping="false"
+              class="w-full"
+            />
+            <small class="alan-ipucu">{{ t('stoklar.olcumHassasiyetiIpucu') }}</small>
+          </div>
+          <div class="form-grup">
+            <label>{{ t('stoklar.bolunebilir') }}</label>
+            <div class="toggle-alan">
+              <ToggleSwitch v-model="form.bolunebilir" />
+              <small class="alan-ipucu">{{ t('stoklar.bolunebilirIpucu') }}</small>
+            </div>
+          </div>
+        </div>
         <div
           v-if="form.ustStokId"
           class="form-row"
@@ -1140,7 +1184,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -1177,6 +1221,7 @@ const confirm = useConfirm()
 const { t } = useI18n()
 const stokStore = useStokStore()
 const route = useRoute()
+const router = useRouter()
 const mobil = useMobilEkran('(max-width: 768px)')
 
 useKisayollar({
@@ -1415,6 +1460,12 @@ const teraziTipiSecenekleri = computed(() => [
   { label: t('stoklar.teraziFiyat'), value: 'FIYAT' },
   { label: t('stoklar.teraziAgirlik'), value: 'AGIRLIK' }
 ])
+const izlemeTipiSecenekleri = computed(() => [
+  { label: t('stoklar.izlemeAdet'), value: 'ADET' },
+  { label: t('stoklar.izlemeSeri'), value: 'SERI' },
+  { label: t('stoklar.izlemeLot'), value: 'LOT' },
+  { label: t('stoklar.izlemeRulo'), value: 'RULO' }
+])
 const form = ref({
   stokKodu: '',
   barkod: '',
@@ -1442,6 +1493,10 @@ const form = ref({
   fotoThumbUrl: '',
   pluKodu: '',
   teraziTipi: '',
+  dekorKodu: '',
+  izlemeTipi: 'ADET',
+  olcumHassasiyeti: null,
+  bolunebilir: false,
   ustStokId: null,
   varyantOzellikleri: '',
   fiyatlar: []
@@ -1717,6 +1772,10 @@ const openDialog = () => {
     fotoThumbUrl: '',
     pluKodu: '',
     teraziTipi: '',
+    dekorKodu: '',
+    izlemeTipi: 'ADET',
+    olcumHassasiyeti: null,
+    bolunebilir: false,
     ustStokId: null,
     varyantOzellikleri: '',
     fiyatlar: [
@@ -1731,6 +1790,11 @@ const openDialog = () => {
 
 const stokEylemleri = (s) => {
   const eylemler = [
+    {
+      etiket: t('stoklar.zeka'),
+      ikon: 'pi pi-lightbulb',
+      islem: () => router.push({ name: 'StokZekasi', query: { stokId: s.id } })
+    },
     { etiket: t('stoklar.barkodEtiket'), ikon: 'pi pi-barcode', islem: () => barkodEtiket(s) },
     { etiket: t('stoklar.ekBarkodlar'), ikon: 'pi pi-list', islem: () => openBarkodYonetim(s) }
   ]
@@ -1773,6 +1837,10 @@ const editStok = (s) => {
     fotoThumbUrl: s.fotoThumbUrl || '',
     pluKodu: s.pluKodu || '',
     teraziTipi: s.teraziTipi || '',
+    dekorKodu: s.dekorKodu || '',
+    izlemeTipi: s.izlemeTipi || 'ADET',
+    olcumHassasiyeti: s.olcumHassasiyeti ?? null,
+    bolunebilir: s.bolunebilir === true,
     ustStokId: s.ustStokId || null,
     varyantOzellikleri: s.varyantOzellikleri || '',
     fiyatlar: (s.fiyatlar || []).map((f) => ({ ...f }))
@@ -1832,6 +1900,10 @@ const saveStok = async () => {
     ...form.value,
     pluKodu: plu || null,
     teraziTipi: form.value.teraziTipi || null,
+    dekorKodu: String(form.value.dekorKodu ?? '').trim() || null,
+    izlemeTipi: form.value.izlemeTipi || 'ADET',
+    olcumHassasiyeti: form.value.olcumHassasiyeti ?? null,
+    bolunebilir: !!form.value.bolunebilir,
     varyantOzellikleri: String(form.value.varyantOzellikleri ?? '').trim() || null
   }
   saving.value = true
@@ -2127,6 +2199,13 @@ const transferSonrasiYenile = async () => {
 }
 .dialog-baslik i {
   color: var(--accent);
+}
+.toggle-alan {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  min-height: var(--dokunma-hedef);
 }
 /* 1440 px ve alti: ikincil depo dagilimi kolonu gizlenir (detayda mevcut);
    fiyat, kar marji ve islemler kolonlari kirpilmadan sigar. */

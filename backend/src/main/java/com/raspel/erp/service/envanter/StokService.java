@@ -619,6 +619,10 @@ public class StokService {
                     .fotoThumbUrl(ust.getFotoThumbUrl())
                     .birim2(ust.getBirim2())
                     .cevrimKatsayisi(ust.getCevrimKatsayisi())
+                    .dekorKodu(ust.getDekorKodu())
+                    .izlemeTipi(ust.getIzlemeTipi())
+                    .olcumHassasiyeti(ust.getOlcumHassasiyeti())
+                    .bolunebilir(ust.getBolunebilir())
                     .tedarikciId(ust.getTedarikciId())
                     .tedarikciStokKodu(ust.getTedarikciStokKodu())
                     .tedarikciFiyat(ust.getTedarikciFiyat())
@@ -712,6 +716,10 @@ public class StokService {
                 .maliyetYontemi(dto.getMaliyetYontemi()).varsayilanDepoId(dto.getVarsayilanDepoId())
                 .ustStokId(ustStokId).varyantOzellikleri(varyantOzellik)
                 .pluKodu(plu).teraziTipi(teraziTipi)
+                .dekorKodu(dto.getDekorKodu() != null && !dto.getDekorKodu().isBlank() ? dto.getDekorKodu().trim() : null)
+                .izlemeTipi(dto.getIzlemeTipi() != null && !dto.getIzlemeTipi().isBlank() ? dto.getIzlemeTipi().trim().toUpperCase() : "ADET")
+                .olcumHassasiyeti(dto.getOlcumHassasiyeti() != null ? Math.max(0, Math.min(4, dto.getOlcumHassasiyeti())) : 2)
+                .bolunebilir(dto.getBolunebilir() != null ? dto.getBolunebilir() : true)
                 .sirketId(sirketId).build();
         Stok kaydedilen = stokRepository.save(s);
         acilisHareketiKaydet(kaydedilen, sirketId);
@@ -767,7 +775,12 @@ public class StokService {
                             .aciklama(dto.getAciklama()).birim2(dto.getBirim2())
                             .cevrimKatsayisi(dto.getCevrimKatsayisi()).tedarikciId(dto.getTedarikciId())
                             .tedarikciStokKodu(dto.getTedarikciStokKodu()).tedarikciFiyat(dto.getTedarikciFiyat())
-                            .maliyetYontemi(dto.getMaliyetYontemi()).sirketId(sirketId).build();
+                            .maliyetYontemi(dto.getMaliyetYontemi())
+                            .dekorKodu(dto.getDekorKodu())
+                            .izlemeTipi(dto.getIzlemeTipi() != null && !dto.getIzlemeTipi().isBlank() ? dto.getIzlemeTipi().trim().toUpperCase() : "ADET")
+                            .olcumHassasiyeti(dto.getOlcumHassasiyeti() != null ? dto.getOlcumHassasiyeti() : 2)
+                            .bolunebilir(dto.getBolunebilir() != null ? dto.getBolunebilir() : true)
+                            .sirketId(sirketId).build();
                 })
                 .collect(Collectors.toList());
         List<Stok> kaydedilenler = stokRepository.saveAll(stoklar);
@@ -834,6 +847,10 @@ public class StokService {
         if (dto.getFotoThumbUrl() != null) s.setFotoThumbUrl(dto.getFotoThumbUrl());
         if (dto.getBirim2() != null) s.setBirim2(dto.getBirim2());
         if (dto.getCevrimKatsayisi() != null) s.setCevrimKatsayisi(dto.getCevrimKatsayisi());
+        if (dto.getDekorKodu() != null) s.setDekorKodu(dto.getDekorKodu().isBlank() ? null : dto.getDekorKodu().trim());
+        if (dto.getIzlemeTipi() != null && !dto.getIzlemeTipi().isBlank()) s.setIzlemeTipi(dto.getIzlemeTipi().trim().toUpperCase());
+        if (dto.getOlcumHassasiyeti() != null) s.setOlcumHassasiyeti(Math.max(0, Math.min(4, dto.getOlcumHassasiyeti())));
+        if (dto.getBolunebilir() != null) s.setBolunebilir(dto.getBolunebilir());
         if (dto.getTedarikciId() != null) s.setTedarikciId(dto.getTedarikciId());
         if (dto.getTedarikciStokKodu() != null) s.setTedarikciStokKodu(dto.getTedarikciStokKodu());
         if (dto.getTedarikciFiyat() != null) s.setTedarikciFiyat(dto.getTedarikciFiyat());
@@ -1370,6 +1387,10 @@ public class StokService {
                 .varyantOzellikleri(s.getVaryantOzellikleri())
                 .pluKodu(s.getPluKodu())
                 .teraziTipi(s.getTeraziTipi())
+                .dekorKodu(s.getDekorKodu())
+                .izlemeTipi(s.getIzlemeTipi() != null ? s.getIzlemeTipi() : "ADET")
+                .olcumHassasiyeti(s.getOlcumHassasiyeti() != null ? s.getOlcumHassasiyeti() : 2)
+                .bolunebilir(s.getBolunebilir() != null ? s.getBolunebilir() : true)
                 .fiyatlar(fiyatlar)
                 .olusturmaTarihi(s.getOlusturmaTarihi()).build();
     }

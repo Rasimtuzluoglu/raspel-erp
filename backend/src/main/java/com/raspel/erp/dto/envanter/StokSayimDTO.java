@@ -21,6 +21,8 @@ public class StokSayimDTO {
     private BigDecimal fark;
     private String durum;
     private Long sirketId;
+    private Long oturumId;
+    private Boolean sayildi;
     private String aciklama;
     private LocalDateTime olusturmaTarihi;
     /** Barkod taramasinda terazi barkodu cozumlendiyse true (kalici alan degil). */

@@ -116,6 +116,25 @@ public class Stok {
     @Column(name = "plu_kodu", length = 10)
     private String pluKodu;
 
+    /** Stok zekasi: MDF/PVC dekor kodu ve uyumluluk eslestirmesi. */
+    @Column(name = "dekor_kodu", length = 100)
+    private String dekorKodu;
+
+    /** ADET | SERI | LOT | RULO */
+    @Column(name = "izleme_tipi", nullable = false, length = 20)
+    @Builder.Default
+    private String izlemeTipi = "ADET";
+
+    /** Olcum hassasiyeti: 0-4 ondalik hane. */
+    @Column(name = "olcum_hassasiyeti", nullable = false)
+    @Builder.Default
+    private Integer olcumHassasiyeti = 2;
+
+    /** Parcali satis/kesim yapilabilir mi? */
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean bolunebilir = true;
+
     /** FIYAT | AGIRLIK; PLU tanimliysa varsayilan FIYAT. */
     @Column(name = "terazi_tipi", length = 20)
     private String teraziTipi;

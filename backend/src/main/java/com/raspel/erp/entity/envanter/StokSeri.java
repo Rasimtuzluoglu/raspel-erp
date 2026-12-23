@@ -45,6 +45,10 @@ public class StokSeri {
     @Column(length = 20)
     private String durum;
 
+    /** Depo icindeki lokasyon (raf/koridor/bolme). */
+    @Column(name = "lokasyon_id")
+    private Long lokasyonId;
+
     @Column(name = "giris_tarihi")
     private LocalDate girisTarihi;
 

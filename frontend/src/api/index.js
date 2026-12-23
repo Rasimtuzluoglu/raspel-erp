@@ -1,4 +1,4 @@
-export { apiClient, networkStatus } from './client.js'
+﻿export { apiClient, networkStatus } from './client.js'
 export { default } from './client.js'
 
 export {
@@ -42,7 +42,7 @@ export {
   tedarikSiparisOneriAPI
 } from './modules/ticaret.js'
 
-export { stokAPI, depoAPI, kategoriAPI, stokSeriAPI, stokSayimAPI, depoTransferAPI, uretimAPI, stokDuzeltmeAPI } from './modules/stok.js'
+export { stokAPI, depoAPI, kategoriAPI, stokSeriAPI, stokSayimAPI, depoTransferAPI, uretimAPI, stokDuzeltmeAPI, stokZekasiAPI } from './modules/stok.js'
 
 export { personelAPI, personelIzinAPI, puantajAPI, maasBordroAPI, vardiyaAPI, personelMasrafTalepAPI } from './modules/ik.js'
 
@@ -87,4 +87,5 @@ export { pushAPI } from './modules/push.js'
 
 export { passkeyAPI } from './modules/passkey.js'
 export { qrOturumAPI } from './modules/qr.js'
+
 

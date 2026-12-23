@@ -2,6 +2,28 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.7.0] - 2026-12-23 (Stok Zekâsı: uyumluluk, rulo, lokasyon, toplama ve sayım)
+
+### Backend
+- **Veri modeli (V211):** `stok.stok` üzerine `dekor_kodu`, `izleme_tipi` (`ADET/SERI/LOT/RULO`), `olcum_hassasiyeti` (0-4) ve `bolunebilir`; `envanter.stok_seri` üzerine `lokasyon_id`; `envanter.stok_sayim` üzerine `oturum_id` ve `sayildi`. Yeni `stok.stok_iliskisi`, `sube.depo_lokasyon`, `sube.depo_lokasyon_stok`, `siparis.stok_rezervasyon`, `siparis.siparis_toplama`, `siparis.siparis_toplama_kalem` ve `envanter.stok_sayim_oturum` tabloları. Tüm değişiklikler expand-only.
+- **Ürün uyumluluk ve alternatif:** `UYUMLULUK` (MDF → çoklu PVC bant, öncelikli) ve `ALTERNATIF` (çift yönlü) ilişkileri; `/api/stok-zekasi/iliskiler`, `stoklar/{id}/uyumlu`, `stoklar/{id}/alternatifler` uçları; kiracı doğrulaması ve mükerrer ilişki koruması.
+- **Rulo ve parçalı stok:** Baz birim metre; `RULO` ürünlerde her rulo `StokSeri` kaydı (toplam/kalan miktar, lokasyon, giriş tarihi). `rulo-giris` stok hareketi + maliyet + depo/lokasyon stoğunu günceller; `rulo-cikis` FEFO mantığıyla önce en eski/SKT yakın açık rulodan tüketir (ör. 100 m rulodan 35 m satış → kalan 65 m), rulo negatife düşmez, lokasyon stoğu ve tüketim defteri senkron tutulur. Mevcut fatura FEFO tüketimi ve iade geri yüklemesi lokasyon stoğu ile uyumlu hale getirildi.
+- **Depo lokasyonu:** Depo başına koridor/raf/bölme + barkodlu `depo_lokasyon`; lokasyon bazlı stok miktarı, lokasyon CRUD ve stok atama; stok pasif/negatif koruması.
+- **Sipariş toplama ve rezervasyon:** Sipariş onayından toplama görevi üretimi (`siparis_toplama` + kalemleri); RULO ürünlerde açık rulolara otomatik bölme ve rulo bazlı rezervasyon, diğer ürünlerde kullanılabilir stok = fiziksel − rezerve kontrolü. Barkod tarama: hatalı ürün/rulo 400 ile engellenir; kalem bazlı toplama, fazla toplama engeli, eksik toplamada zorunlu fark nedeni; tamamlama `TOPLANDI/KISMEN_TOPLANDI` durumlarına ve sipariş durumuna yansır. Fiziksel stok düşümü belge (irsaliye/fatura) akışında kalır; rezervasyonlar fatura/teslim/iptalde kapanır.
+- **Sayım oturumları:** Frizli sayım oturumu açılışında beklenen miktarlar snapshot alınır; barkodla sayma, satır miktarı düzeltme, sayılmayan satırları stok etkilemeden iptal etme ve sayılan satırlarda tek seferlik fark düzeltmesi; depo bazlı sayımda eski tek depolu kayıtlar otomatik depoya bağlanır.
+- **Analitik:** Stok yaşlandırma (0-30/31-60/61-90/90+ yaş aralıkları, değer, son çıkış/hareketsizlik); birleşik ürün hareket geçmişi (stok hareketleri + fatura/iade belge hareketleri); stok zekâsı özeti; mevcut stok devir ve tedarik sipariş önerisi modülleri korunarak yeni ekrana bağlandı.
+- **Entegrasyon:** Satış siparişi durumlarına `TOPLANIYOR/TOPLANDI/KISMEN_TOPLANDI` eklendi; rezervasyon yaşam döngüsü sipariş durumu ile ilişkilendirildi. `StokService` yeni ürün alanlarını (dekor kodu, izleme tipi, hassasiyet, bölünebilirlik) kaydeder; `StokDTO` ve `StokSeriDTO` yeni alanları döner.
+
+### Frontend
+- **Stok Zekâsı ekranı (`/stok-zekasi`):** Genel özet, kârlılık/yaşlandırma, uyumluluk & alternatif ilişkileri, rulo takibi (giriş/çıkış/kalan metre), lokasyon yönetimi, sipariş toplama (barkod tarama, kalem toplama, fark nedeni, tamamla/iptal), sayım oturumları ve ürün hareket geçmişi sekmeleri; mevcut stok devir/tedarik önerileri bağlantıları.
+- **Ürün formu:** Stoklar ekranında dekor kodu, izleme tipi, ölçüm hassasiyeti ve bölünebilirlik alanları; ürün satırından Stok Zekâsı bağlantısı; navigasyon ve rota kaydı.
+- **İçerik:** Tüm yeni metinler tr/en i18n; ölçüm hassasiyeti ve para/sayı biçimleri yerelleştirilmiş; ilk yük bundle hedefi (≤140 KB JS / ≤18 KB CSS gzip) korunur.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2891 test**, 0 hata, 1 atlama; JaCoCo kapısı geçildi. Yeni `StokZekasiH2EntegrasyonTest` 5 test: uyumluluk/alternatif, 100 m rulodan 35 m satış → 65 m kalan + lokasyon senkronu + aşım engeli, hatalı ürün taraması/eksik toplama nedeni/sipariş durumu, frizli sayım oturumu ve yaşlandırma/hareket/özet.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (**417 dosya / 4393 test**), `build`, `bundle:check` (**139,2 KB JS / 17,7 KB CSS gzip**) temiz.
+- Canlı doğrulama: Docker `backend`/`frontend` **2.7.0** healthy; V211 canlı PostgreSQL’de başarılı; `/api/stok-zekasi/ozet`, `yaslandirma`, `iliskiler`, `lokasyonlar`, `toplamalar`, `sayim-oturumlari` smoke edildi; doğrulama hataları 400 döndü.
+
 ## [2.6.0] - 2026-12-23 (CRM Müşteri Zekâsı ve Aksiyon Merkezi)
 
 ### Backend

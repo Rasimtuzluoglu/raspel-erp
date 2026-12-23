@@ -45,6 +45,14 @@ public class StokSayim {
     @Column(name = "sirket_id", nullable = false)
     private Long sirketId;
 
+    /** Sayim oturumu (frizli sayim) baglantisi. */
+    @Column(name = "oturum_id")
+    private Long oturumId;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean sayildi = true;
+
     @Column(length = 500)
     private String aciklama;
 

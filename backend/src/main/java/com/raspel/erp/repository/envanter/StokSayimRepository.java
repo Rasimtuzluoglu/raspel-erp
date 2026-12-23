@@ -9,9 +9,15 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Repository
 public interface StokSayimRepository extends JpaRepository<StokSayim, Long> {
+    List<StokSayim> findByOturumIdOrderByIdAsc(Long oturumId);
+    List<StokSayim> findBySirketIdAndOturumIdOrderByIdAsc(Long sirketId, Long oturumId);
+    java.util.Optional<StokSayim> findByOturumIdAndStokIdAndDepoId(Long oturumId, Long stokId, Long depoId);
+    java.util.Optional<StokSayim> findFirstByOturumIdAndStokIdOrderByIdAsc(Long oturumId, Long stokId);
+
     Page<StokSayim> findBySirketIdOrderByTarihDesc(Long sirketId, Pageable pageable);
 
     java.util.Optional<StokSayim> findFirstBySirketIdAndStokIdAndDurumOrderByOlusturmaTarihiDesc(

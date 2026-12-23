@@ -381,6 +381,9 @@
     ],
     "CrmAnketDoldur": [
       "crmAnket"
+    ],
+    "StokZekasi": [
+      "stokZekasi"
     ]
   },
   "all": [
@@ -388,8 +391,8 @@
     "aiKullanim",
     "ajanda",
     "anomaliler",
-    "bankalar",
     "bankaMutabakat",
+    "bankalar",
     "belgeler",
     "butceler",
     "cariFiyat",
@@ -411,8 +414,8 @@
     "faturaDetay",
     "faturaGecmisRapor",
     "faturaKalemleri",
-    "faturalar",
     "faturaTasarim",
+    "faturalar",
     "fiyatListesi",
     "gorunum360",
     "hareketler",
@@ -449,18 +452,19 @@
     "sahaPortali",
     "satinalma",
     "satis",
-    "siparisler",
     "siparisTakip",
+    "siparisler",
     "sistemDurum",
     "sohbet",
     "status",
     "stokDetay",
     "stokDuzeltmeler",
-    "stoklar",
     "stokSayim",
     "stokSeriler",
-    "subeler",
+    "stokZekasi",
+    "stoklar",
     "subeTransfer",
+    "subeler",
     "tahsilat",
     "taksitTakvimi",
     "tedarikOneri",

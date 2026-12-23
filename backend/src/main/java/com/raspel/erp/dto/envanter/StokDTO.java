@@ -52,6 +52,10 @@ public class StokDTO {
     private String varyantOzellikleri;
     private String pluKodu;
     private String teraziTipi;
+    private String dekorKodu;
+    private String izlemeTipi;
+    private Integer olcumHassasiyeti;
+    private Boolean bolunebilir;
     /** Detay ve barkod uclarinda doldurulur; liste uclarinda null kalabilir. */
     private java.util.List<StokBarkodDTO> barkodlar;
 

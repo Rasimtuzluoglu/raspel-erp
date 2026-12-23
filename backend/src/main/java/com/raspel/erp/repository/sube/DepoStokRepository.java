@@ -19,6 +19,8 @@ public interface DepoStokRepository extends JpaRepository<DepoStok, Long> {
     List<DepoStok> findByStokId(Long stokId);
     List<DepoStok> findByDepoIdIn(java.util.Collection<Long> depoIdler);
 
+    Optional<DepoStok> findByDepoIdAndStokId(Long depoId, Long stokId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT ds FROM DepoStok ds WHERE ds.depoId = :depoId AND ds.stokId = :stokId")
     Optional<DepoStok> findByDepoIdAndStokIdForUpdate(@Param("depoId") Long depoId, @Param("stokId") Long stokId);
