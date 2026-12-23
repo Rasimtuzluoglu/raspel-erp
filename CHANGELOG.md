@@ -2,6 +2,30 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.6.0] - 2026-12-23 (CRM Müşteri Zekâsı ve Aksiyon Merkezi)
+
+### Backend
+- **Veri modeli (V210):** `crm_musteri_profil`, `crm_ozel_gun`, `crm_fiyat_gecmis`, `crm_ziyaret`, `crm_sikayet`, `crm_anket`, `crm_anket_daveti`, `crm_anket_cevap`, `crm_musteri_metrik`, `crm_risk_sinyali`, `crm_urun_iliskisi` tabloları; `teklif` tablosuna `donusum_tarihi`/`donusum_siparis_id`/`donusum_fatura_id`, `ajanda_gorev` tablosuna `kaynak_tur`/`kaynak_id` eklendi. Mevcut cari fiyatları fiyat geçmişine, dönüşmüş teklifler dönüşüm tarihine geriye dönük dolduruldu. Tüm değişiklikler genişlet-only; mevcut CRM/fatura/teklif verisi korunur.
+- **Müşteri zekâsı motoru:** Kesilmiş satış faturalarından (`KESILDI`, `SATIS`; aynı günkü faturalar tek alışveriş günü) kişisel alışveriş aralığı medyanı, gecikme oranı, son 90/önceki 90 sipariş trendi, ortalama/medyan sepet, gerçekleşen brüt kâr LTV (`net ciro − COGS`), 12 aylık tahmini LTV, kâr marjı ve maliyet verisi tamlığı hesaplanır. Risk seviyesi kişisel ritme göre belirlenir (örn. 15 günlük ritimde 45 gün = 3,0× → `YUKSEK`; `YUKSEK` için en az 21 gün gecikme ve en az 3 tamamlanmış alışveriş şartı; güven düzeyi ayrı raporlanır; metin dili “risk sinyali, kesin kayıp değil”).
+- **Risk sinyali → görev akışı:** Yalnız `YUKSEK` riskte otomatik `AjandaGorev` (`CRM_RISK`) ve bildirim oluşturulur; müşteri temsilcisi yoksa/pasifse aktif `ADMIN`’e atanır. `ORTA` risk yalnız listede kalır, görev üretmez. Aktif sinyal varken mükerrer görev/sinyal üretilmez; yok sayılan veya kapanan sinyal 14 gün cooldown’a girer. Müşteri yeniden alışveriş yapınca sinyal `KAPANDI_ALISVERIS` olur ve bağlı açık görev otomatik `TAMAMLANDI` işaretlenir.
+- **Segmentasyon ve kârlılık:** Açıklanabilir kurallarla `SAMPION`, `VIP_KARLI`, `SESSIZ_RISKLI`, `BORCLU_RISKLI`, `SADIK`, `POTANSIYEL`, `YENI`, `AKTIF`, `UYUYAN`, `PASIF`, `GELISMEDE` segmentleri; cari bazında dönem kârlılığı, temsilci performansı (ciro, kâr, risk görevi tamamlama, ziyaret, teklif dönüşümü, açık şikâyet, NPS/CSAT) ve tutar bazlı teklif dönüşüm oranı/ortalama dönüşüm süresi.
+- **Operasyon modülleri:** Müşteri profili (doğum günü/ayı yıl olmadan 1–31 / 1–12, iletişim izni), özel günler ve iç hatırlatıcı görevleri (`CRM_DOGUM_GUNU`, `CRM_OZEL_GUN`; yıllık mükerrerlik koruması), cari özel fiyat değişiklik geçmişi hook’ları, ziyaret takvimi, SLA’lı şikâyet yönetimi (çözüm notu zorunlu), NPS/CSAT anket şablonları ve tek kullanımlık public anket linki (token SHA-256 hash’lenerek saklanır, 14 gün geçerli).
+- **Ürün önerileri:** Birlikte alınan ürünler (çift yönlü ilişki), tekrar alım periyodu ve popüler ürün cold-start önerileri; gecelik `CrmZekaScheduler` job’ı (ShedLock) tüm aktif şirketler için analizi yeniler.
+- **API:** `/api/crm/zeka/**` (özet, yenile, müşteriler, 360, segmentler, kârlılık, temsilciler, teklif-dönüşümü, risk-sinyalleri, yoksay, öneriler, memnuniyet), `/api/crm/musteriler/{id}/profil|ozel-gunler|fiyat-gecmisi`, `/api/crm/ziyaretler`, `/api/crm/sikayetler`, `/api/crm/anketler`; public `GET/POST /api/crm/anket/public/{token}` oturumsuz erişime açıldı. `/api/churn` yanıtı eski alanlarını koruyarak `guven`, `beklenenAralikGun`, `gecikmeOrani`, `riskGerekceleri` ile zenginleştirildi.
+
+### Frontend
+- **Müşteri Zekâsı sayfası (`/crm-zekasi`):** 9 sekmeli analiz merkezi (Genel Bakış, Müşteriler, Segmentler, Kârlılık, Temsilci Performansı, Teklif Dönüşümü, Ziyaret Takvimi, Şikâyetler, Memnuniyet); KPI bandı, bugün aranacaklar, yaklaşan özel günler, risk sinyali yok sayma, ziyaret/şikâyet/anket diyalogları, memnuniyet davet linki kopyalama.
+- **Müşteri 360 paneli:** Özet, profil & özel günler, fiyat geçmişi, ziyaretler, şikâyetler ve anket cevapları sekmeleriyle sağdan açılan detay paneli; Cari Hesaplar, CRM ve CRM Merkezi ekranlarından bağlantılar.
+- **Public memnuniyet anketi (`/anket/:token`):** Oturum gerektirmeyen, kabuksuz, mobil öncelikli NPS (0–10) / CSAT (5’li) doldurma sayfası; tek kullanımlık link, teşekkür/zaten cevaplandı/geçersiz durumları.
+- **Entegrasyon:** CRM churn tablosuna beklenen aralık, gecikme çarpanı ve güven ek bilgisi; eski `/api/churn` alanlarıyla geriye uyumlu. Yeni segment ve SLA etiketleri tr/en i18n.
+- **Testler:** 416 dosya / **4380 Vitest testi**; ilk yük bundle **139,1 KB JS / 17,7 KB CSS gzip** (≤140/≤18 KB hedefi içinde).
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2886 test**, 0 hata, 1 atlama; JaCoCo kapsam kapısı geçildi. H2 entegrasyon testleri 15 gün ritim / 45 gün = 3,0× `YUKSEK` örneği, `ORTA` riskte görev oluşturmama, `ADMIN` fallback, mükerrer sinyal/görev engeli, cooldown, yeniden alışverişte otomatik kapanış, LTV/maliyet uyumsuzluğu, teklif dönüşümü, public anket tek kullanımı ve fiyat geçmişini kapsar.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (4380), `build`, `bundle:check` temiz.
+- Canlı doğrulama: Docker imajları **2.6.0** ile yeniden derlendi; V210 canlı PostgreSQL’de başarıyla uygulandı; public anket uçları oturumsuz 400/200 davranışı, `/api/crm/zeka/**` ve `/api/churn` canlı API smoke, gerçek tarayıcıda public anket doldurma ve DB’ye cevap yazımı doğrulandı.
+- Görsel/erişilebilirlik: `CrmZekasi` 1440 açık/koyu ve 390 açık/koyu + 390 koyu 360 paneli taşma 0; public anket gerçek backend ile 390 koyu taşma 0, kabuk gizli; Chrome DevTools Lighthouse (desktop) Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100.
+
 ## [2.5.0] - 2026-12-23 (Ekip sohbeti genişletmesi)
 
 ### Backend

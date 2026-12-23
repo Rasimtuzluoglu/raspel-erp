@@ -41,8 +41,15 @@ public class AjandaGorev {
     @Column(nullable = false, length = 20)
     private String oncelik; // DUSUK | ORTA | YUKSEK
 
-    @Column(nullable = false, length = 20)
+    @Column(name = "durum", nullable = false, length = 20)
     private String durum; // BEKLIYOR | TAMAMLANDI | IPTAL
+
+    /** Gorevin kaynagi (or. CRM_RISK, CRM_DOGUM_GUNU, CRM_OZEL_GUN). */
+    @Column(name = "kaynak_tur", length = 30)
+    private String kaynakTur;
+
+    @Column(name = "kaynak_id")
+    private Long kaynakId;
 
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;

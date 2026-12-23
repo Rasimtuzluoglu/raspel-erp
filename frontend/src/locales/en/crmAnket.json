@@ -1,0 +1,31 @@
+{
+  "crmAnket": {
+    "rotaBaslik": "Customer Satisfaction Survey",
+    "yukleniyor": "Loading survey...",
+    "baslikFallback": "Customer Satisfaction Survey",
+    "npsSoru": "How likely are you to recommend us to a friend or business partner?",
+    "csatSoru": "How satisfied are you with our service?",
+    "npsDusuk": "Not likely at all",
+    "npsYuksek": "Extremely likely",
+    "csatCokKotu": "Very poor",
+    "csatMukemmel": "Excellent",
+    "yorumBaslik": "Your comment (optional)",
+    "yorumPlaceholder": "Briefly share your experience...",
+    "puanSecGerekli": "Please select a score",
+    "gonder": "Submit",
+    "gonderiliyor": "Submitting...",
+    "tesekkurBaslik": "Thank you!",
+    "tesekkurMesaj": "Your feedback has been received.",
+    "zatenBaslik": "This survey has already been answered",
+    "zatenMesaj": "You have already responded to this link.",
+    "gecersizBaslik": "Invalid link",
+    "gecersizMesaj": "This survey link is invalid or has expired.",
+    "yuklemeHata": "Survey could not be loaded. Please try the link again.",
+    "gonderilemedi": "Your response could not be submitted. Please try again.",
+    "puanEtiket": "{puan} points",
+    "yildizEtiket": "{puan} out of 5 stars",
+    "gizlilikNotu": "Your response is used to improve the customer experience.",
+    "npsOlcekDusukEtiket": "0",
+    "npsOlcekYuksekEtiket": "10"
+  }
+}

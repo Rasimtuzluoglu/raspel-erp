@@ -3,7 +3,17 @@
     <PageHeader
       :title="t('crmMerkezi.title')"
       icon="pi pi-bullseye"
-    />
+    >
+      <template #actions>
+        <Button
+          :label="t('crmMerkezi.zekaBaglantisi')"
+          icon="pi pi-sparkles"
+          outlined
+          data-test="crm-merkezi-zeka"
+          @click="router.push('/crm-zekasi')"
+        />
+      </template>
+    </PageHeader>
 
     <TabView>
       <!-- LEAD -->
@@ -542,6 +552,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import AppDialog from '../components/AppDialog.vue'
@@ -553,6 +564,7 @@ import { formatCurrency, formatTarihSaat, getLocalDateString } from '../utils/fo
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
+const router = useRouter()
 
 const leadler = ref([])
 const aktiviteler = ref([])

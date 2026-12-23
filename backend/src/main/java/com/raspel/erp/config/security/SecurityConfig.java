@@ -85,6 +85,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/kurulum/**").permitAll()
                 // Şirket logosu giriş ekranında (oturum öncesi) gösterilir; public.
                 .requestMatchers("/api/uploads/sirket-logos/**").permitAll()
+                // Musteriye gonderilen tek kullanimlik public memnuniyet anketi (tokenli).
+                .requestMatchers(HttpMethod.GET, "/api/crm/anket/public/*").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/crm/anket/public/*").permitAll()
                 // Base health (aggregate UP/DOWN) aciktir; show-details=when-authorized
                 // oldugu icin anonim istek detay gormez. Prometheus metrikleri hassas
                 // altyapi bilgisi tasir; yalnizca platform yoneticisi veya scrape token'i

@@ -327,6 +327,19 @@ const routes = [
     meta: { requiresAuth: true, permission: 'SIPARIS_READ' }
   },
   {
+    path: '/crm-zekasi',
+    name: 'CrmZekasi',
+    component: () => import('../views/CrmZekasi.vue'),
+    meta: { requiresAuth: true, permission: 'SIPARIS_READ', titleKey: 'crmZeka.title' }
+  },
+  {
+    // Public musteri memnuniyet anketi: oturum gerektirmez, kabuk disinda render edilir.
+    path: '/anket/:token',
+    name: 'CrmAnketDoldur',
+    component: () => import('../views/CrmAnketDoldur.vue'),
+    meta: { requiresAuth: false, basitDuzen: true, titleKey: 'crmAnket.rotaBaslik' }
+  },
+  {
     path: '/iadeler',
     name: 'Iadeler',
     component: () => import('../views/Iadeler.vue'),
@@ -615,7 +628,7 @@ const SOFOR_IZINLI = new Set([
 const SOFOR_YONLENDIRME = { '/': '/saha-portali', '/teslimatlar': '/saha-portali' }
 
 /** Saha/şoför için her zaman açık önekler (profil alias'ı, QR onay). */
-const serbestYol = (path) => path.startsWith('/profil') || path.startsWith('/qr-onay')
+const serbestYol = (path) => path.startsWith('/profil') || path.startsWith('/qr-onay') || path.startsWith('/anket/')
 
 /** Aktif Pinia oturumunun açık olup olmadığını güvenli biçimde döndürür. */
 function oturumAcikMi() {

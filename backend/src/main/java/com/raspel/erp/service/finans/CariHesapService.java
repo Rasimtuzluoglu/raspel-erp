@@ -73,6 +73,7 @@ public class CariHesapService {
     private final TenantChecker tenantChecker;
     private final CacheYardimci cacheYardimci;
     private final CariFiyatRepository cariFiyatRepository;
+    private final com.raspel.erp.service.ticaret.CrmFiyatGecmisService fiyatGecmisService;
     private final StokRepository stokRepository;
 
     // ---------- CARİYE ÖZEL FİYAT ----------
@@ -122,12 +123,23 @@ public class CariHesapService {
         tenantChecker.check(stok.getSirketId(), "Stok");
         Long hedefSirketId = cari.getSirketId() != null ? cari.getSirketId() : sirketId;
         // Faz 1.3: tenant filtreli tek kayıt araması.
-        CariFiyat fiyat = cariFiyatRepository
+        CariFiyat mevcutFiyat = cariFiyatRepository
                 .findBySirketIdAndCariHesapIdAndStokId(hedefSirketId, cariHesapId, dto.getStokId())
-                .orElseGet(() -> CariFiyat.builder().cariHesapId(cariHesapId).stokId(dto.getStokId())
-                        .sirketId(hedefSirketId).build());
+                .orElse(null);
+        CariFiyat fiyat = mevcutFiyat != null ? mevcutFiyat
+                : CariFiyat.builder().cariHesapId(cariHesapId).stokId(dto.getStokId())
+                        .sirketId(hedefSirketId).build();
+        java.math.BigDecimal eskiFiyat = mevcutFiyat != null ? mevcutFiyat.getFiyat() : null;
         fiyat.setFiyat(dto.getFiyat() != null ? dto.getFiyat() : BigDecimal.ZERO);
         CariFiyat saved = cariFiyatRepository.save(fiyat);
+        if (fiyatGecmisService != null) {
+            try {
+                fiyatGecmisService.kaydet(hedefSirketId, cariHesapId, saved.getId(), saved.getStokId(),
+                        eskiFiyat, saved.getFiyat(), null, mevcutFiyat == null ? "OLUSTURMA" : "MANUEL",
+                        "Cari ozel fiyati");
+            } catch (RuntimeException ignored) {
+            }
+        }
         return CariFiyatDTO.builder().id(saved.getId()).cariHesapId(saved.getCariHesapId())
                 .stokId(saved.getStokId()).stokAd(stok.getAd())
                 .stokKodu(stok.getStokKodu()).fiyat(saved.getFiyat())
@@ -141,6 +153,13 @@ public class CariHesapService {
                 .orElseThrow(() -> new ResourceNotFoundException("CariHesap", fiyat.getCariHesapId()));
         tenantChecker.check(cari.getSirketId(), "CariHesap");
         cariFiyatRepository.deleteById(id);
+        if (fiyatGecmisService != null) {
+            try {
+                fiyatGecmisService.kaydet(cari.getSirketId(), fiyat.getCariHesapId(), fiyat.getId(),
+                        fiyat.getStokId(), fiyat.getFiyat(), null, null, "SILME", "Cari ozel fiyati silindi");
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 
     /**

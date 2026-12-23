@@ -440,6 +440,24 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
             "FROM Fatura f WHERE f.sirketId = :sirketId AND f.cariHesap IS NOT NULL GROUP BY f.cariHesap.id")
     List<Map<String, Object>> cariFaturaOzeti(@Param("sirketId") Long sirketId);
 
+    /** CRM musteri zekasi: kesilmis satis faturalarinin cari/tarih/tutar satirlari (hafif projeksiyon). */
+    @Query("SELECT new map(f.cariHesap.id as cariId, f.tarih as tarih, f.genelToplam as tutar) " +
+            "FROM Fatura f WHERE f.sirketId = :sirketId " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND f.cariHesap IS NOT NULL ORDER BY f.tarih ASC, f.id ASC")
+    List<Map<String, Object>> crmFaturaSatirlari(@Param("sirketId") Long sirketId);
+
+    @Query("SELECT new map(f.cariHesap.id as cariId, f.tarih as tarih, f.genelToplam as tutar) " +
+            "FROM Fatura f WHERE f.sirketId = :sirketId " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND f.cariHesap IS NOT NULL AND f.tarih BETWEEN :baslangic AND :bitis " +
+            "ORDER BY f.tarih ASC, f.id ASC")
+    List<Map<String, Object>> crmFaturaSatirlariBetween(@Param("sirketId") Long sirketId,
+                                                        @Param("baslangic") java.time.LocalDate baslangic,
+                                                        @Param("bitis") java.time.LocalDate bitis);
+
     // Anomali: ayni cari + ayni tutar + ayni gun kesilmis faturalar.
     // Taslak/teklif/iptal faturalar haric tutulur; farkli gunlerdeki ayni
     // tutarli satislar "mukerrer" sayilmaz.

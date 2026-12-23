@@ -99,6 +99,16 @@ public class Teklif {
         if (paraBirimi == null) paraBirimi = "TRY";
     }
 
+    /** SIPARISE_DONUSTU / FATURALASTI gecisinde doldurulur. */
+    @Column(name = "donusum_tarihi")
+    private LocalDateTime donusumTarihi;
+
+    @Column(name = "donusum_siparis_id")
+    private Long donusumSiparisId;
+
+    @Column(name = "donusum_fatura_id")
+    private Long donusumFaturaId;
+
     @PreUpdate
     protected void onUpdate() {
         guncellemeTarihi = LocalDateTime.now();

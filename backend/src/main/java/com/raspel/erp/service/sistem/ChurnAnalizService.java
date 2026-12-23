@@ -31,10 +31,28 @@ public class ChurnAnalizService {
     private final HareketRepository hareketRepository;
     private final FaturaRepository faturaRepository;
 
+    /** Kisilsel ritim risk motoru (opsiyonel; birim testlerde enjekte edilmeyince eski yol calisir). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.raspel.erp.service.ticaret.CrmAnalitikService crmAnalitikService;
+
     private static final int YUKSEK_ESIK_GUN = 90;
     private static final int ORTA_ESIK_GUN = 45;
 
+    @Transactional(readOnly = false,
+            propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public List<ChurnRiskDTO> churnRiskiAnaliz(Long sirketId) {
+        if (crmAnalitikService != null) {
+            try {
+                List<ChurnRiskDTO> yeni = crmAnalitikService.churnUyumluAnaliz(sirketId);
+                if (yeni != null) return yeni;
+            } catch (Exception e) {
+                log.warn("CRM ritim risk motoru calistirilamadi, eski churn skoruna donuluyor: {}", e.getMessage());
+            }
+        }
+        return eskiChurnAnalizi(sirketId);
+    }
+
+    private List<ChurnRiskDTO> eskiChurnAnalizi(Long sirketId) {
         List<CariHesap> cariler = cariHesapRepository.findBySirketIdOrderByAdAsc(sirketId);
 
         // Tam tabloları belleğe yüklemek yerine cari bazli SQL ozetleri.

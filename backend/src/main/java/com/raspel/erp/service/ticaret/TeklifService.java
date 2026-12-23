@@ -23,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -410,6 +411,8 @@ public class TeklifService {
         SiparisDTO olusanSiparis = siparisService.olustur(siparisDTO, t.getSirketId());
 
         t.setDurum("SIPARISE_DONUSTU");
+        t.setDonusumTarihi(LocalDateTime.now());
+        t.setDonusumSiparisId(olusanSiparis != null ? olusanSiparis.getId() : null);
         teklifRepository.save(t);
 
         return olusanSiparis;
@@ -453,6 +456,8 @@ public class TeklifService {
         FaturaDTO olusanFatura = faturaService.faturaOlustur(faturaDTO, t.getSirketId(), kullaniciId, "Teklif Dönüşümü");
 
         t.setDurum("FATURALASTI");
+        t.setDonusumTarihi(LocalDateTime.now());
+        t.setDonusumFaturaId(olusanFatura != null ? olusanFatura.getId() : null);
         teklifRepository.save(t);
 
         return olusanFatura;

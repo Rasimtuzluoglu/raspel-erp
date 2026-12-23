@@ -17,4 +17,11 @@ public class ChurnRiskDTO {
     private Long toplamIslemSayisi;
     private BigDecimal toplamCiro;
     private String oneri;
+    /** Kisisel ritim risk motoru ek alanlari (geriye uyumlu, null olabilir). */
+    private String riskGuveni;
+    /** Frontend churn tablosu icin kisa guven alani (riskGuveni ile ayni deger). */
+    private String guven;
+    private BigDecimal beklenenAralikGun;
+    private BigDecimal gecikmeOrani;
+    private java.util.List<String> riskGerekceleri;
 }

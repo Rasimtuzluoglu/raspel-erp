@@ -23,4 +23,6 @@ public interface TeklifRepository extends JpaRepository<Teklif, Long> {
     long countBySirketIdAndDurum(Long sirketId, String durum);
 
     long countByCariHesapId(Long cariHesapId);
+
+    List<Teklif> findBySirketIdAndTarihBetween(Long sirketId, java.time.LocalDate baslangic, java.time.LocalDate bitis);
 }

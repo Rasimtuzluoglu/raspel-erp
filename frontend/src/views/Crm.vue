@@ -9,6 +9,13 @@
           :aria-etiketi="t('common.gorunum')"
         />
         <Button
+          :label="t('crm.zekaButonu')"
+          icon="pi pi-sparkles"
+          class="p-button-outlined"
+          data-test="crm-zeka-butonu"
+          @click="router.push('/crm-zekasi')"
+        />
+        <Button
           :label="t('crm.yeniFirsat')"
           icon="pi pi-plus"
           @click="dialogAc()"
@@ -178,13 +185,26 @@
       <template #title>
         <div class="churn-baslik">
           <span><i class="pi pi-chart-line" /> {{ t('crm.churnBaslik') }}</span>
-          <Button
-            icon="pi pi-refresh"
-            :aria-label="$t('common.refresh')"
-            class="p-button-sm p-button-text"
-            :loading="churnYukleniyor"
-            @click="churnYukle"
-          />
+          <div class="churn-sag">
+            <router-link
+              :to="{ path: '/crm-zekasi' }"
+              class="churn-detay-link"
+              data-test="crm-churn-detay"
+            >
+              {{ t('crm.churnDetayAnaliz') }}
+              <i
+                class="pi pi-arrow-right"
+                aria-hidden="true"
+              />
+            </router-link>
+            <Button
+              icon="pi pi-refresh"
+              :aria-label="$t('common.refresh')"
+              class="p-button-sm p-button-text"
+              :loading="churnYukleniyor"
+              @click="churnYukle"
+            />
+          </div>
         </div>
       </template>
       <template #content>
@@ -240,6 +260,22 @@
             field="oneri"
             :header="t('crm.oneri')"
           />
+          <Column
+            field="ekBilgi"
+            :header="t('crm.churnEkBilgi')"
+          >
+            <template #body="{ data }">
+              <div
+                v-if="data.beklenenAralikGun != null || data.gecikmeOrani != null || data.guven"
+                class="churn-ekbilgi"
+              >
+                <span v-if="data.beklenenAralikGun != null">{{ t('crm.churnBeklenenAralik', { gun: data.beklenenAralikGun }) }}</span>
+                <span v-if="data.gecikmeOrani != null">{{ t('crm.churnGecikmeOrani', { oran: churnCarpan(data.gecikmeOrani) }) }}</span>
+                <span v-if="data.guven">{{ t('crm.churnGuven', { guven: churnGuvenEtiketi(data.guven) }) }}</span>
+              </div>
+              <span v-else>-</span>
+            </template>
+          </Column>
         </DataTable>
       </template>
     </Card>
@@ -337,6 +373,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -349,13 +386,15 @@ import AppSegment from '../components/AppSegment.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
 import { formatCurrency } from '../utils/format.js'
+import { carpanMetni } from '../utils/crmZekaFormat.js'
 import { useI18n } from 'vue-i18n'
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { silVeGeriAl } = useGeriAl()
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const router = useRouter()
 
 const durumlar = computed(() => [
   { label: t('crm.durumYeni'), value: 'YENI' },
@@ -424,6 +463,15 @@ const churnYukle = async () => {
 }
 
 const churnSeverity = (s) => (s === 'YUKSEK' ? 'danger' : s === 'ORTA' ? 'warning' : 'success')
+const churnCarpan = (deger) => carpanMetni(deger, locale.value)
+const churnGuvenEtiketi = (guven) => {
+  const harita = {
+    DUSUK: t('crm.churnGuvenDUSUK'),
+    ORTA: t('crm.churnGuvenORTA'),
+    YUKSEK: t('crm.churnGuvenYUKSEK')
+  }
+  return harita[guven] || guven
+}
 
 const firsatlariYukle = async () => {
   yukleniyor.value = true
@@ -743,6 +791,40 @@ const sil = (data) => {
   display: inline-flex;
   align-items: center;
   min-width: 0;
+}
+.churn-sag {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.churn-detay-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--dokunma-hedef);
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.churn-detay-link:hover {
+  text-decoration: underline;
+}
+.churn-detay-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.churn-ekbilgi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .churn-aciklama {
   font-size: var(--font-r-0850);

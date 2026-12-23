@@ -64,6 +64,18 @@ class SecurityConfigTest {
     }
 
     @Test
+    void publicAnketLinki_oturumGerektirmez_gecersizToken400Doner() throws Exception {
+        mockMvc.perform(get("/api/crm/anket/public/gecersiz-token"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void crmZekaEndpoint_oturumsuz401Doner() throws Exception {
+        mockMvc.perform(get("/api/crm/zeka/ozet"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void preflightRequest_isPermitted() throws Exception {
         mockMvc.perform(options("/api/kullanicilar")
                         .header("Access-Control-Request-Method", "GET")

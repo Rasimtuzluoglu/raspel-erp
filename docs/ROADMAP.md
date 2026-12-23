@@ -2,14 +2,25 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.5.0)
+## Güncel Durum (v2.6.0)
 
-- Testler: **2871 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4316 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V209** uygulanıyor (`V209__sohbet_genisletme.sql` — sohbet oda bağlamı/departman/duyuru, mesaj türleri, sabitleme, görev-hatırlatıcı bağlantıları, dosya merkezi ve kullanıcı departmanı).
+- Testler: **2886 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **4380 frontend** (Vitest, 416 dosya) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V210** uygulanıyor (`V210__crm_musteri_zekasi.sql` — müşteri profili/özel gün, fiyat geçmişi, ziyaret, şikâyet, anket, metrik, risk sinyali, ürün ilişkisi, teklif dönüşüm alanları, görev kaynak bağı).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
+- İlk yük bundle: **139,1 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
+
+### Majör / v2.6.0 — CRM Müşteri Zekâsı ve Aksiyon Merkezi (tamamlandı, v2.6.0)
+
+- **Müşteri zekâsı motoru:** Kişisel alışveriş ritmi (medyan aralık/gecikme oranı), RFM benzeri açıklanabilir segmentler, gerçekleşen brüt kâr LTV + 12 ay tahmini, maliyet verisi tamlık uyarısı, dönem kârlılığı, temsilci performansı ve tutar bazlı teklif dönüşüm analitiği.
+- **Risk sinyali → görev:** Yalnız `YUKSEK` riskte otomatik görev + bildirim (temsilci yoksa ADMIN fallback); `ORTA` listede kalır; mükerrer sinyal/görev engeli, 14 gün cooldown, yeniden alışverişte otomatik kapanış ve görev tamamlama.
+- **Operasyon:** Müşteri profili (yıl olmadan doğum günü/ayı), özel günler ve iç hatırlatıcı görevleri, cari özel fiyat geçmişi, ziyaret takvimi, SLA’lı şikâyet yönetimi, NPS/CSAT anket şablonları ve tek kullanımlık public anket linki (`/anket/:token`).
+- **Ürün önerileri:** Birlikte alınan ürünler (çift yönlü), tekrar alım periyodu ve popüler ürün cold-start; gecelik ShedLock’lu `CrmZekaScheduler`.
+- **Veri/migration:** `V210__crm_musteri_zekasi.sql`; 11 yeni CRM tablosu, teklif dönüşüm alanları, ajanda görev kaynak bağı ve mevcut cari fiyatlarından geçmiş backfill’i (expand-only).
+- **Frontend:** `/crm-zekasi` 9 sekmeli analiz merkezi, Müşteri 360 paneli, CRM/Cari Hesaplar bağlantıları, kabuksuz public anket sayfası; tr/en i18n.
+- **Testler/doğrulama:** Backend **2886 test** (13 yeni CRM H2 entegrasyon + 2 güvenlik testi), frontend **416 dosya / 4380 test**; bundle **139,1 KB JS / 17,7 KB CSS gzip**; V210 canlı PostgreSQL’de uygulandı; canlı API + gerçek tarayıcı public anket akışı çalıştı; 1440/390 açık-koyu taşma 0; Lighthouse 100/100/100/100.
 
 ### Majör / v2.5.0 — Ekip Sohbeti Genişletmesi (tamamlandı, v2.5.0)
 

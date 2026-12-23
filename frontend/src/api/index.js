@@ -32,6 +32,7 @@ export {
   sadakatAPI,
   degisimKrediAPI,
   crmAPI,
+  crmZekaAPI,
   satinalmaTalepAPI,
   satinalmaSiparisAPI,
   tekrarlayanFaturaAPI,

@@ -760,6 +760,7 @@ const cariEylemleri = (c) => {
     { grup: t('cariHesaplar.grupKayit') },
     { etiket: t('cariHesaplar.sohbetiAc'), ikon: 'pi pi-comments', islem: () => sohbetAc(c) },
     { etiket: t('cariHesaplar.detay360'), ikon: 'pi pi-id-card', islem: () => kartAc(c) },
+    { etiket: t('cariHesaplar.crmZekasi'), ikon: 'pi pi-sparkles', islem: () => crmZekasiAc(c) },
     { etiket: t('sadakat.ekstre'), ikon: 'pi pi-star', islem: () => sadakatAc(c) },
     { etiket: t('degisimKredi.menu'), ikon: 'pi pi-credit-card', islem: () => degisimKrediAc(c) },
     { etiket: t('common.edit'), ikon: 'pi pi-pencil', islem: () => editCariHesap(c) },
@@ -1036,6 +1037,11 @@ const kartAc = (cariHesap) => {
   kartCari.value = cariHesap
   kartCariId.value = cariHesap.id
   kartDialogAcik.value = true
+}
+
+const crmZekasiAc = (cariHesap) => {
+  if (!cariHesap?.id) return
+  router.push({ path: '/crm-zekasi', query: { cariId: cariHesap.id } })
 }
 
 const viewHareketler = async (cariHesap) => {  selectedCariHesap.value = cariHesap

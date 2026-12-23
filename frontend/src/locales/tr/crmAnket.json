@@ -1,0 +1,31 @@
+{
+  "crmAnket": {
+    "rotaBaslik": "Müşteri Memnuniyet Anketi",
+    "yukleniyor": "Anket yükleniyor...",
+    "baslikFallback": "Müşteri Memnuniyet Anketi",
+    "npsSoru": "Bizi bir arkadaşınıza veya iş ortağınıza tavsiye etme olasılığınız nedir?",
+    "csatSoru": "Hizmetimizden ne kadar memnunsunuz?",
+    "npsDusuk": "Hiç tavsiye etmem",
+    "npsYuksek": "Kesinlikle tavsiye ederim",
+    "csatCokKotu": "Çok kötü",
+    "csatMukemmel": "Mükemmel",
+    "yorumBaslik": "Yorumunuz (isteğe bağlı)",
+    "yorumPlaceholder": "Deneyiminizi kısaca paylaşın...",
+    "puanSecGerekli": "Lütfen puan seçin",
+    "gonder": "Gönder",
+    "gonderiliyor": "Gönderiliyor...",
+    "tesekkurBaslik": "Teşekkürler!",
+    "tesekkurMesaj": "Geri bildiriminiz bize ulaştı.",
+    "zatenBaslik": "Bu anket zaten cevaplandı",
+    "zatenMesaj": "Bu bağlantı için daha önce yanıt verdiniz.",
+    "gecersizBaslik": "Bağlantı geçersiz",
+    "gecersizMesaj": "Bu anket bağlantısı geçersiz veya süresi dolmuş.",
+    "yuklemeHata": "Anket yüklenemedi. Lütfen bağlantıyı tekrar deneyin.",
+    "gonderilemedi": "Yanıtınız gönderilemedi. Lütfen tekrar deneyin.",
+    "puanEtiket": "{puan} puan",
+    "yildizEtiket": "5 üzerinden {puan} yıldız",
+    "gizlilikNotu": "Yanıtınız müşteri deneyimini iyileştirmek için kullanılır.",
+    "npsOlcekDusukEtiket": "0",
+    "npsOlcekYuksekEtiket": "10"
+  }
+}

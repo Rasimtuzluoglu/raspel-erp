@@ -500,6 +500,128 @@ export const crmAPI = {
     }
 }
 
+/**
+ * CRM Musteri Zekasi & Operasyon API'leri.
+ * Musteri 360, segment/kar/risk/temsilci/teklif-donusum analitikleri,
+ * ziyaret, sikayet, anket ve musteri profili/ozel gun islemleri.
+ */
+export const crmZekaAPI = {
+  // --- Analitik / Musteri Zekasi ---
+  ozet() {
+    return apiClient.get('/crm/zeka/ozet')
+  },
+  yenile() {
+    return apiClient.post('/crm/zeka/yenile')
+  },
+  musteriler(params = {}) {
+    return apiClient.get('/crm/zeka/musteriler', { params })
+  },
+  musteri(cariId) {
+    return apiClient.get(`/crm/zeka/musteriler/${cariId}`)
+  },
+  segmentler() {
+    return apiClient.get('/crm/zeka/segmentler')
+  },
+  karlilik(params = {}) {
+    return apiClient.get('/crm/zeka/karlilik', { params })
+  },
+  temsilciler(params = {}) {
+    return apiClient.get('/crm/zeka/temsilciler', { params })
+  },
+  teklifDonusum(params = {}) {
+    return apiClient.get('/crm/zeka/teklif-donusum', { params })
+  },
+  riskSinyalleri(params = {}) {
+    return apiClient.get('/crm/zeka/risk-sinyalleri', { params })
+  },
+  riskYoksay(id, neden = '') {
+    return apiClient.post(`/crm/zeka/risk-sinyalleri/${id}/yoksay`, { neden })
+  },
+  oneriler(cariId) {
+    return apiClient.get(`/crm/zeka/musteriler/${cariId}/oneriler`)
+  },
+  memnuniyet(params = {}) {
+    return apiClient.get('/crm/zeka/memnuniyet', { params })
+  },
+
+  // --- Musteri profili / ozel gun / fiyat gecmisi ---
+  profil(cariId) {
+    return apiClient.get(`/crm/musteriler/${cariId}/profil`)
+  },
+  profilKaydet(cariId, data) {
+    return apiClient.put(`/crm/musteriler/${cariId}/profil`, data)
+  },
+  ozelGunEkle(cariId, data) {
+    return apiClient.post(`/crm/musteriler/${cariId}/ozel-gunler`, data)
+  },
+  ozelGunSil(id) {
+    return apiClient.delete(`/crm/ozel-gunler/${id}`)
+  },
+  fiyatGecmisi(cariId, params = {}) {
+    return apiClient.get(`/crm/musteriler/${cariId}/fiyat-gecmisi`, { params })
+  },
+
+  // --- Ziyaret takvimi ---
+  ziyaretler(params = {}) {
+    return apiClient.get('/crm/ziyaretler', { params })
+  },
+  ziyaretOlustur(data) {
+    return apiClient.post('/crm/ziyaretler', data)
+  },
+  ziyaretGuncelle(id, data) {
+    return apiClient.put(`/crm/ziyaretler/${id}`, data)
+  },
+  ziyaretDurum(id, durum, notlar) {
+    return apiClient.patch(`/crm/ziyaretler/${id}/durum`, { durum, notlar })
+  },
+  ziyaretSil(id) {
+    return apiClient.delete(`/crm/ziyaretler/${id}`)
+  },
+
+  // --- Sikayet gecmisi ---
+  sikayetler(params = {}) {
+    return apiClient.get('/crm/sikayetler', { params })
+  },
+  sikayetOlustur(data) {
+    return apiClient.post('/crm/sikayetler', data)
+  },
+  sikayetGuncelle(id, data) {
+    return apiClient.put(`/crm/sikayetler/${id}`, data)
+  },
+  sikayetDurum(id, durum, cozumNotu) {
+    return apiClient.patch(`/crm/sikayetler/${id}/durum`, { durum, cozumNotu })
+  },
+  sikayetSil(id) {
+    return apiClient.delete(`/crm/sikayetler/${id}`)
+  },
+
+  // --- Memnuniyet anketleri ---
+  anketler() {
+    return apiClient.get('/crm/anketler')
+  },
+  anketOlustur(data) {
+    return apiClient.post('/crm/anketler', data)
+  },
+  anketGuncelle(id, data) {
+    return apiClient.put(`/crm/anketler/${id}`, data)
+  },
+  anketSil(id) {
+    return apiClient.delete(`/crm/anketler/${id}`)
+  },
+  anketDavetOlustur(id, cariHesapId) {
+    return apiClient.post(`/crm/anketler/${id}/davet`, { cariHesapId })
+  },
+  anketCevaplari(params = {}) {
+    return apiClient.get('/crm/anketler/cevaplar', { params })
+  },
+  anketPublic(token) {
+    return apiClient.get(`/crm/anket/public/${encodeURIComponent(token)}`)
+  },
+  anketCevapla(token, data) {
+    return apiClient.post(`/crm/anket/public/${encodeURIComponent(token)}`, data)
+  }
+}
+
 export const satinalmaTalepAPI = {
   getAll(params) {
     return apiClient.get('/satinalma-talepler', { params })

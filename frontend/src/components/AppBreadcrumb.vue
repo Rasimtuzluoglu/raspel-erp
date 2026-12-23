@@ -42,6 +42,8 @@ const route = useRoute()
 const { t } = useI18n()
 
 function pathLabel(path) {
+  // Birebir eslesen rotada meta.titleKey onceliklidir (registry disi yeni sayfalar).
+  if (path === route.path && route.meta?.titleKey) return t(route.meta.titleKey)
   const key = rotaBasligi(path)
   if (key) return t(key)
   return path

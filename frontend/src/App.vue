@@ -5,8 +5,9 @@
       class="skip-link"
     >{{ $t('common.skipToContent') }}</a>
 
-    <!-- Oturum acikken agir kabuk (sidebar, arama, araclar) tembel yuklenir. -->
-    <AppKabuk v-if="authStore.isLoggedIn" />
+    <!-- Oturum acikken agir kabuk (sidebar, arama, araclar) tembel yuklenir.
+         Basit duzenli public sayfalar (or. anket) oturum acik olsa bile kabuksuz kalir. -->
+    <AppKabuk v-if="authStore.isLoggedIn && !basitDuzen" />
 
     <main
       v-else
@@ -56,7 +57,7 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, ref, onMounted, onUnmounted } from 'vue'
+import { computed, defineAsyncComponent, getCurrentInstance, ref, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from './stores/authStore.js'
 import { networkStatus } from './api/client.js'
 import { useI18n } from 'vue-i18n'
@@ -65,6 +66,10 @@ const AppKabuk = defineAsyncComponent(() => import('./components/AppKabuk.vue'))
 
 const authStore = useAuthStore()
 const { t } = useI18n()
+
+// Router disi (izole test) mount'larda $route tanimsiz olabilir.
+const globalProps = getCurrentInstance()?.appContext?.config?.globalProperties
+const basitDuzen = computed(() => globalProps?.$route?.meta?.basitDuzen === true)
 
 // Tarayici cevrimici durumu; ortak composable yerine kucuk yerel dinleyici
 // entry chunk'ini hafif tutar (oturum acikken AppKabuk zaten ayni sinyali kullanir).

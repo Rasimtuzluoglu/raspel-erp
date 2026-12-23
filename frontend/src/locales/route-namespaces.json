@@ -375,15 +375,21 @@
     "SistemDurum": [
       "sistemDurum"
     ],
-    "NotFound": []
+    "NotFound": [],
+    "CrmZekasi": [
+      "crmZeka"
+    ],
+    "CrmAnketDoldur": [
+      "crmAnket"
+    ]
   },
   "all": [
     "adresDefteri",
     "aiKullanim",
     "ajanda",
     "anomaliler",
-    "bankaMutabakat",
     "bankalar",
+    "bankaMutabakat",
     "belgeler",
     "butceler",
     "cariFiyat",
@@ -392,7 +398,9 @@
     "cariTur",
     "cekSenet",
     "crm",
+    "crmAnket",
     "crmMerkezi",
+    "crmZeka",
     "dashboard",
     "degisimKredi",
     "demirbas",
@@ -403,8 +411,8 @@
     "faturaDetay",
     "faturaGecmisRapor",
     "faturaKalemleri",
-    "faturaTasarim",
     "faturalar",
+    "faturaTasarim",
     "fiyatListesi",
     "gorunum360",
     "hareketler",
@@ -441,18 +449,18 @@
     "sahaPortali",
     "satinalma",
     "satis",
-    "siparisTakip",
     "siparisler",
+    "siparisTakip",
     "sistemDurum",
     "sohbet",
     "status",
     "stokDetay",
     "stokDuzeltmeler",
+    "stoklar",
     "stokSayim",
     "stokSeriler",
-    "stoklar",
-    "subeTransfer",
     "subeler",
+    "subeTransfer",
     "tahsilat",
     "taksitTakvimi",
     "tedarikOneri",

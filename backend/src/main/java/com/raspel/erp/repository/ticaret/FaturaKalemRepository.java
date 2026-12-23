@@ -12,6 +12,64 @@ public interface FaturaKalemRepository extends JpaRepository<FaturaKalem, Long> 
     List<FaturaKalem> findByFaturaId(Long faturaId);
     List<FaturaKalem> findByFaturaIdIn(java.util.Collection<Long> faturaIdler);
 
+    /** CRM karlilik: cari bazinda COGS ve maliyet kapsami. */
+    @Query("SELECT new map(f.cariHesap.id as cariId, " +
+            "COALESCE(SUM(COALESCE(k.maliyetTutar, k.birimMaliyet * k.adet)), 0) as maliyet, " +
+            "COUNT(k) as kalemSayisi, " +
+            "COALESCE(SUM(CASE WHEN k.maliyetTutar IS NULL AND k.birimMaliyet IS NULL THEN 1 ELSE 0 END), 0) as maliyetsizKalem) " +
+            "FROM FaturaKalem k JOIN k.fatura f " +
+            "WHERE f.sirketId = :sirketId " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND f.cariHesap IS NOT NULL GROUP BY f.cariHesap.id")
+    List<java.util.Map<String, Object>> crmMaliyetOzeti(@Param("sirketId") Long sirketId);
+
+    @Query("SELECT new map(f.cariHesap.id as cariId, " +
+            "COALESCE(SUM(COALESCE(k.maliyetTutar, k.birimMaliyet * k.adet)), 0) as maliyet, " +
+            "COUNT(k) as kalemSayisi, " +
+            "COALESCE(SUM(CASE WHEN k.maliyetTutar IS NULL AND k.birimMaliyet IS NULL THEN 1 ELSE 0 END), 0) as maliyetsizKalem) " +
+            "FROM FaturaKalem k JOIN k.fatura f " +
+            "WHERE f.sirketId = :sirketId " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND f.cariHesap IS NOT NULL AND f.tarih BETWEEN :baslangic AND :bitis " +
+            "GROUP BY f.cariHesap.id")
+    List<java.util.Map<String, Object>> crmMaliyetOzetiBetween(@Param("sirketId") Long sirketId,
+                                                               @Param("baslangic") java.time.LocalDate baslangic,
+                                                               @Param("bitis") java.time.LocalDate bitis);
+
+    /** Musterinin urun bazinda alis gecmisi (oneri motoru icin). */
+    @Query("SELECT new map(k.stokId as stokId, MIN(f.tarih) as ilkTarih, MAX(f.tarih) as sonTarih, " +
+            "COUNT(DISTINCT f.id) as faturaSayisi, SUM(k.adet) as toplamAdet) " +
+            "FROM FaturaKalem k JOIN k.fatura f " +
+            "WHERE f.sirketId = :sirketId AND f.cariHesap.id = :cariId " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND k.stokId IS NOT NULL GROUP BY k.stokId")
+    List<java.util.Map<String, Object>> crmMusteriUrunGecmisi(@Param("sirketId") Long sirketId,
+                                                              @Param("cariId") Long cariId);
+
+    /** Populer urunler (cold-start onerileri). */
+    @Query("SELECT new map(k.stokId as stokId, SUM(k.adet) as adet) " +
+            "FROM FaturaKalem k JOIN k.fatura f " +
+            "WHERE f.sirketId = :sirketId AND f.tarih >= :baslangic " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND k.stokId IS NOT NULL GROUP BY k.stokId ORDER BY SUM(k.adet) DESC")
+    List<java.util.Map<String, Object>> crmPopulerUrunler(@Param("sirketId") Long sirketId,
+                                                          @Param("baslangic") java.time.LocalDate baslangic,
+                                                          org.springframework.data.domain.Pageable pageable);
+
+    /** Birlikte alinan urunler icin fatura-urun ciftleri. */
+    @Query("SELECT DISTINCT new map(f.id as faturaId, k.stokId as stokId) " +
+            "FROM FaturaKalem k JOIN k.fatura f " +
+            "WHERE f.sirketId = :sirketId AND f.tarih >= :baslangic " +
+            "AND f.tur = com.raspel.erp.entity.ticaret.Fatura.FaturaTur.SATIS " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND k.stokId IS NOT NULL")
+    List<java.util.Map<String, Object>> crmUrunBirliktelikSatirlari(@Param("sirketId") Long sirketId,
+                                                                    @Param("baslangic") java.time.LocalDate baslangic);
+
     /**
      * Bir cari hesabin son aldigi urunleri, en son alis tarihine gore
      * benzersiz (stokId) olarak dondurur. Sadece SATIS + KESILDI faturalar.
