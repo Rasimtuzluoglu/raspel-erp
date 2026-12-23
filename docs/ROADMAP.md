@@ -4,7 +4,7 @@
 
 ## Güncel Durum (v2.7.0)
 
-- Testler: **2891 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **4393 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2891 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **4423 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V211** uygulanıyor (`V211__stok_zekasi.sql` — stok uyumluluk/alternatif, rulo/parçalı stok, ölçüm birimleri, depo lokasyonları, sipariş toplama/rezervasyon ve sayım oturumları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
@@ -18,7 +18,7 @@
 - **Akıllı sipariş hazırlama:** Sipariş toplama görevleri, rulo bazlı otomatik bölme/rezervasyon, kullanılabilir stok kontrolü, barkodla hatalı ürün/rulo engeli, kalem bazlı toplama ve eksik toplamada zorunlu fark nedeni; sipariş durumuna yansıma; fiziksel stok düşümü belge akışında.
 - **Sayım oturumları:** Frizli snapshot, barkodla sayma, fark hesabı, sayılmayan satırı stok etkilemeden kapatma, tek seferlik düzeltme.
 - **Analitik:** Stok yaşlandırma, birleşik hareket geçmişi, stok zekâsı özeti; mevcut stok devir ve akıllı sipariş önerisi modülleriyle entegrasyon.
-- **Testler/doğrulama:** Backend **2891 test**; frontend **StokZekasi** testleri dahil (bkz. CHANGELOG); V211 canlı PostgreSQL’de doğrulandı; Docker 2.7.0 healthy.
+- **Testler/doğrulama:** Backend **2891 test**; frontend **417 dosya / 4423 test**; ilk yük bundle **139,2 KB JS / 17,7 KB CSS gzip**; tüm Stok Zekâsı sekmeleri 1440 ve 390 açık/koyu taşma 0; Lighthouse (desktop) Accessibility/Best Practices/SEO/Agentic Browsing **100/100/100/100**; V211 canlı PostgreSQL’de doğrulandı; Docker 2.7.0 healthy.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
 

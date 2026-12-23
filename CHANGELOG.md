@@ -21,7 +21,8 @@ Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
 ### Doğrulama
 - Backend: `mvn -B clean verify` — **2891 test**, 0 hata, 1 atlama; JaCoCo kapısı geçildi. Yeni `StokZekasiH2EntegrasyonTest` 5 test: uyumluluk/alternatif, 100 m rulodan 35 m satış → 65 m kalan + lokasyon senkronu + aşım engeli, hatalı ürün taraması/eksik toplama nedeni/sipariş durumu, frizli sayım oturumu ve yaşlandırma/hareket/özet.
-- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (**417 dosya / 4393 test**), `build`, `bundle:check` (**139,2 KB JS / 17,7 KB CSS gzip**) temiz.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `test` (**417 dosya / 4423 test**), `build`, `bundle:check` (**139,2 KB JS / 17,7 KB CSS gzip**) temiz.
+- Görsel/erişilebilirlik: `StokZekasi` 7 sekmesi 1440 ve 390 açık/koyu taşma 0; Lighthouse `/stok-zekasi` (desktop) Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100 (kontrast hatası `--text-secondary` ile giderildi).
 - Canlı doğrulama: Docker `backend`/`frontend` **2.7.0** healthy; V211 canlı PostgreSQL’de başarılı; `/api/stok-zekasi/ozet`, `yaslandirma`, `iliskiler`, `lokasyonlar`, `toplamalar`, `sayim-oturumlari` smoke edildi; doğrulama hataları 400 döndü.
 
 ## [2.6.0] - 2026-12-23 (CRM Müşteri Zekâsı ve Aksiyon Merkezi)

@@ -3806,7 +3806,7 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 .sz-aralik-alt {
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-size: var(--font-xs);
 }
 .sz-rulo-kalan-hucre {
