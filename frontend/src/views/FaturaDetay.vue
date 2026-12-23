@@ -16,6 +16,12 @@
         </h1>
       </div>
       <div class="detay-ayarlar no-print">
+        <SohbetBaglamButonu
+          v-if="fatura?.id"
+          tur="FATURA"
+          :kayit-id="fatura.id"
+          :label="t('faturaDetay.sohbetiAc')"
+        />
         <AppSegment
           v-model="faturaFiyatli"
           :options="fiyatSecenekleri"
@@ -415,6 +421,7 @@ import { useYakinZamanda } from '../composables/useYakinZamanda.js'
 import { belgeAPI, faturaAPI, sirketAPI, pdfAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
+import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 

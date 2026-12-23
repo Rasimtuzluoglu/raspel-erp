@@ -2,14 +2,28 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.4.0)
+## Güncel Durum (v2.5.0)
 
-- Testler: **2849 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4285 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V208** uygulanıyor (`V208__fatura_odeme.sql` — `fatura.fatura_odeme` tender satırları); 2.4.0 API/görsel sürümü şema değişikliği içermez.
+- Testler: **2871 backend** (JUnit 5 + H2/Postgres entegrasyon, satır kapsamı %74,3) + **4316 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V209** uygulanıyor (`V209__sohbet_genisletme.sql` — sohbet oda bağlamı/departman/duyuru, mesaj türleri, sabitleme, görev-hatırlatıcı bağlantıları, dosya merkezi ve kullanıcı departmanı).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - Hedef kurulum: 8GB RAM VPS / 10 kullanıcı / ~5000 işlem-gün; backend bellek tavanı `BACKEND_MEM_LIMIT` (öneri 2g, min 1.5g).
 - Aşağıdaki epikler tarihsel kayıttır; tamamlanan kalemler işaretlidir.
+
+### Majör / v2.5.0 — Ekip Sohbeti Genişletmesi (tamamlandı, v2.5.0)
+
+- **Konuya bağlı sohbet:** Fatura, cari hesap (müşteri), sipariş, teklif ve irsaliye kayıtlarına bağlı kanallar; ilgili detay ekranlarından “Sohbeti Aç” girişi; modül okuma yetkisi ve kiracı doğrulaması.
+- **Departman kanalları:** Şirket başına Satış/Muhasebe/Depo/Yönetim kanalları; kullanıcı `departman` alanına göre otomatik üyelik ve yöneticilerin tüm kanallara erişimi.
+- **Duyuru modu ve sabitleme:** Yalnızca yetkililerin yazabildiği duyuru kanalları; oda başına en fazla 10 sabit mesaj, canlı sabitleme olayı ve sabit çubuğu.
+- **Okundu bilgisi:** Mevcut `son_okuma` / `son_okunan_id` verisiyle mesaj başına okuyan sayısı ve okuyan listesi; canlı okundu yayını; genel sohbet ve oda desteği.
+- **Mesajdan görev/hatırlatıcı:** Mesaj aksiyonlarıyla `AjandaGorev` ve `AjandaHatirlatici` oluşturma; sohbet kanalında görev durumu takibi ve atanan kişi için hızlı tamamlama; mevcut 5 dakikalık hatırlatıcı zamanlayıcısı ve bildirimleri kullanılır.
+- **İç not, arama, sesli mesaj ve dosya merkezi:** İç not işaretli mesajlar; erişilebilir kapsamda gelişmiş mesaj arama; 60 sn/5 MB sınırlı sesli mesaj kaydı/oynatma; dosya meta verisi, arşivleme, tür/tarih/oda filtreleri.
+- **Veri/migration:** `V209__sohbet_genisletme.sql`; mevcut sohbet mesajları/odaları korunur, eski dosyalar dosya merkezine geriye dönük doldurulur; yeni STOMP olayları JWT kanal doğrulamasına eklenir.
+- **Testler:** Backend **2871 test** (yeni H2 entegrasyon ve duyuru/sabitleme/okundu/arama/dosya/görev testleri); frontend **411 dosya / 4316 test**.
+- **Doğrulama:** `lint`, `i18n:strict`, `design:check`, `docs:check`, `test`, `build`, `bundle:check` (ilk yük JS 138,7 KB / CSS 17,7 KB gzip); Playwright Sohbet 1440/390 açık-koyu taşma 0; Docker 2.5.0 ve V209 migration canlı doğrulandı.
+
+### Majör / v2.4.0 — API/Veri Hızı + Görsel Olgunluk ve Ürün Cilası (tamamlandı, v2.4.0)
 
 ## Faz 1 — POS Operasyon Çekirdeği (devam ediyor)
 

@@ -172,10 +172,19 @@
         <Column
           :header="t('common.actions')"
           class="text-right"
-          style="min-width: 220px;"
+          style="min-width: 260px;"
         >
           <template #body="{ data }">
             <div class="flex justify-end gap-1">
+              <!-- Konuya bagli sohbet -->
+              <Button
+                icon="pi pi-comments"
+                class="p-button-text p-button-sm p-button-secondary"
+                :title="t('teklifler.sohbetiAc')"
+                :aria-label="t('teklifler.sohbetiAc')"
+                @click="emit('sohbet', data)"
+              />
+
               <!-- Önizle & Mektup / Proforma PDF -->
               <Button
                 icon="pi pi-print"
@@ -251,7 +260,7 @@ const props = defineProps({
   teklifler: { type: Array, default: () => [] },
   yukleniyor: { type: Boolean, default: false }
 })
-const emit = defineEmits(['onizle', 'revizyon', 'siparis', 'fatura', 'duzenle', 'sil'])
+const emit = defineEmits(['onizle', 'revizyon', 'siparis', 'fatura', 'duzenle', 'sil', 'sohbet'])
 const { t } = useI18n()
 
 const aramaMetni = ref('')

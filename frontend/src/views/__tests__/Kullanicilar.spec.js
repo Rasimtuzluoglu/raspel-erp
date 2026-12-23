@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
@@ -146,5 +147,27 @@ describe('Kullanicilar.vue', () => {
       subeIds: [2, 3], varsayilanSubeId: 3
     }))
     expect(kullaniciAPI.subeAta).toHaveBeenCalledWith(2, { subeIds: [2, 3], varsayilanSubeId: 3 })
+  })
+
+  it('departman alanini forma alir, kaydeder ve listede rozet gosterir', async () => {
+    const w = kur()
+    await flushPromises()
+
+    w.vm.editKullanici({
+      id: 2, username: 'ali', displayName: 'Ali Veli', email: '', role: 'USER',
+      active: true, companyName: 'RasPel', sirketIds: [1], subeIds: [], departman: 'MUHASEBE'
+    })
+    expect(w.vm.form.departman).toBe('MUHASEBE')
+    expect(w.vm.departmanSecenekleri.map((s) => s.value)).toContain('SATIS')
+
+    w.vm.form.sirketIds = [1]
+    await w.vm.save()
+    expect(kullaniciAPI.update).toHaveBeenCalledWith(2, expect.objectContaining({ departman: 'MUHASEBE' }))
+
+    w.vm.kullanicilar = [
+      { id: 3, username: 'ayse', displayName: 'Ayşe', role: 'USER', active: true, departman: 'SATIS' }
+    ]
+    await nextTick()
+    expect(w.find('.departman-rozet').text()).toBe('Satış')
   })
 })

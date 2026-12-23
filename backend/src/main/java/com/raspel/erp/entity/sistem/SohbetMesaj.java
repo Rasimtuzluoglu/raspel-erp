@@ -37,11 +37,26 @@ public class SohbetMesaj {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String mesaj;
 
+    /** METIN | SESLI */
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private String tur = "METIN";
+
+    /** Sesli mesaj suresi (milisecond). */
+    @Column(name = "ses_suresi_ms")
+    private Integer sesSuresiMs;
+
+    /** Ic not: musteriye/disa donuk gorunumde filtrelenir; ic ekip gorur. */
+    @Column(name = "ic_not", nullable = false)
+    @Builder.Default
+    private boolean icNot = false;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private Instant olusturmaTarihi;
 
     @PrePersist
     protected void onCreate() {
         olusturmaTarihi = Instant.now();
+        if (tur == null || tur.isBlank()) tur = "METIN";
     }
 }

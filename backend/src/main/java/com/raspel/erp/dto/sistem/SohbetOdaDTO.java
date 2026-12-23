@@ -20,6 +20,14 @@ public class SohbetOdaDTO {
     /** Ozel kanal: yalnizca uyeler gorur; katilma yonetici davetiyle olur.
      *  Guncellemede `null` = degistirme (eski istemciler alani gondermez). */
     private Boolean ozel;
+    /** STANDART | KONU | DEPARTMAN */
+    private String tur;
+    private String baglamTuru;
+    private Long baglamId;
+    private String baglamEtiket;
+    private String baglamUrl;
+    private Boolean duyuruModu;
+    private String departmanKodu;
     /** Oda olusturulurken birlikte eklenecek uyeler. */
     private List<Long> uyeIdleri;
     private boolean uyeMi;

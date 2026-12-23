@@ -37,11 +37,33 @@ public class SohbetOda {
     @Builder.Default
     private boolean ozel = false;
 
+    /** STANDART | KONU | DEPARTMAN */
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private String tur = "STANDART";
+
+    /** KONU odalari icin bagli kayit turu: FATURA, CARI_HESAP, SIPARIS, TEKLIF, IRSALIYE. */
+    @Column(name = "baglam_turu", length = 30)
+    private String baglamTuru;
+
+    @Column(name = "baglam_id")
+    private Long baglamId;
+
+    /** Duyuru modu: yalnizca oda yoneticisi/global ADMIN yazabilir. */
+    @Column(name = "duyuru_modu", nullable = false)
+    @Builder.Default
+    private boolean duyuruModu = false;
+
+    /** DEPARTMAN odalari icin kod: SATIS, MUHASEBE, DEPO, YONETIM. */
+    @Column(name = "departman_kodu", length = 30)
+    private String departmanKodu;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private Instant olusturmaTarihi;
 
     @PrePersist
     protected void onCreate() {
         olusturmaTarihi = Instant.now();
+        if (tur == null || tur.isBlank()) tur = "STANDART";
     }
 }

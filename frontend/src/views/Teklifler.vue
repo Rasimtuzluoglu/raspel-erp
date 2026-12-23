@@ -66,6 +66,7 @@
       @fatura="faturayaDonustur"
       @duzenle="duzenle"
       @sil="silOnay"
+      @sohbet="sohbetAc"
     />
 
     <!-- TEKLİF OLUŞTURMA & DÜZENLEME DIALOG -->
@@ -543,6 +544,12 @@
       </div>
 
       <template #footer>
+        <SohbetBaglamButonu
+          v-if="seciliTeklif?.id"
+          tur="TEKLIF"
+          :kayit-id="seciliTeklif.id"
+          :label="t('teklifler.sohbetiAc')"
+        />
         <Button
           :label="t('teklifler.whatsapp')"
           icon="pi pi-whatsapp"
@@ -562,22 +569,40 @@
 
 <script setup>
 import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
+import { useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
-import { teklifAPI, cariHesapAPI, stokAPI, sirketAPI, faturaAPI } from '../api/index.js'
+import { teklifAPI, cariHesapAPI, stokAPI, sirketAPI, faturaAPI, sohbetEkAPI } from '../api/index.js'
 import { formatCurrency, formatPara, formatDate, getLocalDateString } from '../utils/format.js'
 import { kdvOrani, teklifOzet } from '../utils/faturaHesapla.js'
 import { useToast } from 'primevue/usetoast'
+import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import CariUrunFiyatPaneli from '../components/CariUrunFiyatPaneli.vue'
 import TeklifListesi from '../components/TeklifListesi.vue'
+import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import AppDialog from '../components/AppDialog.vue'
 import IkincilListeHatasi from '../components/IkincilListeHatasi.vue'
 import { useUrunFiyatlari } from '../composables/useUrunFiyatlari.js'
 
 const toast = useToast()
+const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()
+const router = useRouter()
+
+/** Konuya bagli teklif sohbetini acar. */
+const sohbetAc = async (teklif) => {
+  if (teklif?.id == null) return
+  try {
+    const r = await sohbetEkAPI.baglamOdasi('TEKLIF', teklif.id)
+    const odaId = r?.data?.id ?? r?.data?.odaId
+    if (odaId == null) throw new Error('oda')
+    router?.push({ path: '/sohbet', query: { oda: odaId } })
+  } catch {
+    toastBildirim.hata(t('common.islemBasarisiz'))
+  }
+}
 
 const teklifler = ref([])
 const cariHesaplar = ref([])

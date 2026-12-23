@@ -103,8 +103,11 @@ public class SohbetController {
     @PostMapping("/dosya")
     @Operation(summary = "Genel sohbete dosya yükle", description = "Genel sohbette paylaşılmak üzere dosya/görsel yükler")
     public ResponseEntity<java.util.Map<String, String>> dosyaYukle(
-            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
-        return ResponseEntity.ok(java.util.Map.of("url", sohbetService.dosyaYukle(file)));
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+            HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        return ResponseEntity.ok(java.util.Map.of("url", sohbetService.dosyaYukle(file, sirketId, kullaniciId)));
     }
 
     @PostMapping("/ai-sorgu")

@@ -29,5 +29,6 @@ public class KullaniciDTO {
     private Boolean active;
     private Boolean twoFactorEnabled;
     private Boolean sahaKullanici;
+    private String departman;
     private LocalDateTime olusturmaTarihi;
 }

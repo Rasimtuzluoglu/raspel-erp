@@ -18,5 +18,9 @@ public class SohbetMesajDTO {
     private String dosyaUrl;
     @Size(max = 4000, message = "Mesaj en fazla 4000 karakter olabilir")
     private String mesaj;
+    /** METIN | SESLI */
+    private String tur;
+    private Integer sesSuresiMs;
+    private Boolean icNot;
     private Instant olusturmaTarihi;
 }

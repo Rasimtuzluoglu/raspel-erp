@@ -1,6 +1,7 @@
 package com.raspel.erp.config.security;
 
 import com.raspel.erp.config.TenantChecker;
+import com.raspel.erp.entity.sistem.Kullanici;
 import com.raspel.erp.entity.sistem.Rol;
 import com.raspel.erp.repository.sistem.KullaniciRepository;
 import com.raspel.erp.repository.sistem.RolRepository;
@@ -69,6 +70,26 @@ public class YetkiKontrol {
      * Aktif tenant; istek bağlamı yoksa (zamanlanmış iş / unit test) kullanıcının
      * kendi şirketine düşer. İkisi de yoksa yalnızca şablon rol kullanılabilir.
      */
+    /**
+     * Servis katmanindan kullanici bazli yetki kodu kontrolu (ornek: baglama
+     * bagli sohbet odasi icin modul okuma yetkisi). ADMIN her zaman gecer;
+     * rol bulunamazsa fail-closed false doner.
+     */
+    public boolean kullaniciYetkisiVar(Long kullaniciId, String kod) {
+        if (kullaniciId == null || kod == null || kod.isBlank()) return false;
+        try {
+            Kullanici kullanici = kullaniciRepository.findById(kullaniciId).orElse(null);
+            if (kullanici == null || kullanici.getRole() == null) return false;
+            if ("ADMIN".equalsIgnoreCase(kullanici.getRole())) return true;
+            Rol rol = roluCoz(kullanici.getRole(), tenantId(kullanici.getSirketId()));
+            if (rol == null || rol.getYetkiler() == null) return false;
+            return rol.getYetkiler().stream().anyMatch(y -> kod.equalsIgnoreCase(y.getKod()));
+        } catch (Exception e) {
+            log.warn("Kullanici yetkisi kontrol edilemedi (kullaniciId={}, kod={}): {}", kullaniciId, kod, e.getMessage());
+            return false;
+        }
+    }
+
     private Long tenantId(Long kullaniciSirketId) {
         Long aktif = tenantChecker.getCurrentSirketId();
         return aktif != null ? aktif : kullaniciSirketId;

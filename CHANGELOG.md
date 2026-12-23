@@ -2,6 +2,30 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.5.0] - 2026-12-23 (Ekip sohbeti genişletmesi)
+
+### Backend
+- **Veri modeli (V209):** `sohbet_oda` tablosuna `tur` (`STANDART`/`KONU`/`DEPARTMAN`), `baglam_turu`/`baglam_id`, `duyuru_modu`, `departman_kodu`; `sohbet_mesaj` tablosuna `tur` (`METIN`/`SESLI`), `ses_suresi_ms`, `ic_not`; `sistem.kullanici` tablosuna `departman` eklendi. Yeni `sohbet_sabitleme`, `sohbet_mesaj_baglanti`, `sohbet_dosya` tabloları oluşturuldu; eski dosyalı mesajlar dosya merkezine geriye dönük dolduruldu. Mevcut oda/mesaj verileri korunur.
+- **Konuya bağlı sohbet:** `POST /api/sohbet/ek/baglam/{tur}/{id}` ile `FATURA`, `CARI_HESAP`, `SIPARIS`, `TEKLIF`, `IRSALIYE` kayıtlarına bağlı oda bulunur/oluşturulur; kiracı ve modül okuma yetkisi (`FATURA_READ`, `CARI_READ`, `SIPARIS_READ`, `IRSALIYE_READ`) doğrulanır; oda listesinde bağlam etiketi/URL'i döner.
+- **Departman kanalları:** Şirket başına Satış/Muhasebe/Depo/Yönetim odaları otomatik oluşturulur; kullanıcı `departman` alanına göre üyelik senkronlanır, global ADMIN tüm kanallara eklenir.
+- **Duyuru modu ve sabitleme:** Duyuru modundaki odalarda yalnızca oda yöneticisi/global ADMIN mesaj gönderebilir (tüm mesaj türleri); oda başına en fazla 10 sabit mesaj, canlı `sabitleme` olayı, yetki kontrolleri.
+- **Okundu bilgisi:** Yeni tablo açmadan mevcut `son_okuma` / `son_okunan_id` üzerinden mesaj başına okuyan sayısı ve okuyan listesi; `okundu` WebSocket olayı (oda ve genel).
+- **Mesajdan görev/hatırlatıcı:** Mesajdan `AjandaGorev` ve `AjandaHatirlatici` oluşturma, `sohbet_mesaj_baglanti` ile takip; kanal bağlantı listesi, atanan kişi için hızlı görev tamamlama; gelecekteki hatırlatma doğrulaması.
+- **Arama ve dosya merkezi:** Erişilebilir odalar/genel sohbette metin, gönderen, tarih, tür ve iç not filtreli cursor sayfalı arama; dosya meta verisi, tür/tarih/oda/yükleyen/arşiv filtreleri ve arşivleme/arşivden çıkarma.
+- **Sesli mesaj:** Ses uzantıları (`webm`, `ogg`, `mp3`, `m4a`, `wav`, `aac`, `mp4`), 60 sn/5 MB sınırı, MIME doğrulaması; `SESLI` mesaj türü ve süre alanı.
+- **WebSocket güvenliği:** JWT kanal interceptor'ına `okundu` ve `sabitleme` hedefleri eklendi.
+
+### Frontend
+- **Sohbet ekranı:** Kanal türü/departman/duyuru/bağlam rozetleri, `?oda=` derin bağlantısı, sabit mesaj çubuğu, okuyan sayısı/dialogu, duyuru modunda besteci kilidi, iç not gönderimi/etiketi, `MediaRecorder` ile sesli mesaj kaydı/oynatma, mesajdan görev ve hatırlatıcı oluşturma, bağlantı/görev takip paneli, gelişmiş arama paneli ve dosya merkezi.
+- **Departman ve bağlam girişleri:** `Kullanicilar.vue` departman seçimi/rozeti; FaturaDetay, CariHesaplar, Siparisler, Teklifler, Irsaliyeler ve TeklifListesi ekranlarında “Sohbeti Aç” aksiyonu.
+- **Bileşenler:** `components/sohbet/` altında sabit çubuğu, okuyanlar, görev/hatırlatıcı diyalogları, arama, dosya merkezi, bağlantılar ve bağlam butonu bileşenleri; tüm metinler tr/en i18n.
+- **Testler:** 411 dosya / **4316 Vitest testi** (sohbet genişletme ve kullanıcı departmanı testleri dahil); ilk yük bundle **138,7 KB JS / 17,7 KB CSS gzip** (hedef içinde, artış yok).
+
+### Doğrulama
+- Backend: `mvn -B test` — **2871 test**, 0 hata, 1 atlama; Docker `backend`/`frontend` **2.5.0** healthy; V209 migration canlı PostgreSQL'de uygulandı.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `docs:check`, `test`, `build`, `bundle:check` temiz; Playwright Sohbet 1440/390 açık/koyu taşma 0, konsol hatası 0.
+- Canlı API: konu odası oluşturma, sabitleme, okundu sayıları, arama, görev bağlantıları ve oda temizliği; hatırlatıcı akışı H2 entegrasyon testinde doğrulandı; Sohbet ekranında FaturaDetay “Sohbeti Aç” akışı gerçek backend ile çalıştı.
+
 ## [2.4.0] - 2026-12-22 (API/veri hızı + görsel olgunluk ve ürün cilası)
 
 > Planlanan v2.3.0 API/veri hızı değişiklikleri bu sürümle birlikte yayınlandı.

@@ -54,6 +54,7 @@ export {
   durumAPI,
   sohbetAPI,
   sohbetOdaAPI,
+  sohbetEkAPI,
   ajandaAPI,
   bildirimAPI,
   iletisimAPI,

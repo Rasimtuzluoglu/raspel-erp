@@ -87,6 +87,10 @@ public class Kullanici {
     @Builder.Default
     private Boolean sahaKullanici = false;
 
+    /** Departman kodu: SATIS, MUHASEBE, DEPO, YONETIM (opsiyonel). */
+    @Column(length = 30)
+    private String departman;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 

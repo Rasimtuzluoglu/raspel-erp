@@ -385,6 +385,7 @@ public class KullaniciService {
                 .sirketId(hedefSirketId)
                 .role(dto.getRole() != null ? dto.getRole() : "USER")
                 .sahaKullanici(dto.getSahaKullanici() != null && dto.getSahaKullanici())
+                .departman(departmanDogrula(dto.getDepartman()))
                 .active(true)
                 .build();
         setSirketler(k, dto.getSirketIds(), hedefSirketId);
@@ -483,7 +484,17 @@ public class KullaniciService {
             tokenVersionArtir(k);
         }
         if (dto.getSahaKullanici() != null) k.setSahaKullanici(dto.getSahaKullanici());
+        if (dto.getDepartman() != null) k.setDepartman(departmanDogrula(dto.getDepartman()));
         return entityToDTO(kullaniciRepository.save(k));
+    }
+
+    private String departmanDogrula(String deger) {
+        if (deger == null || deger.isBlank()) return null;
+        String d = deger.trim().toUpperCase();
+        if (!java.util.Set.of("SATIS", "MUHASEBE", "DEPO", "YONETIM").contains(d)) {
+            throw new BusinessException("Gecersiz departman: " + deger);
+        }
+        return d;
     }
 
     /**
@@ -1227,7 +1238,7 @@ public class KullaniciService {
                 .companyName(k.getCompanyName()).email(k.getEmail()).sirketId(k.getSirketId())
                 .sirketIds(sirketler != null ? sirketler.stream().map(Sirket::getId).collect(Collectors.toList()) : List.of())
                 .subeIds(subeIds).varsayilanSubeId(varsayilanSubeId).tumSubeler(tumSubeler)
-                .role(k.getRole()).sahaKullanici(k.getSahaKullanici()).active(k.getActive())
+                .role(k.getRole()).sahaKullanici(k.getSahaKullanici()).departman(k.getDepartman()).active(k.getActive())
                 .twoFactorEnabled(k.getTwoFactorEnabled() != null && k.getTwoFactorEnabled())
                 .olusturmaTarihi(k.getOlusturmaTarihi())
                 .build();

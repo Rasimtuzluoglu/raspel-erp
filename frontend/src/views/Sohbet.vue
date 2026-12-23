@@ -16,6 +16,34 @@
             :aria-etiketi="t('common.mod')"
             class="mod-secici"
           />
+          <div
+            v-if="aktifMod === 'ekip'"
+            class="ekip-araclar"
+            role="group"
+            :aria-label="t('sohbet.araclar')"
+          >
+            <Button
+              icon="pi pi-search"
+              class="p-button-text p-button-sm ekip-arac-btn"
+              :title="t('sohbet.gelismisArama')"
+              :aria-label="t('sohbet.gelismisArama')"
+              @click="aramaAc"
+            />
+            <Button
+              icon="pi pi-folder"
+              class="p-button-text p-button-sm ekip-arac-btn"
+              :title="t('sohbet.dosyaMerkezi')"
+              :aria-label="t('sohbet.dosyaMerkezi')"
+              @click="dosyaMerkeziAc"
+            />
+            <Button
+              icon="pi pi-list-check"
+              class="p-button-text p-button-sm ekip-arac-btn"
+              :title="t('sohbet.baglantilar')"
+              :aria-label="t('sohbet.baglantilar')"
+              @click="baglantilarAc"
+            />
+          </div>
           <!-- Durum rozeti: masaustunde metin, mobilde yalnizca renkli nokta.
                Mobilde metin gizlense de erisilebilir ad korunur. -->
           <span
@@ -151,8 +179,28 @@
           :aria-current="seciliOdaId === o.id ? 'true' : undefined"
           @click="odaSec(o)"
         >
-          <i :class="o.ozel ? 'pi pi-lock' : 'pi pi-hashtag'" />
+          <i :class="odaIkonu(o)" />
           <span class="oda-ad">{{ o.ad }}</span>
+          <span
+            v-if="o.duyuruModu"
+            class="oda-rozet"
+            :title="t('sohbet.duyuruKanali')"
+            :aria-label="t('sohbet.duyuruKanali')"
+          >
+            <i
+              class="pi pi-megaphone"
+              aria-hidden="true"
+            />
+          </span>
+          <span
+            v-if="o.tur === 'KONU' && o.baglamEtiket"
+            class="oda-tur-etiket"
+            :title="o.baglamEtiket"
+          >{{ o.baglamEtiket }}</span>
+          <span
+            v-else-if="o.tur === 'DEPARTMAN'"
+            class="oda-tur-etiket"
+          >{{ departmanEtiketi(o.departmanKodu) || t('sohbet.kanalTuruDepartman') }}</span>
           <span
             v-if="o.uyeMi && o.okunmamisSayisi > 0 && seciliOdaId !== o.id"
             class="okunmamis-rozet"
@@ -171,11 +219,47 @@
           class="oda-ust"
         >
           <span class="oda-baslik">
-            <i class="pi pi-hashtag" /> {{ seciliOda.ad }}
+            <i :class="odaIkonu(seciliOda)" /> {{ seciliOda.ad }}
             <Tag
               :value="t('sohbet.uyeSayisi', { n: seciliOda.uyeSayisi })"
               severity="info"
             />
+            <span
+              v-if="seciliOda.duyuruModu"
+              class="oda-rozet oda-rozet--baslik"
+              :title="t('sohbet.duyuruKanali')"
+            >
+              <i
+                class="pi pi-megaphone"
+                aria-hidden="true"
+              /> {{ t('sohbet.duyuruKanali') }}
+            </span>
+            <span
+              v-if="seciliOda.tur === 'KONU' && seciliOda.baglamEtiket"
+              class="oda-baglam"
+            >
+              <i
+                class="pi pi-link"
+                aria-hidden="true"
+              />
+              {{ seciliOda.baglamEtiket }}
+              <a
+                v-if="guvenliBaglamUrl(seciliOda.baglamUrl)"
+                :href="guvenliBaglamUrl(seciliOda.baglamUrl)"
+                class="baglam-link"
+                @click.prevent="baglamaGit(seciliOda.baglamUrl)"
+              >{{ t('sohbet.ilgiliKaydaGit') }}</a>
+            </span>
+            <span
+              v-else-if="seciliOda.tur === 'DEPARTMAN'"
+              class="oda-baglam"
+            >
+              <i
+                class="pi pi-building"
+                aria-hidden="true"
+              />
+              {{ departmanEtiketi(seciliOda.departmanKodu) || t('sohbet.kanalTuruDepartman') }}
+            </span>
           </span>
           <div class="oda-aksiyonlar">
             <Button
@@ -210,6 +294,12 @@
             />
           </div>
         </div>
+
+        <SohbetSabitBar
+          v-if="seciliOdaId !== null && sabitler.length"
+          :sabitler="sabitler"
+          @sec="sabiteGit"
+        />
 
         <div
           ref="mesajKutusu"
@@ -258,22 +348,84 @@
             v-for="m in aktifMesajlar"
             :key="m.id"
             class="mesaj"
-            :class="{ kendi: m.kullaniciId === kendiId }"
+            :class="{
+              kendi: m.kullaniciId === kendiId,
+              'ic-not': m.icNot === true,
+              vurgulu: vurguluMu(m)
+            }"
+            :data-mesaj-id="m.id"
           >
             <div class="mesaj-ust">
               <strong>{{ m.kullaniciAd || t('sohbet.bilinmeyen') }}</strong>
               <span class="mesaj-zaman">{{ formatZaman(m.olusturmaTarihi) }}</span>
-              <Button
-                v-if="adminMi && m.id"
-                icon="pi pi-trash"
-                class="p-button-text p-button-rounded p-button-sm mesaj-sil-btn"
-                :title="t('sohbet.mesajSil')"
-                :aria-label="t('sohbet.mesajSil')"
-                @click="mesajSil(m)"
-              />
+              <span
+                v-if="m.icNot"
+                class="mesaj-ic-not"
+              >
+                <i
+                  class="pi pi-lock"
+                  aria-hidden="true"
+                /> {{ t('sohbet.icNotEtiket') }}
+              </span>
+              <div
+                v-if="m.id"
+                class="mesaj-aksiyonlar"
+              >
+                <Button
+                  v-if="seciliOdaId !== null && odaYoneticisiMi(seciliOda)"
+                  :icon="sabitMi(m) ? 'pi pi-thumbtack' : 'pi pi-thumbtack'"
+                  class="p-button-text p-button-rounded p-button-sm mesaj-eylem-btn"
+                  :class="{ 'mesaj-eylem-btn--aktif': sabitMi(m) }"
+                  :title="sabitMi(m) ? t('sohbet.sabitleKaldir') : t('sohbet.sabitle')"
+                  :aria-label="sabitMi(m) ? t('sohbet.sabitleKaldir') : t('sohbet.sabitle')"
+                  :aria-pressed="sabitMi(m)"
+                  @click="sabitDegistir(m)"
+                />
+                <Button
+                  icon="pi pi-list-check"
+                  class="p-button-text p-button-rounded p-button-sm mesaj-eylem-btn"
+                  :title="t('sohbet.gorevOlustur')"
+                  :aria-label="t('sohbet.gorevOlustur')"
+                  @click="gorevDialogAc(m)"
+                />
+                <Button
+                  icon="pi pi-bell"
+                  class="p-button-text p-button-rounded p-button-sm mesaj-eylem-btn"
+                  :title="t('sohbet.hatirlaticiOlustur')"
+                  :aria-label="t('sohbet.hatirlaticiOlustur')"
+                  @click="hatirlaticiDialogAc(m)"
+                />
+                <Button
+                  v-if="adminMi"
+                  icon="pi pi-trash"
+                  class="p-button-text p-button-rounded p-button-sm mesaj-sil-btn"
+                  :title="t('sohbet.mesajSil')"
+                  :aria-label="t('sohbet.mesajSil')"
+                  @click="mesajSil(m)"
+                />
+              </div>
             </div>
             <div class="mesaj-icerik">
-              <template v-if="guvenliDosyaUrl(m.dosyaUrl)">
+              <template v-if="m.tur === 'SESLI' && guvenliDosyaUrl(m.dosyaUrl)">
+                <div class="sesli-mesaj">
+                  <i
+                    class="pi pi-microphone sesli-ikon"
+                    aria-hidden="true"
+                  />
+                  <audio
+                    class="sesli-player"
+                    controls
+                    preload="metadata"
+                    :src="guvenliDosyaUrl(m.dosyaUrl)"
+                    :aria-label="t('sohbet.sesliMesaj')"
+                  />
+                  <span
+                    v-if="m.sesSuresiMs"
+                    class="sesli-sure"
+                  >{{ formatSure(m.sesSuresiMs) }}</span>
+                </div>
+              </template>
+              <template v-else-if="guvenliDosyaUrl(m.dosyaUrl)">
                 <a
                   :href="guvenliDosyaUrl(m.dosyaUrl)"
                   target="_blank"
@@ -289,9 +441,50 @@
                   <span v-else><i class="pi pi-paperclip" /> {{ m.mesaj || t('sohbet.dosya') }}</span>
                 </a>
               </template>
-              <template v-if="m.mesaj">
+              <template v-if="m.mesaj && !(guvenliDosyaUrl(m.dosyaUrl) && !resimMi(m.dosyaUrl))">
                 {{ m.mesaj }}
               </template>
+            </div>
+            <div
+              v-if="m.id && okuyanSayisi(m) > 0"
+              class="mesaj-alt"
+            >
+              <button
+                type="button"
+                class="goruldu-btn"
+                :aria-label="`${t('sohbet.okuyanlar')}: ${t('sohbet.goruldu', { n: okuyanSayisi(m) })}`"
+                @click="okuyanlariAc(m)"
+              >
+                <i
+                  class="pi pi-eye"
+                  aria-hidden="true"
+                /> {{ t('sohbet.goruldu', { n: okuyanSayisi(m) }) }}
+              </button>
+            </div>
+            <div
+              v-if="mesajGorevleri(m).length || mesajHatirlaticilari(m).length"
+              class="mesaj-cipler"
+            >
+              <span
+                v-for="g in mesajGorevleri(m)"
+                :key="`g-${g.baglantiId || g.gorevId}`"
+                class="mesaj-cip"
+              >
+                <i
+                  class="pi pi-list-check"
+                  aria-hidden="true"
+                /> {{ g.baslik }} · {{ gorevDurumEtiketi(g.durum) }}
+              </span>
+              <span
+                v-for="h in mesajHatirlaticilari(m)"
+                :key="`h-${h.baglantiId || h.hatirlaticiId}`"
+                class="mesaj-cip"
+              >
+                <i
+                  class="pi pi-bell"
+                  aria-hidden="true"
+                /> {{ h.baslik }}
+              </span>
             </div>
           </div>
         </div>
@@ -302,19 +495,69 @@
         >
           <span v-if="yaziyorKullanici">{{ yaziyorKullanici }} {{ t('sohbet.yaziyor') }}</span>
         </div>
-        <div class="mesaj-giris">
+        <div
+          v-if="duyuruKilitli"
+          class="duyuru-bilgi"
+          role="status"
+        >
+          <i
+            class="pi pi-megaphone"
+            aria-hidden="true"
+          /> {{ t('sohbet.duyuruYazmaKisitli') }}
+        </div>
+        <div
+          v-if="sesKaydediyor || sesGonderiliyor"
+          class="ses-kayit-cubugu"
+          role="status"
+          aria-live="polite"
+        >
+          <template v-if="sesKaydediyor">
+            <span
+              class="ses-kayit-nokta"
+              aria-hidden="true"
+            />
+            <span class="ses-kayit-metin">{{ t('sohbet.sesKayitSuruyor') }} · {{ formatSure(sesKayitSuresi) }}</span>
+            <Button
+              icon="pi pi-times"
+              class="p-button-text p-button-sm"
+              :title="t('sohbet.sesKayitIptal')"
+              :aria-label="t('sohbet.sesKayitIptal')"
+              @click="sesKaydiniIptalEt"
+            />
+            <Button
+              icon="pi pi-send"
+              :label="t('sohbet.sesKayitDurdur')"
+              :aria-label="t('sohbet.sesKayitDurdur')"
+              class="p-button-sm"
+              @click="sesKaydiniBitirVeGonder"
+            />
+          </template>
+          <template v-else>
+            <i
+              class="pi pi-spin pi-spinner"
+              aria-hidden="true"
+            />
+            <span class="ses-kayit-metin">{{ t('sohbet.sesGonderiliyor') }}</span>
+          </template>
+        </div>
+        <div
+          v-else
+          class="mesaj-giris"
+          :class="{ 'duyuru-kilitli': duyuruKilitli }"
+        >
           <Button
             icon="pi pi-paperclip"
             class="p-button-text"
             :title="t('sohbet.dosyaGorselPaylas')"
             :aria-label="t('sohbet.dosyaGorselPaylas')"
-            :disabled="gonderiliyor"
+            :disabled="gonderiliyor || duyuruKilitli"
             @click="sohbetDosyaInput.click()"
           />
           <input
             ref="sohbetDosyaInput"
             type="file"
             hidden
+            :disabled="duyuruKilitli"
             @change="sohbetDosyaYukle"
           >
           <InputText
@@ -322,15 +565,37 @@
             :placeholder="t('sohbet.mesajPlaceholder')"
             class="mesaj-input"
             maxlength="4000"
-            :disabled="gonderiliyor"
+            :disabled="gonderiliyor || duyuruKilitli"
             @keyup.enter="gonder"
             @input="yaziyorGonder"
+          />
+          <label
+            class="ic-not-secim"
+            :title="t('sohbet.icNotAciklama')"
+          >
+            <input
+              v-model="icNot"
+              type="checkbox"
+              :disabled="gonderiliyor || duyuruKilitli"
+            >
+            <span>{{ t('sohbet.icNot') }}</span>
+          </label>
+          <Button
+            icon="pi pi-microphone"
+            class="p-button-text ses-btn"
+            :title="t('sohbet.sesKaydet')"
+            :aria-label="t('sohbet.sesKaydet')"
+            :disabled="gonderiliyor || duyuruKilitli"
+            @click="sesKaydiniBaslat"
           />
           <Button
             icon="pi pi-send"
             :label="t('sohbet.gonder')"
             :aria-label="t('sohbet.gonder')"
             class="gonder-btn"
+            :class="{ 'duyuru-kilitli-btn': duyuruKilitli }"
+            :aria-disabled="duyuruKilitli || undefined"
+            :tabindex="duyuruKilitli ? -1 : 0"
             :loading="gonderiliyor"
             :disabled="gonderiliyor || !yeniMesaj.trim()"
             @click="gonder"
@@ -510,6 +775,21 @@
             <small>{{ t('sohbet.ozelKanalAciklama') }}</small>
           </div>
         </div>
+        <div
+          class="field ozel-kanal-alan"
+        >
+          <InputSwitch
+            v-model="odaForm.duyuruModu"
+            input-id="oda-duyuru-modu"
+          />
+          <div>
+            <label
+              class="ozel-kanal-etiket"
+              for="oda-duyuru-modu"
+            >{{ t('sohbet.duyuruKanali') }}</label>
+            <small>{{ t('sohbet.duyuruKanaliAciklama') }}</small>
+          </div>
+        </div>
       </div>
       <template #footer>
         <Button
@@ -554,6 +834,22 @@
           <div>
             <label class="ozel-kanal-etiket">{{ t('sohbet.ozelKanal') }}</label>
             <small>{{ t('sohbet.ozelKanalAciklama') }}</small>
+          </div>
+        </div>
+        <div
+          v-if="adminMi || odaYoneticisiMi(seciliOda)"
+          class="field ozel-kanal-alan"
+        >
+          <InputSwitch
+            v-model="duzenleForm.duyuruModu"
+            input-id="oda-duzenle-duyuru"
+          />
+          <div>
+            <label
+              class="ozel-kanal-etiket"
+              for="oda-duzenle-duyuru"
+            >{{ t('sohbet.duyuruKanali') }}</label>
+            <small>{{ t('sohbet.duyuruKanaliAciklama') }}</small>
           </div>
         </div>
       </div>
@@ -622,14 +918,60 @@
         />
       </template>
     </AppDialog>
+
+    <SohbetOkuyanlarDialog
+      v-model:visible="okuyanlarDialogAc"
+      :okuyanlar="okuyanlarListe"
+      :yukleniyor="okuyanlarYukleniyor"
+      :mesaj-ozet="okuyanlarMesajOzet"
+    />
+
+    <SohbetGorevDialog
+      v-model:visible="gorevDialogGorunur"
+      :mesaj="gorevMesaj"
+      :kullanicilar="kullanicilar"
+      :kullanici-id="gorevVarsayilanKullaniciId"
+      :kaydediliyor="gorevKaydediliyor"
+      @kaydet="gorevKaydet"
+    />
+
+    <SohbetHatirlaticiDialog
+      v-model:visible="hatirlaticiDialogGorunur"
+      :mesaj="hatirlaticiMesaj"
+      :kullanici-id="kendiId"
+      :kaydediliyor="hatirlaticiKaydediliyor"
+      @kaydet="hatirlaticiKaydet"
+    />
+
+    <SohbetAramaPaneli
+      v-model:visible="aramaDialogGorunur"
+      :oda-id="seciliOdaId"
+      :kullanicilar="kullanicilar"
+      @sec="aramaSonucunaGit"
+      @hata="aramaHatasiGoster"
+    />
+
+    <SohbetDosyaMerkezi
+      v-model:visible="dosyaMerkeziGorunur"
+      :odalar="odalar"
+    />
+
+    <SohbetBaglantilarDialog
+      v-model:visible="baglantilarDialogGorunur"
+      :oda-id="seciliOdaId"
+      :kullanici-id="kendiId"
+      @veri="baglantiVerisiGuncelle"
+      @gorev-guncellendi="baglantiGoreviGuncelle"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useAuthStore } from '../stores/authStore.js'
-import { sohbetAPI, sohbetOdaAPI, aiConfigAPI, kullaniciAPI } from '../api/index.js'
+import { sohbetAPI, sohbetOdaAPI, sohbetEkAPI, aiConfigAPI, kullaniciAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
@@ -637,6 +979,14 @@ import AppDialog from '../components/AppDialog.vue'
 import AppSegment from '../components/AppSegment.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
+import SohbetSabitBar from '../components/sohbet/SohbetSabitBar.vue'
+import SohbetOkuyanlarDialog from '../components/sohbet/SohbetOkuyanlarDialog.vue'
+import SohbetGorevDialog from '../components/sohbet/SohbetGorevDialog.vue'
+import SohbetHatirlaticiDialog from '../components/sohbet/SohbetHatirlaticiDialog.vue'
+import SohbetAramaPaneli from '../components/sohbet/SohbetAramaPaneli.vue'
+import SohbetDosyaMerkezi from '../components/sohbet/SohbetDosyaMerkezi.vue'
+import SohbetBaglantilarDialog from '../components/sohbet/SohbetBaglantilarDialog.vue'
+import { formatSure, guvenliBaglamUrl } from '../components/sohbet/sohbetYardimci.js'
 import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -664,6 +1014,8 @@ const authStore = useAuthStore()
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 // Faz 8: AI finansal verileri okuyabildigi icin DRIVER rolune kapali.
 // (Backend'de de ayni uc @PreAuthorize ile korunuyor.)
@@ -715,10 +1067,42 @@ const eskiYukleniyor = ref(false)
 
 const odaDialogAc = ref(false)
 const odaKaydediliyor = ref(false)
-const odaForm = ref({ ad: '', aciklama: '', ozel: false, uyeIdleri: [] })
+const odaForm = ref({ ad: '', aciklama: '', ozel: false, duyuruModu: false, uyeIdleri: [] })
 const uyeDialogAc = ref(false)
 const kullanicilar = ref([])
 const eklenecekKullaniciId = ref(null)
+
+// --- Sohbet genisletme durumu ---------------------------------------------
+const icNot = ref(false)
+const sabitler = ref([])
+const vurguluMesajId = ref(null)
+const okuyanSayilari = ref({})
+const okuyanlarDialogAc = ref(false)
+const okuyanlarListe = ref([])
+const okuyanlarYukleniyor = ref(false)
+const okuyanlarMesaj = ref(null)
+const gorevler = ref([])
+const hatirlaticilar = ref([])
+const gorevDialogGorunur = ref(false)
+const gorevMesaj = ref(null)
+const gorevKaydediliyor = ref(false)
+const hatirlaticiDialogGorunur = ref(false)
+const hatirlaticiMesaj = ref(null)
+const hatirlaticiKaydediliyor = ref(false)
+const aramaDialogGorunur = ref(false)
+const dosyaMerkeziGorunur = ref(false)
+const baglantilarDialogGorunur = ref(false)
+const sesKaydediyor = ref(false)
+const sesGonderiliyor = ref(false)
+const sesKayitSuresi = ref(0)
+let medyaKayitci = null
+let sesAkis = null
+let sesParcalari = []
+let sesZamanlayici = null
+let sesBaslangic = 0
+let sesBitiriliyor = false
+let vurguZamanlayici = null
+let okunduYenilemeZamanlayici = null
 
 const kendiId = computed(() => authStore?.kullanici?.id)
 const adminMi = computed(() => String(authStore?.kullanici?.role || '').toUpperCase() === 'ADMIN')
@@ -730,14 +1114,367 @@ const eklenecekKullanicilar = computed(() => {
   return kullanicilar.value.filter((k) => !mevcut.has(k.id))
 })
 
+const ayniId = (a, b) => a != null && b != null && String(a) === String(b)
+
+const departmanEtiketi = (kod) => {
+  const k = String(kod || '').toUpperCase()
+  if (k === 'SATIS') return t('sohbet.departmanSatis')
+  if (k === 'MUHASEBE') return t('sohbet.departmanMuhasebe')
+  if (k === 'DEPO') return t('sohbet.departmanDepo')
+  if (k === 'YONETIM') return t('sohbet.departmanYonetim')
+  return ''
+}
+
+const odaIkonu = (oda) => {
+  if (oda?.tur === 'DEPARTMAN') return 'pi pi-sitemap'
+  if (oda?.tur === 'KONU') return 'pi pi-link'
+  return oda?.ozel ? 'pi pi-lock' : 'pi pi-hashtag'
+}
+
+const baglamaGit = (url) => {
+  const guvenli = guvenliBaglamUrl(url)
+  if (!guvenli) return
+  if (router?.push) router.push(guvenli)
+  else if (typeof window !== 'undefined') window.location.assign(guvenli)
+}
+
+/** Genel sohbet veya oda mesajlarindan gorev/hatirlatici chip'leri. */
+const mesajGorevleri = (m) =>
+  m?.id == null ? [] : gorevler.value.filter((g) => ayniId(g.mesajId, m.id))
+const mesajHatirlaticilari = (m) =>
+  m?.id == null ? [] : hatirlaticilar.value.filter((h) => ayniId(h.mesajId, m.id))
+
+const gorevDurumEtiketi = (durum) => {
+  if (durum === 'TAMAMLANDI') return t('sohbet.gorevDurumTamamlandi')
+  if (durum === 'IPTAL') return t('sohbet.gorevDurumIptal')
+  return t('sohbet.gorevDurumBekliyor')
+}
+
+const okuyanSayisi = (m) => {
+  if (m?.id == null) return 0
+  const deger = okuyanSayilari.value?.[m.id] ?? okuyanSayilari.value?.[String(m.id)]
+  const sayi = Number(deger ?? m.okuyanSayisi ?? 0)
+  return Number.isFinite(sayi) && sayi > 0 ? sayi : 0
+}
+
+const okuyanlarMesajOzet = computed(() => {
+  const metin = String(okuyanlarMesaj.value?.mesaj || '').trim()
+  if (!metin) return okuyanlarMesaj.value?.dosyaUrl ? t('sohbet.dosya') : ''
+  return metin.length > 160 ? `${metin.slice(0, 157)}...` : metin
+})
+
+const aktifMesajIdler = () =>
+  (seciliOdaId.value ? odaMesajlar.value : mesajlar.value)
+    .map((m) => m.id)
+    .filter((id) => id != null)
+
+const okuyanlariYukle = async (mesajIdler = aktifMesajIdler()) => {
+  if (!mesajIdler.length) return
+  const odaId = seciliOdaId.value ?? null
+  try {
+    const r = await sohbetEkAPI.okuyanSayilari(odaId, mesajIdler)
+    const veri = r?.data
+    if (!veri || typeof veri !== 'object') return
+    if ((seciliOdaId.value ?? null) !== odaId) return
+    const yeni = { ...okuyanSayilari.value }
+    for (const [k, v] of Object.entries(veri)) yeni[k] = Number(v) || 0
+    okuyanSayilari.value = yeni
+  } catch {
+    /* okundu bilgisi ikincil; sessizce gec */
+  }
+}
+
+const okunduYenilePlanla = () => {
+  if (okunduYenilemeZamanlayici) clearTimeout(okunduYenilemeZamanlayici)
+  okunduYenilemeZamanlayici = setTimeout(() => {
+    okunduYenilemeZamanlayici = null
+    okuyanlariYukle()
+  }, 300)
+}
+
+const okuyanlariAc = async (m) => {
+  if (!m?.id) return
+  okuyanlarMesaj.value = m
+  okuyanlarListe.value = []
+  okuyanlarDialogAc.value = true
+  okuyanlarYukleniyor.value = true
+  try {
+    const r = await sohbetEkAPI.okuyanlar(m.id)
+    okuyanlarListe.value = Array.isArray(r?.data) ? r.data : []
+  } catch {
+    toastBildirim.hata(t('sohbet.okuyanlarYuklenemedi'))
+  } finally {
+    okuyanlarYukleniyor.value = false
+  }
+}
+
+const sabitlerYukle = async () => {
+  const odaId = seciliOdaId.value
+  if (!odaId) {
+    sabitler.value = []
+    return
+  }
+  try {
+    const r = await sohbetEkAPI.sabitler(odaId)
+    if (seciliOdaId.value !== odaId) return
+    sabitler.value = Array.isArray(r?.data) ? r.data : []
+  } catch {
+    if (seciliOdaId.value === odaId) sabitler.value = []
+  }
+}
+
+const sabitMi = (m) =>
+  m?.id != null && sabitler.value.some((s) => ayniId(s.mesajId, m.id))
+
+const sabitTemizle = (mesajId) => {
+  if (mesajId == null) return
+  sabitler.value = sabitler.value.filter((s) => !ayniId(s.mesajId, mesajId))
+}
+
+const sabitDegistir = async (m) => {
+  if (!seciliOdaId.value || !m?.id) return
+  const odaId = seciliOdaId.value
+  try {
+    if (sabitMi(m)) {
+      await sohbetEkAPI.sabitleKaldir(odaId, m.id)
+      sabitTemizle(m.id)
+    } else {
+      const r = await sohbetEkAPI.sabitle(odaId, m.id)
+      const pin =
+        r?.data && typeof r.data === 'object'
+          ? r.data
+          : { id: `pin-${m.id}`, mesajId: m.id, mesaj: m.mesaj, dosyaUrl: m.dosyaUrl }
+      if (seciliOdaId.value !== odaId) return
+      const mesajId = pin.mesajId ?? m.id
+      if (!sabitler.value.some((s) => ayniId(s.mesajId, mesajId))) {
+        sabitler.value = [...sabitler.value, { ...pin, mesajId }]
+      }
+    }
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('sohbet.sabitlemeYapilamadi'))
+  }
+}
+
+const vurguluMu = (m) => m?.id != null && ayniId(vurguluMesajId.value, m.id)
+
+const mesajiVurgula = (id) => {
+  if (id == null) return
+  vurguluMesajId.value = id
+  nextTick(() => {
+    const guvenli = String(id).replace(/["\\]/g, '')
+    const el = mesajKutusu.value?.querySelector(`[data-mesaj-id="${guvenli}"]`)
+    if (el?.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  })
+  if (vurguZamanlayici) clearTimeout(vurguZamanlayici)
+  vurguZamanlayici = setTimeout(() => {
+    vurguluMesajId.value = null
+  }, 2400)
+}
+
+/** Hedef mesaj gorunen aralikta degilse eski sayfalari yukleyip arar. */
+const mesajHedefineGit = async (id, bulunamadiAnahtari = 'sohbet.sabitMesajBulunamadi') => {
+  if (id == null) return
+  const varMi = () => aktifMesajlar.value.some((m) => ayniId(m.id, id))
+  if (!varMi()) {
+    let deneme = 0
+    while (!varMi() && dahaVar.value && deneme < 12) {
+      await dahaEskiYukle()
+      deneme++
+    }
+  }
+  if (varMi()) mesajiVurgula(id)
+  else toastBildirim.bilgi(t(bulunamadiAnahtari))
+}
+
+const sabiteGit = async (sabit) => {
+  const id = sabit?.mesajId ?? sabit?.id
+  if (id == null) return
+  await mesajHedefineGit(id)
+}
+
+const baglantilariYukle = async () => {
+  const odaId = seciliOdaId.value ?? null
+  try {
+    const r = await sohbetEkAPI.baglantilar(odaId)
+    if ((seciliOdaId.value ?? null) !== odaId) return
+    const veri = r?.data || {}
+    gorevler.value = Array.isArray(veri.gorevler) ? veri.gorevler : []
+    hatirlaticilar.value = Array.isArray(veri.hatirlaticilar) ? veri.hatirlaticilar : []
+  } catch {
+    if ((seciliOdaId.value ?? null) === odaId) {
+      gorevler.value = []
+      hatirlaticilar.value = []
+    }
+  }
+}
+
+const baglantiVerisiGuncelle = ({ odaId, gorevler: gList, hatirlaticilar: hList }) => {
+  if ((seciliOdaId.value ?? null) !== (odaId ?? null)) return
+  gorevler.value = Array.isArray(gList) ? gList : []
+  hatirlaticilar.value = Array.isArray(hList) ? hList : []
+}
+
+const baglantiGoreviGuncelle = (guncel) => {
+  if (!guncel) return
+  const id = guncel.gorevId ?? guncel.id
+  const idx = gorevler.value.findIndex((g) => ayniId(g.gorevId ?? g.id, id))
+  if (idx >= 0) gorevler.value[idx] = { ...gorevler.value[idx], ...guncel }
+}
+
+const gorevVarsayilanKullaniciId = computed(() => kendiId.value ?? null)
+
+const gorevDialogAc = async (m) => {
+  if (!m?.id) return
+  gorevMesaj.value = m
+  gorevDialogGorunur.value = true
+  if (!kullanicilar.value.length) await kullanicilariYukle()
+}
+
+const gorevKaydet = async (data) => {
+  if (!gorevMesaj.value?.id || gorevKaydediliyor.value) return
+  const mesajId = gorevMesaj.value.id
+  gorevKaydediliyor.value = true
+  try {
+    const r = await sohbetEkAPI.gorevOlustur(mesajId, data)
+    const gorev = r?.data && typeof r.data === 'object' ? r.data : null
+    if (gorev) {
+      const kayit = { ...gorev, mesajId: gorev.mesajId ?? mesajId }
+      const idx = gorevler.value.findIndex((g) => ayniId(g.gorevId ?? g.id, kayit.gorevId ?? kayit.id))
+      if (idx >= 0) gorevler.value[idx] = { ...gorevler.value[idx], ...kayit }
+      else gorevler.value = [...gorevler.value, kayit]
+    }
+    gorevDialogGorunur.value = false
+    toastBildirim.basarili(t('sohbet.gorevOlusturuldu'))
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('sohbet.gorevOlusturulamadi'))
+  } finally {
+    gorevKaydediliyor.value = false
+  }
+}
+
+const hatirlaticiDialogAc = (m) => {
+  if (!m?.id) return
+  hatirlaticiMesaj.value = m
+  hatirlaticiDialogGorunur.value = true
+}
+
+const hatirlaticiKaydet = async (payload) => {
+  if (!hatirlaticiMesaj.value?.id || hatirlaticiKaydediliyor.value) return
+  const mesajId = hatirlaticiMesaj.value.id
+  const zaman = payload?.hatirlatmaZamani
+  const zamanMs = zaman ? new Date(zaman).getTime() : NaN
+  if (!Number.isFinite(zamanMs) || zamanMs <= Date.now()) {
+    toastBildirim.uyari(t('sohbet.hatirlaticiGecmis'))
+    return
+  }
+  hatirlaticiKaydediliyor.value = true
+  try {
+    const r = await sohbetEkAPI.hatirlaticiOlustur(mesajId, {
+      baslik: payload.baslik,
+      hatirlatmaZamani: zaman,
+      kullaniciId: payload.kullaniciId ?? kendiId.value ?? null
+    })
+    const hatirlatici = r?.data && typeof r.data === 'object' ? r.data : null
+    if (hatirlatici) {
+      const kayit = { ...hatirlatici, mesajId: hatirlatici.mesajId ?? mesajId }
+      const varMi = hatirlaticilar.value.some((h) =>
+        ayniId(h.hatirlaticiId ?? h.baglantiId, kayit.hatirlaticiId ?? kayit.baglantiId)
+      )
+      if (!varMi) hatirlaticilar.value = [...hatirlaticilar.value, kayit]
+    }
+    hatirlaticiDialogGorunur.value = false
+    toastBildirim.basarili(t('sohbet.hatirlaticiOlusturuldu'))
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('sohbet.hatirlaticiOlusturulamadi'))
+  } finally {
+    hatirlaticiKaydediliyor.value = false
+  }
+}
+
+const aramaAc = async () => {
+  aramaDialogGorunur.value = true
+  if (!kullanicilar.value.length) await kullanicilariYukle()
+}
+
+const aramaHatasiGoster = (mesaj) => {
+  if (mesaj) toastBildirim.uyari(mesaj)
+}
+
+const dosyaMerkeziAc = () => {
+  dosyaMerkeziGorunur.value = true
+}
+
+const baglantilarAc = () => {
+  baglantilarDialogGorunur.value = true
+}
+
+const aramaSonucunaGit = async (sonuc) => {
+  if (!sonuc?.id) return
+  aktifMod.value = 'ekip'
+  if (sonuc.odaId != null) {
+    const oda = odalar.value.find((o) => ayniId(o.id, sonuc.odaId))
+    if (!oda) {
+      toastBildirim.hata(t('sohbet.odaBulunamadi'))
+      return
+    }
+    if (!ayniId(seciliOdaId.value, oda.id)) await odaSec(oda)
+    else if (!odaMesajlar.value.some((m) => ayniId(m.id, sonuc.id))) await odaMesajlariYukle(oda.id)
+  } else {
+    if (seciliOdaId.value !== null) await genelSec()
+    else if (!mesajlar.value.some((m) => ayniId(m.id, sonuc.id))) await yukle()
+  }
+  await mesajHedefineGit(sonuc.id, 'sohbet.aramaSonucuBulunamadi')
+}
+
+const odaQueryUygula = async () => {
+  let odaParam = route?.query?.oda
+  if (odaParam == null && typeof window !== 'undefined') {
+    try {
+      odaParam = new URLSearchParams(window.location.search).get('oda')
+    } catch {
+      odaParam = null
+    }
+  }
+  if (odaParam == null || odaParam === '') return
+  const raw = Array.isArray(odaParam) ? odaParam[0] : odaParam
+  try {
+    if (router?.replace) {
+      const yeniQuery = { ...(route?.query || {}) }
+      delete yeniQuery.oda
+      await router.replace({ path: route?.path || '/sohbet', query: yeniQuery })
+    } else if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href)
+      url.searchParams.delete('oda')
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+    }
+  } catch {
+    /* query temizlenemezse akis devam eder */
+  }
+  const id = Number(raw)
+  if (!Number.isFinite(id)) {
+    toastBildirim.hata(t('sohbet.odaBulunamadi'))
+    return
+  }
+  const oda = odalar.value.find((o) => Number(o.id) === id)
+  if (!oda) {
+    toastBildirim.hata(t('sohbet.odaBulunamadi'))
+    return
+  }
+  aktifMod.value = 'ekip'
+  await odaSec(oda)
+}
+
 let stompClient = null
 let subscription = null
 let silSubscription = null
 let rozetSubscription = null
 let odaSilBildirimSubscription = null
+let genelOkunduSubscription = null
 let odaSubscription = null
 let odaSilSubscription = null
 let yaziyorSubscription = null
+let sabitlemeSubscription = null
+let okunduSubscription = null
 let yaziyorZamanlayici = null
 let yaziyorGizlemeZamanlayici = null
 
@@ -777,9 +1514,11 @@ const mesajSil = (m) => {
         if (seciliOdaId.value) {
           await sohbetOdaAPI.mesajSil(seciliOdaId.value, m.id)
           odaMesajlar.value = odaMesajlar.value.filter((x) => x.id !== m.id)
+          sabitTemizle(m.id)
         } else {
           await sohbetAPI.mesajSil(m.id)
           mesajlar.value = mesajlar.value.filter((x) => x.id !== m.id)
+          sabitTemizle(m.id)
         }
       } catch (err) {
         toastBildirim.hata(err?.response?.data?.message || t('sohbet.mesajSilinemedi'))
@@ -969,18 +1708,21 @@ const gonder = async () => {
   // Faz 8: Enter'a iki kez basmak iki mesaj gonderiyordu (buton loading olsa
   // da tus isleyicisi korunmuyordu).
   if (gonderiliyor.value) return
+  if (!yazmaYetkisiVar.value) return
   gonderiliyor.value = true
   try {
+    const govde = { mesaj: metin, icNot: icNot.value === true }
     let gonderilen
     if (seciliOdaId.value) {
-      const r = await sohbetOdaAPI.mesajGonder(seciliOdaId.value, { mesaj: metin })
+      const r = await sohbetOdaAPI.mesajGonder(seciliOdaId.value, govde)
       gonderilen = r.data
     } else {
-      const r = await sohbetAPI.gonder({ mesaj: metin })
+      const r = await sohbetAPI.gonder(govde)
       gonderilen = r.data
     }
     mesajEkle(seciliOdaId.value ? odaMesajlar : mesajlar, gonderilen, true)
     yeniMesaj.value = ''
+    icNot.value = false
     if (!seciliOdaId.value) genelOkunduIsaretle()
     rozetYenile()
   } catch (err) {
@@ -1024,6 +1766,8 @@ const yukle = async () => {
     dahaVar.value = mesajlar.value.length === MESAJ_SAYFA
     kaydir(true)
     genelOkunduIsaretle()
+    okuyanlariYukle()
+    baglantilariYukle()
   } catch {
     mesajlar.value = []
     mesajCursor.value = null
@@ -1039,6 +1783,7 @@ const odalariYukle = async () => {
   } catch {
     odalar.value = []
   }
+  return odalar.value
 }
 
 const kullanicilariYukle = async () => {
@@ -1051,12 +1796,15 @@ const kullanicilariYukle = async () => {
   }
 }
 
-const genelSec = () => {
+const genelSec = async () => {
   seciliOdaId.value = null
   dahaVar.value = false
   eskiYukleniyor.value = false
+  sabitler.value = []
+  gorevler.value = []
+  hatirlaticilar.value = []
   odaAboneligiYenile()
-  yukle()
+  await yukle()
 }
 
 const odaSec = async (o) => {
@@ -1070,8 +1818,11 @@ const odaSec = async (o) => {
     }
   }
   seciliOdaId.value = o.id
+  sabitler.value = []
+  gorevler.value = []
+  hatirlaticilar.value = []
   odaAboneligiYenile()
-  odaMesajlariYukle(o.id)
+  await odaMesajlariYukle(o.id)
   o.okunmamisSayisi = 0
   sohbetOdaAPI.okundu(o.id).catch(() => {})
   genelRozetYukle()
@@ -1096,6 +1847,9 @@ const odaMesajlariYukle = async (odaId) => {
     odaMesajlar.value = []
   }
   odaYukleniyor.value = false
+  if (seciliOdaId.value === odaId) {
+    await Promise.all([sabitlerYukle(), okuyanlariYukle(), baglantilariYukle()])
+  }
 }
 
 // Faz 3.3: cursor'dan önceki (daha eski) mesajları yükler ve başa ekler.
@@ -1121,6 +1875,7 @@ const dahaEskiYukle = async () => {
     nextTick(() => {
       if (el) el.scrollTop = oncekiUst + (el.scrollHeight - oncekiYukseklik)
     })
+    if (eski.length) okuyanlariYukle()
   } catch {
     /* sessiz: kullanıcı tekrar deneyebilir */
   } finally {
@@ -1139,11 +1894,12 @@ const odaOlustur = async () => {
       ad: odaForm.value.ad.trim(),
       aciklama: odaForm.value.aciklama,
       ozel: odaForm.value.ozel,
+      duyuruModu: odaForm.value.duyuruModu === true,
       uyeIdleri: odaForm.value.uyeIdleri
     })
     odalar.value.push(r.data)
     odaDialogAc.value = false
-    odaForm.value = { ad: '', aciklama: '', ozel: false, uyeIdleri: [] }
+    odaForm.value = { ad: '', aciklama: '', ozel: false, duyuruModu: false, uyeIdleri: [] }
     seciliOdaId.value = r.data.id
     odaAboneligiYenile()
     odaMesajlariYukle(r.data.id)
@@ -1164,6 +1920,14 @@ const odaYoneticisiMi = (oda) => {
     (u) => u.kullaniciId === kendiId.value && ['OWNER', 'ADMIN'].includes(String(u.rol || '').toUpperCase())
   )
 }
+
+/** Duyuru kanalinda yazma yalnizca oda yoneticisi/ADMIN icin aciktir. */
+const duyuruKilitli = computed(() => {
+  const oda = seciliOda.value
+  if (!oda || oda.duyuruModu !== true) return false
+  return !odaYoneticisiMi(oda)
+})
+const yazmaYetkisiVar = computed(() => !duyuruKilitli.value)
 
 const odadanOlusturAc = async () => {
   odaDialogAc.value = true
@@ -1228,10 +1992,10 @@ const odayiSil = () => {
   })
 }
 
-// --- Oda düzenleme (ad/açıklama/özel kanal) -------------------------------
+// --- Oda düzenleme (ad/açıklama/özel kanal/duyuru modu) ---------------------
 const duzenleDialogAc = ref(false)
 const duzenleKaydediliyor = ref(false)
-const duzenleForm = ref({ ad: '', aciklama: '', ozel: false })
+const duzenleForm = ref({ ad: '', aciklama: '', ozel: false, duyuruModu: false })
 
 const odaDuzenleAc = () => {
   const oda = seciliOda.value
@@ -1239,7 +2003,8 @@ const odaDuzenleAc = () => {
   duzenleForm.value = {
     ad: oda.ad || '',
     aciklama: oda.aciklama || '',
-    ozel: oda.ozel === true
+    ozel: oda.ozel === true,
+    duyuruModu: oda.duyuruModu === true
   }
   duzenleDialogAc.value = true
 }
@@ -1255,7 +2020,8 @@ const odaDuzenleKaydet = async () => {
     const r = await sohbetOdaAPI.guncelle(seciliOdaId.value, {
       ad: duzenleForm.value.ad.trim(),
       aciklama: duzenleForm.value.aciklama,
-      ozel: duzenleForm.value.ozel
+      ozel: duzenleForm.value.ozel,
+      duyuruModu: duzenleForm.value.duyuruModu === true
     })
     const idx = odalar.value.findIndex((o) => o.id === r.data.id)
     if (idx >= 0) odalar.value[idx] = r.data
@@ -1325,14 +2091,23 @@ const baglan = () => {
 const globalAbonelikleriYenile = () => {
   if (!stompClient || !stompClient.connected) return
   const sirketId = authStore.sirketId
-  ;[subscription, silSubscription, rozetSubscription, odaSilBildirimSubscription].forEach((s) => s?.unsubscribe?.())
+  ;[
+    subscription,
+    silSubscription,
+    rozetSubscription,
+    odaSilBildirimSubscription,
+    genelOkunduSubscription
+  ].forEach((s) => s?.unsubscribe?.())
   subscription = stompClient.subscribe(`/topic/sohbet/${sirketId}`, (msg) => {
     try {
       const m = JSON.parse(msg.body)
       mesajEkle(mesajlar, m)
       // Genel sohbet ekrandaysa yeni mesaj okunmuş sayılır.
-      if (seciliOdaId.value === null) genelOkunduIsaretle()
-      else {
+      if (seciliOdaId.value === null) {
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+          genelOkunduIsaretle()
+        }
+      } else {
         genelRozetYukle()
         rozetYenile()
       }
@@ -1343,6 +2118,15 @@ const globalAbonelikleriYenile = () => {
   silSubscription = stompClient.subscribe(`/topic/sohbet/${sirketId}/sil`, (msg) => {
     const id = Number(msg.body)
     mesajlar.value = mesajlar.value.filter((x) => x.id !== id)
+    sabitTemizle(id)
+  })
+  // Genel sohbet okundu olayi: gorunen mesajlarin okuyan sayilarini tazele.
+  genelOkunduSubscription = stompClient.subscribe(`/topic/sohbet/${sirketId}/okundu`, () => {
+    try {
+      if (seciliOdaId.value === null) okunduYenilePlanla()
+    } catch {
+      /* empty */
+    }
   })
   // Faz 8: seçili olmayan odalarda gelen mesaj rozeti anında tazeler.
   rozetSubscription = stompClient.subscribe(`/topic/sohbet/${sirketId}/rozet`, (msg) => {
@@ -1363,12 +2147,32 @@ const globalAbonelikleriYenile = () => {
     if (seciliOdaId.value === odaId) {
       seciliOdaId.value = null
       odaMesajlar.value = []
+      sabitler.value = []
       odaAboneligiYenile()
       yukle()
     }
     rozetYenile()
   })
   odaAboneligiYenile()
+}
+
+const sabitlemeOlayiIsle = (msg) => {
+  try {
+    const veri = JSON.parse(msg.body)
+    if (veri?.eylem === 'EKLE') {
+      const pin = veri.sabitleme
+      if (pin && pin.mesajId != null) {
+        if (!sabitler.value.some((s) => ayniId(s.mesajId, pin.mesajId))) {
+          sabitler.value = [...sabitler.value, pin]
+        }
+      }
+    } else if (veri?.eylem === 'CIKAR') {
+      const mesajId = veri?.mesajId ?? veri?.sabitleme?.mesajId
+      if (mesajId != null) sabitTemizle(mesajId)
+    }
+  } catch {
+    /* empty */
+  }
 }
 
 const odaAboneligiYenile = () => {
@@ -1384,25 +2188,51 @@ const odaAboneligiYenile = () => {
     yaziyorSubscription.unsubscribe()
     yaziyorSubscription = null
   }
+  if (sabitlemeSubscription) {
+    sabitlemeSubscription.unsubscribe()
+    sabitlemeSubscription = null
+  }
+  if (okunduSubscription) {
+    okunduSubscription.unsubscribe()
+    okunduSubscription = null
+  }
   yaziyorKullanici.value = ''
   if (stompClient && stompClient.connected && seciliOdaId.value) {
     const sirketId = authStore.sirketId
-    odaSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${seciliOdaId.value}`, (msg) => {
+    const odaId = seciliOdaId.value
+    odaSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${odaId}`, (msg) => {
       try {
         const m = JSON.parse(msg.body)
         if (!odaMesajlar.value.some((x) => x.id === m.id)) {
           odaMesajlar.value.push(m)
           kaydir()
         }
+        // Aktif oda gorunurken gelen mesaj okundu sayilir.
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+          sohbetOdaAPI.okundu(odaId).catch(() => {})
+          if (m?.id != null) okunduYenilePlanla()
+        }
       } catch {
         /* empty */
       }
     })
-    odaSilSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${seciliOdaId.value}/sil`, (msg) => {
+    odaSilSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${odaId}/sil`, (msg) => {
       const id = Number(msg.body)
       odaMesajlar.value = odaMesajlar.value.filter((x) => x.id !== id)
+      sabitTemizle(id)
     })
-    yaziyorSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${seciliOdaId.value}/yaziyor`, (msg) => {
+    sabitlemeSubscription = stompClient.subscribe(
+      `/topic/sohbet/oda/${sirketId}/${odaId}/sabitleme`,
+      sabitlemeOlayiIsle
+    )
+    okunduSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${odaId}/okundu`, () => {
+      try {
+        okunduYenilePlanla()
+      } catch {
+        /* empty */
+      }
+    })
+    yaziyorSubscription = stompClient.subscribe(`/topic/sohbet/oda/${sirketId}/${odaId}/yaziyor`, (msg) => {
       try {
         const y = JSON.parse(msg.body)
         if (y.kullaniciAd && y.kullaniciAd !== authStore?.kullanici?.displayName) {
@@ -1448,6 +2278,10 @@ const guvenliDosyaUrl = (url) => {
 const sohbetDosyaYukle = async (event) => {
   const dosya = event.target.files?.[0]
   if (!dosya) return
+  if (!yazmaYetkisiVar.value) {
+    event.target.value = ''
+    return
+  }
   gonderiliyor.value = true
   try {
     let url
@@ -1459,15 +2293,17 @@ const sohbetDosyaYukle = async (event) => {
       url = res.data?.url
     }
     if (!url) throw new Error(t('sohbet.dosyaYuklenemedi'))
+    const govde = { mesaj: dosya.name, dosyaUrl: url, icNot: icNot.value === true }
     let gonderilen
     if (seciliOdaId.value) {
-      const r = await sohbetOdaAPI.mesajGonder(seciliOdaId.value, { mesaj: dosya.name, dosyaUrl: url })
+      const r = await sohbetOdaAPI.mesajGonder(seciliOdaId.value, govde)
       gonderilen = r.data
     } else {
-      const r = await sohbetAPI.gonder({ mesaj: dosya.name, dosyaUrl: url })
+      const r = await sohbetAPI.gonder(govde)
       gonderilen = r.data
     }
     mesajEkle(seciliOdaId.value ? odaMesajlar : mesajlar, gonderilen, true)
+    icNot.value = false
     if (!seciliOdaId.value) genelOkunduIsaretle()
     rozetYenile()
   } catch (err) {
@@ -1478,9 +2314,210 @@ const sohbetDosyaYukle = async (event) => {
   }
 }
 
+// --- Sesli mesaj kaydi (MediaRecorder) ------------------------------------
+const sesKayitUzantisi = (mime) => {
+  const m = String(mime || '').toLowerCase()
+  if (m.includes('ogg')) return 'ogg'
+  if (m.includes('mp4') || m.includes('m4a')) return 'm4a'
+  if (m.includes('mpeg') || m.includes('mp3')) return 'mp3'
+  if (m.includes('wav')) return 'wav'
+  return 'webm'
+}
+
+const sesKaynaklariniTemizle = () => {
+  if (sesZamanlayici) {
+    clearInterval(sesZamanlayici)
+    sesZamanlayici = null
+  }
+  try {
+    sesAkis?.getTracks?.().forEach((track) => track.stop())
+  } catch {
+    /* akis kapanirsa yoksay */
+  }
+  sesAkis = null
+  medyaKayitci = null
+  sesParcalari = []
+}
+
+const sesKaydiniBaslat = async () => {
+  if (sesKaydediyor.value || sesGonderiliyor.value) return
+  if (!yazmaYetkisiVar.value) return
+  const destekVar =
+    typeof navigator !== 'undefined' &&
+    !!navigator.mediaDevices?.getUserMedia &&
+    typeof window !== 'undefined' &&
+    typeof window.MediaRecorder !== 'undefined'
+  if (!destekVar) {
+    toastBildirim.bilgi(t('sohbet.sesKayitDestekYok'))
+    return
+  }
+  try {
+    const akis = await navigator.mediaDevices.getUserMedia({ audio: true })
+    let kayitci
+    try {
+      kayitci = new window.MediaRecorder(akis)
+    } catch {
+      try {
+        akis.getTracks().forEach((track) => track.stop())
+      } catch {
+        /* yoksay */
+      }
+      toastBildirim.hata(t('sohbet.sesKayitHata'))
+      return
+    }
+    sesAkis = akis
+    medyaKayitci = kayitci
+    sesParcalari = []
+    sesBitiriliyor = false
+    kayitci.ondataavailable = (e) => {
+      if (e?.data && e.data.size > 0) sesParcalari.push(e.data)
+    }
+    kayitci.onerror = () => {
+      toastBildirim.hata(t('sohbet.sesKayitHata'))
+      sesKaynaklariniTemizle()
+      sesKaydediyor.value = false
+    }
+    kayitci.start()
+    sesBaslangic = Date.now()
+    sesKayitSuresi.value = 0
+    sesKaydediyor.value = true
+    sesZamanlayici = setInterval(() => {
+      sesKayitSuresi.value = Math.min(60000, Date.now() - sesBaslangic)
+      if (sesKayitSuresi.value >= 60000) {
+        sesKaydiniBitirVeGonder()
+      }
+    }, 200)
+  } catch {
+    toastBildirim.hata(t('sohbet.sesKayitIzinHata'))
+  }
+}
+
+const sesKaydiniIptalEt = () => {
+  const kayitci = medyaKayitci
+  sesBitiriliyor = true
+  try {
+    if (kayitci && kayitci.state !== 'inactive') {
+      kayitci.onstop = null
+      kayitci.ondataavailable = null
+      kayitci.stop()
+    }
+  } catch {
+    /* durdurulamazsa yoksay */
+  }
+  sesKaynaklariniTemizle()
+  sesKaydediyor.value = false
+  sesGonderiliyor.value = false
+  sesKayitSuresi.value = 0
+  sesBitiriliyor = false
+}
+
+const sesKaydiniBitirVeGonder = async () => {
+  if (sesBitiriliyor || sesGonderiliyor.value) return
+  const kayitci = medyaKayitci
+  if (!kayitci || kayitci.state === 'inactive') {
+    sesKaydiniIptalEt()
+    return
+  }
+  sesBitiriliyor = true
+  const sureMs = Math.min(60000, Math.max(0, Date.now() - sesBaslangic))
+  const blob = await new Promise((resolve) => {
+    let cozuldu = false
+    const bitir = (deger) => {
+      if (cozuldu) return
+      cozuldu = true
+      resolve(deger)
+    }
+    kayitci.onstop = () => {
+      try {
+        const parcalar = sesParcalari.slice()
+        const mime = kayitci.mimeType || parcalar[0]?.type || 'audio/webm'
+        bitir(parcalar.length ? new Blob(parcalar, { type: mime }) : null)
+      } catch {
+        bitir(null)
+      }
+    }
+    try {
+      kayitci.stop()
+    } catch {
+      bitir(null)
+    }
+    // Bazi ortamlarda onstop hic cagrilmazsa takili kalma.
+    setTimeout(() => bitir(null), 4000)
+  })
+  sesKaynaklariniTemizle()
+  sesKaydediyor.value = false
+  sesBitiriliyor = false
+  sesKayitSuresi.value = 0
+  if (!blob || !blob.size) {
+    toastBildirim.hata(t('sohbet.sesKayitHata'))
+    return
+  }
+  await sesGonder(blob, sureMs)
+}
+
+const sesGonder = async (blob, sureMs) => {
+  if (!yazmaYetkisiVar.value) return
+  sesGonderiliyor.value = true
+  try {
+    const mime = blob.type || 'audio/webm'
+    const uzanti = sesKayitUzantisi(mime)
+    const file = new File([blob], `ses-${Date.now()}.${uzanti}`, { type: mime })
+    let url
+    if (seciliOdaId.value) {
+      const r = await sohbetOdaAPI.dosyaYukle(seciliOdaId.value, file)
+      url = r?.data?.url
+    } else {
+      const r = await sohbetAPI.dosya(file)
+      url = r?.data?.url
+    }
+    if (!url) throw new Error(t('sohbet.dosyaYuklenemedi'))
+    const govde = {
+      mesaj: '',
+      dosyaUrl: url,
+      tur: 'SESLI',
+      sesSuresiMs: Math.round(sureMs),
+      icNot: icNot.value === true
+    }
+    let gonderilen
+    if (seciliOdaId.value) {
+      const r = await sohbetOdaAPI.mesajGonder(seciliOdaId.value, govde)
+      gonderilen = r.data
+    } else {
+      const r = await sohbetAPI.gonder(govde)
+      gonderilen = r.data
+    }
+    mesajEkle(seciliOdaId.value ? odaMesajlar : mesajlar, gonderilen, true)
+    icNot.value = false
+    if (!seciliOdaId.value) genelOkunduIsaretle()
+    rozetYenile()
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || err?.message || t('sohbet.sesGonderilemedi'))
+  } finally {
+    sesGonderiliyor.value = false
+  }
+}
+
 watch(seciliOdaId, () => {
   odaAboneligiYenile()
 })
+
+watch(
+  () => route?.query?.oda,
+  (yeni) => {
+    if (yeni != null && yeni !== '') odaQueryUygula()
+  }
+)
+
+/** Pencere gorunur oldugunda aktif kanalin son mesajini okundu isaretle. */
+const gorunurlukDegisti = () => {
+  if (typeof document === 'undefined' || document.visibilityState !== 'visible') return
+  if (aktifMod.value !== 'ekip') return
+  if (seciliOdaId.value) {
+    sohbetOdaAPI.okundu(seciliOdaId.value).catch(() => {})
+  } else if (mesajlar.value.length) {
+    genelOkunduIsaretle()
+  }
+}
 
 // --- Kabuk yuksekligi: gercek ust konumdan olcum ---------------------------
 // Sabit px varsayimi (masaustu 80 / mobil 124) yalnizca ILK boyama icin.
@@ -1562,10 +2599,13 @@ const kabukOlcumunuBitir = () => {
 
 onMounted(async () => {
   kabukOlcumunuBaslat()
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', gorunurlukDegisti)
+  }
   yukle()
-  odalariYukle()
   genelRozetYukle()
   baglan()
+  const odalarHazir = odalariYukle()
   try {
     const res = await aiConfigAPI.getConfig()
     if (res.data && res.data.durum === 'AKTIF') {
@@ -1574,19 +2614,31 @@ onMounted(async () => {
   } catch {
     /* empty */
   }
+  await odalarHazir
+  await odaQueryUygula()
 })
 
 onUnmounted(() => {
   kabukOlcumunuBitir()
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', gorunurlukDegisti)
+  }
   if (subscription) subscription.unsubscribe()
   if (silSubscription) silSubscription.unsubscribe()
   if (rozetSubscription) rozetSubscription.unsubscribe()
   if (odaSilBildirimSubscription) odaSilBildirimSubscription.unsubscribe()
+  if (genelOkunduSubscription) genelOkunduSubscription.unsubscribe()
   if (odaSubscription) odaSubscription.unsubscribe()
   if (odaSilSubscription) odaSilSubscription.unsubscribe()
   if (yaziyorSubscription) yaziyorSubscription.unsubscribe()
+  if (sabitlemeSubscription) sabitlemeSubscription.unsubscribe()
+  if (okunduSubscription) okunduSubscription.unsubscribe()
   if (yaziyorZamanlayici) clearTimeout(yaziyorZamanlayici)
   if (yaziyorGizlemeZamanlayici) clearTimeout(yaziyorGizlemeZamanlayici)
+  if (vurguZamanlayici) clearTimeout(vurguZamanlayici)
+  if (okunduYenilemeZamanlayici) clearTimeout(okunduYenilemeZamanlayici)
+  if (sesKaydediyor.value) sesKaydiniIptalEt()
+  else sesKaynaklariniTemizle()
   if (stompClient) stompClient.deactivate()
 })
 </script>
@@ -2019,14 +3071,18 @@ onUnmounted(() => {
 .mesaj-ust {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
   margin-bottom: var(--space-2);
+  min-width: 0;
 }
 .mesaj-ust strong {
   font-size: var(--font-md);
   display: flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .mesaj-zaman {
   font-size: var(--font-xs);
@@ -2238,5 +3294,335 @@ onUnmounted(() => {
   background: var(--warning-soft);
   color: var(--warning-on-soft);
   font-size: var(--font-sm);
+}
+/* --- Sohbet genisletme stilleri (mobil tasma korumali) ------------------- */
+.ekip-araclar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+.ekip-arac-btn {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  color: var(--text-secondary);
+}
+.ekip-arac-btn:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.oda-rozet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+  font-size: var(--font-2xs);
+  font-weight: var(--weight-semibold);
+  flex-shrink: 0;
+}
+.oda-rozet--baslik {
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+.oda-tur-etiket {
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-2xs);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.oda-baglam {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.baglam-link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+.baglam-link:hover {
+  color: var(--accent);
+}
+.baglam-link:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.mesaj.vurgulu {
+  box-shadow: 0 0 0 2px var(--accent-border);
+  animation: sohbet-vurgu var(--dur-slow) var(--ease-out);
+}
+@keyframes sohbet-vurgu {
+  from {
+    background: var(--accent-soft-strong);
+  }
+  to {
+    background: var(--bg-primary);
+  }
+}
+.mesaj.ic-not {
+  border-left: 3px solid var(--warning-border);
+  background: var(--warning-soft);
+}
+.mesaj.ic-not.kendi {
+  background: color-mix(in srgb, var(--warning-soft) 70%, var(--accent-soft));
+}
+.mesaj-ic-not {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--warning-on-soft);
+  font-size: var(--font-2xs);
+  font-weight: var(--weight-semibold);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.mesaj-aksiyonlar {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mesaj-eylem-btn {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  color: var(--text-muted);
+}
+.mesaj-eylem-btn:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.mesaj-eylem-btn--aktif {
+  color: var(--warning-on-soft);
+  background: var(--warning-soft);
+}
+.mesaj-aksiyonlar .mesaj-sil-btn {
+  margin-left: 0;
+}
+.mesaj-alt {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+.goruldu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--font-2xs);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.goruldu-btn:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.goruldu-btn:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+.mesaj-cipler {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.mesaj-cip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-pill);
+  background: var(--info-soft);
+  color: var(--info-on-soft);
+  font-size: var(--font-2xs);
+  font-weight: var(--weight-medium);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.sesli-mesaj {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin: var(--space-1) 0;
+}
+.sesli-ikon {
+  color: var(--accent-text);
+  font-size: var(--font-lg);
+}
+.sesli-player {
+  max-width: 100%;
+  height: 40px;
+  min-width: 200px;
+}
+.sesli-sure {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.duyuru-bilgi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning-on-soft);
+  font-size: var(--font-sm);
+  flex-shrink: 0;
+}
+.mesaj-giris.duyuru-kilitli {
+  opacity: 0.72;
+}
+.mesaj-giris.duyuru-kilitli .duyuru-kilitli-btn {
+  pointer-events: none;
+}
+.ic-not-secim {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+}
+.ic-not-secim input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.ic-not-secim:focus-within {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.ses-btn {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.ses-btn:hover {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.ses-kayit-cubugu {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger-on-soft);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.ses-kayit-nokta {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: ses-nabiz 1s ease-in-out infinite;
+}
+.ses-kayit-metin {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ses-nabiz {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+@media (max-width: 640px) {
+  .ekip-arac-btn {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+  }
+  .mesaj-aksiyonlar {
+    flex: 1 1 100%;
+    margin-left: 0;
+    order: 6;
+  }
+  .mesaj-ic-not {
+    order: 5;
+  }
+  .mesaj-giris {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .mesaj-giris .p-button {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+  }
+  .mesaj-input {
+    flex: 1 1 140px;
+  }
+  .ic-not-secim {
+    min-height: var(--dokunma-hedef);
+    order: 5;
+  }
+  .mesaj-giris .gonder-btn {
+    order: 4;
+  }
+  .mesaj-giris .ses-btn {
+    order: 3;
+  }
+  .sesli-player {
+    min-width: 0;
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesaj.vurgulu,
+  .ses-kayit-nokta {
+    animation: none;
+  }
+  .goruldu-btn,
+  .oda-ogesi,
+  .sabit-oge {
+    transition: none;
+  }
 }
 </style>

@@ -43,11 +43,15 @@ public class SohbetService {
     private final com.raspel.erp.config.TenantChecker tenantChecker;
     private final SohbetHizSiniri hizSiniri;
     private final AiMaliyetKontrolService aiMaliyetKontrolService;
+    private final SohbetDosyaService dosyaService;
+    private final com.raspel.erp.repository.sistem.SohbetMesajBaglantiRepository baglantiRepository;
+    private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
 
     private static final String DOSYA_KLASOR = "sohbet";
     private static final java.util.Set<String> IZINLI_UZANTILAR = java.util.Set.of(
             ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".txt", ".csv",
-            ".doc", ".docx", ".xls", ".xlsx", ".zip");
+            ".doc", ".docx", ".xls", ".xlsx", ".zip",
+            ".webm", ".ogg", ".mp3", ".m4a", ".wav", ".aac", ".mp4");
 
     /** Şirket + kullanıcı bazlı kısa dönem sohbet belleği (AI asistan çok turlu bağlam).
      *
@@ -106,9 +110,26 @@ public class SohbetService {
                                 .kullaniciId(kullaniciId)
                                 .sonOkunanId(0L)
                                 .build());
+        boolean guncellendi = false;
         if (okuma.getSonOkunanId() == null || mesajId > okuma.getSonOkunanId()) {
             okuma.setSonOkunanId(mesajId);
             genelOkumaRepository.save(okuma);
+            guncellendi = true;
+        }
+        if (guncellendi) {
+            try {
+                String ad = "";
+                if (kullaniciRepository != null) {
+                    ad = kullaniciRepository.findById(kullaniciId)
+                            .map(com.raspel.erp.entity.sistem.Kullanici::getDisplayName).orElse("");
+                }
+                java.util.Map<String, Object> govde = new java.util.LinkedHashMap<>();
+                govde.put("kullaniciId", kullaniciId);
+                govde.put("kullaniciAd", ad);
+                govde.put("sonOkunanId", mesajId);
+                messagingTemplate.convertAndSend("/topic/sohbet/" + sirketId + "/okundu", govde);
+            } catch (Exception ignored) {
+            }
         }
     }
 
@@ -125,14 +146,30 @@ public class SohbetService {
         // Flood korumasi: 10 saniyede en fazla 20 mesaj.
         hizSiniri.kontrolEt("sohbet-mesaj:" + kullaniciId, 20, 10_000,
                 "Çok hızlı mesaj gönderiyorsunuz, lütfen biraz bekleyin.");
+        String tur = "SESLI".equalsIgnoreCase(dto.getTur()) ? "SESLI" : "METIN";
+        Integer sesSuresiMs = dto.getSesSuresiMs();
+        if ("SESLI".equals(tur)) {
+            if (!dosyaVar) throw new com.raspel.erp.exception.BusinessException("Sesli mesaj icin dosya zorunludur");
+            if (sesSuresiMs == null || sesSuresiMs <= 0 || sesSuresiMs > 60_000) {
+                throw new com.raspel.erp.exception.BusinessException("Sesli mesaj suresi 1-60 saniye arasinda olmalidir");
+            }
+        } else {
+            sesSuresiMs = null;
+        }
         SohbetMesaj mesaj = SohbetMesaj.builder()
                 .sirketId(sirketId)
                 .kullaniciId(kullaniciId)
                 .kullaniciAd(kullaniciAd)
                 .mesaj(mesajVar ? dto.getMesaj().trim() : "")
                 .dosyaUrl(dosyaVar ? dto.getDosyaUrl() : null)
+                .tur(tur)
+                .sesSuresiMs(sesSuresiMs)
+                .icNot(Boolean.TRUE.equals(dto.getIcNot()))
                 .build();
         mesaj = sohbetMesajRepository.save(mesaj);
+        if (dosyaVar && dosyaService != null) {
+            dosyaService.mesajlaBagla(mesaj.getDosyaUrl(), mesaj, sirketId);
+        }
         SohbetMesajDTO dtoKayit = toDTO(mesaj);
 
         try {
@@ -157,6 +194,8 @@ public class SohbetService {
             throw new com.raspel.erp.exception.BusinessException("Bu mesaja erişim yetkiniz yok");
         }
         sohbetMesajRepository.delete(mesaj);
+        if (baglantiRepository != null) baglantiRepository.deleteByMesajId(mesajId);
+        if (dosyaService != null) dosyaService.mesajTemizle(mesajId);
         try {
             if (mesaj.getSirketId() != null) {
                 messagingTemplate.convertAndSend("/topic/sohbet/" + mesaj.getSirketId() + "/sil", mesajId);
@@ -626,8 +665,13 @@ public class SohbetService {
     }
 
     /** Genel sohbete dosya/görsel yükler ve erişim URL'ini döndürür. */
-    @Transactional(readOnly = true)
+    @Transactional
     public String dosyaYukle(org.springframework.web.multipart.MultipartFile file) {
+        return dosyaYukle(file, tenantChecker.getCurrentSirketId(), null);
+    }
+
+    @Transactional
+    public String dosyaYukle(org.springframework.web.multipart.MultipartFile file, Long sirketId, Long kullaniciId) {
         if (file == null || file.isEmpty()) {
             throw new com.raspel.erp.exception.BusinessException("Dosya boş");
         }
@@ -642,15 +686,31 @@ public class SohbetService {
         }
         // Resim uzantilari icin icerik imzasi dogrulanir (stored XSS/polyglot engeli).
         boolean resim = java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif").contains(ext);
+        boolean ses = java.util.Set.of(".webm", ".ogg", ".mp3", ".m4a", ".wav", ".aac", ".mp4").contains(ext);
+        if (ses) {
+            if (file.getSize() > 5L * 1024 * 1024) {
+                throw new com.raspel.erp.exception.BusinessException("Sesli mesaj dosyasi en fazla 5 MB olabilir");
+            }
+            String mime = file.getContentType();
+            if (mime != null && !mime.isBlank() && !mime.toLowerCase().startsWith("audio/")
+                    && !"video/webm".equalsIgnoreCase(mime) && !"application/octet-stream".equalsIgnoreCase(mime)) {
+                throw new com.raspel.erp.exception.BusinessException("Gecersiz ses dosyasi tipi");
+            }
+        }
         try {
             // Tenant klasörü (bkz. SohbetOdaService.dosyaYukle): düz `sohbet/`
             // klasörü cross-tenant okumaya açıktı.
-            Long sirketId = tenantChecker.getCurrentSirketId();
-            String klasor = sirketId != null ? DOSYA_KLASOR + "/s" + sirketId : DOSYA_KLASOR;
+            Long etkinSirketId = sirketId != null ? sirketId : tenantChecker.getCurrentSirketId();
+            String klasor = etkinSirketId != null ? DOSYA_KLASOR + "/s" + etkinSirketId : DOSYA_KLASOR;
             String filename = resim
                     ? dosyaDepolama.kaydetResimDogrulamali(klasor, file)
                     : dosyaDepolama.kaydet(klasor, file);
-            return "/api/uploads/sohbet/" + filename;
+            String url = "/api/uploads/sohbet/" + filename;
+            if (dosyaService != null) {
+                dosyaService.yuklemeKaydet(url, etkinSirketId, null, kullaniciId,
+                        originalName, file.getContentType(), file.getSize());
+            }
+            return url;
         } catch (java.io.IOException e) {
             throw new com.raspel.erp.exception.BusinessException("Dosya yüklenemedi");
         }
@@ -733,6 +793,9 @@ public class SohbetService {
                 .odaId(m.getOdaId())
                 .mesaj(m.getMesaj())
                 .dosyaUrl(m.getDosyaUrl())
+                .tur(m.getTur() != null ? m.getTur() : "METIN")
+                .sesSuresiMs(m.getSesSuresiMs())
+                .icNot(m.isIcNot())
                 .olusturmaTarihi(m.getOlusturmaTarihi())
                 .build();
     }

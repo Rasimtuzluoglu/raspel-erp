@@ -1187,6 +1187,7 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import {
@@ -1197,7 +1198,8 @@ import {
   depoAPI,
   siparisTakipAPI,
   pdfAPI,
-  excelAPI
+  excelAPI,
+  sohbetEkAPI
 } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -1216,7 +1218,21 @@ import { kdvDahilToplamlari, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()
+const router = useRouter()
 const mobil = useMobilEkran('(max-width: 768px)')
+
+/** Konuya bagli irsaliye sohbetini acar. */
+const sohbetAc = async (kayit) => {
+  if (kayit?.id == null) return
+  try {
+    const r = await sohbetEkAPI.baglamOdasi('IRSALIYE', kayit.id)
+    const odaId = r?.data?.id ?? r?.data?.odaId
+    if (odaId == null) throw new Error('oda')
+    router?.push({ path: '/sohbet', query: { oda: odaId } })
+  } catch {
+    toastBildirim.hata(t('common.islemBasarisiz'))
+  }
+}
 
 // ---- Hafıza ----
 const TAB_ANAHTAR = 'raspel_irsaliye_tab'
@@ -2189,7 +2205,8 @@ const topluFaturaKaydet = async () => {
  */
 const satirEylemleri = (kayit, secenekler = {}) => {
   const items = [
-    { etiket: t('irsaliyeler.detay'), ikon: 'pi pi-search', islem: () => detayAc(kayit) }
+    { etiket: t('irsaliyeler.detay'), ikon: 'pi pi-search', islem: () => detayAc(kayit) },
+    { etiket: t('irsaliyeler.sohbetiAc'), ikon: 'pi pi-comments', islem: () => sohbetAc(kayit) }
   ]
   if (['TASLAK', 'HAZIRLANDI'].includes(kayit.durum)) {
     items.push({ etiket: t('common.edit'), ikon: 'pi pi-pencil', islem: () => dialogAc(kayit) })

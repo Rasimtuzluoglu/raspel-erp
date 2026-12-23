@@ -11,7 +11,7 @@
 İnternet kesilse de satış yapan PWA · Yapay zeka destekli stok tahmini · Çok kiracılı (multi-tenant) veri izolasyonu · Kurumsal düzeyde güvenlik
 
 [![CI](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.4.0-6366f1)
+![Version](https://img.shields.io/badge/version-2.5.0-6366f1)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -49,6 +49,7 @@
 - **CRM Merkezi** — Lead yönetimi, aktivite takibi ve kampanyalar; potansiyel müşteriyi cari hesaba dönüştürme.
 
 ### 🧠 Sizi öne geçiren akıllı özellikler
+- **Ekip Sohbeti:** Yapay zeka asistanıyla birlikte genel şirket sohbeti, özel/grup kanalları, departman kanalları, konuya (fatura/cari/sipariş/teklif/irsaliye) bağlı sohbet, dosya merkezi, sesli mesaj, sabitleme, okundu bilgisi, duyuru modu, iç not, arama ve mesajdan görev/hatırlatıcı oluşturma.
 - **Yapay Zeka ERP Asistanı** — OpenAI, Gemini ve Claude desteği; doğal dille şirket verinizi sorgular, API anahtarları AES-256 ile şifrelenir.
 - **AI Stok & Talep Tahmini** — Son 90 günlük tüketime göre tükenme süresi, emniyet stoku ve proaktif satınalma önerisi üretir.
 - **Nakit Akışı Projeksiyonu** — Gelecek 30/60/90 günün tahsilat/ödemelerini kümülatif simüle eder.

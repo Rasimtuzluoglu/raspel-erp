@@ -53,6 +53,10 @@
             class="sirket"
           ><i class="pi pi-building" /> {{ u.companyName }}</span>
           <span
+            v-if="u.departman"
+            class="departman-rozet"
+          >{{ departmanEtiketi(u.departman) }}</span>
+          <span
             class="durum"
             :class="u.active ? 'aktif' : 'pasif'"
           >
@@ -321,6 +325,18 @@
             class="w-full"
           />
         </div>
+        <div class="form-grup">
+          <label for="kullanici-departman">{{ t('kullanicilar.departman') }}</label>
+          <Dropdown
+            id="kullanici-departman"
+            v-model="form.departman"
+            :options="departmanSecenekleri"
+            option-label="label"
+            option-value="value"
+            class="w-full"
+            :aria-label="t('kullanicilar.departman')"
+          />
+        </div>
         <div class="form-grup saha-grup">
           <label>{{ t('kullanicilar.sahaKullanicisi') }}</label>
           <ToggleSwitch v-model="form.sahaKullanici" />
@@ -420,6 +436,19 @@ const kaydediliyor = computed(() => saving.value)
 const showDialog = ref(false)
 const editingId = ref(null)
 
+const departmanSecenekleri = computed(() => [
+  { label: t('kullanicilar.departmanYok'), value: '' },
+  { label: t('kullanicilar.departmanSatis'), value: 'SATIS' },
+  { label: t('kullanicilar.departmanMuhasebe'), value: 'MUHASEBE' },
+  { label: t('kullanicilar.departmanDepo'), value: 'DEPO' },
+  { label: t('kullanicilar.departmanYonetim'), value: 'YONETIM' }
+])
+
+const departmanEtiketi = (deger) => {
+  const secenek = departmanSecenekleri.value.find((s) => s.value === String(deger || '').toUpperCase())
+  return secenek ? secenek.label : String(deger || '')
+}
+
 const form = ref({
   username: '',
   displayName: '',
@@ -432,7 +461,8 @@ const form = ref({
   varsayilanSubeId: null,
   role: 'USER',
   active: true,
-  sahaKullanici: false
+  sahaKullanici: false,
+  departman: ''
 })
 
 const subeSecimDegisti = () => {
@@ -504,7 +534,8 @@ const openDialog = () => {
     varsayilanSubeId: null,
     role: 'USER',
     active: true,
-    sahaKullanici: false
+    sahaKullanici: false,
+    departman: ''
   }
   showDialog.value = true
 }
@@ -524,7 +555,8 @@ const editKullanici = (u) => {
     varsayilanSubeId: subeIds.includes(u.varsayilanSubeId) ? u.varsayilanSubeId : null,
     role: u.role || 'USER',
     active: u.active !== false,
-    sahaKullanici: u.sahaKullanici === true
+    sahaKullanici: u.sahaKullanici === true,
+    departman: u.departman || ''
   }
   showDialog.value = true
 }
@@ -833,6 +865,9 @@ h1 {
 }
 .kart-alt {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   justify-content: space-between;
   margin-bottom: 14px;
   font-size: var(--font-md);
@@ -843,6 +878,16 @@ h1 {
   display: flex;
   align-items: center;
   gap: 5px;
+}
+.departman-rozet {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-pill);
+  background: var(--info-soft);
+  color: var(--info-on-soft);
+  font-size: var(--font-2xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 .durum {
   padding: 2px 8px;

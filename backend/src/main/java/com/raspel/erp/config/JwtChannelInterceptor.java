@@ -33,13 +33,13 @@ public class JwtChannelInterceptor implements ChannelInterceptor {
      * Path'teki şirket id'si oturumun şirketiyle eşleşmek zorundadır.
      */
     private static final Pattern SOHBET_GENEL_PATTERN =
-            Pattern.compile("^/topic/sohbet/(\\d+)(?:/(sil|rozet|oda-sil))?$");
+            Pattern.compile("^/topic/sohbet/(\\d+)(?:/(sil|rozet|oda-sil|okundu))?$");
 
     /**
      * Oda kanalları: mesaj, silme ve yazıyor. Şirket VE oda üyeliği doğrulanır.
      */
     private static final Pattern ODA_TOPIC_PATTERN =
-            Pattern.compile("^/topic/sohbet/oda/(\\d+)/(\\d+)(?:/(sil|yaziyor))?$");
+            Pattern.compile("^/topic/sohbet/oda/(\\d+)/(\\d+)(?:/(sil|yaziyor|sabitleme|okundu))?$");
 
     /** Broker yalnızca bu önek altında yayın yapar. */
     private static final String TOPIC_ONEK = "/topic/";

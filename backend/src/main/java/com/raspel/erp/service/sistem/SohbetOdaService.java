@@ -11,8 +11,10 @@ import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.sistem.KullaniciRepository;
 import com.raspel.erp.repository.sistem.SohbetMesajRepository;
+import com.raspel.erp.repository.sistem.SohbetMesajBaglantiRepository;
 import com.raspel.erp.repository.sistem.SohbetOdaRepository;
 import com.raspel.erp.repository.sistem.SohbetOdaUyeRepository;
+import com.raspel.erp.repository.sistem.SohbetSabitlemeRepository;
 import com.raspel.erp.util.SohbetDosyaUrl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +49,11 @@ public class SohbetOdaService {
     private final SimpMessagingTemplate messagingTemplate;
     private final DosyaDepolamaService dosyaDepolama;
     private final SohbetHizSiniri hizSiniri;
+    private final SohbetDosyaService dosyaService;
+    private final SohbetErisimService erisimService;
+    private final SohbetDepartmanService departmanService;
+    private final SohbetSabitlemeRepository sabitlemeRepository;
+    private final SohbetMesajBaglantiRepository baglantiRepository;
 
     private static final String DOSYA_KLASOR = "sohbet";
 
@@ -58,8 +65,9 @@ public class SohbetOdaService {
      * üye için ayrı kullanıcı sorgusu çalışıyordu (N+1); sidebar her açılışta
      * onlarca sorgu üretiyordu.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public List<SohbetOdaDTO> odalar(Long sirketId, Long kullaniciId) {
+        if (departmanService != null) departmanService.hazirla(sirketId, kullaniciId);
         List<SohbetOda> odalar = odaRepository.findBySirketIdOrderByAd(sirketId);
         List<SohbetOdaUye> uyelikler = kullaniciId != null
                 ? uyeRepository.findByKullaniciId(kullaniciId)
@@ -68,7 +76,7 @@ public class SohbetOdaService {
         for (SohbetOdaUye u : uyelikler) uyelikMap.put(u.getOdaId(), u);
 
         List<SohbetOda> gorunen = odalar.stream()
-                .filter(o -> !o.isOzel() || uyelikMap.containsKey(o.getId()))
+                .filter(o -> erisimService.odaGorunurMu(o, uyelikMap.containsKey(o.getId()), kullaniciId))
                 .collect(Collectors.toList());
         if (gorunen.isEmpty()) return List.of();
 
@@ -94,6 +102,8 @@ public class SohbetOdaService {
                 .ad(dto.getAd().trim())
                 .aciklama(dto.getAciklama())
                 .ozel(Boolean.TRUE.equals(dto.getOzel()))
+                .tur("STANDART")
+                .duyuruModu(Boolean.TRUE.equals(dto.getDuyuruModu()))
                 .olusturanKullaniciId(kullaniciId)
                 .build();
         oda = odaRepository.save(oda);
@@ -128,6 +138,9 @@ public class SohbetOdaService {
         if (dto.getOzel() != null) {
             oda.setOzel(dto.getOzel());
         }
+        if (dto.getDuyuruModu() != null) {
+            oda.setDuyuruModu(dto.getDuyuruModu());
+        }
         oda = odaRepository.save(oda);
         return dtoUret(oda, kullaniciId);
     }
@@ -136,6 +149,9 @@ public class SohbetOdaService {
     public void sil(Long odaId, Long sirketId, Long kullaniciId) {
         SohbetOda oda = yetkiliOdaBul(odaId, sirketId, kullaniciId);
         // Faz 8: mesajlar da silinir; önceden oda silinse bile satırlar öksüz kalıyordu.
+        if (sabitlemeRepository != null) sabitlemeRepository.deleteByOdaId(odaId);
+        if (baglantiRepository != null) baglantiRepository.deleteByOdaId(odaId);
+        if (dosyaService != null) dosyaService.odaTemizle(odaId);
         mesajRepository.deleteByOdaId(odaId);
         uyeRepository.deleteByOdaId(odaId);
         odaRepository.delete(oda);
@@ -168,9 +184,29 @@ public class SohbetOdaService {
     @Transactional
     public SohbetOdaDTO katil(Long odaId, Long sirketId, Long kullaniciId) {
         SohbetOda oda = odaBul(odaId, sirketId);
-        // Faz 8: özel kanala kendi kendine katılma kapalı.
+        if ("KONU".equalsIgnoreCase(oda.getTur()) && erisimService != null
+                && !erisimService.konuYetkisiVar(kullaniciId, oda.getBaglamTuru())) {
+            throw new BusinessException("Bu konuya erisim yetkiniz yok");
+        }
+        // Faz 8: özel kanala kendi kendine katılma kapalı. Departman kanalina
+        // yalnizca kendi departmani (veya global ADMIN) katilabilir.
         if (oda.isOzel()) {
-            throw new BusinessException("Bu kanal özel; yönetici sizi eklemeli");
+            boolean departmanUygun = false;
+            if ("DEPARTMAN".equalsIgnoreCase(oda.getTur())) {
+                boolean admin = kullaniciId != null && kullaniciRepository.findById(kullaniciId)
+                        .map(k -> "ADMIN".equalsIgnoreCase(k.getRole())).orElse(false);
+                if (admin) {
+                    departmanUygun = true;
+                } else if (kullaniciId != null && oda.getDepartmanKodu() != null) {
+                    departmanUygun = kullaniciRepository.findById(kullaniciId)
+                            .map(k -> oda.getDepartmanKodu().equalsIgnoreCase(
+                                    SohbetDepartmanService.normalizeDepartman(k.getDepartman())))
+                            .orElse(false);
+                }
+            }
+            if (!departmanUygun) {
+                throw new BusinessException("Bu kanal özel; yönetici sizi eklemeli");
+            }
         }
         if (!uyeRepository.existsByOdaIdAndKullaniciId(odaId, kullaniciId)) {
             uyeRepository.save(SohbetOdaUye.builder().odaId(odaId).kullaniciId(kullaniciId).build());
@@ -244,6 +280,11 @@ public class SohbetOdaService {
     @Transactional
     public SohbetMesajDTO mesajGonder(Long odaId, SohbetMesajDTO dto, Long sirketId, Long kullaniciId, String kullaniciAd) {
         uyeKontrol(odaId, sirketId, kullaniciId);
+        SohbetOda oda = odaBul(odaId, sirketId);
+        if (oda.isDuyuruModu() && erisimService != null
+                && !erisimService.odaYoneticisiMi(oda, odaId, kullaniciId)) {
+            throw new BusinessException("Bu duyuru kanalina yalnizca yetkililer mesaj gonderebilir");
+        }
         boolean mesajVar = dto.getMesaj() != null && !dto.getMesaj().isBlank();
         boolean dosyaVar = dto.getDosyaUrl() != null && !dto.getDosyaUrl().isBlank();
         if (!mesajVar && !dosyaVar) {
@@ -251,6 +292,16 @@ public class SohbetOdaService {
         }
         // Faz 8: yalnızca kendi yükleme yolumuz; dış URL/tracking engellenir.
         SohbetDosyaUrl.dogrula(dto.getDosyaUrl());
+        String tur = "SESLI".equalsIgnoreCase(dto.getTur()) ? "SESLI" : "METIN";
+        Integer sesSuresiMs = dto.getSesSuresiMs();
+        if ("SESLI".equals(tur)) {
+            if (!dosyaVar) throw new BusinessException("Sesli mesaj icin dosya zorunludur");
+            if (sesSuresiMs == null || sesSuresiMs <= 0 || sesSuresiMs > 60_000) {
+                throw new BusinessException("Sesli mesaj suresi 1-60 saniye arasinda olmalidir");
+            }
+        } else {
+            sesSuresiMs = null;
+        }
         hizSiniri.kontrolEt("sohbet-mesaj:" + kullaniciId, 20, 10_000,
                 "Çok hızlı mesaj gönderiyorsunuz, lütfen biraz bekleyin.");
         SohbetMesaj mesaj = SohbetMesaj.builder()
@@ -260,8 +311,14 @@ public class SohbetOdaService {
                 .kullaniciAd(kullaniciAd)
                 .mesaj(mesajVar ? dto.getMesaj().trim() : "")
                 .dosyaUrl(dosyaVar ? dto.getDosyaUrl() : null)
+                .tur(tur)
+                .sesSuresiMs(sesSuresiMs)
+                .icNot(Boolean.TRUE.equals(dto.getIcNot()))
                 .build();
         mesaj = mesajRepository.save(mesaj);
+        if (dosyaVar && dosyaService != null) {
+            dosyaService.mesajlaBagla(mesaj.getDosyaUrl(), mesaj, sirketId);
+        }
         SohbetMesajDTO dtoKayit = mesajDTO(mesaj);
         try {
             messagingTemplate.convertAndSend("/topic/sohbet/oda/" + sirketId + "/" + odaId, dtoKayit);
@@ -290,6 +347,9 @@ public class SohbetOdaService {
             throw new BusinessException("Bu mesaja erişim yetkiniz yok");
         }
         mesajRepository.delete(mesaj);
+        if (sabitlemeRepository != null) sabitlemeRepository.deleteByMesajId(mesajId);
+        if (baglantiRepository != null) baglantiRepository.deleteByMesajId(mesajId);
+        if (dosyaService != null) dosyaService.mesajTemizle(mesajId);
         try {
             if (sirketId != null) {
                 messagingTemplate.convertAndSend("/topic/sohbet/oda/" + sirketId + "/" + odaId + "/sil", mesajId);
@@ -302,8 +362,19 @@ public class SohbetOdaService {
     @Transactional
     public void okunduIsaretle(Long odaId, Long kullaniciId) {
         uyeRepository.findByOdaIdAndKullaniciId(odaId, kullaniciId).ifPresent(u -> {
-            u.setSonOkuma(Instant.now());
+            Instant simdi = Instant.now();
+            u.setSonOkuma(simdi);
             uyeRepository.save(u);
+            try {
+                SohbetOda oda = odaRepository.findById(odaId).orElse(null);
+                if (oda != null && oda.getSirketId() != null) {
+                    String ad = kullaniciRepository.findById(kullaniciId).map(Kullanici::getDisplayName).orElse("");
+                    messagingTemplate.convertAndSend(
+                            "/topic/sohbet/oda/" + oda.getSirketId() + "/" + odaId + "/okundu",
+                            Map.of("kullaniciId", kullaniciId, "kullaniciAd", ad, "sonOkuma", simdi));
+                }
+            } catch (Exception ignored) {
+            }
         });
     }
 
@@ -327,6 +398,17 @@ public class SohbetOdaService {
         }
         // Resim uzantilari icin icerik imzasi dogrulanir (stored XSS/polyglot engeli).
         boolean resim = java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif").contains(ext);
+        boolean ses = java.util.Set.of(".webm", ".ogg", ".mp3", ".m4a", ".wav", ".aac", ".mp4").contains(ext);
+        if (ses) {
+            if (file.getSize() > 5L * 1024 * 1024) {
+                throw new BusinessException("Sesli mesaj dosyasi en fazla 5 MB olabilir");
+            }
+            String mime = file.getContentType();
+            if (mime != null && !mime.isBlank() && !mime.toLowerCase().startsWith("audio/")
+                    && !"video/webm".equalsIgnoreCase(mime) && !"application/octet-stream".equalsIgnoreCase(mime)) {
+                throw new BusinessException("Gecersiz ses dosyasi tipi");
+            }
+        }
         try {
             // Tenant klasörü: sohbet dosyaları düz `sohbet/` altında tutuluyordu ve
             // indirme ucu önce `sohbet/s{id}` sonra düz `sohbet` klasörünü deniyordu.
@@ -336,7 +418,12 @@ public class SohbetOdaService {
             String filename = resim
                     ? dosyaDepolama.kaydetResimDogrulamali(klasor, file)
                     : dosyaDepolama.kaydet(klasor, file);
-            return "/api/uploads/sohbet/" + filename;
+            String url = "/api/uploads/sohbet/" + filename;
+            if (dosyaService != null) {
+                dosyaService.yuklemeKaydet(url, sirketId, odaId, kullaniciId,
+                        originalName, file.getContentType(), file.getSize());
+            }
+            return url;
         } catch (IOException e) {
             throw new BusinessException("Dosya yüklenemedi");
         }
@@ -344,7 +431,8 @@ public class SohbetOdaService {
 
     private static final java.util.Set<String> IZINLI_SOHBET_UZANTILARI = java.util.Set.of(
             ".pdf", ".jpg", ".jpeg", ".png", ".webp", ".gif", ".txt", ".csv",
-            ".doc", ".docx", ".xls", ".xlsx", ".zip");
+            ".doc", ".docx", ".xls", ".xlsx", ".zip",
+            ".webm", ".ogg", ".mp3", ".m4a", ".wav", ".aac", ".mp4");
 
     private SohbetOda odaBul(Long odaId, Long sirketId) {
         SohbetOda oda = odaRepository.findById(odaId)
@@ -386,7 +474,11 @@ public class SohbetOdaService {
     }
 
     private void uyeKontrol(Long odaId, Long sirketId, Long kullaniciId) {
-        odaBul(odaId, sirketId);
+        SohbetOda oda = odaBul(odaId, sirketId);
+        if ("KONU".equalsIgnoreCase(oda.getTur()) && erisimService != null
+                && !erisimService.konuYetkisiVar(kullaniciId, oda.getBaglamTuru())) {
+            throw new BusinessException("Bu konuya erisim yetkiniz yok");
+        }
         boolean uye = uyeRepository.existsByOdaIdAndKullaniciId(odaId, kullaniciId);
         boolean yonetici = kullaniciId != null && kullaniciRepository.findById(kullaniciId)
                 .map(k -> "ADMIN".equalsIgnoreCase(k.getRole()))
@@ -413,6 +505,12 @@ public class SohbetOdaService {
             adlar.put(k.getId(), k.getDisplayName());
         }
         return adlar;
+    }
+
+    public SohbetOdaDTO odaDtoGetir(Long odaId, Long sirketId, Long kullaniciId) {
+        uyeKontrol(odaId, sirketId, kullaniciId);
+        SohbetOda oda = odaBul(odaId, sirketId);
+        return dtoUret(oda, kullaniciId);
     }
 
     private SohbetOdaDTO dtoUret(SohbetOda oda, Long kullaniciId) {
@@ -455,6 +553,11 @@ public class SohbetOdaService {
                 .aciklama(oda.getAciklama())
                 .olusturanKullaniciId(oda.getOlusturanKullaniciId())
                 .ozel(oda.isOzel())
+                .tur(oda.getTur() != null ? oda.getTur() : "STANDART")
+                .baglamTuru(oda.getBaglamTuru())
+                .baglamId(oda.getBaglamId())
+                .duyuruModu(oda.isDuyuruModu())
+                .departmanKodu(oda.getDepartmanKodu())
                 .uyeMi(uyeMi)
                 .uyeSayisi(uyeDTOleri.size())
                 .okunmamisSayisi(okunmamis)
@@ -471,6 +574,9 @@ public class SohbetOdaService {
                 .kullaniciAd(m.getKullaniciAd())
                 .mesaj(m.getMesaj())
                 .dosyaUrl(m.getDosyaUrl())
+                .tur(m.getTur() != null ? m.getTur() : "METIN")
+                .sesSuresiMs(m.getSesSuresiMs())
+                .icNot(m.isIcNot())
                 .olusturmaTarihi(m.getOlusturmaTarihi())
                 .build();
     }

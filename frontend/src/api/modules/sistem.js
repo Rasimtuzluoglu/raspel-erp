@@ -95,6 +95,52 @@ export const sohbetOdaAPI = {
   }
 }
 
+/**
+ * Genisletilmis sohbet ozellikleri: konu baglami, sabitleme, okundu bilgisi,
+ * arama, mesajdan gorev/hatirlatici, dosya merkezi.
+ */
+export const sohbetEkAPI = {
+  baglamOdasi(tur, id) {
+    return apiClient.post(`/sohbet/ek/baglam/${encodeURIComponent(tur)}/${id}`)
+  },
+  sabitler(odaId) {
+    return apiClient.get(`/sohbet/ek/odalar/${odaId}/sabitler`)
+  },
+  sabitle(odaId, mesajId) {
+    return apiClient.post(`/sohbet/ek/odalar/${odaId}/sabitler`, { mesajId })
+  },
+  sabitleKaldir(odaId, mesajId) {
+    return apiClient.delete(`/sohbet/ek/odalar/${odaId}/sabitler/${mesajId}`)
+  },
+  okuyanlar(mesajId) {
+    return apiClient.get(`/sohbet/ek/mesajlar/${mesajId}/okuyanlar`)
+  },
+  okuyanSayilari(odaId, mesajIdler) {
+    return apiClient.post('/sohbet/ek/okuyan-sayilari', { odaId, mesajIdler })
+  },
+  ara(params) {
+    return apiClient.get('/sohbet/ek/ara', { params })
+  },
+  gorevOlustur(mesajId, data) {
+    return apiClient.post(`/sohbet/ek/mesajlar/${mesajId}/gorev`, data)
+  },
+  hatirlaticiOlustur(mesajId, data) {
+    return apiClient.post(`/sohbet/ek/mesajlar/${mesajId}/hatirlatici`, data)
+  },
+  baglantilar(odaId) {
+    return apiClient.get('/sohbet/ek/baglantilar', { params: odaId == null ? {} : { odaId } })
+  },
+  gorevTamamla(gorevId) {
+    return apiClient.post(`/sohbet/ek/gorevler/${gorevId}/tamamla`)
+  },
+  dosyalar(params) {
+    return apiClient.get('/sohbet/ek/dosyalar', { params })
+  },
+  dosyaArsivle(id, arsivli) {
+    return apiClient.patch(`/sohbet/ek/dosyalar/${id}/arsiv`, { arsivli })
+  }
+}
+
 export const ajandaAPI = {
   olaylar(params) {
     return apiClient.get('/ajanda', { params })

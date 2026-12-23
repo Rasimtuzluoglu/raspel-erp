@@ -245,12 +245,12 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
-import { siparisAPI, cariHesapAPI, personelAPI, teslimatAPI, uretimAPI, pdfAPI } from '../api/index.js'
+import { siparisAPI, cariHesapAPI, personelAPI, teslimatAPI, uretimAPI, pdfAPI, sohbetEkAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import AppDialog from '../components/AppDialog.vue'
@@ -260,6 +260,20 @@ const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
+
+/** Konuya bagli siparis sohbetini acar. */
+const sohbetAc = async (d) => {
+  if (d?.id == null) return
+  try {
+    const r = await sohbetEkAPI.baglamOdasi('SIPARIS', d.id)
+    const odaId = r?.data?.id ?? r?.data?.odaId
+    if (odaId == null) throw new Error('oda')
+    router?.push({ path: '/sohbet', query: { oda: odaId } })
+  } catch {
+    toastBildirim.hata(t('common.islemBasarisiz'))
+  }
+}
 
 const siparisler = ref([])
 const cariler = ref([])
@@ -379,7 +393,9 @@ const kaydet = async () => {
 }
 
 const siparisEylemleri = (d) => {
-  const items = []
+  const items = [
+    { etiket: t('siparisler.sohbetiAc'), ikon: 'pi pi-comments', islem: () => sohbetAc(d) }
+  ]
   if (d.durum === 'TEKLIF') {
     items.push({ etiket: t('siparisler.sipariseCevir'), ikon: 'pi pi-check-circle', islem: () => durumGuncelle(d, 'SIPARIS') })
   }

@@ -2,6 +2,7 @@ package com.raspel.erp.controller.sistem;
 
 import com.raspel.erp.dto.sistem.SohbetMesajDTO;
 import com.raspel.erp.dto.sistem.SohbetOdaDTO;
+import com.raspel.erp.service.sistem.SohbetBaglamService;
 import com.raspel.erp.service.sistem.SohbetOdaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,13 +24,16 @@ import java.util.Map;
 public class SohbetOdaController {
 
     private final SohbetOdaService odaService;
+    private final SohbetBaglamService baglamService;
 
     @GetMapping
     @Operation(summary = "Şirketin sohbet odalarını listele")
     public ResponseEntity<List<SohbetOdaDTO>> odalar(HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
-        return ResponseEntity.ok(odaService.odalar(sirketId, kullaniciId));
+        List<SohbetOdaDTO> liste = odaService.odalar(sirketId, kullaniciId);
+        baglamService.etiketleriDoldur(liste);
+        return ResponseEntity.ok(liste);
     }
 
     @PostMapping

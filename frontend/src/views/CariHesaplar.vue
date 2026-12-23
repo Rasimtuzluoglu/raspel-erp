@@ -5,6 +5,12 @@
       icon="pi pi-users"
     >
       <template #actions>
+        <SohbetBaglamButonu
+          v-if="sohbetCariId != null"
+          tur="CARI_HESAP"
+          :kayit-id="sohbetCariId"
+          :label="t('cariHesaplar.sohbetiAc')"
+        />
         <Button
           :label="t('cariHesaplar.yeniCariHesap')"
           icon="pi pi-plus"
@@ -213,7 +219,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useCariHesapStore } from '../stores/cariHesapStore.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useRouter, useRoute } from 'vue-router'
-import { excelAPI, hareketAPI, notAPI, faturaAPI, cariHesapAPI, raporAPI, tahsilatAPI } from '../api/index.js'
+import { excelAPI, hareketAPI, notAPI, faturaAPI, cariHesapAPI, raporAPI, tahsilatAPI, sohbetEkAPI } from '../api/index.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import { usePanoyaKopyala } from '../composables/usePanoyaKopyala.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
@@ -223,6 +229,7 @@ import OdemeGirDialog from '../components/cari/OdemeGirDialog.vue'
 import CariKart360Dialog from '../components/CariKart360Dialog.vue'
 import CariFaturaDetayDialog from '../components/CariFaturaDetayDialog.vue'
 import PageHeader from '../components/PageHeader.vue'
+import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import Menu from 'primevue/menu'
 import { formatCurrency } from '../utils/format.js'
 import { telefonNormalle, whatsappUrl } from '../utils/whatsapp.js'
@@ -321,6 +328,20 @@ const ekstreBaslangic = ref(null)
 const ekstreBitis = ref(null)
 const selectedCariHesaplar = ref([])
 const selectedCariHesap = ref(null)
+const sohbetCariId = computed(() => selectedCariHesap.value?.id ?? selectedCariHesaplar.value?.[0]?.id ?? null)
+
+/** Konuya bagli cari sohbetini acar. */
+const sohbetAc = async (cari) => {
+  if (cari?.id == null) return
+  try {
+    const r = await sohbetEkAPI.baglamOdasi('CARI_HESAP', cari.id)
+    const odaId = r?.data?.id ?? r?.data?.odaId
+    if (odaId == null) throw new Error('oda')
+    router?.push({ path: '/sohbet', query: { oda: odaId } })
+  } catch {
+    toastBildirim.hata(t('common.islemBasarisiz'))
+  }
+}
 const aramaMetni = ref('')
 const islemMenu = ref(null)
 let aramaZamanlayici = null
@@ -737,6 +758,7 @@ const cariEylemleri = (c) => {
       islem: () => acilisAc(c)
     },
     { grup: t('cariHesaplar.grupKayit') },
+    { etiket: t('cariHesaplar.sohbetiAc'), ikon: 'pi pi-comments', islem: () => sohbetAc(c) },
     { etiket: t('cariHesaplar.detay360'), ikon: 'pi pi-id-card', islem: () => kartAc(c) },
     { etiket: t('sadakat.ekstre'), ikon: 'pi pi-star', islem: () => sadakatAc(c) },
     { etiket: t('degisimKredi.menu'), ikon: 'pi pi-credit-card', islem: () => degisimKrediAc(c) },
