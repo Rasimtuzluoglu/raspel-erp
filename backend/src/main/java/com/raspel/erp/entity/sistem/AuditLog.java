@@ -40,6 +40,57 @@ public class AuditLog {
     @Column(name = "ip_adresi", length = 50)
     private String ipAdresi;
 
+    @Column(name = "correlation_id", length = 80)
+    private String correlationId;
+
+    @Column(name = "oturum_id", length = 100)
+    private String oturumId;
+
+    @Column(name = "cihaz_id", length = 100)
+    private String cihazId;
+
+    @Column(name = "http_method", length = 10)
+    private String httpMethod;
+
+    @Column(name = "http_path", length = 500)
+    private String httpPath;
+
+    @Column(name = "http_status")
+    private Integer httpStatus;
+
+    @Column(name = "sure_ms")
+    private Long sureMs;
+
+    @Column(name = "user_agent", length = 500)
+    private String userAgent;
+
+    @Column(length = 20)
+    @Builder.Default
+    private String kaynak = "API";
+
+    @Column(length = 80)
+    private String modul;
+
+    @Column(name = "risk_skoru", nullable = false)
+    @Builder.Default
+    private Integer riskSkoru = 0;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Boolean basarili = true;
+
+    @Column(name = "uygulama_surumu", length = 40)
+    private String uygulamaSurumu;
+
+    @Column(name = "onceki_hash", length = 64)
+    private String oncekiHash;
+
+    @Column(name = "kayit_hash", length = 64)
+    private String kayitHash;
+
+    @Column(name = "zincir_sira")
+    private Long zincirSira;
+
     @Column(nullable = false)
     private LocalDateTime tarih;
 

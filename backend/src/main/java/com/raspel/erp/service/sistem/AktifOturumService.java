@@ -40,6 +40,9 @@ public class AktifOturumService {
     private final java.util.concurrent.ConcurrentMap<String, Long> yerelIptaller = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int YEREL_IPTAL_LIMIT = 10_000;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OturumCihazService oturumCihazService;
+
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper;
 
@@ -64,6 +67,7 @@ public class AktifOturumService {
                     .build();
             redisTemplate.opsForValue().set(SESSION_KEY + jti, objectMapper.writeValueAsString(dto), ttl);
             redisTemplate.opsForSet().add(SESSION_USER_KEY + kullaniciId, jti);
+            if (oturumCihazService != null) oturumCihazService.oturumBaslat(jti, kullaniciId, kullaniciAdi, sirketId, ip, ttl);
         } catch (Exception e) {
             log.warn("Oturum Redis'e kaydedilemedi: {}", e.getMessage());
         }
@@ -122,6 +126,7 @@ public class AktifOturumService {
             log.warn("Oturum iptal kaydı Redis'e yazılamadı, yerel listeye alındı: {}", e.getMessage());
         }
         yerelIptalEkle(jti, kalan);
+        if (oturumCihazService != null) oturumCihazService.oturumSonlandir(jti, "IPTAL");
     }
 
     private void yerelIptalEkle(String jti, Duration ttl) {
@@ -160,6 +165,7 @@ public class AktifOturumService {
             String eskiJti = redisTemplate.opsForValue().get(AKTIF_JTI_KEY + kullaniciId);
             if (eskiJti != null && !eskiJti.equals(yeniJti)) {
                 oturumIptal(eskiJti);
+                if (oturumCihazService != null) oturumCihazService.oturumSonlandir(eskiJti, "YENI_GIRIS");
             }
             redisTemplate.opsForValue().set(AKTIF_JTI_KEY + kullaniciId, yeniJti, ttl);
         } catch (Exception e) {

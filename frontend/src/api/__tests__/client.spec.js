@@ -379,4 +379,48 @@ describe('api/client.js interceptors', () => {
       await expect(responseHandlers[0].rejected(badRequest)).rejects.toBe(badRequest)
     })
   })
+
+  describe('cihaz kimligi ve 5xx telemetri', () => {
+    it('istek: kalici cihaz kimligi ve okunur cihaz adi header olarak eklenir', () => {
+      const handler = requestHandlers[0].fulfilled
+      const ilk = handler({ url: '/stoklar', headers: {} })
+      expect(ilk.headers['X-Device-Id']).toBeTruthy()
+      expect(ilk.headers['X-Device-Name']).toBeTruthy()
+      expect(localStorage.getItem('raspel_device_id')).toBe(ilk.headers['X-Device-Id'])
+      expect(localStorage.getItem('raspel_device_name')).toBe(ilk.headers['X-Device-Name'])
+
+      const ikinci = handler({ url: '/faturalar', headers: {} })
+      expect(ikinci.headers['X-Device-Id']).toBe(ilk.headers['X-Device-Id'])
+      expect(ikinci.headers['X-Device-Name']).toBe(ilk.headers['X-Device-Name'])
+    })
+
+    it('cihazAdiTuret tarayici ve isletim sistemini okunur turetir', () => {
+      expect(client.cihazAdiTuret('Mozilla/5.0 (Windows NT 10.0) Chrome/120.0')).toBe('Chrome / Windows')
+      expect(client.cihazAdiTuret('Mozilla/5.0 (Macintosh; Mac OS X) Firefox/120.0')).toBe('Firefox / macOS')
+      expect(client.cihazAdiTuret('')).toBe('Tarayici / Diger')
+    })
+
+    it('yanit: 5xx hatasi telemetri kancasina en fazla bir kez raporlanir, telemetri istegi raporlanmaz', async () => {
+      const rapor = vi.fn()
+      const kanca = await import('../../utils/hataRaporlamaKancasi.js')
+      kanca.hataRaporlayiciAyarla({ hataYakala: rapor })
+
+      const hata = () => ({
+        config: { method: 'get', url: '/stoklar' },
+        response: { status: 500, data: { message: 'Sunucu hatasi' } }
+      })
+      await expect(anaYanit().rejected(hata())).rejects.toBeDefined()
+      await expect(anaYanit().rejected(hata())).rejects.toBeDefined()
+      expect(rapor).toHaveBeenCalledTimes(1)
+      expect(rapor.mock.calls[0][0]).toMatchObject({ tur: 'js' })
+
+      const telemetri = {
+        config: { method: 'post', url: '/telemetri/hata' },
+        response: { status: 500, data: {} }
+      }
+      await expect(anaYanit().rejected(telemetri)).rejects.toBeDefined()
+      expect(rapor).toHaveBeenCalledTimes(1)
+      kanca.hataRaporlayiciAyarla(null)
+    })
+  })
 })

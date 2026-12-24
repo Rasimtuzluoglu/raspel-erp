@@ -393,6 +393,9 @@
     ],
     "Calisma": [
       "calisma"
+    ],
+    "SistemMerkezi": [
+      "sistem"
     ]
   },
   "all": [
@@ -491,6 +494,7 @@
     "yeniYilSihirbazi",
     "yetkiReddi",
     "yetkiYonetimi",
-    "yoneticiKokpiti"
+    "yoneticiKokpiti",
+    "sistem"
   ]
 }

@@ -12,11 +12,18 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
-public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
+public interface AuditLogRepository extends JpaRepository<AuditLog, Long>,
+        org.springframework.data.jpa.repository.JpaSpecificationExecutor<AuditLog> {
     List<AuditLog> findByKullaniciIdOrderByTarihDesc(Long kullaniciId);
 
     /** Saklama süresi dolan denetim kayıtlarını siler (retention job). */
     long deleteByTarihBefore(java.time.LocalDateTime tarih);
+
+    java.util.Optional<AuditLog> findTopBySirketIdAndKayitHashIsNotNullOrderByZincirSiraDescIdDesc(Long sirketId);
+    List<AuditLog> findBySirketIdAndKayitHashIsNotNullOrderByZincirSiraAscIdAsc(Long sirketId);
+    List<AuditLog> findTop200BySirketIdOrderByTarihDescIdDesc(Long sirketId);
+    List<AuditLog> findBySirketIdAndCorrelationIdOrderByTarihAscIdAsc(Long sirketId, String correlationId);
+    List<AuditLog> findTop200BySirketIdAndEntityAdiAndEntityIdOrderByTarihDescIdDesc(Long sirketId, String entityAdi, Long entityId);
 
     // Tenant-scoped: distinct degerler yalnizca ilgili sirketin kayitlarindan gelir.
     // ONCEDEN sirket filtresi YOKTU; bir sirketin kullanicisi baska sirketlerin

@@ -27,11 +27,11 @@ const GORUNUR_SAYISI = 67
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
 // Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
 const ADVANCED_SAYISI = 33
-// Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) = 3.
-const ADMIN_SAYISI = 3
-// Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) = 49.
+// Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) - 1 (denetim -> sistem) = 2.
+const ADMIN_SAYISI = 2
+// Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Sistem Merkezi) = 50.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 49
+const PERMISSION_SAYISI = 50
 
 describe('Navigasyon registry', () => {
   it('68 kayit / 67 gorunur menu ve bayrak sayilarini korur', () => {
@@ -190,14 +190,32 @@ describe('Navigasyon registry', () => {
     expect(en.nav.araclar).toBe('Tools')
   })
 
-  it('IA: /anomaliler yalniz rapor grubunda kalir; sistemde yalniz hesap-ayarlari vardir', () => {
+  it('IA: /anomaliler yalniz rapor grubunda kalir; sistemde hesap-ayarlari ve sistem merkezi vardir', () => {
     const anomaliler = NAV_OGELERI.filter((o) => o.path === '/anomaliler')
     expect(anomaliler).toHaveLength(1)
     expect(anomaliler[0].group).toBe('rapor')
     expect(anomaliler[0].permission).toBe('RAPOR_READ')
     const sistem = sidebarOgeleri().filter((o) => o.group === 'sistem').map((o) => o.path)
-    expect(sistem).toEqual(['/hesap-ayarlari'])
+    expect(sistem).toEqual(['/hesap-ayarlari', '/sistem'])
     expect(NAV_OGELERI.find((o) => o.path === '/hesap-ayarlari')?.advanced).toBeFalsy()
+    const merkez = NAV_OGELERI.find((o) => o.path === '/sistem')
+    expect(merkez?.icon).toBe('pi pi-shield')
+    expect(merkez?.advanced).toBe(true)
+    expect(merkez?.permission).toBe('SISTEM_READ')
+  })
+
+  it('Denetim rotasi Sistem Merkezi Denetim sekmesine yonlendirilir', () => {
+    const rota = router.getRoutes().find((r) => r.path === '/denetim')
+    expect(rota).toBeTruthy()
+    expect(rota.redirect).toBeTypeOf('function')
+    expect(rota.redirect({ query: { kor: '1' } })).toEqual({
+      path: '/sistem',
+      query: { kor: '1', sekme: 'denetim' }
+    })
+    const merkez = router.getRoutes().find((r) => r.path === '/sistem')
+    expect(merkez?.name).toBe('SistemMerkezi')
+    expect(merkez?.meta?.permission).toBe('SISTEM_READ')
+    expect(merkez?.meta?.requiresAuth).toBe(true)
   })
 
   it('IA: YONETIM_GRUPLARI 4 alt grup ve 12 baglanti tek kaynaktan gelir', () => {
@@ -242,7 +260,7 @@ describe('Navigasyon registry', () => {
       'rapor',
       'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([15, 17, 9, 6, 1, 10, 3])
+    expect(gruplar.map((g) => g.items.length)).toEqual([15, 17, 9, 6, 2, 9, 3])
     expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(61)
   })
 

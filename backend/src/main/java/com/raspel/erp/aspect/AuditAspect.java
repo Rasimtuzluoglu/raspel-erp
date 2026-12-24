@@ -130,9 +130,14 @@ public class AuditAspect {
         return "ISLEM";
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.version:}")
+    private String uygulamaSurumu;
+
     private void log(JoinPoint jp, String islem) {
         try {
-            HttpServletRequest req = ((ServletRequestAttributes) RequestContextHolder.currentRequestAttributes()).getRequest();
+            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+            HttpServletRequest req = attrs.getRequest();
+            HttpServletResponse resp = attrs.getResponse();
             Long kullaniciId = (Long) req.getAttribute("kullaniciId");
             Long sirketId = (Long) req.getAttribute("sirketId");
             String ip = com.raspel.erp.util.IstekYardimci.istemciIp(req);
@@ -145,7 +150,19 @@ public class AuditAspect {
                 }
             }
             String detay = detayOlustur(args);
-            auditLogService.log(kullaniciId, sirketId, islem, entityAdi, entityId, "AOP: " + islem, ip, detay);
+            String correlationId = org.slf4j.MDC.get("correlationId");
+            if (correlationId == null) correlationId = org.slf4j.MDC.get("traceId");
+            Object jti = req.getAttribute("jti");
+            Long sureMs = null;
+            Object bas = req.getAttribute("istekBaslangicMs");
+            if (bas instanceof Long b) sureMs = Math.max(0L, System.currentTimeMillis() - b);
+            boolean basarili = !"HATA".equals(islem);
+            int skor = "HATA".equals(islem) ? 75 : ("SIL".equals(islem) ? 60 : ("GUNCELLE".equals(islem) ? 25 : 10));
+            auditLogService.logRequest(kullaniciId, sirketId, islem, entityAdi, entityId,
+                    "AOP: " + islem, detay, ip, correlationId, jti != null ? String.valueOf(jti) : null,
+                    req.getHeader("X-Device-Id"), req.getMethod(), req.getRequestURI(),
+                    resp != null ? resp.getStatus() : null, sureMs, req.getHeader("User-Agent"),
+                    "API", entityAdi, uygulamaSurumu, skor, basarili);
         } catch (Exception e) {
             log.warn("Audit log kaydedilemedi: {}", e.getMessage());
         }

@@ -3,6 +3,7 @@ package com.raspel.erp.config;
 import com.raspel.erp.entity.sistem.HataLog;
 import com.raspel.erp.repository.sistem.HataLogRepository;
 import com.raspel.erp.service.sistem.HataBildirimService;
+import com.raspel.erp.service.sistem.HataMerkeziService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +44,9 @@ public class GlobalExceptionHandler {
     private final ObjectProvider<HataLogRepository> hataLogRepositoryProvider;
     private final ObjectProvider<HataBildirimService> hataBildirimServiceProvider;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private HataMerkeziService hataMerkeziService;
+
     /**
      * Yukleme limitleri yapilandirmadan okunur; boylece mesaj yapilandirmayla
      * eszamanli kalir (sabit yazilmis bir MB degeri limit degistiginde yaniltir).
@@ -77,7 +81,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String, Object>> handleRuntimeException(RuntimeException e, HttpServletRequest request) {
         log.error("RuntimeException: {}", e.getMessage(), e);
-        hataKaydet(request, "RuntimeException", e.getMessage());
+        hataKaydet(request, "RuntimeException", e.getMessage(), e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(buildBody("Beklenmeyen bir sunucu hatası oluştu. Lütfen daha sonra tekrar deneyin.", HttpStatus.INTERNAL_SERVER_ERROR));
     }
@@ -220,12 +224,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception e, HttpServletRequest request) {
         log.error("Beklenmeyen hata", e);
-        hataKaydet(request, e.getClass().getSimpleName(), e.getMessage());
+        hataKaydet(request, e.getClass().getSimpleName(), e.getMessage(), e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(buildBody("Beklenmeyen bir hata olustu", HttpStatus.INTERNAL_SERVER_ERROR));
     }
 
     private void hataKaydet(HttpServletRequest request, String tur, String mesaj) {
+        hataKaydet(request, tur, mesaj, null);
+    }
+
+    private void hataKaydet(HttpServletRequest request, String tur, String mesaj, Throwable ex) {
         Long sirketId = null;
         try {
             Object s = request.getAttribute("sirketId");
@@ -236,14 +244,35 @@ public class GlobalExceptionHandler {
         // Ham SQL/istisna ayrıntısı sunucu logunda kalır; kalıcı kayıt dostu özet tutar.
         String guvenliMesaj = com.raspel.erp.util.HataMesajiMaskeleyici.maskele(tur, mesaj);
 
-        try {
-            HataLogRepository repo = hataLogRepositoryProvider.getIfAvailable();
-            if (repo != null) {
-                repo.save(HataLog.builder()
-                        .sirketId(sirketId).tur(tur).mesaj(guvenliMesaj).endpoint(endpoint).build());
+        if (hataMerkeziService != null) {
+            try {
+                Long kullaniciId = null;
+                Object ku = request.getAttribute("kullaniciId");
+                if (ku instanceof Number n) kullaniciId = n.longValue();
+                String correlationId = org.slf4j.MDC.get("correlationId");
+                if (correlationId == null) correlationId = org.slf4j.MDC.get("traceId");
+                String stack = null;
+                if (ex != null) {
+                    java.io.StringWriter sw = new java.io.StringWriter();
+                    ex.printStackTrace(new java.io.PrintWriter(sw));
+                    stack = sw.toString();
+                }
+                hataMerkeziService.kaydet("BACKEND", sirketId, kullaniciId, "ERROR", tur, guvenliMesaj, endpoint,
+                        stack, correlationId, null, request.getHeader("User-Agent"), request.getMethod(),
+                        request.getRequestURI(), 500);
+            } catch (Exception e) {
+                log.warn("Hata merkezi kaydı yazılamadı: {}", e.getMessage());
             }
-        } catch (Exception e) {
-            log.warn("Hata kaydı yazılamadı: {}", e.getMessage());
+        } else {
+            try {
+                HataLogRepository repo = hataLogRepositoryProvider.getIfAvailable();
+                if (repo != null) {
+                    repo.save(HataLog.builder()
+                            .sirketId(sirketId).tur(tur).mesaj(guvenliMesaj).endpoint(endpoint).build());
+                }
+            } catch (Exception e) {
+                log.warn("Hata kaydı yazılamadı: {}", e.getMessage());
+            }
         }
 
         try {

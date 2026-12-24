@@ -176,54 +176,59 @@ const hataRaporla = (veri) => {
     /* telemetri hatasi uygulamayi etkilemesin */
   }
 }
-if (import.meta.env.PROD) {
-  setTimeout(() => {
-    import('./utils/hataRaporlama.js')
-      .then(({ hataRaporlamayiBaslat }) => {
-        hataRaporlayici = hataRaporlamayiBaslat({
-          // Telemetri API modulu agir oldugu icin hata gonderilirken tembel yuklenir;
-          // boylece ilk yuk paketine API modulleri sizmaz.
-          gonderici: (govde) =>
-            import('./api/modules/sistem.js').then((m) => m.telemetriAPI.hata(govde)),
-          surum: __APP_VERSION__,
-          tarayici: typeof navigator !== 'undefined' ? navigator.userAgent : '',
-          kimlikVarMi: () => {
-            try {
-              // Oturum "beni hatırla" kapalıyken sessionStorage'da tutulur.
-              return !!(
-                localStorage.getItem('raspel_erp_auth') ||
-                sessionStorage.getItem('raspel_erp_auth')
-              )
-            } catch {
-              return false
-            }
+// Global frontend hata yakalama: app.config.errorHandler, window error ve
+// unhandledrejection olaylari `hataRaporlama` modulu tarafindan yakalanir;
+// dakikada en fazla 5 olay gonderilir, ayni hata imzasi susturulur ve oturum
+// yoksa kayitlar cihazda kuyruga alinir. API 5xx hatalari `api/client.js`
+// uzerinden ayni kancaya en fazla bir kez raporlanir.
+setTimeout(() => {
+  import('./utils/hataRaporlama.js')
+    .then(({ hataRaporlamayiBaslat }) => {
+      hataRaporlayici = hataRaporlamayiBaslat({
+        // Telemetri API modulu agir oldugu icin hata gonderilirken tembel yuklenir;
+        // boylece ilk yuk paketine API modulleri sizmaz.
+        gonderici: (govde) =>
+          import('./api/modules/sistem.js').then((m) => m.telemetriAPI.hata(govde)),
+        surum: __APP_VERSION__,
+        tarayici: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+        kimlikVarMi: () => {
+          try {
+            // Oturum "beni hatırla" kapalıyken sessionStorage'da tutulur.
+            return !!(
+              localStorage.getItem('raspel_erp_auth') ||
+              sessionStorage.getItem('raspel_erp_auth')
+            )
+          } catch {
+            return false
           }
-        })
-        hataRaporlayici.dinleyicileriKur()
-        window.addEventListener('online', () => {
-          hataRaporlayici?.kuyruguBosalt()
-        })
-        // Oturum sonradan açılırsa bekleyen kayıtlar bir dakika içinde gönderilir.
-        setInterval(() => {
-          if (navigator.onLine) hataRaporlayici?.kuyruguBosalt()
-        }, 60_000)
+        }
       })
-      .catch(() => {})
-  }, 0)
-}
+      // API katmani (5xx) ayni raporlayiciyi kullanir; telemetri istekleri haric.
+      import('./utils/hataRaporlamaKancasi.js')
+        .then((m) => m.hataRaporlayiciAyarla(hataRaporlayici))
+        .catch(() => {})
+      hataRaporlayici.dinleyicileriKur()
+      window.addEventListener('online', () => {
+        hataRaporlayici?.kuyruguBosalt()
+      })
+      // Oturum sonradan açılırsa bekleyen kayıtlar bir dakika içinde gönderilir.
+      setInterval(() => {
+        if (navigator.onLine) hataRaporlayici?.kuyruguBosalt()
+      }, 60_000)
+    })
+    .catch(() => {})
+}, 0)
 
 // Vue genel hata yakalayici: bir gorunum cokerse beyaz ekran yerine
 // kullaniciya bilgi ver ve gerekiyorsa onbellek kurtarmasini tetikle.
 app.config.errorHandler = (err, instance, info) => {
   // eslint-disable-next-line no-console
   console.error('[RasPel] Uygulama hatasi:', err, info)
-  if (import.meta.env.PROD) {
-    hataRaporla({
-      tur: 'vue',
-      mesaj: err?.message || String(err),
-      stack: err?.stack || String(info || '')
-    })
-  }
+  hataRaporla({
+    tur: 'vue',
+    mesaj: err?.message || String(err),
+    stack: err?.stack || String(info || '')
+  })
 }
 
 // Yakalanmayan Promise redleri (or. store action'lari) konsolda kaybolmasin;
@@ -235,7 +240,9 @@ window.addEventListener('unhandledrejection', (event) => {
   if (reason && (reason.name === 'AbortError' || reason.code === 'ERR_CANCELED')) return
   // eslint-disable-next-line no-console
   console.error('[RasPel] Yakalanmayan promise hatasi:', reason)
-  if (import.meta.env.PROD) {
+  // HTTP hatalari axios interceptor'da toast/telemetri olarak islenir; ayni
+  // hatayi ikinci kez raporlamamak icin yalnizca istemci hatalari gonderilir.
+  if (!reason?.response) {
     hataRaporla({
       tur: 'promise',
       mesaj: reason?.message || String(reason || ''),

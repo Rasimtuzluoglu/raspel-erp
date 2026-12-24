@@ -23,6 +23,9 @@ public class TelemetriService {
     private final TelemetriHizSiniri hizSiniri;
     private final ObjectProvider<MeterRegistry> meterRegistry;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private HataMerkeziService hataMerkeziService;
+
     /** Hız sınırı aşıldıysa false döner (controller 429 üretir). */
     public boolean kabulEt(Long kullaniciId) {
         boolean izin = hizSiniri.izinVar(kullaniciId);
@@ -37,6 +40,15 @@ public class TelemetriService {
         String tur = dto.getTur() == null || dto.getTur().isBlank() ? "bilinmeyen" : dto.getTur();
         sayac(tur);
 
+        if (hataMerkeziService != null) {
+            try {
+                hataMerkeziService.kaydet("FRONTEND", sirketId, kullaniciId, "ERROR", tur, dto.getMesaj(), dto.getRota(),
+                        dto.getStack(), java.util.UUID.randomUUID().toString(), dto.getSurum(), dto.getTarayici(),
+                        "FRONTEND", dto.getRota(), null);
+            } catch (Exception e) {
+                log.warn("Frontend hatası merkeze kaydedilemedi: {}", e.getMessage());
+            }
+        }
         log.warn(
                 "Frontend hatasi [{}] tur={} kullanici={} sirket={} rota={} surum={} mesaj={} stack={}",
                 tekSatir(dto.getHataId(), 64),

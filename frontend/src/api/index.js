@@ -75,6 +75,16 @@ export {
   sifreKasaAPI,
   kitaplikAPI
 } from './modules/sistem.js'
+export {
+  sistemAuditAPI,
+  sistemGuvenlikAPI,
+  islemOnayAPI,
+  sistemRiskAPI,
+  sistemSaglikAPI,
+  sistemHataAPI,
+  sistemYedeklemeAPI,
+  sistemGuncellemeAPI
+} from './modules/sistemMerkezi.js'
 export { dashboardAPI, raporAPI, yoneticiKokpitAPI, perakendeRaporAPI } from './modules/rapor.js'
 export { finansZekasiAPI } from './modules/finansZekasi.js'
 export { calismaAPI } from './modules/calisma.js'

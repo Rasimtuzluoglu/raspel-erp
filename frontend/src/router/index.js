@@ -267,10 +267,17 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/sistem',
+    name: 'SistemMerkezi',
+    component: () => import('../views/SistemMerkezi.vue'),
+    meta: { requiresAuth: true, permission: 'SISTEM_READ' }
+  },
+  {
+    // Eski Denetim Loglari rotasi Sistem Merkezi'nin Denetim sekmesine yonlendirilir.
     path: '/denetim',
     name: 'Denetim',
-    component: () => import('../views/Denetim.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true }
+    redirect: (to) => ({ path: '/sistem', query: { ...to.query, sekme: 'denetim' } }),
+    meta: { requiresAuth: true, permission: 'SISTEM_READ' }
   },
   {
     path: '/yedekler',

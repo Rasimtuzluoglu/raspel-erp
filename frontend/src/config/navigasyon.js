@@ -107,6 +107,7 @@ const MENU_TANIMLARI = [
   // (bkz. config/ayarlar.js); sidebar'da yalniz Ayarlar girisi kalir.
   // Ayarlar temel modda da erisilebilir olmali (advanced kaldirildi).
   { path: '/hesap-ayarlari', labelKey: 'nav.hesapAyarlari', icon: 'pi pi-cog', group: 'sistem' },
+  { path: '/sistem', labelKey: 'nav.sistemMerkezi', icon: 'pi pi-shield', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
 
   { path: '/yonetici-kokpiti', labelKey: 'nav.yoneticiKokpiti', icon: 'pi pi-gauge', group: 'rapor', admin: true },
   { path: '/raporlar', labelKey: 'nav.rapor', icon: 'pi pi-chart-bar', group: 'rapor', permission: 'RAPOR_READ' },
@@ -117,7 +118,6 @@ const MENU_TANIMLARI = [
   { path: '/vergi-raporlari', labelKey: 'nav.vergiRaporlari', icon: 'pi pi-file-check', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
   { path: '/anomaliler', labelKey: 'nav.anomaliler', icon: 'pi pi-exclamation-circle', group: 'rapor', permission: 'RAPOR_READ', advanced: true },
   { path: '/hareketler', labelKey: 'nav.hareket', icon: 'pi pi-chart-line', group: 'rapor', permission: 'RAPOR_READ' },
-  { path: '/denetim', labelKey: 'nav.denetim', icon: 'pi pi-shield', group: 'rapor', admin: true, advanced: true },
 
   // Araclar: gunluk kisisel calisma araclari (rapor grubundan sonra en altta).
   { path: '/notlar', labelKey: 'nav.notlar', icon: 'pi pi-pen-to-square', group: 'araclar' },

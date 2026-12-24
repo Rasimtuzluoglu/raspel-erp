@@ -13,6 +13,11 @@ import java.util.List;
 @Repository
 public interface HataLogRepository extends JpaRepository<HataLog, Long> {
     List<HataLog> findTop50ByOrderByOlusturmaTarihiDesc();
+    List<HataLog> findTop50ByGrupIdOrderByOlusturmaTarihiDescIdDesc(Long grupId);
+    long countByGrupId(Long grupId);
+    long countByOlusturmaTarihiAfter(LocalDateTime tarih);
+    long countBySirketIdAndOlusturmaTarihiAfter(Long sirketId, LocalDateTime tarih);
+    long countBySirketId(Long sirketId);
 
     @Modifying
     @Query("DELETE FROM HataLog h WHERE h.olusturmaTarihi < :tarih")

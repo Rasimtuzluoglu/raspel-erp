@@ -2,13 +2,27 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.10.0)
+## Güncel Durum (v2.11.0)
 
-- Testler: **2913 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **425 dosya / 4487 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V216** uygulanıyor (`V215__belge_arsivi.sql` — belge arşivi şeması ve mevcut belgelerin taşınması; `V216__belge_arsivi_grant.sql` — uygulama rolü grant'leri).
+- Testler: **2919 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **428 dosya / 4514 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V218** uygulanıyor (`V217__sistem_merkezi.sql` + `V218__sistem_merkezi_grant.sql` — Audit Explorer, veri değişikliği izi, oturum/cihaz/erişim, işlem onayı, risk, sağlık, hata merkezi, yedek ve sürüm geçmişi).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **139,7 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+- İlk yük bundle: **140,5 KB JS / 17,7 KB CSS gzip** (bütçe içinde).
+
+### Majör / v2.11.0 — Sistem Merkezi (tamamlandı, v2.11.0)
+
+- **Audit Explorer:** Hibernate event listener ile alan bazlı eski/yeni değer yakalama, correlationId işlem izi, kayıt geçmişi, cari bakiye kaynak zinciri, gelişmiş filtreler, CSV, SHA-256 hash zinciri ve tamper doğrulama.
+- **Oturum / cihaz / IP:** Kalıcı oturum geçmişi, cihaz envanteri ve engelleme, `X-Device-Id` başlığı, API erişim günlüğü ve IP geçmişi.
+- **Yetki simülasyonu:** Kullanıcı/rol bazlı etkin yetki matrisi (salt okunur).
+- **İşlem onayı:** Politika tabanlı kritik işlem onayı; çok kullanıcılı/çok adımlı onay, maker-checker, payload hash doğrulaması, süre aşımı.
+- **Şüpheli işlem uyarıları:** Varsayılan risk kuralları, tarama, uyarı inceleme/çözüm akışı.
+- **Sistem sağlığı:** CPU/RAM/disk/DB havuzu/Redis/RabbitMQ, hata oranı, snapshot ve trend.
+- **Hata Merkezi:** Backend + frontend hata gruplama, tekrar sayısı, stacktrace, durum/atama/çözüm notu ve Audit izi bağlantısı.
+- **Yedekleme Merkezi:** Yedek/restore/tatbikat/doğrulama geçmişi, şifre + gerekçeli restore, platform yöneticisi kontrolü.
+- **Güncelleme geçmişi:** Sürüm, commit, migration özeti ile otomatik dağıtım kaydı ve zaman çizelgesi.
+- **Frontend:** `/sistem` 12 sekmeli merkez; `/denetim` yönlendirmesi; cihaz kimliği ve global hata raporlama; tr/en split `sistem.json`.
+- **Doğrulama:** `SistemMerkeziH2EntegrasyonTest` 6 test; V217+V218 canlı PostgreSQL'de uygulandı; backend/frontend 2.11.0 Docker healthy; 1440/390 taşma 0; Lighthouse 100/100/100/100.
 
 ### Majör / v2.10.0 — Belge Arşivi (tamamlandı, v2.10.0)
 

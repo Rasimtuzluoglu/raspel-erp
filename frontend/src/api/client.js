@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { reactive } from 'vue'
 import i18n from '../i18n.js'
+import { hataRaporla } from '../utils/hataRaporlamaKancasi.js'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api'
 
@@ -67,12 +68,72 @@ apiClient.interceptors.response.use(
   }
 )
 
+const CIHAZ_ID_ANAHTARI = 'raspel_device_id'
+const CIHAZ_AD_ANAHTARI = 'raspel_device_name'
+
+const yeniCihazKimligi = () => {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
+  } catch {
+    /* yoksay */
+  }
+  return `dev-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`
+}
+
+/** User-agent'tan okunur cihaz adi turetir ("Chrome / Windows" gibi). */
+export const cihazAdiTuret = (userAgent = '') => {
+  const ua = String(userAgent || '')
+  let tarayici = 'Tarayici'
+  if (/Edg\//i.test(ua)) tarayici = 'Edge'
+  else if (/OPR\//i.test(ua)) tarayici = 'Opera'
+  else if (/Chrome\//i.test(ua) && !/Edg\//i.test(ua)) tarayici = 'Chrome'
+  else if (/Firefox\//i.test(ua)) tarayici = 'Firefox'
+  else if (/Safari\//i.test(ua)) tarayici = 'Safari'
+  let sistem = 'Diger'
+  if (/Windows NT/i.test(ua)) sistem = 'Windows'
+  else if (/Android/i.test(ua)) sistem = 'Android'
+  else if (/iPhone|iPad|iPod/i.test(ua)) sistem = 'iOS'
+  else if (/Mac OS X|Macintosh/i.test(ua)) sistem = 'macOS'
+  else if (/Linux/i.test(ua)) sistem = 'Linux'
+  return `${tarayici} / ${sistem}`
+}
+
+const cihazKimligiOku = () => {
+  try {
+    if (typeof localStorage === 'undefined') return null
+    let id = localStorage.getItem(CIHAZ_ID_ANAHTARI)
+    if (!id) {
+      id = yeniCihazKimligi()
+      localStorage.setItem(CIHAZ_ID_ANAHTARI, id)
+    }
+    let ad = localStorage.getItem(CIHAZ_AD_ANAHTARI)
+    if (!ad) {
+      ad = cihazAdiTuret(typeof navigator !== 'undefined' ? navigator.userAgent : '')
+      localStorage.setItem(CIHAZ_AD_ANAHTARI, ad)
+    }
+    return { id, ad }
+  } catch {
+    return null
+  }
+}
+
 // Sunucu tarafi (PDF/fis) belge dili icin aktif arayuz dilini bildir.
 apiClient.interceptors.request.use((config) => {
+  config.headers = config.headers || {}
   try {
     const dil = (typeof localStorage !== 'undefined' && localStorage.getItem('lang') === 'en') ? 'en' : 'tr'
-    config.headers = config.headers || {}
     config.headers['Accept-Language'] = dil
+  } catch {
+    /* yoksay */
+  }
+  // Cihaz kimligi: oturum/cihaz envanteri ve supheli islem kurallari icin
+  // kalici UUID + okunur cihaz adi her istekte gonderilir.
+  try {
+    const cihaz = cihazKimligiOku()
+    if (cihaz) {
+      config.headers['X-Device-Id'] = cihaz.id
+      config.headers['X-Device-Name'] = cihaz.ad
+    }
   } catch {
     /* yoksay */
   }
@@ -141,6 +202,9 @@ apiClient.interceptors.request.use(
 )
 
 let redirectKorumasi = false
+
+// Ayni 5xx hata imzasi oturum boyunca yalnizca bir kez telemetriye gider.
+const RAPORLANAN_5XX = new Set()
 
 // Ayni istek/URL icin kisa sure icinde tekrar eden bildirimleri bastirir.
 // axios-retry ayni GET'i 2 kez denedigi icin hata toast'i defalarca tetiklenip
@@ -292,6 +356,27 @@ apiClient.interceptors.response.use(
         error.response.data = data
       } catch {
         data = null
+      }
+    }
+
+    // 5xx sunucu hatalari Hata Merkezi'ne (telemetri) en fazla bir kez raporlanir.
+    // Telemetri isteginin kendisi raporlanmaz (sonsuz dongu korumasi).
+    if (status >= 500) {
+      try {
+        const raporUrl = typeof error.config?.url === 'string' ? error.config.url : ''
+        if (!/(^|\/)telemetri(\/|$)/.test(raporUrl)) {
+          const anahtar = `${error.config?.method || 'get'}:${raporUrl}:${status}`
+          if (!RAPORLANAN_5XX.has(anahtar)) {
+            RAPORLANAN_5XX.add(anahtar)
+            hataRaporla({
+              tur: 'js',
+              mesaj: `API ${status}: ${String(error.config?.method || 'GET').toUpperCase()} ${raporUrl}`,
+              stack: ''
+            })
+          }
+        }
+      } catch {
+        /* telemetri hatasi uygulamayi etkilemesin */
       }
     }
 

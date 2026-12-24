@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -31,9 +32,126 @@ public class AuditLogService {
     }
 
     public void log(Long kullaniciId, Long sirketId, String islem, String entityAdi, Long entityId, String aciklama, String ipAdresi, String detay) {
-        auditLogRepository.save(AuditLog.builder()
-                .kullaniciId(kullaniciId).sirketId(sirketId).islem(islem).entityAdi(entityAdi)
-                .entityId(entityId).aciklama(aciklama).ipAdresi(ipAdresi).detay(detay).build());
+        logRequest(kullaniciId, sirketId, islem, entityAdi, entityId, aciklama, detay, ipAdresi,
+                org.slf4j.MDC.get("correlationId") != null ? org.slf4j.MDC.get("correlationId") : org.slf4j.MDC.get("traceId"),
+                null, null, null, null, null, null, null, null, null, null, null, true);
+    }
+
+    public void logBasit(Long kullaniciId, Long sirketId, String islem, String entityAdi, Long entityId,
+                         String aciklama, String detay, String ip, String oturumId, String cihazId,
+                         String modul, int riskSkoru) {
+        String corr = org.slf4j.MDC.get("correlationId");
+        if (corr == null) corr = org.slf4j.MDC.get("traceId");
+        logRequest(kullaniciId, sirketId, islem, entityAdi, entityId, aciklama, detay, ip, corr,
+                oturumId, cihazId, null, null, null, null, null, "API", modul, null, riskSkoru, true);
+    }
+
+    public void logRequest(Long kullaniciId, Long sirketId, String islem, String entityAdi, Long entityId,
+                           String aciklama, String detay, String ipAdresi, String correlationId, String oturumId,
+                           String cihazId, String httpMethod, String httpPath, Integer httpStatus, Long sureMs,
+                           String userAgent, String kaynak, String modul, String uygulamaSurumu, Integer riskSkoru,
+                           boolean basarili) {
+        synchronized (this) {
+            try {
+                LocalDateTime simdi = LocalDateTime.now().withNano(0);
+                int risk = riskSkoru != null ? riskSkoru : varsayilanRisk(islem, basarili);
+                String oncekiHash = null;
+                Long zincirSira = null;
+                if (sirketId != null) {
+                    AuditLog son = auditLogRepository
+                            .findTopBySirketIdAndKayitHashIsNotNullOrderByZincirSiraDescIdDesc(sirketId).orElse(null);
+                    if (son != null) {
+                        oncekiHash = son.getKayitHash();
+                        zincirSira = (son.getZincirSira() != null ? son.getZincirSira() : 0L) + 1L;
+                    } else {
+                        zincirSira = 1L;
+                    }
+                }
+                AuditLog kayit = AuditLog.builder()
+                        .kullaniciId(kullaniciId).sirketId(sirketId).islem(islem).entityAdi(entityAdi)
+                        .entityId(entityId).aciklama(aciklama).detay(detay).ipAdresi(ipAdresi)
+                        .correlationId(correlationId).oturumId(oturumId).cihazId(cihazId)
+                        .httpMethod(httpMethod).httpPath(httpPath).httpStatus(httpStatus).sureMs(sureMs)
+                        .userAgent(limit(userAgent, 500)).kaynak(kaynak != null ? kaynak : "API")
+                        .modul(modul).riskSkoru(risk).basarili(basarili)
+                        .uygulamaSurumu(uygulamaSurumu).tarih(simdi)
+                        .oncekiHash(oncekiHash)
+                        .zincirSira(zincirSira)
+                        .build();
+                if (sirketId != null) {
+                    kayit.setKayitHash(hashHesapla(kayit, oncekiHash));
+                }
+                auditLogRepository.save(kayit);
+            } catch (Exception e) {
+                log.warn("Denetim kaydı yazılamadı: {}", e.getMessage());
+            }
+        }
+    }
+
+    private int varsayilanRisk(String islem, boolean basarili) {
+        if (!basarili) return 70;
+        if (islem == null) return 10;
+        return switch (islem.toUpperCase(java.util.Locale.ROOT)) {
+            case "SIL" -> 60;
+            case "HATA" -> 70;
+            case "ARSIVLE", "ARSIVLE_GERI_AL" -> 35;
+            case "GUNCELLE" -> 25;
+            default -> 10;
+        };
+    }
+
+    private String hashHesapla(AuditLog a, String oncekiHash) {
+        try {
+            String ham = String.join("|",
+                    String.valueOf(a.getSirketId()), String.valueOf(a.getKullaniciId()),
+                    String.valueOf(a.getIslem()), String.valueOf(a.getEntityAdi()), String.valueOf(a.getEntityId()),
+                    String.valueOf(a.getTarih()), String.valueOf(a.getCorrelationId()),
+                    String.valueOf(a.getAciklama()), String.valueOf(a.getDetay()), String.valueOf(oncekiHash));
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] h = md.digest(ham.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String limit(String s, int max) {
+        if (s == null) return null;
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> zincirDogrula(Long sirketId) {
+        List<AuditLog> liste = auditLogRepository.findBySirketIdAndKayitHashIsNotNullOrderByZincirSiraAscIdAsc(sirketId);
+        String beklenenOnceki = null;
+        long beklenenSira = 1;
+        long kontrolEdilen = 0;
+        AuditLog ilkHata = null;
+        String neden = null;
+        for (AuditLog a : liste) {
+            kontrolEdilen++;
+            if (a.getZincirSira() == null || a.getZincirSira() != beklenenSira) {
+                ilkHata = a; neden = "Zincir sıra kopukluğu (beklenen " + beklenenSira + ", bulunan " + a.getZincirSira() + ")"; break;
+            }
+            if (!java.util.Objects.equals(beklenenOnceki, a.getOncekiHash())) {
+                ilkHata = a; neden = "Önceki hash uyuşmuyor"; break;
+            }
+            String hesaplanan = hashHesapla(a, a.getOncekiHash());
+            if (hesaplanan == null || !hesaplanan.equals(a.getKayitHash())) {
+                ilkHata = a; neden = "Kayıt hash'i uyuşmuyor"; break;
+            }
+            beklenenOnceki = a.getKayitHash();
+            beklenenSira++;
+        }
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("sirketId", sirketId);
+        m.put("kontrolEdilen", kontrolEdilen);
+        m.put("gecerli", ilkHata == null);
+        m.put("bozukKayitId", ilkHata != null ? ilkHata.getId() : null);
+        m.put("neden", neden);
+        return m;
     }
 
 /**

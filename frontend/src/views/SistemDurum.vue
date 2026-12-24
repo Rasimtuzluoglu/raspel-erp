@@ -5,6 +5,16 @@
       icon="pi pi-server"
     >
       <template #actions>
+        <router-link
+          :to="{ path: '/sistem', query: { sekme: 'saglik' } }"
+          class="p-button p-button-outlined p-button-sm sistem-merkezi-link"
+        >
+          <i
+            class="pi pi-shield"
+            aria-hidden="true"
+          />
+          <span>{{ t('sistemDurum.sistemMerkezindeAc') }}</span>
+        </router-link>
         <Button
           icon="pi pi-refresh"
           :label="t('sistemDurum.refresh')"
@@ -472,8 +482,13 @@ onMounted(yukle)
   font-size: var(--font-xs);
 }
 /* Ayarlar standardi: tum etkilesim hedefleri en az 44px. */
-.sistem-durum :deep(.p-button) {
+.sistem-durum :deep(.p-button),
+.sistem-merkezi-link {
   min-width: var(--dokunma-hedef);
   min-height: var(--dokunma-hedef);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-decoration: none;
 }
 </style>

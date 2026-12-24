@@ -2,6 +2,31 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.11.0] - 2026-12-24 (Sistem Merkezi: Audit Explorer, oturum/cihaz/IP, yetki simülasyonu, işlem onayı, risk, sağlık, hata, yedek ve güncelleme)
+
+### Backend
+- **Veri modeli (V217 + V218):** `sistem.audit_log` üzerine correlation/oturum/cihaz/HTTP metot-yol-durum/süre/user-agent/kaynak/modül/risk/başarı/hash-zinciri alanları; yeni `veri_degisikligi`, `cihaz`, `kullanici_oturumu`, `erisim_kaydi`, `islem_onay_politikasi`, `islem_onay_talebi`, `islem_onay_adimi`, `risk_kurali`, `risk_uyarisi`, `saglik_snapshot`, `hata_grubu`, `yedek_kaydi`, `surum_gecmisi` tabloları; `hata_log` zenginleştirildi. V218 grant'leri.
+- **Audit Explorer:** Hibernate event listener ile tüm iş entity'lerinde INSERT/UPDATE/DELETE **alan bazlı eski/yeni değer** yakalama (transaction commit sonrası, hassas alan maskeleme, log tabloları hariç); `correlationId` ile işlem izi; `CariHesap bakiye` değişiminin aynı izdeki `Hareket`/`Fatura` kaydıyla ilişkilendirilmesi; kayıt geçmişi, değişiklik arama, filtrelenmiş olay arama, olay detayı ve SHA-256 **hash zinciri** + `zincir-dogrula` tamper tespiti.
+- **Oturum/Cihaz/IP:** Girişte oturum geçmişi + cihaz kaydı (`X-Device-Id`, ad, tarayıcı/OS, IP, UA), çıkış/iptal/expired/yeni giriş nedenleriyle kapanış; API erişim günlüğü (metot, yol, durum, süre, correlation); cihaz güvenilir/engelli yönetimi (engelleme aktif oturumları iptal eder, engelli cihaz istekleri 403); oturum sonlandırma; IP geçmişi filtreli arama.
+- **Yetki simülasyonu:** Kullanıcı/rol için etkin yetki kodları, modül bazlı izin matrisi ve admin bilgisi; salt okunur, yazma yapmaz.
+- **Genel işlem onayı:** Politika CRUD (işlem kodu, gereken onay, onaylayıcı roller, geçerlilik, uygulama modu), çok kullanıcılı onay talebi; maker-checker (talep eden onaylayıcı olamaz), payload hash doğrulaması, süre aşımı, onay/red/iptal, adım durumları ve `audit_log` kaydı; varsayılan politika şablonları (pasif).
+- **Şüpheli işlem kuralları:** Varsayılan kurallar (çok silme, mesai dışı kritik işlem, kaynaksız cari bakiye değişimi, çoklu başarısız giriş, yetki/rol değişikliği); kural CRUD, manuel/zamanlanmış tarama, uyarı listesi, durum/atama/çözüm notu.
+- **Sistem sağlığı:** CPU/load, heap/RAM/disk, DB + Hikari havuzu, Redis ping, RabbitMQ, 24 saat hata/istek oranı, aktif oturum; periyodik `saglik_snapshot` + trend geçmişi; mevcut `/api/sistem/durum` korunur.
+- **Hata Merkezi:** Backend exception handler, scheduler/async ve frontend telemetri hatalarının parmak izine göre gruplanması (`hata_grubu` + `hata_log` olayları); tekrar sayısı, durum (`YENI/INCELENIYOR/COZULDU/YOK_SAYILDI`), atama, çözüm notu, stacktrace ve correlationId ile Audit izine bağlantı.
+- **Yedekleme Merkezi:** Mevcut yedekleme servisi üzerine geçmiş kaydı (`yedek_kaydi`: yedek, restore, tatbikat, doğrulama, silme, cloud sync), manuel yedek/doğrulama/tatbikat/restore (şifre + gerekçe), indirme, silme, bulut ayarları; platform yöneticisi kontrolü ve audit kaydı korunur.
+- **Güncelleme geçmişi:** Başlangıçta sürüm, commit, ortam ve Flyway migration özetiyle `surum_gecmisi` kaydı; sürüm zaman çizelgesi; mevcut GitHub güncelleme kontrolü korunur.
+- **API:** `/api/sistem/audit/**`, `/api/sistem/oturumlar`, `/cihazlar`, `/ip-gecmisi`, `/yetki-simulasyonu`, `/islem-onay/**`, `/risk/**`, `/saglik/**`, `/hatalar/**`, `/yedekleme/**`, `/surum-gecmisi`; ADMIN veya `SISTEM_READ` yetkisi.
+- **Plan kararları:** Tek merkez `/sistem`; tek aktif oturum politikası korunur (cihaz/oturum geçmişi izlenir); tüm iş entity'lerinde değişiklik yakalama; denetim saklama varsayılanı 10 yıla çıkarıldı; erişim günlüğü API istekleri + 90 gün; hash zinciri onaylandı.
+
+### Frontend
+- **Sistem Merkezi (`/sistem`):** 12 sekmeli merkez — Denetim (Audit Explorer: filtreler, olay listesi, işlem izi, kayıt geçmişi, alan bazlı diff, olay detayı, hash zinciri doğrulama, CSV), Veri Değişiklikleri, Oturumlar, Cihazlar, IP Geçmişi, Yetki Simülasyonu, İşlem Onayları, Şüpheli İşlemler, Sağlık (sparkline/gauge), Hata Merkezi, Yedekleme, Güncellemeler.
+- `/denetim` → `/sistem?sekme=denetim` yönlendirmesi; `/sistem-durum` ekranına “Sistem Merkezi'nde Aç” bağlantısı; navigasyon güncellemesi.
+- Cihaz kimliği (`raspel_device_id`, `X-Device-Id` / `X-Device-Name`), API 5xx ve global JS/Vue/unhandledrejection hatalarının rate-limitli telemetri raporlaması; tr/en split `sistem.json` i18n.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2919 test**, 0 hata, 1 atlama, JaCoCo kapıları; yeni `SistemMerkeziH2EntegrasyonTest` 6 test (diff/cari bakiye kaynak izi, hash zinciri + tamper, oturum/cihaz engelleme + yetki simülasyonu, hata gruplama, çok adımlı işlem onayı, sağlık/sürüm/yedek özeti). V217+V218 canlı PostgreSQL'de doğrulandı.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**428 dosya / 4514 test**), `build`, `bundle:check` (**140,5 KB JS / 17,7 KB CSS gzip**) temiz.
+
 ## [2.10.0] - 2026-12-24 (Belge Arşivi: merkezi dosya yönetimi, sürüm, izin, onay, önizleme, bütünlük ve otomatik ilişkilendirme)
 
 ### Backend
