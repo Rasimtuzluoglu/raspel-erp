@@ -2,13 +2,25 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.8.0)
+## Güncel Durum (v2.9.0)
 
-- Testler: **2899 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **419 dosya / 4438 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V212** uygulanıyor (`V212__finans_zekasi.sql` — defter/ekstre ayrımı, valör, banka transferi, POS komisyon kuralları, nakit plan kalemleri, kredi limiti onay akışı, müşteri tahsilat skoru, ekstre tabloları).
+- Testler: **2907 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **422 dosya / 4451 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V214** uygulanıyor (`V213__calisma_yonetimi.sql` — departmanlar, görev/alt görev, atama, bağımlılık, yorum, ek, geçmiş ve tekrarlayan görevler; `V214__calisma_grant.sql` — uygulama rolü grant'leri).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **≤140 KB JS / ≤18 KB CSS gzip** hedefi içinde.
+- İlk yük bundle: **139,6 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+
+### Majör / v2.9.0 — Çalışma Yönetimi (tamamlandı, v2.9.0)
+
+- **Görev çekirdeği:** Görev oluşturma, alt görevler, checklist/kontrol maddeleri, otomatik ilerleme yüzdesi, öncelik, başlangıç/son teslim, görünürlük, görev yorumları, dosya ekleri, görev geçmişi; mevcut `proje.gorev` ve `ajanda_gorev` korunur.
+- **Atama ve bağımlılık:** Bir sorumlu + çoklu ek atanan/izleyici, departman yöneticisi/ADMIN/`CALISMA_ASSIGN` atama yetkisi; görev bağımlılıkları, döngü engeli ve bağımlı görev tamamlanmadan başlama/tamamlama engeli.
+- **Onay:** `onayGerekli` görevlerde maker-checker tamamlama onayı, gerekçeli red, kendi görevini onaylama engeli, `OnayKarar` (`GOREV_TAMAMLAMA`) denetim kaydı ve `/api/calisma/onaylar` kuyruğu.
+- **Görünümler:** Özet panosu, filtreli liste, 5 kolonlu Kanban, aylık takvim, hafif CSS/SVG Gantt, personel iş yükü, dönem bazlı tamamlama performansı ve departman yönetimi.
+- **Tekrarlayan görevler:** Günlük/haftalık/aylık/yıllık/iş günü kuralları, ShedLock'lu günlük üretim ve teslim/gecikme hatırlatmaları.
+- **Sohbet entegrasyonu:** Mesajdan çalışma görevi oluşturma, göreve bağlı sohbet odası (`GOREV` bağlam türü), atama/yorum/onay/bağımlılık bildirimleri.
+- **Örnek akış:** Depo müdürü “12 sipariş hazırlama” ana görevi + 12 alt görev açar, personele atar; tamamlanan alt görevlerle ilerleme `1/12 = %8` olarak müdür ekranına yansır; onaylı görev müdür onayıyla tamamlanır.
+- **Frontend:** `/calisma` 9 sekmeli merkez, görev oluşturma/detay dialog ve çekmecesi, Sohbet’ten görev oluşturma aksiyonu; tr/en split i18n; 13 yeni Vitest testi.
+- **Doğrulama:** `mvn -B clean verify` — **2907 test**, 0 hata, 1 atlama; yeni `CalismaYonetimiH2EntegrasyonTest` 8 test. V213 + V214 canlı PostgreSQL'de uygulandı; backend/frontend 2.9.0 Docker healthy; 1440/390 taşma 0; Lighthouse 100/100/100/100; frontend **422 dosya / 4451 test**, bundle **139,5 KB JS / 17,7 KB CSS gzip**.
 
 ### Majör / v2.8.0 — Finans Zekâsı (tamamlandı, v2.8.0)
 

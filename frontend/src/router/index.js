@@ -526,6 +526,12 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/calisma',
+    name: 'Calisma',
+    component: () => import('../views/Calisma.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
     path: '/ajanda',
     name: 'Ajanda',
     component: () => import('../views/Ajanda.vue'),

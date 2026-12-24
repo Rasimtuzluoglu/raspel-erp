@@ -69,6 +69,7 @@ public class YetkiService {
               "DEPO_READ", "DEPO_WRITE",
               "KATEGORI_READ", "KATEGORI_WRITE",
               "PROJE_READ", "PROJE_WRITE",
+              "CALISMA_READ", "CALISMA_WRITE",
               "SISTEM_READ"
       );
 
@@ -405,6 +406,14 @@ public List<Yetki> tumYetkileriGetir() {
         list.add(Yetki.builder().kod("PROJE_READ").modul("Proje").aciklama("Projeleri görüntüleme").build());
         list.add(Yetki.builder().kod("PROJE_WRITE").modul("Proje").aciklama("Proje ekleme ve düzenleme").build());
         list.add(Yetki.builder().kod("PROJE_DELETE").modul("Proje").aciklama("Proje silme").build());
+
+        // Çalışma Yönetimi
+        list.add(Yetki.builder().kod("CALISMA_READ").modul("Çalışma Yönetimi").aciklama("Görevleri görüntüleme").build());
+        list.add(Yetki.builder().kod("CALISMA_WRITE").modul("Çalışma Yönetimi").aciklama("Görev oluşturma ve düzenleme").build());
+        list.add(Yetki.builder().kod("CALISMA_ASSIGN").modul("Çalışma Yönetimi").aciklama("Görev atama").build());
+        list.add(Yetki.builder().kod("CALISMA_APPROVE").modul("Çalışma Yönetimi").aciklama("Görev tamamlama onayı verme").build());
+        list.add(Yetki.builder().kod("CALISMA_REPORT").modul("Çalışma Yönetimi").aciklama("İş yükü ve performans raporları").build());
+        list.add(Yetki.builder().kod("CALISMA_ADMIN").modul("Çalışma Yönetimi").aciklama("Departman ve çalışma yönetimi ayarları").build());
 
         return list;
     }

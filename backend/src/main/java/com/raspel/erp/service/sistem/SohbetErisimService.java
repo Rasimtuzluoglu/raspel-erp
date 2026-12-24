@@ -40,6 +40,7 @@ public class SohbetErisimService {
 
     public boolean konuYetkisiVar(Long kullaniciId, String baglamTuru) {
         if (kullaniciId == null || baglamTuru == null) return false;
+        if ("GOREV".equalsIgnoreCase(baglamTuru.trim())) return true;
         String kod = switch (baglamTuru.trim().toUpperCase()) {
             case "FATURA" -> "FATURA_READ";
             case "CARI_HESAP" -> "CARI_READ";

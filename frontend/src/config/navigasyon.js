@@ -31,6 +31,7 @@ export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'envanter', 'yonetim', 'sis
 const MENU_TANIMLARI = [
   { path: '/', labelKey: 'nav.dashboard', icon: 'pi pi-home', group: null },
   { path: '/sohbet', labelKey: 'nav.sohbet', icon: 'pi pi-comments', group: null },
+  { path: '/calisma', labelKey: 'nav.calisma', icon: 'pi pi-clipboard', group: null, advanced: true },
   { path: '/ajanda', labelKey: 'nav.ajanda', icon: 'pi pi-calendar', group: null },
   { path: '/iletisim', labelKey: 'nav.iletisim', icon: 'pi pi-envelope', group: null },
   { path: '/onaylar', labelKey: 'nav.onaylar', icon: 'pi pi-check-circle', group: null },

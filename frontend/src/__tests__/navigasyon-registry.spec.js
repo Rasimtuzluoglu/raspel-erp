@@ -22,11 +22,11 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 67
-const GORUNUR_SAYISI = 66
+const SIDEBAR_SAYISI = 68
+const GORUNUR_SAYISI = 67
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
-// Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) = 32.
-const ADVANCED_SAYISI = 32
+// Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
+const ADVANCED_SAYISI = 33
 // Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) = 3.
 const ADMIN_SAYISI = 3
 // Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) = 49.
@@ -34,7 +34,7 @@ const ADMIN_SAYISI = 3
 const PERMISSION_SAYISI = 49
 
 describe('Navigasyon registry', () => {
-  it('61 kayit / 60 gorunur menu ve bayrak sayilarini korur', () => {
+  it('68 kayit / 67 gorunur menu ve bayrak sayilarini korur', () => {
     expect(NAV_OGELERI).toHaveLength(SIDEBAR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.path !== '/')).toHaveLength(GORUNUR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.advanced)).toHaveLength(ADVANCED_SAYISI)
@@ -237,7 +237,7 @@ describe('Navigasyon registry', () => {
     expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(61)
   })
 
-  it('sidebarOgeleri order ile sirali ve 73 kayit', () => {
+  it('sidebarOgeleri order ile sirali ve 68 kayit', () => {
     const ogeler = sidebarOgeleri()
     expect(ogeler).toHaveLength(SIDEBAR_SAYISI)
     for (let i = 1; i < ogeler.length; i += 1) {
@@ -251,7 +251,8 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(81)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(82)
+    expect(rotaBasligi('/calisma')).toBe('nav.calisma')
   })
 
   it('parametreli fatura ve giris/404 rotalari anlamli baslik anahtari tasir', () => {

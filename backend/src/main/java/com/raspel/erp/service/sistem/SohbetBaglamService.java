@@ -1,6 +1,7 @@
 package com.raspel.erp.service.sistem;
 
 import com.raspel.erp.dto.sistem.SohbetOdaDTO;
+import com.raspel.erp.entity.calisma.CalismaGorev;
 import com.raspel.erp.entity.finans.CariHesap;
 import com.raspel.erp.entity.muhasebe.Irsaliye;
 import com.raspel.erp.entity.sistem.SohbetOda;
@@ -10,6 +11,7 @@ import com.raspel.erp.entity.ticaret.Siparis;
 import com.raspel.erp.entity.ticaret.Teklif;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
+import com.raspel.erp.repository.calisma.CalismaGorevRepository;
 import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.repository.muhasebe.IrsaliyeRepository;
 import com.raspel.erp.repository.sistem.SohbetOdaRepository;
@@ -43,6 +45,7 @@ public class SohbetBaglamService {
     private final SiparisRepository siparisRepository;
     private final TeklifRepository teklifRepository;
     private final IrsaliyeRepository irsaliyeRepository;
+    private final CalismaGorevRepository calismaGorevRepository;
 
     @Transactional
     public SohbetOdaDTO konuOdasiOlusturVeyaBul(String tur, Long kayitId, Long sirketId, Long kullaniciId) {
@@ -50,7 +53,7 @@ public class SohbetBaglamService {
             throw new BusinessException("Bu konuya erisim yetkiniz yok");
         }
         String normalize = tur == null ? "" : tur.trim().toUpperCase();
-        if (!List.of("FATURA", "CARI_HESAP", "SIPARIS", "TEKLIF", "IRSALIYE").contains(normalize)) {
+        if (!List.of("FATURA", "CARI_HESAP", "SIPARIS", "TEKLIF", "IRSALIYE", "GOREV").contains(normalize)) {
             throw new BusinessException("Gecersiz sohbet konusu: " + tur);
         }
         if (kayitId == null) throw new BusinessException("Konu kaydi belirtilmedi");
@@ -138,6 +141,12 @@ public class SohbetBaglamService {
                 Irsaliye i = irsaliyeRepository.findById(id).orElse(null);
                 if (i == null || !ayniSirket(i.getSirketId(), sirketId)) yield Optional.empty();
                 yield Optional.of(new KonuBilgisi("İrsaliye #" + i.getIrsaliyeNo(), "/irsaliyeler?irsaliyeId=" + id));
+            }
+            case "GOREV" -> {
+                CalismaGorev g = calismaGorevRepository.findByIdAndSirketId(id, sirketId).orElse(null);
+                if (g == null) yield Optional.empty();
+                String baslik = g.getBaslik() != null && g.getBaslik().length() > 60 ? g.getBaslik().substring(0, 57) + "..." : g.getBaslik();
+                yield Optional.of(new KonuBilgisi("Görev #" + id + ": " + baslik, "/calisma?gorevId=" + id));
             }
             default -> Optional.empty();
         };

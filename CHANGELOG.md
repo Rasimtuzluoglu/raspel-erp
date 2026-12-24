@@ -2,6 +2,26 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.9.0] - 2026-12-24 (Çalışma Yönetimi: görev, alt görev, Kanban, takvim, Gantt, iş yükü, performans ve sohbet entegrasyonu)
+
+### Backend
+- **Veri modeli (V213 + V214):** `sistem.departman` (mevcut serbest metin departmanlar otomatik taşınır), `sistem.kullanici.departman_id`; yeni `calisma` şeması: `gorev`, `gorev_atanan`, `gorev_kontrol_maddesi`, `gorev_bagimliligi`, `gorev_yorum`, `gorev_ek`, `gorev_gecmis`. V214 ile `calisma` şeması ve departman tabloları için least-privilege uygulama rolü (`raspelerp_app`) grant'leri eklendi. Tüm değişiklikler expand-only; mevcut `proje.gorev`, `ajanda_gorev` ve sohbet verileri korunur.
+- **Görev yönetimi (`CalismaService` / `/api/calisma`):** görev CRUD, alt görev, checklist/kontrol maddeleri, otomatik ilerleme yüzdesi (checklist veya alt görevlerden), öncelik (`DUSUK/ORTA/YUKSEK/ACIL`), son teslim/gecikme, görünürlük (`DEPARTMAN/KISISEL/SIRKET`), toplu ana görev + alt görev oluşturma (örn. 12 sipariş hazırlama), departman bazlı erişim ve tenant izolasyonu.
+- **Atama ve bağımlılık:** bir sorumlu + çoklu ek atanan/izleyici; atama yetkisi (ADMIN, departman yöneticisi veya `CALISMA_ASSIGN`), başkasına atama engeli; bağımlılık ekleme/silme, döngü engeli, bağımlı görev tamamlanmadan başlama/tamamlama engeli, ardıl görev bildirimi.
+- **Onay akışı:** `onayGerekli` görevlerde tamamlama `ONAY_BEKLIYOR` durumuna düşer; departman yöneticisi/ADMIN onaylar veya gerekçeli reddeder, kendi görevini onaylayamaz; kararlar `sistem.onay_karar` (`GOREV_TAMAMLAMA`) tablosuna denetim kaydı olarak yazılır; `/api/calisma/onaylar` onay kuyruğu.
+- **İş birliği:** yorum ekleme/düzenleme/silme, dosya ekleme/indirme/silme (20 MB sınırı, tehlikeli uzantı engeli, tenant klasörü), görev geçmişi (oluşturma, atama, durum, öncelik, tarih, kontrol, bağımlılık, yorum, ek, onay).
+- **Görünümler:** özet KPI, Kanban, takvim, Gantt verisi, personel iş yükü (ağırlıklı yük/geciken/bu hafta), dönem bazlı tamamlama performansı (zamanında %, ortalama gün) ve departman yönetimi CRUD.
+- **Tekrarlayan görevler:** `GUNLUK/HAFTALIK/AYLIK/YILLIK/ISGUNU`, aralık, hafta günleri, bitiş tarihi; ShedLock'lu günlük bakım işi (idempotent üretim) + teslim/gecikme hatırlatma bildirimleri.
+- **Sohbet entegrasyonu:** mesajdan çalışma görevi oluşturma (`POST /api/calisma/sohbet/mesajlar/{mesajId}/gorev`), göreve bağlı sohbet odası (`GOREV` bağlam türü), atama/yorum/onay/bağımlılık bildirimleri mevcut bildirim altyapısıyla.
+- **Yetkiler:** `CALISMA_READ`, `CALISMA_WRITE`, `CALISMA_ASSIGN`, `CALISMA_APPROVE`, `CALISMA_REPORT`, `CALISMA_ADMIN` yetki kodları seed listesine eklendi.
+
+### Frontend
+- **Çalışma Yönetimi ekranı (`/calisma`):** 9 sekmeli merkez (Panom, Liste, Kanban, Takvim, Gantt, İş Yükü, Performans, Onaylar, Departmanlar); görev detay çekmecesi (checklist, alt görev, bağımlılık, yorum, ek, geçmiş, onay/red/yeniden aç, görev sohbeti); normal ve toplu görev oluşturma; Kanban sürükle-bırak + klavye erişilebilir durum seçici; hafif CSS/SVG Gantt; split i18n (`tr/en calisma.json`); Sohbet mesajından “Çalışma görevi oluştur” aksiyonu ve “Görevi aç” bağlantısı.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2907 test**, 0 hata, 1 atlama; JaCoCo kapıları geçildi. Yeni `CalismaYonetimiH2EntegrasyonTest` 8 test (12 alt görev/ilerleme, checklist+bağımlılık döngüsü, onay maker-checker/red, görünürlük/tenant/yetki, yorum/ek/geçmiş, tekrar üretimi, özet/Kanban/takvim/Gantt/iş yükü/performans, sohbetten görev+görev odası). V213 + V214 migration canlı PostgreSQL'de uygulandı; backend/frontend Docker 2.9.0 healthy.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**422 dosya / 4451 test**), `build`, `bundle:check` (**139,5 KB JS / 17,7 KB CSS gzip**) temiz. Canlı `/calisma` 1440 ve 390px taşma 0; Lighthouse (desktop) düzeltmeler sonrası tekrar denetlendi.
+
 ## [2.8.0] - 2026-12-24 (Finans Zekâsı: nakit projeksiyonu, risk, transfer, POS, bütçe ve kredi limiti)
 
 ### Backend

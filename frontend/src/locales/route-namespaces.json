@@ -354,7 +354,8 @@
       "vergiRaporlari"
     ],
     "Sohbet": [
-      "sohbet"
+      "sohbet",
+      "calisma"
     ],
     "Ajanda": [
       "ajanda",
@@ -387,6 +388,9 @@
     ],
     "FinansZekasi": [
       "finansZekasi"
+    ],
+    "Calisma": [
+      "calisma"
     ]
   },
   "all": [
@@ -398,6 +402,7 @@
     "bankalar",
     "belgeler",
     "butceler",
+    "calisma",
     "cariFiyat",
     "cariHesaplar",
     "cariKart",

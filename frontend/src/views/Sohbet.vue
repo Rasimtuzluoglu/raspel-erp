@@ -389,6 +389,14 @@
                   @click="gorevDialogAc(m)"
                 />
                 <Button
+                  icon="pi pi-clipboard"
+                  class="p-button-text p-button-rounded p-button-sm mesaj-eylem-btn"
+                  :title="t('calisma.sohbetGorevOlustur')"
+                  :aria-label="t('calisma.sohbetGorevOlustur')"
+                  data-test="sohbet-calisma-gorev"
+                  @click="calismaGorevDialogAc(m)"
+                />
+                <Button
                   icon="pi pi-bell"
                   class="p-button-text p-button-rounded p-button-sm mesaj-eylem-btn"
                   :title="t('sohbet.hatirlaticiOlustur')"
@@ -462,7 +470,7 @@
               </button>
             </div>
             <div
-              v-if="mesajGorevleri(m).length || mesajHatirlaticilari(m).length"
+              v-if="mesajGorevleri(m).length || mesajCalismaGorevleri(m).length || mesajHatirlaticilari(m).length"
               class="mesaj-cipler"
             >
               <span
@@ -475,6 +483,18 @@
                   aria-hidden="true"
                 /> {{ g.baslik }} · {{ gorevDurumEtiketi(g.durum) }}
               </span>
+              <RouterLink
+                v-for="cg in mesajCalismaGorevleri(m)"
+                :key="`cg-${cg.id}`"
+                :to="{ path: '/calisma', query: { gorev: cg.id } }"
+                class="mesaj-cip mesaj-cip--link"
+                data-test="sohbet-calisma-gorev-link"
+              >
+                <i
+                  class="pi pi-clipboard"
+                  aria-hidden="true"
+                /> {{ cg.baslik }} · {{ t('calisma.goreviAc') }}
+              </RouterLink>
               <span
                 v-for="h in mesajHatirlaticilari(m)"
                 :key="`h-${h.baglantiId || h.hatirlaticiId}`"
@@ -935,6 +955,17 @@
       @kaydet="gorevKaydet"
     />
 
+    <CalismaGorevDialog
+      v-model:visible="calismaGorevDialogGorunur"
+      :sohbet-mesaj="calismaGorevMesaj"
+      :sohbet-modu="true"
+      :kullanicilar="kullanicilar"
+      :departmanlar="calismaDepartmanlar"
+      :kaydediliyor="calismaGorevKaydediliyor"
+      :varsayilan-sorumlu="kendiId"
+      @kaydet="calismaGorevKaydet"
+    />
+
     <SohbetHatirlaticiDialog
       v-model:visible="hatirlaticiDialogGorunur"
       :mesaj="hatirlaticiMesaj"
@@ -968,10 +999,10 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useAuthStore } from '../stores/authStore.js'
-import { sohbetAPI, sohbetOdaAPI, sohbetEkAPI, aiConfigAPI, kullaniciAPI } from '../api/index.js'
+import { sohbetAPI, sohbetOdaAPI, sohbetEkAPI, aiConfigAPI, kullaniciAPI, calismaAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
@@ -982,6 +1013,7 @@ import SkeletonLoader from '../components/SkeletonLoader.vue'
 import SohbetSabitBar from '../components/sohbet/SohbetSabitBar.vue'
 import SohbetOkuyanlarDialog from '../components/sohbet/SohbetOkuyanlarDialog.vue'
 import SohbetGorevDialog from '../components/sohbet/SohbetGorevDialog.vue'
+import CalismaGorevDialog from '../components/calisma/CalismaGorevDialog.vue'
 import SohbetHatirlaticiDialog from '../components/sohbet/SohbetHatirlaticiDialog.vue'
 import SohbetAramaPaneli from '../components/sohbet/SohbetAramaPaneli.vue'
 import SohbetDosyaMerkezi from '../components/sohbet/SohbetDosyaMerkezi.vue'
@@ -1086,6 +1118,11 @@ const hatirlaticilar = ref([])
 const gorevDialogGorunur = ref(false)
 const gorevMesaj = ref(null)
 const gorevKaydediliyor = ref(false)
+const calismaGorevDialogGorunur = ref(false)
+const calismaGorevMesaj = ref(null)
+const calismaGorevKaydediliyor = ref(false)
+const calismaGorevleri = ref([])
+const calismaDepartmanlar = ref([])
 const hatirlaticiDialogGorunur = ref(false)
 const hatirlaticiMesaj = ref(null)
 const hatirlaticiKaydediliyor = ref(false)
@@ -1349,6 +1386,59 @@ const gorevKaydet = async (data) => {
     toastBildirim.hata(err?.response?.data?.message || t('sohbet.gorevOlusturulamadi'))
   } finally {
     gorevKaydediliyor.value = false
+  }
+}
+
+const mesajCalismaGorevleri = (m) =>
+  m?.id == null ? [] : calismaGorevleri.value.filter((g) => ayniId(g.mesajId, m.id))
+
+const calismaDepartmanlariniYukle = async () => {
+  if (calismaDepartmanlar.value.length) return
+  try {
+    const r = await calismaAPI?.departmanlar?.()
+    const d = r?.data
+    calismaDepartmanlar.value = Array.isArray(d) ? d : Array.isArray(d?.content) ? d.content : []
+  } catch {
+    calismaDepartmanlar.value = []
+  }
+}
+
+const calismaGorevDialogAc = async (m) => {
+  if (!m?.id) return
+  calismaGorevMesaj.value = m
+  calismaGorevDialogGorunur.value = true
+  if (!kullanicilar.value.length) await kullanicilariYukle()
+  await calismaDepartmanlariniYukle()
+}
+
+const calismaGorevKaydet = async (data) => {
+  const mesaj = calismaGorevMesaj.value
+  if (!mesaj?.id || calismaGorevKaydediliyor.value) return
+  calismaGorevKaydediliyor.value = true
+  try {
+    const govde = {
+      baslik: data?.baslik || '',
+      aciklama: data?.aciklama || '',
+      sorumluKullaniciId: data?.sorumluKullaniciId ?? null,
+      departmanId: data?.departmanId ?? null,
+      oncelik: data?.oncelik || 'ORTA',
+      sonTeslimTarihi: data?.sonTeslimTarihi || null,
+      onayGerekli: data?.onayGerekli === true
+    }
+    const r = await calismaAPI.sohbettenGorev(mesaj.id, govde)
+    const gorev = r?.data && typeof r.data === 'object' ? r.data : {}
+    if (gorev.id != null) {
+      calismaGorevleri.value = [
+        ...calismaGorevleri.value.filter((g) => !ayniId(g.id, gorev.id)),
+        { id: gorev.id, baslik: gorev.baslik || govde.baslik, mesajId: mesaj.id }
+      ]
+    }
+    calismaGorevDialogGorunur.value = false
+    toastBildirim.basarili(t('calisma.sohbetGorevOlusturuldu'))
+  } catch (err) {
+    toastBildirim.hata(err?.response?.data?.message || t('calisma.sohbetGorevOlusturulamadi'))
+  } finally {
+    calismaGorevKaydediliyor.value = false
   }
 }
 
@@ -3469,6 +3559,14 @@ onUnmounted(() => {
   font-weight: var(--weight-medium);
   max-width: 100%;
   overflow-wrap: anywhere;
+}
+.mesaj-cip--link {
+  text-decoration: none;
+}
+.mesaj-cip--link:hover,
+.mesaj-cip--link:focus-visible {
+  border-color: var(--accent-border);
+  outline: none;
 }
 .sesli-mesaj {
   display: flex;

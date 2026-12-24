@@ -91,6 +91,9 @@ public class Kullanici {
     @Column(length = 30)
     private String departman;
 
+    @Column(name = "departman_id")
+    private Long departmanId;
+
     @Column(name = "olusturma_tarihi", nullable = false)
     private LocalDateTime olusturmaTarihi;
 
