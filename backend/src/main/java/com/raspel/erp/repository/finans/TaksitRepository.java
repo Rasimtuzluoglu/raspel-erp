@@ -19,6 +19,10 @@ public interface TaksitRepository extends JpaRepository<Taksit, Long>, JpaSpecif
 
     List<Taksit> findBySirketIdAndOdemeDurumuNot(Long sirketId, String odemeDurumu);
 
+    @Query("SELECT t FROM Taksit t WHERE t.sirketId = :sirketId AND t.odemeDurumu <> 'ODENDI' " +
+           "AND (t.vadeTarihi <= :bit) ORDER BY t.vadeTarihi ASC")
+    List<Taksit> bekleyenTaksitler(@Param("sirketId") Long sirketId, @Param("bit") java.time.LocalDate bit);
+
     List<Taksit> findBySirketIdAndOdemeDurumuNotAndVadeTarihiBetweenOrderByVadeTarihiAsc(
             Long sirketId, String odemeDurumu, LocalDate baslangic, LocalDate bitis);
 

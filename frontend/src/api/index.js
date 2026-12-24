@@ -76,6 +76,7 @@ export {
   kitaplikAPI
 } from './modules/sistem.js'
 export { dashboardAPI, raporAPI, yoneticiKokpitAPI, perakendeRaporAPI } from './modules/rapor.js'
+export { finansZekasiAPI } from './modules/finansZekasi.js'
 export { sahaAPI } from './modules/saha.js'
 export { telemetriAPI } from './modules/sistem.js'
 

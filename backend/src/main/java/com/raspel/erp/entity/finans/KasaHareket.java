@@ -32,6 +32,9 @@ public class KasaHareket {
     @Column(name = "hareket_tarihi", nullable = false)
     private LocalDate hareketTarihi;
 
+    @Column(name = "valor_tarihi")
+    private LocalDate valorTarihi;
+
     @Column(length = 500)
     private String aciklama;
 

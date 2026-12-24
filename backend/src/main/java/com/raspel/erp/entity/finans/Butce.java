@@ -49,6 +49,11 @@ public class Butce {
     @Builder.Default
     private String durum = "ONAYLANDI";
 
+    /** Nakit projeksiyonunda butce kaleminin ay icindeki gunu. */
+    @Column(name = "nakit_yayilim_gunu", nullable = false)
+    @Builder.Default
+    private Integer nakitYayilimGunu = 1;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer revizyon = 1;
@@ -72,5 +77,6 @@ public class Butce {
     @PrePersist
     protected void onCreate() {
         olusturmaTarihi = LocalDateTime.now();
+        if (nakitYayilimGunu == null || nakitYayilimGunu < 1) nakitYayilimGunu = 1;
     }
 }

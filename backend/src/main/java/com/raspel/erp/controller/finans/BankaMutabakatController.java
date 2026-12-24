@@ -41,7 +41,7 @@ public class BankaMutabakatController {
     }
 
     @PostMapping("/yukle")
-    @Operation(summary = "Hesap özeti yükle", description = "CSV/Excel/OFX hesap özetini yükler ve faturalarla otomatik eşleştirir (tarih;aciklama;borc;alacak;bakiye)")
+    @Operation(summary = "Hesap özeti yükle", description = "CSV/Excel/OFX/MT940 hesap özetini yükler ve faturalarla otomatik eşleştirir (tarih;aciklama;borc;alacak;bakiye). Ekstre satırları kaynak=EKSTRE ile işaretlenir ve gerçekleşen nakit defterinde ikinci kez sayılmaz.")
     @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE')")
     public ResponseEntity<List<BankaHareketiDTO>> yukle(@PathVariable Long bankaId,
                                                         @RequestParam("dosya") MultipartFile dosya,

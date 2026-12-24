@@ -332,6 +332,9 @@ public class BankaMutabakatService {
             if (ad.endsWith(".ofx") || ad.endsWith(".qfx")) {
                 return parseOfx(dosya);
             }
+            if (ad.endsWith(".mt940") || ad.endsWith(".sta") || ad.endsWith(".940")) {
+                return parseMt940(dosya);
+            }
             if (ad.endsWith(".csv") || ad.endsWith(".txt")) {
                 return parseCsv(dosya);
             }
@@ -390,6 +393,60 @@ public class BankaMutabakatService {
             }
 
             satirlar.add(new String[]{tarih, aciklama, borc, alacak, ""});
+        }
+        return satirlar;
+    }
+
+    /**
+     * MT940 (SWIFT banka ekstre) dosyasini ayristirir.
+     * :61: satirlarindan tarih ve tutar, :86: satirlarindan aciklama okunur.
+     */
+    private List<String[]> parseMt940(MultipartFile dosya) throws Exception {
+        String icerik = new String(dosya.getBytes(), StandardCharsets.UTF_8);
+        List<String[]> satirlar = new ArrayList<>();
+        String[] bloklar = icerik.split("(?=:61:)");
+        for (String blok : bloklar) {
+            if (!blok.startsWith(":61:")) continue;
+            String govde = blok.substring(4);
+            int yeniSatir = govde.indexOf('\n');
+            String ilkSatir = (yeniSatir >= 0 ? govde.substring(0, yeniSatir) : govde).trim();
+            if (ilkSatir.length() < 10) continue;
+            String tarihHam = ilkSatir.substring(0, 6);
+            LocalDate tarih;
+            try {
+                int yil = 2000 + Integer.parseInt(tarihHam.substring(0, 2));
+                int ay = Integer.parseInt(tarihHam.substring(2, 4));
+                int gun = Integer.parseInt(tarihHam.substring(4, 6));
+                tarih = LocalDate.of(yil, ay, gun);
+            } catch (Exception e) {
+                continue;
+            }
+            // :61:YYMMDD[MMDD]C/D[harf]tutar...
+            int idx = 6;
+            if (ilkSatir.length() >= 10 && ilkSatir.substring(6, 10).matches("\\d{4}")) idx = 10;
+            if (ilkSatir.length() <= idx + 1) continue;
+            char yon = ilkSatir.charAt(idx);
+            if (yon != 'C' && yon != 'D' && yon != 'R') continue;
+            String kalan = ilkSatir.substring(idx + 1).replaceFirst("^[A-Z]", "");
+            Matcher tm = Pattern.compile("^(\\d+[,.]\\d{0,2})").matcher(kalan);
+            if (!tm.find()) continue;
+            BigDecimal tutar;
+            try {
+                tutar = new BigDecimal(tm.group(1).replace(',', '.'));
+            } catch (Exception e) {
+                continue;
+            }
+            String aciklama = "Banka hareketi";
+            Matcher am = Pattern.compile(":86:(.*?)(?=\\n:[0-9]{2}[A-Z]?:|$)", Pattern.DOTALL).matcher(blok);
+            if (am.find()) {
+                String a = am.group(1).replaceAll("\\s+", " ").trim();
+                if (!a.isEmpty()) aciklama = a;
+            }
+            String borc = "0";
+            String alacak = "0";
+            if (yon == 'D' || yon == 'R') borc = tutar.toPlainString().replace('.', ',');
+            else alacak = tutar.toPlainString().replace('.', ',');
+            satirlar.add(new String[]{tarih.toString(), aciklama, borc, alacak, ""});
         }
         return satirlar;
     }
@@ -485,6 +542,7 @@ public class BankaMutabakatService {
                 .bankaId(bankaId).tarih(tarih).aciklama(aciklama)
                 .borc(borc).alacak(alacak).bakiye(bakiye)
                 .eslestirildi(false).sirketId(sirketId)
+                .kaynak("EKSTRE").kaynakTip("EKSTRE_IMPORT")
                 .build();
     }
 

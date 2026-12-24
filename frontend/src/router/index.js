@@ -364,6 +364,12 @@ const routes = [
     meta: { requiresAuth: true, permission: 'STOK_READ', titleKey: 'stokZekasi.title' }
   },
   {
+    path: '/finans-zekasi',
+    name: 'FinansZekasi',
+    component: () => import('../views/FinansZekasi.vue'),
+    meta: { requiresAuth: true, permission: 'FINANS_READ' }
+  },
+  {
     path: '/uretim',
     name: 'Uretim',
     component: () => import('../views/Uretim.vue'),

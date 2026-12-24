@@ -384,6 +384,9 @@
     ],
     "StokZekasi": [
       "stokZekasi"
+    ],
+    "FinansZekasi": [
+      "finansZekasi"
     ]
   },
   "all": [
@@ -416,6 +419,7 @@
     "faturaKalemleri",
     "faturaTasarim",
     "faturalar",
+    "finansZekasi",
     "fiyatListesi",
     "gorunum360",
     "hareketler",

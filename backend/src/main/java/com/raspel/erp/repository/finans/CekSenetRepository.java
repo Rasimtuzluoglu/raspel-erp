@@ -115,4 +115,6 @@ public interface CekSenetRepository extends JpaRepository<CekSenet, Long> {
     /** Vade takvimi: aralıktaki kayıtlar (vade sırasıyla). */
     List<CekSenet> findBySirketIdAndVadeTarihiBetweenOrderByVadeTarihiAsc(
             Long sirketId, LocalDate bas, LocalDate bit);
+
+    List<CekSenet> findBySirketIdAndDurumInOrderByVadeTarihiAsc(Long sirketId, java.util.Collection<String> durumlar);
 }

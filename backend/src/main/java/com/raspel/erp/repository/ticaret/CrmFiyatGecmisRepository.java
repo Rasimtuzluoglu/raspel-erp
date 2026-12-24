@@ -9,9 +9,9 @@ import java.util.List;
 
 @Repository
 public interface CrmFiyatGecmisRepository extends JpaRepository<CrmFiyatGecmis, Long> {
-    List<CrmFiyatGecmis> findBySirketIdAndCariHesapIdOrderByDegisimTarihiDesc(
+    List<CrmFiyatGecmis> findBySirketIdAndCariHesapIdOrderByDegisimTarihiDescIdDesc(
             Long sirketId, Long cariHesapId, Pageable pageable);
 
-    List<CrmFiyatGecmis> findBySirketIdAndCariHesapIdAndStokIdOrderByDegisimTarihiDesc(
+    List<CrmFiyatGecmis> findBySirketIdAndCariHesapIdAndStokIdOrderByDegisimTarihiDescIdDesc(
             Long sirketId, Long cariHesapId, Long stokId, Pageable pageable);
 }

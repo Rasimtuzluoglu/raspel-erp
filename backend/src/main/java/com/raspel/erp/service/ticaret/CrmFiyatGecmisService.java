@@ -54,9 +54,9 @@ public class CrmFiyatGecmisService {
     public List<CrmFiyatGecmisDTO> gecmis(Long sirketId, Long cariHesapId, Long stokId, Integer limit) {
         int boyut = (limit == null || limit <= 0) ? 50 : Math.min(limit, 200);
         List<CrmFiyatGecmis> liste = stokId != null
-                ? fiyatGecmisRepository.findBySirketIdAndCariHesapIdAndStokIdOrderByDegisimTarihiDesc(
+                ? fiyatGecmisRepository.findBySirketIdAndCariHesapIdAndStokIdOrderByDegisimTarihiDescIdDesc(
                         sirketId, cariHesapId, stokId, PageRequest.of(0, boyut))
-                : fiyatGecmisRepository.findBySirketIdAndCariHesapIdOrderByDegisimTarihiDesc(
+                : fiyatGecmisRepository.findBySirketIdAndCariHesapIdOrderByDegisimTarihiDescIdDesc(
                         sirketId, cariHesapId, PageRequest.of(0, boyut));
         if (liste == null || liste.isEmpty()) return List.of();
         Set<Long> stokIdleri = new HashSet<>();

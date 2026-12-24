@@ -83,6 +83,8 @@ public interface ButceRepository extends JpaRepository<Butce, Long> {
 
     List<Butce> findBySirketIdAndYilAndTurOrderByKategoriAscAyAsc(Long sirketId, Integer yil, String tur);
 
+    List<Butce> findBySirketIdAndYilAndDurumOrderByKategoriAscAyAsc(Long sirketId, Integer yil, String durum);
+
     // ---------- Kategori registry entegrasyonu ----------
 
     long countByKategoriId(Long kategoriId);

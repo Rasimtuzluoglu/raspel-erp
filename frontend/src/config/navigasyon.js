@@ -50,6 +50,7 @@ const MENU_TANIMLARI = [
   { path: '/pos-terminalleri', labelKey: 'nav.posTerminalleri', icon: 'pi pi-credit-card', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/butceler', labelKey: 'nav.butce', icon: 'pi pi-list-check', group: 'finans', admin: true, advanced: true },
   { path: '/masraflar', labelKey: 'nav.masraf', icon: 'pi pi-money-bill', group: 'finans', permission: 'FINANS_READ', advanced: true },
+  { path: '/finans-zekasi', labelKey: 'nav.finansZekasi', icon: 'pi pi-sparkles', group: 'finans', permission: 'FINANS_READ', advanced: true },
 
   { path: '/satislar', labelKey: 'nav.satis', icon: 'pi pi-shopping-cart', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
   { path: '/hizli-satis', labelKey: 'nav.hizliSatis', icon: 'pi pi-bolt', group: 'ticaret', permission: 'SIPARIS_READ' },

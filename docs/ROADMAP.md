@@ -2,13 +2,24 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.7.0)
+## Güncel Durum (v2.8.0)
 
-- Testler: **2891 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **4423 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V211** uygulanıyor (`V211__stok_zekasi.sql` — stok uyumluluk/alternatif, rulo/parçalı stok, ölçüm birimleri, depo lokasyonları, sipariş toplama/rezervasyon ve sayım oturumları).
+- Testler: **2899 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **419 dosya / 4438 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V212** uygulanıyor (`V212__finans_zekasi.sql` — defter/ekstre ayrımı, valör, banka transferi, POS komisyon kuralları, nakit plan kalemleri, kredi limiti onay akışı, müşteri tahsilat skoru, ekstre tabloları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **139,2 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+- İlk yük bundle: **≤140 KB JS / ≤18 KB CSS gzip** hedefi içinde.
+
+### Majör / v2.8.0 — Finans Zekâsı (tamamlandı, v2.8.0)
+
+- **Nakit akışı motoru:** Kasa + operasyonel banka defteri üzerinden günlük pozisyon; 7/30/90 günlük `BAZ/IYIMSER/KOTUMSER` senaryolu projeksiyon; kaynak açıklamaları, en düşük bakiye, açık gün sayısı ve kategori toplamları; fatura/taksit/çek-senet/POS/bütçe/plan kaynaklarında çift sayım koruması.
+- **Tahsilat riski:** Açıklanabilir 0-100 müşteri tahsilat skoru, `DUSUK/ORTA/YUKSEK/KRITIK` risk sınıfı, yaşlandırma kovaları, ortalama/en uzun gecikme, DSO ve 90 günlük satış performansı.
+- **Banka operasyonları:** İki taraflı onaylı banka transferi (toplam nakit değişmez, iptal/red akışı), CSV/XLSX/OFX/MT940 ekstre içe aktarma; ekstre satırları `kaynak=EKSTRE` ile defterden ayrılır ve nakit defterinde ikinci kez sayılmaz; güven skorlu eşleştirme korunur.
+- **POS komisyon ve valör:** Kart markası/taksit/POS-banka bazlı `pos_komisyon_kurali`, brüt tutar → komisyon → net banka alacağı, valör günü/tarihi; `PosTerminali.komisyonOrani` varsayılanı korunur.
+- **Bütçe:** Mevcut aylık `Butce` tahakkuk bütçesi korunur; `nakit_yayilim_gunu` ile nakit yayılımı ve bütçe-gerçekleşen nakit gelir/gider, sapma, gerçekleşme yüzdesi raporu.
+- **Kredi limiti:** Limit aşımı talebi ve maker-checker onay akışı (`kredi_limiti_istek`), aşım tutarı hesabı ve `OnayKarar` denetim kaydı.
+- **Frontend:** `/finans-zekasi` ekranı (pozisyon, projeksiyon, risk, transfer, POS, plan kalemleri, bütçe, kredi limiti, mutabakat özeti); tr/en i18n; navigasyon ve mevcut finans ekranları bağlantıları.
+- **Doğrulama:** `mvn -B clean verify` — **2899 test**, 0 hata, 1 atlama, JaCoCo kapıları geçildi; yeni `FinansZekasiEntegrasyonH2Test` 8 H2 testi. V212 canlı PostgreSQL'de uygulandı; Docker `backend`/`frontend` 2.8.0 healthy; `/finans-zekasi` canlıda açık/koyu tema, 1440 ve 390px taşma 0; Lighthouse 100/100/100/100. Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**419 dosya / 4438 test**), `build`, `bundle:check` (**139,3 KB JS / 17,7 KB CSS gzip**) temiz.
 
 ### Majör / v2.7.0 — Stok Zekâsı (tamamlandı, v2.7.0)
 

@@ -4,6 +4,8 @@ import com.raspel.erp.entity.finans.BankaHareketi;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -28,4 +30,20 @@ public interface BankaHareketiRepository extends JpaRepository<BankaHareketi, Lo
 
     /** KPI özeti: şirketin eşleşmemiş (mutabakat bekleyen) hareket sayısı. */
     long countBySirketIdAndEslestirildiFalse(Long sirketId);
+
+    List<BankaHareketi> findBySirketIdAndTarihBetweenOrderByTarihAscIdAsc(Long sirketId, java.time.LocalDate bas, java.time.LocalDate bit);
+
+    @Query("SELECT h FROM BankaHareketi h WHERE h.sirketId = :sirketId " +
+           "AND h.tarih BETWEEN :bas AND :bit " +
+           "AND (h.kaynak IS NULL OR h.kaynak <> 'EKSTRE') " +
+           "ORDER BY h.tarih ASC, h.id ASC")
+    List<BankaHareketi> defterHareketleri(@Param("sirketId") Long sirketId,
+                                          @Param("bas") java.time.LocalDate bas,
+                                          @Param("bit") java.time.LocalDate bit);
+
+    List<BankaHareketi> findByTransferId(Long transferId);
+
+    @Query("SELECT h FROM BankaHareketi h WHERE h.sirketId = :sirketId AND h.eslestirildi = false " +
+           "AND h.kaynak = 'EKSTRE' ORDER BY h.tarih DESC, h.id DESC")
+    List<BankaHareketi> ekstreEslesmeyenler(@Param("sirketId") Long sirketId);
 }

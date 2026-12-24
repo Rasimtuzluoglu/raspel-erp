@@ -2,6 +2,26 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.8.0] - 2026-12-24 (Finans Zekâsı: nakit projeksiyonu, risk, transfer, POS, bütçe ve kredi limiti)
+
+### Backend
+- **Veri modeli (V212):** `finans.banka_hareketi` üzerine `valor_tarihi`, `kaynak` (`DEFTER|EKSTRE`), `transfer_id`, `para_birimi`; `muhasebe.kasa_hareket` üzerine `valor_tarihi`; `finans.butce` üzerine `nakit_yayilim_gunu`. Yeni `banka_transferi`, `pos_komisyon_kurali`, `musteri_tahsilat_skoru`, `nakit_plan_kalemi`, `kredi_limiti_istek`, `banka_ekstre`, `banka_ekstre_satiri` tabloları. Expand-only; mevcut kasa/banka/fatura/bütçe verileri korunur.
+- **Nakit omurgası:** `FinansZekasiService` günlük kasa + operasyonel banka defteri pozisyonu; 7/30/90 gün ve `BAZ/IYIMSER/KOTUMSER` senaryolu nakit akışı projeksiyonu; kaynak açıklamaları (`SATIS_FATURA`, `ALIS_FATURA`, `TAKSIT`, `CEK_SENET`, `POS_VALOR`, `BUTCE`, `NAKIT_PLAN`) ve tek kayıt koruması: taksitli faturada fatura yerine taksit, çek/senete bağlı fatura yerine çek/senet, POS valör alacağı banka hareketi oluştuysa yalnızca bir kez sayılır. Günlük açılış/giriş/çıkış/net/kümülatif bakiye, en düşük bakiye, açık gün sayısı ve kategori toplamları.
+- **Tahsilat riski:** Kural tabanlı 0-100 müşteri tahsilat skoru, tahsilat olasılığı, `DUSUK/ORTA/YUKSEK/KRITIK` risk sınıfı, gecikme ortalaması, yaşlandırma kovaları ve DSO/90 günlük satış performansı; okuma uçları saf hesaplama yapar (eşzamanlı isteklerde snapshot yarışı/409 önlenir), `musteri_tahsilat_skoru` tablosu migration'da hazır tutulur.
+- **Banka operasyonları:** İki taraflı banka transferi (`ONAY_BEKLIYOR → ONAYLANDI/REDDEDILDI/IPTAL`), aynı `transfer_id` ile `TRANSFER_CIKIS`/`TRANSFER_GIRIS` defter hareketleri; toplam nakit pozisyonu değişmez. CSV/XLSX/OFX/MT940 ekstre içe aktarma; ekstre satırları `kaynak=EKSTRE` ile işaretlenir, gerçekleşen nakit defterinde ikinci kez sayılmaz. `banka_transferi`, ekstre ve mutabakat özeti uçları.
+- **POS komisyon:** Kart markası, taksit sayısı, POS/banka ve öncelik bazlı `pos_komisyon_kurali`; brüt tutar, komisyon, net banka alacağı, valör günü/tarihi hesaplama; `PosTerminali.komisyonOrani` varsayılanı korunur.
+- **Bütçe:** Mevcut aylık `Butce` tahakkuk bütçesi korunur; `nakit_yayilim_gunu` ile nakit projeksiyonuna yayılım; bütçe-gerçekleşen nakit gelir/gider, sapma ve gerçekleşme yüzdesi raporu.
+- **Kredi limiti:** `kredi_limiti_istek` ile limit aşımı talebi, maker-checker onay/red (kendi talebini onaylayamaz), aşım tutarı hesabı ve `OnayKarar` denetim kaydı.
+- **API:** `/api/finans-zekasi/**` altında pozisyon, projeksiyon, tahsilat skorları, risk özeti, müşteri performansı, transferler, POS kuralları/hesaplama, nakit plan kalemleri, bütçe karşılaştırması, kredi limiti ve mutabakat özeti uçları; tüm uçlar JWT/tenant/rol korumalı; transfer ve kredi onaylarında kendi talebini onaylama engeli + `OnayKarar` denetim izi.
+
+### Frontend
+- **Finans Zekâsı ekranı (`/finans-zekasi`):** 9 sekmeli analiz merkezi (Nakit Pozisyonu, Projeksiyon, Tahsilat & Risk, Banka Transferleri, POS Komisyon, Nakit Planı, Bütçe Karşılaştırma, Kredi Limiti, Mutabakat Özeti); split i18n paketleri (`tr/en finansZekasi.json`), navigasyon ve rota meta kaydı; 13 yeni Vitest testi (API modülü + ekran senaryoları).
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2899 test**, 0 hata, 1 atlama; JaCoCo kapıları geçildi. Yeni `FinansZekasiEntegrasyonH2Test` 8 H2 entegrasyon testi (pozisyon, projeksiyon çift sayım koruması, bütçe-gerçekleşen, transfer, POS komisyon/valör, kredi limiti onayı, ekstre `kaynak=EKSTRE`, tahsilat skoru/risk). V212 migration canlı PostgreSQL'de uygulandı; Docker `backend` **2.8.0** healthy.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**419 dosya / 4438 test**), `build`, `bundle:check` (**139,3 KB JS / 17,7 KB CSS gzip**) temiz.
+- Canlı doğrulama: Docker `backend` ve `frontend` **2.8.0** healthy; `/finans-zekasi` admin oturumuyla açıldı (konsol hatası/409 yok), 1440px ve 390px (mobil emülasyon) yatay taşma 0; Lighthouse (desktop) Accessibility **100**, Best Practices **100**, SEO **100**, Agentic Browsing **100**.
+
 ## [2.7.0] - 2026-12-23 (Stok Zekâsı: uyumluluk, rulo, lokasyon, toplama ve sayım)
 
 ### Backend

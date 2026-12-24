@@ -17,6 +17,14 @@ public interface KasaHareketRepository extends JpaRepository<KasaHareket, Long> 
     List<KasaHareket> findByFaturaId(Long faturaId);
     List<KasaHareket> findByKaynakTipAndKaynakId(String kaynakTip, Long kaynakId);
 
+    @Query("SELECT h FROM KasaHareket h WHERE h.kasa.sirketId = :sirketId " +
+           "AND h.hareketTarihi BETWEEN :bas AND :bit ORDER BY h.hareketTarihi ASC, h.id ASC")
+    List<KasaHareket> findBySirketIdAndTarihBetween(@Param("sirketId") Long sirketId,
+                                                     @Param("bas") LocalDate bas,
+                                                     @Param("bit") LocalDate bit);
+
+    List<KasaHareket> findByKasaSirketIdOrderByHareketTarihiDesc(Long sirketId);
+
     // ---------- Kategori registry entegrasyonu ----------
 
     long countByKategoriId(Long kategoriId);

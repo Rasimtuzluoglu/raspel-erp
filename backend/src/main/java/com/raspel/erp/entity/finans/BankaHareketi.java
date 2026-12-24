@@ -54,6 +54,21 @@ public class BankaHareketi {
     @Column(nullable = false)
     private Boolean eslestirildi;
 
+    /** DEFTER = operasyonel banka defteri, EKSTRE = dis banka ekstresi satiri. */
+    @Column(length = 20)
+    @Builder.Default
+    private String kaynak = "DEFTER";
+
+    @Column(name = "valor_tarihi")
+    private LocalDate valorTarihi;
+
+    @Column(name = "transfer_id")
+    private Long transferId;
+
+    @Column(name = "para_birimi", length = 10)
+    @Builder.Default
+    private String paraBirimi = "TRY";
+
     @Column(name = "sirket_id")
     private Long sirketId;
 
@@ -70,5 +85,7 @@ public class BankaHareketi {
         if (eslestirildi == null) eslestirildi = false;
         if (borc == null) borc = BigDecimal.ZERO;
         if (alacak == null) alacak = BigDecimal.ZERO;
+        if (kaynak == null) kaynak = "DEFTER";
+        if (paraBirimi == null) paraBirimi = "TRY";
     }
 }

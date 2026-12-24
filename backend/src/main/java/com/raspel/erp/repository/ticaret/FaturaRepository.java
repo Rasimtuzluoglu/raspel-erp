@@ -19,6 +19,9 @@ import com.raspel.erp.entity.finans.CariHesap;
 @Repository
 public interface FaturaRepository extends JpaRepository<Fatura, Long> {
 
+    /** Cari bazli finans zekasi (tahsilat skoru / performans) listesi. */
+    Page<Fatura> findBySirketIdAndCariHesapIdOrderByTarihDesc(Long sirketId, Long cariHesapId, Pageable pageable);
+
     /**
      * Kilitli fatura okuması.
      *
