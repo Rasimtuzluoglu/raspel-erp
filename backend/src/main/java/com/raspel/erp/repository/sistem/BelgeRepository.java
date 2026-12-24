@@ -11,6 +11,8 @@ import java.util.List;
 public interface BelgeRepository extends JpaRepository<Belge, Long> {
     List<Belge> findByEntityAdiAndEntityIdAndSirketIdOrderByOlusturmaTarihiDesc(String entityAdi, Long entityId, Long sirketId);
     List<Belge> findBySirketIdOrderByOlusturmaTarihiDesc(Long sirketId);
+    List<Belge> findBySirketId(Long sirketId);
+    java.util.Optional<Belge> findByIdAndSirketId(Long id, Long sirketId);
     Page<Belge> findBySirketId(Long sirketId, Pageable pageable);
     List<Belge> findByUrlEndingWith(String filename);
 }

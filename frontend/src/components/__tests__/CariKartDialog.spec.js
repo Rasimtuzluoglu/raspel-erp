@@ -62,9 +62,10 @@ describe('CariKartDialog', () => {
 
     expect(wrapper.find('.hareket-baslik').text()).toContain('Hareketler')
     expect(wrapper.find('.hareket-tablo').exists()).toBe(true)
-    expect(wrapper.findAll('.tab')).toHaveLength(4)
+    expect(wrapper.findAll('.tab')).toHaveLength(5)
     expect(wrapper.text()).toContain('Faturalar')
     expect(wrapper.text()).toContain('Notlar')
+    expect(wrapper.text()).toContain('Belgeler')
   })
 
   it('ekstre, fatura ve sekme olaylarini yukari iletir', async () => {

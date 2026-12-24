@@ -42,6 +42,15 @@ describe('Navigasyon registry', () => {
     expect(NAV_OGELERI.filter((o) => o.permission)).toHaveLength(PERMISSION_SAYISI)
   })
 
+  it('Belge Arşivi: /arsiv alias rotası /belgeler görünümüne çözülür', () => {
+    const rota = router.resolve('/arsiv')
+    expect(rota.name).toBe('Belgeler')
+    expect(rota.meta.requiresAuth).toBe(true)
+    expect(rota.meta.titleKey).toBe('nav.belgeler')
+    expect(tr.nav.belgeler).toBe('Belge Arşivi')
+    expect(en.nav.belgeler).toBe('Document Archive')
+  })
+
   it('duplicate path yok', () => {
     const pathler = NAV_OGELERI.map((o) => o.path)
     expect(new Set(pathler).size).toBe(pathler.length)

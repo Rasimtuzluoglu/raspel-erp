@@ -70,6 +70,7 @@ public class YetkiService {
               "KATEGORI_READ", "KATEGORI_WRITE",
               "PROJE_READ", "PROJE_WRITE",
               "CALISMA_READ", "CALISMA_WRITE",
+              "ARSIV_READ", "ARSIV_WRITE",
               "SISTEM_READ"
       );
 
@@ -414,6 +415,14 @@ public List<Yetki> tumYetkileriGetir() {
         list.add(Yetki.builder().kod("CALISMA_APPROVE").modul("Çalışma Yönetimi").aciklama("Görev tamamlama onayı verme").build());
         list.add(Yetki.builder().kod("CALISMA_REPORT").modul("Çalışma Yönetimi").aciklama("İş yükü ve performans raporları").build());
         list.add(Yetki.builder().kod("CALISMA_ADMIN").modul("Çalışma Yönetimi").aciklama("Departman ve çalışma yönetimi ayarları").build());
+
+        // Belge Arşivi
+        list.add(Yetki.builder().kod("ARSIV_READ").modul("Belge Arşivi").aciklama("Belgeleri görüntüleme").build());
+        list.add(Yetki.builder().kod("ARSIV_WRITE").modul("Belge Arşivi").aciklama("Belge yükleme/güncelleme").build());
+        list.add(Yetki.builder().kod("ARSIV_DELETE").modul("Belge Arşivi").aciklama("Belge arşivleme/silme").build());
+        list.add(Yetki.builder().kod("ARSIV_APPROVE").modul("Belge Arşivi").aciklama("Belge onayı verme").build());
+        list.add(Yetki.builder().kod("ARSIV_SHARE").modul("Belge Arşivi").aciklama("Belge erişim izinlerini yönetme").build());
+        list.add(Yetki.builder().kod("ARSIV_ADMIN").modul("Belge Arşivi").aciklama("Arşiv yöneticisi").build());
 
         return list;
     }

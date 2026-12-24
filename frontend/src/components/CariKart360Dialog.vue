@@ -542,6 +542,14 @@
             </Column>
           </AppDataTable>
         </TabPanel>
+
+        <TabPanel :header="t('arsiv.cari_belgeler')">
+          <CariBelgelerSekmesi
+            v-if="aktifSekme === 9 && (kart?.cariId ?? cariId) != null"
+            :cari-id="kart?.cariId ?? cariId"
+            :cari-ad="kart?.cariAd || cari?.ad || ''"
+          />
+        </TabPanel>
       </TabView>
     </div>
   </AppDialog>
@@ -552,6 +560,7 @@ import { ref, computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cariHesapAPI } from '../api/index.js'
 import AppDialog from './AppDialog.vue'
+import CariBelgelerSekmesi from './arsiv/CariBelgelerSekmesi.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatCurrency, formatTarih as formatDate, formatTarihSaat as formatDateTime } from '../utils/format.js'
 import {

@@ -557,6 +557,7 @@ const routes = [
   },
   {
     path: '/belgeler',
+    alias: '/arsiv',
     name: 'Belgeler',
     component: () => import('../views/Belgeler.vue'),
     meta: { requiresAuth: true }
@@ -628,6 +629,7 @@ const SAHA_IZINLI = new Set([
   '/sohbet',
   '/ajanda',
   '/belgeler',
+  '/arsiv',
   '/notlar',
   '/hesap-ayarlari',
   '/durum',
@@ -638,6 +640,7 @@ const SOFOR_IZINLI = new Set([
   '/sohbet',
   '/notlar',
   '/belgeler',
+  '/arsiv',
   '/hesap-ayarlari',
   '/durum',
   '/yasal'

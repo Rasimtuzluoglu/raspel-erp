@@ -2,6 +2,30 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.10.0] - 2026-12-24 (Belge Arşivi: merkezi dosya yönetimi, sürüm, izin, onay, önizleme, bütünlük ve otomatik ilişkilendirme)
+
+### Backend
+- **Veri modeli (V215 + V216):** `sistem.belge` üzerine arşiv metadata alanları (`arsiv_no`, `tur`, `durum`, `klasor_id`, `aciklama`, `dahili_not`, `mime_tipi`, `boyut`, `sha256`, `guncel_surum_id`, `onay_gerekli`, `onay_durumu`, `gizlilik`, `son_kullanma_tarihi`, sözleşme başlangıç/bitiş, `hatirlatma_gunleri`, `hatirlatma_aktif`, `sorumlu_kullanici_id`, `sorumlu_departman_id`, `olusturan/guncelleyen`, `arsivlendi`, `version`); `arsiv` şemasında `klasor`, `etiket`, `belge_etiket`, `belge_surum`, `belge_baglanti`, `belge_yetki`, `belge_not`, `belge_onay`, `belge_indirme`, `butunluk_kontrol`, `belge_hatirlatma`, `belge_metin` tabloları. V216 ile `raspelerp_app` grant'leri. Mevcut `sistem.belge` kayıtları v1 sürüm + bağlantı + "Genel" klasörüne taşındı; eski `/api/belgeler` uçları korunur.
+- **Merkezi arşiv ve klasör/etiket:** Hiyerarşik klasör ağacı, renk, açıklama, sistem klasörü ("Genel" şirket geneline açık), varsayılan özel klasörler; etiket CRUD ve belgeye çoklu etiket; belge türü, gizlilik (`NORMAL/GIZLI/COK_GIZLI`), sorumlu kişi/departman, arşiv numarası (`ARS-yıl-000001`).
+- **Sürüm geçmişi ve dosya işlemleri:** Her yükleme yeni değişmez sürüm; değişiklik notu; eski sürümü indirme/önizleme; eski sürümü yeni sürüm olarak geri yükleme; sürüm bazlı onay durumu. Yükleme doğrulaması: 50 MB sınırı, uzantı + MIME + magic-byte (PDF/Office/resim/metin/ZIP), tenant depolama klasörü.
+- **Erişim izinleri:** `ARSIV_READ/WRITE/DELETE/APPROVE/SHARE/ADMIN` yetki kodları; kullanıcı/rol/departman bazlı `OKUMA/YAZMA/ONAY/YONETIM` izin ve `YASAK` kuralları; klasör kalıtımı, belge seviyesi istisna; `GIZLI` belgelerde genel klasör erişimi kapalı; tüm uçlarda tenant ve yetki kontrolü.
+- **Çok kademeli onay:** Sıralı çoklu onaylayıcı (en fazla 10 kademe), adım sırası zorunlu, maker-checker (kendi/yükleyen onaylayamaz), gerekçeli red, önceki bekleyen adımların iptali, `sistem.onay_karar` (`BELGE_ONAY`) denetim kaydı, `/api/arsiv/onaylar` kuyruğu ve bildirimler.
+- **PDF/resim önizleme:** Yetkili inline stream; PDF tarayıcı görüntüleyicisi, resimler doğrudan; indirme ayrı uç; `no-store`, `nosniff`, `Content-Disposition`; yetkisiz erişim yok.
+- **Açıklama/not:** Belge açıklaması, dahili not (yetkiye göre maskelenir) ve notlar (ekleme/düzenleme/silme); sürüm değişiklik notları.
+- **Son kullanma ve sözleşme hatırlatmaları:** Son kullanma/sözleşme bitiş tarihi ve gün listesi (30/15/7/1); ShedLock'lu günlük iş, mükerrer hatırlatma engeli, sorumlu kullanıcıya bildirim; yaklaşanlar ve özet KPI uçları.
+- **Arama:** Dosya adı, arşiv no, tür, açıklama, etiket, sorumlu, tarih/son kullanma filtreleri; dijital PDF metin katmanı (`PDFBox`) çıkarılıp normalize arama metninde indekslenir; sonuçlar yetki filtresinden geçer.
+- **İndirme geçmişi:** Önizleme/indirme (başarılı/başarısız, kullanıcı, sürüm, IP, user-agent) kaydı; detayda son 50 kayıt.
+- **Dosya bütünlüğü:** Yüklemede SHA-256; manuel doğrulama ucu ve ShedLock'lu periyodik doğrulama; uyuşmazlıkta `HATA` kaydı, ADMIN bildirimi ve indirme engeli; eski kayıtlarda ilk doğrulamada hash doldurma.
+- **Otomatik ilişkilendirme:** Manuel çoklu bağlantı (Fatura, Teklif, Sipariş, İrsaliye, CariHesap, Stok, Personel, Proje, Görev, Kasa/Banka hareketi); yükleme anında dosya adı/PDF metninden fatura/teklif/sipariş/irsaliye numarası, VKN/TCKN, IBAN ve müşteri adı eşleşmeleri `ONERI` olarak üretilir; onay/red ve silme; `CARI 360` için doğrudan + dolaylı müşteri belgeleri ucu.
+- **Arşivleme:** Varsayılan silme soft-delete (arşivle); geri alma yetkili; kalıcı silme yalnız arşiv yöneticisi ve önce arşivlenmiş kayıt için, ilgili tüm tablolar ve depolama nesneleri temizlenir.
+
+### Frontend
+- **Belge Arşivi (`/belgeler`, `/arsiv` alias):** KPI şeridi, arama/filtre çubuğu, klasör ağacı + izin yönetimi, etiket yönetimi, liste/kart görünümü, sürükle-bırak yükleme, belge detayı (PDF/resim önizleme, sürüm geçmişi, bağlantılar + otomatik öneri onayı, çok kademeli onay, notlar, indirme geçmişi, bütünlük doğrulama, erişim izinleri, arşivle/geri al/kalıcı sil), Onaylar/Süresi Yaklaşanlar/Bütünlük sekmeleri; Cari 360 belge paneli; tr/en split i18n (`arsiv.json`).
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2913 test, 0 hata, 1 atlama**, JaCoCo kapıları geçildi; yeni `BelgeArsiviH2EntegrasyonTest` 6 test (Genel/özel klasör + ACL, sürüm/geri yükleme/bütünlük/indirme/not, çok kademeli onay + maker-checker + red, otomatik öneri + Cari 360 + arama + arşivleme, hatırlatma dedup + periyodik bütünlük, PDF metin arama + dosya güvenlik doğrulamaları). V215 + V216 migration canlı PostgreSQL'de doğrulandı.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**425 dosya / 4487 test**), `build`, `bundle:check` (**139,7 KB JS / 17,7 KB CSS gzip**) temiz.
+
 ## [2.9.0] - 2026-12-24 (Çalışma Yönetimi: görev, alt görev, Kanban, takvim, Gantt, iş yükü, performans ve sohbet entegrasyonu)
 
 ### Backend

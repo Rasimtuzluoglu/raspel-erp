@@ -24,6 +24,7 @@
       :yukleniyor="yukleniyor"
     >
       <TabView
+        v-model:active-index="aktifSekme"
         scrollable
         class="cari-sekmeler"
       >
@@ -58,6 +59,14 @@
             @sil="notSilEmit"
           />
         </TabPanel>
+
+        <TabPanel :header="t('arsiv.cari_belgeler')">
+          <CariBelgelerSekmesi
+            v-if="aktifSekme === 4 && cari?.id != null"
+            :cari-id="cari.id"
+            :cari-ad="cari.ad || ''"
+          />
+        </TabPanel>
       </TabView>
     </CariHareketTablosu>
 
@@ -72,6 +81,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
 import CariHareketBasligi from './CariHareketBasligi.vue'
@@ -80,6 +90,7 @@ import CariFaturalarSekmesi from './CariFaturalarSekmesi.vue'
 import CariOzelFiyatlarSekmesi from './CariOzelFiyatlarSekmesi.vue'
 import CariUrunGecmisiSekmesi from './CariUrunGecmisiSekmesi.vue'
 import CariNotlarSekmesi from './CariNotlarSekmesi.vue'
+import CariBelgelerSekmesi from '../arsiv/CariBelgelerSekmesi.vue'
 
 defineProps({
   visible: { type: Boolean, default: false },
@@ -109,6 +120,7 @@ const emit = defineEmits([
 
 const { t } = useI18n()
 
+const aktifSekme = ref(0)
 const kapat = () => emit('update:visible', false)
 const ekstreEmit = (aralik) => emit('ekstre', aralik)
 const faturaDetayEmit = (fatura) => emit('fatura-detay', fatura)

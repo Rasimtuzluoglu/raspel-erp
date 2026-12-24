@@ -2,13 +2,26 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.9.0)
+## Güncel Durum (v2.10.0)
 
-- Testler: **2907 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **422 dosya / 4451 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V214** uygulanıyor (`V213__calisma_yonetimi.sql` — departmanlar, görev/alt görev, atama, bağımlılık, yorum, ek, geçmiş ve tekrarlayan görevler; `V214__calisma_grant.sql` — uygulama rolü grant'leri).
+- Testler: **2913 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **425 dosya / 4487 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V216** uygulanıyor (`V215__belge_arsivi.sql` — belge arşivi şeması ve mevcut belgelerin taşınması; `V216__belge_arsivi_grant.sql` — uygulama rolü grant'leri).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **139,6 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+- İlk yük bundle: **139,7 KB JS / 17,7 KB CSS gzip** (≤140 / ≤18 KB hedefi içinde).
+
+### Majör / v2.10.0 — Belge Arşivi (tamamlandı, v2.10.0)
+
+- **Merkezi arşiv:** `sistem.belge` genişletildi + `arsiv` şeması (klasör, etiket, sürüm, bağlantı, izin, not, onay, indirme, bütünlük, hatırlatma, metin). Mevcut belgeler v1 sürüm/Genel klasör/bağlantı olarak taşındı; `/api/belgeler` korundu.
+- **Klasör/etiket ve erişim:** Hiyerarşik klasör ağacı, Genel klasör şirket geneline açık, yeni klasörler özel; kullanıcı/rol/departman bazlı `OKUMA/YAZMA/ONAY/YONETIM` + `YASAK` ACL'leri, belge seviyesi istisna, tenant izolasyonu.
+- **Sürüm ve dosya:** Değişmez sürüm geçmişi, yeni sürüm yükleme, eski sürümü geri yükleme, yetkili PDF/resim önizleme, 50 MB sınırı ve magic-byte doğrulaması.
+- **Çok kademeli onay:** Sıralı çoklu onaylayıcı, maker-checker (kendi/yükleyen onaylayamaz), gerekçeli red, `OnayKarar` (`BELGE_ONAY`) denetim kaydı, `/api/arsiv/onaylar`.
+- **Arama ve notlar:** Dosya adı, arşiv no, açıklama, etiket ve dijital PDF metin katmanında arama; dahili notlar için yetkiye göre maskeleme.
+- **Son kullanma/sözleşme hatırlatmaları:** Gün listesi bazlı ShedLock'lu günlük iş, mükerrer engeli, bildirim; yaklaşanlar ve özet KPI.
+- **İndirme geçmişi ve bütünlük:** Önizleme/indirme logu; SHA-256 manuel + periyodik doğrulama, uyuşmazlıkta ADMIN bildirimi ve indirme engeli.
+- **Otomatik ilişkilendirme:** Fatura/teklif/sipariş/irsaliye numarası, VKN/TCKN, IBAN ve müşteri adı eşleşmeleri `ONERI` olarak; onay/red; Cari 360'ta doğrudan+dolaylı belgeler.
+- **Frontend:** `/belgeler` + `/arsiv` kapsamlı arşiv merkezi, yükleme ve detay dialogları, sürüm/onay/izin/not/geçmiş/bütünlük panelleri, Cari 360 “Belgeler” sekmesi; tr/en split i18n (`arsiv.json`); 36 yeni Vitest testi.
+- **Doğrulama:** `BelgeArsiviH2EntegrasyonTest` 6 test; V215+V216 canlı PostgreSQL'de uygulandı; backend/frontend 2.10.0 Docker healthy; 1440/390 taşma 0; Lighthouse 100/100/100/100.
 
 ### Majör / v2.9.0 — Çalışma Yönetimi (tamamlandı, v2.9.0)
 

@@ -47,6 +47,7 @@
       "raporlar"
     ],
     "CariHesaplar": [
+      "arsiv",
       "cariHesaplar",
       "cariKart",
       "cariTur",
@@ -371,7 +372,8 @@
       "onayAyarlari"
     ],
     "Belgeler": [
-      "belgeler"
+      "belgeler",
+      "arsiv"
     ],
     "SistemDurum": [
       "sistemDurum"
@@ -398,6 +400,7 @@
     "aiKullanim",
     "ajanda",
     "anomaliler",
+    "arsiv",
     "bankaMutabakat",
     "bankalar",
     "belgeler",

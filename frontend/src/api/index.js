@@ -82,6 +82,7 @@ export { sahaAPI } from './modules/saha.js'
 export { telemetriAPI } from './modules/sistem.js'
 
 export { uploadAPI, backupAPI, excelAPI, importAPI, pdfAPI, belgeAPI } from './modules/dosya.js'
+export { arsivAPI } from './modules/arsiv.js'
 
 export { veriAktarimAPI } from './modules/veriAktarim.js'
 
