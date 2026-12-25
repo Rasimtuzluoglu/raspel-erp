@@ -66,6 +66,7 @@ public class SiparisService {
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     private final com.raspel.erp.service.sistem.DonemService donemService;
     private final com.raspel.erp.repository.ticaret.StokRezervasyonRepository rezervasyonRepository;
+    private final com.raspel.erp.service.istisna.IstisnaOlayYayinlayici istisnaOlayYayinlayici;
 
     @org.springframework.beans.factory.annotation.Value("${app.kdv.varsayilan-oran:20}")
     private BigDecimal varsayilanKdvOrani;
@@ -134,6 +135,7 @@ public class SiparisService {
                 .durum(durum)
                 .aciklama(dto.getAciklama())
                 .teslimatAdresi(dto.getTeslimatAdresi())
+                .hazirlanmaSonTarihi(dto.getHazirlanmaSonTarihi())
                 .sirketId(sirketId)
                 .build();
         // Toplamlar istemciye guvenilmez; kalemlerden sunucuda hesaplanir.
@@ -179,11 +181,26 @@ public class SiparisService {
         Long bildirimSirketId = sirketId;
         java.math.BigDecimal limit = cari.getKrediLimiti();
         String cariAd = cari.getAd();
-        com.raspel.erp.support.AfterCommitExecutor.calistir(() -> bildirimService.bildirimGonder(
-                bildirimSirketId, "KREDI_LIMITI",
-                "Kredi limiti uyarısı: " + cariAd,
-                "Sipariş " + siparisNo + " ile projekte borç " + projekte
-                        + " ₺, tanımlı limit " + limit + " ₺."));
+        java.math.BigDecimal asim = projekte.subtract(limit);
+        istisnaOlayYayinlayiciKrediAsimi(sirketId, cari.getId(), cariAd, mevcutBorc, limit, asim, projekte, siparisNo);
+        if (istisnaOlayYayinlayici == null) {
+            // Istisna modulu yoksa eski davranis: bilgilendirme bildirimi.
+            com.raspel.erp.support.AfterCommitExecutor.calistir(() -> bildirimService.bildirimGonder(
+                    bildirimSirketId, "KREDI_LIMITI",
+                    "Kredi limiti uyarısı: " + cariAd,
+                    "Sipariş " + siparisNo + " ile projekte borç " + projekte
+                            + " ₺, tanımlı limit " + limit + " ₺."));
+        }
+    }
+
+    private void istisnaOlayYayinlayiciKrediAsimi(Long sirketId, Long cariId, String cariAd,
+                                                  java.math.BigDecimal mevcutBorc, java.math.BigDecimal limit,
+                                                  java.math.BigDecimal asim, java.math.BigDecimal projekte,
+                                                  String siparisNo) {
+        if (istisnaOlayYayinlayici == null) return;
+        com.raspel.erp.support.AfterCommitExecutor.calistir(() -> istisnaOlayYayinlayici.krediLimitiAsimi(
+                sirketId, cariId, cariAd, mevcutBorc, limit, asim, projekte,
+                "SIPARIS", null, siparisNo, "SIPARIS_PROJEKSIYON", null));
     }
 
     public SiparisDTO guncelle(Long id, SiparisDTO dto) {
@@ -213,6 +230,7 @@ public class SiparisService {
             s.setDurum(dto.getDurum());
         }
         if (dto.getTeslimatAdresi() != null) s.setTeslimatAdresi(dto.getTeslimatAdresi());
+        if (dto.getHazirlanmaSonTarihi() != null) s.setHazirlanmaSonTarihi(dto.getHazirlanmaSonTarihi());
         if (dto.getAciklama() != null) s.setAciklama(dto.getAciklama());
         if (dto.getKalemler() != null) {
             // Kalemler verildiyse toplamlar sunucuda yeniden hesaplanir (istemciye guvenilmez).
@@ -467,6 +485,7 @@ public class SiparisService {
                 .cariHesapId(s.getCariHesapId()).cariHesapAdi(cariAdi)
                 .tur(s.getTur()).durum(s.getDurum()).aciklama(s.getAciklama())
                 .teslimatAdresi(s.getTeslimatAdresi())
+                .hazirlanmaSonTarihi(s.getHazirlanmaSonTarihi())
                 .driverId(s.getDriverId()).driverAd(s.getDriverAd())
                 .araToplam(s.getAraToplam()).kdv(s.getKdv()).genelToplam(s.getGenelToplam())
                 .sirketId(s.getSirketId()).olusturmaTarihi(s.getOlusturmaTarihi()).kalemler(kalemler).build();

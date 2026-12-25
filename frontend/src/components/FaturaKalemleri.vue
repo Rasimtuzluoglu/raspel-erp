@@ -20,7 +20,7 @@
               ref="barkodInput"
               v-model="yeni.barkod"
               :placeholder="$t('faturaKalemleri.barkodOkut')"
-              autofocus
+              :autofocus="otoOdak"
               @keyup.enter="barkodlaEkle"
             />
           </IconField>
@@ -424,7 +424,12 @@ const props = defineProps({
    * Yeni kalemde KDV yoksa kullanilacak varsayilan oran. Varsayilan 0'dir;
    * stok secilirse stogun KDV'si (tanimliysa) uygulanir.
    */
-  kdvVarsayilan: { type: Number, default: 0 }
+  kdvVarsayilan: { type: Number, default: 0 },
+  /**
+   * Mount'ta barkod alanina odaklan. Ust ekranda kendi global barkod/arama
+   * alani olan sayfalar (orn. Satis) bunu kapatarak odak savasini onler.
+   */
+  otoOdak: { type: Boolean, default: true }
 })
 
 // REDTEAM/Faz9: `stok-sec` KALDIRILDI. Satir ici stok aramasi yerine kalem
@@ -484,7 +489,9 @@ onMounted(() => {
   // Diyalog acildiginda imlec BARKOD alanina gelsin (en hizli giris yolu).
   // Dialog `v-focustrap` ile ilk odagi konteynere verebilir; bir sonraki
   // tick'te odagi barkoda cekerek deterministik hale getiriyoruz.
-  nextTick(() => barkodInput.value?.focus?.())
+  if (props.otoOdak) {
+    nextTick(() => barkodInput.value?.focus?.())
+  }
 })
 onUnmounted(() => {
   try {

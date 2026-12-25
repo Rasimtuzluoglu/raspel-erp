@@ -3,7 +3,7 @@ title = "RasPel ERP Gitleaks Config"
 [[rules]]
   id = "generic-api-key"
   description = "Generic API Key"
-  regex = '''(?i)(api[_-]?key|secret|token|password|passwd|pwd)["'\s]*(?::|=>|=)["'\s]*([a-zA-Z0-9+/=_-]{20,})'''
+  regex = '''(?i)(api[_-]?key|secret|token|password|passwd|pwd)["']?[ \t]*(?::|=>|=)[ \t]*["']?([a-zA-Z0-9+/=_-]{20,})'''
   secretGroup = 2
   tags = ["key", "api"]
 
@@ -23,21 +23,21 @@ title = "RasPel ERP Gitleaks Config"
 [[rules]]
   id = "raspel-jwt-secret"
   description = "Hardcoded JWT secret"
-  regex = '''(?i)(JWT_SECRET|app\.jwt\.secret)["'\s]*(?::|=>|=)["'\s]*["']?([A-Za-z0-9+/=_-]{16,})'''
+  regex = '''(?i)(JWT_SECRET|app\.jwt\.secret)["']?[ \t]*(?::|=>|=)[ \t]*["']?([A-Za-z0-9+/=_-]{16,})'''
   secretGroup = 2
   tags = ["key", "jwt"]
 
 [[rules]]
   id = "raspel-encryption-key"
   description = "Hardcoded AI/backup encryption key"
-  regex = '''(?i)(AI_ENCRYPTION_KEY|APP_BACKUP_ENCRYPTION_KEY|app\.backup\.encryption-key)["'\s]*(?::|=>|=)["'\s]*["']?([A-Za-z0-9+/=_-]{16,})'''
+  regex = '''(?i)(AI_ENCRYPTION_KEY|APP_BACKUP_ENCRYPTION_KEY|app\.backup\.encryption-key)["']?[ \t]*(?::|=>|=)[ \t]*["']?([A-Za-z0-9+/=_-]{16,})'''
   secretGroup = 2
   tags = ["key", "crypto"]
 
 [[rules]]
   id = "raspel-vapid-private-key"
   description = "Hardcoded VAPID private key"
-  regex = '''(?i)VAPID_PRIVATE_KEY["'\s]*(?::|=>|=)["'\s]*["']?([A-Za-z0-9+/=_-]{16,})'''
+  regex = '''(?i)VAPID_PRIVATE_KEY["']?[ \t]*(?::|=>|=)[ \t]*["']?([A-Za-z0-9+/=_-]{16,})'''
   secretGroup = 1
   tags = ["key"]
 
@@ -45,7 +45,7 @@ title = "RasPel ERP Gitleaks Config"
 [[rules]]
   id = "raspel-db-password"
   description = "Hardcoded database password"
-  regex = '''(?i)(POSTGRES_PASSWORD|SPRING_DATASOURCE_PASSWORD|DB_PASSWORD|REDIS_PASSWORD)["'\s]*(?::|=>|=)["'\s]*["']?([^\s"'$}]{4,})'''
+  regex = '''(?i)(POSTGRES_PASSWORD|SPRING_DATASOURCE_PASSWORD|DB_PASSWORD|REDIS_PASSWORD)["']?[ \t]*(?::|=>|=)[ \t]*["']?([^\s"'$}]{4,})'''
   secretGroup = 2
   tags = ["password"]
 

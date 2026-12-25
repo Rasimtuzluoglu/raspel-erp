@@ -97,6 +97,9 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
     @EntityGraph(attributePaths = {"cariHesap"})
     List<Fatura> findBySirketIdOrderByTarihDesc(Long sirketId);
 
+    @EntityGraph(attributePaths = {"kalemler"})
+    List<Fatura> findBySirketIdAndTarihGreaterThanEqualOrderByTarihDesc(Long sirketId, java.time.LocalDate tarih);
+
     /** Liste ekranı KPI şeridi: adet / ciro / tahsil edilen / kalan toplamları (tek sorgu). */
     @Query("SELECT COUNT(f), COALESCE(SUM(f.genelToplam), 0), COALESCE(SUM(f.odenenTutar), 0), COALESCE(SUM(f.kalanTutar), 0) " +
             "FROM Fatura f WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +

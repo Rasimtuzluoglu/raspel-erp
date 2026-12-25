@@ -84,6 +84,9 @@ describe('POS Kampanya ve Indirim Motoru', () => {
 
       cy.get('[data-test="pos-yeni-kampanya"]').click()
       cy.get('.p-dialog').should('be.visible')
+      // PrimeVue Dialog giris animasyonu bitince kapatma dugmesine odaklanir;
+      // odaklanma tamamlanmadan yazmaya baslarsak odak ortada calinir.
+      cy.get('.p-dialog-close-button').should('be.focused')
       cy.get('[data-test="kampanya-ad"]').type('Kupon Kampanya')
       cy.get('[data-test="kampanya-deger"] input').clear().type('10')
       cy.get('[data-test="kampanya-kupon"]').type('yeni10')

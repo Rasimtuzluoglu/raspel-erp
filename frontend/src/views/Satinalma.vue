@@ -370,6 +370,16 @@
           />
         </div>
         <div class="field">
+          <label for="satinalma-beklenen-teslim-tarihi">{{ t('satinalma.beklenenTeslimTarihi') }}</label>
+          <DatePicker
+            id="satinalma-beklenen-teslim-tarihi"
+            v-model="siparisForm.beklenenTeslimTarihi"
+            date-format="dd.mm.yy"
+            class="w-full"
+            :aria-label="t('satinalma.beklenenTeslimTarihi')"
+          />
+        </div>
+        <div class="field">
           <label>{{ t('satinalma.tedarikciZorunlu') }}</label>
           <Dropdown
             v-model="siparisForm.cariHesapId"
@@ -525,7 +535,7 @@ const kaydediliyor = ref(false)
 const talepDialog = ref(false)
 const siparisDialog = ref(false)
 const bosTalepForm = () => ({ talepNo: 'TAL-' + Date.now(), tarih: new Date(), talepEden: '', departman: '', aciklama: '', kalemler: [] })
-const bosSiparisForm = () => ({ siparisNo: 'SIP-' + Date.now(), tarih: new Date(), cariHesapId: null, talepId: null, aciklama: '', kalemler: [] })
+const bosSiparisForm = () => ({ siparisNo: 'SIP-' + Date.now(), tarih: new Date(), beklenenTeslimTarihi: null, cariHesapId: null, talepId: null, aciklama: '', kalemler: [] })
 const talepForm = ref(bosTalepForm())
 const siparisForm = ref(bosSiparisForm())
 
@@ -660,6 +670,7 @@ const talebiSipariseCevir = (talep) => {
   siparisForm.value = {
     siparisNo: 'SIP-' + Date.now(),
     tarih: new Date(),
+    beklenenTeslimTarihi: null,
     cariHesapId: null,
     talepId: talep.id,
     aciklama: t('satinalma.talepAciklama', { no: talep.talepNo }),
@@ -692,6 +703,9 @@ const siparisKaydet = async () => {
     await satinalmaSiparisAPI.create({
       ...siparisForm.value,
       tarih: getLocalDateString(siparisForm.value.tarih),
+      beklenenTeslimTarihi: siparisForm.value.beklenenTeslimTarihi
+        ? getLocalDateString(siparisForm.value.beklenenTeslimTarihi)
+        : null,
       araToplam: Number(araToplam.toFixed(2)),
       kdv: Number(kdv.toFixed(2)),
       genelToplam: Number(genelToplam.toFixed(2)),

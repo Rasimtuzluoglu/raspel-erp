@@ -11,7 +11,7 @@ describe('Extra Viewport Audit', () => {
     ['siparisler', '/siparisler'], ['personel', '/personel'], ['kasa', '/kasa'], ['satinalma', '/satinalma'],
     ['saha-portali', '/saha-portali'], ['onaylar', '/onaylar'], ['denetim', '/denetim'], ['anomaliler', '/anomaliler'],
     ['kritik-stok', '/kritik-stok'], ['fiyat-listesi', '/fiyat-listesi'], ['vergi-raporlari', '/vergi-raporlari'],
-    ['banka-mutabakat', '/banka-mutabakat'], ['e-fatura', '/e-fatura'], ['sohbet', '/sohbet'], ['sistem-durum', '/sistem-durum']
+    ['banka-mutabakat', '/banka-mutabakat'], ['e-fatura', '/e-fatura'], ['sohbet', '/sohbet'], ['sistem-saglik', '/sistem?sekme=saglik']
   ]
 
   beforeEach(() => {

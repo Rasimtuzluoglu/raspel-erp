@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import '../components/sistem/sistem.css'
@@ -151,9 +151,13 @@ const aktifSekme = ref('denetim')
 const odakIzi = ref('')
 const odakKayit = ref(null)
 
-const ilkSekmeBelirle = () => {
+const sorguSekmesi = () => {
   const sorgu = route?.query?.sekme
-  const aday = gecerliSekme(Array.isArray(sorgu) ? sorgu[0] : sorgu) || gecerliSekme(props.initialTab) || 'denetim'
+  return Array.isArray(sorgu) ? sorgu[0] : sorgu
+}
+
+const ilkSekmeBelirle = () => {
+  const aday = gecerliSekme(sorguSekmesi()) || gecerliSekme(props.initialTab) || 'denetim'
   aktifSekme.value = aday
 }
 
@@ -175,6 +179,22 @@ const sekmeSec = (id) => {
   aktifSekme.value = id
   sorguyuGuncelle(id)
 }
+
+// Dis link, QuickSearch veya geri/ileri gezinmesi URL query'sini degistirdiginde
+// aktif sekmeyi senkronlar; burada router.replace cagrilmaz (dongu olmaz).
+watch(
+  () => route?.query?.sekme,
+  (yeni) => {
+    const ham = Array.isArray(yeni) ? yeni[0] : yeni
+    const id = gecerliSekme(ham) || 'denetim'
+    if (id === aktifSekme.value) return
+    if (id !== 'denetim' || aktifSekme.value !== 'denetim') {
+      odakIzi.value = ''
+      odakKayit.value = null
+    }
+    aktifSekme.value = id
+  }
+)
 
 const sekmeKaydir = (yon) => {
   const indeks = SEKME_IDLERI.indexOf(aktifSekme.value)

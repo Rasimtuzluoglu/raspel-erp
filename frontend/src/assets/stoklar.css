@@ -114,6 +114,12 @@
   min-width: 36px;
   min-height: 36px;
 }
+@media (max-width: 768px) {
+  .stok-arac-sag :deep(.p-button) {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+  }
+}
 
 .stoklar-container {
   padding: 0;

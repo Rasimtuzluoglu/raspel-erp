@@ -160,15 +160,6 @@ export const YONETIM_BAGLANTILARI = [
     anahtar: ['yetki', 'yetkiler', 'rol', 'roller', 'izin']
   },
   {
-    key: 'yedekler',
-    yol: '/yedekler',
-    labelKey: 'nav.yedek',
-    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.yedekler',
-    ikon: 'pi pi-save',
-    admin: true,
-    grup: 'veriSistem'
-  },
-  {
     key: 'veri-aktar',
     yol: '/veri-aktar',
     labelKey: 'nav.veriAktar',
@@ -178,13 +169,26 @@ export const YONETIM_BAGLANTILARI = [
     grup: 'veriSistem'
   },
   {
-    key: 'sistem-durum',
-    yol: '/sistem-durum',
-    labelKey: 'nav.sistemDurum',
-    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.sistemDurum',
-    ikon: 'pi pi-server',
-    admin: true,
-    grup: 'veriSistem'
+    key: 'sistem-merkezi',
+    yol: '/sistem',
+    labelKey: 'nav.sistemMerkezi',
+    aciklamaKey: 'hesapAyarlari.yonetimAciklamalari.sistemMerkezi',
+    ikon: 'pi pi-shield',
+    permission: 'SISTEM_READ',
+    grup: 'veriSistem',
+    anahtar: [
+      'sistem',
+      'sistem merkezi',
+      'sistem durumu',
+      'saglik',
+      'sağlık',
+      'yedekleme',
+      'yedek',
+      'denetim',
+      'hata',
+      'guncelleme',
+      'güncelleme'
+    ]
   },
   {
     key: 'onay-ayarlari',

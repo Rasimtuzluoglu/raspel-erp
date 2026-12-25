@@ -9,4 +9,7 @@ import java.util.List;
 public interface BankaEkstreSatiriRepository extends JpaRepository<BankaEkstreSatiri, Long> {
     List<BankaEkstreSatiri> findByEkstreIdOrderByIdAsc(Long ekstreId);
     long countByEkstreIdAndEslesmeDurumu(Long ekstreId, String eslesmeDurumu);
+
+    List<BankaEkstreSatiri> findBySirketIdAndEslesmeDurumuAndTarihBefore(
+            Long sirketId, String eslesmeDurumu, java.time.LocalDate tarih);
 }

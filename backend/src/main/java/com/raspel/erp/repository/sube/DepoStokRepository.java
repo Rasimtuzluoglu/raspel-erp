@@ -28,6 +28,12 @@ public interface DepoStokRepository extends JpaRepository<DepoStok, Long> {
     @Query("SELECT COALESCE(SUM(ds.miktar), 0) FROM DepoStok ds WHERE ds.stokId = :stokId")
     BigDecimal toplamStokMiktari(Long stokId);
 
+    /** Istisna Merkezi: sirket depolarindaki negatif depo stoklari. */
+    @Query("SELECT ds FROM DepoStok ds, com.raspel.erp.entity.sube.Depo d " +
+           "WHERE ds.depoId = d.id AND d.sirketId = :sirketId AND ds.miktar < 0 " +
+           "ORDER BY ds.id ASC")
+    List<DepoStok> negatifStoklar(@Param("sirketId") Long sirketId);
+
     /**
      * KPI özeti: şirket depolarındaki toplam stok kalemi ve sıfır/negatif stoklu
      * kalem sayısı. {@code DepoStok}'ta sirket_id yok; depo üzerinden kapsamlanır.

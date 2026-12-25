@@ -72,7 +72,8 @@ describe('v1.49.0 Satis ve Hizli Satis (POS) ozellikleri', () => {
       cy.get('[data-test="tender-satir"]').should('have.length', 1)
 
       // Ilk tender tutarini 40 yap -> kalan 60, tamamla pasif
-      cy.get('[data-test="tender-tutar"] input').first().clear().type('40').blur()
+      // PrimeVue InputNumber (currency) native clear() ile temizlenmez; selectall + yaz + blur.
+      cy.get('[data-test="tender-tutar"] input').first().type('{selectall}40').trigger('blur')
       cy.get('[data-test="tender-kalan"]').should('contain', '60')
       cy.get('[data-test="pos-odeme-tamamla"]').should('be.disabled')
 

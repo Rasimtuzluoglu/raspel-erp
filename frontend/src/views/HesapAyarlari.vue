@@ -1270,71 +1270,29 @@
                 </template>
               </Card>
 
-              <Card
-                class="ayar-kart"
-                data-test="guncelleme-karti"
+              <div
+                class="sistem-kopru"
+                data-test="guncelleme-sistem-merkezi"
               >
-                <template #title>
-                  <h3>
-                    <i
-                      class="pi pi-cloud-download"
-                      aria-hidden="true"
-                    />{{ t('hesapAyarlari.guncelleme') }}
-                  </h3>
-                </template>
-                <template #content>
-                  <div
-                    v-if="guncellemeBilgi"
-                    class="guncelleme-bilgi"
-                  >
-                    <div class="guncelleme-satir">
-                      <strong>{{ t('hesapAyarlari.surum') }}:</strong> {{ guncellemeBilgi.mevcutSurum || '-' }}
-                    </div>
-                    <div
-                      v-if="guncellemeBilgi.sonSurum"
-                      class="guncelleme-satir"
-                    >
-                      <strong>{{ t('hesapAyarlari.sonSurum') }}:</strong> {{ guncellemeBilgi.sonSurum }}
-                    </div>
-                    <div
-                      v-if="guncellemeBilgi.sonCommit"
-                      class="guncelleme-satir"
-                    >
-                      <strong>{{ t('hesapAyarlari.sonCommit') }}:</strong> {{ guncellemeBilgi.sonCommit }} — {{ guncellemeBilgi.sonCommitMesaj }}
-                    </div>
-                    <div
-                      v-if="guncellemeBilgi.guncellemeVar"
-                      class="guncelleme-satir"
-                    >
-                      <Tag
-                        :value="t('hesapAyarlari.yeniSurumMevcut')"
-                        severity="warn"
-                      />
-                    </div>
-                    <p
-                      v-if="guncellemeBilgi.hata"
-                      class="guncelleme-hata"
-                    >
-                      {{ guncellemeBilgi.hata }}
-                    </p>
-                    <p class="guncelleme-ipucu">
-                      {{ t('hesapAyarlari.guncellemeIpucu') }}
-                      <code>git pull &amp;&amp; docker compose up -d --build</code> {{ t('hesapAyarlari.calistirin') }}
-                    </p>
-                  </div>
-                </template>
-                <template #footer>
-                  <div class="kart-aksiyon">
-                    <Button
-                      :label="t('hesapAyarlari.githubdanGuncellemeAl')"
-                      icon="pi pi-cloud-download"
-                      :loading="guncellemeYukleniyor"
-                      data-test="guncelleme-kontrol"
-                      @click="guncellemeKontrol"
-                    />
-                  </div>
-                </template>
-              </Card>
+                <p class="kart-aciklama">
+                  {{ t('hesapAyarlari.guncellemeSistemMerkeziAciklama') }}
+                </p>
+                <router-link
+                  :to="{ path: '/sistem', query: { sekme: 'guncellemeler' } }"
+                  class="sistem-kopru-link"
+                  data-test="guncelleme-sistem-merkezi-link"
+                >
+                  <i
+                    class="pi pi-cloud-download"
+                    aria-hidden="true"
+                  />
+                  <span>{{ t('hesapAyarlari.guncellemeleriSistemMerkezindeAc') }}</span>
+                  <i
+                    class="pi pi-angle-right"
+                    aria-hidden="true"
+                  />
+                </router-link>
+              </div>
             </div>
           </div>
 
@@ -1507,7 +1465,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
-import { kullaniciAPI, aiConfigAPI, apiTokenAPI, sistemDurumAPI, uploadAPI } from '../api/index.js'
+import { kullaniciAPI, aiConfigAPI, apiTokenAPI, uploadAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useMarka } from '../composables/useMarka.js'
@@ -1817,22 +1775,6 @@ const markaKaldir = () => {
     }
   })
 }
-
-// Güncelleme kontrolü (GitHub)
-const guncellemeYukleniyor = ref(false)
-const guncellemeBilgi = ref(null)
-
-const guncellemeKontrol = async () => {
-  guncellemeYukleniyor.value = true
-  try {
-    const r = await sistemDurumAPI.guncelleme()
-    guncellemeBilgi.value = r.data
-  } catch (err) {
-    toastBildirim.hata(err?.response?.data?.message || t('hesapAyarlari.guncellemeKontrolHatasi'))
-  }
-  guncellemeYukleniyor.value = false
-}
-
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()
@@ -2836,37 +2778,48 @@ const kopyala = async (text) => {
   font-size: var(--font-md);
   line-height: 1.5;
 }
-.guncelleme-bilgi {
-  margin-top: var(--space-6);
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+/* Guncelleme bilgisi tek yerde (Sistem Merkezi) yonetilir; Ayarlar'da yalniz kopru baglantisi kalir. */
+.sistem-kopru {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
 }
-.guncelleme-satir {
+.sistem-kopru-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  color: var(--accent-text);
+  background: var(--accent-soft);
   font-size: var(--font-md);
-  color: var(--text-secondary);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition:
+    background var(--dur-fast) ease,
+    color var(--dur-fast) ease;
 }
-.guncelleme-satir strong {
-  color: var(--text-primary);
+.sistem-kopru-link:hover {
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
-.guncelleme-hata {
-  color: var(--danger-text);
-  font-size: var(--font-sm);
+.sistem-kopru-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-.guncelleme-ipucu {
-  color: var(--text-muted);
-  font-size: var(--font-sm);
-  margin: var(--space-2) 0 0;
+.sistem-kopru-link > i:last-child {
+  margin-left: auto;
 }
-.guncelleme-ipucu code {
-  background: var(--bg-secondary);
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-xs);
-  font-size: var(--font-xs);
+@media (prefers-reduced-motion: reduce) {
+  .sistem-kopru-link {
+    transition: none;
+  }
 }
 .ai-baslik-satir {
   display: flex;

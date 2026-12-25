@@ -267,6 +267,19 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    path: '/istisnalar',
+    name: 'IstisnaMerkezi',
+    component: () => import('../views/IstisnaMerkezi.vue'),
+    meta: { requiresAuth: true, permission: 'ISTISNA_READ' }
+  },
+  {
+    path: '/istisnalar/:id',
+    name: 'IstisnaDetay',
+    component: () => import('../views/IstisnaMerkezi.vue'),
+    props: (route) => ({ vakaId: route.params.id }),
+    meta: { requiresAuth: true, permission: 'ISTISNA_READ' }
+  },
+  {
     path: '/sistem',
     name: 'SistemMerkezi',
     component: () => import('../views/SistemMerkezi.vue'),
@@ -280,10 +293,11 @@ const routes = [
     meta: { requiresAuth: true, permission: 'SISTEM_READ' }
   },
   {
+    // Eski Yedekler rotasi Sistem Merkezi'nin Yedekleme sekmesine yonlendirilir.
     path: '/yedekler',
     name: 'Yedekler',
-    component: () => import('../views/Yedekler.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true }
+    redirect: (to) => ({ path: '/sistem', query: { ...to.query, sekme: 'yedekleme' } }),
+    meta: { requiresAuth: true, permission: 'SISTEM_READ' }
   },
   {
     path: '/subeler',
@@ -570,10 +584,11 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    // Eski Sistem Durumu rotasi Sistem Merkezi'nin Sistem Sagligi sekmesine yonlendirilir.
     path: '/sistem-durum',
     name: 'SistemDurum',
-    component: () => import('../views/SistemDurum.vue'),
-    meta: { requiresAuth: true, requiresAdmin: true }
+    redirect: (to) => ({ path: '/sistem', query: { ...to.query, sekme: 'saglik' } }),
+    meta: { requiresAuth: true, permission: 'SISTEM_READ' }
   },
   {
     path: '/:pathMatch(.*)*',

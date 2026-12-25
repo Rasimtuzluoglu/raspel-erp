@@ -86,6 +86,7 @@ export {
   sistemGuncellemeAPI
 } from './modules/sistemMerkezi.js'
 export { dashboardAPI, raporAPI, yoneticiKokpitAPI, perakendeRaporAPI } from './modules/rapor.js'
+export { istisnaAPI, istisnaKuraliAPI, istisnaEskalasyonAPI } from './modules/istisna.js'
 export { finansZekasiAPI } from './modules/finansZekasi.js'
 export { calismaAPI } from './modules/calisma.js'
 export { sahaAPI } from './modules/saha.js'

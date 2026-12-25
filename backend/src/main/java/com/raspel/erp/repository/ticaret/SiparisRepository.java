@@ -18,6 +18,8 @@ public interface SiparisRepository extends JpaRepository<Siparis, Long> {
     Page<Siparis> findBySirketIdAndDriverIdOrderByTarihDesc(Long sirketId, Long driverId, Pageable pageable);
     List<Siparis> findByCariHesapId(Long cariHesapId);
 
+    List<Siparis> findBySirketIdAndDurumIn(Long sirketId, java.util.Collection<String> durumlar);
+
     /** Cari 360: sipariş adet/toplam agregasyonu. */
     @Query("SELECT new com.raspel.erp.dto.finans.CariTutarOzet(COUNT(s), COALESCE(SUM(s.genelToplam), 0)) " +
             "FROM Siparis s WHERE s.cariHesapId = :cariId AND s.sirketId = :sirketId")

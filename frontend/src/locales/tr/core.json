@@ -455,7 +455,7 @@
   },
   "hesapAyarlari": {
     "title": "Hesap Ayarları",
-    "introText": "Profiliniz, güvenlik, görünüm, bildirimler, yazdırma ve marka tercihlerinizi yönetin; entegrasyon, güncelleme ve yönetim sayfalarına tek yerden ulaşın.",
+    "introText": "Profiliniz, güvenlik, görünüm, bildirimler, yazdırma ve marka tercihlerinizi yönetin; entegrasyon ve yönetim sayfalarına tek yerden ulaşın.",
     "genelBakis": "Genel Bakış",
     "ozetAciklama": "Hesabınız, güvenlik ve tercihleriniz tek yerde.",
     "profilKarti": "Profil",
@@ -484,7 +484,7 @@
     "hizliSubeler": "Şubeler",
     "hizliYedekler": "Yedekler",
     "grupKisisel": "Kişisel",
-    "grupSistem": "Sistem",
+    "grupSistem": "Kurumsal",
     "bolumSec": "Bölüm seç",
     "bolumIciIslemler": "Bölüm içi işlemler",
     "anindaUygulanir": "Değişiklikler anında uygulanır.",
@@ -494,7 +494,7 @@
       "guvenlikMetni": "Şifre, iki faktörlü doğrulama, passkey ve aktif oturumları tek yerden yönetin.",
       "gorunumMetni": "Tema modunu, vurgu rengini ve arayüz dilini seçin.",
       "bildirimlerMetni": "Hangi olaylar için bildirim almak istediğinizi belirleyin.",
-      "entegrasyonlarMetni": "Yapay zeka sağlayıcısını, API erişim tokenlarını ve sistem güncellemelerini yönetin.",
+      "entegrasyonlarMetni": "Yapay zeka sağlayıcısını ve API erişim tokenlarını yönetin.",
       "yazdirmaMetni": "Fatura şablonunu ve fiş yazdırma ayarlarını düzenleyin.",
       "markaMetni": "Kurum logonuzu yükleyin; uygulama genelinde görünür."
     },
@@ -538,8 +538,8 @@
     "ikiFaKur": "2FA Kur",
     "adim2Metin": "Uygulamanın ürettiği 6 haneli kodu girin:",
     "dogrulaAktifEt": "Doğrula ve Aktif Et",
-    "aktifOturumlar": "Aktif Oturumlar",
-    "oturumAciklama": "Hesabınıza açık olan oturumları görüntüleyin ve uzaktan sonlandırın.",
+    "aktifOturumlar": "Bu Hesabın Oturumları",
+    "oturumAciklama": "Bu hesabınıza açık oturumları görüntüleyin ve uzaktan sonlandırın. Tüm kullanıcıların oturumları için Sistem Merkezi > Oturumlar bölümünü kullanın.",
     "kullanici": "Kullanıcı",
     "girisZamani": "Giriş Zamanı",
     "sonlandir": "Sonlandır",
@@ -604,6 +604,8 @@
     "sonCommit": "Son commit:",
     "yeniSurumMevcut": "Yeni sürüm mevcut",
     "guncellemeIpucu": "Güncellemeyi uygulamak için sunucuda",
+    "guncellemeleriSistemMerkezindeAc": "Güncellemeleri Sistem Merkezi'nde Aç",
+    "guncellemeSistemMerkeziAciklama": "Sürüm bilgileri, güncelleme durumu ve sürüm geçmişi Sistem Merkezi'nde yönetilir.",
     "yeniSifreTekrar": "Yeni Şifre (Tekrar)",
     "ikiFaktorluDogrulama": "İki Faktörlü Doğrulama (2FA)",
     "aktif": "aktif",
@@ -702,9 +704,8 @@
       "subeler": "Şubeler, sorumlular ve iletişim bilgileri.",
       "donemler": "Mali dönemler, aktif dönem ve dönem kilitleme.",
       "yeniYil": "Yeni mali yıl açılışı, dönem devri ve açılış kayıtları.",
-      "yedekler": "Yedek alma, geri yükleme, bulut ve doğrulama ayarları.",
-      "sistemDurum": "Sunucu bileşenleri, kaynak kullanımı ve hata logları.",
       "veriAktar": "CSV ile toplu stok, cari ve alış faturası aktarımı.",
+      "sistemMerkezi": "Sağlık, yedekleme, denetim, hata ve güncelleme işlemleri.",
       "onayAyarlari": "Modül bazlı onay eşiği ve otomatik onay kuralları.",
       "kategoriler": "Ürün ve stok kategorileri, hiyerarşi ve sıralama.",
       "yasal": "Kullanım şartları, gizlilik politikası ve KVKK metinleri."
@@ -958,7 +959,8 @@
     "finansZekasi": "Finans Zekâsı",
     "calisma": "Çalışma Yönetimi",
     "arsiv": "Belge Arşivi",
-    "sistemMerkezi": "Sistem Merkezi"
+    "sistemMerkezi": "Sistem Merkezi",
+    "istisnaMerkezi": "İstisna Merkezi"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",
@@ -1042,7 +1044,8 @@
     "yeniFatura": "Yeni Fatura",
     "faturaDuzenle": "Fatura Düzenle",
     "faturaDetayi": "Fatura Detayı",
-    "sayfaBulunamadi": "Sayfa Bulunamadı"
+    "sayfaBulunamadi": "Sayfa Bulunamadı",
+    "istisnaDetayi": "İstisna Detayı"
   },
   "shortcuts": {
     "title": "Klavye Kısayolları",

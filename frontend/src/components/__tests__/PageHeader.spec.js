@@ -11,7 +11,8 @@ const kur = async (baslangic = '/sirketler') => {
     history: createMemoryHistory(),
     routes: [
       { path: '/sirketler', component: Bos },
-      { path: '/yedekler', component: Bos },
+      { path: '/kullanicilar', component: Bos },
+      { path: '/sistem', component: Bos },
       { path: '/hesap-ayarlari', component: Bos },
       { path: '/faturalar', component: Bos },
       { path: '/anomaliler', component: Bos }
@@ -53,7 +54,7 @@ describe('PageHeader — merkezî Ayarlar dönüşü', () => {
 
   it('Ayarlar bölümünden gelindiyse önceki bölüm URL’ine (query dahil) döner', async () => {
     window.history.replaceState({ back: '/hesap-ayarlari?bolum=guvenlik' }, '')
-    const { wrapper, router } = await kur('/yedekler')
+    const { wrapper, router } = await kur('/kullanicilar')
     const btn = wrapper.find('[data-test="page-header-ayarlar"]')
     expect(btn.attributes('href')).toBe('/hesap-ayarlari?bolum=guvenlik')
     await btn.trigger('click')
@@ -86,6 +87,12 @@ describe('PageHeader — merkezî Ayarlar dönüşü', () => {
       expect(wrapper.find('[data-test="page-header-ayarlar"]').exists(), path).toBe(false)
       wrapper.unmount()
     }
+  })
+
+  it('Sistem Merkezi kendi sidebar girişi olduğu için Ayarlar dönüş bağlantısı göstermez', async () => {
+    const { wrapper } = await kur('/sistem')
+    expect(wrapper.find('[data-test="page-header-ayarlar"]').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('aksiyon slotu olmayan yönetim sayfasında da aksiyon çubuğu oluşturur', async () => {

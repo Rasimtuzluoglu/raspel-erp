@@ -143,6 +143,7 @@ public class SatinalmaSiparisService {
                 .aciklama(dto.getAciklama())
                 .sirketId(dto.getSirketId())
                 .depoId(dto.getDepoId())
+                .beklenenTeslimTarihi(dto.getBeklenenTeslimTarihi())
                 .paraBirimi(paraBirimiVeyaTry(dto.getParaBirimi()))
                 .build();
         // Toplamlar kalemlerden KDV-dahil kanonik modelle hesaplanir (fatura ile uyumlu).
@@ -194,6 +195,7 @@ public class SatinalmaSiparisService {
         s.setCariHesapId(dto.getCariHesapId());
         s.setTalepId(dto.getTalepId());
         if (dto.getDepoId() != null) s.setDepoId(dto.getDepoId());
+        if (dto.getBeklenenTeslimTarihi() != null) s.setBeklenenTeslimTarihi(dto.getBeklenenTeslimTarihi());
         if (dto.getParaBirimi() != null) s.setParaBirimi(paraBirimiVeyaTry(dto.getParaBirimi()));
         s.setAciklama(dto.getAciklama());
         if (dto.getKalemler() != null) {
@@ -614,7 +616,7 @@ public class SatinalmaSiparisService {
                 .araToplam(s.getAraToplam()).kdv(s.getKdv()).genelToplam(s.getGenelToplam())
                 .aciklama(s.getAciklama()).sirketId(s.getSirketId())
                 .stokIslendi(s.getStokIslendi())
-                .depoId(s.getDepoId()).paraBirimi(s.getParaBirimi())
+                .depoId(s.getDepoId()).beklenenTeslimTarihi(s.getBeklenenTeslimTarihi()).paraBirimi(s.getParaBirimi())
                 .olusturmaTarihi(s.getOlusturmaTarihi()).kalemler(kalemlerDto).build();
     }
 }

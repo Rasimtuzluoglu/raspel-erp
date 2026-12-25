@@ -30,6 +30,8 @@ public class HataMerkeziService {
 
     private final HataLogRepository hataLogRepository;
     private final HataGrubuRepository hataGrubuRepository;
+    private final org.springframework.beans.factory.ObjectProvider<com.raspel.erp.service.istisna.IstisnaOlayYayinlayici>
+            istisnaOlayYayinlayiciProvider;
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public HataLog kaydet(String kaynak, Long sirketId, Long kullaniciId, String seviye, String tur,
@@ -59,7 +61,17 @@ public class HataMerkeziService {
                 .correlationId(limit(correlationId, 80)).kullaniciId(kullaniciId).surum(limit(surum, 40))
                 .userAgent(limit(userAgent, 500)).path(limit(path, 500)).httpMethod(limit(httpMethod, 10))
                 .httpStatus(httpStatus).olusturmaTarihi(now).build();
-        return hataLogRepository.save(kayit);
+        HataLog kaydedilen = hataLogRepository.save(kayit);
+        try {
+            var istisnaYayinlayici = istisnaOlayYayinlayiciProvider.getIfAvailable();
+            if (istisnaYayinlayici != null) {
+                istisnaYayinlayici.senkronizasyonHatasiIfApplicable(k, guvenliTur, ep, guvenliMesaj,
+                        sirketId, kayit.getCorrelationId(), kullaniciId);
+            }
+        } catch (Exception e) {
+            log.warn("Hata merkezi istisna yayini basarisiz: {}", e.getMessage());
+        }
+        return kaydedilen;
     }
 
     private String endpointKisa(String endpoint) {

@@ -154,6 +154,16 @@
           />
         </div>
         <div class="field">
+          <label for="siparis-hazirlanma-son-tarihi">{{ t('siparisler.hazirlanmaSonTarihi') }}</label>
+          <DatePicker
+            id="siparis-hazirlanma-son-tarihi"
+            v-model="form.hazirlanmaSonTarihi"
+            date-format="dd.mm.yy"
+            class="w-full"
+            :aria-label="t('siparisler.hazirlanmaSonTarihi')"
+          />
+        </div>
+        <div class="field">
           <label>{{ t('siparisler.musteri') }}</label>
           <Dropdown
             v-model="form.cariHesapId"
@@ -281,7 +291,7 @@ const yukleniyor = ref(false)
 const hata = ref(null)
 const kaydediliyor = ref(false)
 const dialog = ref(false)
-const form = ref({ siparisNo: '', tarih: new Date(), cariHesapId: null, aciklama: '' })
+const form = ref({ siparisNo: '', tarih: new Date(), hazirlanmaSonTarihi: null, cariHesapId: null, aciklama: '' })
 
 const yukle = async () => {
   yukleniyor.value = true
@@ -373,7 +383,7 @@ const isEmriOlustur = async () => {
 }
 
 const dialogAc = () => {
-  form.value = { siparisNo: 'TKF-' + Date.now(), tarih: new Date(), cariHesapId: null, aciklama: '' }
+  form.value = { siparisNo: 'TKF-' + Date.now(), tarih: new Date(), hazirlanmaSonTarihi: null, cariHesapId: null, aciklama: '' }
   dialog.value = true
 }
 
@@ -382,7 +392,13 @@ const kaydet = async () => {
   if (kaydediliyor.value) return
   kaydediliyor.value = true
   try {
-    await siparisAPI.create({ ...form.value, tarih: getLocalDateString(form.value.tarih) })
+    await siparisAPI.create({
+      ...form.value,
+      tarih: getLocalDateString(form.value.tarih),
+      hazirlanmaSonTarihi: form.value.hazirlanmaSonTarihi
+        ? getLocalDateString(form.value.hazirlanmaSonTarihi)
+        : null
+    })
     dialog.value = false
     const r = await siparisAPI.getAll()
     siparisler.value = unwrapList(r)

@@ -9,6 +9,7 @@ import {
   yonetimBaglantilari,
   yonetimGruplari
 } from '../config/ayarlar.js'
+import { KISAYOL_KATALOGU } from '../utils/dashboardKisayollar.js'
 
 const SRC = join(process.cwd(), 'src')
 const oku = (...parca) => readFileSync(join(SRC, ...parca), 'utf8')
@@ -34,8 +35,10 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
       'veriSistem',
       'kurallar'
     ])
-    expect(YONETIM_BAGLANTILARI).toHaveLength(12)
+    expect(YONETIM_BAGLANTILARI).toHaveLength(11)
     expect(yol('anomaliler')).toBeUndefined()
+    expect(yol('yedekler')).toBeUndefined()
+    expect(yol('sistem-durum')).toBeUndefined()
     // Organizasyon
     expect(yol('sirketler')?.admin).toBe(true)
     expect(yol('subeler')?.permission).toBe('SISTEM_READ')
@@ -45,9 +48,11 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
     expect(yol('kullanicilar')?.admin).toBe(true)
     expect(yol('yetki-yonetimi')?.admin).toBe(true)
     // Veri & Sistem
-    expect(yol('yedekler')?.admin).toBe(true)
     expect(yol('veri-aktar')?.permission).toBe('SISTEM_READ')
-    expect(yol('sistem-durum')?.admin).toBe(true)
+    expect(yol('sistem-merkezi')?.yol).toBe('/sistem')
+    expect(yol('sistem-merkezi')?.permission).toBe('SISTEM_READ')
+    expect(yol('sistem-merkezi')?.grup).toBe('veriSistem')
+    expect(yol('sistem-merkezi')?.labelKey).toBe('nav.sistemMerkezi')
     // Kurallar & Tanımlar
     expect(yol('onay-ayarlari')?.permission).toBe('SISTEM_READ')
     expect(yol('kategoriler')?.permission).toBe('STOK_READ')
@@ -59,11 +64,12 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
   })
 
   it('yonetimBaglantilari admin/izin filtrelemesini tutarlı uygular', () => {
-    expect(yonetimBaglantilari(yetkili('ADMIN', true, []))).toHaveLength(12)
+    expect(yonetimBaglantilari(yetkili('ADMIN', true, []))).toHaveLength(11)
     expect(yonetimBaglantilari(yetkili('USER', false, ['SISTEM_READ'])).map((b) => b.key)).toEqual([
       'subeler',
       'donemler',
       'veri-aktar',
+      'sistem-merkezi',
       'onay-ayarlari',
       'yasal'
     ])
@@ -78,7 +84,7 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
   it('yonetimGruplari boş grupları eleyerek görünür bağlantıları gruplar', () => {
     const admin = yonetimGruplari(yetkili('ADMIN', true, []))
     expect(admin.map((g) => g.key)).toEqual(['organizasyon', 'erisim', 'veriSistem', 'kurallar'])
-    expect(admin.map((g) => g.baglantilar.length)).toEqual([4, 2, 3, 3])
+    expect(admin.map((g) => g.baglantilar.length)).toEqual([4, 2, 2, 3])
     const kullanici = yonetimGruplari(yetkili('USER', false, ['SISTEM_READ']))
     expect(kullanici.map((g) => g.key)).toEqual(['organizasyon', 'veriSistem', 'kurallar'])
     expect(kullanici.find((g) => g.key === 'yonetim')).toBeUndefined()
@@ -188,8 +194,11 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
     const trYonetim = Object.keys(tr.hesapAyarlari.yonetimAciklamalari).sort()
     const enYonetim = Object.keys(en.hesapAyarlari.yonetimAciklamalari).sort()
     expect(trYonetim).toEqual(enYonetim)
-    expect(trYonetim).toHaveLength(12)
+    expect(trYonetim).toHaveLength(11)
     expect(trYonetim).not.toContain('anomaliler')
+    expect(trYonetim).not.toContain('yedekler')
+    expect(trYonetim).not.toContain('sistemDurum')
+    expect(trYonetim).toContain('sistemMerkezi')
     expect(trYonetim).toEqual(expect.arrayContaining(['kategoriler', 'yasal', 'yeniYil']))
     expect(Object.keys(tr.hesapAyarlari.yonetimGruplari).sort()).toEqual([
       'erisim',
@@ -200,6 +209,14 @@ describe('Faz 4 — Ayarlar bilgi mimarisi ve keşif', () => {
     expect(Object.keys(en.hesapAyarlari.yonetimGruplari).sort()).toEqual(
       Object.keys(tr.hesapAyarlari.yonetimGruplari).sort()
     )
+  })
+
+  it('Dashboard yedek kisayolu ve Yeni Yil sihirbazi Sistem Merkezi derin linklerine baglanir', () => {
+    const yedek = KISAYOL_KATALOGU.find((k) => k.key === 'yedekler')
+    expect(yedek?.to).toBe('/sistem?sekme=yedekleme')
+    const yeniYil = oku('views/YeniYilSihirbazi.vue')
+    expect(yeniYil).not.toContain('/sistem-durumu')
+    expect(yeniYil).toMatch(/query:\s*\{\s*sekme:\s*'saglik'\s*\}/)
   })
 
   it('IP listesi hesapAyarlari anahtarlarını kullanır ve anomali bağlantısı içerir', () => {

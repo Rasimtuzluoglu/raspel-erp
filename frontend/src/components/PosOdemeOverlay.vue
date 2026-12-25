@@ -486,7 +486,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   width: 100%;
   box-sizing: border-box;
   /* Kapatma dugmesiyle arada her zaman guvenli bosluk kalsin. */
-  padding-inline-end: var(--space-3);
+  padding-inline-end: var(--space-4);
 }
 .odeme-baslik-metin {
   display: inline-flex;

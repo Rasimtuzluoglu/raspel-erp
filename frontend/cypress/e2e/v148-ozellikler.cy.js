@@ -50,6 +50,7 @@ describe('v1.48.0 demirbas ve sube kapsamli raporlar', () => {
     cy.contains('button', 'Kapat').click()
 
     cy.get('[data-test="dm-donem-ac"]').click()
+    cy.get('.p-dialog-close-button').should('be.focused')
     cy.get('[data-test="dm-donem-yil"]').clear().type('2026')
     cy.get('[data-test="dm-donem-ay"]').select('1')
     cy.get('[data-test="dm-donem-kaydet"]').click()
@@ -58,6 +59,9 @@ describe('v1.48.0 demirbas ve sube kapsamli raporlar', () => {
     cy.contains('button', 'Kapat').click()
 
     cy.get('[data-test="dm-yeni"]').click()
+    // PrimeVue Dialog giris animasyonu bitince kapatma dugmesine odaklanir;
+    // odaklanma tamamlanmadan yazmaya baslarsak odak ortada calinir.
+    cy.get('.p-dialog-close-button').should('be.focused')
     cy.get('[data-test="dm-form-kod"]').type('DM-002')
     cy.get('[data-test="dm-form-ad"]').type('Kompresor')
     cy.get('[data-test="dm-form-alis"]').invoke('val', '2026-02-01').trigger('input')

@@ -35,6 +35,7 @@ const MENU_TANIMLARI = [
   { path: '/ajanda', labelKey: 'nav.ajanda', icon: 'pi pi-calendar', group: null },
   { path: '/iletisim', labelKey: 'nav.iletisim', icon: 'pi pi-envelope', group: null },
   { path: '/onaylar', labelKey: 'nav.onaylar', icon: 'pi pi-check-circle', group: null },
+  { path: '/istisnalar', labelKey: 'nav.istisnaMerkezi', icon: 'pi pi-exclamation-triangle', group: null, permission: 'ISTISNA_READ' },
   { path: '/belgeler', labelKey: 'nav.belgeler', icon: 'pi pi-folder-open', group: null },
 
   { path: '/muhasebe', labelKey: 'nav.muhasebe', icon: 'pi pi-book', group: 'finans', permission: 'FINANS_READ', advanced: true },
@@ -174,6 +175,11 @@ export const OZEL_ROTA_BASLIKLARI = [
     desen: /^\/faturalar\/[^/]+$/,
     labelKey: 'rotaBasliklari.faturaDetayi',
     ustYol: '/faturalar'
+  },
+  {
+    desen: /^\/istisnalar\/[^/]+$/,
+    labelKey: 'rotaBasliklari.istisnaDetayi',
+    ustYol: '/istisnalar'
   }
 ]
 

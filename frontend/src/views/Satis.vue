@@ -350,11 +350,13 @@
           <IconField class="satis-barkod-kutu">
             <InputIcon class="pi pi-barcode" />
             <InputText
+              ref="barkodAramaRef"
               v-model="barkodArama"
               :placeholder="t('satis.barkodAramaYer')"
               class="w-full"
               data-test="satis-barkod"
               autocomplete="off"
+              autofocus
               @keyup.enter="barkodAramaEnter"
               @input="barkodAramaGecikmeli"
             />
@@ -541,6 +543,7 @@
             :ara-toplam="araToplam"
             :kdv-toplam="kdvToplam"
             :genel-toplam="genelToplam"
+            :oto-odak="false"
             :kdv-secenekleri="kdvOranlari"
             :kdv-varsayilan="kdvVarsayilan"
             @add="kalemEkle"
@@ -1002,7 +1005,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -1626,6 +1629,7 @@ const yoneticiOnayGonder = async ({ kullaniciAdi, sifre }) => {
 // v1.49: USTTE BARKOD / URUN ARAMA KUTUSU
 // ---------------------------------------------------------------------------
 const barkodArama = ref('')
+const barkodAramaRef = ref(null)
 const barkodOnerileri = ref([])
 const barkodAraniyor = ref(false)
 const barkodHata = ref('')
@@ -1806,6 +1810,10 @@ const openSatis = () => {
   barkodHata.value = ''
   taslakYukle()
   showSatisDialog.value = true
+  nextTick(() => {
+    const el = barkodAramaRef.value?.$el || barkodAramaRef.value
+    el?.focus?.()
+  })
 }
 
 // Mevcut bir satisi duzenlemek icin formu doldurur (kalem kimlikleri korunur;

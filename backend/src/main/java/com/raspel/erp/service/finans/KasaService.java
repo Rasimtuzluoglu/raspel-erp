@@ -438,6 +438,7 @@ public class KasaService {
         bankaRepository.save(banka);
         kasaHareketRepository.save(KasaHareket.builder()
                 .kasa(kasa).tur("GIDER").tutar(tutar)
+                .kaynakTip("BANKA_TRANSFERI")
                 .hareketTarihi(bugun).aciklama("Kasadan bankaya aktarıldı → " + banka.getAd() + ek)
                 .build());
         // Kaynak izi: banka tarafina da hareket yaz (banka ekstresi/mutabakat gorunsun).
@@ -449,6 +450,7 @@ public class KasaService {
                 .alacak(tutar)
                 .bakiye(banka.getBakiye())
                 .eslestirildi(false)
+                .kaynakTip("KASA_TRANSFERI")
                 .sirketId(kasa.getSirketId())
                 .build());
 
@@ -492,10 +494,12 @@ public class KasaService {
                 .alacak(BigDecimal.ZERO)
                 .bakiye(banka.getBakiye())
                 .eslestirildi(false)
+                .kaynakTip("KASA_TRANSFERI")
                 .sirketId(kasa.getSirketId())
                 .build());
         kasaHareketRepository.save(KasaHareket.builder()
                 .kasa(kasa).tur("GELIR").tutar(tutar)
+                .kaynakTip("BANKA_TRANSFERI")
                 .hareketTarihi(bugun).aciklama("Bankadan aktarıldı ← " + banka.getAd() + ek)
                 .build());
 

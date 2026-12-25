@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { reactive } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import i18n from '../../../i18n.js'
 
@@ -71,10 +72,26 @@ vi.mock('../../../composables/useToastBildirim.js', () => ({
 }))
 
 const replaceMock = vi.hoisted(() => vi.fn())
+const routerMock = vi.hoisted(() => ({ route: { query: {} } }))
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: {} }),
+  useRoute: () => routerMock.route,
   useRouter: () => ({ replace: replaceMock })
 }))
+
+const yedekMock = vi.hoisted(() => ({ state: null }))
+vi.mock('../../../composables/useYedekKlasoru.js', async () => {
+  const { ref } = await import('vue')
+  const state = {
+    destekleniyor: true,
+    klasorAdi: ref(''),
+    klasorSec: vi.fn(),
+    klasoruYukle: vi.fn(),
+    klasoruUnut: vi.fn(),
+    yaz: vi.fn()
+  }
+  yedekMock.state = state
+  return { useYedekKlasoru: () => state }
+})
 
 import DenetimSekmesi from '../DenetimSekmesi.vue'
 import SaglikSekmesi from '../SaglikSekmesi.vue'
@@ -281,6 +298,14 @@ describe('DenetimSekmesi (Audit Explorer)', () => {
 describe('SistemMerkezi sekmeleri', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    routerMock.route = reactive({ query: {} })
+    if (yedekMock.state) {
+      yedekMock.state.klasorAdi.value = ''
+      yedekMock.state.klasorSec.mockReset()
+      yedekMock.state.klasoruYukle.mockReset()
+      yedekMock.state.klasoruUnut.mockReset()
+      yedekMock.state.yaz.mockReset()
+    }
     api.sistemSaglikAPI.durum.mockResolvedValue({
       data: {
         durum: 'UP',
@@ -313,7 +338,11 @@ describe('SistemMerkezi sekmeleri', () => {
     api.sistemYedeklemeAPI.ozet.mockResolvedValue({
       data: {
         yedekler: [{ filename: 'b1.sql.gz', tur: 'DAILY', boyut: 1024, tarih: '2026-12-24T10:00:00' }],
-        zamanlama: { gunluk: '02:00' },
+        zamanlama: {
+          gunluk: '02:00',
+          counts: { DAILY: 2, WEEKLY: 1, MONTHLY: 0, YEARLY: 0 },
+          retention: { DAILY: 30, WEEKLY: 180, MONTHLY: 365, YEARLY: 3650 }
+        },
         gecmis: []
       }
     })
@@ -397,6 +426,39 @@ describe('SistemMerkezi sekmeleri', () => {
     expect(w.find('.saglik-stub').exists()).toBe(true)
   })
 
+  it('route.query.sekme degisince aktif sekme guncellenir; replace dongusu olusturmaz', async () => {
+    routerMock.route = reactive({ query: { sekme: 'saglik' } })
+    const w = kur(SistemMerkezi, {
+      stubs: {
+        DenetimSekmesi: true,
+        DegisiklikSekmesi: true,
+        OturumlarSekmesi: true,
+        CihazlarSekmesi: true,
+        IpGecmisiSekmesi: true,
+        YetkiSimulasyonuSekmesi: true,
+        IslemOnaylariSekmesi: true,
+        SupheliIslemlerSekmesi: true,
+        SaglikSekmesi: { template: '<div class="saglik-stub" />' },
+        HataMerkeziSekmesi: true,
+        YedeklemeSekmesi: true,
+        GuncellemelerSekmesi: true
+      }
+    })
+    await flushPromises()
+    expect(w.vm.aktifSekme).toBe('saglik')
+    replaceMock.mockClear()
+
+    routerMock.route.query = { sekme: 'yedekleme' }
+    await flushPromises()
+    expect(w.vm.aktifSekme).toBe('yedekleme')
+    expect(replaceMock).not.toHaveBeenCalled()
+
+    routerMock.route.query = { sekme: 'denetim' }
+    await flushPromises()
+    expect(w.vm.aktifSekme).toBe('denetim')
+    expect(replaceMock).not.toHaveBeenCalled()
+  })
+
   it('SaglikSekmesi KPI, bilesen ve snapshot islemlerini gosterir', async () => {
     const w = kur(SaglikSekmesi)
     await flushPromises()
@@ -438,6 +500,51 @@ describe('SistemMerkezi sekmeleri', () => {
     await w.vm.manuelAl()
     await flushPromises()
     expect(api.sistemYedeklemeAPI.manuel).toHaveBeenCalledWith('DAILY')
+  })
+
+  it('YedeklemeSekmesi zamanlama ozet kartlarini ve klasore kaydetme akisini gosterir', async () => {
+    yedekMock.state.klasorAdi.value = 'Yedeklerim'
+    api.sistemYedeklemeAPI.indir.mockResolvedValue({ data: new Blob(['x']) })
+    const w = kur(YedeklemeSekmesi)
+    await flushPromises()
+
+    expect(w.find('[data-test="yedek-zamanlama"]').exists()).toBe(true)
+    expect(w.find('[data-test="yedek-zamanlama-DAILY"]').text()).toContain('2')
+    expect(w.find('[data-test="yedek-zamanlama-DAILY"]').text()).toContain('30')
+    expect(w.find('[data-test="yedek-zamanlama-WEEKLY"]').text()).toContain('180')
+    expect(w.find('[data-test="yedek-klasor-adi"]').text()).toContain('Yedeklerim')
+    expect(yedekMock.state.klasoruYukle).toHaveBeenCalled()
+
+    await w.vm.bilgisayaraKaydet('b1.sql.gz')
+    await flushPromises()
+    expect(api.sistemYedeklemeAPI.indir).toHaveBeenCalledWith('b1.sql.gz')
+    expect(yedekMock.state.yaz).toHaveBeenCalledWith('b1.sql.gz', expect.any(Blob))
+  })
+
+  it('YedeklemeSekmesi manuel yedegi secili klasore de kaydeder', async () => {
+    yedekMock.state.klasorAdi.value = 'Yedeklerim'
+    api.sistemYedeklemeAPI.manuel.mockResolvedValue({ data: { filename: 'b2.sql.gz' } })
+    api.sistemYedeklemeAPI.indir.mockResolvedValue({ data: new Blob(['x']) })
+    const w = kur(YedeklemeSekmesi)
+    await flushPromises()
+
+    await w.vm.manuelAl()
+    await flushPromises()
+    expect(api.sistemYedeklemeAPI.manuel).toHaveBeenCalledWith('DAILY')
+    expect(yedekMock.state.yaz).toHaveBeenCalledWith('b2.sql.gz', expect.any(Blob))
+  })
+
+  it('YedeklemeSekmesi klasor secimi useYedekKlasoru uzerinden yapar', async () => {
+    yedekMock.state.klasorSec.mockImplementation(async () => {
+      yedekMock.state.klasorAdi.value = 'Yedeklerim'
+    })
+    const w = kur(YedeklemeSekmesi)
+    await flushPromises()
+    expect(w.find('[data-test="yedek-klasor-sec"]').exists()).toBe(true)
+    await w.vm.klasorSecHandler()
+    await flushPromises()
+    expect(yedekMock.state.klasorSec).toHaveBeenCalled()
+    expect(w.find('[data-test="yedek-klasor-adi"]').text()).toContain('Yedeklerim')
   })
 
   it('YetkiSimulasyonuSekmesi rol bazli sonucu gosterir ve okunur not verir', async () => {

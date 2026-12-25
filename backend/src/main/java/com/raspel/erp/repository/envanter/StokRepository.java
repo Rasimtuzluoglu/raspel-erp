@@ -72,6 +72,9 @@ public interface StokRepository extends JpaRepository<Stok, Long> {
     @Query("SELECT SUM(s.miktar) FROM Stok s WHERE s.sirketId = :sirketId")
     BigDecimal toplamMiktarBySirketId(@Param("sirketId") Long sirketId);
 
+    /** Istisna Merkezi: negatif stoklu kartlar. */
+    List<Stok> findBySirketIdAndMiktarLessThan(Long sirketId, BigDecimal miktar);
+
     /**
      * Stok degeri (miktar x birim fiyat) tek sorguda hesaplanir. Tum stoklarin
      * entity olarak yuklenmesini (bellek + N+1) onler.

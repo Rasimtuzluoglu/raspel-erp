@@ -17,6 +17,11 @@ public interface KasaVardiyaRepository extends JpaRepository<KasaVardiya, Long> 
 
     List<KasaVardiya> findBySirketIdOrderByAcilisZamaniDesc(Long sirketId);
 
+    @Query("SELECT v FROM KasaVardiya v WHERE v.sirketId = :sirketId " +
+           "AND v.fark IS NOT NULL AND v.fark <> 0 AND v.kapanisZamani >= :bas " +
+           "ORDER BY v.kapanisZamani DESC, v.id DESC")
+    List<KasaVardiya> farkliVardiyalar(@Param("sirketId") Long sirketId, @Param("bas") LocalDateTime bas);
+
     List<KasaVardiya> findBySirketIdAndKasaIdOrderByAcilisZamaniDesc(Long sirketId, Long kasaId);
 
     List<KasaVardiya> findBySirketIdAndDurumOrderByAcilisZamaniDesc(Long sirketId, String durum);

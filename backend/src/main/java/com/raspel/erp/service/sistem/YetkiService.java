@@ -71,6 +71,7 @@ public class YetkiService {
               "PROJE_READ", "PROJE_WRITE",
               "CALISMA_READ", "CALISMA_WRITE",
               "ARSIV_READ", "ARSIV_WRITE",
+              "ISTISNA_READ", "ISTISNA_WRITE",
               "SISTEM_READ"
       );
 
@@ -423,6 +424,11 @@ public List<Yetki> tumYetkileriGetir() {
         list.add(Yetki.builder().kod("ARSIV_APPROVE").modul("Belge Arşivi").aciklama("Belge onayı verme").build());
         list.add(Yetki.builder().kod("ARSIV_SHARE").modul("Belge Arşivi").aciklama("Belge erişim izinlerini yönetme").build());
         list.add(Yetki.builder().kod("ARSIV_ADMIN").modul("Belge Arşivi").aciklama("Arşiv yöneticisi").build());
+
+        // Istisna Yonetim Merkezi
+        list.add(Yetki.builder().kod("ISTISNA_READ").modul("Istisna").aciklama("Istisna vakalarini goruntuleme").build());
+        list.add(Yetki.builder().kod("ISTISNA_WRITE").modul("Istisna").aciklama("Istisna acma, atama, adim ve durum islemleri").build());
+        list.add(Yetki.builder().kod("ISTISNA_ADMIN").modul("Istisna").aciklama("Istisna kurali, eskalasyon politikasi ve SLA yonetimi").build());
 
         return list;
     }

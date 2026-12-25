@@ -57,6 +57,10 @@ public class SatinalmaSiparis {
     @Column(name = "depo_id")
     private Long depoId;
 
+    /** Tedarikci ile sozlesilen beklenen teslim tarihi (bos ise kuraldaki varsayilan gun kullanilir). */
+    @Column(name = "beklenen_teslim_tarihi")
+    private LocalDate beklenenTeslimTarihi;
+
     /** Sipariş para birimi; kalem fiyatları bu birimdedir (maliyet TL'ye çevrilir). */
     @Column(name = "para_birimi", length = 3)
     @Builder.Default

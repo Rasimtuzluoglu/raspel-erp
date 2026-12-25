@@ -54,9 +54,13 @@ public class Siparis {
     @Column(name = "sirket_id")
     private Long sirketId;
 
-    /** Saha siparişlerinde teslimat adresi. */
+    /** Saha siparislerinde teslimat adresi. */
     @Column(name = "teslimat_adresi", length = 500)
     private String teslimatAdresi;
+
+    /** Musteriye soz verilen hazirlanma son tarihi (bos ise kuraldaki varsayilan sure kullanilir). */
+    @Column(name = "hazirlanma_son_tarihi")
+    private LocalDate hazirlanmaSonTarihi;
 
     /** İyimser kilitleme. */
     @Version

@@ -126,6 +126,7 @@ public class FaturaService {
     private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
     private final com.raspel.erp.repository.finans.PosTerminaliRepository posTerminaliRepository;
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
+    private final com.raspel.erp.service.istisna.IstisnaOlayYayinlayici istisnaOlayYayinlayici;
 
     /** Toplu islemlerde bellek yukunu sinirlamak icin persistence context temizligi. */
     @jakarta.persistence.PersistenceContext
@@ -882,6 +883,20 @@ public class FaturaService {
             if (Boolean.TRUE.equals(dto.getKrediLimitiGormezdenGel())) {
                 log.warn("Kredi limiti onayla aşılıyor: cari={}, kullanıcı={}, limit={}",
                         cariHesap.getId(), kullaniciId, cariHesap.getKrediLimiti());
+                if (istisnaOlayYayinlayici != null && sirketId != null) {
+                    BigDecimal kalanTLOnay = tlKarsiliginaCevir(fatura, kalanTutar);
+                    BigDecimal mevcutBakiyeOnay = cariHesap.getBakiye() != null
+                            ? cariHesap.getBakiye() : BigDecimal.ZERO;
+                    BigDecimal mevcutBorcOnay = mevcutBakiyeOnay.signum() < 0
+                            ? mevcutBakiyeOnay.negate() : BigDecimal.ZERO;
+                    BigDecimal projeBorcOnay = mevcutBorcOnay.add(kalanTLOnay);
+                    if (projeBorcOnay.compareTo(cariHesap.getKrediLimiti()) > 0) {
+                        istisnaOlayYayinlayici.krediLimitiAsimi(sirketId, cariHesap.getId(), cariHesap.getAd(),
+                                mevcutBorcOnay, cariHesap.getKrediLimiti(),
+                                projeBorcOnay.subtract(cariHesap.getKrediLimiti()), projeBorcOnay,
+                                "FATURA", null, fatura.getFaturaNumarasi(), "ONAYLI_ASIM", kullaniciId);
+                    }
+                }
             } else {
                 BigDecimal kalanTL = tlKarsiliginaCevir(fatura, kalanTutar);
                 BigDecimal mevcutBakiye = cariHesap.getBakiye() != null
@@ -891,6 +906,12 @@ public class FaturaService {
                 if (borc.compareTo(cariHesap.getKrediLimiti()) > 0) {
                     BigDecimal mevcutBorc = mevcutBakiye.signum() < 0
                             ? mevcutBakiye.negate() : BigDecimal.ZERO;
+                    if (istisnaOlayYayinlayici != null && sirketId != null) {
+                        BigDecimal limit = cariHesap.getKrediLimiti();
+                        istisnaOlayYayinlayici.krediLimitiAsimi(sirketId, cariHesap.getId(), cariHesap.getAd(),
+                                mevcutBorc, limit, borc.subtract(limit), borc,
+                                "FATURA", null, fatura.getFaturaNumarasi(), "ENGELLENDI", kullaniciId);
+                    }
                     throw new BusinessException("KREDI_LIMITI", "Kredi limiti aşıldı: " + cariHesap.getAd()
                             + " - Mevcut borç: " + mevcutBorc
                             + " TL, bu fatura ile: " + borc
@@ -901,6 +922,14 @@ public class FaturaService {
         }
 
         Fatura kaydedilen = faturaRepository.save(fatura);
+        if (istisnaOlayYayinlayici != null && kaydedilen != null && kaydedilen.getId() != null
+                && tur == Fatura.FaturaTur.SATIS && faturaDurum == Fatura.FaturaDurum.KESILDI) {
+            final Long istisnaSirketId = sirketId;
+            final Long istisnaFaturaId = kaydedilen.getId();
+            final Long istisnaKullaniciId = kullaniciId;
+            com.raspel.erp.support.AfterCommitExecutor.calistir(() ->
+                    istisnaOlayYayinlayici.yuksekIskontoKontrol(istisnaSirketId, istisnaFaturaId, istisnaKullaniciId));
+        }
 
         if (cokluOdeme) {
             List<FaturaOdeme> odemeKayitlari = new ArrayList<>();

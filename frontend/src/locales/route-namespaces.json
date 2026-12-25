@@ -244,7 +244,7 @@
       "denetim"
     ],
     "Yedekler": [
-      "yedekler"
+      "sistem"
     ],
     "Subeler": [
       "dashboard",
@@ -376,7 +376,7 @@
       "arsiv"
     ],
     "SistemDurum": [
-      "sistemDurum"
+      "sistem"
     ],
     "NotFound": [],
     "CrmZekasi": [
@@ -396,6 +396,12 @@
     ],
     "SistemMerkezi": [
       "sistem"
+    ],
+    "IstisnaMerkezi": [
+      "istisna"
+    ],
+    "IstisnaDetay": [
+      "istisna"
     ]
   },
   "all": [
@@ -440,6 +446,7 @@
     "imzaPad",
     "irsaliyeler",
     "iskontoKurallari",
+    "istisna",
     "izinler",
     "karlilik",
     "kasa",
@@ -469,6 +476,7 @@
     "satis",
     "siparisTakip",
     "siparisler",
+    "sistem",
     "sistemDurum",
     "sohbet",
     "status",
@@ -494,7 +502,6 @@
     "yeniYilSihirbazi",
     "yetkiReddi",
     "yetkiYonetimi",
-    "yoneticiKokpiti",
-    "sistem"
+    "yoneticiKokpiti"
   ]
 }

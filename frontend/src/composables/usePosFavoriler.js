@@ -28,6 +28,11 @@ export function favoriSnapshottu(u = {}) {
 export function usePosFavoriler({ depo = null, maks = 24 } = {}) {
   const favoriler = ref([])
   const bekleyen = new Set()
+  // Yukleme tamamlanmadan kullanici ekleme/cikarma yaparsa depodan gelen
+  // gec yanit yerel degisikligi ezmesin (acilis yarisi).
+  let dokunuldu = false
+  let temizlendi = false
+  const silinenler = new Set()
   const izle = (soz) => {
     if (!soz || typeof soz.then !== 'function') return soz
     const p = soz.catch(() => {}).finally(() => bekleyen.delete(p))
@@ -40,10 +45,19 @@ export function usePosFavoriler({ depo = null, maks = 24 } = {}) {
     try {
       const liste = await depo.liste()
       if (Array.isArray(liste)) {
-        favoriler.value = liste
+        const yuklenen = liste
           .filter((f) => f && f.id != null)
           .slice(0, maks)
           .map((f) => kopyala(f))
+        if (!dokunuldu) {
+          favoriler.value = yuklenen
+        } else if (!temizlendi) {
+          const mevcutIdler = new Set(favoriler.value.map((f) => f.id))
+          const eklenecek = yuklenen.filter(
+            (f) => !mevcutIdler.has(f.id) && !silinenler.has(f.id)
+          )
+          favoriler.value = [...favoriler.value, ...eklenecek].slice(0, maks)
+        }
       }
     } catch {
       /* okuma hatasi: bos listeyle devam */
@@ -57,6 +71,7 @@ export function usePosFavoriler({ depo = null, maks = 24 } = {}) {
     if (!urun || urun.id == null) return null
     if (favoriMi(urun.id)) return favoriler.value.find((f) => f.id === urun.id)
     if (favoriler.value.length >= maks) return null
+    dokunuldu = true
     const kayit = favoriSnapshottu(urun)
     favoriler.value.push(kayit)
     if (depo) izle(depo.koy({ ...kayit }))
@@ -64,6 +79,8 @@ export function usePosFavoriler({ depo = null, maks = 24 } = {}) {
   }
 
   const cikar = (id) => {
+    dokunuldu = true
+    silinenler.add(id)
     favoriler.value = favoriler.value.filter((f) => f.id !== id)
     if (depo) izle(depo.sil(id))
   }
@@ -79,6 +96,9 @@ export function usePosFavoriler({ depo = null, maks = 24 } = {}) {
   }
 
   const temizle = () => {
+    dokunuldu = true
+    temizlendi = true
+    silinenler.clear()
     favoriler.value = []
     if (depo) izle(depo.temizle())
   }

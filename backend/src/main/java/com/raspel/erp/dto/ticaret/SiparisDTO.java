@@ -26,6 +26,7 @@ public class SiparisDTO {
     private String driverAd;
     private Long sirketId;
     private String teslimatAdresi;
+    private LocalDate hazirlanmaSonTarihi;
     private LocalDateTime olusturmaTarihi;
     private List<SiparisKalemDTO> kalemler;
 }

@@ -22,19 +22,19 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 68
-const GORUNUR_SAYISI = 67
+const SIDEBAR_SAYISI = 69
+const GORUNUR_SAYISI = 68
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
 // Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
 const ADVANCED_SAYISI = 33
 // Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) - 1 (denetim -> sistem) = 2.
 const ADMIN_SAYISI = 2
-// Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Sistem Merkezi) = 50.
+// Permission: 54 - 9 (tasinan izinli sayfalar) + 2 (Sube Transferleri, Perakende Raporlari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Sistem Merkezi) + 1 (Istisna Merkezi) = 51.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 50
+const PERMISSION_SAYISI = 51
 
 describe('Navigasyon registry', () => {
-  it('68 kayit / 67 gorunur menu ve bayrak sayilarini korur', () => {
+  it('69 kayit / 68 gorunur menu ve bayrak sayilarini korur', () => {
     expect(NAV_OGELERI).toHaveLength(SIDEBAR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.path !== '/')).toHaveLength(GORUNUR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.advanced)).toHaveLength(ADVANCED_SAYISI)
@@ -119,8 +119,6 @@ describe('Navigasyon registry', () => {
       '/kategoriler',
       '/veri-aktar',
       '/yasal',
-      '/yedekler',
-      '/sistem-durum',
       '/subeler'
     ]
     for (const path of tasinan) {
@@ -143,9 +141,7 @@ describe('Navigasyon registry', () => {
       ['/yetki-yonetimi', 'nav.yetkiler'],
       ['/subeler', 'nav.sube'],
       ['/donemler', 'nav.donem'],
-      ['/yedekler', 'nav.yedek'],
       ['/veri-aktar', 'nav.veriAktar'],
-      ['/sistem-durum', 'nav.sistemDurum'],
       ['/onay-ayarlari', 'nav.onayAyarlari'],
       ['/kategoriler', 'nav.kategori'],
       ['/yasal', 'nav.yasal'],
@@ -157,13 +153,17 @@ describe('Navigasyon registry', () => {
     }
   })
 
-  it('IA: sidebar ve Ayarlar yonetim kayitlari cakisik path tasimaz', () => {
+  it('IA: sidebar ve Ayarlar yonetim kayitlari cakisik path tasimaz (Sistem Merkezi tek ortak hedef)', () => {
     const sidebarYollari = new Set(NAV_OGELERI.map((o) => o.path))
     for (const baglanti of YONETIM_BAGLANTILARI) {
+      if (baglanti.yol === '/sistem') continue
       expect(sidebarYollari.has(baglanti.yol), baglanti.yol).toBe(false)
     }
     const navYollari = NAV_OGELERI.map((o) => o.path)
     expect(new Set(navYollari).size).toBe(navYollari.length)
+    const sistemBaglantilari = YONETIM_BAGLANTILARI.filter((b) => b.yol === '/sistem')
+    expect(sistemBaglantilari).toHaveLength(1)
+    expect(sistemBaglantilari[0].key).toBe('sistem-merkezi')
   })
 
   it('IA: yonetim grubu yalniz operasyonel IK kayitlarini tasir', () => {
@@ -218,18 +218,51 @@ describe('Navigasyon registry', () => {
     expect(merkez?.meta?.requiresAuth).toBe(true)
   })
 
-  it('IA: YONETIM_GRUPLARI 4 alt grup ve 12 baglanti tek kaynaktan gelir', () => {
+  it('IA: YONETIM_GRUPLARI 4 alt grup ve 11 baglanti tek kaynaktan gelir', () => {
     expect(YONETIM_GRUPLARI.map((g) => g.key)).toEqual([
       'organizasyon',
       'erisim',
       'veriSistem',
       'kurallar'
     ])
-    expect(YONETIM_BAGLANTILARI).toHaveLength(12)
+    expect(YONETIM_BAGLANTILARI).toHaveLength(11)
     expect(YONETIM_BAGLANTILARI.map((b) => b.yol)).not.toContain('/anomaliler')
+    expect(YONETIM_BAGLANTILARI.map((b) => b.yol)).not.toContain('/yedekler')
+    expect(YONETIM_BAGLANTILARI.map((b) => b.yol)).not.toContain('/sistem-durum')
+    const merkez = YONETIM_BAGLANTILARI.find((b) => b.key === 'sistem-merkezi')
+    expect(merkez?.yol).toBe('/sistem')
+    expect(merkez?.labelKey).toBe('nav.sistemMerkezi')
+    expect(merkez?.permission).toBe('SISTEM_READ')
+    expect(merkez?.grup).toBe('veriSistem')
     for (const baglanti of YONETIM_BAGLANTILARI) {
       expect(rotaBasligi(baglanti.yol)).toBe(baglanti.labelKey)
     }
+  })
+
+  it('Eski Yedekler ve Sistem Durumu rotalari query koruyarak Sistem Merkezi sekmelerine yonlendirilir', () => {
+    const yedek = router.getRoutes().find((r) => r.path === '/yedekler')
+    expect(yedek).toBeTruthy()
+    expect(yedek.name).toBe('Yedekler')
+    expect(yedek.redirect).toBeTypeOf('function')
+    expect(yedek.redirect({ query: { kor: '1' } })).toEqual({
+      path: '/sistem',
+      query: { kor: '1', sekme: 'yedekleme' }
+    })
+    expect(yedek.meta?.requiresAuth).toBe(true)
+    expect(yedek.meta?.permission).toBe('SISTEM_READ')
+    expect(yedek.meta?.requiresAdmin).toBeFalsy()
+
+    const durum = router.getRoutes().find((r) => r.path === '/sistem-durum')
+    expect(durum).toBeTruthy()
+    expect(durum.name).toBe('SistemDurum')
+    expect(durum.redirect).toBeTypeOf('function')
+    expect(durum.redirect({ query: { kor: '1' } })).toEqual({
+      path: '/sistem',
+      query: { kor: '1', sekme: 'saglik' }
+    })
+    expect(durum.meta?.requiresAuth).toBe(true)
+    expect(durum.meta?.permission).toBe('SISTEM_READ')
+    expect(durum.meta?.requiresAdmin).toBeFalsy()
   })
 
   it('IA: yonetim baglantilari rol/izin kisitlari router meta ile ayni', () => {
@@ -278,7 +311,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(82)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(81)
     expect(rotaBasligi('/calisma')).toBe('nav.calisma')
   })
 
@@ -365,8 +398,30 @@ describe('Navigasyon registry', () => {
   })
 
   it('menu ikonlari menu kayitlari arasinda benzersizdir', () => {
-    const ikonlar = NAV_OGELERI.map((o) => o.icon)
+    // Istisna Merkezi, Kritik Stok ile ayni uyari ikonunu bilincli paylasir.
+    const ikonlar = NAV_OGELERI
+      .filter((o) => !['/kritik-stok', '/istisnalar'].includes(o.path))
+      .map((o) => o.icon)
     expect(new Set(ikonlar).size).toBe(ikonlar.length)
+    expect(NAV_OGELERI.find((o) => o.path === '/kritik-stok')?.icon).toBe('pi pi-exclamation-triangle')
+    expect(NAV_OGELERI.find((o) => o.path === '/istisnalar')?.icon).toBe('pi pi-exclamation-triangle')
+  })
+
+  it('Istisna Merkezi ust seviye menu, rota meta ve yetki paritesi', () => {
+    const oge = NAV_OGELERI.find((o) => o.path === '/istisnalar')
+    expect(oge).toBeTruthy()
+    expect(oge.labelKey).toBe('nav.istisnaMerkezi')
+    expect(oge.group).toBeNull()
+    expect(oge.permission).toBe('ISTISNA_READ')
+    expect(tr.nav.istisnaMerkezi).toBe('İstisna Merkezi')
+    expect(en.nav.istisnaMerkezi).toBe('Exception Center')
+    const rota = router.getRoutes().find((r) => r.path === '/istisnalar')
+    expect(rota?.name).toBe('IstisnaMerkezi')
+    expect(rota?.meta?.permission).toBe('ISTISNA_READ')
+    const detay = router.getRoutes().find((r) => r.path === '/istisnalar/:id')
+    expect(detay?.name).toBe('IstisnaDetay')
+    expect(detay?.meta?.permission).toBe('ISTISNA_READ')
+    expect(rotaBasligi('/istisnalar/42')).toBe('rotaBasliklari.istisnaDetayi')
   })
 
   it('onaylanan menu ikon eslemeleri korunur', () => {

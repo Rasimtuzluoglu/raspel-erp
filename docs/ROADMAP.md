@@ -2,13 +2,23 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.11.0)
+## Güncel Durum (v2.12.0)
 
-- Testler: **2919 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **428 dosya / 4514 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V218** uygulanıyor (`V217__sistem_merkezi.sql` + `V218__sistem_merkezi_grant.sql` — Audit Explorer, veri değişikliği izi, oturum/cihaz/erişim, işlem onayı, risk, sağlık, hata merkezi, yedek ve sürüm geçmişi).
+- Testler: **2927 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **437 dosya / 4605 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **140,5 KB JS / 17,7 KB CSS gzip** (bütçe içinde).
+- İlk yük bundle: **148,0 KB JS / 17,7 KB CSS gzip** (bütçe içinde).
+
+### Majör / v2.12.0 — İstisna Yönetim Merkezi (tamamlandı, v2.12.0)
+
+- **Kural motoru:** 9 varsayılan kural — negatif stok, kredi limiti aşımı, sipariş hazırlık gecikmesi, tedarik teslimat gecikmesi, kasa-banka uyuşmazlığı, yüksek iskonto, senkronizasyon hatası, kasa sayım farkı, müşteri teslimat gecikmesi; her kural için koşul, önem, SLA, ilk sorumlu rol ve çözüm adımı şablonu.
+- **Vaka yönetimi:** Otomatik/manuel vakalar, tekrar birleştirme, durum makinesi, rol kuyruğundan üstlenme/atama, zorunlu adım kontrolü, kanıt, zaman çizelgesi, yorum, yeniden açma ve SLA uzatma.
+- **SLA & eskalasyon:** 4 kademeli "Standart" politika (sahipsiz, %75, %100, +4 saat); kullanıcı/rol hedefli, uygulama/e-posta/push kanallı, idempotent eskalasyon; özel politika CRUD.
+- **Olay köprüleri:** Kredi limiti (sipariş projeksiyonu, fatura engelleme/onaylı aşım), yüksek iskonto, teslimat gecikmesi ve entegrasyon hataları doğrudan istisna üretir; tekrarlar tek vakada birleşir; senkron başarısında otomatik kapanır.
+- **Frontend:** `/istisnalar` ve `/istisnalar/:id`; 9 KPI, kapsam sekmeleri, filtre/sıralama/sayfalama, kuyruk + detay + aksiyonlar; Kurallar ve Eskalasyon yapılandırma sekmeleri; manuel istisna dialogu; Anomaliler köprüsü; sipariş/satınalma söz tarihi alanları; tr/en split i18n.
+- **Ayarlar sadeleştirmesi & güvenlik:** Ayarlar > Yönetim'de tek Sistem Merkezi bağlantısı; `/yedekler`/`/sistem-durum` redirect; query senkronu; QuickSearch/dashboard düzeltmeleri. Backend pinleri (Tomcat 10.1.62, Guava 33.7.2, Snappy 1.1.10.9, async-http-client 3.0.14) ve frontend yükseltmeleri (Axios 1.23.0, vue-i18n 11.6.0); Trivy backend/frontend 0, Gitleaks 965 commit 0, `npm audit --omit=dev` 0; Spring 6.2.19 için gerekçeli geçici `.trivyignore` muafiyetleri.
+- **Doğrulama:** `IstisnaYonetimiH2EntegrasyonTest` 8 test; tam Cypress **35 spec / 265 test**; V219+V220 canlı PostgreSQL'de uygulandı; backend/frontend 2.12.0 Docker healthy; Lighthouse 100/100/100/100; 390px taşma 0.
 
 ### Majör / v2.11.0 — Sistem Merkezi (tamamlandı, v2.11.0)
 

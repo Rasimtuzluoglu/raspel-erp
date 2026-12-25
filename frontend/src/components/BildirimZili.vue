@@ -168,13 +168,19 @@ const {
   yukle: tercihleriYukle
 } = useBildirimTercihleri()
 
+const listeVerisiAl = (veri) => {
+  if (Array.isArray(veri)) return veri
+  if (Array.isArray(veri?.content)) return veri.content
+  return []
+}
+
 const yukle = async () => {
   try {
     const [r, c] = await Promise.all([
       bildirimAPI.liste(),
       bildirimAPI.okunmamis()
     ])
-    bildirimler.value = r.data || []
+    bildirimler.value = listeVerisiAl(r.data)
     okunmamis.value = c.data?.adet || 0
   } catch {
     /* empty */
@@ -216,7 +222,7 @@ onUnmounted(() => {
 })
 
 const filtrelenmisBildirimler = computed(() =>
-  bildirimler.value.filter((b) => tercihler.value[b.tur] !== false)
+  listeVerisiAl(bildirimler.value).filter((b) => tercihler.value[b.tur] !== false)
 )
 
 watch(sonBildirim, (yeni) => {

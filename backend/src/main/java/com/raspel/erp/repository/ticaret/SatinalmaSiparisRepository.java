@@ -14,6 +14,8 @@ public interface SatinalmaSiparisRepository extends JpaRepository<SatinalmaSipar
     Page<SatinalmaSiparis> findBySirketIdOrderByTarihDesc(Long sirketId, Pageable pageable);
     List<SatinalmaSiparis> findByCariHesapId(Long cariHesapId);
 
+    List<SatinalmaSiparis> findBySirketIdAndDurumIn(Long sirketId, java.util.Collection<String> durumlar);
+
     long countByCariHesapId(Long cariHesapId);
 
     /** Seri numarasi uretimi icin mevcut satinalma siparis numaralari. */

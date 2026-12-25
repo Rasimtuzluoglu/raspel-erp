@@ -137,7 +137,7 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     await ara('yetki')
     expect(sonucBasliklari()).toContain(i18n.global.t('nav.yetkiler'))
     await ara('sistem durumu')
-    expect(sonucBasliklari()).toContain(i18n.global.t('nav.sistemDurum'))
+    expect(sonucBasliklari()).toContain(i18n.global.t('nav.sistemMerkezi'))
   })
 
   it('Ayarlar > Yönetim’e taşınan tüm sayfalar ADMIN için bulunur', async () => {
@@ -149,9 +149,8 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
       ['yeni yıl', 'nav.yeniYil'],
       ['kullanıcı', 'nav.kullanici'],
       ['yetki', 'nav.yetkiler'],
-      ['yedek', 'nav.yedek'],
       ['veri aktar', 'nav.veriAktar'],
-      ['sistem durumu', 'nav.sistemDurum'],
+      ['sistem durumu', 'nav.sistemMerkezi'],
       ['onay ayar', 'nav.onayAyarlari'],
       ['kategori', 'nav.kategori'],
       ['yasal', 'nav.yasal']
@@ -160,6 +159,18 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
       await ara(sorgu)
       expect(sonucBasliklari(), `${sorgu} -> ${anahtar}`).toContain(i18n.global.t(anahtar))
     }
+    await ara('yedek')
+    expect(sonucBasliklari()).toContain(i18n.global.t('nav.sistemMerkezi'))
+    expect(sonucBasliklari().filter((t) => t === i18n.global.t('nav.sistemMerkezi'))).toHaveLength(1)
+    expect(sonucBasliklari()).not.toContain(i18n.global.t('nav.yedek'))
+    expect(sonucBasliklari()).not.toContain(i18n.global.t('nav.sistemDurum'))
+    await ara('sistem merkezi')
+    const sistemItem = wrapper
+      .findAll('.qs-item')
+      .find((el) => el.text().includes(i18n.global.t('nav.sistemMerkezi')))
+    await sistemItem.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/sistem')
     await ara('kategori')
     const item = wrapper
       .findAll('.qs-item')
@@ -175,8 +186,6 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
       ['şirket', 'nav.sirket'],
       ['kullanıcı', 'nav.kullanici'],
       ['yetki', 'nav.yetkiler'],
-      ['yedek', 'nav.yedek'],
-      ['sistem durumu', 'nav.sistemDurum'],
       ['yeni yıl', 'nav.yeniYil'],
       ['kategori', 'nav.kategori']
     ]) {
@@ -187,6 +196,7 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
       ['şube', 'nav.sube'],
       ['dönem', 'nav.donem'],
       ['veri aktar', 'nav.veriAktar'],
+      ['sistem', 'nav.sistemMerkezi'],
       ['onay ayar', 'nav.onayAyarlari'],
       ['yasal', 'nav.yasal']
     ]) {

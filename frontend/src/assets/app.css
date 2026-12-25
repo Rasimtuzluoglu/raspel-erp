@@ -2578,7 +2578,8 @@ img {
    toolbar filtre/gorunum butonlari ve kart islem butonlari bu kapsamdadir. */
 @media (max-width: 768px) {
   .p-button.p-button-icon-only,
-  .p-button.p-button-rounded {
+  .p-button.p-button-rounded,
+  .cari-kart-islemler .p-button {
     min-width: var(--dokunma-hedef);
     min-height: var(--dokunma-hedef);
   }

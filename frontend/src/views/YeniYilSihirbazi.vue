@@ -370,7 +370,7 @@ const tamamla = async () => {
     }
 
     setTimeout(() => {
-      router.push('/sistem-durumu')
+      router.push({ path: '/sistem', query: { sekme: 'saglik' } })
     }, 1500)
 
   } catch (err) {

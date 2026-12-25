@@ -25,6 +25,7 @@ public class SatinalmaSiparisDTO {
     private Long sirketId;
     private Boolean stokIslendi;
     private Long depoId;
+    private LocalDate beklenenTeslimTarihi;
     private String paraBirimi;
     private LocalDateTime olusturmaTarihi;
     private List<SatinalmaSiparisKalemDTO> kalemler;

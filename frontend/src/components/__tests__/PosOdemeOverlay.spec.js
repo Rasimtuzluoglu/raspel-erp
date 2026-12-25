@@ -133,7 +133,7 @@ describe('PosOdemeOverlay.vue', () => {
 
   it('baslik stilleri kapatma dugmesiyle guvenli bosluk ve tasma korumasi icerir', () => {
     const kaynak = readFileSync(join(process.cwd(), 'src', 'components', 'PosOdemeOverlay.vue'), 'utf8')
-    expect(kaynak).toMatch(/\.odeme-baslik\s*\{[\s\S]*?padding-inline-end:\s*var\(--space-3\)/)
+    expect(kaynak).toMatch(/\.odeme-baslik\s*\{[\s\S]*?padding-inline-end:\s*var\(--space-4\)/)
     expect(kaynak).toMatch(/\.odeme-baslik-tutar\s*\{[\s\S]*?min-width:\s*0/)
     expect(kaynak).toMatch(/\.odeme-baslik-tutar strong\s*\{[\s\S]*?overflow-wrap:\s*anywhere/)
   })

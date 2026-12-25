@@ -475,7 +475,8 @@ watch(
 
 const { initTheme } = useTheme()
 
-const favoriler = ref(safeGet('raspel_erp_favorites', []))
+const favoriDeposu = safeGet('raspel_erp_favorites', [])
+const favoriler = ref(Array.isArray(favoriDeposu) ? favoriDeposu : [])
 watch(favoriler, (f) => safeSet('raspel_erp_favorites', f), { deep: true })
 
 const toggleFav = (path) => {
@@ -643,28 +644,40 @@ const sifreUyariYukle = async () => {
 // Faz 8/9: genel sohbet de sayılır; okuma işareti sunucuda tutulur ve rozet canlı tazelenir.
 let rozetZamanlayici = null
 
+// API bazi uclarda Page objesi ({content, totalElements}) dondurebilir;
+// rozet hesaplari her iki sekilde de guvenli kalsin.
+const veriDizisiAl = (veri) => {
+  if (Array.isArray(veri)) return veri
+  if (Array.isArray(veri?.content)) return veri.content
+  return []
+}
+
 const rozetleriYukle = async () => {
-  // Uc bagimsiz rozet istegi paralel; menude sirali uc tur bekleme olmasin.
-  const [odaSonuc, genelSonuc, ajandaSonuc] = await Promise.allSettled([
-    sohbetOdaAPI.odalar(),
-    sohbetAPI.okunmamis(),
-    ajandaAPI.gorevler()
-  ])
-  let odaOkunmamis = 0
-  if (odaSonuc.status === 'fulfilled') {
-    const odalar = odaSonuc.value?.data || []
-    odaOkunmamis = odalar.reduce((t, o) => t + (o.okunmamisSayisi || 0), 0)
-  }
-  let genelOkunmamis = 0
-  if (genelSonuc.status === 'fulfilled') {
-    genelOkunmamis = Number(genelSonuc.value?.data?.okunmamis || 0)
-  }
-  sohbetOkunmamis.value = odaOkunmamis + genelOkunmamis
-  if (ajandaSonuc.status === 'fulfilled') {
-    const gorevler = ajandaSonuc.value?.data || []
-    ajandaGorevSayisi.value = gorevler.filter((g) => g.tamamlandi !== true).length
-  } else {
-    ajandaGorevSayisi.value = 0
+  try {
+    // Uc bagimsiz rozet istegi paralel; menude sirali uc tur bekleme olmasin.
+    const [odaSonuc, genelSonuc, ajandaSonuc] = await Promise.allSettled([
+      sohbetOdaAPI.odalar(),
+      sohbetAPI.okunmamis(),
+      ajandaAPI.gorevler()
+    ])
+    let odaOkunmamis = 0
+    if (odaSonuc.status === 'fulfilled') {
+      const odalar = veriDizisiAl(odaSonuc.value?.data)
+      odaOkunmamis = odalar.reduce((t, o) => t + (Number(o?.okunmamisSayisi) || 0), 0)
+    }
+    let genelOkunmamis = 0
+    if (genelSonuc.status === 'fulfilled') {
+      genelOkunmamis = Number(genelSonuc.value?.data?.okunmamis || 0)
+    }
+    sohbetOkunmamis.value = odaOkunmamis + genelOkunmamis
+    if (ajandaSonuc.status === 'fulfilled') {
+      const gorevler = veriDizisiAl(ajandaSonuc.value?.data)
+      ajandaGorevSayisi.value = gorevler.filter((g) => g?.tamamlandi !== true).length
+    } else {
+      ajandaGorevSayisi.value = 0
+    }
+  } catch {
+    // Rozet yukleme hatasi sayfayi veya konsolu unhandled rejection ile bozmasin.
   }
 }
 </script>

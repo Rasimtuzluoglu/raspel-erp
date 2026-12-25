@@ -17,6 +17,9 @@ public interface HataLogRepository extends JpaRepository<HataLog, Long> {
     long countByGrupId(Long grupId);
     long countByOlusturmaTarihiAfter(LocalDateTime tarih);
     long countBySirketIdAndOlusturmaTarihiAfter(Long sirketId, LocalDateTime tarih);
+
+    List<HataLog> findTop100BySirketIdAndKaynakInAndOlusturmaTarihiAfterOrderByOlusturmaTarihiDescIdDesc(
+            Long sirketId, java.util.Collection<String> kaynaklar, LocalDateTime tarih);
     long countBySirketId(Long sirketId);
 
     @Modifying

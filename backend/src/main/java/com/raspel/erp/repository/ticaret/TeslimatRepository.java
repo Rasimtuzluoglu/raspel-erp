@@ -13,6 +13,8 @@ import java.util.List;
 public interface TeslimatRepository extends JpaRepository<Teslimat, Long> {
     List<Teslimat> findBySirketIdAndDriverIdOrderByOlusturmaTarihiDesc(Long sirketId, Long driverId);
     List<Teslimat> findBySirketId(Long sirketId);
+
+    List<Teslimat> findByDurumInAndBeklenenTeslimTarihiBefore(java.util.Collection<String> durumlar, LocalDate tarih);
     long countBySirketIdAndDriverIdAndDurumIn(Long sirketId, Long driverId, List<String> durumlar);
 
     long countBySirketIdAndDriverIdAndDurum(Long sirketId, Long driverId, String durum);

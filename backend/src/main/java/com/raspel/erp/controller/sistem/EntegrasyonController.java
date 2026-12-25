@@ -31,6 +31,8 @@ public class EntegrasyonController {
     private final PazaryeriService pazaryeriService;
     private final StokRepository stokRepository;
     private final TenantChecker tenantChecker;
+    private final com.raspel.erp.service.sistem.HataMerkeziService hataMerkeziService;
+    private final com.raspel.erp.service.istisna.IstisnaOlayYayinlayici istisnaOlayYayinlayici;
 
     @GetMapping("/durum")
     @Operation(summary = "Entegrasyon durumu", description = "SMS ve pazaryeri sağlayıcılarının yapılandırılıp yapılandırılmadığını döner")
@@ -56,8 +58,19 @@ public class EntegrasyonController {
         var stok = stokRepository.findById(stokId)
                 .orElseThrow(() -> new ResourceNotFoundException("Stok", stokId));
         tenantChecker.check(stok.getSirketId(), "Stok");
-        pazaryeriService.stokGonder(stok.getId(), stok.getStokKodu(),
-                stok.getMiktar(), stok.getSatisFiyati() != null ? stok.getSatisFiyati() : stok.getFiyat());
+        try {
+            pazaryeriService.stokGonder(stok.getId(), stok.getStokKodu(),
+                    stok.getMiktar(), stok.getSatisFiyati() != null ? stok.getSatisFiyati() : stok.getFiyat());
+            istisnaOlayYayinlayici.senkronizasyonBasarili(sirketId, "PAZARYERI");
+        } catch (RuntimeException e) {
+            String endpoint = "POST /api/entegrasyon/pazaryeri/stok/" + stokId;
+            hataMerkeziService.kaydet("ENTEGRASYON", sirketId,
+                    (Long) request.getAttribute("kullaniciId"), "ERROR", "SENKRONIZASYON",
+                    e.getMessage(), endpoint, null,
+                    org.slf4j.MDC.get("correlationId"), null, null, "POST",
+                    "/api/entegrasyon/pazaryeri/stok/" + stokId, 500);
+            throw e;
+        }
         return ResponseEntity.ok(Map.of("durum", "GONDERILDI", "sirketId", sirketId != null ? sirketId : 0L));
     }
 }

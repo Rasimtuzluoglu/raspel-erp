@@ -99,7 +99,13 @@ describe('Rol koruması — yetkisiz USER', () => {
     cy.visit('/sirketler')
     cy.url().should('include', '/yetki-reddi')
 
+    cy.visit('/sistem')
+    cy.url().should('include', '/yetki-reddi')
+
     cy.visit('/yedekler')
+    cy.url().should('include', '/yetki-reddi')
+
+    cy.visit('/sistem-durum')
     cy.url().should('include', '/yetki-reddi')
 
     cy.visit('/butceler')
@@ -195,5 +201,20 @@ describe('Rol koruması — yetkili USER (regresyon)', () => {
   it('admin rotaları yine kapalıdır', () => {
     cy.visit('/kullanicilar')
     cy.url().should('include', '/yetki-reddi')
+  })
+
+  it('SISTEM_READ ile eski yedek rotası Sistem Merkezi Yedekleme sekmesini açar', () => {
+    cy.intercept('GET', '/api/sistem/yedekleme/ozet', {
+      statusCode: 200,
+      body: { yedekler: [], zamanlama: null, gecmis: [] }
+    }).as('yedekOzet')
+    cy.intercept('GET', '/api/sistem/yedekleme/gecmis', { statusCode: 200, body: [] }).as('yedekGecmis')
+    cy.intercept('GET', '/api/sistem/yedekleme/cloud-config', { statusCode: 200, body: {} }).as('yedekCloud')
+
+    cy.visit('/yedekler')
+    cy.location('pathname').should('eq', '/sistem')
+    cy.location('search').should('include', 'sekme=yedekleme')
+    cy.url().should('not.include', '/yetki-reddi')
+    cy.get('[data-test="sm-tab-yedekleme"]').should('have.class', 'sm-sekme--aktif')
   })
 })

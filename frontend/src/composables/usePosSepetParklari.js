@@ -23,12 +23,23 @@ export function usePosSepetParklari({ maks = 5, depo = null } = {}) {
   const parklar = ref([])
   /** Devam eden depo islemleri (testte ve kapanista beklenebilir). */
   const bekleyen = new Set()
+  // Ilk yukleme tamamlanmadan kullanici park ederse/silerse gec gelen depo
+  // yaniti yerel degisikligi ezmesin (acilis yarisi).
+  let dokunuldu = false
+  let temizlendi = false
+  const silinenler = new Set()
   const izle = (soz) => {
     if (!soz || typeof soz.then !== 'function') return soz
     const p = soz.catch(() => {}).finally(() => bekleyen.delete(p))
     bekleyen.add(p)
     return p
   }
+
+  const parklariNormalle = (liste) =>
+    liste
+      .filter((k) => k && k.id)
+      .map((k) => ({ ...k, sepet: kopyala(k.sepet || []), musteri: kopyala(k.musteri || null) }))
+      .sort((a, b) => String(a.tarih || '').localeCompare(String(b.tarih || '')))
 
   /**
    * Depodaki parklari yukler (sayfa acilisinda bir kez). Depo yoksa veya
@@ -39,10 +50,18 @@ export function usePosSepetParklari({ maks = 5, depo = null } = {}) {
     try {
       const liste = await depo.liste()
       if (Array.isArray(liste)) {
-        parklar.value = liste
-          .filter((k) => k && k.id)
-          .map((k) => ({ ...k, sepet: kopyala(k.sepet || []), musteri: kopyala(k.musteri || null) }))
-          .sort((a, b) => String(a.tarih || '').localeCompare(String(b.tarih || '')))
+        const yuklenen = parklariNormalle(liste)
+        if (!dokunuldu) {
+          parklar.value = yuklenen
+        } else if (!temizlendi) {
+          const mevcutIdler = new Set(parklar.value.map((p) => p.id))
+          const eklenecek = yuklenen.filter(
+            (p) => !mevcutIdler.has(p.id) && !silinenler.has(p.id)
+          )
+          parklar.value = [...parklar.value, ...eklenecek]
+            .sort((a, b) => String(a.tarih || '').localeCompare(String(b.tarih || '')))
+            .slice(0, maks)
+        }
       }
     } catch {
       /* depo okunamadi: bos liste ile devam */
@@ -57,6 +76,7 @@ export function usePosSepetParklari({ maks = 5, depo = null } = {}) {
    */
   const parkEt = (veri = {}) => {
     if (parklar.value.length >= maks) return null
+    dokunuldu = true
     const kayit = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       tarih: new Date().toISOString(),
@@ -76,17 +96,24 @@ export function usePosSepetParklari({ maks = 5, depo = null } = {}) {
   const devamEt = (id) => {
     const idx = parklar.value.findIndex((p) => p.id === id)
     if (idx < 0) return null
+    dokunuldu = true
+    silinenler.add(id)
     const [kayit] = parklar.value.splice(idx, 1)
     if (depo) izle(depo.sil(id))
     return kayit
   }
 
   const sil = (id) => {
+    dokunuldu = true
+    silinenler.add(id)
     parklar.value = parklar.value.filter((p) => p.id !== id)
     if (depo) izle(depo.sil(id))
   }
 
   const temizle = () => {
+    dokunuldu = true
+    temizlendi = true
+    silinenler.clear()
     parklar.value = []
     if (depo) izle(depo.temizle())
   }

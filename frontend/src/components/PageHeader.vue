@@ -66,7 +66,9 @@ const headerDesc = computed(() => props.description || props.subtitle || null)
 const globalProps = getCurrentInstance()?.appContext?.config?.globalProperties
 const yonetimSayfasiMi = computed(() => {
   const yol = globalProps?.$route?.path
-  return !!yol && YONETIM_BAGLANTILARI.some((baglanti) => baglanti.yol === yol)
+  // Sistem Merkezi kendi sidebar girisidir; Ayarlar donus baglantisi gosterilmez.
+  if (!yol || yol === '/sistem') return false
+  return YONETIM_BAGLANTILARI.some((baglanti) => baglanti.yol === yol)
 })
 let t = (anahtar) => (anahtar === 'nav.hesapAyarlari' ? 'Ayarlar' : anahtar)
 try {

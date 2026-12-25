@@ -20,6 +20,7 @@ public class TeslimatGecikmeUyarisiService {
 
     private final TeslimatService teslimatService;
     private final BildirimService bildirimService;
+    private final com.raspel.erp.service.istisna.IstisnaOlayYayinlayici istisnaOlayYayinlayici;
 
     @Scheduled(cron = "0 30 7 * * *")
     @net.javacrumbs.shedlock.spring.annotation.SchedulerLock(name = "teslimatGecikme", lockAtMostFor = "PT15M", lockAtLeastFor = "PT1M")
@@ -29,10 +30,14 @@ public class TeslimatGecikmeUyarisiService {
             for (Teslimat t : gecikenler) {
                 try {
                     if (t.getSirketId() != null) {
-                        bildirimService.bildirimGonder(t.getSirketId(), "TESLIMAT",
-                                "Teslimat gecikti: " + (t.getMusteriAdi() != null ? t.getMusteriAdi() : ("#" + t.getFaturaNumarasi())),
-                                "Beklenen teslim: " + t.getBeklenenTeslimTarihi()
-                                        + (t.getTeslimatAdresi() != null ? " - " + t.getTeslimatAdresi() : ""));
+                        if (istisnaOlayYayinlayici != null) {
+                            istisnaOlayYayinlayici.teslimatGecikmesi(t.getSirketId(), t.getId());
+                        } else {
+                            bildirimService.bildirimGonder(t.getSirketId(), "TESLIMAT",
+                                    "Teslimat gecikti: " + (t.getMusteriAdi() != null ? t.getMusteriAdi() : ("#" + t.getFaturaNumarasi())),
+                                    "Beklenen teslim: " + t.getBeklenenTeslimTarihi()
+                                            + (t.getTeslimatAdresi() != null ? " - " + t.getTeslimatAdresi() : ""));
+                        }
                     }
                     teslimatService.gecikmeBildirildiIsaretle(t.getId());
                 } catch (Exception e) {

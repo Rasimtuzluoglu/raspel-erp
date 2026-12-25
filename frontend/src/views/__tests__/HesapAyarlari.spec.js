@@ -68,6 +68,7 @@ const rotaKur = async (baslangic = '/hesap-ayarlari') => {
       { path: '/subeler', component: BosSayfa },
       { path: '/donemler', component: BosSayfa },
       { path: '/yedekler', component: BosSayfa },
+      { path: '/sistem', component: BosSayfa },
       { path: '/sistem-durum', component: BosSayfa },
       { path: '/veri-aktar', component: BosSayfa },
       { path: '/onay-ayarlari', component: BosSayfa },
@@ -279,7 +280,7 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(wrapper.find('.ozet').exists()).toBe(true)
   })
 
-  it('kaldirilan sistem bolumu URL ile acilamaz; Guncelleme karti Entegrasyonlar icindedir', async () => {
+  it('kaldirilan sistem bolumu URL ile acilamaz; Guncelleme baglantisi Sistem Merkezi Guncellemeler sekmesine gider', async () => {
     const sistem = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=sistem')
     expect(sistem.wrapper.find('.ozet').exists()).toBe(true)
     expect(sistem.wrapper.find('[data-bolum="sistem"]').exists()).toBe(false)
@@ -287,12 +288,19 @@ describe('Genel Bakış ve URL senkronu', () => {
     const entegrasyon = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=entegrasyonlar')
     const bolum = entegrasyon.wrapper.find('[data-bolum="entegrasyonlar"]')
     expect(bolum.exists()).toBe(true)
-    expect(bolum.find('[data-test="guncelleme-karti"]').exists()).toBe(true)
-    expect(bolum.find('[data-test="guncelleme-kontrol"]').exists()).toBe(true)
-    expect(bolum.text()).toContain(i18n.global.t('hesapAyarlari.guncelleme'))
-    expect(bolum.text()).toContain(i18n.global.t('hesapAyarlari.githubdanGuncellemeAl'))
-    // Kaldirilan aciklama paragrafi artik render edilmez.
-    expect(bolum.find('[data-test="guncelleme-karti"]').find('.kart-aciklama').exists()).toBe(false)
+    expect(bolum.find('[data-test="guncelleme-karti"]').exists()).toBe(false)
+    expect(bolum.find('[data-test="guncelleme-kontrol"]').exists()).toBe(false)
+    expect(bolum.text()).not.toContain(i18n.global.t('hesapAyarlari.githubdanGuncellemeAl'))
+    const link = bolum.find('[data-test="guncelleme-sistem-merkezi-link"]')
+    expect(link.exists()).toBe(true)
+    expect(link.element.tagName).toBe('A')
+    expect(link.attributes('href')).toBe('/sistem?sekme=guncellemeler')
+    expect(link.text()).toContain(i18n.global.t('hesapAyarlari.guncellemeleriSistemMerkezindeAc'))
+    expect(bolum.text()).toContain(i18n.global.t('hesapAyarlari.guncellemeSistemMerkeziAciklama'))
+    await link.trigger('click')
+    await flushPromises()
+    expect(entegrasyon.router.currentRoute.value.path).toBe('/sistem')
+    expect(entegrasyon.router.currentRoute.value.query.sekme).toBe('guncellemeler')
   })
 
   it('admin olmayan marka bolumune (DRIVER) dogrudan gelirse bilgi ve donus gorur', async () => {
@@ -403,8 +411,10 @@ describe('Genel Bakış ve URL senkronu', () => {
     const admin = await gorunumKur('ADMIN')
     expect(admin.wrapper.find('.ozet-baglantilar').exists()).toBe(false)
     const adminLinkler = admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')
-    expect(adminLinkler).toHaveLength(12)
-    expect(admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti i:first-child')).toHaveLength(12)
+    expect(adminLinkler).toHaveLength(11)
+    expect(admin.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti i:first-child')).toHaveLength(11)
+    expect(admin.wrapper.find('.ayarlar-nav').text()).toContain(i18n.global.t('hesapAyarlari.grupSistem'))
+    expect(i18n.global.t('hesapAyarlari.grupSistem')).toBe('Kurumsal')
     for (const grup of ['organizasyon', 'erisim', 'veriSistem', 'kurallar']) {
       expect(admin.wrapper.find(`.ayarlar-nav [data-test="yonetim-grup-${grup}"]`).exists()).toBe(true)
     }
@@ -413,6 +423,9 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-yeni-yil-sihirbazi"]').exists()).toBe(true)
     expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-kategoriler"]').exists()).toBe(true)
     expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-yasal"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-sistem-merkezi"]').exists()).toBe(true)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-yedekler"]').exists()).toBe(false)
+    expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-sistem-durum"]').exists()).toBe(false)
     expect(admin.wrapper.find('.ayarlar-nav [data-test="yonetim-anomaliler"]').exists()).toBe(false)
 
     // SISTEM_READ + RAPOR_READ olan USER: admin-only sayfalar ve izinsiz kategoriler gizli.
@@ -420,11 +433,11 @@ describe('Genel Bakış ve URL senkronu', () => {
       yetkiler: ['SISTEM_READ', 'RAPOR_READ']
     })
     const kLinkler = kullanici.wrapper.findAll('.ayarlar-nav .ayarlar-nav-baglanti')
-    expect(kLinkler).toHaveLength(5)
-    for (const key of ['subeler', 'donemler', 'veri-aktar', 'onay-ayarlari', 'yasal']) {
+    expect(kLinkler).toHaveLength(6)
+    for (const key of ['subeler', 'donemler', 'veri-aktar', 'sistem-merkezi', 'onay-ayarlari', 'yasal']) {
       expect(kullanici.wrapper.find(`.ayarlar-nav [data-test="yonetim-${key}"]`).exists()).toBe(true)
     }
-    for (const key of ['sirketler', 'kullanicilar', 'yetki-yonetimi', 'yedekler', 'sistem-durum', 'kategoriler', 'yeni-yil-sihirbazi']) {
+    for (const key of ['sirketler', 'kullanicilar', 'yetki-yonetimi', 'kategoriler', 'yeni-yil-sihirbazi']) {
       expect(kullanici.wrapper.find(`.ayarlar-nav [data-test="yonetim-${key}"]`).exists()).toBe(false)
     }
     expect(kullanici.wrapper.find('.ayarlar-nav [data-test="yonetim-grup-erisim"]').exists()).toBe(false)
@@ -441,11 +454,12 @@ describe('Genel Bakış ve URL senkronu', () => {
     const { wrapper, router } = await gorunumKur('ADMIN')
     const mobil = wrapper.find('[data-test="yonetim-mobil"]')
     expect(mobil.exists()).toBe(true)
-    expect(mobil.findAll('.ayarlar-nav-baglanti')).toHaveLength(12)
+    expect(mobil.findAll('.ayarlar-nav-baglanti')).toHaveLength(11)
     for (const grup of ['organizasyon', 'erisim', 'veriSistem', 'kurallar']) {
       expect(mobil.find(`[data-test="yonetim-mobil-grup-${grup}"]`).exists()).toBe(true)
     }
     expect(mobil.find('[data-test="yonetim-mobil-onay-ayarlari"]').exists()).toBe(true)
+    expect(mobil.find('[data-test="yonetim-mobil-sistem-merkezi"]').exists()).toBe(true)
 
     const baglanti = wrapper.find('.ayarlar-nav [data-test="yonetim-kullanicilar"]')
     await baglanti.trigger('click')
@@ -775,6 +789,8 @@ describe('Faz 2 — rol, tembel yukleme ve hata durumlari', () => {
 
     const hata = wrapper.find('[data-test="oturum-hata"]')
     expect(hata.exists()).toBe(true)
+    expect(wrapper.text()).toContain(i18n.global.t('hesapAyarlari.aktifOturumlar'))
+    expect(wrapper.text()).toContain(i18n.global.t('hesapAyarlari.oturumAciklama'))
 
     await hata.find('button').trigger('click')
     await flushPromises()

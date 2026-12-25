@@ -2,6 +2,40 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.12.0] - 2026-12-25 (İstisna Yönetim Merkezi: vaka yönetimi, SLA/eskalasyon, kurallar ve olay tabanlı erken uyarılar)
+
+### Backend
+- **Veri modeli (V219 + V220):** Yeni `istisna` şeması — `kural`, `kural_adimi`, `eskalasyon_politikasi`, `eskalasyon_seviyesi`, `kayit` (vaka), `adim`, `gecmis`; `raspelerp_app` grant'leri. `siparis.siparis` üzerine `hazirlanma_son_tarihi`, `satinalma.satinalma_siparis` üzerine `beklenen_teslim_tarihi` eklendi.
+- **Varsayılan kurallar (tenant başına lazy seed):** `NEGATIF_STOK`, `KREDI_LIMITI_ASIMI`, `SIPARIS_HAZIRLIK_GECIKMESI`, `TEDARIK_TESLIMAT_GECIKMESI`, `KASA_BANKA_UYUSMAZLIGI`, `YUKSEK_ISKONTO`, `SENKRONIZASYON_HATASI` (otomatik kapatma açık), `KASA_SAYIM_FARKI`, `TESLIMAT_GECIKMESI`; her kuralla birlikte çözüm adımı şablonu, eşikler (`kosul_json`), önem/SLA ve ilk sorumlu rol.
+- **Vaka yaşam döngüsü:** Otomatik/manuel vaka açma, `IST-YYYY-NNNNNN` numarası, `acikAnahtar` üzerinden tekrar birleştirme (tekrar sayısı, son tespit, kaynağın yeniden sorunlu hale gelmesi), `ACIK/ATANDI/INCELENIYOR/BEKLEMEDE/COZULDU/KAPATILDI/YOK_SAYILDI/IPTAL` durum makinesi, gerekçeli kapatma/iptal/yok sayma, yeniden açma, SLA uzatma, rol kuyruğundan üstlenme veya kullanıcı/role atama, zorunlu adımlar tamamlanmadan çözüldü engeli, adım ekleme/tamamlama/geri alma, yorum ve tam zaman çizelgesi.
+- **Tespit motoru:** 9 `IstisnaTespitci` bileşeni; periyodik tarama (5 dk) + `kaynakDuzeldiMi` ile iyileşme tespiti. Olay köprüleri: `SiparisService` kredi limiti projeksiyonu (eski bildirim yerine istisna), `FaturaService` limit engellemesi/onaylı aşımı ve fatura sonrası yüksek iskonto kontrolü, `TeslimatGecikmeUyarisiService` (noktasal bildirim yerine istisna), `HataMerkeziService` üzerinden entegrasyon/senkronizasyon hataları; `EntegrasyonController` pazaryeri gönderimi başarısında açık senkron istisnasını kapatır.
+- **Kasa-banka uyumu:** `KasaService` transfer bacakları `BANKA_TRANSFERI` / `KASA_TRANSFERI` kaynak tipiyle işaretlenir; tespitçi eksik/uyuşmayan karşı bacağı ve süresi geçmiş eşleşmemiş banka ekstresi satırlarını yakalar.
+- **SLA ve eskalasyon:** Önem bazlı varsayılan SLA (KRITIK 4 sa, YUKSEK 8 sa, ORTA 24 sa, DUSUK 72 sa), kural bazlı override; varsayılan "Standart" politika (seviye 1 sahipsiz %50 rol kuyruğu, seviye 2 SLA %75 sorumlu, seviye 3 SLA %100 sorumlu+ADMIN, seviye 4 SLA +4 sa ADMIN + önem yükseltme, TÜMÜ kanal). Seviyeler kullanıcı/rol hedefli, UYGULAMA/EPOSTA/PUSH/TÜMÜ kanallı; `son_eskalasyon_seviyesi` ile idempotent; politika CRUD ve silme korumaları.
+- **Yetki ve audit:** `ISTISNA_READ`, `ISTISNA_WRITE`, `ISTISNA_ADMIN` (ADMIN tümü; `ISTISNA_READ/WRITE` varsayılan USER ve MUHASEBE'de); vaka/kural/eskalasyon işlemleri `audit_log`'a yazılır. API: `/api/istisnalar/**` (liste/özet/benim/kaynak/detay/oluştur/ata/üstlen/durum/yeniden aç/SLA/adım/yorum/tara), `/api/istisna-kurallari`, `/api/istisna-eskalasyon-politikalari`.
+- **Zamanlayıcı (ShedLock):** 5 dk periyodik tespit taraması ve eskalasyon değerlendirmesi.
+
+### Frontend
+- **İstisna Merkezi (`/istisnalar`, `/istisnalar/:id`):** 9 KPI, hızlı kapsam sekmeleri, tüm filtreler/sıralama/sayfalama, mobil uyumlu kuyruk; detayda durum/önem/SLA chip'leri, yetkiye duyarlı aksiyonlar, adım kontrol listesi, güvenli kanıt görüntüleme, zaman çizelgesi + yorum, kaynak ekranı bağlantıları; manuel istisna dialogu.
+- **Kurallar ve Eskalasyon sekmeleri:** 9 kuralın aktif/pasif, önem/SLA, eşik alanları, adım editörü; eskalasyon politikaları oluşturma/düzenleme/silme ve seviye editörü (ROL/KULLANICI koşullu); 403 durumunda bölüm gizleme, hata mesajları toast.
+- **Entegrasyon:** Üst seviye "İstisna Merkezi" menüsü; `/anomaliler` ekranından köprü; `Siparisler` formuna **Hazırlanma Son Tarihi** (`hazirlanmaSonTarihi`), `Satınalma` formuna **Beklenen Teslim Tarihi** (`beklenenTeslimTarihi`) alanları; tr/en split `istisna.json` (yaklaşık 389 anahtar) ve rota başlıkları.
+
+- **Ayarlar sadeleştirmesi:** Ayarlar > Yönetim'den yinelenen Yedekleme/Sistem Durumu bağlantıları kaldırılıp tek "Sistem Merkezi" bağlantısı bırakıldı; `/yedekler` → `/sistem?sekme=yedekleme`, `/sistem-durum` → `/sistem?sekme=saglik` yönlendirmeleri; Sistem Merkezi `?sekme=` query senkronu; Yedekler'in benzersiz klasör/zamanlama özellikleri Yedekleme sekmesine taşındı; QuickSearch/dashboard/kırık `/sistem-durumu` linki düzeltildi; Güvenlik oturumları "Bu Hesabın Oturumları" olarak netleştirildi, Güncelleme kartı Sistem Merkezi bağlantısına dönüştürüldü.
+- **Sağlamlaştırma:** `AppSidebar` ve `BildirimZili` rozet/bildirim yüklemeleri API'den dizi yerine Page/nesne gelse bile çökmeyecek şekilde normalize edildi; POS overlay başlık boşluğu ve mobil cari/stok buton 44px dokunma hedefleri düzeltildi; `usePosFavoriler`/`usePosSepetParklari` geç yükleme yarışı giderildi; `Satis` barkod odağı iyileştirildi. Cypress spec'leri yeni IA ve PrimeVue dialog odak davranışına göre güncellendi.
+
+### Güvenlik
+- **Backend bağımlılık yükseltmeleri:** Tomcat `10.1.60 → 10.1.62` (CVE-2026-118028), Guava `33.3.1 → 33.7.2` (CVE-2026-102554), Snappy `1.1.10.7 → 1.1.10.9` (CVE-2026-93451/93452/108106), async-http-client `2.16.1 → 3.0.14` (CVE-2026-107227/107230). Trivy fs taraması (CRITICAL/HIGH, ignore-unfixed) **0 bulgu**.
+- **Frontend bağımlılık yükseltmeleri:** Axios `1.20.0 → 1.23.0` (yüksek prototype-pollution/redirect CVE'leri), vue-i18n `11.4.19 → 11.6.0` (orta XSS/SSR sanitizer CVE'leri); `npm audit --omit=dev` **0 zafiyet**.
+- **Spring Framework 6.2.19 istisnaları:** 6.2 hattında düzeltme yok (7.0.9 / Spring Boot 4 gerekli); etkilenen XsltView / WebFlux+Jetty / SSE view-fragment / functional RouterFunction / form data-binding kullanılmadığı gerekçesiyle `.trivyignore`'a açıklamalı geçici muafiyet eklendi; Boot 4 geçişinde kaldırılacak.
+- **Gitleaks:** Satır aşırı eşleşen false-positive üreten kurallar sıkılaştırıldı; tüm geçmiş (965 commit) **temiz**, sızıntı yok.
+- **Canlı API yetki kontrolü:** Yeni ve mevcut hassas uçlar yetkisiz istekte 401; actuator `env/prometheus` doğrudan backend'de 401; güvenlik başlıkları (CSP, HSTS, X-Frame, `nosniff`, referrer/permissions policy) aktif.
+
+### Doğrulama
+- Backend: `mvn -B clean verify` — **2927 test**, 0 hata, 1 atlama, JaCoCo kapıları (instruction ≥%55, branch ≥%35, line ≥%60); yeni `IstisnaYonetimiH2EntegrasyonTest` 8 test (kural/politika seed, 7 kuralın tespiti ve kaynak düzelmesi, olay birleştirme, yaşam döngüsü/adım zorunluluğu/SLA uzatma, 4 kademeli idempotent eskalasyon, senkronizasyon hatası + otomatik kapatma, liste/özet/benim/atama/kaynak, teslimat olayı). V219+V220 canlı PostgreSQL'de uygulandı.
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**437 dosya / 4605 test**), `build`, `bundle:check` (**148,0 KB JS / 17,7 KB CSS gzip**) temiz; `npm audit --omit=dev` 0.
+- Güvenlik: Trivy backend fs 0 (CRITICAL/HIGH), Gitleaks 965 commit 0 sızıntı, yetki/başlık smoke testleri geçti.
+- Canlı UI: `/istisnalar` ve detay Lighthouse **100/100/100/100**, 390px taşma 0; `/hesap-ayarlari`, `/sistem?sekme=saglik|yedekleme`, `/yedekler` ve `/sistem-durum` yönlendirmeleri tarayıcıda doğrulandı.
+- E2E: Tam Cypress paketi (headless Chrome, üretim preview) — **35 spec / 265 test**, 0 hata; ayarlar/redirect/rol koruması, yedekleme sekmesi, POS/saha/dialog/a11y senaryoları dahil.
+
 ## [2.11.0] - 2026-12-24 (Sistem Merkezi: Audit Explorer, oturum/cihaz/IP, yetki simülasyonu, işlem onayı, risk, sağlık, hata, yedek ve güncelleme)
 
 ### Backend

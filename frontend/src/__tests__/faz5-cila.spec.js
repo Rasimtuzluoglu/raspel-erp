@@ -53,6 +53,8 @@ describe('Faz 5 — dokunma hedefleri ve odak', () => {
     expect(kod).toMatch(/\.ayarlar-nav-oge:focus-visible[\s\S]*?outline:\s*2px solid var\(--accent\)/)
     expect(kod).toMatch(/\.ayarlar-nav-baglanti:focus-visible[\s\S]*?outline:\s*2px solid var\(--accent\)/)
     expect(kod).toMatch(/\.ayarlar-nav-merkez:focus-visible/)
+    expect(kod).toMatch(/\.sistem-kopru-link:focus-visible[\s\S]*?outline:\s*2px solid var\(--accent\)/)
+    expect(kod).toMatch(/\.sistem-kopru-link\s*\{[\s\S]*?min-height:\s*var\(--dokunma-hedef\)/)
     expect(kod).toMatch(/\.bolum-secici-input:focus-visible[\s\S]*?outline:\s*2px solid var\(--accent\)/)
     expect(kod).toMatch(/<label[\s\S]*?for="bolum-secici"[\s\S]*?>[\s\S]*?\{\{ t\('hesapAyarlari\.bolumSec'\) \}\}/)
     expect(temaKod).toContain('.color-dot.custom:focus-within')
@@ -91,6 +93,8 @@ describe('Faz 5 — baslik hiyerarsisi ve kart dili', () => {
   it('kart basliklari h3 kullanir; bildirim kanal alt basliklari h4 kalir', () => {
     expect(appCss).toMatch(/\.p-card-title h3\s*\{/)
     expect(kod).toMatch(/<template #title>[\s\S]*?<h3>/)
+    expect(kod).toContain('class="sistem-kopru-link"')
+    expect(kod).not.toContain('data-test="guncelleme-kontrol"')
     expect(fisKod).toMatch(/<template #title>[\s\S]*?<h3 class="baslik-ic">/)
     expect(ipKod).toMatch(/<template #title>[\s\S]*?<h3 class="baslik-satir">/)
     expect(passkeyKod).toMatch(/<template #title>[\s\S]*?<h3>/)

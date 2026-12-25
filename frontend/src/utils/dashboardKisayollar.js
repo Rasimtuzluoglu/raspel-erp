@@ -27,7 +27,7 @@ export const KISAYOL_KATALOGU = [
   { key: 'raporlar', to: '/raporlar', anahtar: 'dashboard.raporlar', ikon: 'pi pi-chart-bar', renk: 'raporlar' },
   { key: 'kokpit', to: '/yonetici-kokpiti', anahtar: 'dashboard.kokpit', ikon: 'pi pi-chart-line', renk: 'kokpit', admin: true },
   { key: 'ajanda', to: '/ajanda', anahtar: 'dashboard.ajanda', ikon: 'pi pi-calendar', renk: 'ajanda' },
-  { key: 'yedekler', to: '/yedekler', anahtar: 'dashboard.yedekler', ikon: 'pi pi-save', renk: 'yedekler', admin: true }
+  { key: 'yedekler', to: '/sistem?sekme=yedekleme', anahtar: 'dashboard.yedekler', ikon: 'pi pi-save', renk: 'yedekler', admin: true }
 ]
 
 /** Varsayilan serit: mevcut 8 islem (katalogun ilk 8 kaydi). */

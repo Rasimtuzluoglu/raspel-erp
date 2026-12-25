@@ -13,3 +13,17 @@
 # MinioClient derleme uyumsuzluğu (okhttp3.HttpUrl) yarattığı için yükseltme
 # ertelendi. 8.6.x uyumluluğu doğrulandığında bu satır kaldırılmalıdır.
 CVE-2025-59952
+
+# CVE-2026-47884, CVE-2026-47890, CVE-2026-59313, CVE-2026-47889, CVE-2026-59282 - Spring Framework 6.2.19
+# Spring Boot 3.5.16'nin getirdigi Spring Framework 6.2.19 icin 6.2.x hattinda duzeltme yok;
+# duzeltme Spring Framework 7.0.9 (Spring Boot 4 major) ile geliyor. Boot 4 gecisi ayri is olarak planlandi.
+# - 47884: XsltView + "/**" view rendering gerektiriyor; uygulama tamamen @RestController JSON API, XsltView/view resolver kullanmiyor.
+# - 47889: WebFlux + Jetty 12 cookie SameSite; uygulama Spring MVC + Tomcat, WebFlux/Jetty yok.
+# - 47890 / 59313: SSE + view fragments / functional web framework (RouterFunction); sohbet SSE'si annotated controller ve JSON data event kullaniyor.
+# - 59282: WebDataBinder kullanici property path data binding; uygulamada @ModelAttribute/form command binding yok, API'ler @RequestBody/@RequestParam.
+# Yeniden degerlendirme: Spring Boot 4 gecisinde (Spring Framework >=7.0.9) bu satirlar kaldirilacak.
+CVE-2026-47884
+CVE-2026-47890
+CVE-2026-59313
+CVE-2026-47889
+CVE-2026-59282

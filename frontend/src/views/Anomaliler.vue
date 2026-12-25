@@ -28,6 +28,16 @@
           @click="excelIndir"
         />
         <Button
+          :label="t('anomaliler.istisnaMerkezi')"
+          icon="pi pi-exclamation-triangle"
+          outlined
+          size="small"
+          :aria-label="t('anomaliler.istisnaMerkezi')"
+          :title="t('anomaliler.istisnaMerkezi')"
+          data-test="anomali-istisna-merkezi"
+          @click="router.push('/istisnalar')"
+        />
+        <Button
           v-if="isAdmin"
           :label="t('anomaliler.kuralAyarlari')"
           icon="pi pi-cog"

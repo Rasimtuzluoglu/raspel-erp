@@ -47,8 +47,8 @@ describe('Mobil dokunma hedefleri (375px)', () => {
     })
 
     cy.visit('/stoklar')
-    cy.get('.toolbar .p-button-icon-only').should('have.length.at.least', 2)
-    cy.get('.toolbar .p-button-icon-only').each(($el) => {
+    cy.get('.stok-arac-sag .p-button').should('have.length.at.least', 2)
+    cy.get('.stok-arac-sag .p-button').each(($el) => {
       const r = $el[0].getBoundingClientRect()
       expect(r.width, 'stok toolbar ikon genislik').to.be.at.least(44)
       expect(r.height, 'stok toolbar ikon yukseklik').to.be.at.least(44)

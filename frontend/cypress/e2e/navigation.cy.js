@@ -35,6 +35,24 @@ describe('Navigation', () => {
       statusCode: 200,
       body: { toplamCariSayisi: 0, toplamBakiye: 0, toplamFatura: 0, toplamStok: 0, aylikGelirGider: [], sonHareketler: [], enCokSatanlar: [] }
     }).as('dashboard')
+    // Sistem Merkezi/İstisna uçları: sayfa ilk açılışta boş durumla kararlı kalsın.
+    cy.intercept('GET', '/api/sistem/**', { statusCode: 200, body: [] }).as('sistemCatchAll')
+    cy.intercept('GET', '/api/sistem/audit/olaylar*', {
+      statusCode: 200,
+      body: { content: [], totalElements: 0, totalPages: 0 }
+    }).as('sistemAuditOlaylar')
+    cy.intercept('GET', '/api/sistem/yedekleme/ozet', {
+      statusCode: 200,
+      body: { yedekler: [], zamanlama: null, gecmis: [] }
+    }).as('sistemYedekOzet')
+    cy.intercept('GET', '/api/sistem/yedekleme/gecmis', { statusCode: 200, body: [] }).as('sistemYedekGecmis')
+    cy.intercept('GET', '/api/sistem/yedekleme/cloud-config', { statusCode: 200, body: {} }).as('sistemYedekCloud')
+    cy.intercept('GET', '/api/sistem/saglik', {
+      statusCode: 200,
+      body: { durum: 'UP', surum: '2.12.0', uptimeMs: 1000, bilesenler: {} }
+    }).as('sistemSaglik')
+    cy.intercept('GET', '/api/sistem/saglik/gecmis*', { statusCode: 200, body: [] }).as('sistemSaglikGecmis')
+    cy.intercept('GET', '/api/istisna-kurallari*', { statusCode: 200, body: [] }).as('istisnaKurallari')
 
     cy.window().then((win) => {
       win.localStorage.setItem('raspel_erp_gelismis_mod', 'true')
@@ -99,19 +117,25 @@ describe('Navigation', () => {
     })
   })
 
-  it('should navigate to Yedekler via Ayarlar > Yönetim (admin only)', () => {
+  it('should navigate to Sistem Merkezi via Ayarlar > Yönetim (admin only)', () => {
     cy.visit('/hesap-ayarlari')
-    cy.get('[data-test="yonetim-yedekler"]').scrollIntoView().should('be.visible').click()
-    cy.url().should('include', '/yedekler')
-    cy.get('[data-test="page-header-ayarlar"]')
+    cy.get('[data-test="yonetim-yedekler"]').should('not.exist')
+    cy.get('[data-test="yonetim-sistem-durum"]').should('not.exist')
+    cy.get('[data-test="yonetim-sistem-merkezi"]')
+      .scrollIntoView()
       .should('be.visible')
-      .and('have.attr', 'href', '/hesap-ayarlari')
+      .should('have.attr', 'href', '/sistem')
+      .click()
+    cy.url().should('include', '/sistem')
+    cy.url().should('not.include', '/yetki-reddi')
+    cy.get('[data-test="page-header-ayarlar"]').should('not.exist')
+    // Sistem Merkezi kendi sidebar girişidir; Ayarlar dönüş linki gösterilmez.
   })
 
   it('Ayarlar bölümünden gidilen yönetim sayfasında geri bağlantısı bölümü korur', () => {
     cy.visit('/hesap-ayarlari?bolum=guvenlik')
-    cy.get('[data-test="yonetim-yedekler"]').scrollIntoView().should('be.visible').click()
-    cy.url().should('include', '/yedekler')
+    cy.get('[data-test="yonetim-kullanicilar"]').scrollIntoView().should('be.visible').click()
+    cy.url().should('include', '/kullanicilar')
     cy.get('[data-test="page-header-ayarlar"]')
       .should('have.attr', 'href', '/hesap-ayarlari?bolum=guvenlik')
       .click()
@@ -119,8 +143,21 @@ describe('Navigation', () => {
   })
 
   it('doğrudan açılan yönetim sayfasında Ayarlar bağlantısı güvenli varsayılana döner', () => {
-    cy.visit('/yedekler')
+    cy.visit('/kullanicilar')
     cy.get('[data-test="page-header-ayarlar"]').should('have.attr', 'href', '/hesap-ayarlari')
+  })
+
+  it('eski /yedekler ve /sistem-durum rotaları Sistem Merkezi sekmelerine yönlendirir ve query korunur', () => {
+    cy.visit('/yedekler?kor=1')
+    cy.location('pathname').should('eq', '/sistem')
+    cy.location('search').should('include', 'sekme=yedekleme').and('include', 'kor=1')
+    cy.get('[data-test="sm-tab-yedekleme"]').should('have.class', 'sm-sekme--aktif')
+    cy.get('[data-test="page-header-ayarlar"]').should('not.exist')
+
+    cy.visit('/sistem-durum?kor=1')
+    cy.location('pathname').should('eq', '/sistem')
+    cy.location('search').should('include', 'sekme=saglik').and('include', 'kor=1')
+    cy.get('[data-test="sm-tab-saglik"]').should('have.class', 'sm-sekme--aktif')
   })
 
   it('should logout successfully', () => {
