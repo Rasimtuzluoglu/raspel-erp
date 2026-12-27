@@ -164,7 +164,7 @@ const sec = (satir) => {
   height: 33px;
   padding: 0 7px;
   border-bottom: 1px solid var(--border);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;

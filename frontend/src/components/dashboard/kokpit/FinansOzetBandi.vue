@@ -1,13 +1,16 @@
 <template>
   <section
     class="finans-ozet-bandi"
+    :class="{ 'finans-ozet-bandi--guncelleniyor': guncelleniyor }"
     data-test="finans-ozet-bandi"
     role="group"
     :aria-label="t('dashboard.finansalOzet')"
+    :aria-busy="guncelleniyor ? 'true' : undefined"
   >
     <template v-if="yukleniyor && kpi.length === 0">
+      <!-- Yüklenirken de yüklü düzenle aynı odaklı ızgara: kolon genişlikleri oynamaz. -->
       <div
-        class="finans-ust"
+        class="finans-ust finans-ust--odakli"
         data-test="finans-ust"
       >
         <div
@@ -17,16 +20,16 @@
           :class="{ 'metrik-iskelet--buyuk': n === 1 }"
           aria-hidden="true"
         >
-          <span class="metrik-iskelet-etiket" />
-          <span class="metrik-iskelet-deger" />
-          <span class="metrik-iskelet-alt" />
+          <Skeleton class="metrik-iskelet-etiket" />
+          <Skeleton class="metrik-iskelet-deger" />
+          <Skeleton class="metrik-iskelet-alt" />
         </div>
       </div>
       <div
         class="finans-ikincil"
         aria-hidden="true"
       >
-        <span
+        <Skeleton
           v-for="n in 3"
           :key="`kpi-alt-iskelet-${n}`"
           class="ikincil-iskelet"
@@ -69,7 +72,7 @@
 
       <!-- İkincil metrikler: görsel ağırlığı düşük, hâlâ erişilebilir -->
       <div
-        v-if="ikincil.length > 0"
+        v-if="ikincil.length > 0 || guncelleniyor"
         class="finans-ikincil"
         data-test="finans-ikincil"
       >
@@ -102,7 +105,33 @@
             >{{ bicimliDegisim(oge.degisimYuzde) }}</span>
           </span>
         </component>
+        <span
+          v-if="guncelleniyor"
+          class="finans-durum"
+          role="status"
+          data-test="finans-guncelleniyor"
+        >
+          <i
+            class="pi pi-spinner pi-spin"
+            aria-hidden="true"
+          />
+          {{ t('dashboard.kokpitGuncelleniyor') }}
+        </span>
       </div>
+
+      <!-- Boş dönem: ciro ve marj 0 ise kullanıcıya nedenini söyle. -->
+      <p
+        v-if="bosVeri && !guncelleniyor"
+        class="finans-bos-donem"
+        role="status"
+        data-test="finans-bos-donem"
+      >
+        <i
+          class="pi pi-info-circle"
+          aria-hidden="true"
+        />
+        <span>{{ t('dashboard.kokpitDonemVeriYok') }}</span>
+      </p>
     </template>
   </section>
 </template>
@@ -111,12 +140,15 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import KpiKart from '../../KpiKart.vue'
+import { Skeleton } from '@/components/ui/skeleton'
 import { formatPara, formatYuzde } from '../../../utils/format.js'
 
 const props = defineProps({
   kpi: { type: Array, default: () => [] },
   yukleniyor: { type: Boolean, default: false },
-  paraBirimi: { type: String, default: 'TRY' }
+  paraBirimi: { type: String, default: 'TRY' },
+  /** Dönem değişimi gibi arka plan tazelemesi sürerken KPI bandı soluklaşır. */
+  guncelleniyor: { type: Boolean, default: false }
 })
 
 const { t, te } = useI18n()
@@ -126,7 +158,8 @@ const ANAHTARLAR = {
   alacak: 'dashboard.kokpitAlacak',
   verecek: 'dashboard.kokpitVerecek',
   netCalismaSermayesi: 'dashboard.kokpitNetCalismaSermayesi',
-  ciro: 'dashboard.kokpitCiro',
+  // Fatura bazlı ciro; "Gelir (tahsilat)" ile karışmaması için açık etiket.
+  ciro: 'dashboard.kokpitDonemCirosuFatura',
   brutKar: 'dashboard.kokpitBrutKar',
   marj: 'dashboard.kokpitMarj',
   vadesiGecen: 'dashboard.kokpitVadesiGecen'
@@ -149,6 +182,14 @@ const birincil = computed(() => {
 const ikincil = computed(() => props.kpi.filter(
   (oge) => !birincil.value.includes(oge) && oge.anahtar !== 'vadesiGecen'
 ))
+
+// Seçili dönemde satış faturası yoksa ciro ve marj 0 gelir; kullanıcıya nedeni söylenir.
+const bosVeri = computed(() => {
+  if (!Array.isArray(props.kpi) || props.kpi.length === 0) return false
+  const harita = new Map(props.kpi.map((oge) => [oge.anahtar, Number(oge?.deger) || 0]))
+  if (!harita.has('ciro') || !harita.has('marj')) return false
+  return harita.get('ciro') === 0 && harita.get('marj') === 0
+})
 
 const etiket = (oge) => {
   const anahtar = ANAHTARLAR[oge?.anahtar]
@@ -247,10 +288,22 @@ const trendSinifi = (yuzde) => {
 
 <style scoped>
 .finans-ozet-bandi {
+  /* İskelet ve yüklü KPI kartı aynı minimum yüksekliği paylaşır (CLS = 0).
+     6×24 + 8 + 6 = 158px: masaüstü KpiKart premium yüksekliği (~155px) + pay. */
+  --kpi-iskelet-yukseklik: calc(var(--space-8) * 6 + var(--space-3) + var(--space-2));
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+}
+.finans-ozet-bandi--guncelleniyor .finans-ust {
+  opacity: 0.55;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .finans-ozet-bandi--guncelleniyor .finans-ust {
+    transition: none;
+  }
 }
 .finans-ust {
   display: grid;
@@ -276,17 +329,31 @@ const trendSinifi = (yuzde) => {
   background: var(--accent);
   border-radius: var(--radius-card) var(--radius-card) 0 0;
 }
-/* Yukseklik yuklu KpiKart premium ile ayni: etiket + deger + sparkline + alt
-   satir + dolgular. Boylece veri gelince izgara buyumez (CLS). */
+/* Masaüstünde ikincil KPI değerleri (Kâr Marjı / Alacak / Verecek) 20px'e
+   çıkar; odak kartı --kpi-value-hero ile ayrışmayı sürdürür. */
+@media (min-width: 901px) {
+  .finans-ust :deep(.kpi-kart--premium:not(.kpi-kart--buyuk) .kpi-deger) {
+    font-size: var(--font-2xl);
+    letter-spacing: -0.03em;
+  }
+}
+/* Yukseklik yuklu KpiKart premium ile ayni paylasilan token'dan gelir; veri
+   gelince izgara buyumez/kuculmez (CLS). Masaustunde yuklu kart da ayni
+   minimum yuksekligi kullanir (asagidaki media kurali). */
 .metrik-iskelet {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  min-height: 168px;
+  min-height: var(--kpi-iskelet-yukseklik);
   padding: var(--space-5);
   border: 1px solid var(--surface-border, var(--border));
   border-radius: var(--radius-card);
   background: var(--kpi-notr-bg, var(--bg-card));
+}
+@media (min-width: 521px) {
+  .finans-ust :deep(.kpi-kart--premium) {
+    min-height: var(--kpi-iskelet-yukseklik);
+  }
 }
 .metrik-iskelet-etiket,
 .metrik-iskelet-deger,
@@ -380,6 +447,32 @@ const trendSinifi = (yuzde) => {
   border-radius: var(--radius-sm);
   background: var(--bg-muted);
   animation: metrik-pulse 1.4s ease-in-out infinite;
+}
+.finans-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px var(--space-3) 2px var(--space-4);
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
+}
+.finans-durum i {
+  font-size: var(--font-xs);
+}
+.finans-bos-donem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
+  line-height: 1.4;
+}
+.finans-bos-donem i {
+  flex-shrink: 0;
+  font-size: var(--font-xs);
 }
 /* Dokunmatik işaretçide çipler 44 px hedefe çıkar (yatay şeritte satır büyür). */
 @media (hover: none) and (pointer: coarse) {

@@ -6,6 +6,7 @@
     kompakt-baslik
     :baslik="t('dashboard.bekleyenIsler')"
     :aria-label="t('dashboard.bekleyenIsler')"
+    :heading-level="3"
   >
     <template #ust>
       <span
@@ -19,7 +20,7 @@
       class="bekleyen-iskeletler"
       aria-hidden="true"
     >
-      <span
+      <Skeleton
         v-for="n in 3"
         :key="`bekleyen-iskelet-${n}`"
         class="bekleyen-iskelet"
@@ -71,10 +72,12 @@
       </li>
     </ul>
 
-    <button
+    <Button
       v-if="gizliSayi > 0"
       type="button"
-      class="bekleyen-tumu no-print"
+      variant="outline"
+      size="sm"
+      class="bekleyen-tumu no-print h-auto focus-visible:ring-0"
       data-test="bekleyen-tumunu-gor"
       :aria-expanded="genisletildi"
       @click="genisletildi = !genisletildi"
@@ -85,12 +88,14 @@
       <template v-else>
         {{ t('dashboard.akisTumunuGor', { n: gizliSayi }) }}
       </template>
-    </button>
+    </Button>
 
-    <button
+    <Button
       v-if="onayGorebilir"
       type="button"
-      class="bekleyen-alt no-print"
+      variant="outline"
+      size="sm"
+      class="bekleyen-alt no-print h-auto focus-visible:ring-0"
       data-test="bekleyen-onay-merkezi"
       @click="emit('onaylar')"
     >
@@ -99,13 +104,15 @@
         class="pi pi-arrow-right"
         aria-hidden="true"
       />
-    </button>
+    </Button>
   </PanelKart>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import PanelKart from '../../PanelKart.vue'
 import { formatPara } from '../../../utils/format.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
@@ -252,14 +259,14 @@ const degerMetni = (oge) => {
 .bekleyen-metin {
   flex: 1;
   min-width: 0;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin, var(--font-xs));
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bekleyen-deger {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin, var(--font-xs));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);

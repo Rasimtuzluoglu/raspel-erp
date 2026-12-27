@@ -4,6 +4,7 @@
     ikon="pi pi-wallet"
     :yukleniyor="yukleniyor"
     :hata="hata"
+    :heading-level="3"
     data-test="nakit-bolumu"
   >
     <template #ust>
@@ -241,11 +242,12 @@ const gunEtiketi = (tarih) => {
 }
 
 const barEtiketleri = computed(() => gunlukAkis.value.map((gun) => gunEtiketi(gun.tarih)))
+// Ortak grafik renk sozlugu: giris = accent (gelir), cikis = danger (gider).
 const barSerileri = computed(() => [
   {
     ad: t('dashboard.kokpitNakitGiris'),
     degerler: gunlukAkis.value.map((gun) => Number(gun.giris) || 0),
-    renk: 'var(--success)'
+    renk: 'var(--accent)'
   },
   {
     ad: t('dashboard.kokpitNakitCikis'),
@@ -317,7 +319,7 @@ const dagitimEtiketi = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -337,6 +339,7 @@ const dagitimEtiketi = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--accent-text);
@@ -413,14 +416,15 @@ const dagitimEtiketi = computed(() =>
 .nakit-dagilim-kasa {
   background: var(--accent);
 }
+/* Banka notr tondur; gelir/gider semantiginden ayrisir. */
 .nakit-dagilim-banka {
-  background: var(--info);
+  background: var(--text-muted);
 }
 .nakit-dagilim-etiketler {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .nakit-dagilim-etiketler i {
@@ -453,7 +457,7 @@ const dagitimEtiketi = computed(() =>
   color: var(--danger-text);
 }
 .nakit-saglik-metin {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .nakit-saglik-metin strong {
@@ -517,7 +521,7 @@ const dagitimEtiketi = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 .nakit-runway-deger span {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .nakit-runway-bar {
@@ -550,12 +554,12 @@ const dagitimEtiketi = computed(() =>
   gap: var(--space-3);
 }
 .nakit-grafik-baslik {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   font-weight: 600;
   color: var(--text-muted);
 }
 .nakit-net {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   font-weight: 600;
   color: var(--success-text);
   font-variant-numeric: tabular-nums;
@@ -607,7 +611,8 @@ const dagitimEtiketi = computed(() =>
   gap: 4px;
   align-self: flex-end;
   width: auto;
-  padding: var(--space-1) 2px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: var(--accent-text);

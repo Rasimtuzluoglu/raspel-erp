@@ -11,10 +11,10 @@
       v-if="gorunurIslemVar"
       class="hizli-liste"
     >
-      <button
+      <Button
         v-if="finansYazabilir"
         type="button"
-        class="hizli-islem hizli-islem--birincil"
+        class="hizli-islem hizli-islem--birincil h-auto focus-visible:ring-0"
         data-test="hizli-tahsilat"
         @click="emit('tahsilat')"
       >
@@ -29,12 +29,13 @@
           class="pi pi-angle-right hizli-ok"
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
-      <button
+      <Button
         v-if="finansYazabilir"
         type="button"
-        class="hizli-islem"
+        variant="outline"
+        class="hizli-islem h-auto focus-visible:ring-0"
         data-test="hizli-odeme"
         @click="emit('odeme')"
       >
@@ -49,51 +50,62 @@
           class="pi pi-angle-right hizli-ok"
           aria-hidden="true"
         />
-      </button>
+      </Button>
 
-      <router-link
+      <Button
         v-if="faturaAcilabilir"
-        to="/faturalar?yeni=1"
-        class="hizli-islem"
+        as-child
+        variant="outline"
+        class="hizli-islem h-auto focus-visible:ring-0"
         :class="{ 'hizli-islem--birincil': faturaBirincil }"
-        data-test="hizli-yeni-fatura"
       >
-        <span
-          class="hizli-ikon"
-          aria-hidden="true"
+        <router-link
+          to="/faturalar?yeni=1"
+          data-test="hizli-yeni-fatura"
         >
-          <i class="pi pi-file-plus" />
-        </span>
-        <span class="hizli-etiket">{{ t('dashboard.yeniFatura') }}</span>
-        <i
-          class="pi pi-angle-right hizli-ok"
-          aria-hidden="true"
-        />
-      </router-link>
+          <span
+            class="hizli-ikon"
+            aria-hidden="true"
+          >
+            <i class="pi pi-file-plus" />
+          </span>
+          <span class="hizli-etiket">{{ t('dashboard.yeniFatura') }}</span>
+          <i
+            class="pi pi-angle-right hizli-ok"
+            aria-hidden="true"
+          />
+        </router-link>
+      </Button>
 
-      <router-link
+      <Button
         v-if="masrafAcilabilir"
-        to="/masraflar?yeni=1"
-        class="hizli-islem"
-        data-test="hizli-masraf"
+        as-child
+        variant="outline"
+        class="hizli-islem h-auto focus-visible:ring-0"
       >
-        <span
-          class="hizli-ikon"
-          aria-hidden="true"
+        <router-link
+          to="/masraflar?yeni=1"
+          data-test="hizli-masraf"
         >
-          <i class="pi pi-receipt" />
-        </span>
-        <span class="hizli-etiket">{{ t('dashboard.kokpitHizliMasraf') }}</span>
-        <i
-          class="pi pi-angle-right hizli-ok"
-          aria-hidden="true"
-        />
-      </router-link>
+          <span
+            class="hizli-ikon"
+            aria-hidden="true"
+          >
+            <i class="pi pi-receipt" />
+          </span>
+          <span class="hizli-etiket">{{ t('dashboard.kokpitHizliMasraf') }}</span>
+          <i
+            class="pi pi-angle-right hizli-ok"
+            aria-hidden="true"
+          />
+        </router-link>
+      </Button>
 
-      <button
+      <Button
         v-if="onayGorebilir"
         type="button"
-        class="hizli-islem"
+        variant="outline"
+        class="hizli-islem h-auto focus-visible:ring-0"
         data-test="hizli-onaylar"
         @click="emit('onaylar')"
       >
@@ -113,7 +125,7 @@
           class="pi pi-angle-right hizli-ok"
           aria-hidden="true"
         />
-      </button>
+      </Button>
     </div>
     <p
       v-else
@@ -129,6 +141,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
 import PanelKart from '../../PanelKart.vue'
 import { useAuthStore } from '../../../stores/authStore.js'
 import { rotaErisilebilirMi } from '../../../config/rotaErisim.js'

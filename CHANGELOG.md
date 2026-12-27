@@ -2,6 +2,28 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.13.0] - 2026-12-27 (Anasayfa/kokpit masaüstü revizyonu + shadcn-vue & Tailwind/Vue uyumu)
+
+### Anasayfa (kokpit)
+- **Hiyerarşi ve bölge sırası:** Karar bandı (KPI + kritik şerit + hızlı işlemler) → Finans bandı (Nakit projeksiyonu + Döviz) → **Bugün** (Son İşlemler + Bekleyen İşler) → **Analiz** (grafikler) → Detaylı analiz sekmeleri. Yönetici İçgörüleri varsayılan görünümden kaldırıldı. 1440×900'de `docH` 3470 → ~2800px; varsayılan görünür PanelKart 13 → 9.
+- **Analiz grafikleri:** Varsayılan 4 yüksek sinyalli kart (Aylık Gelir/Gider, Satış Kategorileri, Son 30 Gün Trend, Kategori Kârlılığı); kalan kartlar "Tüm grafikler (N)" düğmesiyle açılıyor (`aria-expanded`).
+- **Tekrar temizliği:** Bekleyen İşler'den kritik şeritle aynı olan Vadesi Geçen / Kritik Stok satırları çıkarıldı; Kasa/Banka, Ödeme Yöntemi, Stok Değeri varsayılan görünümden "Tüm grafikler" arkasına alındı.
+- **Dönem koherens:** Backend `GET /api/dashboard/grafikler?donem=BU_AY|GECEN_AY|BU_CEYREK|BU_YIL`; kategori kârlılığı, ödeme yöntemi, en çok satanlar ve kategori satışları seçili döneme göre hesaplanıyor. Frontend dönem değişiminde kokpit + grafikleri paralel yeniliyor, eski yanıtları sıra numarasıyla yok sayıyor; kartlarda dönem ("Geçen Ay") ve sabit rolling etiketler ("Son 12 Ay", "Son 30 Gün") gösteriliyor.
+- **Tipografi & erişilebilirlik:** Kokpit kapsamında gövde/satır metni 13–14px, ikincil KPI değerleri 20px; masaüstü hedefleri ≥32px (dokunmatik 44px); Kategori Kârlılığı satırları gerçek `router-link`; PanelKart `headingLevel` ile h1 → h2 → h3 hiyerarşisi; kırpılan 4 öğe (döviz adları, Ödeme Yöntemi başlığı) düzeltildi (Döviz 2×2, tek TCMB kaynağı, başlık sarma); tek solid aksan CTA "Tahsilat" (nakit uyarı CTA'sı outlined).
+- **P2 cila:** KPI iskeleti/kart ortak yüksekliği (~158px) ve odaklı ızgara; yenileme hatasında toast + "Güncellenemedi" bayat işareti; grafik renk sözlüğü (Gelir/Ciro accent, Gider/Maliyet danger, Kâr success, Banka nötr) ve bar gradyanlarının kaldırılması; "Dönem Cirosu (Fatura)" / "Gelir (tahsilat)" / "Gider (ödeme)" ayrımı; detay sekmeleri `v-if` + `<KeepAlive>` ile lazy mount; Ozellestirme/TahsilatDialog/OnayDialog/NakitTakvimi/Onboarding `defineAsyncComponent`; `useKokpitParaBirimi`, `useKokpitSekmeleri`, `useKokpitDisariAktarim` composable'ları; filtre çubuğunda "Düzenle" ve netleştirilmiş çekmece başlığı; boş dönem mikro-metni ve `aria-busy` durumu.
+
+### shadcn-vue & Tailwind/Vue uyumu
+- **Kurulum:** Vue `^3.5.45` + Tailwind 3.4.17 uyumlu shadcn-vue (`new-york`, CSS değişkenleri, JS): `components.json`, `jsconfig.json`, `@` alias (`vite.config.js`), `src/lib/utils.js` (`cn`), `tailwindcss-animate`, `reka-ui`, `class-variance-authority`, `clsx`, `tailwind-merge`, `@lucide/vue`.
+- **Tema bağlantısı:** `src/assets/tailwind.css` içinde `--sh-*` RGB kanal tokenları koyu/açık tema için app.css petrol/koyu-açık tokenlarının karşılığı; `tailwind.config.cjs` semantik renkler `rgb(var(--sh-*) / <alpha-value>)` ve radius eşlemesi; `preflight: false` korundu.
+- **Bileşenler:** `src/components/ui/` altında Button, Card, Badge, ToggleGroup/Toggle, Skeleton, Progress, Tooltip, Separator. `PanelKart` shadcn Card kompozisyonuna geçti; kokpitte Button (hızlı işlemler, filtre, retry, toggle), Badge (TCMB, marj, kritik), Skeleton, Progress (bütçe), Tooltip ve ToggleGroup (dönem) kullanıldı. `unplugin-vue-components` otomatik taramasına `src/components/ui/**` hariç tutularak proje genelindeki PrimeVue `Button` gölgelemesi önlendi.
+
+### Doğrulama
+- Backend: `mvn -B test` **2933 test**, 0 hata, 1 atlama.
+- Frontend: lint, `i18n:strict`, `design:check`, `test` **453 dosya / 4750 test**, build, `bundle:check` (**153,1 KB JS / 19,5 KB CSS gzip**, bütçe 220/30) temiz.
+- Cypress: `dashboard.cy.js` 21/21, `a11y-smoke.cy.js` 9/9, `navigation.cy.js` 16/16.
+- Lighthouse (desktop, 1440×900): Accessibility/Best Practices/SEO/Agentic **100/100/100/100**, 0 hata, CLS 0.003; açık/koyu temada 0 kontrast ihlali; 1440/1920/390'da 0 yatay taşma, 0 kırpma.
+- Canlı: Docker backend/frontend 2.13.0 healthy; `/api/durum` 2.13.0; dönem değişimi KPI + döneme bağlı grafikleri birlikte günceller.
+
 ## [2.12.3] - 2026-12-27 (Güvenlik sertleştirmesi: sır rotasyonu, CSRF, HTTPS/başlık sıkılaştırma)
 
 ### Güvenlik

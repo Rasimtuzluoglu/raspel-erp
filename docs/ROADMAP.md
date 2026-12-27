@@ -2,13 +2,22 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.12.3)
+## Güncel Durum (v2.13.0)
 
-- Testler: **2931 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4729 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4750 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **151,9 KB JS / 17,8 KB CSS gzip** (bütçe içinde).
+- İlk yük bundle: **153,1 KB JS / 19,5 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Majör / v2.13.0 — Anasayfa (kokpit) masaüstü revizyonu + shadcn-vue (tamamlandı, v2.13.0)
+
+- **Yerleşim & hiyerarşi:** Karar bandı → Finans bandı → **Bugün** (Son İşlemler + Bekleyen İşler) → **Analiz** (4 varsayılan grafik + "Tüm grafikler (N)" toggle) → Detay sekmeleri; Yönetici İçgörüleri kaldırıldı. 1440×900 `docH` 3470 → ~2800px; varsayılan PanelKart 13 → 9.
+- **Dönem koherens:** `/api/dashboard/grafikler?donem=` (BU_AY/GECEN_AY/BU_CEYREK/BU_YIL) ile kategori kârlılığı, ödeme yöntemi, en çok satanlar, kategori satışları döneme göre; frontend paralel yenileme + stale-response koruması + dönem/rolling etiketler.
+- **Tipografi & a11y:** Kokpit gövdesi 13–14px, ikincil KPI 20px; 32px hedefler (dokunmatik 44px); kârlılık satırları `router-link`; h1→h2→h3; 1440 kırpmaları giderildi (Döviz 2×2, tek TCMB, başlık sarma); tek solid CTA Tahsilat.
+- **shadcn-vue & Tailwind/Vue:** Vue 3.5.45 + Tailwind 3.4.17 uyumlu `new-york` kurulum; `components.json`, `@` alias, `--sh-*` semantik RGB tokenları, `cn()`, `tailwindcss-animate`, `reka-ui`; `src/components/ui/` (Button, Card, Badge, ToggleGroup/Toggle, Skeleton, Progress, Tooltip, Separator); PanelKart Card kompozisyonu; otomatik bileşen taramasında `ui/**` hariç tutuldu.
+- **P2 cila:** KPI iskeleti ~158px + odaklı ızgara; yenileme hatası toast + bayat işareti; grafik renk sözlüğü ve gradyan temizliği; etiket ayrımı; detay sekmeleri `v-if` + KeepAlive; koşullu bileşenler `defineAsyncComponent`; 3 composable (`useKokpitParaBirimi/Sekmeleri/DisariAktarim`); "Düzenle" tetikleyicisi; boş dönem mikro-metni/`aria-busy`.
+- **Doğrulama:** Backend `mvn -B test` **2933**; frontend **453 dosya / 4750 test**; build + bundle **153,1/19,5 KB gzip**; Cypress dashboard 21/21, a11y-smoke 9/9, navigation 16/16; Lighthouse **100/100/100/100** (CLS 0.003); 1440/1920/390 + açık/koyu 0 taşma/0 kırpma/0 kontrast ihlali; Docker 2.13.0.
 
 ### Yama / v2.12.3 — Güvenlik sertleştirmesi (tamamlandı, v2.12.3)
 

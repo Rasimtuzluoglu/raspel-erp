@@ -1,19 +1,23 @@
 <template>
-  <section
+  <!-- shadcn-vue Card kompozisyonu; dış API (.panel-kart*, slotlar, data-test)
+       ve bölüm/region semantiği korunur (aria-label varsa role="region"). -->
+  <Card
     class="panel-kart"
     :class="[
       `panel-kart--${boyut}`,
       {
         'panel-kart--sakin': azaltHareket,
         'panel-kart--hata': !!hata,
-        'panel-kart--kompakt-baslik': kompaktBaslik
+        'panel-kart--kompakt-baslik': kompaktBaslik,
+        'panel-kart--baslik-cok-satir': baslikCokSatir
       }
     ]"
+    :role="rol"
     :data-test="dataTest"
   >
-    <header
+    <CardHeader
       v-if="baslikVar"
-      class="panel-kart-ust"
+      class="panel-kart-ust flex-row gap-0 p-0"
     >
       <div class="panel-kart-baslik-grubu">
         <span
@@ -25,9 +29,12 @@
         </span>
         <div class="panel-kart-metin">
           <slot name="baslik">
-            <h2 class="panel-kart-baslik">
+            <component
+              :is="baslikEtiketi"
+              class="panel-kart-baslik"
+            >
               {{ baslik }}
-            </h2>
+            </component>
           </slot>
           <p
             v-if="altBaslik"
@@ -43,11 +50,11 @@
       >
         <slot name="ust" />
       </div>
-    </header>
+    </CardHeader>
 
-    <div
+    <CardContent
       v-if="hata"
-      class="panel-kart-hata"
+      class="panel-kart-hata p-0"
       role="alert"
     >
       <i
@@ -55,36 +62,38 @@
         aria-hidden="true"
       />
       <span>{{ hata }}</span>
-    </div>
+    </CardContent>
 
-    <div
+    <CardContent
       v-else-if="yukleniyor"
-      class="panel-kart-iskelet"
+      class="panel-kart-iskelet p-0"
       aria-hidden="true"
     >
-      <span class="panel-iskelet-satir panel-iskelet-satir--genis" />
-      <span class="panel-iskelet-satir" />
-      <span class="panel-iskelet-satir panel-iskelet-satir--kisa" />
-    </div>
+      <Skeleton class="panel-iskelet-satir panel-iskelet-satir--genis" />
+      <Skeleton class="panel-iskelet-satir" />
+      <Skeleton class="panel-iskelet-satir panel-iskelet-satir--kisa" />
+    </CardContent>
 
-    <div
+    <CardContent
       v-else
-      class="panel-kart-govde"
+      class="panel-kart-govde p-0"
     >
       <slot />
-    </div>
+    </CardContent>
 
-    <footer
+    <CardFooter
       v-if="$slots.alt && !yukleniyor && !hata"
-      class="panel-kart-alt"
+      class="panel-kart-alt p-0"
     >
       <slot name="alt" />
-    </footer>
-  </section>
+    </CardFooter>
+  </Card>
 </template>
 
 <script setup>
-import { computed, useSlots } from 'vue'
+import { computed, useAttrs, useSlots } from 'vue'
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useHareketAzaltma } from '../composables/useHareketAzaltma.js'
 
 const props = defineProps({
@@ -100,12 +109,24 @@ const props = defineProps({
     default: 'standart',
     validator: (deger) => ['standart', 'kompakt'].includes(deger)
   },
-  kompaktBaslik: { type: Boolean, default: false }
+  kompaktBaslik: { type: Boolean, default: false },
+  /** Başlık hiyerarşi seviyesi (1-6); bölüm başlığı altındaki kartlarda 3 kullanılır. */
+  headingLevel: {
+    type: Number,
+    default: 2,
+    validator: (deger) => Number.isInteger(deger) && deger >= 1 && deger <= 6
+  },
+  /** Uzun başlıkların 2 satıra kadar sarılmasına izin verir (tek satır ellipsis yerine). */
+  baslikCokSatir: { type: Boolean, default: false }
 })
 
+const attrs = useAttrs()
 const slots = useSlots()
 const { azaltHareket } = useHareketAzaltma()
 const baslikVar = computed(() => !!(props.baslik || slots.baslik || slots.ust))
+const baslikEtiketi = computed(() => `h${props.headingLevel}`)
+// <section> + aria-label ile gelen region semantiğini Card (div) kökünde korur.
+const rol = computed(() => (attrs['aria-label'] || attrs['aria-labelledby'] ? 'region' : undefined))
 </script>
 
 <style scoped>
@@ -200,6 +221,19 @@ const baslikVar = computed(() => !!(props.baslik || slots.baslik || slots.ust))
   letter-spacing: 0.04em;
   color: var(--text-muted);
   text-transform: uppercase;
+}
+/* Başlık + sağ özet sığmadığında başlık tek satırda kesilmek yerine 2 satıra sarar. */
+.panel-kart--baslik-cok-satir .panel-kart-ust {
+  align-items: flex-start;
+}
+.panel-kart--baslik-cok-satir .panel-kart-baslik {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .panel-kart-alt-baslik {
   margin: 2px 0 0;

@@ -150,6 +150,40 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi, rolYetkileri = null) => {
     body: { duzen: null }
   }).as('tercihler')
 
+  cy.intercept('GET', '/api/dashboard/grafikler*', {
+    statusCode: 200,
+    body: {
+      kategoriSatislari: [
+        { kategori: 'Gıda', tutar: 12000 },
+        { kategori: 'Ambalaj', tutar: 4000 }
+      ],
+      aylikGelirGider: [
+        { ay: '2026-11', gelir: 9000, gider: 3000 },
+        { ay: '2026-12', gelir: 12000, gider: 4000 }
+      ],
+      enCokSatanlar: [{ stokAd: 'MDF Lam 18mm', stokKodu: 'MDF-18', satisMiktari: 255 }],
+      kasaBanka: { kasa: 80110.5, banka: 48777 },
+      stokDegeri: {
+        toplamDeger: 177535,
+        kritikAdet: 2,
+        kategoriler: [{ kategori: 'Gıda', deger: 95080, adet: 5 }]
+      },
+      gunlukSatisTrendi: [
+        { tarih: '2026-11-01', tutar: 1000, adet: 1 },
+        { tarih: '2026-11-02', tutar: 3000, adet: 2 }
+      ],
+      kategoriKarliligi: [
+        { kategori: 'Gıda', ciro: 4000, maliyet: 2500, kar: 1500, marj: 37.5, adet: 3 }
+      ],
+      odemeYontemiDagilimi: [
+        { yontem: 'NAKIT', tutar: 3000, adet: 2 },
+        { yontem: 'KART', tutar: 1000, adet: 1 }
+      ],
+      hedef: { ciro: 0, gerceklesen: 0, kar: 0, hedefKar: 0 },
+      butceGerceklesen: []
+    }
+  }).as('grafikler')
+
   const akisVerisi = Array.from({ length: 12 }, (_, i) => {
     const turler = ['TAHSILAT', 'FATURA', 'ODEME', 'SIPARIS']
     const tur = turler[i % turler.length]
@@ -172,7 +206,9 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi, rolYetkileri = null) => {
       { tur: 'ONAY_IZIN', baslik: 'İzin Onayı', adet: 2, tutar: null, oncelik: 90, route: '/onaylar?tur=IZIN', ikon: 'pi pi-calendar', renk: '#3b82f6' },
       { tur: 'ONAY_MASRAF', baslik: 'Masraf Onayı', adet: 1, tutar: 2500, oncelik: 85, route: '/onaylar?tur=MASRAF', ikon: 'pi pi-wallet', renk: '#f59e0b' },
       { tur: 'VADESI_GECEN', baslik: 'Vadesi Geçen', adet: 3, tutar: 15000, oncelik: 95, route: '/tahsilat', ikon: 'pi pi-exclamation-triangle', renk: '#ef4444' },
-      { tur: 'KRITIK_STOK', baslik: 'Kritik Stok', adet: 5, tutar: null, oncelik: 82, route: '/stoklar?kritik=1', ikon: 'pi pi-box', renk: '#8b5cf6' }
+      { tur: 'KRITIK_STOK', baslik: 'Kritik Stok', adet: 5, tutar: null, oncelik: 82, route: '/stoklar?kritik=1', ikon: 'pi pi-box', renk: '#8b5cf6' },
+      { tur: 'ONAY_SIPARIS', baslik: 'Sipariş Onayı', adet: 1, tutar: null, oncelik: 80, route: '/onaylar?tur=SIPARIS', ikon: 'pi pi-shopping-cart', renk: '#0f766e' },
+      { tur: 'BEKLEYEN_TESLIMAT', baslik: 'Bekleyen Teslimat', adet: 2, tutar: null, oncelik: 60, route: '/teslimatlar', ikon: 'pi pi-truck', renk: '#64748b' }
     ]
   }).as('gorevler')
 
@@ -288,15 +324,61 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="akis-tumunu-gor"]').should('contain', '12')
     cy.get('[data-test="kokpit-bekleyen-isler"]').should('be.visible')
     cy.get('[data-test="bekleyen-oge-ONAY_IZIN"]').should('be.visible')
-    cy.get('[data-test="bekleyen-oge-VADESI_GECEN"]').should('be.visible')
+    // Kritik şeritle aynı olan satırlar (vadesi geçen / kritik stok) tekrarlanmaz;
+    // aksiyon görevleri (onay, masraf, bekleyen teslimat) kartta kalır.
+    cy.get('[data-test="bekleyen-oge-VADESI_GECEN"]').should('not.exist')
+    cy.get('[data-test="bekleyen-oge-KRITIK_STOK"]').should('not.exist')
+    cy.get('[data-test="bekleyen-oge-ONAY_MASRAF"]').should('be.visible')
+    cy.get('[data-test="bekleyen-oge-BEKLEYEN_TESLIMAT"]').should('be.visible')
 
-    // Detay bölümleri sekmeli: ilk açılışta yalnız aktif sekme (nakit) görünür.
+    // Bölge sırası: Bugün (Son İşlemler + Bekleyen İşler) grafiklerden önce gelir.
+    cy.get('[data-test="kokpit-grafikler"]').then(($grafik) => {
+      cy.get('[data-test="kokpit-bekleyen-isler"]').should(($bekleyen) => {
+        const sonra = $bekleyen[0].compareDocumentPosition($grafik[0]) & Node.DOCUMENT_POSITION_FOLLOWING
+        expect(sonra, 'Bugün bölümü grafiklerden önce').to.be.greaterThan(0)
+      })
+    })
+    cy.get('.kokpit-bugun h2').should('contain', 'Bugün')
+    cy.get('.kokpit-analiz h2').should('contain', 'Analiz')
+    cy.get('[data-test="kokpit-icgoruler"]').should('not.exist')
+
+    // Grafikler: varsayılan 4 yüksek sinyal kartı; kalanlar "Tüm grafikler" ile açılır.
+    cy.get('[data-test="grafik-gelir-gider-karti"]').should('be.visible')
+    cy.get('[data-test="grafik-kategori-karti"]').should('be.visible')
+    cy.get('[data-test="grafik-trend-karti"]').should('be.visible')
+    cy.get('[data-test="grafik-kategori-karlilik-karti"]').should('be.visible')
+    for (const gizli of ['grafik-odeme-karti', 'grafik-en-cok-satan-karti', 'grafik-kasa-banka-karti', 'grafik-stok-karti']) {
+      cy.get(`[data-test="${gizli}"]`).should('not.exist')
+    }
+    cy.get('[data-test="kokpit-tum-grafikler"]')
+      .should('have.attr', 'aria-expanded', 'false')
+      .and('contain', 'Tüm grafikler (4)')
+      .click()
+    cy.get('[data-test="kokpit-tum-grafikler"]')
+      .should('have.attr', 'aria-expanded', 'true')
+      .and('contain', 'Daha az grafik')
+    cy.get('[data-test="grafik-odeme-karti"]').should('be.visible')
+    cy.get('[data-test="grafik-en-cok-satan-karti"]').should('be.visible')
+    cy.get('[data-test="grafik-kasa-banka-karti"]').should('be.visible')
+    cy.get('[data-test="grafik-stok-karti"]').should('be.visible')
+    cy.get('[data-test="kokpit-tum-grafikler"]').click()
+    cy.get('[data-test="grafik-odeme-karti"]').should('not.exist')
+
+    // Detay bölümleri sekmeli: ilk açılışta yalnız aktif sekme (nakit) mount edilir.
     cy.get('[data-test="kokpit-sekmeler"] [role="tab"]').should('have.length', 4)
     cy.get('[data-test="kokpit-bolum-nakit"]').should('be.visible')
+    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 1)
     for (const anahtar of ['alacakVerecek', 'karMarj', 'faturaSiparis', 'nakit']) {
       cy.get(`[data-test="kokpit-tab-${anahtar}"]`).click()
       cy.get(`[data-test="kokpit-bolum-${anahtar}"]`).should('be.visible')
+      cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 1)
     }
+
+    // Görünür "Düzenle" tetikleyicisi özelleştirme çekmecesini açar (menüdeki tetikleyici de kalır).
+    cy.get('[data-test="kokpit-duzenle"]').should('be.visible').click()
+    cy.get('[data-test="kokpit-ozellestirme"]').should('be.visible')
+    cy.get('[data-test="ozellestirme-kapat"]').click()
+    cy.get('[data-test="kokpit-ozellestirme"]').should('not.exist')
     // Nakit takvimi varsayılan kapalı (ikincil bölge).
     cy.get('[data-test="nakit-takvimi"]').should('not.exist')
     yatayTasmaYok()
@@ -371,14 +453,32 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="kokpit-takvim-ac"]').should('have.attr', 'aria-expanded', 'true')
   })
 
-  it('kokpit-donem-filtresi: dönem değişince yeni istek gider', () => {
+  it('kokpit-donem-filtresi: dönem değişince kokpit ve grafikler yeni dönemle istenir', () => {
     cy.viewport(1440, 900)
     anasayfaAc()
+
+    // Yeni dönem etiketli grafik kartı: başlıkta seçili dönem, rolling kartta sabit etiket.
+    cy.get('[data-test="grafik-kategori-karti"]').should('contain', 'Bu Ay')
+    cy.get('[data-test="grafik-gelir-gider-karti"]').should('contain', 'Son 12 Ay')
+
+    cy.intercept('GET', '/api/dashboard/grafikler*', (req) => {
+      req.reply({
+        statusCode: 200,
+        body: { kategoriSatislari: [{ kategori: 'Gıda', tutar: 500 }], aylikGelirGider: [] }
+      })
+    }).as('grafiklerGecenAy')
 
     cy.get('[data-test="donem-GECEN_AY"]').click()
     cy.wait('@kokpit').then(({ request }) => {
       expect(request.query.donem).to.eq('GECEN_AY')
     })
+    cy.wait('@grafiklerGecenAy').then(({ request }) => {
+      expect(request.query.donem).to.eq('GECEN_AY')
+    })
+    cy.get('[data-test="grafik-kategori-karti"] .panel-kart-baslik').should('contain', 'Geçen Ay')
+    cy.get('[data-test="grafik-gelir-gider-karti"] .panel-kart-baslik')
+      .should('contain', 'Son 12 Ay')
+      .and('not.contain', 'Geçen Ay')
   })
 
   it('kokpit-kritik-serit-detay: kritik öğe hedef rotaya yönlendirir (gorevSec ile aynı kural)', () => {
@@ -400,7 +500,10 @@ describe('Anasayfa finans kokpiti', () => {
 
     cy.get('[data-test="ozellestirme-gorunurluk-karMarj"]').uncheck({ force: true })
     cy.get('[data-test="kokpit-bolum-karMarj"]').should('not.exist')
-    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 3)
+    cy.get('[data-test="kokpit-tab-karMarj"]').should('not.exist')
+    // Lazy mount: yalnız aktif panel DOM'da kalır (sekme sayısı 3'e düşer).
+    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 1)
+    cy.get('[data-test="kokpit-sekmeler"] [role="tab"]').should('have.length', 3)
 
     cy.get('[data-test="ozellestirme-kaydet"]').click()
     cy.wait('@tercihKaydet').then(({ request }) => {
@@ -451,9 +554,10 @@ describe('Anasayfa finans kokpiti', () => {
       cy.get(`[data-test="${secici}"]`).should('not.exist')
     }
     cy.get('[data-test="hizli-yetki-yok"]').should('be.visible')
-    // Yetkisiz rolde kar/marj gelmez: 3 kart kalir, son kart yarim satir boslugu birakmaz.
+    // Yetkisiz rolde kar/marj gelmez: 3 sekme kalir, son kart yarim satir boslugu birakmaz.
     cy.get('[data-test="kokpit-bolum-karMarj"]').should('not.exist')
-    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 3)
+    cy.get('[data-test="kokpit-sekmeler"] [role="tab"]').should('have.length', 3)
+    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 1)
     sonDetayKartiTamGenislik('faturaSiparis')
   })
 
@@ -478,7 +582,8 @@ describe('Anasayfa finans kokpiti', () => {
       cy.get(`[data-test="${secici}"]`).should('not.exist')
     }
     cy.get('[data-test="kokpit-bolum-karMarj"]').should('not.exist')
-    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 3)
+    cy.get('[data-test="kokpit-sekmeler"] [role="tab"]').should('have.length', 3)
+    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 1)
     sonDetayKartiTamGenislik('faturaSiparis')
   })
 

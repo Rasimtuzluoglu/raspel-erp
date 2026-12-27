@@ -4,6 +4,7 @@
     ikon="pi pi-users"
     :yukleniyor="yukleniyor"
     :hata="hata"
+    :heading-level="3"
     data-test="alacak-verecek-bolumu"
   >
     <template #ust>
@@ -347,11 +348,11 @@ const cariDetay = (satir) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .alacak-performans-ust strong {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -408,7 +409,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
 }
 .alacak-oncelik i {
   flex-shrink: 0;
@@ -430,8 +431,11 @@ const cariDetay = (satir) => {
 }
 .alacak-oncelik-buton {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
   margin-left: auto;
-  padding: 2px 6px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--warning-border);
   border-radius: var(--radius-xs);
   background: transparent;
@@ -476,7 +480,8 @@ const cariDetay = (satir) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 5px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 var(--space-3);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
@@ -500,7 +505,8 @@ const cariDetay = (satir) => {
   gap: 4px;
   align-self: flex-end;
   width: auto;
-  padding: 4px 2px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: var(--accent-text);

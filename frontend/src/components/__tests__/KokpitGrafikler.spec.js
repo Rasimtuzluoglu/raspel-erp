@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import KokpitGrafikler from '../dashboard/kokpit/KokpitGrafikler.vue'
 import BuyukGrafik from '../dashboard/kokpit/BuyukGrafik.vue'
@@ -7,7 +7,10 @@ import DonutHalka from '../dashboard/kokpit/DonutHalka.vue'
 import { formatGunAy, formatPara } from '../../utils/format.js'
 
 const mountGrafikler = (props = {}) => mount(KokpitGrafikler, {
-  global: { plugins: [i18n] },
+  global: {
+    plugins: [i18n],
+    stubs: { 'router-link': RouterLinkStub }
+  },
   props: {
     grafikler: null,
     yukleniyor: false,
@@ -16,6 +19,12 @@ const mountGrafikler = (props = {}) => mount(KokpitGrafikler, {
     ...props
   }
 })
+
+// "Tüm grafikler" arkasındaki ikincil kartları açar.
+const tumGrafikleriAc = async (wrapper) => {
+  await wrapper.find('[data-test="kokpit-tum-grafikler"]').trigger('click')
+  return wrapper
+}
 
 const grafikVerisi = () => ({
   kategoriSatislari: [
@@ -77,19 +86,23 @@ describe('KokpitGrafikler', () => {
     expect(donut.find('.donut-lejant-pay').text()).toBe('%100')
   })
 
-  it('yuklenirken iskelet gosterir', () => {
+  it('yuklenirken iskelet gosterir', async () => {
     const wrapper = mountGrafikler({ yukleniyor: true })
 
     expect(wrapper.find('[data-test="kokpit-grafikler"]').attributes('aria-busy')).toBe('true')
-    // Kategori, gelir/gider, trend, ödeme, en çok satanlar, kasa/banka, kârlılık, stok = 8 kart iskeleti.
-    expect(wrapper.findAll('.grafik-iskelet')).toHaveLength(8)
+    // Varsayılan görünüm: gelir/gider, kategori, trend, kârlılık = 4 kart iskeleti.
+    expect(wrapper.findAll('.grafik-iskelet')).toHaveLength(4)
     expect(wrapper.find('[data-test="satis-kategorileri-donut"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="gunluk-satis-trendi-grafik"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="odeme-yontemi-donut"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="kategori-karliligi-liste"]').exists()).toBe(false)
+
+    // "Tüm grafikler" açılınca kalan 4 kartın iskeleti de gelir (toplam 8).
+    await tumGrafikleriAc(wrapper)
+    expect(wrapper.findAll('.grafik-iskelet')).toHaveLength(8)
   })
 
-  it('bos veya sifir veride bos durum gosterir; hedef/butce kartlarini gizler', () => {
+  it('bos veya sifir veride bos durum gosterir; hedef/butce kartlarini gizler', async () => {
     const wrapper = mountGrafikler({
       grafikler: {
         kategoriSatislari: [{ kategori: 'Gıda', tutar: 0 }],
@@ -104,11 +117,15 @@ describe('KokpitGrafikler', () => {
 
     expect(wrapper.find('[data-test="grafik-kategori-bos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-gelir-gider-bos"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-trend-bos"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-kategori-karlilik-bos"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-en-cok-satan-bos"]').exists()).toBe(false)
+
+    await tumGrafikleriAc(wrapper)
+
     expect(wrapper.find('[data-test="grafik-en-cok-satan-bos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-kasa-banka-bos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-stok-bos"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="grafik-trend-bos"]').exists()).toBe(true)
-    expect(wrapper.find('[data-test="grafik-kategori-karlilik-bos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-odeme-bos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="gunluk-satis-trendi-grafik"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="odeme-yontemi-donut"]').exists()).toBe(false)
@@ -117,11 +134,11 @@ describe('KokpitGrafikler', () => {
     expect(wrapper.findComponent(BuyukGrafik).exists()).toBe(false)
     expect(wrapper.find('[data-test="grafik-hedef-karti"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="grafik-butce-karti"]').exists()).toBe(false)
-    // Tek başına kalan stok kartı 12 kolonu kaplar.
-    expect(wrapper.find('[data-test="grafik-stok-karti"]').classes()).toContain('grafik-kart--12')
+    // Kasa/Banka (4) + Stok (8) son satırı tamamlar.
+    expect(wrapper.find('[data-test="grafik-stok-karti"]').classes()).toContain('grafik-kart--8')
   })
 
-  it('en cok satan, kasa/banka, stok, hedef ve butce kartlarini gercek alanlarla gosterir', () => {
+  it('en cok satan, kasa/banka, stok, hedef ve butce kartlarini gercek alanlarla gosterir', async () => {
     const wrapper = mountGrafikler({
       grafikler: {
         ...grafikVerisi(),
@@ -142,6 +159,7 @@ describe('KokpitGrafikler', () => {
         butceGerceklesen: [{ kategori: 'Pazarlama', butce: 10000, gerceklesen: 12000 }]
       }
     })
+    await tumGrafikleriAc(wrapper)
 
     const enCok = wrapper.find('[data-test="en-cok-satanlar-grafik"]')
     expect(enCok.exists()).toBe(true)
@@ -166,16 +184,44 @@ describe('KokpitGrafikler', () => {
     const stokKarti = wrapper.find('[data-test="grafik-stok-karti"]')
     expect(stokKarti.text()).toContain('177.535,00')
     expect(stokKarti.text()).toContain('2 kritik kalem')
-    // Son satırda 3 kart var → her biri 4 kolon.
-    expect(stokKarti.classes()).toContain('grafik-kart--4')
+    // Kasa/Banka (4) + Stok (8) satırı tamamlar; hedef ve bütçe 6+6.
+    expect(stokKarti.classes()).toContain('grafik-kart--8')
+    expect(wrapper.find('[data-test="grafik-hedef-karti"]').classes()).toContain('grafik-kart--6')
 
     expect(wrapper.find('[data-test="hedef-ciro-gauge"]').text()).toContain('%45')
     expect(wrapper.find('[data-test="hedef-kar-gauge"]').text()).toContain('%40')
     const butce = wrapper.find('[data-test="grafik-butce-karti"]')
     expect(butce.exists()).toBe(true)
+    expect(butce.classes()).toContain('grafik-kart--6')
     expect(butce.findAll('.butce-satir')).toHaveLength(1)
     expect(butce.text()).toContain('Pazarlama')
-    expect(butce.find('.butce-dolgu--asiri').exists()).toBe(true)
+    // Bütçe çubuğu shadcn Progress (role=progressbar) ile çizilir; aşım kırmızı sınıfla işaretlenir.
+    expect(butce.find('.butce-iz--asiri').exists()).toBe(true)
+    expect(butce.find('[role="progressbar"]').exists()).toBe(true)
+  })
+
+  it('ortak grafik renk sozlugu: kasa accent, banka notr; gelir accent, gider danger', async () => {
+    const wrapper = mountGrafikler({
+      grafikler: {
+        ...grafikVerisi(),
+        kasaBanka: { kasa: 600, banka: 400 }
+      }
+    })
+    await tumGrafikleriAc(wrapper)
+
+    const kasaBanka = wrapper.findComponent({ name: 'DonutHalka' })
+    // İlk DonutHalka satış kategorileri; kasa/banka donutunu data-test ile bul.
+    const kasaDonut = wrapper.find('[data-test="kasa-banka-donut"]')
+    expect(kasaDonut.exists()).toBe(true)
+    expect(kasaBanka.exists()).toBe(true)
+    const dilimler = wrapper.findAllComponents(DonutHalka)
+      .map((c) => c.props('dilimler'))
+      .find((liste) => Array.isArray(liste) && liste.some((d) => d.etiket === 'Kasa'))
+    expect(dilimler.map((d) => d.ton)).toEqual(['ana', 'notr'])
+
+    const gelirGider = wrapper.find('[data-test="grafik-gelir-gider-karti"]')
+    expect(gelirGider.text()).toContain(i18n.global.t('dashboard.kokpitGelirTahsilat'))
+    expect(gelirGider.text()).toContain(i18n.global.t('dashboard.kokpitGiderOdeme'))
   })
 
   it('hata durumunda zarif hata gosterir ve yenile olayi yayar', async () => {
@@ -187,8 +233,11 @@ describe('KokpitGrafikler', () => {
     expect(wrapper.find('[data-test="grafik-gelir-gider-hata"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="grafik-trend-hata"]').attributes('role')).toBe('alert')
     expect(wrapper.find('[data-test="grafik-kategori-karlilik-hata"]').attributes('role')).toBe('alert')
-    expect(wrapper.find('[data-test="grafik-odeme-hata"]').attributes('role')).toBe('alert')
+    expect(wrapper.find('[data-test="odeme-yontemi-donut"]').exists()).toBe(false)
     expect(wrapper.find('[data-test="satis-kategorileri-donut"]').exists()).toBe(false)
+
+    await tumGrafikleriAc(wrapper)
+    expect(wrapper.find('[data-test="grafik-odeme-hata"]').attributes('role')).toBe('alert')
 
     await hata.find('.grafik-yenile').trigger('click')
     expect(wrapper.emitted('yenile')).toHaveLength(1)
@@ -268,11 +317,17 @@ describe('KokpitGrafikler', () => {
     expect(satirlar[0].find('.karlilik-dolgu--ciro').exists()).toBe(true)
     expect(satirlar[0].find('.karlilik-dolgu--kar').exists()).toBe(true)
     expect(satirlar[0].find('.karlilik-marj--negatif').exists()).toBe(false)
-    // Erişilebilir metin alternatifi: satır aria-label'i ciro, kâr ve marjı içerir.
-    expect(satirlar[0].attributes('tabindex')).toBe('0')
-    expect(satirlar[0].attributes('aria-label')).toContain(`Ciro ${formatPara(1000, 'TRY')}`)
-    expect(satirlar[0].attributes('aria-label')).toContain(`Kâr ${formatPara(400, 'TRY')}`)
-    expect(satirlar[0].attributes('aria-label')).toContain('%40')
+    // Satır gerçek bir bağlantıdır: kategori detayına götürür; erişilebilir ad görünür metinden gelir.
+    expect(satirlar[0].classes()).toContain('karlilik-satir-link')
+    expect(satirlar[0].attributes('tabindex')).toBeUndefined()
+    expect(satirlar[0].attributes('aria-label')).toBeUndefined()
+    expect(satirlar[0].findComponent(RouterLinkStub).props('to')).toEqual({
+      path: '/raporlar/karlilik-analizi',
+      query: { kategori: 'Gıda' }
+    })
+    expect(satirlar[0].text()).toContain(`Ciro: ${formatPara(1000, 'TRY')}`)
+    expect(satirlar[0].text()).toContain(`Kâr: ${formatPara(400, 'TRY')}`)
+    expect(satirlar[0].text()).toContain('%40')
 
     // Negatif kâr: danger tonu (marj rozeti, iz ve tutar).
     expect(satirlar[1].find('.karlilik-marj--negatif').exists()).toBe(true)
@@ -315,7 +370,7 @@ describe('KokpitGrafikler', () => {
     expect(yetkisiz.find('[data-test="kategori-karliligi-liste"]').exists()).toBe(false)
   })
 
-  it('odeme yontemi dagilimini i18n etiketleri, tutar ve adetle donut olarak gosterir', () => {
+  it('odeme yontemi dagilimini i18n etiketleri, tutar ve adetle donut olarak gosterir', async () => {
     const wrapper = mountGrafikler({
       grafikler: {
         ...grafikVerisi(),
@@ -328,6 +383,7 @@ describe('KokpitGrafikler', () => {
         ]
       }
     })
+    await tumGrafikleriAc(wrapper)
 
     const kart = wrapper.find('[data-test="grafik-odeme-karti"]')
     expect(kart.exists()).toBe(true)
@@ -357,9 +413,105 @@ describe('KokpitGrafikler', () => {
     expect(donut.findComponent(DonutHalka).props('dilimler')[0].deger).toBe(600)
   })
 
-  it('odeme yontemi verisi yoksa bos durum gosterir', () => {
+  it('odeme yontemi verisi yoksa bos durum gosterir', async () => {
     const wrapper = mountGrafikler({ grafikler: { ...grafikVerisi(), odemeYontemiDagilimi: [] } })
+    await tumGrafikleriAc(wrapper)
     expect(wrapper.find('[data-test="grafik-odeme-bos"]').exists()).toBe(true)
     expect(wrapper.find('[data-test="odeme-yontemi-donut"]').exists()).toBe(false)
+  })
+
+  it('varsayilan gorunumde 4 yuksek sinyal karti vardir; kalanlar dugmeyle acilir', async () => {
+    const wrapper = mountGrafikler({
+      grafikler: {
+        ...grafikVerisi(),
+        gunlukSatisTrendi: [{ tarih: '2026-12-01', tutar: 100, adet: 1 }],
+        kategoriKarliligi: [{ kategori: 'Gıda', ciro: 1000, maliyet: 600, kar: 400, marj: 40, adet: 4 }]
+      }
+    })
+
+    // Varsayilan 4 kart: gelir/gider, satis kategorileri, trend, kategori karliligi.
+    expect(wrapper.find('[data-test="grafik-gelir-gider-karti"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-kategori-karti"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-trend-karti"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="grafik-kategori-karlilik-karti"]').exists()).toBe(true)
+    for (const secici of [
+      'grafik-odeme-karti',
+      'grafik-en-cok-satan-karti',
+      'grafik-kasa-banka-karti',
+      'grafik-stok-karti'
+    ]) {
+      expect(wrapper.find(`[data-test="${secici}"]`).exists(), secici).toBe(false)
+    }
+
+    const dugme = wrapper.find('[data-test="kokpit-tum-grafikler"]')
+    expect(dugme.exists()).toBe(true)
+    expect(dugme.attributes('aria-expanded')).toBe('false')
+    expect(dugme.text()).toContain(i18n.global.t('dashboard.kokpitTumGrafikler', { n: 4 }))
+
+    await dugme.trigger('click')
+
+    expect(dugme.attributes('aria-expanded')).toBe('true')
+    expect(dugme.text()).toContain(i18n.global.t('dashboard.kokpitDahaAzGrafik'))
+    for (const secici of [
+      'grafik-odeme-karti',
+      'grafik-en-cok-satan-karti',
+      'grafik-kasa-banka-karti',
+      'grafik-stok-karti'
+    ]) {
+      expect(wrapper.find(`[data-test="${secici}"]`).exists(), secici).toBe(true)
+    }
+
+    await dugme.trigger('click')
+    expect(dugme.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('[data-test="grafik-odeme-karti"]').exists()).toBe(false)
+  })
+
+  it('doneme bagli kartlarda secili donem, rolling kartlarda sabit etiket gosterir', async () => {
+    const wrapper = mountGrafikler({
+      donemKodu: 'GECEN_AY',
+      donemEtiketi: 'Geçen Ay',
+      grafikler: {
+        ...grafikVerisi(),
+        gunlukSatisTrendi: [{ tarih: '2026-12-01', tutar: 100, adet: 1 }],
+        kategoriKarliligi: [{ kategori: 'Gıda', ciro: 1000, maliyet: 600, kar: 400, marj: 40, adet: 4 }],
+        enCokSatanlar: [{ stokAd: 'Ürün', stokKodu: 'X', satisMiktari: 5 }],
+        kasaBanka: { kasa: 100, banka: 50 },
+        stokDegeri: { toplamDeger: 500, kritikAdet: 0, kategoriler: [{ kategori: 'Gıda', deger: 500, adet: 1 }] },
+        hedef: { ciro: 1000, gerceklesen: 500, kar: 100, hedefKar: 200 },
+        butceGerceklesen: [{ kategori: 'Pazarlama', butce: 100, gerceklesen: 50 }]
+      }
+    })
+    await tumGrafikleriAc(wrapper)
+
+    // Doneme bagli 4 kart: secili donem etiketi.
+    for (const secici of [
+      'grafik-kategori-karti',
+      'grafik-kategori-karlilik-karti',
+      'grafik-odeme-karti',
+      'grafik-en-cok-satan-karti'
+    ]) {
+      expect(wrapper.find(`[data-test="${secici}"] .panel-kart-baslik`).text(), secici).toContain('Geçen Ay')
+    }
+    // Rolling / snapshot kartlar: sabit etiketler.
+    expect(wrapper.find('[data-test="grafik-gelir-gider-karti"] .panel-kart-baslik').text())
+      .toContain(i18n.global.t('dashboard.kokpitGrafikSon12Ay'))
+    expect(wrapper.find('[data-test="grafik-gelir-gider-karti"] .panel-kart-baslik').text()).not.toContain('Geçen Ay')
+    expect(wrapper.find('[data-test="grafik-trend-karti"] .panel-kart-baslik').text())
+      .toContain(i18n.global.t('dashboard.kokpitGunlukSatisTrendi'))
+    expect(wrapper.find('[data-test="grafik-trend-karti"] .panel-kart-baslik').text()).not.toContain('Geçen Ay')
+    expect(wrapper.find('[data-test="grafik-kasa-banka-karti"] .panel-kart-baslik').text())
+      .toContain(i18n.global.t('dashboard.kokpitGrafikGuncel'))
+    expect(wrapper.find('[data-test="grafik-stok-karti"] .panel-kart-baslik').text())
+      .toContain(i18n.global.t('dashboard.kokpitGrafikGuncel'))
+    expect(wrapper.find('[data-test="grafik-hedef-karti"] .panel-kart-baslik').text())
+      .toContain(i18n.global.t('dashboard.donemBuAy'))
+    expect(wrapper.find('[data-test="grafik-hedef-karti"] .panel-kart-baslik').text()).not.toContain('Geçen Ay')
+  })
+
+  it('grafik kart basliklari h3 seviyesindedir (bolum h2 altinda)', () => {
+    const wrapper = mountGrafikler({ grafikler: grafikVerisi() })
+    const baslik = wrapper.find('[data-test="grafik-gelir-gider-karti"] .panel-kart-baslik')
+    expect(baslik.element.tagName).toBe('H3')
+    expect(baslik.classes()).toContain('panel-kart-baslik')
   })
 })

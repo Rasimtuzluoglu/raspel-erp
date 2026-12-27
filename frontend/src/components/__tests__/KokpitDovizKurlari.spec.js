@@ -64,7 +64,10 @@ describe('KokpitDovizKurlari', () => {
     expect(usd.text()).toContain('47,43')
     expect(usd.text()).toContain(t('dashboard.kokpitDovizAlis'))
     expect(usd.text()).toContain(t('dashboard.kokpitDovizSatis'))
-    expect(usd.text()).toContain('TCMB')
+    // Kaynak (TCMB) her kur kutusunda degil, kart altinda tek kez gosterilir.
+    expect(usd.text()).not.toContain('TCMB')
+    expect(w.findAll('[data-test="kokpit-doviz-kaynak"]')).toHaveLength(1)
+    expect(w.find('[data-test="kokpit-doviz-kaynak"]').text()).toBe('TCMB')
 
     // Alis/satis fiyati bicimi (eski/onbellek kaydi) de okunur.
     const eur = w.find('[data-test="kokpit-doviz-EUR"]')

@@ -6,6 +6,7 @@
     kompakt-baslik
     :baslik="t('dashboard.sonIslemler')"
     :aria-label="t('dashboard.sonIslemler')"
+    :heading-level="3"
   >
     <template #ust>
       <span
@@ -22,28 +23,32 @@
       role="group"
       :aria-label="t('dashboard.akisFiltreTumu')"
     >
-      <button
+      <Button
         type="button"
-        class="akis-filtre"
+        variant="ghost"
+        size="sm"
+        class="akis-filtre h-auto focus-visible:ring-0"
         :class="{ 'akis-filtre--aktif': tur === 'TUMU' }"
         :aria-pressed="tur === 'TUMU'"
         data-test="akis-filtre-TUMU"
         @click="turSec('TUMU')"
       >
         {{ t('dashboard.akisFiltreTumu') }}
-      </button>
-      <button
+      </Button>
+      <Button
         v-for="secenek in turler"
         :key="secenek"
         type="button"
-        class="akis-filtre"
+        variant="ghost"
+        size="sm"
+        class="akis-filtre h-auto focus-visible:ring-0"
         :class="{ 'akis-filtre--aktif': tur === secenek }"
         :aria-pressed="tur === secenek"
         :data-test="`akis-filtre-${secenek}`"
         @click="turSec(secenek)"
       >
         {{ turEtiketi(secenek) }}
-      </button>
+      </Button>
     </div>
 
     <template v-if="yukleniyor && olaylar.length === 0">
@@ -80,13 +85,15 @@
         aria-hidden="true"
       />
       <span>{{ t('dashboard.akisHata') }}</span>
-      <button
+      <Button
         type="button"
-        class="akis-yenile no-print"
+        variant="outline"
+        size="sm"
+        class="akis-yenile no-print h-auto focus-visible:ring-0"
         @click="emit('yenile')"
       >
         {{ t('dashboard.yenidenDene') }}
-      </button>
+      </Button>
     </p>
 
     <p
@@ -154,10 +161,12 @@
       </div>
     </div>
 
-    <button
+    <Button
       v-if="filtreli.length > varsayilanAdet"
       type="button"
-      class="akis-tumu no-print"
+      variant="outline"
+      size="sm"
+      class="akis-tumu no-print h-auto focus-visible:ring-0"
       :aria-expanded="genisletildi"
       data-test="akis-tumunu-gor"
       @click="genisletildi = !genisletildi"
@@ -173,13 +182,14 @@
         :class="genisletildi ? 'pi-angle-up' : 'pi-angle-down'"
         aria-hidden="true"
       />
-    </button>
+    </Button>
   </PanelKart>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
 import PanelKart from '../../PanelKart.vue'
 import { formatDate, formatPara } from '../../../utils/format.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
@@ -357,7 +367,10 @@ const zamanMetni = (tarih) => {
 }
 .akis-filtre {
   flex-shrink: 0;
-  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   background: transparent;
@@ -375,7 +388,8 @@ const zamanMetni = (tarih) => {
   border-color: var(--accent-border);
   color: var(--accent-text);
 }
-.akis-filtre--aktif {
+.akis-filtre--aktif,
+.akis-filtre--aktif:hover {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent-text);
@@ -452,7 +466,7 @@ const zamanMetni = (tarih) => {
   flex: 1;
 }
 .akis-metin-baslik {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin, var(--font-xs));
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -460,7 +474,7 @@ const zamanMetni = (tarih) => {
   white-space: nowrap;
 }
 .akis-metin-aciklama {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -474,7 +488,7 @@ const zamanMetni = (tarih) => {
   flex-shrink: 0;
 }
 .akis-tutar {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);

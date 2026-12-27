@@ -216,7 +216,7 @@ const ogeAria = (oge) => {
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
+  background: var(--accent);
   transform: scaleX(var(--bar-oran, 0));
   transform-origin: left center;
   animation: yatay-bar-buyu 520ms var(--ease-emphasized) both;

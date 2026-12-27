@@ -221,7 +221,7 @@ class DashboardControllerTest {
 
     @Test
     void grafikler_veriyiDoner() throws Exception {
-        when(dashboardService.grafiklerGetir(1L, "USER")).thenReturn(DashboardGrafikDTO.builder()
+        when(dashboardService.grafiklerGetir(1L, "USER", "BU_AY")).thenReturn(DashboardGrafikDTO.builder()
                 .alacakYaslandirma(List.of(DashboardDTO.AlacakYasDTO.builder()
                         .aralik("Vadesi Geçti").tutar(BigDecimal.TEN).build()))
                 .kasaBanka(DashboardGrafikDTO.KasaBankaDTO.builder()
@@ -253,6 +253,26 @@ class DashboardControllerTest {
                 .andExpect(jsonPath("$.stokDegeri.kategoriler[0].kategori").value("Gıda"))
                 .andExpect(jsonPath("$.stokDegeri.kategoriler[0].deger").value(30000))
                 .andExpect(jsonPath("$.stokDegeri.kategoriler[0].adet").value(12));
+    }
+
+    @Test
+    void grafikler_donemParametresiniIletirVeGecersizDonemiBuAyaDusurur() throws Exception {
+        when(dashboardService.grafiklerGetir(1L, "USER", "GECEN_AY"))
+                .thenReturn(DashboardGrafikDTO.builder().build());
+        when(dashboardService.grafiklerGetir(1L, "USER", "BU_AY"))
+                .thenReturn(DashboardGrafikDTO.builder().build());
+
+        mockMvc.perform(get("/api/dashboard/grafikler")
+                        .param("donem", "gecen_ay")
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isOk());
+        verify(dashboardService).grafiklerGetir(1L, "USER", "GECEN_AY");
+
+        mockMvc.perform(get("/api/dashboard/grafikler")
+                        .param("donem", "saçma")
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isOk());
+        verify(dashboardService).grafiklerGetir(1L, "USER", "BU_AY");
     }
 
     @Test

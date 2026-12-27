@@ -174,6 +174,19 @@ public interface FaturaKalemRepository extends JpaRepository<FaturaKalem, Long> 
                                      @Param("tur") com.raspel.erp.entity.ticaret.Fatura.FaturaTur tur,
                                      @Param("durum") com.raspel.erp.entity.ticaret.Fatura.FaturaDurum durum);
 
+    /** Sectigi donem araliginda kategori bazli satis toplamlari (SATIS + KESILDI). */
+    @Query("SELECT COALESCE(s.kategori, 'Kategorisiz') AS kategori, COALESCE(SUM(k.tutar), 0) AS tutar " +
+           "FROM FaturaKalem k JOIN k.fatura f LEFT JOIN Stok s ON s.id = k.stokId " +
+           "WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+           "AND f.tarih BETWEEN :baslangic AND :bitis " +
+           "GROUP BY COALESCE(s.kategori, 'Kategorisiz') " +
+           "ORDER BY COALESCE(SUM(k.tutar), 0) DESC")
+    List<Object[]> kategoriSatislariDonem(@Param("sirketId") Long sirketId,
+                                          @Param("tur") com.raspel.erp.entity.ticaret.Fatura.FaturaTur tur,
+                                          @Param("durum") com.raspel.erp.entity.ticaret.Fatura.FaturaDurum durum,
+                                          @Param("baslangic") java.time.LocalDate baslangic,
+                                          @Param("bitis") java.time.LocalDate bitis);
+
     /**
      * Bir stogun tarih aralığındaki kesilmiş (ALIS/SATIS) fatura kalemlerini
      * ürün maliyet-kârlılık analizi için düz satır olarak döndürür.

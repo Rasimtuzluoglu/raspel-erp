@@ -648,33 +648,44 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public DashboardGrafikDTO grafiklerGetir(Long sirketId) {
-        return grafiklerGetir(sirketId, null);
+        return grafiklerGetir(sirketId, null, "BU_AY");
+    }
+
+    @Transactional(readOnly = true)
+    public DashboardGrafikDTO grafiklerGetir(Long sirketId, String rol) {
+        return grafiklerGetir(sirketId, rol, "BU_AY");
     }
 
     /**
-     * Ana + genişletilmiş grafik verileri. Legacy uçtaki hesapların aynısını
-     * kullanır (tek kaynak), ancak 30 günlük nakit akışı ve son 30 günün satış /
-     * kârlılık / ödeme dağılımı kırılımlarını döner. Kârlılık kırılımı yalnız
+     * Ana + genişletilmiş grafik verileri. Rolling trendler (12 aylık gelir/gider,
+     * son 30 gün nakit akışı ve günlük satış) sabittir; döneme bağlı grafikler
+     * (kategori kârlılığı, ödeme yöntemi, en çok satanlar, kategori satışları)
+     * seçilen {@code donem} aralığına göre hesaplanır. Kârlılık kırılımı yalnız
      * ADMIN/MUHASEBE rollerine açıktır; diğer rollerde boş liste döner.
+     *
+     * @param donem {@code BU_AY} (varsayılan), {@code GECEN_AY},
+     *               {@code BU_CEYREK}, {@code BU_YIL}
      */
     @Transactional(readOnly = true)
-    @Cacheable(value = "dashboard", key = "'grafikler:' + #sirketId + ':' + (#rol == null ? 'ALL' : #rol)",
+    @Cacheable(value = "dashboard",
+            key = "'grafikler:' + #sirketId + ':' + (#rol == null ? 'ALL' : #rol) + ':' + #donem",
             condition = "!@subeKapsam.kisitliMi()")
-    public DashboardGrafikDTO grafiklerGetir(Long sirketId, String rol) {
+    public DashboardGrafikDTO grafiklerGetir(Long sirketId, String rol, String donem) {
         if (SubeKapsamYardimcisi.kisitli()) return grafiklerKapsamli(sirketId, rol);
         boolean karGorebilir = rol == null || "ADMIN".equals(rol) || "MUHASEBE".equals(rol);
         HedefVerisi hedef = hedefVerisiHesapla(sirketId);
         KasaBanka kasaBanka = kasaBankaHesapla(sirketId);
+        DonemAraligi aralik = donemAraligiCoz(donem == null || donem.isBlank() ? "BU_AY" : donem);
 
         return DashboardGrafikDTO.builder()
                 .aylikGelirGider(aylikGelirGiderHesapla(sirketId))
                 .gunlukNakitAkisi(gunlukNakitAkisiHesapla(sirketId, 30))
                 .gunlukSatisTrendi(gunlukSatisTrendiHesapla(sirketId))
                 .kategoriKarliligi(karGorebilir
-                        ? kategoriKarliligiHesapla(sirketId) : Collections.emptyList())
-                .odemeYontemiDagilimi(odemeYontemiDagilimiHesapla(sirketId))
-                .enCokSatanlar(enCokSatanlarHesapla(sirketId, 5))
-                .kategoriSatislari(kategoriSatislariHesapla(sirketId))
+                        ? kategoriKarliligiHesapla(sirketId, aralik) : Collections.emptyList())
+                .odemeYontemiDagilimi(odemeYontemiDagilimiHesapla(sirketId, aralik))
+                .enCokSatanlar(enCokSatanlarHesaplaDonem(sirketId, 5, aralik))
+                .kategoriSatislari(kategoriSatislariHesaplaDonem(sirketId, aralik))
                 .alacakYaslandirma(alacakYaslandirmaHesapla(sirketId))
                 .enCokBorcCariler(enCokBorcCarilerHesapla(sirketId))
                 .enCokAlacakCariler(enCokAlacakCarilerHesapla(sirketId))
@@ -1095,12 +1106,11 @@ public class DashboardService {
         return seri;
     }
 
-    /** Son 30 günün kategori bazlı ciro / maliyet / kâr / marj kırılımı (en fazla 6 kategori). */
-    private List<DashboardGrafikDTO.KategoriKarlilikDTO> kategoriKarliligiHesapla(Long sirketId) {
-        LocalDate bugun = LocalDate.now();
-        LocalDate baslangic = bugun.minusDays(GRAFIK_TREND_GUN - 1L);
+    /** Seçili dönemde kategori bazlı ciro / maliyet / kâr / marj kırılımı (en fazla 6 kategori). */
+    private List<DashboardGrafikDTO.KategoriKarlilikDTO> kategoriKarliligiHesapla(Long sirketId, DonemAraligi aralik) {
         return safeGetList(() -> faturaKalemRepository.kategoriKarliligi(
-                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI, baslangic, bugun),
+                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI,
+                aralik.baslangic(), aralik.bitis()),
                 Collections.emptyList())
                 .stream()
                 .limit(GRAFIK_KATEGORI_LIMIT)
@@ -1126,12 +1136,11 @@ public class DashboardService {
                 .collect(Collectors.toList());
     }
 
-    /** Son 30 günün ödeme yöntemi dağılımı (tutar azalan). */
-    private List<DashboardGrafikDTO.OdemeYontemiDTO> odemeYontemiDagilimiHesapla(Long sirketId) {
-        LocalDate bugun = LocalDate.now();
-        LocalDate baslangic = bugun.minusDays(GRAFIK_TREND_GUN - 1L);
+    /** Seçili dönemin ödeme yöntemi dağılımı (tutar azalan). */
+    private List<DashboardGrafikDTO.OdemeYontemiDTO> odemeYontemiDagilimiHesapla(Long sirketId, DonemAraligi aralik) {
         return safeGetList(() -> faturaRepository.odemeYontemiDagilimi(
-                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI, baslangic, bugun),
+                sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI,
+                aralik.baslangic(), aralik.bitis()),
                 Collections.emptyList())
                 .stream()
                 .map(satir -> {
@@ -1166,12 +1175,24 @@ public class DashboardService {
     private List<DashboardDTO.EnCokSatanDTO> enCokSatanlarHesapla(Long sirketId, int limit) {
         return safeGetList(() -> stokHareketRepository.enCokSatanlarBySirket(sirketId), Collections.emptyList())
                 .stream().limit(limit)
-                .map(m -> DashboardDTO.EnCokSatanDTO.builder()
-                        .stokAd((String) m.get("stokAd"))
-                        .stokKodu((String) m.get("stokKodu"))
-                        .satisMiktari((BigDecimal) m.get("satisMiktari"))
-                        .build())
+                .map(this::enCokSatanMap)
                 .collect(Collectors.toList());
+    }
+
+    private List<DashboardDTO.EnCokSatanDTO> enCokSatanlarHesaplaDonem(Long sirketId, int limit, DonemAraligi aralik) {
+        return safeGetList(() -> stokHareketRepository.enCokSatanlarBySirketDonem(
+                sirketId, aralik.baslangic(), aralik.bitis()), Collections.emptyList())
+                .stream().limit(limit)
+                .map(this::enCokSatanMap)
+                .collect(Collectors.toList());
+    }
+
+    private DashboardDTO.EnCokSatanDTO enCokSatanMap(Map<String, Object> m) {
+        return DashboardDTO.EnCokSatanDTO.builder()
+                .stokAd((String) m.get("stokAd"))
+                .stokKodu((String) m.get("stokKodu"))
+                .satisMiktari((BigDecimal) m.get("satisMiktari"))
+                .build();
     }
 
     private List<DashboardDTO.CariOzetDTO> enCokBorcCarilerHesapla(Long sirketId) {
@@ -1192,14 +1213,28 @@ public class DashboardService {
 
     private List<DashboardDTO.KategoriSatisDTO> kategoriSatislariHesapla(Long sirketId) {
         return safeGetList(
-                () -> faturaKalemRepository.kategoriSatislari(sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI)
-                        .stream()
-                        .map(row -> DashboardDTO.KategoriSatisDTO.builder()
-                                .kategori((String) row[0])
-                                .tutar((BigDecimal) row[1])
-                                .build())
-                        .collect(Collectors.toList()),
-                Collections.emptyList());
+                () -> faturaKalemRepository.kategoriSatislari(sirketId, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI),
+                Collections.emptyList())
+                .stream()
+                .map(this::kategoriSatisMap)
+                .collect(Collectors.toList());
+    }
+
+    private List<DashboardDTO.KategoriSatisDTO> kategoriSatislariHesaplaDonem(Long sirketId, DonemAraligi aralik) {
+        return safeGetList(
+                () -> faturaKalemRepository.kategoriSatislariDonem(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, aralik.baslangic(), aralik.bitis()),
+                Collections.emptyList())
+                .stream()
+                .map(this::kategoriSatisMap)
+                .collect(Collectors.toList());
+    }
+
+    private DashboardDTO.KategoriSatisDTO kategoriSatisMap(Object[] row) {
+        return DashboardDTO.KategoriSatisDTO.builder()
+                .kategori((String) row[0])
+                .tutar((BigDecimal) row[1])
+                .build();
     }
 
     private List<DashboardDTO.AlacakYasDTO> alacakYaslandirmaHesapla(Long sirketId) {

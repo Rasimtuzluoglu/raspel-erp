@@ -11,18 +11,18 @@
         class="nakit-serit-metin"
         aria-hidden="true"
       >
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--deger" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--durum" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--meta" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--band" />
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--link" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--kisa" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--deger" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--durum" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--meta" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--band" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--link" />
       </div>
       <div
         class="nakit-serit-grafik"
         aria-hidden="true"
       >
-        <span class="nakit-serit-iskelet nakit-serit-iskelet--grafik" />
+        <Skeleton class="nakit-serit-iskelet nakit-serit-iskelet--grafik" />
       </div>
     </template>
 
@@ -74,17 +74,23 @@
           <p class="nakit-serit-negatif-not">
             {{ t('dashboard.kokpitNakitNegatifNot') }}
           </p>
-          <router-link
-            to="/tahsilat"
-            class="nakit-serit-link nakit-serit-tahsilat-cta"
-            data-test="nakit-projeksiyon-tahsilat-cta"
+          <Button
+            as-child
+            variant="outline"
+            size="sm"
+            class="nakit-serit-link nakit-serit-tahsilat-cta h-auto focus-visible:ring-0"
           >
-            {{ t('dashboard.kokpitNakitTahsilatCta') }}
-            <i
-              class="pi pi-arrow-right"
-              aria-hidden="true"
-            />
-          </router-link>
+            <router-link
+              to="/tahsilat"
+              data-test="nakit-projeksiyon-tahsilat-cta"
+            >
+              {{ t('dashboard.kokpitNakitTahsilatCta') }}
+              <i
+                class="pi pi-arrow-right"
+                aria-hidden="true"
+              />
+            </router-link>
+          </Button>
         </div>
 
         <router-link
@@ -124,6 +130,8 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import BuyukGrafik from './BuyukGrafik.vue'
 import { formatPara } from '../../../utils/format.js'
 import { NAKIT_GUVENLI_BANT } from '../../../utils/nakitSabitleri.js'
@@ -317,6 +325,7 @@ const seriler = computed(() => [{
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
   margin-top: 2px;
   color: var(--accent-text);
   font-size: var(--font-xs);
@@ -339,14 +348,15 @@ const seriler = computed(() => [{
   line-height: 1.45;
   color: var(--danger-on-soft);
 }
+/* İkincil CTA: ekrandaki tek solid aksan Hızlı İşlemler'deki "Tahsilat" kalır. */
 .nakit-serit-tahsilat-cta {
   margin-top: 0;
   padding: 0 var(--space-4);
   min-height: 36px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-border, var(--accent));
   border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--bg-card);
+  color: var(--accent-text);
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
 }
@@ -363,9 +373,9 @@ const seriler = computed(() => [{
   }
   .nakit-serit-tahsilat-cta:hover,
   .nakit-serit-tahsilat-cta:focus-visible {
-    color: var(--accent-contrast);
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
+    color: var(--accent-text);
+    border-color: var(--accent-border, var(--accent));
+    background: var(--accent-soft);
     text-decoration: none;
   }
 }

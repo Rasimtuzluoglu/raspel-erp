@@ -4,6 +4,7 @@
     ikon="pi pi-chart-line"
     :yukleniyor="yukleniyor"
     :hata="hata"
+    :heading-level="3"
     data-test="kar-marj-bolumu"
   >
     <template #ust>
@@ -145,7 +146,7 @@
         >
           <span class="kar-marj-trend-etiket">{{ t('dashboard.kokpitKarMarjMarj') }}</span>
           <MikroGrafik
-            :seriler="[{ degerler: marjSeri, renk: 'var(--info)' }]"
+            :seriler="[{ degerler: marjSeri, renk: 'var(--text-muted)' }]"
             :yukseklik="28"
             :aria-label="t('dashboard.kokpitKarMarjMarj')"
             data-test="kar-marj-grafik"
@@ -222,7 +223,6 @@ import BuyukGrafik from './BuyukGrafik.vue'
 import MiniTablo from './MiniTablo.vue'
 import KarKoprusu from './KarKoprusu.vue'
 import { formatPara } from '../../../utils/format.js'
-import { GRAFIK } from '../../../utils/grafikRenkleri.js'
 
 const props = defineProps({
   veri: { type: Object, default: null },
@@ -272,21 +272,22 @@ const maliyetOraniMetni = computed(() =>
 )
 
 const trend = computed(() => Array.isArray(props.veri?.trend) ? props.veri.trend : [])
+// Ortak grafik renk sozlugu: Ciro/Gelir = accent, Maliyet/Gider = danger, Kar = success.
 const trendSerileri = computed(() => [
   {
     ad: t('dashboard.kokpitKarMarjCiro'),
     degerler: trend.value.map((ay) => Number(ay.ciro) || 0),
-    renk: GRAFIK.yesil
+    renk: 'var(--accent)'
   },
   {
     ad: t('dashboard.kokpitKarMarjMaliyet'),
     degerler: trend.value.map((ay) => Number(ay.maliyet) || 0),
-    renk: GRAFIK.kirmizi
+    renk: 'var(--danger)'
   },
   {
     ad: t('dashboard.kokpitKarMarjKar'),
     degerler: trend.value.map((ay) => Number(ay.kar) || 0),
-    renk: GRAFIK.mavi
+    renk: 'var(--success)'
   }
 ])
 const marjSeri = computed(() => trend.value.map((ay) => Number(ay.marj) || 0))
@@ -433,11 +434,11 @@ const cariDetay = (satir) => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .kar-gauge-ust strong {
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -469,13 +470,14 @@ const cariDetay = (satir) => {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 10px;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .bolum-hizli-link {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--accent-text);
@@ -566,13 +568,13 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-pill);
 }
 .kar-legend-item--ciro::before {
-  background: var(--success);
+  background: var(--accent);
 }
 .kar-legend-item--maliyet::before {
   background: var(--danger);
 }
 .kar-legend-item--kar::before {
-  background: var(--info);
+  background: var(--success);
 }
 .kar-bos-metin {
   margin: 0;
@@ -603,7 +605,7 @@ const cariDetay = (satir) => {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning-text);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
 }
 .kar-tablolar {
   display: grid;
@@ -623,7 +625,8 @@ const cariDetay = (satir) => {
   gap: 4px;
   align-self: flex-end;
   width: auto;
-  padding: 4px 2px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: var(--accent-text);

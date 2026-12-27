@@ -120,20 +120,26 @@ export const useKokpitStore = defineStore('kokpit', () => {
   const grafikler = ref(null)
   const grafiklerYukleniyor = ref(false)
   const grafiklerHata = ref(null)
+  // Donem degisiminde ust uste binen isteklerde eski yanitin yeni veriyi
+  // ezmesini onler; yalniz son istek sonucu yazilir.
+  let grafikIsteSira = 0
 
-  const grafiklerYukle = async () => {
+  const grafiklerYukle = async (donemKodu = donem.value) => {
+    const sira = ++grafikIsteSira
     grafiklerYukleniyor.value = true
     grafiklerHata.value = null
     try {
-      const response = await dashboardAPI.grafikler()
+      const response = await dashboardAPI.grafikler({ donem: donemKodu })
+      if (sira !== grafikIsteSira) return grafikler.value
       grafikler.value = response?.data || null
       return grafikler.value
     } catch (err) {
+      if (sira !== grafikIsteSira) return null
       grafiklerHata.value = hataMesaji(err)
       console.error('Dashboard grafikleri yuklenemedi:', err)
       return null
     } finally {
-      grafiklerYukleniyor.value = false
+      if (sira === grafikIsteSira) grafiklerYukleniyor.value = false
     }
   }
 
@@ -177,7 +183,17 @@ export const useKokpitStore = defineStore('kokpit', () => {
 
   const donemDegistir = async (kod) => {
     donem.value = kod || 'BU_AY'
-    return getKokpit(donem.value)
+    // Grafikler daha once yuklendiyse (veya yukleniyorsa) yeni donemle tazelenir.
+    // Onceki veri hemen temizlenir: yeni donem yuklenirken iskelet, hata olursa
+    // hata durumu gorunur; baska donemin verisi yeni etiketle gosterilmez.
+    // Kokpit ve grafik istekleri paralel gider.
+    let grafikIstegi = Promise.resolve()
+    if (grafikler.value !== null || grafiklerYukleniyor.value) {
+      grafikler.value = null
+      grafikIstegi = grafiklerYukle(donem.value)
+    }
+    const [sonuc] = await Promise.all([getKokpit(donem.value), grafikIstegi])
+    return sonuc
   }
 
   const paraBirimiDegistir = (kod) => {

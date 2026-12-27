@@ -7,8 +7,10 @@
     <!-- Satış Kategorileri (4) + Aylık Gelir/Gider (8) -->
     <PanelKart
       class="grafik-kart grafik-kart--4"
-      :baslik="t('dashboard.kokpitSatisKategorileri')"
+      :baslik="donemliBaslik('dashboard.kokpitSatisKategorileri')"
       ikon="pi pi-chart-pie"
+      :heading-level="3"
+      baslik-cok-satir
       data-test="grafik-kategori-karti"
     >
       <template #ust>
@@ -20,7 +22,7 @@
           {{ enBuyukKategori?.etiket }} · {{ bicimPay(enBuyukKategori?.pay) }}
         </span>
       </template>
-      <div
+      <Skeleton
         v-if="yukleniyor && !veriVar"
         class="grafik-iskelet"
         aria-hidden="true"
@@ -36,13 +38,15 @@
           aria-hidden="true"
         />
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
+        </Button>
       </p>
       <p
         v-else-if="kategoriDilimleri.length === 0"
@@ -72,8 +76,10 @@
 
     <PanelKart
       class="grafik-kart grafik-kart--8"
-      :baslik="t('dashboard.kokpitAylikGelirGider')"
+      :baslik="gelirGiderBaslik"
       ikon="pi pi-chart-bar"
+      :heading-level="3"
+      baslik-cok-satir
       data-test="grafik-gelir-gider-karti"
     >
       <template #ust>
@@ -85,7 +91,7 @@
           <strong class="gizli-veri">{{ formatPara(toplamGelir - toplamGider, paraBirimi) }}</strong>
         </span>
       </template>
-      <div
+      <Skeleton
         v-if="yukleniyor && !veriVar"
         class="grafik-iskelet"
         aria-hidden="true"
@@ -101,13 +107,15 @@
           aria-hidden="true"
         />
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
+        </Button>
       </p>
       <p
         v-else-if="!gelirGiderVar"
@@ -136,11 +144,11 @@
         />
         <div class="grafik-toplam">
           <span>
-            {{ t('dashboard.kokpitGelir') }}:
+            {{ t('dashboard.kokpitGelirTahsilat') }}:
             <strong class="gizli-veri">{{ formatPara(toplamGelir, paraBirimi) }}</strong>
           </span>
           <span>
-            {{ t('dashboard.kokpitGider') }}:
+            {{ t('dashboard.kokpitGiderOdeme') }}:
             <strong class="gizli-veri">{{ formatPara(toplamGider, paraBirimi) }}</strong>
           </span>
         </div>
@@ -152,9 +160,11 @@
       class="grafik-kart grafik-kart--8"
       :baslik="t('dashboard.kokpitGunlukSatisTrendi')"
       ikon="pi pi-chart-line"
+      :heading-level="3"
+      baslik-cok-satir
       data-test="grafik-trend-karti"
     >
-      <div
+      <Skeleton
         v-if="yukleniyor && !veriVar"
         class="grafik-iskelet"
         aria-hidden="true"
@@ -170,13 +180,15 @@
           aria-hidden="true"
         />
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
+        </Button>
       </p>
       <p
         v-else-if="!trendVar"
@@ -218,201 +230,218 @@
       </div>
     </PanelKart>
 
+    <!-- İkincil kartlar: varsayılan gizli; "Tüm grafikler" düğmesiyle açılır. -->
+    <template v-if="tumGrafiklerAcik">
+      <PanelKart
+        class="grafik-kart grafik-kart--4"
+        :baslik="donemliBaslik('dashboard.kokpitOdemeYontemiDagilimi')"
+        ikon="pi pi-credit-card"
+        :heading-level="3"
+        baslik-cok-satir
+        data-test="grafik-odeme-karti"
+      >
+        <template #ust>
+          <span
+            v-if="odemeDilimleri.length > 0"
+            class="grafik-ust-ozet"
+            :title="enBuyukYontem?.etiket"
+          >
+            {{ enBuyukYontem?.etiket }} · {{ bicimPay(enBuyukYontem?.pay) }}
+          </span>
+        </template>
+        <Skeleton
+          v-if="yukleniyor && !veriVar"
+          class="grafik-iskelet"
+          aria-hidden="true"
+        />
+        <p
+          v-else-if="hata && !veriVar"
+          class="grafik-mesaj grafik-mesaj--hata"
+          role="alert"
+          data-test="grafik-odeme-hata"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="grafik-yenile no-print"
+            @click="emit('yenile')"
+          >
+            {{ t('dashboard.kokpitGrafikYenile') }}
+          </Button>
+        </p>
+        <p
+          v-else-if="odemeDilimleri.length === 0"
+          class="grafik-mesaj"
+          data-test="grafik-odeme-bos"
+        >
+          <i
+            class="pi pi-credit-card"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
+        </p>
+        <div
+          v-else
+          class="kategori-donut"
+        >
+          <DonutHalka
+            :dilimler="odemeDilimleri"
+            deger-bicimi="para"
+            :para-birimi="paraBirimi"
+            :merkez-etiket="t('dashboard.kokpitOdemeYontemiToplam')"
+            :bos-metin="t('dashboard.kokpitGrafikBos')"
+            data-test="odeme-yontemi-donut"
+          />
+        </div>
+      </PanelKart>
+
+      <!-- En Çok Satan Ürünler (8) + Kasa/Banka (4) -->
+      <PanelKart
+        class="grafik-kart grafik-kart--8"
+        :baslik="donemliBaslik('dashboard.kokpitEnCokSatanlar')"
+        ikon="pi pi-trophy"
+        :heading-level="3"
+        baslik-cok-satir
+        data-test="grafik-en-cok-satan-karti"
+      >
+        <template #ust>
+          <span
+            v-if="enCokSatanlar.length > 0"
+            class="grafik-ust-ozet"
+          >
+            <strong>{{ toplamSatisMiktari }}</strong> {{ t('dashboard.kokpitAdet') }}
+          </span>
+        </template>
+        <Skeleton
+          v-if="yukleniyor && !veriVar"
+          class="grafik-iskelet"
+          aria-hidden="true"
+        />
+        <p
+          v-else-if="hata && !veriVar"
+          class="grafik-mesaj grafik-mesaj--hata"
+          role="alert"
+          data-test="grafik-en-cok-satan-hata"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="grafik-yenile no-print"
+            @click="emit('yenile')"
+          >
+            {{ t('dashboard.kokpitGrafikYenile') }}
+          </Button>
+        </p>
+        <p
+          v-else-if="enCokSatanlar.length === 0"
+          class="grafik-mesaj"
+          data-test="grafik-en-cok-satan-bos"
+        >
+          <i
+            class="pi pi-trophy"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
+        </p>
+        <YatayBarGrafik
+          v-else
+          :ogeler="enCokSatanlar"
+          :birim-etiketi="t('dashboard.kokpitAdet')"
+          :limit="6"
+          :bos-metin="t('dashboard.kokpitGrafikBos')"
+          :aria-label="t('dashboard.kokpitEnCokSatanlar')"
+          data-test="en-cok-satanlar-grafik"
+        />
+      </PanelKart>
+
+      <PanelKart
+        class="grafik-kart grafik-kart--4"
+        :baslik="guncelBaslik('dashboard.kokpitKasaBanka')"
+        ikon="pi pi-wallet"
+        :heading-level="3"
+        baslik-cok-satir
+        data-test="grafik-kasa-banka-karti"
+      >
+        <template #ust>
+          <span
+            v-if="kasaBankaOzet"
+            class="grafik-ust-ozet"
+          >
+            {{ kasaBankaOzet }}
+          </span>
+        </template>
+        <Skeleton
+          v-if="yukleniyor && !veriVar"
+          class="grafik-iskelet"
+          aria-hidden="true"
+        />
+        <p
+          v-else-if="hata && !veriVar"
+          class="grafik-mesaj grafik-mesaj--hata"
+          role="alert"
+          data-test="grafik-kasa-banka-hata"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="grafik-yenile no-print"
+            @click="emit('yenile')"
+          >
+            {{ t('dashboard.kokpitGrafikYenile') }}
+          </Button>
+        </p>
+        <p
+          v-else-if="kasaBankaDilimleri.length === 0"
+          class="grafik-mesaj"
+          data-test="grafik-kasa-banka-bos"
+        >
+          <i
+            class="pi pi-wallet"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
+        </p>
+        <div
+          v-else
+          class="kategori-donut"
+        >
+          <DonutHalka
+            :dilimler="kasaBankaDilimleri"
+            deger-bicimi="para"
+            :para-birimi="paraBirimi"
+            :merkez-etiket="t('dashboard.kokpitSatisKategorileriToplam')"
+            :bos-metin="t('dashboard.kokpitGrafikBos')"
+            data-test="kasa-banka-donut"
+          />
+        </div>
+      </PanelKart>
+    </template>
+
+    <!-- Kategori Kârlılığı (4 kolon: 6 kategoriye kadar ciro/kâr karşılaştırması) -->
     <PanelKart
       class="grafik-kart grafik-kart--4"
-      :baslik="t('dashboard.kokpitOdemeYontemiDagilimi')"
-      ikon="pi pi-credit-card"
-      data-test="grafik-odeme-karti"
-    >
-      <template #ust>
-        <span
-          v-if="odemeDilimleri.length > 0"
-          class="grafik-ust-ozet"
-          :title="enBuyukYontem?.etiket"
-        >
-          {{ enBuyukYontem?.etiket }} · {{ bicimPay(enBuyukYontem?.pay) }}
-        </span>
-      </template>
-      <div
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <p
-        v-else-if="hata && !veriVar"
-        class="grafik-mesaj grafik-mesaj--hata"
-        role="alert"
-        data-test="grafik-odeme-hata"
-      >
-        <i
-          class="pi pi-exclamation-triangle"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
-          type="button"
-          class="grafik-yenile no-print"
-          @click="emit('yenile')"
-        >
-          {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
-      </p>
-      <p
-        v-else-if="odemeDilimleri.length === 0"
-        class="grafik-mesaj"
-        data-test="grafik-odeme-bos"
-      >
-        <i
-          class="pi pi-credit-card"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
-      </p>
-      <div
-        v-else
-        class="kategori-donut"
-      >
-        <DonutHalka
-          :dilimler="odemeDilimleri"
-          deger-bicimi="para"
-          :para-birimi="paraBirimi"
-          :merkez-etiket="t('dashboard.kokpitOdemeYontemiToplam')"
-          :bos-metin="t('dashboard.kokpitGrafikBos')"
-          data-test="odeme-yontemi-donut"
-        />
-      </div>
-    </PanelKart>
-
-    <!-- En Çok Satan Ürünler (8) + Kasa/Banka (4) -->
-    <PanelKart
-      class="grafik-kart grafik-kart--8"
-      :baslik="t('dashboard.kokpitEnCokSatanlar')"
-      ikon="pi pi-trophy"
-      data-test="grafik-en-cok-satan-karti"
-    >
-      <template #ust>
-        <span
-          v-if="enCokSatanlar.length > 0"
-          class="grafik-ust-ozet"
-        >
-          <strong>{{ toplamSatisMiktari }}</strong> {{ t('dashboard.kokpitAdet') }}
-        </span>
-      </template>
-      <div
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <p
-        v-else-if="hata && !veriVar"
-        class="grafik-mesaj grafik-mesaj--hata"
-        role="alert"
-        data-test="grafik-en-cok-satan-hata"
-      >
-        <i
-          class="pi pi-exclamation-triangle"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
-          type="button"
-          class="grafik-yenile no-print"
-          @click="emit('yenile')"
-        >
-          {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
-      </p>
-      <p
-        v-else-if="enCokSatanlar.length === 0"
-        class="grafik-mesaj"
-        data-test="grafik-en-cok-satan-bos"
-      >
-        <i
-          class="pi pi-trophy"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
-      </p>
-      <YatayBarGrafik
-        v-else
-        :ogeler="enCokSatanlar"
-        :birim-etiketi="t('dashboard.kokpitAdet')"
-        :limit="6"
-        :bos-metin="t('dashboard.kokpitGrafikBos')"
-        :aria-label="t('dashboard.kokpitEnCokSatanlar')"
-        data-test="en-cok-satanlar-grafik"
-      />
-    </PanelKart>
-
-    <PanelKart
-      class="grafik-kart grafik-kart--4"
-      :baslik="t('dashboard.kokpitKasaBanka')"
-      ikon="pi pi-wallet"
-      data-test="grafik-kasa-banka-karti"
-    >
-      <template #ust>
-        <span
-          v-if="kasaBankaOzet"
-          class="grafik-ust-ozet"
-        >
-          {{ kasaBankaOzet }}
-        </span>
-      </template>
-      <div
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <p
-        v-else-if="hata && !veriVar"
-        class="grafik-mesaj grafik-mesaj--hata"
-        role="alert"
-        data-test="grafik-kasa-banka-hata"
-      >
-        <i
-          class="pi pi-exclamation-triangle"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
-          type="button"
-          class="grafik-yenile no-print"
-          @click="emit('yenile')"
-        >
-          {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
-      </p>
-      <p
-        v-else-if="kasaBankaDilimleri.length === 0"
-        class="grafik-mesaj"
-        data-test="grafik-kasa-banka-bos"
-      >
-        <i
-          class="pi pi-wallet"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
-      </p>
-      <div
-        v-else
-        class="kategori-donut"
-      >
-        <DonutHalka
-          :dilimler="kasaBankaDilimleri"
-          deger-bicimi="para"
-          :para-birimi="paraBirimi"
-          :merkez-etiket="t('dashboard.kokpitSatisKategorileriToplam')"
-          :bos-metin="t('dashboard.kokpitGrafikBos')"
-          data-test="kasa-banka-donut"
-        />
-      </div>
-    </PanelKart>
-
-    <!-- Kategori Kârlılığı (tam satır: 6 kategoriye kadar ciro/kâr karşılaştırması) -->
-    <PanelKart
-      class="grafik-kart grafik-kart--12"
-      :baslik="t('dashboard.kokpitKategoriKarliligi')"
+      :baslik="donemliBaslik('dashboard.kokpitKategoriKarliligi')"
       ikon="pi pi-percentage"
+      :heading-level="3"
+      baslik-cok-satir
       data-test="grafik-kategori-karlilik-karti"
     >
       <template #ust>
@@ -424,7 +453,7 @@
           <strong class="gizli-veri">{{ formatPara(karlilikToplamCiro, paraBirimi) }}</strong>
         </span>
       </template>
-      <div
+      <Skeleton
         v-if="yukleniyor && !veriVar"
         class="grafik-iskelet"
         aria-hidden="true"
@@ -440,13 +469,15 @@
           aria-hidden="true"
         />
         <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           class="grafik-yenile no-print"
           @click="emit('yenile')"
         >
           {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
+        </Button>
       </p>
       <p
         v-else-if="!karGorebilir || karlilikKalemleri.length === 0"
@@ -486,204 +517,245 @@
             v-for="kalem in karlilikKalemleri"
             :key="kalem.anahtar"
             class="karlilik-satir"
-            tabindex="0"
-            :aria-label="kalem.ariaMetni"
-            data-test="kategori-karliligi-satir"
           >
-            <div class="karlilik-ust">
-              <span class="karlilik-kategori">{{ kalem.kategori }}</span>
-              <span
-                class="karlilik-marj"
-                :class="{ 'karlilik-marj--negatif': kalem.kar < 0 }"
-              >{{ kalem.marjMetni }}</span>
-            </div>
-            <div
-              class="karlilik-barlar"
-              aria-hidden="true"
+            <router-link
+              class="karlilik-satir-link"
+              :to="karlilikHedefi(kalem)"
+              data-test="kategori-karliligi-satir"
             >
-              <span class="karlilik-iz">
-                <span
-                  class="karlilik-dolgu karlilik-dolgu--ciro"
-                  :style="{ '--bar-oran': kalem.ciroOrani }"
-                />
-              </span>
-              <span
-                class="karlilik-iz karlilik-iz--kar"
-                :class="{ 'karlilik-iz--negatif': kalem.kar < 0 }"
+              <div class="karlilik-ust">
+                <span class="karlilik-kategori">{{ kalem.kategori }}</span>
+                <Badge
+                  variant="secondary"
+                  class="karlilik-marj"
+                  :class="{ 'karlilik-marj--negatif': kalem.kar < 0 }"
+                >
+                  {{ kalem.marjMetni }}
+                </Badge>
+              </div>
+              <div
+                class="karlilik-barlar"
+                aria-hidden="true"
               >
+                <span class="karlilik-iz">
+                  <span
+                    class="karlilik-dolgu karlilik-dolgu--ciro"
+                    :style="{ '--bar-oran': kalem.ciroOrani }"
+                  />
+                </span>
                 <span
-                  class="karlilik-dolgu"
-                  :class="kalem.kar < 0 ? 'karlilik-dolgu--negatif' : 'karlilik-dolgu--kar'"
-                  :style="{ '--bar-oran': kalem.karOrani }"
-                />
-              </span>
-            </div>
-            <div class="karlilik-alt">
-              <span>
-                {{ t('dashboard.kokpitKarMarjCiro') }}:
-                <strong class="gizli-veri">{{ formatPara(kalem.ciro, paraBirimi) }}</strong>
-              </span>
-              <span>
-                {{ t('dashboard.kokpitKarMarjKar') }}:
-                <strong
-                  class="gizli-veri"
-                  :class="{ 'karlilik-negatif': kalem.kar < 0 }"
-                >{{ formatPara(kalem.kar, paraBirimi) }}</strong>
-              </span>
-            </div>
+                  class="karlilik-iz karlilik-iz--kar"
+                  :class="{ 'karlilik-iz--negatif': kalem.kar < 0 }"
+                >
+                  <span
+                    class="karlilik-dolgu"
+                    :class="kalem.kar < 0 ? 'karlilik-dolgu--negatif' : 'karlilik-dolgu--kar'"
+                    :style="{ '--bar-oran': kalem.karOrani }"
+                  />
+                </span>
+              </div>
+              <div class="karlilik-alt">
+                <span>
+                  {{ t('dashboard.kokpitKarMarjCiro') }}:
+                  <strong class="gizli-veri">{{ formatPara(kalem.ciro, paraBirimi) }}</strong>
+                </span>
+                <span>
+                  {{ t('dashboard.kokpitKarMarjKar') }}:
+                  <strong
+                    class="gizli-veri"
+                    :class="{ 'karlilik-negatif': kalem.kar < 0 }"
+                  >{{ formatPara(kalem.kar, paraBirimi) }}</strong>
+                </span>
+              </div>
+            </router-link>
           </li>
         </ol>
       </div>
     </PanelKart>
 
-    <!-- Son satır: Stok Değeri + (varsa) Hedef Gerçekleşme + (varsa) Bütçe/Gerçekleşen -->
-    <PanelKart
-      :class="['grafik-kart', `grafik-kart--${sonSatirSpan}`]"
-      :baslik="t('dashboard.kokpitStokDegeri')"
-      ikon="pi pi-box"
-      data-test="grafik-stok-karti"
-    >
-      <template #ust>
-        <span
-          v-if="stokToplam > 0"
-          class="grafik-ust-ozet"
-        >
-          <strong class="gizli-veri">{{ formatPara(stokToplam, paraBirimi) }}</strong>
-        </span>
-        <span
-          v-if="stokKritikAdet > 0"
-          class="grafik-rozet grafik-rozet--uyari"
-        >{{ t('dashboard.kokpitKritikKalem', { n: stokKritikAdet }) }}</span>
-      </template>
-      <div
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <p
-        v-else-if="hata && !veriVar"
-        class="grafik-mesaj grafik-mesaj--hata"
-        role="alert"
-        data-test="grafik-stok-hata"
+    <template v-if="tumGrafiklerAcik">
+      <!-- Son satır: Stok Değeri + (varsa) Hedef Gerçekleşme + (varsa) Bütçe/Gerçekleşen -->
+      <PanelKart
+        class="grafik-kart grafik-kart--8"
+        :baslik="guncelBaslik('dashboard.kokpitStokDegeri')"
+        ikon="pi pi-box"
+        :heading-level="3"
+        baslik-cok-satir
+        data-test="grafik-stok-karti"
       >
-        <i
-          class="pi pi-exclamation-triangle"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <button
-          type="button"
-          class="grafik-yenile no-print"
-          @click="emit('yenile')"
-        >
-          {{ t('dashboard.kokpitGrafikYenile') }}
-        </button>
-      </p>
-      <p
-        v-else-if="stokKategorileri.length === 0"
-        class="grafik-mesaj"
-        data-test="grafik-stok-bos"
-      >
-        <i
-          class="pi pi-box"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
-      </p>
-      <YatayBarGrafik
-        v-else
-        :ogeler="stokKategorileri"
-        deger-bicimi="para"
-        :para-birimi="paraBirimi"
-        :limit="6"
-        :bos-metin="t('dashboard.kokpitGrafikBos')"
-        :aria-label="t('dashboard.kokpitStokDegeri')"
-        data-test="stok-deger-grafik"
-      />
-    </PanelKart>
-
-    <PanelKart
-      v-if="hedefVar"
-      :class="['grafik-kart', `grafik-kart--${sonSatirSpan}`]"
-      :baslik="t('dashboard.kokpitHedefGerceklesme')"
-      ikon="pi pi-percentage"
-      data-test="grafik-hedef-karti"
-    >
-      <div
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <div
-        v-else
-        class="hedef-gaugeler"
-      >
-        <GaugeHalka
-          v-if="hedefCiro > 0"
-          :yuzde="ciroYuzde"
-          :etiket="t('dashboard.kokpitKarMarjCiro')"
-          :deger-metni="formatPara(hedef?.gerceklesen, paraBirimi)"
-          :hedef-metni="`/ ${formatPara(hedef?.ciro, paraBirimi)}`"
-          ton="vurgu"
-          data-test="hedef-ciro-gauge"
-        />
-        <GaugeHalka
-          v-if="hedefKar > 0"
-          :yuzde="karYuzde"
-          :etiket="t('dashboard.kokpitKarMarjKar')"
-          :deger-metni="formatPara(hedef?.kar, paraBirimi)"
-          :hedef-metni="`/ ${formatPara(hedef?.hedefKar, paraBirimi)}`"
-          ton="bilgi"
-          data-test="hedef-kar-gauge"
-        />
-      </div>
-    </PanelKart>
-
-    <PanelKart
-      v-if="butceVar"
-      :class="['grafik-kart', `grafik-kart--${sonSatirSpan}`]"
-      :baslik="t('dashboard.kokpitButceGerceklesen')"
-      ikon="pi pi-chart-bar"
-      data-test="grafik-butce-karti"
-    >
-      <div
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <div
-        v-else
-        class="butce-liste"
-      >
-        <div
-          v-for="kalem in butceKalemleri"
-          :key="kalem.anahtar"
-          class="butce-satir"
-        >
-          <div class="butce-ust">
-            <span class="butce-kategori">{{ kalem.kategori }}</span>
-            <span class="butce-deger gizli-veri">{{ formatPara(kalem.gerceklesen, paraBirimi) }} / {{ formatPara(kalem.butce, paraBirimi) }}</span>
-          </div>
-          <div
-            class="butce-iz"
-            role="img"
-            :aria-label="`${kalem.kategori}: ${kalem.oranMetni}`"
+        <template #ust>
+          <span
+            v-if="stokToplam > 0"
+            class="grafik-ust-ozet"
           >
-            <span
-              class="butce-dolgu"
-              :class="{ 'butce-dolgu--asiri': kalem.oran > 100 }"
-              :style="{ '--bar-oran': kalem.oranOrani }"
+            <strong class="gizli-veri">{{ formatPara(stokToplam, paraBirimi) }}</strong>
+          </span>
+          <Badge
+            v-if="stokKritikAdet > 0"
+            variant="outline"
+            class="grafik-rozet grafik-rozet--uyari"
+          >
+            {{ t('dashboard.kokpitKritikKalem', { n: stokKritikAdet }) }}
+          </Badge>
+        </template>
+        <Skeleton
+          v-if="yukleniyor && !veriVar"
+          class="grafik-iskelet"
+          aria-hidden="true"
+        />
+        <p
+          v-else-if="hata && !veriVar"
+          class="grafik-mesaj grafik-mesaj--hata"
+          role="alert"
+          data-test="grafik-stok-hata"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            class="grafik-yenile no-print"
+            @click="emit('yenile')"
+          >
+            {{ t('dashboard.kokpitGrafikYenile') }}
+          </Button>
+        </p>
+        <p
+          v-else-if="stokKategorileri.length === 0"
+          class="grafik-mesaj"
+          data-test="grafik-stok-bos"
+        >
+          <i
+            class="pi pi-box"
+            aria-hidden="true"
+          />
+          <span>{{ t('dashboard.kokpitGrafikBos') }}</span>
+        </p>
+        <YatayBarGrafik
+          v-else
+          :ogeler="stokKategorileri"
+          deger-bicimi="para"
+          :para-birimi="paraBirimi"
+          :limit="6"
+          :bos-metin="t('dashboard.kokpitGrafikBos')"
+          :aria-label="t('dashboard.kokpitStokDegeri')"
+          data-test="stok-deger-grafik"
+        />
+      </PanelKart>
+
+      <PanelKart
+        v-if="hedefVar"
+        :class="['grafik-kart', `grafik-kart--${hedefButceSpan}`]"
+        :baslik="buAyBaslik('dashboard.kokpitHedefGerceklesme')"
+        ikon="pi pi-percentage"
+        :heading-level="3"
+        baslik-cok-satir
+        data-test="grafik-hedef-karti"
+      >
+        <Skeleton
+          v-if="yukleniyor && !veriVar"
+          class="grafik-iskelet"
+          aria-hidden="true"
+        />
+        <div
+          v-else
+          class="hedef-gaugeler"
+        >
+          <GaugeHalka
+            v-if="hedefCiro > 0"
+            :yuzde="ciroYuzde"
+            :etiket="t('dashboard.kokpitKarMarjCiro')"
+            :deger-metni="formatPara(hedef?.gerceklesen, paraBirimi)"
+            :hedef-metni="`/ ${formatPara(hedef?.ciro, paraBirimi)}`"
+            ton="vurgu"
+            data-test="hedef-ciro-gauge"
+          />
+          <GaugeHalka
+            v-if="hedefKar > 0"
+            :yuzde="karYuzde"
+            :etiket="t('dashboard.kokpitKarMarjKar')"
+            :deger-metni="formatPara(hedef?.kar, paraBirimi)"
+            :hedef-metni="`/ ${formatPara(hedef?.hedefKar, paraBirimi)}`"
+            ton="bilgi"
+            data-test="hedef-kar-gauge"
+          />
+        </div>
+      </PanelKart>
+
+      <PanelKart
+        v-if="butceVar"
+        :class="['grafik-kart', `grafik-kart--${hedefButceSpan}`]"
+        :baslik="guncelBaslik('dashboard.kokpitButceGerceklesen')"
+        ikon="pi pi-chart-bar"
+        :heading-level="3"
+        baslik-cok-satir
+        data-test="grafik-butce-karti"
+      >
+        <Skeleton
+          v-if="yukleniyor && !veriVar"
+          class="grafik-iskelet"
+          aria-hidden="true"
+        />
+        <div
+          v-else
+          class="butce-liste"
+        >
+          <div
+            v-for="kalem in butceKalemleri"
+            :key="kalem.anahtar"
+            class="butce-satir"
+          >
+            <div class="butce-ust">
+              <span class="butce-kategori">{{ kalem.kategori }}</span>
+              <span class="butce-deger gizli-veri">{{ formatPara(kalem.gerceklesen, paraBirimi) }} / {{ formatPara(kalem.butce, paraBirimi) }}</span>
+            </div>
+            <Progress
+              :model-value="Math.min(100, Math.max(0, kalem.oran))"
+              :max="100"
+              class="butce-iz"
+              :class="{ 'butce-iz--asiri': kalem.oran > 100 }"
+              :aria-label="`${kalem.kategori}: ${kalem.oranMetni}`"
             />
           </div>
         </div>
-      </div>
-    </PanelKart>
+      </PanelKart>
+    </template>
+
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      class="grafik-tumu no-print"
+      data-test="kokpit-tum-grafikler"
+      :aria-expanded="tumGrafiklerAcik"
+      @click="tumGrafiklerAcik = !tumGrafiklerAcik"
+    >
+      <template v-if="tumGrafiklerAcik">
+        {{ t('dashboard.kokpitDahaAzGrafik') }}
+      </template>
+      <template v-else>
+        {{ t('dashboard.kokpitTumGrafikler', { n: ekstraKartSayisi }) }}
+      </template>
+      <i
+        class="pi"
+        :class="tumGrafiklerAcik ? 'pi-angle-up' : 'pi-angle-down'"
+        aria-hidden="true"
+      />
+    </Button>
   </section>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import PanelKart from '../../PanelKart.vue'
 import DonutHalka from './DonutHalka.vue'
 import BuyukGrafik from './BuyukGrafik.vue'
@@ -698,13 +770,31 @@ const props = defineProps({
   hata: { type: String, default: null },
   paraBirimi: { type: String, default: 'TRY' },
   /** Kâr/marj içeren grafikler yalnız yetkili rollerde (ADMIN/MUHASEBE) gösterilir. */
-  karGorebilir: { type: Boolean, default: true }
+  karGorebilir: { type: Boolean, default: true },
+  /** Seçili dönem kodu (ör. BU_AY) — döneme bağlı kartların etiketi için. */
+  donemKodu: { type: String, default: 'BU_AY' },
+  /** Seçili dönemin yerelleştirilmiş etiketi (ör. "Bu Ay"); boşsa başlığa eklenmez. */
+  donemEtiketi: { type: String, default: '' }
 })
 
 const emit = defineEmits(['yenile'])
 
 const { t, te, locale } = useI18n()
 const mobil = useMobilEkran('(max-width: 900px)')
+
+// "Tüm grafikler" arkasındaki ikincil kartlar varsayılan kapalıdır.
+const tumGrafiklerAcik = ref(false)
+
+/** Döneme bağlı kart başlığı: "Kategori Kârlılığı · Geçen Ay". */
+const donemliBaslik = (anahtar) => {
+  const temel = t(anahtar)
+  return props.donemEtiketi ? `${temel} · ${props.donemEtiketi}` : temel
+}
+/** Rolling/snapshot kartlar: dönemden bağımsız sabit etiket ("Güncel"). */
+const guncelBaslik = (anahtar) => `${t(anahtar)} · ${t('dashboard.kokpitGrafikGuncel')}`
+/** Bu ay hedefine bağlı kart. */
+const buAyBaslik = (anahtar) => `${t(anahtar)} · ${t('dashboard.donemBuAy')}`
+const gelirGiderBaslik = computed(() => `${t('dashboard.kokpitAylikGelirGider')} · ${t('dashboard.kokpitGrafikSon12Ay')}`)
 
 const KATEGORI_TONLARI = ['ana', 'bilgi', 'mor', 'uyari', 'olumlu', 'notr']
 const EN_FAZLA_KATEGORI = 6
@@ -798,9 +888,10 @@ const gelirGiderVar = computed(() =>
   aylik.value.length > 0 &&
   (gelirSerisi.value.some((deger) => deger > 0) || giderSerisi.value.some((deger) => deger > 0))
 )
+// Gelir = tahsilat, Gider = odeme; ciro (fatura) ile karismamasi icin seri adlari acik.
 const gelirGiderSerileri = computed(() => [
-  { ad: t('dashboard.kokpitGelir'), degerler: gelirSerisi.value, renk: 'var(--accent)' },
-  { ad: t('dashboard.kokpitGider'), degerler: giderSerisi.value, renk: 'var(--danger)' }
+  { ad: t('dashboard.kokpitGelirTahsilat'), degerler: gelirSerisi.value, renk: 'var(--accent)' },
+  { ad: t('dashboard.kokpitGiderOdeme'), degerler: giderSerisi.value, renk: 'var(--danger)' }
 ])
 const toplamGelir = computed(() => gelirSerisi.value.reduce((acc, deger) => acc + deger, 0))
 const toplamGider = computed(() => giderSerisi.value.reduce((acc, deger) => acc + deger, 0))
@@ -826,7 +917,8 @@ const kasaBankaDilimleri = computed(() => {
   if (!kb) return []
   return [
     { anahtar: 'kasa', etiket: t('dashboard.kokpitNakitKasa'), deger: sayi(kb.kasa), ton: 'ana' },
-    { anahtar: 'banka', etiket: t('dashboard.kokpitNakitBanka'), deger: sayi(kb.banka), ton: 'bilgi' }
+    // Banka notr tondur; gelir/gider semantiginden (accent/danger) ayrisir.
+    { anahtar: 'banka', etiket: t('dashboard.kokpitNakitBanka'), deger: sayi(kb.banka), ton: 'notr' }
   ].filter((dilim) => dilim.deger > 0)
 })
 const kasaBankaToplam = computed(() => kasaBankaDilimleri.value.reduce((acc, dilim) => acc + dilim.deger, 0))
@@ -894,17 +986,12 @@ const karlilikKalemleri = computed(() => {
     .sort((a, b) => b.ciro - a.ciro)
     .slice(0, EN_FAZLA_KATEGORI)
   const enBuyukCiro = temiz.reduce((maks, kalem) => Math.max(maks, kalem.ciro), 0)
+  // Erişilebilir ad, bağlantının görünür metninden gelir (Gıda · %40 · Ciro: … ₺ · Kâr: … ₺).
   return temiz.map((kalem) => ({
     ...kalem,
     ciroOrani: enBuyukCiro > 0 ? Number(Math.min(1, Math.max(0, kalem.ciro / enBuyukCiro)).toFixed(4)) : 0,
     karOrani: enBuyukCiro > 0 ? Number(Math.min(1, Math.max(0, kalem.kar) / enBuyukCiro).toFixed(4)) : 0,
-    marjMetni: bicimPay(kalem.marj),
-    ariaMetni: [
-      kalem.kategori,
-      `${t('dashboard.kokpitKarMarjCiro')} ${formatPara(kalem.ciro, props.paraBirimi)}`,
-      `${t('dashboard.kokpitKarMarjKar')} ${formatPara(kalem.kar, props.paraBirimi)}`,
-      `${t('dashboard.kokpitKarMarjMarj')} ${bicimPay(kalem.marj)}`
-    ].join(', ')
+    marjMetni: bicimPay(kalem.marj)
   }))
 })
 const karlilikToplamCiro = computed(() => (
@@ -1011,12 +1098,19 @@ const butceKalemleri = computed(() => {
 })
 const butceVar = computed(() => butceKalemleri.value.length > 0)
 
-// Son satır kart sayısına göre dengeli bento genişliği (12 kolon).
-const sonSatirSpan = computed(() => {
-  const adet = 1 + (hedefVar.value ? 1 : 0) + (butceVar.value ? 1 : 0)
-  if (adet === 1) return 12
-  if (adet === 2) return 6
-  return 4
+// "Tüm grafikler" arkasındaki kart sayısı: ödeme, en çok satanlar, kasa/banka, stok
+// + varsa hedef ve bütçe.
+const ekstraKartSayisi = computed(
+  () => 4 + (hedefVar.value ? 1 : 0) + (butceVar.value ? 1 : 0)
+)
+
+// Hedef ve bütçe kartları birlikteyse yarımşar (6+6), tek kaldıysa tam satır (12).
+const hedefButceSpan = computed(() => (hedefVar.value && butceVar.value ? 6 : 12))
+
+// Kategori kârlılığı satırı kategori detayına götürür.
+const karlilikHedefi = (kalem) => ({
+  path: '/raporlar/karlilik-analizi',
+  query: { kategori: kalem.kategori }
 })
 
 const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
@@ -1050,7 +1144,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   max-width: 220px;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .grafik-ust-ozet strong {
@@ -1089,7 +1183,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 .karlilik-liste {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 184px;
   min-width: 0;
 }
@@ -1120,26 +1214,33 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 .karlilik-satirlar {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4) var(--space-8);
+  gap: var(--space-2) var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .karlilik-satir {
   display: flex;
+  min-width: 0;
+}
+.karlilik-satir-link {
+  display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  width: 100%;
   min-width: 0;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
   outline: none;
   transition: background var(--dur-fast) var(--ease-standard);
 }
-.karlilik-satir:hover,
-.karlilik-satir:focus-visible {
+.karlilik-satir-link:hover,
+.karlilik-satir-link:focus-visible {
   background: var(--surface-row-hover, var(--bg-muted));
 }
-.karlilik-satir:focus-visible {
+.karlilik-satir-link:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -1154,7 +1255,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -1200,7 +1301,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   animation: karlilik-buyu 520ms var(--ease-emphasized) both;
 }
 .karlilik-dolgu--ciro {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), var(--accent));
+  background: var(--accent);
 }
 .karlilik-dolgu--kar {
   background: var(--success);
@@ -1212,7 +1313,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
-  font-size: var(--font-2xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .karlilik-alt strong {
@@ -1257,7 +1358,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .butce-kategori {
@@ -1272,6 +1373,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Bütçe çubuğu shadcn Progress ile çizilir; iz zemini ve gösterge rengi token'dan gelir. */
 .butce-iz {
   display: block;
   height: 8px;
@@ -1279,17 +1381,10 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
 }
-.butce-dolgu {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
+.butce-iz :deep(div) {
   background: var(--accent);
-  transform: scaleX(var(--bar-oran, 0));
-  transform-origin: left center;
-  animation: butce-buyu 520ms var(--ease-emphasized) both;
 }
-.butce-dolgu--asiri {
+.butce-iz--asiri :deep(div) {
   background: var(--danger);
 }
 .grafik-iskelet {
@@ -1310,7 +1405,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   padding: var(--space-5);
   border: 1px dashed var(--border);
   border-radius: var(--radius-md);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
   text-align: center;
 }
@@ -1342,7 +1437,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .grafik-toplam strong {
@@ -1359,14 +1454,6 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
     opacity: 0.9;
   }
 }
-@keyframes butce-buyu {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(var(--bar-oran, 0));
-  }
-}
 @keyframes karlilik-buyu {
   from {
     transform: scaleX(0);
@@ -1375,15 +1462,49 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
     transform: scaleX(var(--bar-oran, 0));
   }
 }
-/* Genis ekranda kategori karsilastirmasi iki ic kolona bolunur. */
-@media (min-width: 1300px) {
-  .karlilik-satirlar {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* "Tüm grafikler" aç/kapa düğmesi: ızgarada tam satır. */
+.grafik-tumu {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    background var(--dur-fast) var(--ease-standard);
 }
-/* Dokunmatik isaretci: odaklanabilir kategori satirlari 44px hedefe cikar. */
+.grafik-tumu:hover,
+.grafik-tumu:focus-visible {
+  border-color: var(--accent-border);
+  background: var(--bg-muted);
+  color: var(--accent-text);
+}
+.grafik-tumu:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Dokunmatik isaretci: kategori satirlari ve "Tüm grafikler" 44px hedefe cikar. */
 @media (pointer: coarse) {
   .karlilik-satir {
+    min-height: 44px;
+  }
+  .karlilik-satir-link {
+    min-height: 44px;
+    justify-content: center;
+  }
+  .grafik-tumu {
     min-height: 44px;
   }
 }
@@ -1405,12 +1526,18 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   .grafik-yenile {
     transition: none;
   }
-  .butce-dolgu,
   .karlilik-dolgu {
     animation: none;
     transform: scaleX(var(--bar-oran, 0));
   }
-  .karlilik-satir {
+  .butce-iz :deep(div) {
+    transition: none;
+  }
+  .karlilik-satir,
+  .karlilik-satir-link {
+    transition: none;
+  }
+  .grafik-tumu {
     transition: none;
   }
 }

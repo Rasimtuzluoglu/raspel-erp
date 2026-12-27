@@ -3,177 +3,240 @@
     class="kokpit-filtre"
     data-test="kokpit-global-filtre"
   >
-    <div class="kokpit-filtre-baslik">
-      <h1 class="kokpit-baslik">
-        {{ t('dashboard.kokpitBaslik') }}
-      </h1>
-    </div>
-
-    <div class="kokpit-kontroller">
-      <div
-        class="kokpit-donem"
-        role="group"
-        :aria-label="t('dashboard.kokpitDonem')"
-      >
-        <button
-          v-for="secenek in DONEMLER"
-          :key="secenek.kod"
-          type="button"
-          class="kokpit-donem-buton"
-          :class="{ 'kokpit-donem-buton--aktif': donem === secenek.kod }"
-          :aria-pressed="donem === secenek.kod"
-          :data-test="`donem-${secenek.kod}`"
-          @click="emit('update:donem', secenek.kod)"
-        >
-          {{ t(secenek.anahtar) }}
-        </button>
+    <TooltipProvider :delay-duration="300">
+      <div class="kokpit-filtre-baslik">
+        <h1 class="kokpit-baslik">
+          {{ t('dashboard.kokpitBaslik') }}
+        </h1>
       </div>
 
-      <label class="kokpit-para">
-        <span class="sr-only">{{ t('dashboard.kokpitParaBirimi') }}</span>
-        <select
-          class="kokpit-para-secim"
-          name="paraBirimi"
-          :value="paraBirimi"
-          :aria-label="t('dashboard.kokpitParaBirimi')"
-          data-test="para-birimi"
-          @change="emit('update:paraBirimi', $event.target.value)"
+      <div class="kokpit-kontroller">
+        <ToggleGroup
+          type="single"
+          class="kokpit-donem gap-0"
+          :model-value="donem"
+          :aria-label="t('dashboard.kokpitDonem')"
+          @update:model-value="donemSec"
         >
-          <option
-            v-for="birim in PARA_BIRIMLERI"
-            :key="birim"
-            :value="birim"
+          <ToggleGroupItem
+            v-for="secenek in DONEMLER"
+            :key="secenek.kod"
+            :value="secenek.kod"
+            class="kokpit-donem-buton h-auto min-w-0 gap-0 focus-visible:ring-0"
+            :class="{ 'kokpit-donem-buton--aktif': donem === secenek.kod }"
+            :data-test="`donem-${secenek.kod}`"
           >
-            {{ birim }}
-          </option>
-        </select>
-      </label>
+            {{ t(secenek.anahtar) }}
+          </ToggleGroupItem>
+        </ToggleGroup>
 
-      <button
-        type="button"
-        class="kokpit-canli"
-        :class="{
-          'kokpit-canli--kapali': !canli,
-          'kokpit-canli--bekliyor': canli && !bagli
-        }"
-        :aria-pressed="canli"
-        :aria-label="canliDurumEtiketi"
-        :title="canliDurumBasligi"
-        data-test="canli-durum"
-        @click="emit('canli-degistir')"
-      >
-        <span
-          class="kokpit-canli-nokta"
-          aria-hidden="true"
-        />
-        {{ t('dashboard.kokpitCanli') }}
-      </button>
+        <label class="kokpit-para">
+          <span class="sr-only">{{ t('dashboard.kokpitParaBirimi') }}</span>
+          <select
+            class="kokpit-para-secim"
+            name="paraBirimi"
+            :value="paraBirimi"
+            :aria-label="t('dashboard.kokpitParaBirimi')"
+            data-test="para-birimi"
+            @change="emit('update:paraBirimi', $event.target.value)"
+          >
+            <option
+              v-for="birim in PARA_BIRIMLERI"
+              :key="birim"
+              :value="birim"
+            >
+              {{ birim }}
+            </option>
+          </select>
+        </label>
 
-      <button
-        type="button"
-        class="kokpit-ikon-buton"
-        :aria-label="`${t('dashboard.yogunluk')}: ${yogunluk === 'ferah' ? t('dashboard.yogunlukFerah') : t('dashboard.yogunlukKompakt')}`"
-        :title="yogunluk === 'ferah' ? t('dashboard.yogunlukKompakt') : t('dashboard.yogunlukFerah')"
-        :aria-pressed="yogunluk === 'ferah'"
-        data-test="kokpit-yogunluk"
-        @click="emit('update:yogunluk', yogunluk === 'ferah' ? 'kompakt' : 'ferah')"
-      >
-        <i
-          class="pi"
-          :class="yogunluk === 'ferah' ? 'pi-align-justify' : 'pi-arrows-alt'"
-          aria-hidden="true"
-        />
-      </button>
-
-      <span
-        v-if="sonGuncelleme"
-        class="kokpit-guncelleme"
-        data-test="son-guncelleme"
-      >
-        {{ t('dashboard.kokpitSonGuncelleme', { zaman: formatDateTime(sonGuncelleme) }) }}
-      </span>
-
-      <div class="kokpit-islemler">
-        <button
+        <Button
           type="button"
-          class="kokpit-ikon-buton"
-          :aria-label="t('dashboard.kokpitYenile')"
-          :title="t('dashboard.kokpitYenile')"
-          data-test="kokpit-yenile"
-          @click="emit('yenile')"
+          variant="outline"
+          size="sm"
+          class="kokpit-canli h-auto focus-visible:ring-0"
+          :class="{
+            'kokpit-canli--kapali': !canli,
+            'kokpit-canli--bekliyor': canli && !bagli
+          }"
+          :aria-pressed="canli"
+          :aria-label="canliDurumEtiketi"
+          :title="canliDurumBasligi"
+          data-test="canli-durum"
+          @click="emit('canli-degistir')"
         >
-          <i
-            class="pi pi-refresh"
-            :class="{ 'pi-spin': yukleniyor }"
+          <span
+            class="kokpit-canli-nokta"
             aria-hidden="true"
           />
-        </button>
-        <details
-          ref="menuRef"
-          class="kokpit-menu"
-          @keydown.esc.stop="menuyeKapat"
+          {{ t('dashboard.kokpitCanli') }}
+        </Button>
+
+        <Tooltip>
+          <TooltipTrigger as-child>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="kokpit-ikon-buton focus-visible:ring-0"
+              :aria-label="`${t('dashboard.yogunluk')}: ${yogunluk === 'ferah' ? t('dashboard.yogunlukFerah') : t('dashboard.yogunlukKompakt')}`"
+              :title="yogunluk === 'ferah' ? t('dashboard.yogunlukKompakt') : t('dashboard.yogunlukFerah')"
+              :aria-pressed="yogunluk === 'ferah'"
+              data-test="kokpit-yogunluk"
+              @click="emit('update:yogunluk', yogunluk === 'ferah' ? 'kompakt' : 'ferah')"
+            >
+              <i
+                class="pi"
+                :class="yogunluk === 'ferah' ? 'pi-align-justify' : 'pi-arrows-alt'"
+                aria-hidden="true"
+              />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent class="z-[var(--z-tooltip)]">
+            {{ yogunluk === 'ferah' ? t('dashboard.yogunlukKompakt') : t('dashboard.yogunlukFerah') }}
+          </TooltipContent>
+        </Tooltip>
+
+        <span
+          v-if="sonGuncelleme"
+          class="kokpit-guncelleme"
+          :class="{ 'kokpit-guncelleme--bayat': bayat }"
+          data-test="son-guncelleme"
         >
-          <summary
-            class="kokpit-ikon-buton kokpit-menu-ozet"
-            :aria-label="t('dashboard.kokpitMenu')"
-            :title="t('dashboard.kokpitMenu')"
-            data-test="kokpit-menu"
+          <i
+            v-if="bayat"
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          {{
+            bayat
+              ? t('dashboard.kokpitGuncellemeBayat', { zaman: formatDateTime(sonGuncelleme) })
+              : t('dashboard.kokpitSonGuncelleme', { zaman: formatDateTime(sonGuncelleme) })
+          }}
+        </span>
+
+        <Separator
+          orientation="vertical"
+          class="kokpit-ayirici"
+        />
+
+        <div class="kokpit-islemler">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="kokpit-duzenle h-7 px-2 focus-visible:ring-0"
+            data-test="kokpit-duzenle"
+            :aria-label="t('dashboard.duzenle')"
+            :title="t('dashboard.duzenle')"
+            @click="emit('ozellestir')"
           >
             <i
-              class="pi pi-ellipsis-h"
+              class="pi pi-sliders-h"
               aria-hidden="true"
             />
-          </summary>
-          <div class="kokpit-menu-panel">
-            <button
-              type="button"
-              class="kokpit-menu-oge"
-              :aria-label="t('dashboard.kokpitExcel')"
-              data-test="kokpit-excel"
-              @click="menuIslem('excel')"
+            <span class="kokpit-duzenle-metin">{{ t('dashboard.duzenle') }}</span>
+          </Button>
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                class="kokpit-ikon-buton focus-visible:ring-0"
+                :aria-label="t('dashboard.kokpitYenile')"
+                :title="t('dashboard.kokpitYenile')"
+                data-test="kokpit-yenile"
+                @click="emit('yenile')"
+              >
+                <i
+                  class="pi pi-refresh"
+                  :class="{ 'pi-spin': yukleniyor }"
+                  aria-hidden="true"
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent class="z-[var(--z-tooltip)]">
+              {{ t('dashboard.kokpitYenile') }}
+            </TooltipContent>
+          </Tooltip>
+          <details
+            ref="menuRef"
+            class="kokpit-menu"
+            @keydown.esc.stop="menuyeKapat"
+          >
+            <summary
+              class="kokpit-ikon-buton kokpit-menu-ozet"
+              :aria-label="t('dashboard.kokpitMenu')"
+              :title="t('dashboard.kokpitMenu')"
+              data-test="kokpit-menu"
             >
               <i
-                class="pi pi-file-excel"
+                class="pi pi-ellipsis-h"
                 aria-hidden="true"
               />
-              {{ t('dashboard.kokpitExcel') }}
-            </button>
-            <button
-              type="button"
-              class="kokpit-menu-oge"
-              :aria-label="t('dashboard.kokpitPdf')"
-              data-test="kokpit-pdf"
-              @click="menuIslem('pdf')"
-            >
-              <i
-                class="pi pi-file-pdf"
-                aria-hidden="true"
-              />
-              {{ t('dashboard.kokpitPdf') }}
-            </button>
-            <button
-              type="button"
-              class="kokpit-menu-oge"
-              :aria-label="t('dashboard.kokpitOzellestir')"
-              data-test="kokpit-ozellestir"
-              @click="menuIslem('ozellestir')"
-            >
-              <i
-                class="pi pi-sliders-h"
-                aria-hidden="true"
-              />
-              {{ t('dashboard.kokpitOzellestir') }}
-            </button>
-          </div>
-        </details>
+            </summary>
+            <div class="kokpit-menu-panel">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="kokpit-menu-oge h-auto w-full justify-start focus-visible:ring-0"
+                :aria-label="t('dashboard.kokpitExcel')"
+                data-test="kokpit-excel"
+                @click="menuIslem('excel')"
+              >
+                <i
+                  class="pi pi-file-excel"
+                  aria-hidden="true"
+                />
+                {{ t('dashboard.kokpitExcel') }}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="kokpit-menu-oge h-auto w-full justify-start focus-visible:ring-0"
+                :aria-label="t('dashboard.kokpitPdf')"
+                data-test="kokpit-pdf"
+                @click="menuIslem('pdf')"
+              >
+                <i
+                  class="pi pi-file-pdf"
+                  aria-hidden="true"
+                />
+                {{ t('dashboard.kokpitPdf') }}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="kokpit-menu-oge h-auto w-full justify-start focus-visible:ring-0"
+                :aria-label="t('dashboard.kokpitOzellestir')"
+                data-test="kokpit-ozellestir"
+                @click="menuIslem('ozellestir')"
+              >
+                <i
+                  class="pi pi-sliders-h"
+                  aria-hidden="true"
+                />
+                {{ t('dashboard.kokpitOzellestir') }}
+              </Button>
+            </div>
+          </details>
+        </div>
       </div>
-    </div>
+    </TooltipProvider>
   </header>
 </template>
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateTime } from '../../../utils/format.js'
 
 const props = defineProps({
@@ -185,7 +248,9 @@ const props = defineProps({
   bagli: { type: Boolean, default: true },
   yogunluk: { type: String, default: 'kompakt' },
   sonGuncelleme: { type: [Date, String], default: null },
-  yukleniyor: { type: Boolean, default: false }
+  yukleniyor: { type: Boolean, default: false },
+  /** Manuel yenileme basarisiz olduysa "Son güncelleme" bayat isaretlenir. */
+  bayat: { type: Boolean, default: false }
 })
 
 const emit = defineEmits([
@@ -259,6 +324,14 @@ const DONEMLER = [
   { kod: 'BU_YIL', anahtar: 'dashboard.donemBuYil' }
 ]
 
+// ToggleGroup tek seçimde aktif öğeye tekrar tıklanınca boş değer yayar;
+// dönem her zaman seçili kalmalı (boş değer yok sayılır).
+const donemSec = (deger) => {
+  const kod = Array.isArray(deger) ? deger[0] : deger
+  if (!kod || kod === props.donem) return
+  emit('update:donem', kod)
+}
+
 const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 </script>
 
@@ -308,13 +381,19 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
 }
-.kokpit-donem-buton {
+/* ToggleGroupItem iç içe bileşen (RovingFocus/Toggle/Primitive) olduğundan
+   scoped kapsam düğmeye ulaşmaz; :deep ile token stilleri uygulanır. */
+.kokpit-donem :deep(.kokpit-donem-buton) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 30px;
   padding: 0 12px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
+  font-family: inherit;
   font-size: var(--font-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -323,17 +402,25 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
     background var(--dur-fast) var(--ease-standard),
     color var(--dur-fast) var(--ease-standard);
 }
-.kokpit-donem-buton:hover {
+.kokpit-donem :deep(.kokpit-donem-buton:hover) {
+  background: transparent;
   color: var(--text-primary);
 }
-.kokpit-donem-buton:focus-visible {
+.kokpit-donem :deep(.kokpit-donem-buton:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-.kokpit-donem-buton--aktif {
+.kokpit-donem :deep(.kokpit-donem-buton--aktif),
+.kokpit-donem :deep(.kokpit-donem-buton[data-state='on']) {
   background: var(--accent-soft);
   color: var(--accent-text);
   box-shadow: none;
+}
+/* Toggle (shadcn) hover zemini aktif dönemde aksan zeminini ezmesin. */
+.kokpit-donem :deep(.kokpit-donem-buton--aktif:hover),
+.kokpit-donem :deep(.kokpit-donem-buton[data-state='on']:hover) {
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .kokpit-para {
   display: inline-flex;
@@ -394,13 +481,49 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   animation: none;
 }
 .kokpit-guncelleme {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: var(--font-xs);
   color: var(--text-muted);
   white-space: nowrap;
 }
+.kokpit-guncelleme--bayat {
+  color: var(--warning-text);
+  font-weight: 600;
+}
+.kokpit-guncelleme i {
+  font-size: var(--font-xs);
+}
+.kokpit-ayirici {
+  flex-shrink: 0;
+  height: calc(var(--space-8) + var(--space-1));
+  align-self: center;
+}
 .kokpit-islemler {
   display: inline-flex;
+  align-items: center;
   gap: 3px;
+}
+/* Görünür "Düzenle" tetikleyicisi: özelleştirme çekmecesini açar. */
+.kokpit-duzenle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-xs);
+  font-weight: 600;
+}
+.kokpit-duzenle:hover,
+.kokpit-duzenle:focus-visible {
+  background: var(--bg-muted);
+  color: var(--accent-text);
+}
+.kokpit-duzenle i {
+  font-size: var(--font-xs);
 }
 /* Excel/PDF/özelleştirme tek "⋯" menüsünde: üst bar sade kalır. */
 .kokpit-menu {
@@ -504,12 +627,18 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
     width: 100%;
     margin-left: 0;
   }
+  .kokpit-ayirici {
+    display: none;
+  }
+  .kokpit-duzenle-metin {
+    display: none;
+  }
   .kokpit-donem {
     width: 100%;
     justify-content: space-between;
     overflow-x: auto;
   }
-  .kokpit-donem-buton {
+  .kokpit-donem :deep(.kokpit-donem-buton) {
     flex: 1;
     text-align: center;
   }
@@ -530,7 +659,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   .kokpit-kontroller {
     gap: var(--space-2);
   }
-  .kokpit-donem-buton {
+  .kokpit-donem :deep(.kokpit-donem-buton) {
     min-height: 36px;
   }
 }
@@ -539,7 +668,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   .kokpit-donem {
     overflow-x: visible;
   }
-  .kokpit-donem-buton {
+  .kokpit-donem :deep(.kokpit-donem-buton) {
     padding: 0 4px;
     font-size: var(--font-2xs);
   }
@@ -547,7 +676,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 /* Dokunmatik isaretci: ust bar kontrolleri 44 px hedefe cikar.
    Masaustu/ince isaretci boyutlari degismez. */
 @media (pointer: coarse) {
-  .kokpit-donem-buton {
+  .kokpit-donem :deep(.kokpit-donem-buton) {
     min-height: 44px;
   }
   .kokpit-para-secim {

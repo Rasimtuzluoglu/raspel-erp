@@ -32,6 +32,19 @@ describe('kokpit çekirdek görselleri', () => {
     expect(wrapper.find('.panel-kart-govde').exists()).toBe(false)
   })
 
+  it('panelKart baslik seviyesi ve cok satir sinifini destekler', () => {
+    const varsayilan = mount(PanelKart, { props: { baslik: 'Nakit' } })
+    expect(varsayilan.find('.panel-kart-baslik').element.tagName).toBe('H2')
+
+    const altSeviye = mount(PanelKart, {
+      props: { baslik: 'Nakit & Likidite', headingLevel: 3, baslikCokSatir: true }
+    })
+    expect(altSeviye.find('.panel-kart-baslik').element.tagName).toBe('H3')
+    // Kök shadcn Card bileşeni; sınıflar Card'ın kök elemanında birleşir.
+    expect(altSeviye.find('.panel-kart').classes()).toContain('panel-kart--baslik-cok-satir')
+    expect(altSeviye.find('.panel-kart').classes()).toContain('panel-kart--standart')
+  })
+
   it('kpiKartPremiumDegisimVeKritikTasiyor', () => {
     const wrapper = mount(KpiKart, {
       props: {
@@ -154,6 +167,6 @@ describe('kokpit çekirdek görselleri', () => {
       props: { baslik: 'Nakit', yukleniyor: true }
     })
 
-    expect(wrapper.classes()).toContain('panel-kart--sakin')
+    expect(wrapper.find('.panel-kart').classes()).toContain('panel-kart--sakin')
   })
 })

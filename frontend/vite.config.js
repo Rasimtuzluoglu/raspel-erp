@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { PrimeVueResolver } from '@primevue/auto-import-resolver'
@@ -10,13 +11,24 @@ export default defineConfig(({ mode }) => ({
     // Surum bilgisi build-time gomulur; eski onbellek tespitinde kullanilir.
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version || '0.0.0')
   },
+  resolve: {
+    alias: {
+      // shadcn-vue bilesenleri ve uygulama ici importlar icin tek alias.
+      '@': fileURLToPath(new URL('./src', import.meta.url))
+    }
+  },
   plugins: [
     vue(),
     Components({
       resolvers: [
         PrimeVueResolver()
       ],
-      directives: true
+      directives: true,
+      // shadcn-vue bilesenleri (src/components/ui) yalnizca acik import ile kullanilir
+      // (@/components/ui/...). Otomatik tarama kapatilmazsa ayni adli PrimeVue
+      // bilesenleri (Button, Card, Badge, Skeleton) golgelenir ve mevcut ekranlarda
+      // label/icon prop'lari calismaz.
+      globsExclude: ['src/components/ui/**']
     }),
     VitePWA({
       strategies: 'injectManifest',

@@ -449,10 +449,11 @@ class DashboardServiceTest {
                 .thenReturn(java.util.Collections.singletonList(new Object[]{"2026-10", BigDecimal.valueOf(1000), BigDecimal.valueOf(400)}));
         when(hareketRepository.gunlukNakitAkisi(any(), eq(1L)))
                 .thenReturn(java.util.Collections.singletonList(new Object[]{"2026-10-28", BigDecimal.valueOf(200), BigDecimal.valueOf(50)}));
-        when(stokHareketRepository.enCokSatanlarBySirket(1L)).thenReturn(List.of(
+        when(stokHareketRepository.enCokSatanlarBySirketDonem(eq(1L), any(), any())).thenReturn(List.of(
                 new java.util.HashMap<>(Map.of("stokAd", "Ürün A", "stokKodu", "A1",
                         "satisMiktari", BigDecimal.valueOf(12)))));
-        when(faturaKalemRepository.kategoriSatislari(1L, Fatura.FaturaTur.SATIS, Fatura.FaturaDurum.KESILDI))
+        when(faturaKalemRepository.kategoriSatislariDonem(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any()))
                 .thenReturn(java.util.Collections.singletonList(new Object[]{"Gıda", BigDecimal.valueOf(3000)}));
         when(faturaRepository.toplamVadesiGecenKalan(eq(1L), any(), any(), any())).thenReturn(BigDecimal.valueOf(400));
         when(faturaRepository.toplamKalanVadeAraliginda(eq(1L), any(), any(), any(), any())).thenReturn(BigDecimal.valueOf(100));
@@ -534,6 +535,32 @@ class DashboardServiceTest {
         assertEquals("NAKIT", odemeler.get(0).getYontem());
         assertEquals(0, odemeler.get(0).getTutar().compareTo(BigDecimal.valueOf(900)));
         assertEquals("BELIRTILMEMIS", odemeler.get(1).getYontem());
+    }
+
+    @Test
+    void grafikler_donemParametresiDonemeBagliGrafikleriFiltreler() {
+        LocalDate bas = LocalDate.now().minusMonths(1).withDayOfMonth(1);
+        LocalDate bit = bas.withDayOfMonth(bas.lengthOfMonth());
+        when(faturaKalemRepository.kategoriKarliligi(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any())).thenReturn(List.of());
+        when(faturaRepository.odemeYontemiDagilimi(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any())).thenReturn(List.of());
+        when(stokHareketRepository.enCokSatanlarBySirketDonem(eq(1L), any(), any())).thenReturn(List.of());
+        when(faturaKalemRepository.kategoriSatislariDonem(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any())).thenReturn(List.of());
+
+        dashboardService.grafiklerGetir(1L, "ADMIN", "GECEN_AY");
+
+        verify(faturaKalemRepository).kategoriKarliligi(1L, Fatura.FaturaTur.SATIS,
+                Fatura.FaturaDurum.KESILDI, bas, bit);
+        verify(faturaRepository).odemeYontemiDagilimi(1L, Fatura.FaturaTur.SATIS,
+                Fatura.FaturaDurum.KESILDI, bas, bit);
+        verify(stokHareketRepository).enCokSatanlarBySirketDonem(1L, bas, bit);
+        verify(faturaKalemRepository).kategoriSatislariDonem(1L, Fatura.FaturaTur.SATIS,
+                Fatura.FaturaDurum.KESILDI, bas, bit);
+        // Rolling trendler donem parametresinden bagimsizdir.
+        verify(faturaRepository).gunlukSatisTrendi(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(), any());
     }
 
     @Test

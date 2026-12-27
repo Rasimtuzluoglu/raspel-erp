@@ -56,6 +56,15 @@ describe('Dashboard faz1 — API sözleşmesi', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/dashboard/akis', { params: { limit: 20 } })
   })
 
+  it('grafikler ucu donem parametresiyle çağrılır; parametresiz çağrı eski imzayı korur', async () => {
+    await dashboardAPI.grafikler({ donem: 'GECEN_AY' })
+    expect(apiClient.get).toHaveBeenCalledWith('/dashboard/grafikler', { params: { donem: 'GECEN_AY' } })
+
+    apiClient.get.mockClear()
+    await dashboardAPI.grafikler()
+    expect(apiClient.get).toHaveBeenCalledWith('/dashboard/grafikler')
+  })
+
   it('tercih kaydı PUT /dashboard/tercihler gövdesiyle yapılır', async () => {
     const duzen = { versiyon: 1, sira: [{ key: 'kpi', boyut: 2, gorunur: true }] }
     await dashboardAPI.tercihKaydet({ duzen })

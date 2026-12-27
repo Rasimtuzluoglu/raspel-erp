@@ -154,7 +154,12 @@ describe('Ana Sayfa iyilestirme — CLS, yukleme ve sayac', () => {
       expect(nakitSerit, `nakit-serit-iskelet--${parca}`).toContain(`nakit-serit-iskelet--${parca}`)
     }
     expect(finans).toContain('metrik-iskelet--buyuk')
-    expect(finans).toMatch(/\.metrik-iskelet\s*\{[^}]*min-height:\s*168px/)
+    // İskelet ve yüklü KPI kartı aynı paylaşılan minimum yüksekliği kullanır;
+    // yükleme durumunda da odaklı ızgara uygulanır (kolon genişliği oynamaz).
+    expect(finans).toContain('--kpi-iskelet-yukseklik:')
+    expect(finans).toMatch(/\.metrik-iskelet\s*\{[^}]*min-height:\s*var\(--kpi-iskelet-yukseklik\)/)
+    expect(finans).toMatch(/v-if="yukleniyor && kpi\.length === 0"[\s\S]*?class="finans-ust finans-ust--odakli"/)
+    expect(finans).toMatch(/@media \(min-width: 521px\)\s*\{[\s\S]*?:deep\(\.kpi-kart--premium\)\s*\{[^}]*min-height:\s*var\(--kpi-iskelet-yukseklik\)/)
     expect(akis).toContain('akis-filtre-iskelet')
     expect(kritikSerit).toMatch(/@media \(pointer: coarse\)\s*\{[\s\S]*?\.kritik-serit-iskelet\s*\{[^}]*height:\s*44px/)
   })
@@ -163,7 +168,6 @@ describe('Ana Sayfa iyilestirme — CLS, yukleme ve sayac', () => {
     const bas = dashboard.slice(dashboard.indexOf('onMounted(async () => {'))
     const ilkAwait = bas.indexOf('await ')
     const govde = bas.slice(0, ilkAwait)
-    expect(govde).toContain('altBolgeGozlemle()')
     expect(govde).toContain('grafikBolgeGozlemle()')
   })
 
@@ -183,6 +187,13 @@ describe('Ana Sayfa iyilestirme — hiyerarsi, ritim ve token temizligi', () => 
     expect(hizli).toMatch(/\.hizli-islem--birincil\s*\{[^}]*background:\s*var\(--accent\)/)
     expect(hizli).toMatch(/\.hizli-islem--birincil:hover[\s\S]*?background:\s*var\(--accent-hover\)/)
     expect(finans).toMatch(/const metrikTonu = \(\) => 'notr'/)
+  })
+
+  it('nakit uyari CTA ikincil (outlined); tek solid aksan hizli islemlerde kalir', () => {
+    const ctaBlok = nakitSerit.slice(nakitSerit.indexOf('.nakit-serit-tahsilat-cta {'))
+    expect(ctaBlok).toMatch(/^\.nakit-serit-tahsilat-cta\s*\{[^}]*background:\s*var\(--bg-card\)/)
+    expect(ctaBlok).toMatch(/^\.nakit-serit-tahsilat-cta\s*\{[^}]*color:\s*var\(--accent-text\)/)
+    expect(hizli).toMatch(/\.hizli-islem--birincil\s*\{[^}]*background:\s*var\(--accent\)/)
   })
 
   it('kokpit bilesenlerinde ham font-size px veya ham px radius kalmadi', () => {
@@ -248,8 +259,14 @@ describe('Ana Sayfa — yeni grafikler sozlesmesi', () => {
   const kaynak = (dosya) => oku(...dosya.split('/'))
   const grafikler = kaynak('components/dashboard/kokpit/KokpitGrafikler.vue')
   const dashboardKaynak = kaynak('views/Dashboard.vue')
+  const paraBirimiKaynak = kaynak('composables/useKokpitParaBirimi.js')
 
-  it('Dashboard yeni grafik alanlarini para birimine cevirir; marj donusturulmez', () => {
+  it('Kokpit yeni grafik alanlarini para birimine cevirir; marj donusturulmez', () => {
+    // Kokpit gövde dönüşümü useKokpitParaBirimi composable'ına taşındı; Dashboard onu kullanır.
+    expect(dashboardKaynak).toContain("import { paraBirimineCevir } from '../composables/useKokpitParaBirimi.js'")
+    expect(paraBirimiKaynak).toContain('veri.alacakVerecek =')
+    expect(paraBirimiKaynak).toContain("oge.anahtar === 'marj'")
+    // Grafik alanlarının dönüşümü Dashboard'daki gosterilenGrafikler computed'ında kalır.
     expect(dashboardKaynak).toContain('gunlukSatisTrendi: (Array.isArray(veri.gunlukSatisTrendi)')
     expect(dashboardKaynak).toMatch(/kategoriKarliligi:[\s\S]*?ciro: cevir\(kalem\.ciro\)[\s\S]*?maliyet: cevir\(kalem\.maliyet\)[\s\S]*?kar: cevir\(kalem\.kar\)/)
     expect(dashboardKaynak).toMatch(/odemeYontemiDagilimi:[\s\S]*?tutar: cevir\(kalem\.tutar\)/)
@@ -292,5 +309,27 @@ describe('Ana Sayfa — yeni grafikler sozlesmesi', () => {
     expect(stil).not.toMatch(/rgba?\(/)
     expect(stil).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.karlilik-dolgu[\s\S]*?animation:\s*none/)
     expect(stil).toMatch(/@media \(pointer: coarse\)\s*\{[\s\S]*?\.karlilik-satir\s*\{[^}]*min-height:\s*44px/)
+  })
+
+  it('grafik renk sozlugu tek kaynak: gelir/ciro accent, gider/maliyet danger, kar success, banka notr; gradyan yok', () => {
+    const karMarj = oku('components/dashboard/kokpit/KarMarjBolumu.vue')
+    const nakit = oku('components/dashboard/kokpit/NakitBolumu.vue')
+    const yatay = oku('components/dashboard/kokpit/YatayBarGrafik.vue')
+    // Duz renk: bar dolgularinda gradyan kullanilmaz.
+    expect(grafikler).not.toContain('linear-gradient')
+    expect(yatay).not.toContain('linear-gradient')
+    // KokpitGrafikler: Kasa accent, Banka notr; gelir/gider serileri accent/danger.
+    expect(grafikler).toContain("ton: 'notr'")
+    expect(grafikler).toContain("renk: 'var(--accent)'")
+    expect(grafikler).toContain("renk: 'var(--danger)'")
+    // KarMarj: Ciro accent, Maliyet danger, Kar success (eski GRAFIK sabitleri kullanilmaz).
+    expect(karMarj).toContain("renk: 'var(--accent)'")
+    expect(karMarj).toContain("renk: 'var(--danger)'")
+    expect(karMarj).toContain("renk: 'var(--success)'")
+    expect(karMarj).not.toContain('GRAFIK.')
+    // Nakit: giris accent, cikis danger; banka bar notr.
+    expect(nakit).toContain("renk: 'var(--accent)'")
+    expect(nakit).toContain("renk: 'var(--danger)'")
+    expect(nakit).toMatch(/\.nakit-dagilim-banka\s*\{[^}]*background:\s*var\(--text-muted\)/)
   })
 })

@@ -228,7 +228,10 @@ describe('FinansOzetBandi', () => {
 
   it('Dashboard para birimi donusumu onceki alanini kaybetmez', () => {
     const dashboard = readFileSync(join(process.cwd(), 'src/views/Dashboard.vue'), 'utf8')
-    expect(dashboard).toContain('onceki: para(oge.onceki)')
+    // Kokpit gövde dönüşümü useKokpitParaBirimi composable'ında yaşar.
+    const paraBirimi = readFileSync(join(process.cwd(), 'src/composables/useKokpitParaBirimi.js'), 'utf8')
+    expect(paraBirimi).toContain('onceki: para(oge.onceki)')
+    expect(dashboard).toContain("from '../composables/useKokpitParaBirimi.js'")
     expect(dashboard).toContain('const kpi = computed(() => (Array.isArray(gosterilenKokpit.value?.ozet)')
   })
 })

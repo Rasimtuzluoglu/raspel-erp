@@ -10,9 +10,11 @@
     :aria-busy="iskelet ? 'true' : undefined"
   >
     <template #ust>
-      <button
+      <Button
         type="button"
-        class="doviz-kart-btn"
+        variant="outline"
+        size="sm"
+        class="doviz-kart-btn shadow-none focus-visible:ring-0"
         data-test="kokpit-doviz-cevirici"
         :title="t('dashboard.kokpitDovizCevirici')"
         :aria-label="t('dashboard.kokpitDovizCevirici')"
@@ -23,11 +25,13 @@
           aria-hidden="true"
         />
         <span>{{ t('dashboard.kokpitDovizCevirici') }}</span>
-      </button>
-      <button
+      </Button>
+      <Button
         v-if="yenileyebilir"
         type="button"
-        class="doviz-kart-btn"
+        variant="outline"
+        size="sm"
+        class="doviz-kart-btn shadow-none focus-visible:ring-0"
         data-test="kokpit-doviz-yenile"
         :disabled="dovizStore.loading"
         :aria-busy="dovizStore.loading ? 'true' : undefined"
@@ -41,7 +45,7 @@
           aria-hidden="true"
         />
         <span>{{ t('dashboard.kokpitDovizYenile') }}</span>
-      </button>
+      </Button>
     </template>
 
     <div
@@ -50,7 +54,7 @@
       aria-hidden="true"
       data-test="kokpit-doviz-iskelet"
     >
-      <span
+      <Skeleton
         v-for="n in 4"
         :key="`doviz-iskelet-${n}`"
         class="doviz-iskelet"
@@ -84,10 +88,6 @@
               class="doviz-ad"
               :title="satir.ad"
             >{{ satir.ad }}</span>
-            <span
-              class="doviz-kaynak"
-              :title="t('dashboard.kokpitDovizKaynak')"
-            >{{ t('dashboard.kokpitDovizKaynak') }}</span>
           </header>
           <dl class="doviz-kurlar">
             <div class="doviz-kur">
@@ -116,12 +116,24 @@
       <span>{{ t('cmp.dovizBayat') }}</span>
     </div>
 
+    <!-- Kaynak tek yerde (TCMB) + son güncelleme; her kur kutusunda tekrarlanmaz. -->
     <p
-      v-if="guncellemeMetni && !iskelet"
+      v-if="!iskelet && (satirlar.length > 0 || bayat)"
       class="doviz-guncelleme"
-      data-test="kokpit-doviz-guncelleme"
     >
-      {{ t('dashboard.kokpitDovizSonGuncelleme', { tarih: guncellemeMetni }) }}
+      <Badge
+        variant="outline"
+        class="doviz-kaynak"
+        data-test="kokpit-doviz-kaynak"
+      >
+        {{ t('dashboard.kokpitDovizKaynak') }}
+      </Badge>
+      <template v-if="guncellemeMetni">
+        <span aria-hidden="true">·</span>
+        <span data-test="kokpit-doviz-guncelleme">
+          {{ t('dashboard.kokpitDovizSonGuncelleme', { tarih: guncellemeMetni }) }}
+        </span>
+      </template>
     </p>
   </PanelKart>
 </template>
@@ -129,6 +141,9 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import PanelKart from '../../PanelKart.vue'
 import { useDovizStore } from '../../../stores/dovizStore.js'
 import { useToastBildirim } from '../../../composables/useToastBildirim.js'
@@ -250,15 +265,19 @@ const kurlariYenile = async () => {
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* 2×2 kompakt düzen: 1440'ta 357px kartta da 1920'de de döviz adları kırpılmaz. */
 .doviz-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  flex: 1 1 auto;
   gap: var(--space-3);
   min-width: 0;
 }
 .doviz-satir {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3);
@@ -289,16 +308,7 @@ const kurlariYenile = async () => {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
-  font-weight: 600;
-}
-.doviz-kaynak {
-  flex: 0 0 auto;
-  padding: 1px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   font-weight: 600;
 }
 /* Her kur kutusunda alis/satis etiket-deger satirlari alt alta: 2×2
@@ -359,9 +369,23 @@ const kurlariYenile = async () => {
   font-size: var(--font-sm);
 }
 .doviz-guncelleme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   margin: var(--space-2) 0 0;
   color: var(--text-muted);
   font-size: var(--font-xs);
+}
+.doviz-kaynak {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  font-weight: 600;
 }
 .doviz-iskelet {
   display: block;
@@ -377,11 +401,6 @@ const kurlariYenile = async () => {
   }
   50% {
     opacity: 0.9;
-  }
-}
-@media (max-width: 900px) {
-  .doviz-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (hover: hover) and (pointer: fine) {

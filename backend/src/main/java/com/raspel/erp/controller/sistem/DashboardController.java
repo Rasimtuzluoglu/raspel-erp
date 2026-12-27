@@ -122,9 +122,12 @@ public class DashboardController {
     }
 
     @GetMapping("/grafikler")
-    @Operation(summary = "Anasayfa grafik verileri", description = "Gelir/gider, nakit akışı, ürün/kategori, yaşlandırma ve hedef verilerini döndürür")
-    public ResponseEntity<DashboardGrafikDTO> grafiklerGetir(HttpServletRequest request) {
-        return ResponseEntity.ok(dashboardService.grafiklerGetir(sirketId(request), aktifRol()));
+    @Operation(summary = "Anasayfa grafik verileri", description = "Gelir/gider, nakit akışı, ürün/kategori, yaşlandırma ve hedef verilerini döndürür; döneme bağlı grafikler donem parametresini izler")
+    public ResponseEntity<DashboardGrafikDTO> grafiklerGetir(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "BU_AY") String donem) {
+        return ResponseEntity.ok(dashboardService.grafiklerGetir(
+                sirketId(request), aktifRol(), gecerliDonem(donem)));
     }
 
     @GetMapping("/akis")

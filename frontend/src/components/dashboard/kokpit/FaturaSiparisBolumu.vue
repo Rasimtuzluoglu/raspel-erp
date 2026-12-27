@@ -4,6 +4,7 @@
     ikon="pi pi-file"
     :yukleniyor="yukleniyor"
     :hata="hata"
+    :heading-level="3"
     data-test="fatura-siparis-bolumu"
   >
     <template #ust>
@@ -252,7 +253,8 @@ const faturaDetay = (satir) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px 8px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 var(--space-3);
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
@@ -266,6 +268,7 @@ const faturaDetay = (satir) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
   font-size: var(--font-xs);
   font-weight: 600;
   color: var(--accent-text);
@@ -288,8 +291,8 @@ const faturaDetay = (satir) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-xs);
   background: var(--accent-soft);
@@ -348,7 +351,7 @@ const faturaDetay = (satir) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-xs);
+  font-size: var(--kokpit-metin-veri, var(--font-xs));
   color: var(--text-muted);
 }
 .fatura-pipeline,
@@ -376,7 +379,8 @@ const faturaDetay = (satir) => {
   gap: 4px;
   align-self: flex-end;
   width: auto;
-  padding: 4px 2px;
+  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
+  padding: 0 2px;
   border: 0;
   background: transparent;
   color: var(--accent-text);

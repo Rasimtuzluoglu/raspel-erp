@@ -21,8 +21,11 @@ export const dashboardAPI = {
   vadeler(params) {
     return apiClient.get('/dashboard/vadeler', { params })
   },
-  grafikler() {
-    return apiClient.get('/dashboard/grafikler')
+  // `params` (or. { donem }) verilmezse eski parametresiz cagri korunur.
+  grafikler(params) {
+    return params
+      ? apiClient.get('/dashboard/grafikler', { params })
+      : apiClient.get('/dashboard/grafikler')
   },
   akis(params) {
     return apiClient.get('/dashboard/akis', { params })

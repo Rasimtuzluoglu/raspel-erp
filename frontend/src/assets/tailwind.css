@@ -1,1 +1,53 @@
 @tailwind utilities;
+
+/*
+ * shadcn-vue semantik tokenlari — uygulamanin mevcut tasarim sistemi
+ * tokenlariyla (app.css) ayni renk degerlerine karsilik gelir.
+ *
+ * Degerler RGB kanal ucludur (Tailwind v3 opaklik modifierlari icin:
+ * bg-primary/90). `--accent` adi app.css'te solid aksan rengi olarak
+ * kullanildigi icin shadcn tokenlari `--sh-*` onekiyle tutulur.
+ */
+:root {
+  --sh-background: 15 23 42;
+  --sh-foreground: 241 245 249;
+  --sh-card: 22 32 51;
+  --sh-card-foreground: 241 245 249;
+  --sh-popover: 22 32 51;
+  --sh-popover-foreground: 241 245 249;
+  --sh-primary: 15 118 110;
+  --sh-primary-foreground: 255 255 255;
+  --sh-secondary: 27 37 56;
+  --sh-secondary-foreground: 241 245 249;
+  --sh-muted: 27 37 56;
+  --sh-muted-foreground: 148 163 184;
+  --sh-accent: 27 37 56; /* hover/selected yuzeyi */
+  --sh-accent-foreground: 241 245 249;
+  --sh-destructive: 249 112 102;
+  --sh-destructive-foreground: 15 23 42; /* koyu temada kontrast icin koyu metin */
+  --sh-border: 42 53 72; /* --border karsiligi (kart uzerinde) */
+  --sh-input: 57 69 88; /* --border-strong karsiligi (kart uzerinde) */
+  --sh-ring: 15 118 110;
+}
+
+[data-theme='light'] {
+  --sh-background: 245 247 250;
+  --sh-foreground: 16 24 40;
+  --sh-card: 255 255 255;
+  --sh-card-foreground: 16 24 40;
+  --sh-popover: 255 255 255;
+  --sh-popover-foreground: 16 24 40;
+  --sh-primary: 15 118 110;
+  --sh-primary-foreground: 255 255 255;
+  --sh-secondary: 242 244 247;
+  --sh-secondary-foreground: 16 24 40;
+  --sh-muted: 242 244 247;
+  --sh-muted-foreground: 91 107 128;
+  --sh-accent: 242 244 247; /* hover/selected yuzeyi */
+  --sh-accent-foreground: 16 24 40;
+  --sh-destructive: 180 35 24;
+  --sh-destructive-foreground: 255 255 255;
+  --sh-border: 228 231 236;
+  --sh-input: 208 213 221;
+  --sh-ring: 15 118 110;
+}

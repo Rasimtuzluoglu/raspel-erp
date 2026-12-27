@@ -211,11 +211,83 @@ describe('kokpitStore', () => {
 
     const sonuc = await store.grafiklerYukle()
 
-    expect(dashboardAPI.grafikler).toHaveBeenCalled()
+    expect(dashboardAPI.grafikler).toHaveBeenCalledWith({ donem: 'BU_AY' })
     expect(store.grafikler).toEqual(veri)
     expect(sonuc).toEqual(veri)
     expect(store.grafiklerYukleniyor).toBe(false)
     expect(store.grafiklerHata).toBeNull()
+  })
+
+  it('grafiklerYukle verilen donemi grafik ucuna gonderir', async () => {
+    dashboardAPI.grafikler.mockResolvedValue({ data: { kategoriSatislari: [] } })
+
+    await store.grafiklerYukle('GECEN_AY')
+
+    expect(dashboardAPI.grafikler).toHaveBeenCalledWith({ donem: 'GECEN_AY' })
+  })
+
+  it('donemDegistir grafikler yuklendiyse yeni donemle tazeler', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: { ozet: [] } })
+    dashboardAPI.grafikler.mockResolvedValueOnce({ data: { kategoriSatislari: [{ kategori: 'Eski', tutar: 1 }] } })
+    await store.getKokpit('BU_AY')
+    await store.grafiklerYukle('BU_AY')
+
+    dashboardAPI.grafikler.mockClear()
+    dashboardAPI.grafikler.mockResolvedValueOnce({ data: { kategoriSatislari: [{ kategori: 'Yeni', tutar: 2 }] } })
+    await store.donemDegistir('GECEN_AY')
+
+    expect(dashboardAPI.kokpit).toHaveBeenLastCalledWith({ donem: 'GECEN_AY' })
+    expect(dashboardAPI.grafikler).toHaveBeenCalledWith({ donem: 'GECEN_AY' })
+    expect(store.grafikler.kategoriSatislari[0].kategori).toBe('Yeni')
+  })
+
+  it('donemDegistir grafikler hic yuklenmediyse grafik istegi atmaz', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: { ozet: [] } })
+
+    await store.donemDegistir('BU_YIL')
+
+    expect(dashboardAPI.grafikler).not.toHaveBeenCalled()
+  })
+
+  it('donemDegistir sirasinda eski grafik verisi hemen temizlenir', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: { ozet: [] } })
+    dashboardAPI.grafikler.mockResolvedValueOnce({ data: { kategoriSatislari: [{ kategori: 'Eski', tutar: 1 }] } })
+    await store.grafiklerYukle('BU_AY')
+
+    let cozGrafik
+    dashboardAPI.grafikler.mockImplementationOnce(() => new Promise((resolve) => { cozGrafik = resolve }))
+    const istek = store.donemDegistir('GECEN_AY')
+    await Promise.resolve()
+    await Promise.resolve()
+
+    // Yeni donem yuklenirken iskelet gorunur; eski donem verisi yeni etiketle kalmaz.
+    expect(store.grafikler).toBeNull()
+    expect(store.grafiklerYukleniyor).toBe(true)
+    expect(dashboardAPI.grafikler).toHaveBeenLastCalledWith({ donem: 'GECEN_AY' })
+
+    cozGrafik({ data: { kategoriSatislari: [] } })
+    await istek
+    expect(store.grafiklerYukleniyor).toBe(false)
+    expect(store.grafikler).toEqual({ kategoriSatislari: [] })
+  })
+
+  it('ust uste binen grafik isteklerinde eski yanit yeni veriyi ezmez', async () => {
+    let eskiCoz
+    let yeniCoz
+    dashboardAPI.grafikler
+      .mockImplementationOnce(() => new Promise((resolve) => { eskiCoz = resolve }))
+      .mockImplementationOnce(() => new Promise((resolve) => { yeniCoz = resolve }))
+
+    const eskiIstek = store.grafiklerYukle('BU_AY')
+    const yeniIstek = store.grafiklerYukle('GECEN_AY')
+
+    yeniCoz({ data: { donem: 'GECEN_AY' } })
+    await yeniIstek
+    eskiCoz({ data: { donem: 'BU_AY' } })
+    await eskiIstek
+
+    expect(store.grafikler).toEqual({ donem: 'GECEN_AY' })
+    expect(store.grafiklerYukleniyor).toBe(false)
   })
 
   it('grafiklerHatasiKayitliVeriyiVeKokpitiBozmaz', async () => {

@@ -30,6 +30,7 @@
       :yogunluk="yogunluk"
       :son-guncelleme="kokpitStore.sonGuncelleme"
       :yukleniyor="kokpitStore.yukleniyor"
+      :bayat="yenilemeHatasi"
       @update:donem="donemDegistir"
       @update:para-birimi="paraBirimiDegistir"
       @update:yogunluk="yogunlukDegistir"
@@ -73,6 +74,7 @@
         <FinansOzetBandi
           :kpi="kpi"
           :yukleniyor="ilkYukleme"
+          :guncelleniyor="guncelleniyor"
           :para-birimi="kokpitStore.paraBirimi"
         />
 
@@ -111,42 +113,68 @@
       />
     </div>
 
-    <div
-      ref="grafikBolge"
-      class="kokpit-grafikler-bolge"
+    <!-- Bugün: aksiyon gerektiren içerik grafiklerden önce. -->
+    <section
+      class="kokpit-bugun"
+      aria-labelledby="kokpit-bugun-baslik"
     >
-      <KokpitGrafikler
-        :grafikler="gosterilenGrafikler"
-        :yukleniyor="grafikBekliyor"
-        :hata="kokpitStore.grafiklerHata"
-        :para-birimi="kokpitStore.paraBirimi"
-        :kar-gorebilir="karGorebilir"
-        @yenile="grafikleriYukle"
-      />
-    </div>
+      <h2
+        id="kokpit-bugun-baslik"
+        class="kokpit-bolum-baslik"
+      >
+        {{ t('dashboard.kokpitBugunBaslik') }}
+      </h2>
+      <div class="kokpit-orta">
+        <KokpitAkis
+          class="kokpit-orta-akis"
+          :olaylar="gosterilenAkis"
+          :yukleniyor="kokpitStore.akisYukleniyor"
+          :hata="kokpitStore.akisHata"
+          :para-birimi="kokpitStore.paraBirimi"
+          :canli="canliGosterge"
+          @sec="akisSec"
+          @yenile="akisYenile"
+        />
 
-    <div class="kokpit-orta">
-      <KokpitAkis
-        class="kokpit-orta-akis"
-        :olaylar="gosterilenAkis"
-        :yukleniyor="kokpitStore.akisYukleniyor"
-        :hata="kokpitStore.akisHata"
-        :para-birimi="kokpitStore.paraBirimi"
-        :canli="canliGosterge"
-        @sec="akisSec"
-        @yenile="akisYenile"
-      />
+        <KokpitBekleyenIsler
+          class="kokpit-orta-bekleyen"
+          :ogeler="bekleyenIsler"
+          :yukleniyor="ilkYukleme"
+          :para-birimi="kokpitStore.paraBirimi"
+          :onay-gorebilir="onayGorebilir"
+          @oge-sec="gorevSec"
+          @onaylar="onayDialogAcik = true"
+        />
+      </div>
+    </section>
 
-      <KokpitBekleyenIsler
-        class="kokpit-orta-bekleyen"
-        :ogeler="bekleyenIsler"
-        :yukleniyor="ilkYukleme"
-        :para-birimi="kokpitStore.paraBirimi"
-        :onay-gorebilir="onayGorebilir"
-        @oge-sec="gorevSec"
-        @onaylar="onayDialogAcik = true"
-      />
-    </div>
+    <!-- Analiz: varsayılan 4 yüksek sinyal kartı; kalanlar "Tüm grafikler" ile açılır. -->
+    <section
+      class="kokpit-analiz"
+      aria-labelledby="kokpit-analiz-baslik"
+    >
+      <h2
+        id="kokpit-analiz-baslik"
+        class="kokpit-bolum-baslik"
+      >
+        {{ t('dashboard.kokpitAnalizBaslik') }}
+      </h2>
+      <div
+        ref="grafikBolge"
+        class="kokpit-grafikler-bolge"
+      >
+        <KokpitGrafikler
+          :grafikler="gosterilenGrafikler"
+          :yukleniyor="grafikBekliyor"
+          :hata="kokpitStore.grafiklerHata"
+          :para-birimi="kokpitStore.paraBirimi"
+          :kar-gorebilir="karGorebilir"
+          :donem-kodu="kokpitStore.donem"
+          :donem-etiketi="donemEtiketi"
+          @yenile="grafikleriYukle"
+        />
+      </div>
+    </section>
 
     <section class="kokpit-detay">
       <h2 class="kokpit-bolum-baslik">
@@ -182,60 +210,67 @@
         class="kokpit-bolumler"
         data-test="kokpit-bolumler"
       >
-        <div
+        <!-- Yalnız aktif sekme mount edilir (KeepAlive ziyaret edilen panelleri
+             bellekte tutar); gizli panellerin DOM/SVG maliyeti oluşmaz. -->
+        <template
           v-for="anahtar in gorunurBolumler"
-          v-show="anahtar === aktifBolum"
-          :id="`kokpit-panel-${anahtar}`"
           :key="anahtar"
-          class="kokpit-bolum"
-          role="tabpanel"
-          :aria-labelledby="`kokpit-sekme-${anahtar}`"
-          :data-test="`kokpit-bolum-${anahtar}`"
         >
-          <component
-            :is="bolumBileseni(anahtar)"
-            :veri="bolumVerisi(anahtar)"
-            :yukleniyor="ilkYukleme"
-            :para-birimi="kokpitStore.paraBirimi"
-            @detay="detayaGit"
-            @hizli-islem="hizliIslem"
-          />
-
-          <section
-            v-if="anahtar === 'nakit'"
-            class="kokpit-takvim"
+          <div
+            v-if="anahtar === aktifBolum"
+            :id="`kokpit-panel-${anahtar}`"
+            class="kokpit-bolum"
+            role="tabpanel"
+            :aria-labelledby="`kokpit-sekme-${anahtar}`"
+            :data-test="`kokpit-bolum-${anahtar}`"
           >
-            <button
-              type="button"
-              class="kokpit-takvim-baslik"
-              :aria-expanded="nakitTakvimiAcik"
-              aria-controls="kokpit-nakit-takvimi"
-              data-test="kokpit-takvim-ac"
-              @click="nakitTakvimiAcik = !nakitTakvimiAcik"
-            >
-              <i
-                class="pi pi-calendar"
-                aria-hidden="true"
+            <KeepAlive>
+              <component
+                :is="bolumBileseni(anahtar)"
+                :veri="bolumVerisi(anahtar)"
+                :yukleniyor="ilkYukleme"
+                :para-birimi="kokpitStore.paraBirimi"
+                @detay="detayaGit"
+                @hizli-islem="hizliIslem"
               />
-              <span>{{ t('dashboard.kokpitNakitTakvimBaslik') }}</span>
-              <i
-                class="pi pi-angle-down kokpit-takvim-ok"
-                :class="{ 'kokpit-takvim-ok--acik': nakitTakvimiAcik }"
-                aria-hidden="true"
-              />
-            </button>
+            </KeepAlive>
 
-            <KokpitNakitTakvimi
-              v-if="nakitTakvimiAcik"
-              id="kokpit-nakit-takvimi"
-              :projeksiyon="nakitProjeksiyon"
-              :takvim="nakitTakvim"
-              :yukleniyor="ilkYukleme"
-              :para-birimi="kokpitStore.paraBirimi"
-              baslik-gizle
-            />
-          </section>
-        </div>
+            <section
+              v-if="anahtar === 'nakit'"
+              class="kokpit-takvim"
+            >
+              <button
+                type="button"
+                class="kokpit-takvim-baslik"
+                :aria-expanded="nakitTakvimiAcik"
+                aria-controls="kokpit-nakit-takvimi"
+                data-test="kokpit-takvim-ac"
+                @click="nakitTakvimiAcik = !nakitTakvimiAcik"
+              >
+                <i
+                  class="pi pi-calendar"
+                  aria-hidden="true"
+                />
+                <span>{{ t('dashboard.kokpitNakitTakvimBaslik') }}</span>
+                <i
+                  class="pi pi-angle-down kokpit-takvim-ok"
+                  :class="{ 'kokpit-takvim-ok--acik': nakitTakvimiAcik }"
+                  aria-hidden="true"
+                />
+              </button>
+
+              <KokpitNakitTakvimi
+                v-if="nakitTakvimiAcik"
+                id="kokpit-nakit-takvimi"
+                :projeksiyon="nakitProjeksiyon"
+                :takvim="nakitTakvim"
+                :yukleniyor="ilkYukleme"
+                :para-birimi="kokpitStore.paraBirimi"
+                baslik-gizle
+              />
+            </section>
+          </div>
+        </template>
       </div>
     </section>
 
@@ -250,18 +285,6 @@
       @sifirla="bolumleriSifirla"
       @kaydet="tercihiKaydet"
     />
-
-    <div
-      ref="altBolge"
-      class="kokpit-alt"
-    >
-      <template v-if="altGorunur">
-        <KokpitIcgoruler
-          :icgoruler="icgoruler"
-          :yukleniyor="ilkYukleme"
-        />
-      </template>
-    </div>
 
     <KokpitTahsilatDialog
       v-model:visible="hizliTahsilatAcik"
@@ -284,40 +307,41 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore.js'
 import { useSubeStore } from '../stores/subeStore.js'
 import { useKokpitStore } from '../stores/kokpitStore.js'
-import { KOKPIT_BOLUMLERI } from '../stores/kokpitStore.js'
 import { useDovizStore } from '../stores/dovizStore.js'
 import { CANLI_YENILEME_GECIKME_MS, useDashboardCanli } from '../composables/useDashboardCanli.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
-import { excelAPI } from '../api/index.js'
+import { paraBirimineCevir } from '../composables/useKokpitParaBirimi.js'
+import { useKokpitSekmeleri } from '../composables/useKokpitSekmeleri.js'
+import { useKokpitDisariAktarim } from '../composables/useKokpitDisariAktarim.js'
 import { formatDateTime } from '../utils/format.js'
 import KokpitGlobalFiltre from '../components/dashboard/kokpit/KokpitGlobalFiltre.vue'
 import KokpitHizliIslemler from '../components/dashboard/kokpit/KokpitHizliIslemler.vue'
-import KokpitTahsilatDialog from '../components/dashboard/kokpit/KokpitTahsilatDialog.vue'
-import KokpitOnayDialog from '../components/dashboard/kokpit/KokpitOnayDialog.vue'
 import FinansOzetBandi from '../components/dashboard/kokpit/FinansOzetBandi.vue'
 import KritikDurumSeridi from '../components/dashboard/kokpit/KritikDurumSeridi.vue'
 import NakitBolumu from '../components/dashboard/kokpit/NakitBolumu.vue'
 import AlacakVerecekBolumu from '../components/dashboard/kokpit/AlacakVerecekBolumu.vue'
 import KarMarjBolumu from '../components/dashboard/kokpit/KarMarjBolumu.vue'
 import FaturaSiparisBolumu from '../components/dashboard/kokpit/FaturaSiparisBolumu.vue'
-import KokpitOzellestirme from '../components/dashboard/kokpit/KokpitOzellestirme.vue'
-import KokpitIcgoruler from '../components/dashboard/kokpit/KokpitIcgoruler.vue'
-import KokpitNakitTakvimi from '../components/dashboard/kokpit/KokpitNakitTakvimi.vue'
 import KokpitNakitSerit from '../components/dashboard/kokpit/KokpitNakitSerit.vue'
 import KokpitDovizKurlari from '../components/dashboard/kokpit/KokpitDovizKurlari.vue'
 import KokpitGrafikler from '../components/dashboard/kokpit/KokpitGrafikler.vue'
 import KokpitAkis from '../components/dashboard/kokpit/KokpitAkis.vue'
 import KokpitBekleyenIsler from '../components/dashboard/kokpit/KokpitBekleyenIsler.vue'
-import Onboarding from '../components/Onboarding.vue'
 
-// Doviz cevirici yalniz acildiginda yuklenir; anasayfa ilk paketine girmez.
+// Yalnız koşullu/gecikmeli görünen parçalar tembel yüklenir; anasayfa ilk
+// paketinde yer almaz (diyalog, çekmece, takvim, onboarding, döviz çevirici).
 const DovizCevirici = defineAsyncComponent(() => import('../components/DovizCevirici.vue'))
+const Onboarding = defineAsyncComponent(() => import('../components/Onboarding.vue'))
+const KokpitOzellestirme = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitOzellestirme.vue'))
+const KokpitTahsilatDialog = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitTahsilatDialog.vue'))
+const KokpitOnayDialog = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitOnayDialog.vue'))
+const KokpitNakitTakvimi = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitNakitTakvimi.vue'))
 
 const { t } = useI18n()
 const router = useRouter()
@@ -336,6 +360,8 @@ const toastBildirim = useToastBildirim()
 
 const ozellestirmeAcik = ref(false)
 const duyuru = ref('')
+// Manuel yenileme başarısız olduğunda "Son güncelleme" bayat işaretlenir.
+const yenilemeHatasi = ref(false)
 const hizliTahsilatAcik = ref(false)
 const hizliTahsilatTur = ref('TAHSILAT')
 const hizliTahsilatCariId = ref(null)
@@ -357,12 +383,8 @@ const yogunlukDegistir = (deger) => {
   }
 }
 
-// Alt bölgeler (içgörüler + nakit takvimi) görünür olunca mount edilir:
-// ilk boyamada DOM ve grafik maliyeti oluşmaz.
-const altBolge = ref(null)
-const altGorunur = ref(false)
+// Nakit takvimi, Nakit sekmesi içinde isteğe bağlı açılır.
 const nakitTakvimiAcik = ref(false)
-let altGozlemci = null
 
 // Grafikler bölgesi (`/api/dashboard/grafikler`) görünür olunca lazy yüklenir.
 const grafikBolge = ref(null)
@@ -376,9 +398,6 @@ const gosterilenKokpit = computed(() =>
 const kpi = computed(() => (Array.isArray(gosterilenKokpit.value?.ozet) ? gosterilenKokpit.value.ozet : []))
 const kritikDurum = computed(() =>
   Array.isArray(gosterilenKokpit.value?.kritikDurum) ? gosterilenKokpit.value.kritikDurum : []
-)
-const icgoruler = computed(() =>
-  Array.isArray(gosterilenKokpit.value?.icgoruler) ? gosterilenKokpit.value.icgoruler : []
 )
 const nakitProjeksiyon = computed(() => gosterilenKokpit.value?.nakit?.projeksiyon || null)
 const nakitTakvim = computed(() => gosterilenKokpit.value?.takvim || null)
@@ -456,9 +475,11 @@ const grafikBekliyor = computed(() =>
 
 const grafikleriYukle = () => {
   grafikYuklendi = true
-  return kokpitStore.grafiklerYukle()
+  return kokpitStore.grafiklerYukle(kokpitStore.donem)
 }
 const ilkYukleme = computed(() => kokpitStore.yukleniyor && !kokpit.value)
+// Dönem değişimi gibi arka plan tazelemesi sürerken KPI bandında durum gösterilir.
+const guncelleniyor = computed(() => kokpitStore.yukleniyor && Boolean(kokpit.value))
 const onayGorebilir = computed(() => {
   const rol = authStore.kullanici?.role
   return rol === 'ADMIN' || rol === 'MUHASEBE'
@@ -532,11 +553,17 @@ const gorevSeviyesi = (oncelik) => {
   return 'BILGI'
 }
 
+// Kritik durum şeridinde zaten gösterilen iki kalem (vadesi geçen fatura,
+// kritik stok) Bekleyen İşler kartında tekrarlanmaz; yalnız aksiyon gerektiren
+// görevler (onay, masraf, satınalma, sipariş, teslimat) listelenir.
+const KRITIK_SERIT_TEKRARI = ['VADESI_GECEN', 'KRITIK_STOK']
+
 const bekleyenIsler = computed(() => {
   const birim = kokpitStore.paraBirimi
   const gorevler = Array.isArray(kokpitStore.gorevler) ? kokpitStore.gorevler : []
   if (gorevler.length > 0) {
     return gorevler
+      .filter((gorev) => !KRITIK_SERIT_TEKRARI.includes(String(gorev?.tur || '').toUpperCase()))
       .filter((gorev) => Number(gorev.adet) > 0 || Number(gorev.tutar) > 0)
       .slice(0, 4)
       .map((gorev) => ({
@@ -551,7 +578,7 @@ const bekleyenIsler = computed(() => {
       }))
   }
   return (gosterilenKokpit.value?.kritikDurum || [])
-    .filter((oge) => ['bekleyenOnay', 'vadesiGecen', 'kritikStok'].includes(oge.anahtar))
+    .filter((oge) => oge.anahtar === 'bekleyenOnay')
     .map((oge) => ({ ...oge, route: oge.hedef?.route || null }))
 })
 
@@ -573,206 +600,15 @@ const BILESENLER = {
   faturaSiparis: FaturaSiparisBolumu
 }
 
-const BOLUM_ETIKET_ANAHTARLARI = {
-  nakit: 'dashboard.kokpitNakitBaslik',
-  alacakVerecek: 'dashboard.kokpitAlacakVerecekBaslik',
-  karMarj: 'dashboard.kokpitKarMarjBaslik',
-  faturaSiparis: 'dashboard.kokpitFaturaSiparisBaslik'
-}
-
-const aktifBolum = ref('nakit')
-
-const gorunurBolumler = computed(() => {
-  const liste = Array.isArray(kokpitStore.gorunurBolumler) ? kokpitStore.gorunurBolumler : []
-  // Yetkisiz rollerde kâr/marj bölümü hiç gösterilmez.
-  if (kokpit.value && kokpit.value.karMarj === null) {
-    const gorunen = liste.filter((anahtar) => anahtar !== 'karMarj')
-    return gorunen.length > 0 ? gorunen : ['nakit']
-  }
-  return liste
-})
-
-// Açık sekme gizlenirse (özelleştirme / rol değişimi) ilk görünür sekmeye dön.
-watch(
-  gorunurBolumler,
-  (liste) => {
-    if (!Array.isArray(liste) || liste.length === 0) return
-    if (!liste.includes(aktifBolum.value)) aktifBolum.value = liste[0]
-  },
-  { immediate: true }
-)
-
-const bolumEtiketi = (anahtar) => {
-  const cozumleme = BOLUM_ETIKET_ANAHTARLARI[anahtar]
-  return cozumleme ? t(cozumleme) : anahtar
-}
-
-const sekmeKlavye = (olay, anahtar) => {
-  const liste = gorunurBolumler.value
-  const index = liste.indexOf(anahtar)
-  if (index < 0) return
-  let hedefIndex = null
-  if (olay.key === 'ArrowRight') hedefIndex = (index + 1) % liste.length
-  else if (olay.key === 'ArrowLeft') hedefIndex = (index - 1 + liste.length) % liste.length
-  else if (olay.key === 'Home') hedefIndex = 0
-  else if (olay.key === 'End') hedefIndex = liste.length - 1
-  if (hedefIndex === null) return
-  olay.preventDefault()
-  const hedef = liste[hedefIndex]
-  aktifBolum.value = hedef
-  nextTick(() => {
-    const dugum = document.getElementById(`kokpit-sekme-${hedef}`)
-    if (dugum && typeof dugum.focus === 'function') dugum.focus()
-  })
-}
-
-const ozellestirmeBolumleri = computed(() => {
-  if (kokpit.value && kokpit.value.karMarj === null) {
-    return KOKPIT_BOLUMLERI.filter((anahtar) => anahtar !== 'karMarj')
-  }
-  return KOKPIT_BOLUMLERI
+// Sekme durumu, görünürlük, etiket ve klavye gezinmesi ayrı composable'da.
+const { aktifBolum, gorunurBolumler, bolumEtiketi, sekmeKlavye, ozellestirmeBolumleri } = useKokpitSekmeleri({
+  kokpitStore,
+  kokpit,
+  t
 })
 
 const bolumBileseni = (anahtar) => BILESENLER[anahtar] || null
 const bolumVerisi = (anahtar) => gosterilenKokpit.value?.[anahtar] || null
-
-/**
- * Kokpit tutarlarını TRY'den seçilen para birimine çevirir.
- *
- * Yüzdeler (marj, tahsilat oranı, trend) ve adetler dönüştürülmez; yalnızca
- * parasal alanlar çevrilir. Oranlar için kaynak veri TRY kabul edilir.
- */
-const paraBirimineCevir = (kaynak, birim, doviz) => {
-  if (!kaynak || birim === 'TRY') return kaynak
-  // Sığ kopya yeterli: aşağıda dönüştürülen her alan yeni nesnelerle değiştirilir.
-  // (Eski `JSON.parse(JSON.stringify(...))` tüm kokpiti kopyalıyordu.)
-  const veri = { ...kaynak }
-  const para = (deger) => {
-    if (deger === null || deger === undefined) return deger
-    const sayi = Number(deger)
-    return Number.isFinite(sayi) ? doviz.convert(sayi, 'TRY', birim) : deger
-  }
-
-  veri.ozet = (veri.ozet || []).map((oge) => {
-    if (oge.anahtar === 'marj') return oge
-    return {
-      ...oge,
-      deger: para(oge.deger),
-      onceki: para(oge.onceki),
-      sparkline: Array.isArray(oge.sparkline) ? oge.sparkline.map(para) : oge.sparkline
-    }
-  })
-
-  veri.kritikDurum = (veri.kritikDurum || []).map((oge) => (
-    oge.anahtar === 'likiditeTrendi' ? oge : { ...oge, tutar: para(oge.tutar) }
-  ))
-
-  if (veri.nakit) {
-    veri.nakit = {
-      ...veri.nakit,
-      kasa: para(veri.nakit.kasa),
-      banka: para(veri.nakit.banka),
-      toplam: para(veri.nakit.toplam),
-      sparkline: Array.isArray(veri.nakit.sparkline) ? veri.nakit.sparkline.map(para) : veri.nakit.sparkline,
-      gunlukAkis: (veri.nakit.gunlukAkis || []).map((gun) => ({
-        ...gun,
-        giris: para(gun.giris),
-        cikis: para(gun.cikis),
-        net: para(gun.net)
-      })),
-      projeksiyon: veri.nakit.projeksiyon
-        ? {
-            ...veri.nakit.projeksiyon,
-            baslangicBakiyesi: para(veri.nakit.projeksiyon.baslangicBakiyesi),
-            toplamBeklenenGiris: para(veri.nakit.projeksiyon.toplamBeklenenGiris),
-            toplamBeklenenCikis: para(veri.nakit.projeksiyon.toplamBeklenenCikis),
-            tahminiBitisBakiyesi: para(veri.nakit.projeksiyon.tahminiBitisBakiyesi),
-            gunluk: (veri.nakit.projeksiyon.gunluk || []).map((gun) => ({
-              ...gun,
-              giris: para(gun.giris),
-              cikis: para(gun.cikis),
-              net: para(gun.net),
-              kumulatif: para(gun.kumulatif)
-            }))
-          }
-        : veri.nakit.projeksiyon
-    }
-  }
-
-  if (veri.alacakVerecek) {
-    veri.alacakVerecek = {
-      ...veri.alacakVerecek,
-      alacakToplam: para(veri.alacakVerecek.alacakToplam),
-      verecekToplam: para(veri.alacakVerecek.verecekToplam),
-      net: para(veri.alacakVerecek.net),
-      yaslanma: (veri.alacakVerecek.yaslanma || []).map((kova) => ({ ...kova, tutar: para(kova.tutar) })),
-      borclular: (veri.alacakVerecek.borclular || []).map((cari) => ({ ...cari, tutar: para(cari.tutar) })),
-      tedarikciler: (veri.alacakVerecek.tedarikciler || []).map((cari) => ({ ...cari, tutar: para(cari.tutar) }))
-    }
-  }
-
-  if (veri.takvim) {
-    veri.takvim = {
-      ...veri.takvim,
-      toplamGiris: para(veri.takvim.toplamGiris),
-      toplamCikis: para(veri.takvim.toplamCikis),
-      net: para(veri.takvim.net),
-      gunler: (veri.takvim.gunler || []).map((gun) => ({
-        ...gun,
-        giris: para(gun.giris),
-        cikis: para(gun.cikis),
-        net: para(gun.net),
-        kumulatif: para(gun.kumulatif)
-      }))
-    }
-  }
-
-  if (veri.karMarj) {
-    veri.karMarj = {
-      ...veri.karMarj,
-      ciro: para(veri.karMarj.ciro),
-      maliyet: para(veri.karMarj.maliyet),
-      kar: para(veri.karMarj.kar),
-      netKar: para(veri.karMarj.netKar),
-      trend: (veri.karMarj.trend || []).map((ay) => ({
-        ...ay,
-        ciro: para(ay.ciro),
-        maliyet: para(ay.maliyet),
-        kar: para(ay.kar)
-      })),
-      urunler: (veri.karMarj.urunler || []).map((kalem) => ({
-        ...kalem,
-        ciro: para(kalem.ciro),
-        maliyet: para(kalem.maliyet),
-        kar: para(kalem.kar)
-      })),
-      cariler: (veri.karMarj.cariler || []).map((kalem) => ({
-        ...kalem,
-        ciro: para(kalem.ciro),
-        maliyet: para(kalem.maliyet),
-        kar: para(kalem.kar)
-      }))
-    }
-  }
-
-  if (veri.faturaSiparis) {
-    veri.faturaSiparis = {
-      ...veri.faturaSiparis,
-      vadesiGecenTutar: para(veri.faturaSiparis.vadesiGecenTutar),
-      durumlar: (veri.faturaSiparis.durumlar || []).map((kova) => ({ ...kova, tutar: para(kova.tutar) })),
-      siparisDurumlari: (veri.faturaSiparis.siparisDurumlari || []).map((kova) => ({
-        ...kova,
-        tutar: para(kova.tutar)
-      })),
-      vadesiGecenFaturalar: (veri.faturaSiparis.vadesiGecenFaturalar || []).map((fatura) => ({
-        ...fatura,
-        kalanTutar: para(fatura.kalanTutar)
-      }))
-    }
-  }
-
-  return veri
-}
 
 // --- Canlı mod ---------------------------------------------------------------
 const canli = useDashboardCanli({
@@ -823,6 +659,17 @@ const DONEM_ANAHTAR = 'raspel_dashboard_donem'
 const PARA_ANAHTAR = 'raspel_dashboard_para_birimi'
 const DONEMLER = ['BU_AY', 'GECEN_AY', 'BU_CEYREK', 'BU_YIL']
 const PARALAR = ['TRY', 'USD', 'EUR']
+const DONEM_ETIKET_ANAHTARLARI = {
+  BU_AY: 'dashboard.donemBuAy',
+  GECEN_AY: 'dashboard.donemGecenAy',
+  BU_CEYREK: 'dashboard.donemBuCeyrek',
+  BU_YIL: 'dashboard.donemBuYil'
+}
+// Grafik kartlarında dönem etiketi olarak gösterilir ("Kategori Kârlılığı · Geçen Ay").
+const donemEtiketi = computed(() => {
+  const anahtar = DONEM_ETIKET_ANAHTARLARI[kokpitStore.donem]
+  return anahtar ? t(anahtar) : ''
+})
 
 const kayitliDeger = (anahtar, gecerli, varsayilan) => {
   try {
@@ -845,6 +692,7 @@ const donemDegistir = async (kod) => {
   if (!DONEMLER.includes(kod)) return
   kaydet(DONEM_ANAHTAR, kod)
   await kokpitStore.donemDegistir(kod)
+  if (!kokpitStore.hata) yenilemeHatasi.value = false
 }
 
 const paraBirimiDegistir = (kod) => {
@@ -864,9 +712,16 @@ const yenile = async () => {
     kokpitStore.getKokpit(),
     kokpitStore.akisYukle(20),
     kokpitStore.gorevlerYukle(),
-    grafikYuklendi ? kokpitStore.grafiklerYukle() : Promise.resolve()
+    grafikYuklendi ? kokpitStore.grafiklerYukle(kokpitStore.donem) : Promise.resolve()
   ])
-  if (!kokpitStore.hata) {
+  // Veri varken yenileme başarısız olursa sessiz kalma: toast + bayat göstergesi.
+  const hataVar = Boolean(
+    kokpitStore.hata || kokpitStore.akisHata || kokpitStore.grafiklerHata || kokpitStore.gorevlerHata
+  )
+  yenilemeHatasi.value = hataVar
+  if (hataVar) {
+    toastBildirim.hata(t('dashboard.kokpitYenileHatasi'))
+  } else {
     duyuru.value = t('dashboard.canliGuncellendi')
   }
 }
@@ -990,53 +845,12 @@ const tercihiKaydet = async () => {
   }
 }
 
-// --- Excel / PDF -------------------------------------------------------------
-const excelIndiriliyor = ref(false)
-
-const excelDosyaAdi = () => {
-  const tarih = new Date()
-  const yil = tarih.getFullYear()
-  const ay = String(tarih.getMonth() + 1).padStart(2, '0')
-  const gun = String(tarih.getDate()).padStart(2, '0')
-  return `dashboard-${yil}${ay}${gun}.xlsx`
-}
-
-const blobIndir = (blob, dosyaAdi) => {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') return
-  if (typeof URL.createObjectURL !== 'function') return
-  const url = URL.createObjectURL(blob)
-  try {
-    const baglanti = document.createElement('a')
-    baglanti.href = url
-    baglanti.download = dosyaAdi
-    baglanti.rel = 'noopener'
-    document.body.appendChild(baglanti)
-    baglanti.click()
-    baglanti.remove()
-  } finally {
-    if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url)
-  }
-}
-
-const excelIndir = async () => {
-  if (excelIndiriliyor.value) return
-  excelIndiriliyor.value = true
-  try {
-    const cevap = await excelAPI.dashboard({ donem: kokpitStore.donem })
-    const veri = cevap?.data
-    const blob = typeof Blob !== 'undefined' && veri instanceof Blob ? veri : new Blob([veri ?? ''])
-    blobIndir(blob, excelDosyaAdi())
-    toastBildirim.basarili(t('dashboard.excelIndirildi'))
-  } catch {
-    toastBildirim.hata(t('dashboard.excelHata'))
-  } finally {
-    excelIndiriliyor.value = false
-  }
-}
-
-const pdfIndir = () => {
-  if (typeof window !== 'undefined' && typeof window.print === 'function') window.print()
-}
+// --- Excel / PDF (useKokpitDisariAktarim) ------------------------------------
+const { excelIndir, pdfIndir } = useKokpitDisariAktarim({
+  getDonem: () => kokpitStore.donem,
+  t,
+  toast: toastBildirim
+})
 
 watch(
   () => kokpitStore.sonGuncelleme,
@@ -1044,28 +858,6 @@ watch(
     if (deger) duyuru.value = t('dashboard.sonGuncelleme', { zaman: formatDateTime(deger) })
   }
 )
-
-// Alt bölgeleri görünür olunca (300px önce) mount et. Eleman zaten
-// görünürdeyse (kısa sayfa / test ortamı) beklemeden aç.
-const altBolgeGozlemle = () => {
-  if (typeof IntersectionObserver !== 'function' || !altBolge.value) {
-    altGorunur.value = true
-    return
-  }
-  const konum = altBolge.value.getBoundingClientRect()
-  if (konum.height === 0 || konum.top < window.innerHeight) {
-    altGorunur.value = true
-    return
-  }
-  altGozlemci = new IntersectionObserver((girdiler) => {
-    if (girdiler.some((girdi) => girdi.isIntersecting)) {
-      altGorunur.value = true
-      altGozlemci?.disconnect()
-      altGozlemci = null
-    }
-  }, { rootMargin: '300px 0px' })
-  altGozlemci.observe(altBolge.value)
-}
 
 // Grafik verilerini ilk boyayı bloklamadan, bölge görünür olunca yükle.
 const grafikBolgeGozlemle = () => {
@@ -1102,9 +894,8 @@ onMounted(async () => {
   kokpitStore.paraBirimiDegistir(baslangicPara)
   dovizStore.aktifParaBirimi = baslangicPara
 
-  // Gözlemciler veri isteklerini beklemeden kurulur: en yavaş uç yanıtı
-  // grafiklerin ve alt bölgenin lazy yüklenmesini geciktirmesin.
-  altBolgeGozlemle()
+  // Gözlemci veri isteklerini beklemeden kurulur: en yavaş uç yanıtı
+  // grafiklerin lazy yüklenmesini geciktirmesin.
   grafikBolgeGozlemle()
 
   // Store varsayilan kurlarla baslar; API'den henuz basarili veri alinmadiysa her zaman yukle.
@@ -1120,8 +911,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  altGozlemci?.disconnect()
-  altGozlemci = null
   grafikGozlemci?.disconnect()
   grafikGozlemci = null
 })
@@ -1139,6 +928,11 @@ onBeforeUnmount(() => {
   /* Ust seviye bolumler arasi bosluk kart ici ritimden (12-16px) bir kademe
      buyuk: bolumler net ayrilir. */
   --dashboard-bosluk: var(--space-8);
+  /* Kokpit kapsamlı tipografi/hedef tokenleri: global --font-* tanımlarına
+     dokunmadan masaüstünde gövde 13-14px'e çıkar; mobilde 12px davranışı korunur. */
+  --kokpit-hedef: calc(var(--space-8) + var(--space-3));
+  --kokpit-metin: var(--font-xs);
+  --kokpit-metin-veri: var(--font-xs);
   /* Icerik tavani. Degerler CSS px; kirilmalar @media ile fiziksel viewport'a gore degerlendirilir. */
   --dashboard-icerik-max: 2200px;
   display: flex;
@@ -1151,6 +945,20 @@ onBeforeUnmount(() => {
   padding: 0 0 var(--space-1);
   background-image: var(--surface-ambient, none);
   background-repeat: no-repeat;
+}
+@media (min-width: 901px) {
+  .kokpit-sayfa {
+    --kokpit-metin: var(--font-lg);
+    --kokpit-metin-veri: var(--font-md);
+  }
+}
+/* Bugün ve Analiz bölümleri: başlık + içerik; Detaylı analiz ile aynı ritim. */
+.kokpit-bugun,
+.kokpit-analiz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 .kokpit-grafikler-bolge {
   min-width: 0;
@@ -1333,12 +1141,6 @@ onBeforeUnmount(() => {
   background: var(--bg-card);
   color: var(--text-primary);
   box-shadow: var(--elev-1);
-}
-.kokpit-alt {
-  display: flex;
-  flex-direction: column;
-  gap: var(--dashboard-bosluk);
-  min-width: 0;
 }
 .kokpit-takvim {
   display: flex;
