@@ -998,7 +998,10 @@
     "istisnaMerkezi": "İstisna Merkezi",
     "destekGrubu": "Destek",
     "destekMerkezi": "Yardım Masası",
-    "bilgiBankasi": "Bilgi Bankası"
+    "bilgiBankasi": "Bilgi Bankası",
+    "abonelikler": "Abonelikler",
+    "pazarlamaGrubu": "Pazarlama",
+    "pazarlama": "Pazarlama"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

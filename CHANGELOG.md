@@ -2,6 +2,36 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.16.0] - 2026-12-28 (Faz 2: Abonelik Yönetimi + Pazarlama Stüdyosu & Otomasyon)
+
+### Abonelik Yönetimi
+- **Planlar & sözleşmeler:** Plan CRUD (ad, tutar, para birimi, periyot HAFTALIK/AYLIK/CEYREKLIK/YILLIK, KDV, aktif); abonelik oluşturma/listeleme/detay/güncelleme (cari, plan, başlangıç/bitiş, otomatik yenileme, fiyat snapshot, notlar, `ABN-YYYY-NNNNNN`).
+- **Yaşam döngüsü:** duraklat/devam/iptal; dönem ilerletme; mevcut `FaturaService` ile SATIŞ faturası üreten "Fatura Üret"; `abonelik_fatura` ve olay geçmişi; otomatik yenileme zamanlayıcısı (ShedLock; `sonrakiFaturaTarihi <= bugün`; bitiş + otomatik değilse `BITTI`).
+- **Özet:** aktif/duraklatılan/iptal, plan sayısı, MRR, yıllık gelir, yaklaşan 30 gün, bu ay fatura sayısı/tutarı.
+- **Ekran:** `/abonelikler` (KPI şeridi, Abonelikler/Planlar sekmeleri, detay + faturalar + olaylar, cari arama, plan/abonelik diyalogları).
+
+### Pazarlama (E-posta/SMS Kampanya Stüdyosu & Otomasyon)
+- **Şablon & segment:** EPOSTA/SMS şablonları; bakiye aralığı/il/etiket filtreli segmentler ve kanal bazlı alıcı çözümleme.
+- **İzinler (KVKK/İYS):** ticari ileti onayı + İYS onayı + abonelikten çıkma takibi; yalnız onaylı ve iletişim bilgisi olan alıcılara gönderim.
+- **Kampanyalar:** taslak/planlı gönderim, alıcı snapshot, değişkenler (`{{ad}}`, `{{eposta}}`, `{{telefon}}`; otomasyonda ek `{{faturaNo}}`, `{{tutar}}`), e-posta HTML + açılma pikseli + tıklama yönlendirmesi + abonelikten çıkma bağlantısı, SMS gönderimi. Sağlayıcı yapılandırılmadıysa `HATA` + net mesaj; sahte başarı üretilmez.
+- **Public takip:** `/api/pazarlama/takip/acilma/{token}` (GIF), `/tiklama/{token}` (302), `/abonelikten-cik/{token}` (onay sayfası, izni kaldırır).
+- **Otomasyonlar:** `YENI_CARI` ve `VADESI_GECEN_FATURA` tetikleyicileri, gecikme saati, şablon/kanal, `akis+kayıt` tekrar koruması, geçmiş; planlı kampanya ve aktif otomasyonlar için ShedLock'lu zamanlayıcı.
+- **Ekran & navigasyon:** `/pazarlama` (Kampanyalar/Şablonlar/Segmentler/Otomasyonlar/İzinler) ve yeni PAZARLAMA grubu; `PAZARLAMA_READ/WRITE`.
+
+### Altyapı
+- **V222 migration:** `abonelik` ve `pazarlama` şemaları, yeni yetkiler, `raspelerp_app` grant'leri; test şeması güncellendi.
+- **Entegrasyon hazırlığı:** `EmailService.epostaHtmlGonder` (boolean sonuç), `SeriNoServisi.abonelikNoUret`; sağlayıcılar hazır olmadığından tüm gönderim yolları açık hata döner. Public takip uçları `permitAll` + CSRF muafiyetli.
+
+### Doğrulama
+- Backend: `mvn -B test` **2974 test**, 0 hata.
+- Frontend: lint, `i18n:strict`, `design:check`, build, bundle **154,5 KB JS / 21,7 KB CSS gzip**, test **461 dosya / 4788 test**.
+- Cypress: `pazarlama.cy.js` 4/4, `navigation.cy.js` 16/16, `a11y-smoke.cy.js` 11/11.
+- Lighthouse (canlı, desktop): `/abonelikler` ve `/pazarlama` **100/100/100/100**.
+- Canlı uçtan uca: plan → abonelik → gerçek fatura üretimi (dönem ilerledi) → duraklat/devam/iptal → MRR özeti; şablon/segment/izin; e-posta ve SMS kampanyalarında sağlayıcı yokken `HATA`; otomasyon sağlayıcı yokken kayıt yazmadan durdu; test verileri temizlendi; V222 PostgreSQL'de uygulandı; Docker 2.16.0.
+
+### Sıradaki
+- Faz 3: Dijital İmza + Uçtan Uca Belge Akışı (OCR → fatura/masraf taslağı, e-posta eki arşivleme, versiyonlama).
+
 ## [2.15.0] - 2026-12-27 (Faz 0: Platform temeli + Faz 1: Yardım Masası, Bilgi Bankası, Canlı Destek)
 
 ### Faz 0 — Platform temeli

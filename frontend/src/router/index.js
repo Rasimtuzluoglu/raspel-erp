@@ -85,6 +85,12 @@ const routes = [
     meta: { requiresAuth: true, permission: 'FATURA_READ' }
   },
   {
+    path: '/abonelikler',
+    name: 'Abonelikler',
+    component: () => import('../views/Abonelikler.vue'),
+    meta: { requiresAuth: true, permission: 'ABONELIK_READ' }
+  },
+  {
     path: '/bankalar',
     name: 'Bankalar',
     component: () => import('../views/Bankalar.vue'),
@@ -377,6 +383,13 @@ const routes = [
     name: 'BilgiBankasi',
     component: () => import('../views/BilgiBankasi.vue'),
     meta: { requiresAuth: true, permission: 'BILGI_READ' }
+  },
+  {
+    // Pazarlama: kampanya studyosu, sablonlar, segmentler, izinler, otomasyonlar.
+    path: '/pazarlama',
+    name: 'Pazarlama',
+    component: () => import('../views/Pazarlama.vue'),
+    meta: { requiresAuth: true, permission: 'PAZARLAMA_READ' }
   },
   {
     // Public destek talebi portali (musteri token ile takip eder): kabuksuz.

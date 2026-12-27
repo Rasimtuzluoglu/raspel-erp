@@ -414,6 +414,12 @@
     ],
     "CanliDestek": [
       "canliDestek"
+    ],
+    "Abonelikler": [
+      "abonelik"
+    ],
+    "Pazarlama": [
+      "pazarlama"
     ]
   },
   "all": [
@@ -518,6 +524,8 @@
     "destek",
     "bilgi",
     "destekPortal",
-    "canliDestek"
+    "canliDestek",
+    "abonelik",
+    "pazarlama"
   ]
 }

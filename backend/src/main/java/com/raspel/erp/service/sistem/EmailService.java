@@ -198,6 +198,11 @@ public class EmailService {
         return gonderVeRaporla(to, subject, html, null, null);
     }
 
+    /** Pazarlama/otomasyon HTML e-posta gönderimi. @return true yalnızca gerçekten gönderildiyse. */
+    public boolean epostaHtmlGonder(String to, String subject, String html) {
+        return gonderVeRaporla(to, subject, html, null, null);
+    }
+
     private String sablonUst(String baslik) {
         return "<!DOCTYPE html><html><head><meta charset='UTF-8'>" + TEMPLATE_CSS + "</head><body>" +
                "<div class='kapsayici'><div class='ust'><h1>" + baslik + "</h1></div><div class='icerik'>";

@@ -2,13 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.15.0)
+## Güncel Durum (v2.16.0)
 
-- Testler: **2957 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **458 dosya / 4776 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V221** uygulanıyor (`V221__destek_bilgi_canli_destek.sql` — destek talepleri, SLA, hazır yanıtlar, canlı destek oturumları, bilgi bankası makale/revizyonları ve yeni yetkiler).
-- E2E: **36 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2974 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **461 dosya / 4788 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V222** uygulanıyor (`V221__destek_bilgi_canli_destek.sql` + `V222__abonelik_pazarlama.sql` — destek, bilgi bankası, canlı destek, abonelik ve pazarlama şemaları/yetkileri).
+- E2E: **37 Cypress spec** CI'da (üretim çıktısı üzerinde); 11 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **154,2 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **154,5 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 2 / v2.16.0 — Abonelik Yönetimi + Pazarlama Stüdyosu & Otomasyon (tamamlandı, v2.16.0)
+
+- **Abonelik Yönetimi:** Plan CRUD (periyot/KDV/para birimi), abonelik sözleşmeleri (`ABN-YYYY-NNNNNN`), duraklat/devam/iptal, mevcut FaturaService ile gerçek SATIŞ faturası üretimi + dönem ilerletme, `abonelik_fatura`/olay geçmişi, MRR/yıllık gelir/yaklaşan 30 gün özeti, ShedLock'lu otomatik yenileme zamanlayıcısı; `/abonelikler` ekranı.
+- **Pazarlama:** EPOSTA/SMS şablonları, segmentler (bakiye/il/etiket) + alıcı çözümleme, KVKK/İYS izin yönetimi (onay + İYS onayı + abonelikten çıkma), kampanya oluşturma/planlama/gönderme, alıcı snapshot, değişken değiştirme, e-posta açılma pikseli + tıklama yönlendirmesi + abonelikten çıkma bağlantısı, public takip uçları, sağlayıcı yokken açık `HATA` (sahte başarı yok), `YENI_CARI` / `VADESI_GECEN_FATURA` otomasyonları + tekrar koruması + geçmiş, ShedLock'lu kampanya/otomasyon zamanlayıcısı; `/pazarlama` ekranı ve PAZARLAMA grubu.
+- **Altyapı:** V222 migration (`abonelik`, `pazarlama` şemaları, `ABONELIK_READ/WRITE`, `PAZARLAMA_READ/WRITE`, grant'ler), `EmailService.epostaHtmlGonder`, `SeriNoServisi.abonelikNoUret`, public takip uçlarında `permitAll` + CSRF muafiyeti.
+- **Doğrulama:** backend `mvn -B test` **2974 test**; frontend **461 dosya / 4788 test**; bundle **154,5/21,7 KB gzip**; Cypress `pazarlama` 4/4 + `navigation` 16/16 + `a11y-smoke` 11/11; Lighthouse `/abonelikler` ve `/pazarlama` **100/100/100/100**; canlı uçtan uca (plan→abonelik→fatura, kampanya HATA mesajları, otomasyon) ve V222 PostgreSQL migration doğrulandı; Docker 2.16.0.
+- **Sıradaki:** Faz 3 — Dijital İmza + Uçtan Uca Belge Akışı.
 
 ### Faz 0 + Faz 1 / v2.15.0 — Platform temeli + Destek paketi (tamamlandı, v2.15.0)
 

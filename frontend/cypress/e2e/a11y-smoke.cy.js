@@ -10,7 +10,9 @@ const SAYFALAR = [
   { yol: '/sohbet', ad: 'Sohbet' },
   { yol: '/hizli-satis', ad: 'Hizli satis' },
   { yol: '/demirbaslar', ad: 'Demirbaslar' },
-  { yol: '/pos-kampanyalar', ad: 'POS kampanyalari' }
+  { yol: '/pos-kampanyalar', ad: 'POS kampanyalari' },
+  { yol: '/abonelikler', ad: 'Abonelikler' },
+  { yol: '/pazarlama', ad: 'Pazarlama' }
 ]
 
 // Projenin kendi kural seti: WCAG 2.1 A/AA. PrimeVue'nun kendi bilesenleri

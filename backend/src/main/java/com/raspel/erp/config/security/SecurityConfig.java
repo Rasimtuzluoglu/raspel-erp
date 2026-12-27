@@ -97,6 +97,8 @@ public class SecurityConfig {
                 // Tokenli public destek portali ve widget anahtarli canli destek uclari.
                 .requestMatchers(HttpMethod.GET, "/api/destek/public/**", "/api/canli-destek/public/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/destek/public/**", "/api/canli-destek/public/**").permitAll()
+                // Tokenli public pazarlama takip uclari (acilma, tiklama, abonelikten cikma).
+                .requestMatchers(HttpMethod.GET, "/api/pazarlama/takip/**").permitAll()
                 // Base health (aggregate UP/DOWN) aciktir; show-details=when-authorized
                 // oldugu icin anonim istek detay gormez. Prometheus metrikleri hassas
                 // altyapi bilgisi tasir; yalnizca platform yoneticisi veya scrape token'i
@@ -174,7 +176,8 @@ public class SecurityConfig {
         return request -> {
             String path = request.getRequestURI();
             return path != null && (path.startsWith("/api/destek/public/")
-                    || path.startsWith("/api/canli-destek/public/"));
+                    || path.startsWith("/api/canli-destek/public/")
+                    || path.startsWith("/api/pazarlama/takip/"));
         };
     }
 

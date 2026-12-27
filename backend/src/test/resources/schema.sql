@@ -68,3 +68,168 @@ CREATE TABLE IF NOT EXISTS sistem.passkey (
     olusturma_tarihi TIMESTAMP NOT NULL,
     son_kullanma_tarihi TIMESTAMP
 );
+
+CREATE SCHEMA IF NOT EXISTS abonelik;
+CREATE SCHEMA IF NOT EXISTS pazarlama;
+
+CREATE TABLE IF NOT EXISTS abonelik.plan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    ad VARCHAR(200) NOT NULL,
+    aciklama VARCHAR(500),
+    tutar NUMERIC(19,2) NOT NULL DEFAULT 0,
+    para_birimi VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    periyot VARCHAR(20) NOT NULL,
+    kdv_orani NUMERIC(5,2) NOT NULL DEFAULT 20,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS abonelik.abonelik (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    abone_no VARCHAR(40) NOT NULL,
+    cari_id BIGINT NOT NULL,
+    plan_id BIGINT NOT NULL,
+    baslangic_tarihi DATE NOT NULL,
+    bitis_tarihi DATE,
+    sonraki_fatura_tarihi DATE,
+    durum VARCHAR(20) NOT NULL DEFAULT 'AKTIF',
+    otomatik_yenile BOOLEAN NOT NULL DEFAULT TRUE,
+    fiyat NUMERIC(19,2),
+    periyot VARCHAR(20),
+    kdv_orani NUMERIC(5,2),
+    para_birimi VARCHAR(10),
+    notlar VARCHAR(1000),
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_abonelik_abone_no UNIQUE (sirket_id, abone_no)
+);
+
+CREATE TABLE IF NOT EXISTS abonelik.abonelik_fatura (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    abonelik_id BIGINT NOT NULL,
+    fatura_id BIGINT,
+    fatura_numarasi VARCHAR(50),
+    donem_baslangic DATE,
+    donem_bitis DATE,
+    tutar NUMERIC(19,2),
+    durum VARCHAR(20),
+    hata_mesaji VARCHAR(500),
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS abonelik.olay (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    abonelik_id BIGINT NOT NULL,
+    tur VARCHAR(30) NOT NULL,
+    aciklama VARCHAR(500),
+    kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.sablon (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    ad VARCHAR(150) NOT NULL,
+    tur VARCHAR(10) NOT NULL,
+    konu VARCHAR(250),
+    icerik TEXT,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.segment (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    ad VARCHAR(150) NOT NULL,
+    aciklama VARCHAR(500),
+    min_bakiye NUMERIC(19,2),
+    max_bakiye NUMERIC(19,2),
+    il VARCHAR(50),
+    etiket VARCHAR(100),
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.iletisim_izni (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    cari_id BIGINT NOT NULL,
+    onay BOOLEAN NOT NULL DEFAULT FALSE,
+    iys_onayi BOOLEAN NOT NULL DEFAULT FALSE,
+    abonelikten_cikti BOOLEAN NOT NULL DEFAULT FALSE,
+    guncelleme_tarihi TIMESTAMP,
+    CONSTRAINT uq_iletisim_izni UNIQUE (sirket_id, cari_id)
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.kampanya (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    ad VARCHAR(150) NOT NULL,
+    tur VARCHAR(10) NOT NULL,
+    sablon_id BIGINT,
+    segment_id BIGINT,
+    konu VARCHAR(250),
+    icerik TEXT,
+    planlanan_tarih TIMESTAMP,
+    durum VARCHAR(20) NOT NULL DEFAULT 'TASLAK',
+    toplam_alici INTEGER NOT NULL DEFAULT 0,
+    gonderilen INTEGER NOT NULL DEFAULT 0,
+    hata_sayisi INTEGER NOT NULL DEFAULT 0,
+    hata_mesaji VARCHAR(500),
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.kampanya_alici (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    kampanya_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    cari_id BIGINT,
+    ad VARCHAR(255),
+    eposta VARCHAR(200),
+    telefon VARCHAR(40),
+    token VARCHAR(80) UNIQUE,
+    durum VARCHAR(20) NOT NULL DEFAULT 'BEKLIYOR',
+    hata_mesaji VARCHAR(500),
+    gonderim_tarihi TIMESTAMP,
+    acilma_tarihi TIMESTAMP,
+    tiklama_tarihi TIMESTAMP,
+    abonelikten_cikti BOOLEAN NOT NULL DEFAULT FALSE,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.otomasyon (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    ad VARCHAR(150) NOT NULL,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE,
+    tetikleyici VARCHAR(30) NOT NULL,
+    kanal VARCHAR(10) NOT NULL,
+    sablon_id BIGINT,
+    gecikme_saat INTEGER NOT NULL DEFAULT 0,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS pazarlama.otomasyon_calisma (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    akis_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    cari_id BIGINT,
+    kayit_turu VARCHAR(20) NOT NULL,
+    kayit_id BIGINT NOT NULL,
+    durum VARCHAR(20) NOT NULL,
+    hata_mesaji VARCHAR(500),
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_otomasyon_calisma UNIQUE (akis_id, kayit_turu, kayit_id)
+);

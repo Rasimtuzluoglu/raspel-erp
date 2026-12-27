@@ -998,7 +998,10 @@
     "istisnaMerkezi": "Exception Center",
     "destekGrubu": "Support",
     "destekMerkezi": "Help Desk",
-    "bilgiBankasi": "Knowledge Base"
+    "bilgiBankasi": "Knowledge Base",
+    "abonelikler": "Subscriptions",
+    "pazarlamaGrubu": "Marketing",
+    "pazarlama": "Marketing"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",

@@ -70,6 +70,8 @@ public interface CariHesapRepository extends JpaRepository<CariHesap, Long> {
 
     List<CariHesap> findBySirketIdOrderByAdAsc(Long sirketId);
 
+    List<CariHesap> findBySirketIdAndAktifTrueOrderByAdAsc(Long sirketId);
+
     /** En yüksek borçlu 5 cari (bakiye en negatiften başlayarak). */
     List<CariHesap> findTop5BySirketIdAndBakiyeLessThanOrderByBakiyeAsc(Long sirketId, BigDecimal bakiye);
 

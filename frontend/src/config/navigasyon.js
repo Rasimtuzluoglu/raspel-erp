@@ -15,6 +15,7 @@ export const NAV_GRUPLARI = {
   finans: 'nav.finans',
   ticaret: 'nav.ticaret',
   destek: 'nav.destekGrubu',
+  pazarlama: 'nav.pazarlamaGrubu',
   envanter: 'nav.envanter',
   yonetim: 'nav.insanKaynaklari',
   sistem: 'nav.sistem',
@@ -23,7 +24,7 @@ export const NAV_GRUPLARI = {
 }
 
 /** Sidebar'da grup basliklarinin gorunme sirasi. */
-export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'destek', 'envanter', 'yonetim', 'sistem', 'rapor', 'araclar']
+export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'destek', 'pazarlama', 'envanter', 'yonetim', 'sistem', 'rapor', 'araclar']
 
 /**
  * Menu tanimlari. `order` alanlari asagidaki map sirasindan uretilir.
@@ -44,6 +45,7 @@ const MENU_TANIMLARI = [
   { path: '/cari-hesaplar', labelKey: 'nav.cari', icon: 'pi pi-users', group: 'finans', permission: 'CARI_READ' },
   { path: '/faturalar', labelKey: 'nav.faturalar', icon: 'pi pi-file', group: 'finans', permission: 'FATURA_READ' },
   { path: '/tekrarlayan-faturalar', labelKey: 'nav.tekrarlayanFaturalar', icon: 'pi pi-sync', group: 'finans', permission: 'FATURA_READ' },
+  { path: '/abonelikler', labelKey: 'nav.abonelikler', icon: 'pi pi-calendar-plus', group: 'finans', permission: 'ABONELIK_READ' },
   { path: '/bankalar', labelKey: 'nav.banka', icon: 'pi pi-building-columns', group: 'finans', permission: 'FINANS_READ' },
   { path: '/kasa', labelKey: 'nav.kasa', icon: 'pi pi-wallet', group: 'finans', permission: 'FINANS_READ' },
   { path: '/banka-mutabakat', labelKey: 'nav.bankaMutabakat', icon: 'pi pi-link', group: 'finans', permission: 'FINANS_READ', advanced: true },
@@ -83,6 +85,9 @@ const MENU_TANIMLARI = [
   // Destek: yardim masasi (talep + canli destek) ve bilgi bankasi/wiki.
   { path: '/destek', labelKey: 'nav.destekMerkezi', icon: 'pi pi-headphones', group: 'destek', permission: 'DESTEK_READ' },
   { path: '/bilgi-bankasi', labelKey: 'nav.bilgiBankasi', icon: 'pi pi-question-circle', group: 'destek', permission: 'BILGI_READ' },
+
+  // Pazarlama: kampanya studyosu (e-posta/SMS), segmentler, izinler, otomasyonlar.
+  { path: '/pazarlama', labelKey: 'nav.pazarlama', icon: 'pi pi-megaphone', group: 'pazarlama', permission: 'PAZARLAMA_READ' },
 
   { path: '/stoklar', labelKey: 'nav.stok', icon: 'pi pi-box', group: 'envanter', permission: 'STOK_READ' },
   { path: '/kritik-stok', labelKey: 'nav.kritikStok', icon: 'pi pi-exclamation-triangle', group: 'envanter', permission: 'STOK_READ', advanced: true },
