@@ -1,6 +1,22 @@
-﻿# CHANGELOG — RasPel ERP
+# CHANGELOG — RasPel ERP
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
+
+## [2.12.2] - 2026-12-27 (Ayarlar ekranı masaüstü revizyonu)
+
+### Frontend
+- **Yapı ve ölçü:** `/hesap-ayarlari` sol nav artık gerçekten yapışkan (kendi iç kaydırması, ~798px) ve Yönetim bağlantıları masaüstünde tek satır (açıklama tooltip'te ve mobil listede). 1440×900'de sayfa yüksekliği 1565px → 900px; kısa bölümlerde ~800px boş kaydırma biter. `.hesap-ayarlari` en fazla 1320px; 1199px altında sol ray yerine bölüm seçici + mobil Yönetim listesi.
+- **Kart düzeni:** Sekme içeriği varsayılan tek sütun tam genişlik; yalnız Güvenlik, Entegrasyonlar ve Yazdırma `--ikili` `auto-fit` ızgarada iki sütun; kart gerdirme yok. Profil kartı tam genişlik (form alanları 192px → 427/480px, avatar URL kesilmiyor), "Şifre Değiştir" ince şerit, Marka kartı önizleme + bilgi iki sütun, Bildirimler listesi ≥1200px'te iki sütun.
+- **Kaydetme deneyimi:** Bölüm başına kayıt türü tek kaynaktan (`config/ayarlar.js`: toplu/anında/otomatik/kart içi) ve bölüme özel üst not. Toplu bölümlerde temizken Kaydet pasif (outlined/secondary), değişince birincil; kayıttan sonra kalıcı "Kaydedildi" durumu. Kaydedilmemiş değişikliklerde nav noktası + üst çubuk işareti; sayfadan çıkışta onay (`onBeforeRouteLeave` + `beforeunload`), bölüm içi `?bolum=` geçişi veriyi korur ve uyarı çıkarmaz.
+- **Görsel hiyerarşi:** Bölüm başına tek birincil CTA (Güvenlik'te 2FA Kur; Passkey, Yeni IP, Şifre Değiştir ve Genel Bakış aksiyonları ikincil). Başlık ölçeği h1 20 / h2 17 / h3 14; tekrar eden açıklamalar temizlendi. Genel Bakış'ta Profil kimlik şeridi + 2×2 kart (1920'de 520px) ve AI bağlantı durumu ("Bağlı"/"Yapılandırılmadı").
+- **Kontroller ve cila:** AI API key göz butonu aynı satırda; fiş segmentleri ayrık ve okunur (yalnız bileşen kapsamında). Sticky bölüm çubuğu oturum sayacıyla çakışmaz (112/184px rezerv). Masaüstünde buton hedefi 36px, `pointer: coarse`'da 44px; form etiket/giriş 14px, yardımcı metin 13px. `FisYazdirmaAyarlari`, `PasskeyYonetimi`, `IpWhitelistAyarlari` tembel yüklendi (HesapAyarlari chunk ~70,8 → ~55,9 kB; iskelet + sessiz hata durumu). Bölüm değişiminde `document.title` (`Profil · RasPel ERP`). Entegrasyonlar'daki ikinci Sistem Merkezi köprüsü kaldırıldı (Yönetim'deki tek bağlantı korunur).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**453 dosya / 4729 test**), `build`, `bundle:check` (**151,9 KB JS / 17,8 KB CSS gzip**) temiz.
+- Canlı (üretim build): 1440×900 tüm bölümler `docH=900`, taşma 0; 1920 Genel Bakış 520×2; 1024'te bölüm seçici görünür, içerik 768px; 390 touch'ta butonlar 44px; açık/koyu tema; 1440×600'de nav sticky; sayaçla 40px boşluk.
+- Lighthouse navigation (desktop, `/hesap-ayarlari`): **100/100/100/100**, 0 hata, CLS 0.003.
+- E2E: Tam Cypress paketi — **35 spec / 266 test**, 0 hata.
+- Backend kodu değişmedi (yalnız pom sürümü 2.12.2); backend doğrulaması 2.12.1'deki 2927 test.
 
 ## [2.12.1] - 2026-12-27 (Son kullanıcı deneyimi: onboarding, erişilebilirlik, mobil kırpılma, kontrast ve biçim cilası)
 

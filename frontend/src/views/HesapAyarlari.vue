@@ -53,7 +53,16 @@
               :class="b.ikon"
               aria-hidden="true"
             />
-            <span>{{ b.label }}</span>
+            <span class="ayarlar-nav-oge-metin">{{ b.label }}</span>
+            <span
+              v-if="bolumKirli(b.key)"
+              class="ayarlar-nav-kirli"
+              aria-hidden="true"
+            />
+            <span
+              v-if="bolumKirli(b.key)"
+              class="sr-only"
+            >{{ t('hesapAyarlari.kaydedilmemisDegisiklik') }}</span>
           </button>
         </template>
         <template v-if="yonetimNav.length">
@@ -193,29 +202,35 @@
             v-if="!bolumYetkisiz"
             class="bolum-ust-sag"
           >
+            <span
+              v-if="aktifBolumKirli"
+              class="bolum-ust-durum"
+              role="status"
+            >{{ t('hesapAyarlari.kaydedilmemisDegisiklik') }}</span>
+            <span
+              v-else-if="aktifBolumKaydedildi"
+              class="bolum-ust-durum bolum-ust-durum--basarili"
+              role="status"
+            >{{ t('hesapAyarlari.kaydedildiDurumu') }}</span>
             <Button
               v-if="aktifBolumBilgi.aksiyon"
               :label="aktifBolumBilgi.aksiyon.label"
               :icon="aktifBolumBilgi.aksiyon.ikon"
               :loading="bolumAksiyonYukleniyor"
               :disabled="bolumAksiyonEngelli"
+              :outlined="bolumAksiyonEngelli"
+              :severity="bolumAksiyonEngelli ? 'secondary' : undefined"
               data-test="bolum-kaydet"
               @click="aktifBolumBilgi.aksiyon.calistir()"
             />
             <span
-              v-else-if="aktifBolumBilgi.durum === 'islemler'"
+              v-else-if="aktifBolumBilgi.ustNot"
               class="bolum-ust-not"
             >
               <i
                 class="pi pi-info-circle"
                 aria-hidden="true"
-              />{{ t('hesapAyarlari.bolumIciIslemler') }}
-            </span>
-            <span
-              v-else-if="aktifBolumBilgi.durum === 'bilgi'"
-              class="bolum-ust-not"
-            >
-              {{ t('hesapAyarlari.anindaUygulanir') }}
+              />{{ aktifBolumBilgi.ustNot }}
             </span>
           </div>
           <p
@@ -254,7 +269,7 @@
 
           <div class="ozet-grid">
             <article
-              class="ozet-kart"
+              class="ozet-kart ozet-kart--profil"
               aria-labelledby="ozet-profil-baslik"
             >
               <div class="ozet-kart-ust">
@@ -298,6 +313,8 @@
                   :label="t('hesapAyarlari.profiliDuzenle')"
                   icon="pi pi-pencil"
                   size="small"
+                  severity="secondary"
+                  outlined
                   data-test="ozet-profil-duzenle"
                   @click="bolumSec('profil')"
                 />
@@ -333,6 +350,7 @@
                   :label="t('hesapAyarlari.sifreDegistir')"
                   icon="pi pi-key"
                   size="small"
+                  severity="secondary"
                   outlined
                   data-test="ozet-sifre-degistir"
                   @click="sifreModalAcik = true"
@@ -341,6 +359,7 @@
                   :label="t('hesapAyarlari.guvenlikAyarlari')"
                   icon="pi pi-shield"
                   size="small"
+                  severity="secondary"
                   outlined
                   data-test="ozet-guvenlik-ayarlari"
                   @click="bolumSec('guvenlik')"
@@ -349,7 +368,8 @@
                   :label="t('hesapAyarlari.passkeyYonetimi')"
                   icon="pi pi-lock"
                   size="small"
-                  text
+                  severity="secondary"
+                  outlined
                   data-test="ozet-passkey"
                   @click="bolumSec('guvenlik')"
                 />
@@ -398,6 +418,7 @@
                   :label="t('hesapAyarlari.gorunumuDuzenle')"
                   icon="pi pi-palette"
                   size="small"
+                  severity="secondary"
                   outlined
                   data-test="ozet-gorunum-duzenle"
                   @click="bolumSec('gorunum')"
@@ -423,8 +444,14 @@
                 </h3>
               </div>
               <div class="ozet-durum">
+                <SkeletonLoader
+                  v-if="aiYukleniyor && !aiYuklendi"
+                  :count="1"
+                  width="5rem"
+                  height="22px"
+                />
                 <Tag
-                  v-if="aiYuklendi"
+                  v-else-if="aiYuklendi"
                   :value="aiDurum === 'AKTIF' ? t('hesapAyarlari.aiBagli') : t('hesapAyarlari.yapilandirilmadi')"
                   :severity="aiDurum === 'AKTIF' ? 'success' : 'warn'"
                   data-test="ozet-ai-durum"
@@ -439,6 +466,7 @@
                   :label="t('hesapAyarlari.aiYonet')"
                   icon="pi pi-link"
                   size="small"
+                  severity="secondary"
                   outlined
                   data-test="ozet-ai-yonet"
                   @click="bolumSec('entegrasyonlar')"
@@ -498,6 +526,7 @@
                   :label="t('hesapAyarlari.markaDuzenle')"
                   icon="pi pi-upload"
                   size="small"
+                  severity="secondary"
                   outlined
                   data-test="ozet-marka-duzenle"
                   @click="bolumSec('marka')"
@@ -545,9 +574,6 @@
                   </h3>
                 </template>
                 <template #content>
-                  <p class="kart-aciklama">
-                    {{ t('hesapAyarlari.profilAciklama') }}
-                  </p>
                   <div class="form-grid">
                     <div class="field">
                       <label for="profil-kullanici-adi">{{ t('hesapAyarlari.kullaniciAdi') }}</label>
@@ -566,7 +592,7 @@
                         class="w-full"
                       />
                     </div>
-                    <div class="field">
+                    <div class="field field--tam">
                       <label for="profil-firma-adi">{{ t('hesapAyarlari.profilFirmaAdi') }}</label>
                       <InputText
                         id="profil-firma-adi"
@@ -591,7 +617,7 @@
                         @click="sirketAyarlarinaGit"
                       />
                     </div>
-                    <div class="field">
+                    <div class="field field--tam">
                       <label>{{ t('hesapAyarlari.avatar') }}</label>
                       <div class="avatar-satir">
                         <img
@@ -630,37 +656,40 @@
                 </template>
               </Card>
 
-              <Card class="ayar-kart">
-                <template #title>
-                  <h3>
+              <!-- Sifre degistirme tek kaynak: PasswordChangeModal. Iki sutunlu
+                   kart izgarasinda yarim kalan bos kart yerine ince serit. -->
+              <section
+                class="sifre-serit"
+                aria-labelledby="profil-sifre-baslik"
+              >
+                <div class="sifre-serit-metin">
+                  <h3
+                    id="profil-sifre-baslik"
+                    class="sifre-serit-baslik"
+                  >
                     <i
                       class="pi pi-lock"
                       aria-hidden="true"
                     />{{ t('hesapAyarlari.sifreDegistir') }}
                   </h3>
-                </template>
-                <template #content>
-                  <p class="kart-aciklama">
+                  <p class="sifre-serit-aciklama">
                     {{ t('hesapAyarlari.sifreDegistirAciklama') }}
                   </p>
-                </template>
-                <template #footer>
-                  <div class="kart-aksiyon">
-                    <!-- Tek kaynak: ayni modal kenar cubugundan da acilir. -->
-                    <Button
-                      :label="t('hesapAyarlari.sifreDegistirBtn')"
-                      icon="pi pi-key"
-                      @click="sifreModalAcik = true"
-                    />
-                  </div>
-                </template>
-              </Card>
+                </div>
+                <Button
+                  :label="t('hesapAyarlari.sifreDegistirBtn')"
+                  icon="pi pi-key"
+                  severity="secondary"
+                  outlined
+                  @click="sifreModalAcik = true"
+                />
+              </section>
             </div>
           </div>
 
           <div
             v-else-if="aktifAnahtar === 'guvenlik'"
-            class="sekme-icerik"
+            class="sekme-icerik sekme-icerik--ikili"
             data-bolum="guvenlik"
           >
             <div class="ayarlar-grid">
@@ -870,13 +899,10 @@
                   <i
                     class="pi pi-palette"
                     aria-hidden="true"
-                  />{{ t('hesapAyarlari.gorunum') }}
+                  />{{ t('hesapAyarlari.gorunumKartBaslik') }}
                 </h3>
               </template>
               <template #content>
-                <p class="kart-aciklama">
-                  {{ t('hesapAyarlari.gorunumAciklama') }}
-                </p>
                 <div class="form-grid">
                   <div class="field">
                     <label>{{ t('hesapAyarlari.temaModu') }}</label>
@@ -1010,7 +1036,7 @@
 
           <div
             v-else-if="aktifAnahtar === 'entegrasyonlar'"
-            class="sekme-icerik"
+            class="sekme-icerik sekme-icerik--ikili"
             data-bolum="entegrasyonlar"
           >
             <div class="ayarlar-grid">
@@ -1087,12 +1113,12 @@
                     </div>
                     <div class="field ai-api-key-alan">
                       <label>API Key</label>
-                      <div class="p-inputgroup w-full">
+                      <div class="ai-key-satir">
                         <InputText
                           v-model="aiForm.apiKey"
                           :type="aiKeyGoster ? 'text' : 'password'"
                           :placeholder="aiKeyPlaceholder"
-                          class="w-full"
+                          class="ai-key-input"
                         />
                         <Button
                           :icon="aiKeyGoster ? 'pi pi-eye-slash' : 'pi pi-eye'"
@@ -1269,36 +1295,12 @@
                   </div>
                 </template>
               </Card>
-
-              <div
-                class="sistem-kopru"
-                data-test="guncelleme-sistem-merkezi"
-              >
-                <p class="kart-aciklama">
-                  {{ t('hesapAyarlari.guncellemeSistemMerkeziAciklama') }}
-                </p>
-                <router-link
-                  :to="{ path: '/sistem', query: { sekme: 'guncellemeler' } }"
-                  class="sistem-kopru-link"
-                  data-test="guncelleme-sistem-merkezi-link"
-                >
-                  <i
-                    class="pi pi-cloud-download"
-                    aria-hidden="true"
-                  />
-                  <span>{{ t('hesapAyarlari.guncellemeleriSistemMerkezindeAc') }}</span>
-                  <i
-                    class="pi pi-angle-right"
-                    aria-hidden="true"
-                  />
-                </router-link>
-              </div>
             </div>
           </div>
 
           <div
             v-else-if="aktifAnahtar === 'yazdirma'"
-            class="sekme-icerik"
+            class="sekme-icerik sekme-icerik--ikili"
             data-bolum="yazdirma"
           >
             <div class="ayarlar-grid">
@@ -1341,7 +1343,7 @@
             data-bolum="marka"
           >
             <div class="ayarlar-grid">
-              <Card class="ayar-kart">
+              <Card class="ayar-kart marka-kart">
                 <template #title>
                   <h3>
                     <i
@@ -1351,94 +1353,102 @@
                   </h3>
                 </template>
                 <template #content>
-                  <p class="kart-aciklama">
-                    {{ t('hesapAyarlari.markaAciklama') }}
-                  </p>
                   <div
-                    v-if="authStore.isAdmin"
-                    class="marka-sirket-yonlendirme"
-                    data-test="marka-sirketler-notu"
+                    class="marka-duzen"
+                    :class="{ 'marka-duzen--hata': markaLogoHata }"
                   >
-                    <span>{{ t('hesapAyarlari.markaDigerSirketlerNotu') }}</span>
-                    <Button
-                      :label="t('hesapAyarlari.sirketBilgileriniDuzenle')"
-                      icon="pi pi-building"
-                      size="small"
-                      text
-                      data-test="marka-sirketler-baglanti"
-                      @click="sirketAyarlarinaGit"
-                    />
-                  </div>
-                  <SkeletonLoader
-                    v-if="!markaLogoYuklendi && !markaLogoHata"
-                    :count="1"
-                    height="110px"
-                  />
-                  <div
-                    v-else-if="markaLogoHata"
-                    class="ayar-hata"
-                    role="alert"
-                    data-test="marka-hata"
-                  >
-                    <i
-                      class="pi pi-exclamation-triangle"
-                      aria-hidden="true"
-                    />
-                    <span>{{ markaLogoHata }}</span>
-                    <Button
-                      :label="t('common.retry')"
-                      icon="pi pi-refresh"
-                      size="small"
-                      text
-                      @click="markaLogoYukle(true)"
-                    />
-                  </div>
-                  <template v-else>
-                    <div class="marka-onizleme">
-                      <img
-                        :src="markaOnizleme"
-                        alt="logo"
-                        class="marka-logo"
+                    <div v-if="!markaLogoHata">
+                      <SkeletonLoader
+                        v-if="!markaLogoYuklendi"
+                        :count="1"
+                        height="110px"
+                      />
+                      <div
+                        v-else
+                        class="marka-onizleme"
                       >
+                        <img
+                          :src="markaOnizleme"
+                          alt="logo"
+                          class="marka-logo"
+                        >
+                      </div>
                     </div>
-                    <p
-                      v-if="markaLogoYuklendi && !markaVar"
-                      class="marka-bos-not"
-                    >
-                      {{ t('hesapAyarlari.logoYok') }}
-                    </p>
-                  </template>
-                  <input
-                    ref="markaInput"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    class="gizli-input"
-                    @change="markaSec"
-                  >
-                  <small
-                    v-if="markaHata"
-                    class="p-error"
-                  >{{ markaHata }}</small>
-                </template>
-                <template
-                  v-if="markaLogoYuklendi && !markaLogoHata"
-                  #footer
-                >
-                  <div class="kart-aksiyon">
-                    <Button
-                      :label="t('hesapAyarlari.logoYukle')"
-                      icon="pi pi-upload"
-                      :loading="markaYukleniyor"
-                      @click="$refs.markaInput.click()"
-                    />
-                    <Button
-                      v-if="markaVar"
-                      :label="t('hesapAyarlari.logoKaldir')"
-                      icon="pi pi-trash"
-                      severity="danger"
-                      outlined
-                      @click="markaKaldir"
-                    />
+                    <div class="marka-bilgi">
+                      <p class="kart-aciklama">
+                        {{ t('hesapAyarlari.markaAciklama') }}
+                      </p>
+                      <div
+                        v-if="authStore.isAdmin"
+                        class="marka-sirket-yonlendirme"
+                        data-test="marka-sirketler-notu"
+                      >
+                        <span>{{ t('hesapAyarlari.markaDigerSirketlerNotu') }}</span>
+                        <Button
+                          :label="t('hesapAyarlari.sirketBilgileriniDuzenle')"
+                          icon="pi pi-building"
+                          size="small"
+                          text
+                          data-test="marka-sirketler-baglanti"
+                          @click="sirketAyarlarinaGit"
+                        />
+                      </div>
+                      <div
+                        v-if="markaLogoHata"
+                        class="ayar-hata"
+                        role="alert"
+                        data-test="marka-hata"
+                      >
+                        <i
+                          class="pi pi-exclamation-triangle"
+                          aria-hidden="true"
+                        />
+                        <span>{{ markaLogoHata }}</span>
+                        <Button
+                          :label="t('common.retry')"
+                          icon="pi pi-refresh"
+                          size="small"
+                          text
+                          @click="markaLogoYukle(true)"
+                        />
+                      </div>
+                      <p
+                        v-else-if="markaLogoYuklendi && !markaVar"
+                        class="marka-bos-not"
+                      >
+                        {{ t('hesapAyarlari.logoYok') }}
+                      </p>
+                      <input
+                        ref="markaInput"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        class="gizli-input"
+                        @change="markaSec"
+                      >
+                      <small
+                        v-if="markaHata"
+                        class="p-error"
+                      >{{ markaHata }}</small>
+                      <div
+                        v-if="markaLogoYuklendi && !markaLogoHata"
+                        class="kart-aksiyon marka-eylemler"
+                      >
+                        <Button
+                          :label="t('hesapAyarlari.logoYukle')"
+                          icon="pi pi-upload"
+                          :loading="markaYukleniyor"
+                          @click="$refs.markaInput.click()"
+                        />
+                        <Button
+                          v-if="markaVar"
+                          :label="t('hesapAyarlari.logoKaldir')"
+                          icon="pi pi-trash"
+                          severity="danger"
+                          outlined
+                          @click="markaKaldir"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </template>
               </Card>
@@ -1460,9 +1470,9 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick, watch, defineAsyncComponent } from 'vue'
+import { ref, computed, h, inject, onMounted, onBeforeUnmount, nextTick, watch, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, onBeforeRouteLeave, matchedRouteKey } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { kullaniciAPI, aiConfigAPI, apiTokenAPI, uploadAPI } from '../api/index.js'
@@ -1481,17 +1491,49 @@ import {
   yonetimGruplari
 } from '../config/ayarlar.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
-import FisYazdirmaAyarlari from '../components/FisYazdirmaAyarlari.vue'
 import BildirimTercihListesi from '../components/BildirimTercihListesi.vue'
 import BildirimKanallari from '../components/BildirimKanallari.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
-import PasskeyYonetimi from '../components/PasskeyYonetimi.vue'
-import IpWhitelistAyarlari from '../components/anomali/IpWhitelistAyarlari.vue'
 import { formatTarihKisa as formatTarih, formatTarihSaat } from '../utils/format.js'
 
 // Agir modallar yalnizca acildiklarinda yuklenir (bilesenin ana chunk'ini sisirmez).
 const FaturaTasarimModal = defineAsyncComponent(() => import('../components/FaturaTasarimModal.vue'))
 const PasswordChangeModal = defineAsyncComponent(() => import('../components/PasswordChangeModal.vue'))
+
+// Bolum alt bilesenleri de yalnizca ilgili bolum acildiginda yuklenir; ayarlar
+// rotasinin ana chunk'i kucuk kalir. Yukleme sirasinda ince iskelet, chunk
+// hatasinda sessiz yedek metin gosterilir.
+const AyarlarAsyncYukleniyor = {
+  name: 'AyarlarAsyncYukleniyor',
+  render() {
+    return h('div', { class: 'ayar-async-yukleniyor', 'aria-hidden': 'true' }, [
+      h('span', { class: 'ayar-async-satir' }),
+      h('span', { class: 'ayar-async-satir ayar-async-satir--kisa' })
+    ])
+  }
+}
+const AyarlarAsyncHata = {
+  name: 'AyarlarAsyncHata',
+  setup() {
+    const { t } = useI18n()
+    return () =>
+      h('div', { class: 'ayar-async-hata', role: 'status' }, t('hesapAyarlari.bolumYuklenemedi'))
+  }
+}
+const asyncAyarBileseni = (yukleyici) =>
+  defineAsyncComponent({
+    loader: yukleyici,
+    loadingComponent: AyarlarAsyncYukleniyor,
+    errorComponent: AyarlarAsyncHata,
+    delay: 0,
+    timeout: 15000,
+    onError(_hata, _tekrar, basarisiz) {
+      basarisiz()
+    }
+  })
+const FisYazdirmaAyarlari = asyncAyarBileseni(() => import('../components/FisYazdirmaAyarlari.vue'))
+const PasskeyYonetimi = asyncAyarBileseni(() => import('../components/PasskeyYonetimi.vue'))
+const IpWhitelistAyarlari = asyncAyarBileseni(() => import('../components/anomali/IpWhitelistAyarlari.vue'))
 
 const { t, locale } = useI18n()
 const { aktifDil, dilDegistir } = useLocale()
@@ -1544,6 +1586,7 @@ const bolumler = computed(() =>
       ...bolum,
       label: t(bolum.labelKey),
       aciklama: t(bolum.aciklamaKey),
+      ustNot: bolum.ustNotKey ? t(bolum.ustNotKey) : '',
       ...(aksiyon
         ? {
             aksiyon: {
@@ -1677,18 +1720,36 @@ const bolumSecim = computed({
   }
 })
 
+// Sekme basligi mevcut rota desenini korur: "<Bolum> · RasPel ERP";
+// Genel Bakis'ta "Ayarlar · RasPel ERP" (nav.hesapAyarlari). Router afterEach
+// ayni rota query degisiminde title'i "Ayarlar" olarak yazar; bu yuzden
+// guncelleme bir sonraki tick'te yapilir ve yalniz bu rota uzerindeyken
+// uygulanir (sayfadan cikinca router meta basligi devralir).
+const AYARLAR_SAYFA_YOLU = '/hesap-ayarlari'
+const guncelleSekmeBasligi = () => {
+  if (typeof document === 'undefined') return
+  if (route?.path !== AYARLAR_SAYFA_YOLU) return
+  const bolum = aktifAnahtar.value
+    ? bolumler.value.find((b) => b.key === aktifAnahtar.value)
+    : null
+  const baslik = bolum?.label || t('nav.hesapAyarlari')
+  document.title = `${baslik} · RasPel ERP`
+}
+
 // URL tek dogruluk kaynagidir: geri/ileri, yenileme, dis baglanti ve /profil
 // yonlendirmesi UI'i buradan besler. Ilk yuklemede odak/scroll calismaz.
 let rotaIlkUygulama = true
 watch(
-  () => route?.query?.bolum,
+  [() => route?.query?.bolum, locale],
   async () => {
     const anahtar = rotaAnahtari()
     const ilk = rotaIlkUygulama
     rotaIlkUygulama = false
     const degisti = aktifAnahtar.value !== anahtar
     aktifAnahtar.value = anahtar
-    if (!ilk && anahtar) bolumVerileriniYukle(anahtar)
+    if (!ilk && degisti) rotaVerileriniYukle(anahtar)
+    await nextTick()
+    guncelleSekmeBasligi()
     if (ilk || !degisti) return
     if (anahtar) await bolumOdakla()
     else await ozetOdakla()
@@ -2119,6 +2180,13 @@ const aiConfigSil = () => {
 // Bolum bazli tembel yukleme: yalnizca ilgili bolum ilk kez acildiginda ve
 // kullanicinin yetkisi olan uclara istek atilir. Basarili yuklemeden sonra
 // tekrar acilista istek tekrarlanmaz; hata olursa bolum/retry yeniden dener.
+// Genel Bakis: admin icin AI entegrasyon durumu on yuklenir; kart ilk
+// acilista "durumu gormek icin bolumu acin" yerine gercek durumu gosterir.
+const ozetVerileriniYukle = () => {
+  if (!authStore.isAdmin) return
+  if (!aiYuklendi.value && !aiYukleniyor.value) aiConfigGetir()
+}
+
 const bolumVerileriniYukle = (anahtar) => {
   if (!anahtar || !bolumErisilebilir(anahtar)) return
   if (anahtar === 'guvenlik' && !oturumYuklendi.value && !oturumYukleniyor.value) {
@@ -2129,6 +2197,15 @@ const bolumVerileriniYukle = (anahtar) => {
     if (!aiYuklendi.value && !aiYukleniyor.value) aiConfigGetir()
     if (!tokenYuklendi.value && !tokenYukleniyor.value) tokenlariYukle()
   }
+}
+
+// Bolum yoksa (Genel Bakis) yalniz ozet kartlarinin ihtiyac duydugu veri yuklenir.
+const rotaVerileriniYukle = (anahtar) => {
+  if (!anahtar) {
+    ozetVerileriniYukle()
+    return
+  }
+  bolumVerileriniYukle(anahtar)
 }
 
 onMounted(async () => {
@@ -2143,7 +2220,7 @@ onMounted(async () => {
     }
   }
   profilBaseline.value = profilAnlikKopya()
-  bolumVerileriniYukle(aktifAnahtar.value)
+  rotaVerileriniYukle(aktifAnahtar.value)
   try {
     const r = await kullaniciAPI.ben()
     const ben = r.data
@@ -2192,10 +2269,61 @@ const {
   hata: tercihHata,
   kaydediliyor: tercihKaydediliyor,
   kayitHata: tercihKayitHata,
+  dirty: bildirimDirty,
   pasif: bildirimPasif,
   yukle: bildirimTercihleriniYukle,
   kaydet: bildirimTercihleriniKaydet
 } = useBildirimTercihleri()
+
+// ---- Kaydedilmemis degisiklik korumasi ----
+// Bolum ici gecisler (?bolum=...) veriyi korur ve uyari cikarmaz; koruma
+// yalniz sayfadan cikista ve sekme kapanisinda devreye girer.
+const kirliMi = computed(() => profilDirty.value || bildirimDirty.value)
+const bolumKirli = (anahtar) => {
+  if (anahtar === 'profil') return profilDirty.value
+  if (anahtar === 'bildirimler') return bildirimDirty.value
+  return false
+}
+const aktifBolumKirli = computed(() => bolumKirli(aktifAnahtar.value))
+
+// Toplu kaydedilen bolumlerde basarili kayittan sonra gorunur "Kaydedildi"
+// durumu; form yeniden kirlenince yerini "Kaydedilmemis degisiklikler" alir.
+const kaydedilenBolum = ref(null)
+const aktifBolumKaydedildi = computed(
+  () => kaydedilenBolum.value === aktifAnahtar.value && !aktifBolumKirli.value
+)
+
+const sayfadanAyrilmaOnayi = () => {
+  if (!kirliMi.value) return true
+  if (typeof window === 'undefined' || typeof window.confirm !== 'function') return true
+  return window.confirm(t('hesapAyarlari.sayfadanAyrilmaOnayi'))
+}
+
+// RouterView icinde standart bilesen guard'i; RouterView disinda mount edilen
+// birim testlerinde ayni koruma router seviyesinde kaydedilir. Iki yol da
+// sayfadan cikista ayni onayi sorar.
+let rotaGuardKaldir = null
+if (inject(matchedRouteKey, null)?.value) {
+  onBeforeRouteLeave(() => sayfadanAyrilmaOnayi())
+} else if (router?.beforeEach) {
+  rotaGuardKaldir = router.beforeEach((to, from) => {
+    if (to.path === from.path) return true
+    return sayfadanAyrilmaOnayi()
+  })
+}
+
+const beforeUnloadUyari = (olay) => {
+  if (!kirliMi.value) return
+  olay.preventDefault()
+  olay.returnValue = ''
+}
+onMounted(() => {
+  window.addEventListener('beforeunload', beforeUnloadUyari)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', beforeUnloadUyari)
+  if (typeof rotaGuardKaldir === 'function') rotaGuardKaldir()
+})
 
 const tercihleriYukle = () => bildirimTercihleriniYukle({ zorla: true })
 
@@ -2206,6 +2334,7 @@ const tercihleriKaydet = async () => {
     if (tercihKayitHata.value) toastBildirim.hata(tercihKayitHata.value)
     return
   }
+  kaydedilenBolum.value = 'bildirimler'
   toastBildirim.basarili(t('hesapAyarlari.tercihlerGuncellendi'))
   durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
 }
@@ -2218,6 +2347,7 @@ const profilKaydet = async () => {
     await kullaniciAPI.beniGuncelle(profilForm.value)
     await authStore.kullaniciGuncelle()
     profilBaseline.value = profilAnlikKopya()
+    kaydedilenBolum.value = 'profil'
     toastBildirim.basarili(t('hesapAyarlari.profilGuncellendi'))
     durumMesaji.value = t('hesapAyarlari.degisikliklerKaydedildi')
   } catch (err) {
@@ -2299,28 +2429,36 @@ const kopyala = async (text) => {
 .hesap-ayarlari {
   /* Yapiskan bolum cubugunun tepe ofseti; mobilde sabit ust menu payi eklenir. */
   --hesap-yapiskan-ust: 0px;
+  /* Ayar ekrani form agirlikli: cok genis ekranda okunabilir genislikte kalir. */
+  --ayarlar-maks: 1320px;
+  /* Masaustu ince isaretci icin kompakt buton hedefi (44 - 8 = 36px). */
+  --ayarlar-hedef-masaustu: calc(var(--dokunma-hedef) - var(--space-3));
   padding: 0;
+  max-width: var(--ayarlar-maks);
 }
 .ayarlar-duzen {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 248px minmax(0, 1fr);
   gap: var(--space-7);
   align-items: start;
 }
 .ayarlar-nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
+  gap: calc(var(--space-1) / 2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--bg-card);
   position: sticky;
   top: var(--space-5);
   align-self: start;
-  /* Ic ice kaydirma yok: nav sayfayla birlikte akar; kendi scrollbar'i
-     olusturmaz. Uzun menude alt ogeler sayfa kaydirilarak gorunur. */
-  overflow: visible;
+  /* Nav kendi icinde kayar, sayfayi uzatmaz; yapiskan kalma alani korunur.
+     Boylece uzun bolumlerde de bolum degistirmek icin yukari donmek gerekmez. */
+  max-height: calc(100vh - var(--space-8));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 .ayarlar-nav > * {
   flex-shrink: 0;
@@ -2362,6 +2500,21 @@ const kopyala = async (text) => {
   font-size: var(--font-lg);
   color: var(--text-muted);
   transition: color var(--dur-fast) ease;
+}
+.ayarlar-nav-oge-metin {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Kaydedilmemis degisiklik isareti: renk yaninda nokta, ekran okuyucu icin
+   ayni nav ogesinde sr-only metin bulunur. */
+.ayarlar-nav-kirli {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--warning);
+  box-shadow: 0 0 0 2px var(--warning-soft);
+  flex-shrink: 0;
 }
 .ayarlar-nav-oge:hover {
   background: var(--accent-soft);
@@ -2481,6 +2634,41 @@ const kopyala = async (text) => {
 .ayarlar-nav-merkez.aktif {
   font-weight: var(--weight-bold);
 }
+/* Masaustu yogunlugu: yonetim linkleri tek satir (aciklama title'da ve mobil
+   listede kalir), satir yuksekligi kisalir; nav 900px viewport'a sigar. */
+@media (min-width: 1200px) {
+  .ayarlar-nav-merkez {
+    min-height: 32px;
+    margin-bottom: var(--space-1);
+    padding: var(--space-1) var(--space-4);
+  }
+  .ayarlar-nav-grup {
+    padding: var(--space-2) var(--space-4) var(--space-1);
+  }
+  .ayarlar-nav-alt-grup {
+    padding: var(--space-2) var(--space-4) 0;
+    line-height: 1.2;
+  }
+  .ayarlar-nav-oge {
+    min-height: 32px;
+    padding: var(--space-1) var(--space-4);
+  }
+  .ayarlar-nav-baglanti {
+    min-height: 28px;
+    align-items: center;
+    padding: var(--space-1) var(--space-4);
+  }
+  .ayarlar-nav-baglanti > i:first-child,
+  .ayarlar-nav-ok {
+    margin-top: 0;
+  }
+  .ayarlar-nav-baglanti-metin {
+    gap: 0;
+  }
+  .ayarlar-nav-baglanti-metin small {
+    display: none;
+  }
+}
 /* Birincil buton metni artik useTheme'in olctugu --accent-contrast token'ini
    kullanir; burada sabit renk zorlamaya gerek yok. */
 .hesap-ayarlari :deep(.p-button:not(.p-button-outlined):not(.p-button-text):not(.p-button-secondary):not(.p-button-danger):not(.p-button-success):not(.p-button-info):not(.p-button-warning):not(.p-button-contrast) .p-button-label) {
@@ -2558,6 +2746,28 @@ const kopyala = async (text) => {
   gap: var(--space-3);
   flex-wrap: wrap;
 }
+.bolum-ust-durum {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--warning-text);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+}
+.bolum-ust-durum::before {
+  content: '';
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--warning);
+  flex-shrink: 0;
+}
+.bolum-ust-durum--basarili {
+  color: var(--success-text);
+}
+.bolum-ust-durum--basarili::before {
+  background: var(--success);
+}
 .bolum-ust-not {
   display: inline-flex;
   align-items: center;
@@ -2598,7 +2808,7 @@ const kopyala = async (text) => {
 .marka-bos-not {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--font-sm);
+  font-size: var(--font-md);
 }
 .marka-sirket-yonlendirme {
   display: flex;
@@ -2607,16 +2817,21 @@ const kopyala = async (text) => {
   gap: var(--space-2);
   margin-bottom: var(--space-3);
   color: var(--text-secondary);
-  font-size: var(--font-sm);
+  font-size: var(--font-md);
 }
-/* Tum bolumlerde ortak kart duzeni: sekme-icerik grid, ic grid'ler seffaf
-   (display:contents) olur; boylece tek kartli ve cok kartli bolumler ayni
-   sutun sistemini kullanir ve genislik degismez. */
+/* Tum bolumlerde ortak kart duzeni: varsayilan tek sutun tam genislik.
+   Gercekten ikili bolumler (Guvenlik, Entegrasyonlar, Yazdirma) --ikili
+   sinifiyla icerige gore iki sutuna acilir; tek kartli bolumler yarim
+   genislikte kalmaz. Icerik grid'leri seffaf (display:contents) kalir. */
 .sekme-icerik {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
-  align-items: stretch;
+  align-items: start;
+}
+.sekme-icerik--ikili {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-5);
 }
 .ayarlar-grid {
   display: contents;
@@ -2624,7 +2839,8 @@ const kopyala = async (text) => {
 .ayar-kart {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  min-width: 0;
+  align-self: start;
 }
 .ayar-kart :deep(.p-card-body) {
   display: flex;
@@ -2650,6 +2866,35 @@ const kopyala = async (text) => {
   margin-top: var(--space-5);
   padding: var(--space-3) 0 0;
   border-top: 1px solid var(--border);
+}
+/* Tembel yuklenen alt bilesenler icin ince iskelet ve sessiz hata kutusu. */
+.hesap-ayarlari :deep(.ayar-async-yukleniyor) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  min-width: 0;
+}
+.hesap-ayarlari :deep(.ayar-async-satir) {
+  display: block;
+  height: var(--space-8);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.hesap-ayarlari :deep(.ayar-async-satir--kisa) {
+  width: 60%;
+}
+.hesap-ayarlari :deep(.ayar-async-hata) {
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--text-muted);
+  font-size: var(--font-md);
+  line-height: 1.5;
 }
 .baslik-satir {
   display: flex;
@@ -2684,7 +2929,7 @@ const kopyala = async (text) => {
 }
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: var(--space-4) var(--space-5);
   align-items: start;
 }
@@ -2698,20 +2943,17 @@ const kopyala = async (text) => {
   justify-content: flex-end;
   gap: var(--space-3);
 }
-/* Ayarlar alanindaki tum PrimeVue etkilesim hedefleri (kucuk butonlar,
-   ikon butonlari, form alanlari, anahtarlar) en az 44px kalir; kompakt
-   masaustu yogunlugu bu ekranda hedef boyutunu dusurmez. */
-.hesap-ayarlari :deep(.p-button) {
-  min-width: var(--dokunma-hedef);
-  min-height: var(--dokunma-hedef);
-}
+/* Ayarlar alanindaki etkilesim hedefleri: masaustunde (pointer: fine)
+   kompakt 36px, dokunmatikte 44px token korunur. Form alanlari 44px kalir. */
+.hesap-ayarlari :deep(.p-button),
 .hesap-ayarlari :deep(.p-button.p-button-icon-only),
 .hesap-ayarlari :deep(.p-button.p-button-rounded) {
-  min-width: var(--dokunma-hedef);
-  min-height: var(--dokunma-hedef);
+  min-width: var(--ayarlar-hedef-masaustu);
+  min-height: var(--ayarlar-hedef-masaustu);
 }
 .hesap-ayarlari :deep(.p-inputtext) {
   min-height: var(--dokunma-hedef);
+  font-size: var(--font-lg);
 }
 .hesap-ayarlari :deep(.p-togglebutton) {
   min-height: var(--dokunma-hedef);
@@ -2728,6 +2970,15 @@ const kopyala = async (text) => {
 }
 .hesap-ayarlari :deep(.p-toggleswitch .p-toggleswitch-slider) {
   height: calc(var(--space-8) + var(--space-1));
+}
+/* Dokunmatikte hedefler 44px'e doner; masaustu kompaktligi burada gecerli degildir. */
+@media (pointer: coarse) {
+  .hesap-ayarlari :deep(.p-button),
+  .hesap-ayarlari :deep(.p-button.p-button-icon-only),
+  .hesap-ayarlari :deep(.p-button.p-button-rounded) {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+  }
 }
 .iki-fa-acik {
   padding: var(--space-5) var(--space-6);
@@ -2750,9 +3001,16 @@ const kopyala = async (text) => {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 480px;
+}
+/* Profilde firma adi ve avatar gibi genis alanlar satiri tamamen kaplar;
+   uzun URL ve yardim metni sikismaz. */
+.field--tam {
+  grid-column: 1 / -1;
 }
 .field label {
-  font-size: var(--font-md);
+  font-size: var(--font-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
@@ -2778,49 +3036,8 @@ const kopyala = async (text) => {
   font-size: var(--font-md);
   line-height: 1.5;
 }
-/* Guncelleme bilgisi tek yerde (Sistem Merkezi) yonetilir; Ayarlar'da yalniz kopru baglantisi kalir. */
-.sistem-kopru {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-}
-.sistem-kopru-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--dokunma-hedef);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-md);
-  color: var(--accent-text);
-  background: var(--accent-soft);
-  font-size: var(--font-md);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-  transition:
-    background var(--dur-fast) ease,
-    color var(--dur-fast) ease;
-}
-.sistem-kopru-link:hover {
-  background: var(--accent);
-  color: var(--accent-contrast);
-}
-.sistem-kopru-link:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.sistem-kopru-link > i:last-child {
-  margin-left: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sistem-kopru-link {
-    transition: none;
-  }
-}
+/* Guncelleme ve sistem islemleri Yonetim'deki tek Sistem Merkezi baglantisiyla
+   yonetilir; Entegrasyonlar bolumunde ayri bir guncelleme koprusu tutulmaz. */
 .ai-baslik-satir {
   display: flex;
   justify-content: space-between;
@@ -2831,6 +3048,25 @@ const kopyala = async (text) => {
    dar yarim sutunda kirpiliyordu; her alan tam genislik alir. */
 .ai-form-grid {
   grid-template-columns: minmax(0, 1fr);
+}
+/* API anahtari + gorunurluk butonu tek satirda kalir; eski kapsayici
+   butonu alt satira dusuruyordu. */
+.ai-key-satir {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+.ai-key-satir :deep(.ai-key-input) {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.ai-key-satir :deep(.p-button) {
+  flex-shrink: 0;
+  height: var(--ayarlar-hedef-masaustu);
+  padding-block: 0;
 }
 .ai-model-alan,
 .ai-api-key-alan {
@@ -2843,7 +3079,7 @@ const kopyala = async (text) => {
   gap: var(--space-1);
   margin-top: var(--space-2);
   color: var(--accent-text);
-  font-size: var(--font-sm);
+  font-size: var(--font-md);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -3034,8 +3270,18 @@ const kopyala = async (text) => {
 }
 .field-ipucu {
   color: var(--text-muted);
-  font-size: var(--font-sm);
+  font-size: var(--font-md);
   line-height: 1.4;
+}
+/* Form kontrolleri: secim ve sayi girisleri de 14px tabanla hizalanir. */
+.hesap-ayarlari :deep(.p-select-label),
+.hesap-ayarlari :deep(.p-dropdown-label),
+.hesap-ayarlari :deep(.p-inputnumber-input) {
+  font-size: var(--font-lg);
+}
+.ai-api-key-alan small,
+.hesap-ayarlari small.p-error {
+  font-size: var(--font-md);
 }
 .profil-sirket-baglanti {
   align-self: flex-start;
@@ -3114,10 +3360,70 @@ const kopyala = async (text) => {
   max-width: 100%;
   height: 110px;
   padding: var(--space-4);
-  margin-bottom: var(--space-6);
   border: 1px dashed var(--border);
   border-radius: var(--radius-lg);
   background: var(--bg-secondary);
+}
+/* Marka karti masaustunde iki sutun: solda onizleme, sagda bilgi + aksiyon. */
+.marka-duzen {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+.marka-duzen--hata {
+  grid-template-columns: minmax(0, 1fr);
+}
+.marka-bilgi {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.marka-bilgi .kart-aciklama {
+  margin-bottom: 0;
+}
+.marka-eylemler {
+  justify-content: flex-start;
+  margin-top: var(--space-2);
+}
+/* Profilde sifre degistirme tek satirlik serit kart. */
+.sifre-serit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  box-shadow: var(--elev-1);
+}
+.sifre-serit-metin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.sifre-serit-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+.sifre-serit-baslik i {
+  color: var(--accent-text);
+}
+.sifre-serit-aciklama {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  line-height: 1.5;
 }
 .marka-logo {
   max-width: 100%;
@@ -3165,7 +3471,7 @@ const kopyala = async (text) => {
   align-items: center;
   gap: var(--space-3);
   margin: 0;
-  font-size: var(--font-2xl);
+  font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -3189,18 +3495,21 @@ const kopyala = async (text) => {
   font-size: var(--font-md);
   line-height: 1.55;
 }
-/* Kart sutunlari icerige gore: her kart en az 300px ister; 1440'ta iki
-   dengeli kolon olusur, dar icerikte tek kolona iner. */
+/* Genel Bakis: Profil tam genislik kimlik seridi; kalan 4 kart her
+   genislikte dengeli 2x2 kalir (genis ekranda da kartlar ~500px). */
 .ozet-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
   align-items: stretch;
 }
-/* Tek kalan kart (ornek 5 kartli admin gorunumu) satiri tamamlar; bos
-   sutun / dengesiz yukseklik olusmaz. */
-.ozet-kart:last-child:nth-child(odd) {
+.ozet-kart--profil {
   grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .ozet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ozet-kart {
   display: flex;
@@ -3214,6 +3523,30 @@ const kopyala = async (text) => {
   background: var(--bg-card);
   box-shadow: var(--elev-1);
   transition: border-color var(--dur-base) var(--ease-out);
+}
+/* Profil kartı geniş ekranda yatay kimlik şeridi; kırılımda tekrar dikey. */
+@media (min-width: 768px) {
+  .ozet-kart--profil {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'ust eylem'
+      'profil eylem';
+    align-items: center;
+    column-gap: var(--space-6);
+    row-gap: var(--space-3);
+  }
+  .ozet-kart--profil .ozet-kart-ust {
+    grid-area: ust;
+  }
+  .ozet-kart--profil .ozet-profil {
+    grid-area: profil;
+  }
+  .ozet-kart--profil .ozet-aksiyonlar {
+    grid-area: eylem;
+    margin-top: 0;
+    padding-top: 0;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .ozet-kart:hover {
@@ -3373,13 +3706,9 @@ const kopyala = async (text) => {
   margin-top: auto;
   padding-top: var(--space-2);
 }
-/* Dokunma hedefi: küçük butonlar bile 44px yüksekliğinde kalır. */
-.ozet-aksiyonlar :deep(.p-button) {
-  min-height: 44px;
-}
-/* Kirilma noktalari icerige gore: genis ekranda iki kart yan yana,
-   900px altinda tek kolon. 1024px altinda sol nav yerine secici kullanilir. */
-@media (max-width: 1023px) {
+/* 1199px altinda sol nav yerine secici kullanilir; kartlar her genislikte
+   tek sutun baslar, yalniz --ikili bolumler icerik sigdiginda ikiye acilir. */
+@media (max-width: 1199px) {
   .ayarlar-duzen {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
@@ -3424,6 +3753,10 @@ const kopyala = async (text) => {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .marka-duzen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
 }
 @media (max-width: 560px) {
   .sekme-icerik {
@@ -3458,16 +3791,8 @@ const kopyala = async (text) => {
   .bolum-ust-not {
     display: none;
   }
-}
-@media (min-width: 900px) and (max-width: 1023px) {
-  .sekme-icerik {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1280px) {
-  .sekme-icerik {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-5);
+  .sifre-serit {
+    align-items: stretch;
   }
 }
 /* Hareket azaltma tercihi: gecis ve hover buyutmesi kapatilir. */

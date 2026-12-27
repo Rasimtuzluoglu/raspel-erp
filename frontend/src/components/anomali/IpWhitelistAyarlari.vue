@@ -50,6 +50,8 @@
             :label="t('anomaliler.yeniIpEkle')"
             icon="pi pi-plus"
             size="small"
+            severity="secondary"
+            outlined
             data-test="ip-yeni"
             @click="formAc()"
           />
@@ -425,14 +427,20 @@ onMounted(yukle)
 .ip-kart :deep(.p-button:not(.p-button-outlined):not(.p-button-text) .p-button-label) {
   color: var(--accent-contrast);
 }
-.ip-ayarlari :deep(.p-button) {
-  min-width: var(--dokunma-hedef);
-  min-height: var(--dokunma-hedef);
-}
+/* Masaustunde kompakt hedef (36px); dokunmatikte 44px hedef korunur. */
+.ip-ayarlari :deep(.p-button),
 .ip-ayarlari :deep(.p-button.p-button-icon-only),
 .ip-ayarlari :deep(.p-button.p-button-rounded) {
-  min-width: var(--dokunma-hedef);
-  min-height: var(--dokunma-hedef);
+  min-width: calc(var(--dokunma-hedef) - var(--space-3));
+  min-height: calc(var(--dokunma-hedef) - var(--space-3));
+}
+@media (pointer: coarse) {
+  .ip-ayarlari :deep(.p-button),
+  .ip-ayarlari :deep(.p-button.p-button-icon-only),
+  .ip-ayarlari :deep(.p-button.p-button-rounded) {
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
+  }
 }
 .ip-ayarlari :deep(.p-inputtext) {
   min-height: var(--dokunma-hedef);

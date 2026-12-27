@@ -2043,6 +2043,14 @@ button.menu-grup:first-of-type {
   .app-container:has(> .oturum-sayaci-sabit.kritik) .kokpit-filtre {
     padding-right: 184px;
   }
+  /* Ayarlar yapiskan bolum cubugu: sagdaki durum/kaydet aksiyonu oturum
+     sayacinin altina girmesin; PageHeader ile ayni rezerv uygulanir. */
+  .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .hesap-ayarlari .bolum-ust-sag {
+    padding-right: 112px;
+  }
+  .app-container:has(> .oturum-sayaci-sabit.kritik) .hesap-ayarlari .bolum-ust-sag {
+    padding-right: 184px;
+  }
 }
 @media (max-width: 900px) {
   /* Mobilde oturum sayaci yalniz son 10 dakikada gorunur; aksi halde sabit

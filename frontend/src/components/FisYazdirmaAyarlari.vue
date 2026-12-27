@@ -282,18 +282,38 @@ onUnmounted(() => {
   gap: var(--space-2);
   margin-bottom: var(--space-6);
 }
+/* Fis segmentleri: AppSegment genel gorunumunu degistirmeden yalniz bu
+   kartta seceneklere yatay dolgu + ayirici ekle; aksi halde etiketler
+   birbirine yapisiyor ("FiyatliFiyatsiz"). */
+.fis-ayar-satir :deep(.app-segment) {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+}
+.fis-ayar-satir :deep(.app-segment .p-togglebutton) {
+  min-width: calc(var(--dokunma-hedef) * 2);
+  padding: var(--space-2) var(--space-5);
+  border-left: 1px solid var(--border) !important;
+}
+.fis-ayar-satir :deep(.app-segment .p-togglebutton:first-child) {
+  border-left: none !important;
+}
+.fis-ayar-satir :deep(.app-segment .p-togglebutton-content) {
+  justify-content: center;
+  gap: 0;
+}
 .fis-ayar-satir:last-of-type {
   margin-bottom: var(--space-4);
 }
 .fis-ayar-satir label {
-  font-size: var(--font-md);
+  font-size: var(--font-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 .fis-durum {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--font-sm);
+  font-size: var(--font-md);
 }
 .fis-hata {
   display: flex;

@@ -1,14 +1,21 @@
-﻿# ROADMAP — RasPel ERP
+# ROADMAP — RasPel ERP
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.12.1)
+## Güncel Durum (v2.12.2)
 
-- Testler: **2927 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4703 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2927 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4729 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **151,8 KB JS / 17,8 KB CSS gzip** (bütçe içinde).
+- İlk yük bundle: **151,9 KB JS / 17,8 KB CSS gzip** (bütçe içinde).
+
+### Yama / v2.12.2 — Ayarlar ekranı masaüstü revizyonu (tamamlandı, v2.12.2)
+
+- **Yapı:** Sticky sol nav (kendi iç kaydırması, tek satır Yönetim linkleri); 1440×900'de sayfa 1565px → 900px. Kart ızgarası varsayılan tek sütun; Güvenlik/Entegrasyonlar/Yazdırma `--ikili` auto-fit; kart gerdirme yok; Profil tam genişlik form (427/480px), Şifre Değiştir şeridi, Marka iki sütun, Bildirimler 2 sütun; `.hesap-ayarlari` max 1320px; 1199px altında ray yerine bölüm seçici.
+- **Kaydetme/guard:** `config/ayarlar.js` kayıt türü (toplu/anında/otomatik/kart içi) + bölüme özel üst not; pasif Kaydet outlined/secondary; kalıcı "Kaydedildi" durumu; kirli veri işaretleri + sayfa çıkış onayı (`onBeforeRouteLeave`/`beforeunload`).
+- **Hiyerarşi & cila:** Bölüm başına tek birincil CTA; h1 20 / h2 17 / h3 14; Genel Bakış Profil şeridi + 2×2 (1920'de 520px) + AI durumu; AI key satırı, fiş segmentleri, sayaç rezervi (112/184px); masaüstü 36px / dokunmatik 44px buton; form yazısı 14px; async `FisYazdirmaAyarlari`/`PasskeyYonetimi`/`IpWhitelistAyarlari` (HesapAyarlari chunk ~70,8 → ~55,9 kB); bölüm `document.title`; ikinci Sistem Merkezi köprüsü kaldırıldı.
+- **Doğrulama:** Vitest **453 dosya / 4729 test**; tam Cypress **35 spec / 266 test**; Lighthouse navigation (desktop) **100/100/100/100** (CLS 0.003); 1440/1920/1280/1024/390 + açık/koyu; bundle **151,9 KB JS / 17,8 KB CSS gzip**.
 
 ### Yama / v2.12.1 — Son kullanıcı deneyimi cilası (tamamlandı, v2.12.1)
 

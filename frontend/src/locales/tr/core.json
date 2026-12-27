@@ -515,8 +515,18 @@
     "grupKisisel": "Kişisel",
     "grupSistem": "Kurumsal",
     "bolumSec": "Bölüm seç",
-    "bolumIciIslemler": "Bölüm içi işlemler",
+    "kaydedildiDurumu": "Kaydedildi",
+    "gorunumKartBaslik": "Tema ve Dil",
+    "kaydedilmemisDegisiklik": "Kaydedilmemiş değişiklikler",
+    "sayfadanAyrilmaOnayi": "Kaydedilmemiş değişiklikleriniz var. Sayfadan ayrılmak istediğinize emin misiniz?",
     "anindaUygulanir": "Değişiklikler anında uygulanır.",
+    "bolumYuklenemedi": "Bu bölüm şu an yüklenemedi.",
+    "bolumNotlari": {
+      "guvenlikNotu": "Güvenlik işlemleri anında uygulanır.",
+      "entegrasyonlarNotu": "AI ayarları kart içinden kaydedilir; token işlemleri anında uygulanır.",
+      "yazdirmaNotu": "Fiş ayarları otomatik kaydedilir; fatura şablonu tasarımcıda düzenlenir.",
+      "markaNotu": "Logo değişiklikleri anında uygulanır."
+    },
     "degisikliklerKaydedildi": "Değişiklikler kaydedildi.",
     "bolumAcinlamalari": {
       "profilMetni": "Adınızı, firma bilgilerinizi ve profil fotoğrafınızı yönetin.",
@@ -527,8 +537,6 @@
       "yazdirmaMetni": "Fatura şablonunu ve fiş yazdırma ayarlarını düzenleyin.",
       "markaMetni": "Kurum logonuzu yükleyin; uygulama genelinde görünür."
     },
-    "profilAciklama": "Görünen adınızı, firma bilginizi ve profil fotoğrafınızı güncelleyin.",
-    "gorunumAciklama": "Tema, vurgu rengi ve dil değişiklikleri anında uygulanır.",
     "avatar": "Profil Fotoğrafı",
     "avatarYukle": "Fotoğraf Yükle",
     "avatarUrl": "veya görsel adresi (URL)",
@@ -633,8 +641,6 @@
     "sonCommit": "Son commit:",
     "yeniSurumMevcut": "Yeni sürüm mevcut",
     "guncellemeIpucu": "Güncellemeyi uygulamak için sunucuda",
-    "guncellemeleriSistemMerkezindeAc": "Güncellemeleri Sistem Merkezi'nde Aç",
-    "guncellemeSistemMerkeziAciklama": "Sürüm bilgileri, güncelleme durumu ve sürüm geçmişi Sistem Merkezi'nde yönetilir.",
     "yeniSifreTekrar": "Yeni Şifre (Tekrar)",
     "ikiFaktorluDogrulama": "İki Faktörlü Doğrulama (2FA)",
     "aktif": "aktif",

@@ -515,8 +515,18 @@
     "grupKisisel": "Personal",
     "grupSistem": "Corporate",
     "bolumSec": "Select section",
-    "bolumIciIslemler": "Section actions",
+    "kaydedildiDurumu": "Saved",
+    "gorunumKartBaslik": "Theme & Language",
+    "kaydedilmemisDegisiklik": "Unsaved changes",
+    "sayfadanAyrilmaOnayi": "You have unsaved changes. Are you sure you want to leave this page?",
     "anindaUygulanir": "Changes apply instantly.",
+    "bolumYuklenemedi": "This section could not be loaded right now.",
+    "bolumNotlari": {
+      "guvenlikNotu": "Security actions apply immediately.",
+      "entegrasyonlarNotu": "AI settings are saved from the card; token actions apply immediately.",
+      "yazdirmaNotu": "Receipt settings save automatically; the invoice template is edited in the designer.",
+      "markaNotu": "Logo changes apply immediately."
+    },
     "degisikliklerKaydedildi": "Changes saved.",
     "bolumAcinlamalari": {
       "profilMetni": "Manage your name, company details and profile photo.",
@@ -527,8 +537,6 @@
       "yazdirmaMetni": "Edit the invoice template and receipt printing settings.",
       "markaMetni": "Upload your company logo; it appears across the app."
     },
-    "profilAciklama": "Update your display name, company details and profile photo.",
-    "gorunumAciklama": "Theme, accent color and language changes apply instantly.",
     "avatar": "Profile Photo",
     "avatarYukle": "Upload Photo",
     "avatarUrl": "or image URL",
@@ -633,8 +641,6 @@
     "sonCommit": "Last commit:",
     "yeniSurumMevcut": "New version available",
     "guncellemeIpucu": "To apply the update, run on the server",
-    "guncellemeleriSistemMerkezindeAc": "Open Updates in System Center",
-    "guncellemeSistemMerkeziAciklama": "Version details, update status and release history are managed in System Center.",
     "yeniSifreTekrar": "New Password (Repeat)",
     "ikiFaktorluDogrulama": "Two-Factor Authentication (2FA)",
     "aktif": "active",

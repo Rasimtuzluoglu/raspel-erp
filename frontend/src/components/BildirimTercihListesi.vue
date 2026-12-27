@@ -97,6 +97,18 @@ const degistir = (tur, deger) => {
 .tercih-satir--ayarlar :deep(.p-toggleswitch .p-toggleswitch-slider) {
   height: calc(var(--space-8) + var(--space-1));
 }
+/* Masaustunde genis kartta 10 tercih iki sutuna dagilir; tek liste 900px'i
+   asip sayfayi uzatmiyor. Dar ekranlarda tek sutun davranisi korunur. */
+@media (min-width: 1200px) {
+  .tercih-liste--ayarlar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+  }
+  .tercih-liste--ayarlar .tercih-satir--ayarlar:nth-last-child(-n + 2) {
+    border-bottom: none;
+  }
+}
 .tercih-satir--zil {
   gap: var(--space-3);
   min-height: var(--dokunma-hedef);

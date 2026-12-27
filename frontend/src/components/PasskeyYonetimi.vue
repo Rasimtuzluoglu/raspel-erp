@@ -133,6 +133,8 @@
         <Button
           :label="t('passkey.ekle')"
           icon="pi pi-plus"
+          severity="secondary"
+          outlined
           data-test="passkey-ekle"
           @click="dialogAc"
         />

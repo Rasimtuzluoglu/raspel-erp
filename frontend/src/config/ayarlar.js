@@ -2,11 +2,19 @@
  * Hesap Ayarları bilgi mimarisi tek kaynak.
  *
  * - AYAR_BOLUMLERI: Ayarlar kabuğundaki 7 iç bölüm (etiket/ikon/açıklama).
+ *   `kayit` bölümün kaydetme modelini, `ustNotKey` ise üst çubuktaki durum
+ *   notunu tek yerden belirler:
+ *   - toplu: kart içi değişiklikler üst çubuktaki Kaydet ile gönderilir.
+ *   - aninda: seçim/işlem yapıldığı anda uygulanır.
+ *   - otomatik: alan değişince kendiliğinden kaydedilir.
+ *   - kartIci: kaydetme ilgili kartın kendi aksiyonuyla yapılır.
  * - YONETIM_GRUPLARI / YONETIM_BAGLANTILARI: Ayarlar'dan linklenen, ayrı
  *   sayfa olarak kalan yönetim sayfaları. Navigasyon başlık registry'si,
  *   Ayarlar ekranı ve QuickSearch aynı kaydı kullanır. Görünürlük authStore
  *   rol/izinleriyle belirlenir; kısıtlar router meta/guard ile aynıdır.
  */
+
+export const AYAR_KAYIT_TIPLERI = ['toplu', 'aninda', 'otomatik', 'kartIci']
 
 export const AYAR_BOLUMLERI = [
   {
@@ -15,6 +23,7 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.profil',
     ikon: 'pi pi-user',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.profilMetni',
+    kayit: 'toplu',
     anahtar: ['profil', 'ad', 'avatar', 'foto', 'kullanici', 'firma']
   },
   {
@@ -23,7 +32,8 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.guvenlik',
     ikon: 'pi pi-shield',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.guvenlikMetni',
-    durum: 'islemler',
+    kayit: 'aninda',
+    ustNotKey: 'hesapAyarlari.bolumNotlari.guvenlikNotu',
     anahtar: ['guvenlik', 'güvenlik', '2fa', 'sifre', 'şifre', 'passkey', 'oturum', 'ip']
   },
   {
@@ -32,7 +42,8 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.gorunum',
     ikon: 'pi pi-palette',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.gorunumMetni',
-    durum: 'bilgi',
+    kayit: 'aninda',
+    ustNotKey: 'hesapAyarlari.anindaUygulanir',
     anahtar: ['gorunum', 'görünüm', 'tema', 'renk', 'dil', 'tema modu']
   },
   {
@@ -41,6 +52,7 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.bildirimler',
     ikon: 'pi pi-bell',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.bildirimlerMetni',
+    kayit: 'toplu',
     anahtar: ['bildirim', 'bildirimler', 'tercih', 'push', 'masaustu', 'masaüstü']
   },
   {
@@ -49,7 +61,8 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.entegrasyonlar',
     ikon: 'pi pi-link',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.entegrasyonlarMetni',
-    durum: 'islemler',
+    kayit: 'kartIci',
+    ustNotKey: 'hesapAyarlari.bolumNotlari.entegrasyonlarNotu',
     anahtar: ['entegrasyon', 'ai', 'yapay zeka', 'api', 'token']
   },
   {
@@ -58,7 +71,8 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.yazdirma',
     ikon: 'pi pi-print',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.yazdirmaMetni',
-    durum: 'islemler',
+    kayit: 'otomatik',
+    ustNotKey: 'hesapAyarlari.bolumNotlari.yazdirmaNotu',
     anahtar: ['yazdirma', 'yazdırma', 'fatura sablonu', 'fatura şablonu', 'fis', 'fiş']
   },
   {
@@ -67,7 +81,8 @@ export const AYAR_BOLUMLERI = [
     labelKey: 'hesapAyarlari.marka',
     ikon: 'pi pi-image',
     aciklamaKey: 'hesapAyarlari.bolumAcinlamalari.markaMetni',
-    durum: 'islemler',
+    kayit: 'aninda',
+    ustNotKey: 'hesapAyarlari.bolumNotlari.markaNotu',
     anahtar: ['marka', 'logo', 'kurumsal']
   }
 ]
