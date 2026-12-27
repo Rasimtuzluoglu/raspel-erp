@@ -331,10 +331,12 @@ const temizle = async () => {
   display: inline-flex;
   align-items: center;
 }
-.bildirim-zili :deep(.p-button) {
+/* Yalnizca dogrudan tetikleyici (zil) butonu; panel icindeki butonlar kendi
+   olculerini asagida tanimlar. */
+.bildirim-zili > :deep(.p-button) {
   color: var(--text-primary);
 }
-.bildirim-zili :deep(.p-button .p-button-icon) {
+.bildirim-zili > :deep(.p-button .p-button-icon) {
   color: var(--text-primary);
   font-size: var(--font-lg);
 }
@@ -419,6 +421,33 @@ const temizle = async () => {
 .panel-ayarlar {
   display: flex;
   align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+/* app.css `@layer app` icinde ve `!important` kullaniyor; scoped stiller
+   unlayered oldugu icin katmanli `!important` karsisinda kaybeder. Panel
+   butonlarini ayni katmana yazip app.css'teki genel `.p-button` dolgu
+   kurallarini ozgullukle ezeriz. */
+@layer app {
+  /* Panel basligindaki ikon butonlari kompakt ama okunur kalsin. */
+  .bildirim-panel .panel-ayarlar :deep(.p-button) {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0;
+  }
+  .bildirim-panel .panel-ayarlar :deep(.p-button .p-button-icon) {
+    font-size: var(--font-md) !important;
+  }
+  @media (pointer: coarse) {
+    .bildirim-panel .panel-ayarlar :deep(.p-button) {
+      width: var(--dokunma-hedef) !important;
+      height: var(--dokunma-hedef) !important;
+    }
+  }
 }
 .tercih-paneli {
   padding: var(--space-5) var(--space-6);
@@ -535,6 +564,25 @@ const temizle = async () => {
   background: var(--bg-card);
   position: sticky;
   bottom: 0;
+}
+/* Alt metin butonu icerige gore boyutlanir; etiket tek satirda tam gorunur. */
+@layer app {
+  .bildirim-panel .panel-alt :deep(.p-button) {
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 32px !important;
+    padding: 6px 10px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: var(--space-1) !important;
+  }
+  .bildirim-panel .panel-alt :deep(.p-button-label) {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    flex: 0 1 auto !important;
+  }
 }
 .panel-enter-active,
 .panel-leave-active {

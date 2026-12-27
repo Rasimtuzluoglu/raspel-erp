@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -173,6 +175,7 @@ describe('BildirimZili — hızlı erişim', () => {
 
     const baglanti = wrapper.find('[data-test="bildirim-tum-ayarlar"]')
     expect(baglanti.exists()).toBe(true)
+    expect(baglanti.text()).toContain(i18n.global.t('bildirim.tumAyarlar'))
     await baglanti.trigger('click')
     await flushPromises()
 
@@ -232,6 +235,19 @@ describe('BildirimZili — hızlı erişim', () => {
     expect(document.activeElement).toBe(zil.element)
   })
 
+  it('boş listede de tüm ayarlar butonu etiketiyle görünür', async () => {
+    listeMock.mockResolvedValue({ data: [] })
+    okunmamisMock.mockResolvedValue({ data: { adet: 0 } })
+    await kur()
+    await wrapper.find('.bildirim-zili > button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.panel-bos').exists()).toBe(true)
+    const btn = wrapper.find('[data-test="bildirim-tum-ayarlar"]')
+    expect(btn.exists()).toBe(true)
+    expect(btn.text()).toContain(i18n.global.t('bildirim.tumAyarlar'))
+  })
+
   it('temizle API hatasında listeyi ve sayacı korur, hata gösterir', async () => {
     await kur()
     await wrapper.find('.bildirim-zili > button').trigger('click')
@@ -246,5 +262,30 @@ describe('BildirimZili — hızlı erişim', () => {
     expect(wrapper.find('[data-test="bildirim-temizle-hata"]').text()).toContain('Sunucu hatası')
     expect(wrapper.findAll('.panel-item')).toHaveLength(1)
     expect(wrapper.find('.zil-sayac').text()).toBe('2')
+  })
+})
+
+describe('BildirimZili — zil CSS kapsamı', () => {
+  const SRC = join(process.cwd(), 'src')
+  const appCss = readFileSync(join(SRC, 'assets/app.css'), 'utf8')
+  const bilesen = readFileSync(join(SRC, 'components/BildirimZili.vue'), 'utf8')
+
+  it('app.css zil butonu kuralları yalnızca doğrudan tetikleyiciyi hedefler', () => {
+    expect(appCss).toMatch(/\.sidebar-alt\s+\.bildirim-zili-kapsayici\s*>\s*\.p-button\b/)
+    expect(appCss).toMatch(/\[data-theme='dark'\]\s+\.bildirim-zili-kapsayici\s*>\s*\.p-button\b/)
+    // Eski torun hedefli seçici (arada '>' olmadan) kalmamalı.
+    expect(appCss).not.toMatch(/\.bildirim-zili-kapsayici\s+\.p-button\b/)
+  })
+
+  it('bileşen scoped stili tetikleyici için doğrudan çocuk :deep kullanır', () => {
+    expect(bilesen).toMatch(/\.bildirim-zili\s*>\s*:deep\(\.p-button\)/)
+    expect(bilesen).not.toMatch(/\.bildirim-zili\s+:deep\(\.p-button\)/)
+  })
+
+  it('panel alt butonu etiketi tek satırda tam gösterir ve panel butonları tetikleyiciden ayrıdır', () => {
+    expect(bilesen).toMatch(/\.panel-alt\s+:deep\(\.p-button\)/)
+    expect(bilesen).toMatch(/\.panel-alt\s+:deep\(\.p-button-label\)/)
+    expect(bilesen).toMatch(/white-space:\s*nowrap/)
+    expect(bilesen).toMatch(/\.panel-ayarlar\s+:deep\(\.p-button\)/)
   })
 })

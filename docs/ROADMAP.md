@@ -2,13 +2,18 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.14.1)
+## Güncel Durum (v2.14.2)
 
-- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4751 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4755 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **153,5 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **153,6 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Yama / v2.14.2 — Bildirim paneli buton düzeltmesi (tamamlandı, v2.14.2)
+
+- Zil ikon butonu stilleri `> .p-button` ile yalnızca tetikleyiciye daraltıldı; panel içindeki "Tüm bildirim ayarları" butonu 28×28px'e sıkışıp etiketi kesiliyordu. Panel başlık ikon butonları 30×30px (dokunmatik 44×44px), alt metin butonu otomatik genişlik + `nowrap` etiketle tek satırda tam; `@layer app` içinde özgül kurallarla genel `!important` dolgu ezildi.
+- Regresyon: CSS kapsam kaynak testleri + boş listede alt buton testi (toplam **453 dosya / 4755 test**), Cypress a11y-smoke 9/9 + navigation 16/16, bundle 153,6/21,7 KB gzip, Docker 2.14.2.
 
 ### Yama / v2.14.1 — Kokpit boşluk sıkılaştırma (tamamlandı, v2.14.1)
 

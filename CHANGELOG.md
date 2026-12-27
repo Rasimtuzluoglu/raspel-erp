@@ -2,6 +2,20 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.14.2] - 2026-12-27 (Bildirim paneli buton düzeltmesi)
+
+### Düzeltme
+- **Kök neden:** `app.css`'teki `.sidebar-alt .bildirim-zili-kapsayici .p-button` kuralı yalnızca zil tetikleyicisini değil, panel içindeki tüm PrimeVue butonlarını da hedefliyordu; panelin altındaki "Tüm bildirim ayarları" butonu 28×28px'e sıkışıp etiketi 3 satıra kırılıyor ve `overflow:hidden` ile "Tüm / bilde…" şeklinde kesiliyordu. Aynı kapsam `pointer: coarse` 44px kurallarında da vardı.
+- **Tetikleyici kapsamı:** `app.css`'te normal/hover, koyu tema ve dokunmatik kurallar `> .p-button` ile yalnızca doğrudan zil butonuna daraltıldı; `BildirimZili.vue` scoped tetikleyici renk/ikon kuralları da `> :deep(.p-button)` yapıldı. Zil tetikleyicisi 28px (dokunmatikte 44px) kalır.
+- **Panel butonları:** Başlık ikon butonları 30×30px (dokunmatikte 44×44px); alt metin butonu `width: auto`, `min-height: 32px`, `padding: 6px 10px` ve etiketi `white-space: nowrap` ile tek satırda tam görünür. Kurallar `app.css`'in `@layer app` içindeki `!important` genel buton dolgusunu özgüllükle ezmek için aynı katmanda tanımlandı. Panelin `position: fixed`, `max-height`, sticky başlık/alt satır ve kapatma/odak/klavye davranışı değişmedi.
+- **Regresyon testleri:** `BildirimZili.spec.js`'e CSS kapsam kaynak testleri (eski torun seçici kalmadığı dahil) ve boş listede alt butonun etiketiyle göründüğünü doğrulayan bileşen testi eklendi.
+
+### Doğrulama
+- Frontend: lint, `i18n:strict`, `design:check`, `test` **453 dosya / 4755 test**, build, `bundle:check` (**153,6 KB JS / 21,7 KB CSS gzip**) temiz.
+- Cypress: `a11y-smoke.cy.js` 9/9, `navigation.cy.js` 16/16.
+- DOM ölçümü (boş/dolu liste, açık/koyu, 1440/390): alt buton **163×32px** (mobil 174×32), etiket tek satır ve buton içinde; panel `scrollWidth == clientWidth`, yatay taşma yok.
+- Canlı: Docker backend/frontend 2.14.2 healthy; `/api/durum` 2.14.2.
+
 ## [2.14.1] - 2026-12-27 (Kokpit 2.0 boşluk sıkılaştırma)
 
 ### Anasayfa (kokpit) yoğunluk düzeltmesi

@@ -1324,7 +1324,8 @@ button.menu-grup:first-of-type {
 .bildirim-zili-kapsayici {
   position: relative;
 }
-.sidebar-alt .bildirim-zili-kapsayici .p-button {
+/* Yalnizca dogrudan tetikleyici (zil) butonu: panel icindeki butonlar etkilenmez. */
+.sidebar-alt .bildirim-zili-kapsayici > .p-button {
   color: var(--slate-400) !important;
   width: var(--sidebar-ikon-btn) !important;
   height: var(--sidebar-ikon-btn) !important;
@@ -1332,14 +1333,14 @@ button.menu-grup:first-of-type {
   background: transparent !important;
   border: none !important;
 }
-.sidebar-alt .bildirim-zili-kapsayici .p-button:hover {
+.sidebar-alt .bildirim-zili-kapsayici > .p-button:hover {
   color: var(--slate-200) !important;
   background: rgba(148, 163, 184, 0.15) !important;
 }
-[data-theme='dark'] .bildirim-zili-kapsayici .p-button {
+[data-theme='dark'] .bildirim-zili-kapsayici > .p-button {
   color: var(--slate-300) !important;
 }
-[data-theme='dark'] .bildirim-zili-kapsayici .p-button:hover {
+[data-theme='dark'] .bildirim-zili-kapsayici > .p-button:hover {
   color: var(--slate-100) !important;
 }
 .bildirim-zili-kapsayici .p-badge {
@@ -1357,13 +1358,13 @@ button.menu-grup:first-of-type {
   .gelismis-mod-btn,
   .sidebar-alt .icon-action-btn,
   .sidebar-alt .admin-tools .icon-action-btn,
-  .sidebar-alt .bildirim-zili-kapsayici .p-button,
+  .sidebar-alt .bildirim-zili-kapsayici > .p-button,
   .sidebar-alt .admin-actions .theme-toggle-btn {
     min-height: var(--dokunma-hedef);
   }
   .sidebar-alt .icon-action-btn,
   .sidebar-alt .admin-tools .icon-action-btn,
-  .sidebar-alt .bildirim-zili-kapsayici .p-button,
+  .sidebar-alt .bildirim-zili-kapsayici > .p-button,
   .sidebar-alt .admin-actions .theme-toggle-btn {
     min-width: var(--dokunma-hedef);
   }
