@@ -1007,7 +1007,11 @@
     "tedarikMerkezi": "Tedarik Merkezi",
     "kalite": "Kalite Yönetimi",
     "bakim": "Bakım Yönetimi",
-    "plm": "PLM / Ürün Yaşam Döngüsü"
+    "plm": "PLM / Ürün Yaşam Döngüsü",
+    "ozluk": "Özlük Dosyaları",
+    "iseAlim": "İşe Alım",
+    "performans": "Performans",
+    "filo": "Filo Yönetimi"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

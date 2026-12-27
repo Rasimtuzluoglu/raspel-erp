@@ -20,11 +20,11 @@ npm ci                      # Install deps
 npm run dev                 # Dev server :5173
 npm run build               # Production build
 npm run build:analyze       # Bundle analiz raporu (dist/stats.html, dev-only)
-npm run test                # Run 4846 tests (Vitest) + coverage gate
+npm run test                # Run 4872 tests (Vitest) + coverage gate
 npm run lint                # ESLint
 npm run i18n:check          # i18n bütünlük kontrolü (scripts/check-i18n.mjs)
 npm run i18n:strict         # i18n + bağlanmamış Türkçe metin (CI gate)
-npm run cypress:run         # E2E tests (40 spec, dev server :5173 üzerinde)
+npm run cypress:run         # E2E tests (41 spec, dev server :5173 üzerinde)
 
 # Full stack with Docker
 docker-compose up -d        # Full production setup (11 containers)
@@ -43,7 +43,7 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Auth | JWT + BCrypt + TOTP 2FA |
 | Container | Docker Compose (11 services; adminer/k6 profilli) |
 | CI/CD | GitHub Actions |
-| Tests | JUnit 5 (2974) + Vitest (4846) + Cypress (40 spec) |
+| Tests | JUnit 5 (2974) + Vitest (4872) + Cypress (41 spec) |
 
 ## Project Structure
 
@@ -74,7 +74,7 @@ raspel-erp/
 │   │   └── modules/          # Domain-based API modules
 │   │       ├── finans.js, ticaret.js, stok.js, ik.js, sistem.js, rapor.js, dosya.js
 │   ├── stores/               # 16 Pinia stores (auth, sube, banka, cari, fatura, stok, etc.)
-│   ├── views/                # 106 views (lazy-loaded)
+│   ├── views/                # 110 views (lazy-loaded)
 │   ├── components/            # 138 shared components
 │   ├── composables/           # 52 composables
 │   ├── router/               # Vue Router with auth guards
@@ -114,7 +114,7 @@ raspel-erp/
 ## Code Quality
 
 - Backend: 2974 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
-- Frontend: 4846 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
+- Frontend: 4872 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
 - CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build+bundle), e2e (Cypress + axe a11y), security (Trivy, Gitleaks)
 
 ## Dev Setup (Minimal)

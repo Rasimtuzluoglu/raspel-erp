@@ -2,6 +2,47 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.20.0] - 2026-12-28 (Faz 6: İşe Alım ATS + Performans + Özlük + Filo Yönetimi)
+
+### İşe Alım / ATS (`isealim` şeması, `/ise-alim`)
+- **İlanlar:** `ILN-YYYY-NNNNNN`; departman/pozisyon, konum, çalışma şekli (`TAM_ZAMANLI/YARI_ZAMANLI/SOZLESMELI/STAJ`), deneyim seviyesi, maaş aralığı, açılış/kapanış; `TASLAK → YAYINDA → KAPALI/IPTAL` ve yeniden yayınlama; başvuru istatistikleri.
+- **Başvurular:** aday bilgileri/özgeçmiş/kaynak, `YENI → ELEME/MULAKAT/TEKLIF/ISE_ALINDI/REDDEDILDI/GERI_CEKILDI` akışı; mülakat planlama (tür, tarih, süre, mülakatçı, değerlendirme + 1–5 puan); teklif oluşturma/güncelleme (`HAZIRLANDI → GONDERILDI → KABUL_EDILDI/REDDEDILDI/IPTAL`).
+- **İşe al:** başvurudan gerçek `Personel` kaydı oluşturma (TC tekillik kontrolü, ilan/tekliften departman-pozisyon-maaş devri, rol/kullanıcı hesabı bağlama); başvuru `ISE_ALINDI`, teklif `KABUL_EDILDI`.
+- **Ekran:** `/ise-alim` — İlanlar / Başvurular sekmeleri + KPI (dönüşüm oranı dahil), aday detay dialogunda mülakat/teklif/işe al akışları.
+
+### Performans (`performans` şeması, `/performans`)
+- **Şablonlar:** kriterler + ağırlık toplamı 100 zorunluluğu; kullanılan kriter silinemez; dönem tipleri `AYLIK/CEYREK/YILLIK/OZEL`.
+- **Dönemler:** `PRF-YYYY-NNNNNN`; şablon, tarih aralığı, `TASLAK → ACIK → KAPALI`; değerlendirme yalnız açık dönemde başlatılır (personel başına tek).
+- **Değerlendirmeler:** kriter bazlı 1–5 puan + yorum, ağırlıklı `genelPuan` (örn. 4.4), genel yorum; `TASLAK → TAMAMLANDI` (tüm kriterler puanlı olmalı) ve yeniden açma; tamamlanmış düzenlenemez.
+- **Hedefler:** hedef/gerçekleşen değer, birim, tarih aralığı; ilerleme yüzdesi; `ACIK → TAMAMLANDI/IPTAL`.
+- **Ekran:** `/performans` — Şablonlar / Dönemler (değerlendirme dialogu) / Hedefler sekmeleri + KPI.
+
+### Özlük Dosyası (`ozluk` şeması, `/ozluk`)
+- **Dosyalar:** `OZL-YYYY-NNNNNN`; personel başına tek dosya; açılışta varsayılan **onboarding görevleri** (sözleşme, kimlik/diploma, SGK işe giriş, İSG eğitimi) + olay kaydı.
+- **Belgeler:** tür (`KIMLIK/IKAMETGAH/DIPLOMA/SERTIFIKA/SAGLIK_RAPORU/SOZLESME/SGK_BILDIRGE/ISG_BELGESI/REFERANS/DIGER`), geçerlilik + hatırlatma günü; otomatik durum (`GECERLI`, `YAKINDA_SURESI_DOLACAK`, `SURESI_DOLMUS`) veya manuel `EKSIK`.
+- **Görevler:** onboarding/offboarding/genel; `BEKLIYOR → TAMAMLANDI/IPTAL`, geri alma; tamamlamada olay kaydı.
+- **Ayrılık (offboarding):** çıkış tarihi + açıklama ile dosya `AYRILDI`, varsayılan offboarding görevleri (zimmet, yetki kapatma, mutabakat, çıkış görüşmesi) ve personel pasifleştirme.
+- **Hatırlatmalar:** süresi yaklaşan ve süresi dolan belgeler (kalan gün ile); olay geçmişi.
+- **Ekran:** `/ozluk` — Dosyalar / Belge Hatırlatmaları sekmeleri; dosya detayında Belgeler / Görevler / Olay Geçmişi / Dosya Bilgisi + Ayrılık İşlemi.
+
+### Filo Yönetimi (`filo` şeması, `/filo`)
+- **Araçlar:** plaka (normalize + şirket içi tekil), marka/model/yıl/tür/yakıt, şasi/motor, alış, güncel km, sürücü, durum (`AKTIF/BAKIMDA/ARIZALI/HURDA/KIRADA`), sigorta/kasko/muayene bitişleri; araç detayında tüm kayıtlar + gider/tüketim özeti.
+- **Sürücüler:** personel bağlantısı, ehliyet sınıfı/no/bitiş, araç ataması, aktiflik.
+- **Bakım:** tür/tarih/km/tutar/servis/sonraki bakım; tamamlanan bakım aracın güncel km’sini ilerletir.
+- **Yakıt:** km/litre/birim fiyat/tutar (biri girilince diğeri hesaplanır), istasyon, fiş no; güncel km güncellenir.
+- **Masraf:** otopark/köprü-otoyol/sigorta/vergi/ceza/yıkama/kiralama/diğer.
+- **Sigorta:** trafik/kasko poliçeleri; araçtaki sigorta/kasko bitiş tarihleriyle senkron.
+- **Raporlar:** tarih aralığı filtresi; özet (araç, yakıt, bakım, masraf, toplam gider, km, ortalama tüketim), araç bazlı ve aylık dökümler.
+- **Ekran:** `/filo` — Araçlar / Sürücüler / Bakım / Yakıt / Masraflar / Sigortalar / Raporlar sekmeleri + KPI.
+
+### Altyapı & doğrulama
+- **V226 migration:** `isealim`, `performans`, `ozluk`, `filo` şemaları (19 tablo), unique kısıtlar/indeksler, `ISEALIM_READ/WRITE`, `PERFORMANS_READ/WRITE`, `OZLUK_READ/WRITE`, `FILO_READ/WRITE` yetkileri, grant’ler; `SeriNoServisi` ILN/PRF/OZL sayaçları; test şeması güncellendi.
+- Hedefli backend testleri (H2 entegrasyon 4 + güvenlik 6) + önceki faz regresyonu geçti; frontend **478 dosya / 4872 test**, lint/i18n/design temiz, bundle **156,3 KB JS / 21,7 KB CSS gzip**; Cypress yeni spec 4/4, `a11y-smoke` 23/23, `navigation` 16/16; Lighthouse `/ise-alim`, `/performans`, `/ozluk`, `/filo` **100/100/100/100**.
+- Canlı E2E: ilan→başvuru→mülakat→teklif→işe al (`Canli Aday`, dönüşüm %100); şablon→açık dönem→değerlendirme (genel puan 4.4, `TAMAMLANDI`)→hedef (%25); özlük dosyası (`OZL-2026-000001`, 4 onboarding görevi, belge durumları `GECERLI/SURESI_DOLMUS/YAKINDA_SURESI_DOLACAK/EKSIK`, hatırlatma 1+1, ayrılık + 4 offboarding görevi, personel pasif); filo aracı (`34 TEST 001`, tekil plaka 400, yakıt 1800, bakım 2500 + km 1500, masraf 300, sigorta senkron, sürücü, rapor toplam 4600); test verileri temizlendi; V226 PostgreSQL’de; Docker 2.20.0.
+
+### Sıradaki
+- Faz 7: Özel Alanlar / Form Düzeni + Otomasyon Kural Motoru.
+
 ## [2.19.0] - 2026-12-28 (Faz 5: Kalite Yönetimi + Bakım Yönetimi + PLM)
 
 ### Kalite Yönetimi (`kalite` şeması, `/kalite`)

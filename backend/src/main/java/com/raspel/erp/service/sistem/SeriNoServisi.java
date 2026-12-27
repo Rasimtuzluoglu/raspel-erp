@@ -39,6 +39,9 @@ public class SeriNoServisi {
     private final com.raspel.erp.repository.bakim.EkipmanRepository ekipmanRepository;
     private final com.raspel.erp.repository.bakim.BakimEmriRepository bakimEmriRepository;
     private final com.raspel.erp.repository.plm.DegisiklikTalebiRepository degisiklikTalebiRepository;
+    private final com.raspel.erp.repository.isealim.IlanRepository ilanRepository;
+    private final com.raspel.erp.repository.performans.PerformansDonemRepository performansDonemRepository;
+    private final com.raspel.erp.repository.ozluk.OzlukDosyaRepository ozlukDosyaRepository;
 
     public String faturaNoUret(Long sirketId) {
         String prefix = "FTR-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
@@ -139,6 +142,27 @@ public class SeriNoServisi {
         String prefix = "ECR-" + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "PLM_DEGISIKLIK", prefix,
                 () -> degisiklikTalebiRepository.findTalepNoByPrefix(prefix, sirketId));
+    }
+
+    /** Is ilani numarasi: ILN-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String ilanNoUret(Long sirketId) {
+        String prefix = "ILN-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "ISEALIM_ILAN", prefix,
+                () -> ilanRepository.findIlanNoByPrefix(prefix, sirketId));
+    }
+
+    /** Performans degerlendirme donem numarasi: PRF-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String performansDonemNoUret(Long sirketId) {
+        String prefix = "PRF-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "PERFORMANS_DONEM", prefix,
+                () -> performansDonemRepository.findDonemNoByPrefix(prefix, sirketId));
+    }
+
+    /** Ozluk dosya numarasi: OZL-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String ozlukDosyaNoUret(Long sirketId) {
+        String prefix = "OZL-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "OZLUK_DOSYA", prefix,
+                () -> ozlukDosyaRepository.findDosyaNoByPrefix(prefix, sirketId));
     }
 
     private String sonraki(Long sirketId, String tur, String prefix, Supplier<List<String>> mevcutGetter) {

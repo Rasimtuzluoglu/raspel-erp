@@ -1007,7 +1007,11 @@
     "tedarikMerkezi": "Procurement Center",
     "kalite": "Quality Management",
     "bakim": "Maintenance Management",
-    "plm": "PLM / Product Lifecycle"
+    "plm": "PLM / Product Lifecycle",
+    "ozluk": "Employee Files",
+    "iseAlim": "Recruitment",
+    "performans": "Performance",
+    "filo": "Fleet Management"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",

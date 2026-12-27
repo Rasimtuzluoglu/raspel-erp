@@ -106,6 +106,9 @@ const MENU_TANIMLARI = [
   { path: '/plm', labelKey: 'nav.plm', icon: 'pi pi-code-branch', group: 'envanter', permission: 'PLM_READ' },
 
   { path: '/personel', labelKey: 'nav.personel', icon: 'pi pi-id-card', group: 'yonetim', permission: 'IK_READ' },
+  { path: '/ozluk', labelKey: 'nav.ozluk', icon: 'pi pi-folder-plus', group: 'yonetim', permission: 'OZLUK_READ' },
+  { path: '/ise-alim', labelKey: 'nav.iseAlim', icon: 'pi pi-user-plus', group: 'yonetim', permission: 'ISEALIM_READ' },
+  { path: '/performans', labelKey: 'nav.performans', icon: 'pi pi-trophy', group: 'yonetim', permission: 'PERFORMANS_READ' },
   { path: '/puantaj', labelKey: 'nav.puantaj', icon: 'pi pi-clock', group: 'yonetim', permission: 'IK_READ', advanced: true },
   { path: '/izinler', labelKey: 'nav.izin', icon: 'pi pi-calendar-minus', group: 'yonetim', permission: 'IK_READ', advanced: true },
   { path: '/projeler', labelKey: 'nav.proje', icon: 'pi pi-folder', group: 'yonetim', advanced: true },
@@ -119,6 +122,7 @@ const MENU_TANIMLARI = [
     advanced: true
   },
   { path: '/vardiyalar', labelKey: 'nav.vardiya', icon: 'pi pi-stopwatch', group: 'yonetim', permission: 'IK_READ', advanced: true },
+  { path: '/filo', labelKey: 'nav.filo', icon: 'pi pi-car', group: 'yonetim', permission: 'FILO_READ' },
 
   // Ayarlar disindaki yonetim/kesif sayfalari Ayarlar > Yonetim'de listelenir
   // (bkz. config/ayarlar.js); sidebar'da yalniz Ayarlar girisi kalir.

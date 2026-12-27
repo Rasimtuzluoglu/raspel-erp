@@ -111,5 +111,9 @@ export { tedarikAPI } from './modules/tedarik.js'
 export { kaliteAPI } from './modules/kalite.js'
 export { bakimAPI } from './modules/bakim.js'
 export { plmAPI } from './modules/plm.js'
+export { iseAlimAPI } from './modules/iseAlim.js'
+export { performansAPI } from './modules/performans.js'
+export { ozlukAPI } from './modules/ozluk.js'
+export { filoAPI } from './modules/filo.js'
 
 

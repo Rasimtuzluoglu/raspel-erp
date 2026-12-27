@@ -214,6 +214,34 @@ const routes = [
     meta: { requiresAuth: true, permission: 'IK_READ' }
   },
   {
+    // Ozluk Dosyalari: calisan belgeleri, gorevleri ve ayrilik islemi.
+    path: '/ozluk',
+    name: 'Ozluk',
+    component: () => import('../views/Ozluk.vue'),
+    meta: { requiresAuth: true, permission: 'OZLUK_READ' }
+  },
+  {
+    // Ise Alim (ATS): ilanlar, basvurular, mulakatlar ve teklifler.
+    path: '/ise-alim',
+    name: 'IseAlim',
+    component: () => import('../views/IseAlim.vue'),
+    meta: { requiresAuth: true, permission: 'ISEALIM_READ' }
+  },
+  {
+    // Performans Degerlendirme: sablonlar, donemler, degerlendirmeler ve hedefler.
+    path: '/performans',
+    name: 'Performans',
+    component: () => import('../views/Performans.vue'),
+    meta: { requiresAuth: true, permission: 'PERFORMANS_READ' }
+  },
+  {
+    // Filo Yonetimi: araclar, suruculer, bakim, yakit, masraf, sigorta ve raporlar.
+    path: '/filo',
+    name: 'Filo',
+    component: () => import('../views/Filo.vue'),
+    meta: { requiresAuth: true, permission: 'FILO_READ' }
+  },
+  {
     path: '/izinler',
     name: 'Izinler',
     component: () => import('../views/Izinler.vue'),

@@ -2,13 +2,22 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.19.0)
+## Güncel Durum (v2.20.0)
 
-- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **473 dosya / 4846 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V225** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM).
-- E2E: **40 Cypress spec** CI'da (üretim çıktısı üzerinde); 19 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **478 dosya / 4872 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V226** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo).
+- E2E: **41 Cypress spec** CI'da (üretim çıktısı üzerinde); 23 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **155,7 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **156,3 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 6 / v2.20.0 — İşe Alım ATS + Performans + Özlük + Filo Yönetimi (tamamlandı, v2.20.0)
+
+- **İşe Alım (`/ise-alim`):** `isealim` şeması; ilanlar (`ILN-...`, `TASLAK/YAYINDA/KAPALI/IPTAL`), başvurular + mülakatlar + teklifler (`HAZIRLANDI/GONDERILDI/KABUL_EDILDI/REDDEDILDI`), başvurudan gerçek `Personel` oluşturma; `ISEALIM_READ/WRITE`.
+- **Performans (`/performans`):** `performans` şeması; ağırlıklı kriterli şablonlar, dönemler (`PRF-...`, `TASLAK→ACIK→KAPALI`), değerlendirmeler (1–5 puan, ağırlıklı genel puan, `TASLAK→TAMAMLANDI`), hedefler (ilerleme %); `PERFORMANS_READ/WRITE`.
+- **Özlük (`/ozluk`):** `ozluk` şeması; personel başına dosya (`OZL-...`), onboarding/offboarding görevleri, belge türleri + otomatik geçerlilik durumu + hatırlatma günü, belge hatırlatmaları, ayrılık işlemi (personeli pasifleştirme), olay geçmişi; `OZLUK_READ/WRITE`.
+- **Filo (`/filo`):** `filo` şeması; araçlar (tekil plaka, sigorta/kasko/muayene), sürücüler, bakım, yakıt (tutar/birim fiyat hesabı, km takibi), masraf, sigorta poliçeleri, tarih filtreli raporlar (özet + araç bazlı + aylık); `FILO_READ/WRITE`.
+- **Doğrulama:** hedefli backend H2 + güvenlik testleri (10/10) + önceki faz regresyonu geçti; frontend **478 dosya / 4872 test**; Cypress yeni spec 4/4 + `a11y-smoke` 23/23 + `navigation` 16/16; Lighthouse `/ise-alim`, `/performans`, `/ozluk`, `/filo` 100/100/100/100; canlı E2E ve V226 PostgreSQL migration doğrulandı; Docker 2.20.0.
+- **Sıradaki:** Faz 7 — Özel Alanlar / Form Düzeni + Otomasyon Kural Motoru.
 
 ### Faz 5 / v2.19.0 — Kalite Yönetimi + Bakım Yönetimi + PLM (tamamlandı, v2.19.0)
 

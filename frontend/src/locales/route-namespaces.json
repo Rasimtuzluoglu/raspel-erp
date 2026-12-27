@@ -444,6 +444,18 @@
     ],
     "Plm": [
       "plm"
+    ],
+    "IseAlim": [
+      "iseAlim"
+    ],
+    "Performans": [
+      "performans"
+    ],
+    "Ozluk": [
+      "ozluk"
+    ],
+    "Filo": [
+      "filo"
     ]
   },
   "all": [
@@ -556,6 +568,10 @@
     "tedarik",
     "kalite",
     "bakim",
-    "plm"
+    "plm",
+    "iseAlim",
+    "performans",
+    "ozluk",
+    "filo"
   ]
 }
