@@ -1,0 +1,32 @@
+{
+  "destekPortal": {
+    "marka": "RasPel Destek",
+    "yukleniyor": "Talep yükleniyor...",
+    "gecersizBaslik": "Talep Bulunamadı",
+    "gecersizMesaj": "Bu bağlantı geçersiz ya da talebe erişim kapatılmış olabilir.",
+    "hataBaslik": "Bir Sorun Oluştu",
+    "hataMesaj": "Talep bilgileri şu anda yüklenemiyor.",
+    "tekrarDene": "Tekrar Dene",
+    "olusturma": "Oluşturma Tarihi",
+    "mesajlar": "Mesajlar",
+    "mesajYok": "Henüz mesaj yok.",
+    "yonAJAN": "Destek Ekibi",
+    "yonMUSTERI": "Siz",
+    "yanitBaslik": "Yanıtınız",
+    "yanitPlaceholder": "Mesajınızı yazın...",
+    "gonder": "Gönder",
+    "yanitBos": "Mesaj içeriği boş olamaz.",
+    "gonderildi": "Mesajınız iletildi.",
+    "gonderilemedi": "Mesaj gönderilemedi.",
+    "durumYENI": "Yeni",
+    "durumACIK": "Açık",
+    "durumBEKLEMEDE": "Beklemede",
+    "durumCOZULDU": "Çözüldü",
+    "durumKAPALI": "Kapalı",
+    "oncelikDUSUK": "Düşük",
+    "oncelikNORMAL": "Normal",
+    "oncelikYUKSEK": "Yüksek",
+    "oncelikACIL": "Acil",
+    "altBilgi": "Bu sayfa yalnızca bu talep için özel bağlantıya sahip kişilerce görüntülenebilir."
+  }
+}

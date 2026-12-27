@@ -1,0 +1,32 @@
+{
+  "destekPortal": {
+    "marka": "RasPel Support",
+    "yukleniyor": "Loading ticket...",
+    "gecersizBaslik": "Ticket Not Found",
+    "gecersizMesaj": "This link is invalid or access to the ticket may have been closed.",
+    "hataBaslik": "Something Went Wrong",
+    "hataMesaj": "Ticket information cannot be loaded right now.",
+    "tekrarDene": "Try Again",
+    "olusturma": "Created",
+    "mesajlar": "Messages",
+    "mesajYok": "No messages yet.",
+    "yonAJAN": "Support Team",
+    "yonMUSTERI": "You",
+    "yanitBaslik": "Your Reply",
+    "yanitPlaceholder": "Write your message...",
+    "gonder": "Send",
+    "yanitBos": "Message content cannot be empty.",
+    "gonderildi": "Your message has been sent.",
+    "gonderilemedi": "Message could not be sent.",
+    "durumYENI": "New",
+    "durumACIK": "Open",
+    "durumBEKLEMEDE": "Pending",
+    "durumCOZULDU": "Resolved",
+    "durumKAPALI": "Closed",
+    "oncelikDUSUK": "Low",
+    "oncelikNORMAL": "Normal",
+    "oncelikYUKSEK": "High",
+    "oncelikACIL": "Urgent",
+    "altBilgi": "This page is only visible to people who have the private link for this ticket."
+  }
+}

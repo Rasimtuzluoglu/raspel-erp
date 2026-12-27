@@ -29,6 +29,8 @@ public class EntegrasyonController {
 
     private final SmsService smsService;
     private final PazaryeriService pazaryeriService;
+    private final com.raspel.erp.service.sistem.EmailService emailService;
+    private final com.raspel.erp.service.sistem.EntegrasyonHazirlikService entegrasyonHazirlikService;
     private final StokRepository stokRepository;
     private final TenantChecker tenantChecker;
     private final com.raspel.erp.service.sistem.HataMerkeziService hataMerkeziService;
@@ -40,6 +42,10 @@ public class EntegrasyonController {
         Map<String, Object> sonuc = new LinkedHashMap<>();
         sonuc.put("smsTanimli", smsService.saglayiciTanimliMi());
         sonuc.put("pazaryeriTanimli", pazaryeriService.saglayiciTanimliMi());
+        sonuc.put("epostaTanimli", emailService.smtpYapilandirilmis());
+        sonuc.put("eImzaTanimli", entegrasyonHazirlikService.eImzaTanimli());
+        sonuc.put("eBelgeTanimli", entegrasyonHazirlikService.eBelgeTanimli());
+        sonuc.put("voipTanimli", entegrasyonHazirlikService.voipTanimli());
         return ResponseEntity.ok(sonuc);
     }
 

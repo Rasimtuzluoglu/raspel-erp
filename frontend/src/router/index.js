@@ -365,6 +365,34 @@ const routes = [
     meta: { requiresAuth: false, basitDuzen: true, titleKey: 'crmAnket.rotaBaslik' }
   },
   {
+    // Yardim Masasi: talepler + canli destek calisma alani.
+    path: '/destek',
+    name: 'Destek',
+    component: () => import('../views/Destek.vue'),
+    meta: { requiresAuth: true, permission: 'DESTEK_READ' }
+  },
+  {
+    // Bilgi Bankasi / Wiki.
+    path: '/bilgi-bankasi',
+    name: 'BilgiBankasi',
+    component: () => import('../views/BilgiBankasi.vue'),
+    meta: { requiresAuth: true, permission: 'BILGI_READ' }
+  },
+  {
+    // Public destek talebi portali (musteri token ile takip eder): kabuksuz.
+    path: '/destek/talep/:token',
+    name: 'DestekPortal',
+    component: () => import('../views/DestekPortal.vue'),
+    meta: { requiresAuth: false, basitDuzen: true, titleKey: 'rotaBasliklari.destekPortal' }
+  },
+  {
+    // Public canli destek sohbet penceresi (widget popup'i): kabuksuz.
+    path: '/canli-destek',
+    name: 'CanliDestek',
+    component: () => import('../views/CanliDestek.vue'),
+    meta: { requiresAuth: false, basitDuzen: true, titleKey: 'rotaBasliklari.canliDestek' }
+  },
+  {
     path: '/iadeler',
     name: 'Iadeler',
     component: () => import('../views/Iadeler.vue'),
@@ -652,7 +680,12 @@ const router = createRouter({
 const SOFOR_YONLENDIRME = { '/': '/saha-portali', '/teslimatlar': '/saha-portali' }
 
 /** Saha/şoför için her zaman açık önekler (profil alias'ı, QR onay). */
-const serbestYol = (path) => path.startsWith('/profil') || path.startsWith('/qr-onay') || path.startsWith('/anket/')
+const serbestYol = (path) =>
+  path.startsWith('/profil') ||
+  path.startsWith('/qr-onay') ||
+  path.startsWith('/anket/') ||
+  path.startsWith('/destek/talep/') ||
+  path === '/canli-destek'
 
 /** Aktif Pinia oturumunun açık olup olmadığını güvenli biçimde döndürür. */
 function oturumAcikMi() {

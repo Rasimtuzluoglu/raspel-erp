@@ -101,5 +101,7 @@ export { pushAPI } from './modules/push.js'
 
 export { passkeyAPI } from './modules/passkey.js'
 export { qrOturumAPI } from './modules/qr.js'
+export { destekAPI, canliDestekAPI } from './modules/destek.js'
+export { bilgiAPI } from './modules/bilgi.js'
 
 

@@ -29,6 +29,7 @@ public class SeriNoServisi {
     private final com.raspel.erp.repository.ticaret.SatinalmaSiparisRepository satinalmaSiparisRepository;
     private final com.raspel.erp.repository.ticaret.SatinalmaTalepRepository satinalmaTalepRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final com.raspel.erp.repository.destek.TalepRepository destekTalepRepository;
 
     public String faturaNoUret(Long sirketId) {
         String prefix = "FTR-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
@@ -59,6 +60,13 @@ public class SeriNoServisi {
     public String teklifNoUret(Long sirketId) {
         String prefix = "TKL-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "TEKLIF", prefix, () -> teklifRepository.findTeklifNoByPrefix(prefix, sirketId));
+    }
+
+    /** Destek talebi numarasi: DST-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String destekTalepNoUret(Long sirketId) {
+        String prefix = "DST-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "DESTEK_TALEP", prefix,
+                () -> destekTalepRepository.findTalepNoByPrefix(prefix, sirketId));
     }
 
     private String sonraki(Long sirketId, String tur, String prefix, Supplier<List<String>> mevcutGetter) {

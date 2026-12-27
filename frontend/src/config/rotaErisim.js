@@ -75,9 +75,13 @@ for (const [yol, izin] of Object.entries(ROTA_IZINLERI)) {
 
 const UZUN_YOLLAR = [...KURAL_HARITASI.keys()].sort((a, b) => b.length - a.length)
 
-/** Serbest yollar (profil alias'i, QR onay, public anket). */
+/** Serbest yollar (profil alias'i, QR onay, public anket, musteri destek portali, canli destek). */
 const serbestYol = (path) =>
-  path.startsWith('/profil') || path.startsWith('/qr-onay') || path.startsWith('/anket/')
+  path.startsWith('/profil') ||
+  path.startsWith('/qr-onay') ||
+  path.startsWith('/anket/') ||
+  path.startsWith('/destek/talep/') ||
+  path === '/canli-destek'
 
 /** `/faturalar/yeni` ve `/faturalar/:id/duzenle` yazma izni ister. */
 const faturaFormYolu = (path) =>
@@ -118,6 +122,9 @@ export function rotaErisilebilirMi(authStore, path) {
   }
 
   if (hamYol === '/') return true
+  // Public sayfalar (/destek/talep/:token, /canli-destek) izin istemez; aksi
+  // halde `/destek` onek kurali portali DESTEK_READ'e baglardi.
+  if (serbestYol(hamYol)) return true
 
   if (faturaFormYolu(hamYol)) return hasPermission('FATURA_WRITE')
 

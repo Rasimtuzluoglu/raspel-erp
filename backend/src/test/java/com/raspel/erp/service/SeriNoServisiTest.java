@@ -25,6 +25,7 @@ class SeriNoServisiTest {
     @Mock private FaturaRepository faturaRepository;
     @Mock private SiparisRepository siparisRepository;
     @Mock private TeklifRepository teklifRepository;
+    @Mock private com.raspel.erp.repository.destek.TalepRepository destekTalepRepository;
     @Mock private JdbcTemplate jdbcTemplate;
     @InjectMocks private SeriNoServisi seriNoServisi;
 
@@ -77,5 +78,14 @@ class SeriNoServisiTest {
         when(siparisRepository.findSiparisNoByPrefix("SIP-1-2026-", 1L))
                 .thenReturn(List.of("SIP-1-2026-000007"));
         assertEquals("SIP-1-2026-000008", seriNoServisi.siparisNoUret(1L));
+    }
+
+    @Test
+    void destekTalepNoUret_formatVeArtanSeri() {
+        String prefix = "DST-" + java.time.Year.now().getValue() + "-";
+        when(destekTalepRepository.findTalepNoByPrefix(prefix, 1L)).thenReturn(List.of());
+        String ilk = seriNoServisi.destekTalepNoUret(1L);
+        assertTrue(ilk.matches("DST-\\d{4}-\\d{6}"));
+        assertTrue(ilk.startsWith(prefix));
     }
 }

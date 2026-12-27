@@ -995,7 +995,10 @@
     "calisma": "Work Management",
     "arsiv": "Document Archive",
     "sistemMerkezi": "System Center",
-    "istisnaMerkezi": "Exception Center"
+    "istisnaMerkezi": "Exception Center",
+    "destekGrubu": "Support",
+    "destekMerkezi": "Help Desk",
+    "bilgiBankasi": "Knowledge Base"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",
@@ -1081,7 +1084,9 @@
     "faturaDuzenle": "Edit Invoice",
     "faturaDetayi": "Invoice Details",
     "sayfaBulunamadi": "Page Not Found",
-    "istisnaDetayi": "Exception Details"
+    "istisnaDetayi": "Exception Details",
+    "destekPortal": "Support Request",
+    "canliDestek": "Live Support"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

@@ -2,6 +2,30 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.15.0] - 2026-12-27 (Faz 0: Platform temeli + Faz 1: Yardım Masası, Bilgi Bankası, Canlı Destek)
+
+### Faz 0 — Platform temeli
+- **Yetkiler:** `DESTEK_READ/WRITE`, `BILGI_READ/WRITE`, `CANLI_DESTEK_READ/WRITE` (V221; ADMIN bypass, diğer roller Yetki Yönetimi'nden atanır).
+- **Public erişim güvenliği:** `/api/destek/public/**` (portal token'ı) ve `/api/canli-destek/public/**` (widget anahtarı) için `permitAll` + CSRF muafiyeti; diğer tüm uçlar oturum/rol kontrolünde kalır.
+- **Entegrasyon hazırlığı:** `/api/entegrasyon/durum` artık `epostaTanimli`, `eImzaTanimli`, `eBelgeTanimli`, `voipTanimli` döner (yapılandırılmadıysa `false`); `app.eimza.url`, `app.ebelge.url`, `app.voip.url`, `app.destek.sla-cron` property'leri yorumlu olarak eklendi. Sağlayıcı yokken sahte başarı üretilmez.
+- **Altyapı:** destek talep numarası atomik seri sayacından `DST-YYYY-NNNNNN`; SLA zamanlayıcısı ShedLock ile; test şeması `destek`/`bilgi` şemalarıyla genişletildi.
+
+### Faz 1 — Destek paketi
+- **Yardım Masası (`/destek`):** talep oluşturma/listeleme/filtreleme/sayfalama, KPI özeti, öncelik/durum/atama/etiket, SLA politikaları (varsayılan DUSUK/NORMAL/YUKSEK/ACIL) ve gecikme rozetleri, mesaj kronolojisi + iç not, hazır yanıtlar, müşteri portal linki (`/destek/talep/:token`; yalnızca müşteri–ajan mesajları, iç notlar gizli), SLA gecikme bildirimi, atama/yanıt bildirimleri.
+- **Bilgi Bankası (`/bilgi-bankasi`):** Markdown makaleler, TASLAK/YAYINDA/ARSIV, görünürlük, kategori/etiket/arama, sürüm geçmişi (her güncellemede revizyon), arşivleme, görüntülenme sayacı; bağımlılıksız güvenli markdown render (HTML escape + yalnız http/https link).
+- **Canlı Destek:** widget ayarı (aktif/pasif, karşılama mesajı, anahtar yenileme), public oturum (KVKK onayı zorunlu) + ziyaretçi/ajan mesajlaşması (polling), ajan kutusu (oturum listesi, yanıt, kapatma), `/canli-destek` public sayfası ve `canli-destek-widget.js` popup widget'ı.
+- **Navigasyon & erişilebilirlik:** yeni "Destek" grubu; `/destek` ve `/bilgi-bankasi` menüleri; public rotalar kabuksuz (`basitDuzen`); tr/en i18n paketleri; filtre Select'lerinde `aria-label` ile Lighthouse erişilebilirlik 100.
+
+### Doğrulama
+- Backend: `mvn -B test` **2957 test**, 0 hata.
+- Frontend: lint, `i18n:strict`, `design:check`, build, bundle **154,2 KB JS / 21,7 KB CSS gzip**, test **458 dosya / 4776 test**.
+- Cypress: `destek.cy.js` + `navigation.cy.js` + `a11y-smoke.cy.js` **28/28**.
+- Lighthouse (canlı, desktop): `/destek` ve `/bilgi-bankasi` **100/100/100/100** (A11y dahil).
+- Canlı uçtan uca: talep → ajan yanıtı → public portal → SLA; wiki oluştur/güncelle/revizyon/ara/arşivle; canlı destek oturum → mesaj → ajan yanıtı → kapatma; V221 gerçek PostgreSQL'de uygulandı; Docker 2.15.0.
+
+### Sıradaki
+- Faz 2: Abonelik Yönetimi + E-posta/SMS Kampanya Stüdyosu & Pazarlama Otomasyonu.
+
 ## [2.14.3] - 2026-12-27 (Bildirim paneli zile bağlı popover)
 
 ### Düzeltme & görsel revizyon

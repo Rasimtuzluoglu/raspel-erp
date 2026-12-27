@@ -94,6 +94,9 @@ public class SecurityConfig {
                 // Musteriye gonderilen tek kullanimlik public memnuniyet anketi (tokenli).
                 .requestMatchers(HttpMethod.GET, "/api/crm/anket/public/*").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/crm/anket/public/*").permitAll()
+                // Tokenli public destek portali ve widget anahtarli canli destek uclari.
+                .requestMatchers(HttpMethod.GET, "/api/destek/public/**", "/api/canli-destek/public/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/destek/public/**", "/api/canli-destek/public/**").permitAll()
                 // Base health (aggregate UP/DOWN) aciktir; show-details=when-authorized
                 // oldugu icin anonim istek detay gormez. Prometheus metrikleri hassas
                 // altyapi bilgisi tasir; yalnizca platform yoneticisi veya scrape token'i
@@ -124,7 +127,7 @@ public class SecurityConfig {
             http.csrf(csrf -> csrf
                     .csrfTokenRepository(tokenRepository)
                     .csrfTokenRequestHandler(requestHandler)
-                    .ignoringRequestMatchers(bearerIstekMatcher()));
+                    .ignoringRequestMatchers(bearerIstekMatcher(), publicDestekCsrfMatcher()));
             http.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
         } else {
             http.csrf(csrf -> csrf.disable());
@@ -160,6 +163,18 @@ public class SecurityConfig {
         return request -> {
             String auth = request.getHeader("Authorization");
             return auth != null && auth.startsWith("Bearer ");
+        };
+    }
+
+    /**
+     * Public destek portali ve canli destek widget uclari cerez oturumu kullanmaz;
+     * token/widget anahtari ile calisir, bu nedenle CSRF muafiyetlidir.
+     */
+    private static RequestMatcher publicDestekCsrfMatcher() {
+        return request -> {
+            String path = request.getRequestURI();
+            return path != null && (path.startsWith("/api/destek/public/")
+                    || path.startsWith("/api/canli-destek/public/"));
         };
     }
 

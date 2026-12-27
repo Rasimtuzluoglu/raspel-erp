@@ -83,4 +83,19 @@ class CsrfSecurityTest {
                         .content("{}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void publicDestekUclariCsrfMuafiyetlidir() throws Exception {
+        // Cerez oturumu olmayan public uclar CSRF tokeni olmadan controllera ulasmali;
+        // bilinmeyen token 404 doner (CSRF engellenseydi 403 olurdu).
+        mockMvc.perform(post("/api/destek/public/talep/gecersiz-token/mesaj")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"icerik\":\"Merhaba\"}"))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(post("/api/canli-destek/public/oturum")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isNotFound());
+    }
 }

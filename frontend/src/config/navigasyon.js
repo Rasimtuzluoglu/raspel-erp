@@ -14,6 +14,7 @@ import { YONETIM_BAGLANTILARI } from './ayarlar.js'
 export const NAV_GRUPLARI = {
   finans: 'nav.finans',
   ticaret: 'nav.ticaret',
+  destek: 'nav.destekGrubu',
   envanter: 'nav.envanter',
   yonetim: 'nav.insanKaynaklari',
   sistem: 'nav.sistem',
@@ -22,7 +23,7 @@ export const NAV_GRUPLARI = {
 }
 
 /** Sidebar'da grup basliklarinin gorunme sirasi. */
-export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'envanter', 'yonetim', 'sistem', 'rapor', 'araclar']
+export const NAV_GRUP_SIRASI = ['finans', 'ticaret', 'destek', 'envanter', 'yonetim', 'sistem', 'rapor', 'araclar']
 
 /**
  * Menu tanimlari. `order` alanlari asagidaki map sirasindan uretilir.
@@ -78,6 +79,10 @@ const MENU_TANIMLARI = [
     advanced: true
   },
   { path: '/iadeler', labelKey: 'nav.iade', icon: 'pi pi-replay', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
+
+  // Destek: yardim masasi (talep + canli destek) ve bilgi bankasi/wiki.
+  { path: '/destek', labelKey: 'nav.destekMerkezi', icon: 'pi pi-headphones', group: 'destek', permission: 'DESTEK_READ' },
+  { path: '/bilgi-bankasi', labelKey: 'nav.bilgiBankasi', icon: 'pi pi-question-circle', group: 'destek', permission: 'BILGI_READ' },
 
   { path: '/stoklar', labelKey: 'nav.stok', icon: 'pi pi-box', group: 'envanter', permission: 'STOK_READ' },
   { path: '/kritik-stok', labelKey: 'nav.kritikStok', icon: 'pi pi-exclamation-triangle', group: 'envanter', permission: 'STOK_READ', advanced: true },

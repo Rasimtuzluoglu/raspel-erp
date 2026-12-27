@@ -2,13 +2,22 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.14.3)
+## Güncel Durum (v2.15.0)
 
-- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4756 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
-- E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2957 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **458 dosya / 4776 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V221** uygulanıyor (`V221__destek_bilgi_canli_destek.sql` — destek talepleri, SLA, hazır yanıtlar, canlı destek oturumları, bilgi bankası makale/revizyonları ve yeni yetkiler).
+- E2E: **36 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **153,6 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **154,2 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 0 + Faz 1 / v2.15.0 — Platform temeli + Destek paketi (tamamlandı, v2.15.0)
+
+- **Platform:** yeni `DESTEK_*`, `BILGI_*`, `CANLI_DESTEK_*` yetkileri; token/widget anahtarlı public portallar için `permitAll` + CSRF muafiyeti; `/api/entegrasyon/durum` üzerinde e-posta/e-imza/e-belge/VoIP hazırlık bayrakları (sağlayıcı yokken `false`, sahte başarı yok); atomik `DST-YYYY-NNNNNN` talep numarası; ShedLock'lu SLA zamanlayıcısı.
+- **Yardım Masası (`/destek`):** talep yaşam döngüsü, öncelik/kategori/kanal/etiket, SLA politikaları ve gecikme rozetleri, ajan ataması, mesaj kronolojisi + iç not, hazır yanıtlar, müşteri portal linki (`/destek/talep/:token`, iç notlar gizli), bildirimler.
+- **Bilgi Bankası (`/bilgi-bankasi`):** Markdown makale/revizyon geçmişi, TASLAK/YAYINDA/ARSIV, kategori/etiket/arama, arşivleme, güvenli bağımlılıksız render.
+- **Canlı Destek:** widget ayarı/anahtar yenileme, KVKK onaylı public oturum, ziyaretçi–ajan mesajlaşması (polling), `/canli-destek` sayfası ve `canli-destek-widget.js`.
+- **Doğrulama:** backend `mvn -B test` **2957 test**; frontend **458 dosya / 4776 test**; bundle **154,2/21,7 KB gzip**; Cypress `destek` + `navigation` + `a11y-smoke` **28/28**; Lighthouse `/destek` ve `/bilgi-bankasi` **100/100/100/100**; canlı uçtan uca akışlar ve V221 PostgreSQL migration doğrulandı; Docker 2.15.0.
+- **Sıradaki:** Faz 2 — Abonelik Yönetimi + E-posta/SMS Kampanya Stüdyosu & Pazarlama Otomasyonu.
 
 ### Yama / v2.14.3 — Bildirim paneli zile bağlı popover (tamamlandı, v2.14.3)
 

@@ -402,6 +402,18 @@
     ],
     "IstisnaDetay": [
       "istisna"
+    ],
+    "Destek": [
+      "destek"
+    ],
+    "BilgiBankasi": [
+      "bilgi"
+    ],
+    "DestekPortal": [
+      "destekPortal"
+    ],
+    "CanliDestek": [
+      "canliDestek"
     ]
   },
   "all": [
@@ -502,6 +514,10 @@
     "yeniYilSihirbazi",
     "yetkiReddi",
     "yetkiYonetimi",
-    "yoneticiKokpiti"
+    "yoneticiKokpiti",
+    "destek",
+    "bilgi",
+    "destekPortal",
+    "canliDestek"
   ]
 }

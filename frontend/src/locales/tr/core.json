@@ -995,7 +995,10 @@
     "calisma": "Çalışma Yönetimi",
     "arsiv": "Belge Arşivi",
     "sistemMerkezi": "Sistem Merkezi",
-    "istisnaMerkezi": "İstisna Merkezi"
+    "istisnaMerkezi": "İstisna Merkezi",
+    "destekGrubu": "Destek",
+    "destekMerkezi": "Yardım Masası",
+    "bilgiBankasi": "Bilgi Bankası"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",
@@ -1081,7 +1084,9 @@
     "faturaDuzenle": "Fatura Düzenle",
     "faturaDetayi": "Fatura Detayı",
     "sayfaBulunamadi": "Sayfa Bulunamadı",
-    "istisnaDetayi": "İstisna Detayı"
+    "istisnaDetayi": "İstisna Detayı",
+    "destekPortal": "Destek Talebi",
+    "canliDestek": "Canlı Destek"
   },
   "shortcuts": {
     "title": "Klavye Kısayolları",
