@@ -339,6 +339,20 @@ const routes = [
     meta: { requiresAuth: true, permission: 'ISTISNA_READ' }
   },
   {
+    // Ozel Alanlar / Form Duzeni: varlik turu bazli alan tanimlari, form duzeni ve degerler.
+    path: '/ozel-alanlar',
+    name: 'OzelAlanlar',
+    component: () => import('../views/OzelAlanlar.vue'),
+    meta: { requiresAuth: true, permission: 'OZEL_ALAN_READ' }
+  },
+  {
+    // Otomasyon Kural Motoru: kurallar, olay kuyrugu ve calisma gecmisi.
+    path: '/otomasyon',
+    name: 'Otomasyon',
+    component: () => import('../views/Otomasyon.vue'),
+    meta: { requiresAuth: true, permission: 'OTOMASYON_READ' }
+  },
+  {
     path: '/sistem',
     name: 'SistemMerkezi',
     component: () => import('../views/SistemMerkezi.vue'),

@@ -2,6 +2,31 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.21.0] - 2026-12-28 (Faz 7: Özel Alanlar / Form Düzeni + Otomasyon Kural Motoru)
+
+### Özel Alanlar & Form Düzeni (`ozel_alan` şeması, `/ozel-alanlar`)
+- **Alan tanımları:** varlık türleri (`CARI, STOK, FATURA, PERSONEL, PROJE, SIPARIS, GOREV`); 11 alan tipi (`METIN, METIN_UZUN, SAYI, TARIH, TARIH_SAAT, BOOLEAN, SECIM, COKLU_SECIM, EPOSTA, TELEFON, URL`); zorunluluk, varsayılan değer, seçenekler, doğrulama (`min/max/regex`), sıra, aktiflik; alan kodu slug kuralı + varlık türü içinde tekil; değer varken tip değiştirme/silme engeli.
+- **Değerler:** kayıt bazlı (`varlikTuru` + `kayitId`) kısmi upsert; tip/format/aralık/seçenek/regex doğrulamaları, zorunlu alan kontrolü, bilinmeyen alan kodu 400, boş opsiyonel değer kaydı siler; 400 hata mesajları kullanıcıya toast ile iletilir.
+- **Form düzeni:** varlık türü başına bölümler + alan kodları sırası; varsayılan düzen (tüm aktif alanlar tek “Genel” bölümünde); aynı alan kodunun iki bölümde olması 400; `PUT` ile kaydet, `DELETE` ile varsayılana dön.
+- **Ekran:** `/ozel-alanlar` — varlık türü seçici + KPI + Alanlar / Form Düzeni / Değerler sekmeleri; dinamik değer formu (tipe göre kontrol) ve bölüm bazlı form düzenleyici.
+
+### Otomasyon Kural Motoru (`otomasyon` şeması, `/otomasyon`)
+- **Kurallar:** `KRL-YYYY-NNNNNN`; varlık türü + olay (`OLUSTURULDU/GUNCELLENDI/SILINDI/DURUM_DEGISTI`), öncelik, `AKTIF/PASIF`; koşullar (11 operatör: eşitlik, içerir, sayısal karşılaştırma, boş/dolu, listede) AND ile değerlendirilir; aksiyonlar: `BILDIRIM_OLUSTUR`, `GOREV_OLUSTUR`, `OZEL_ALAN_GUNCELLE`, `EPOSTA_GONDER`, `OLAY_YAYINLA`; kayıt sırasında zorunlu parametre doğrulaması.
+- **Outbox / kuyruk:** `POST /api/otomasyon/olaylar` idempotency anahtarlı olay kuyruğa alınır (aynı anahtar mevcut olayı döner); `POST /api/otomasyon/olaylar/isle` bekleyen olayları toplu işler; her kural çalışması `olay:{id}:kural:{id}` anahtarıyla idempotenttir; sonuç `ISLENDI`/`HATA`/`ATLANDI` (derinlik koruması).
+- **Döngü koruması:** `OLAY_YAYINLA` yeni olayı `derinlik+1` ile kuyruğa alır; `MAX_DERINLIK=3` üstü olaylar işlenmeden `ATLANDI` (“Dongu korumasi: maksimum derinlik asildi”).
+- **Sahte başarı yok:** `EPOSTA_GONDER` SMTP yapılandırılmadıysa açık hata (`E-posta saglayicisi yapilandirilmamis (SMTP)`) ile çalışma/olay `HATA` olur.
+- **Dry-run:** `POST /api/otomasyon/kurallar/{id}/dene` koşul detaylarını ve simüle aksiyonları döner; yan etki üretmez, `DRY_RUN` çalışma kaydı + log bırakır.
+- **Geçmiş:** olay detayında ilgili çalışmalar; çalışma detayında tetikleyici veri, koşul/aksiyon sonuçları ve aksiyon logları; özet metrikleri.
+- **Ekran:** `/otomasyon` — Kurallar / Olay Kuyruğu / Çalışma Geçmişi sekmeleri; kural formu (koşul + tipe göre aksiyon alanları), dry-run dialogu, olay yayınlama, “Kuyruğu İşle”, çalışma detayı.
+
+### Altyapı & doğrulama
+- **V227 migration:** `ozel_alan` (alan/deger/form_duzeni) + `otomasyon` (kural/olay/calisma/calisma_log) şemaları, unique kısıtlar/indeksler, `OZEL_ALAN_READ/WRITE`, `OTOMASYON_READ/WRITE`, grant’ler; `SeriNoServisi.otomasyonKuralNoUret`; test şeması güncellendi.
+- Hedefli backend testleri (H2 entegrasyon 3 + güvenlik 4) + önceki faz regresyonu geçti; frontend **481 dosya / 4888 test**, lint/i18n/design temiz, bundle **156,7 KB JS / 21,8 KB CSS gzip**; Cypress yeni spec 4/4, `a11y-smoke` 25/25, `navigation` 16/16; Lighthouse `/ozel-alanlar`, `/otomasyon` **100/100/100/100**.
+- Canlı E2E: 3 özel alan + değer doğrulamaları (5 adet 400), form düzeni varsayılan→2 bölüm→tekrar 400→silme; `KRL-2026-000001` dry-run (koşul true/false, yan etkisiz), idempotent olay yayını (aynı olay ID), kuyruk işleme → bildirim (4320) + görev (1) + özel alan güncelleme (`["vip","riskli"]`), e-posta kuralı SMTP yokken `HATA`, döngü kuralı derinlik 2→3 olayı `ATLANDI`; test verileri (bildirim/görev dahil) temizlendi; V227 PostgreSQL’de; Docker 2.21.0.
+
+### Sıradaki
+- Faz 8: e-Defter + e-SMM + VoIP/CTI.
+
 ## [2.20.0] - 2026-12-28 (Faz 6: İşe Alım ATS + Performans + Özlük + Filo Yönetimi)
 
 ### İşe Alım / ATS (`isealim` şeması, `/ise-alim`)

@@ -2,13 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.20.0)
+## Güncel Durum (v2.21.0)
 
-- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **478 dosya / 4872 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V226** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo).
-- E2E: **41 Cypress spec** CI'da (üretim çıktısı üzerinde); 23 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **481 dosya / 4888 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V227** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon).
+- E2E: **42 Cypress spec** CI'da (üretim çıktısı üzerinde); 25 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **156,3 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **156,7 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 7 / v2.21.0 — Özel Alanlar / Form Düzeni + Otomasyon Kural Motoru (tamamlandı, v2.21.0)
+
+- **Özel Alanlar (`/ozel-alanlar`):** `ozel_alan` şeması; 7 varlık türü, 11 alan tipi, seçenek/doğrulama (`min/max/regex`), kayıt bazlı değer saklama + tip doğrulamaları, varlık türü başına bölüm bazlı form düzeni (varsayılan + sıfırlama); `OZEL_ALAN_READ/WRITE`.
+- **Otomasyon (`/otomasyon`):** `otomasyon` şeması; kurallar (`KRL-...`, varlık + olay + koşullar + 5 aksiyon tipi), idempotency anahtarlı outbox/kuyruk (`POST /olaylar`, `POST /olaylar/isle`), kural çalışmalarında idempotentlik, dry-run (yan etkisiz), derinlik tabanlı döngü koruması (`MAX_DERINLIK=3`), `EPOSTA_GONDER` SMTP yoksa açık hata, çalışma geçmişi + aksiyon logları; `OTOMASYON_READ/WRITE`.
+- **Doğrulama:** hedefli backend H2 + güvenlik testleri (7/7) + önceki faz regresyonu geçti; frontend **481 dosya / 4888 test**; Cypress yeni spec 4/4 + `a11y-smoke` 25/25 + `navigation` 16/16; Lighthouse `/ozel-alanlar`, `/otomasyon` 100/100/100/100; canlı E2E (özel alan/değer/form düzeni + otomasyon dry-run, idempotent olay, bildirim/görev/alan güncelleme, e-posta HATA, döngü ATLANDI) ve V227 PostgreSQL migration doğrulandı; Docker 2.21.0.
+- **Sıradaki:** Faz 8 — e-Defter + e-SMM + VoIP/CTI.
 
 ### Faz 6 / v2.20.0 — İşe Alım ATS + Performans + Özlük + Filo Yönetimi (tamamlandı, v2.20.0)
 

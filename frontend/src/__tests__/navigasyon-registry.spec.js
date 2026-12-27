@@ -22,20 +22,20 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 83
-const GORUNUR_SAYISI = 82
+const SIDEBAR_SAYISI = 85
+const GORUNUR_SAYISI = 84
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
 // Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
 const ADVANCED_SAYISI = 33
 // Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) - 1 (denetim -> sistem) = 2.
 const ADMIN_SAYISI = 2
 // Permission: 53 + 2 (Abonelikler, Pazarlama) + 1 (Dijital Imzalar) + 2 (Teknik Servis, Tedarik Merkezi)
-// + 3 (Kalite, Bakim, PLM) + 4 (Ozluk, Ise Alim, Performans, Filo) = 65.
+// + 3 (Kalite, Bakim, PLM) + 4 (Ozluk, Ise Alim, Performans, Filo) + 2 (Ozel Alanlar, Otomasyon) = 67.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 65
+const PERMISSION_SAYISI = 67
 
 describe('Navigasyon registry', () => {
-  it('83 kayit / 82 gorunur menu ve bayrak sayilarini korur', () => {
+  it('85 kayit / 84 gorunur menu ve bayrak sayilarini korur', () => {
     expect(NAV_OGELERI).toHaveLength(SIDEBAR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.path !== '/')).toHaveLength(GORUNUR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.advanced)).toHaveLength(ADVANCED_SAYISI)
@@ -201,7 +201,7 @@ describe('Navigasyon registry', () => {
     expect(anomaliler[0].group).toBe('rapor')
     expect(anomaliler[0].permission).toBe('RAPOR_READ')
     const sistem = sidebarOgeleri().filter((o) => o.group === 'sistem').map((o) => o.path)
-    expect(sistem).toEqual(['/hesap-ayarlari', '/sistem'])
+    expect(sistem).toEqual(['/hesap-ayarlari', '/ozel-alanlar', '/otomasyon', '/sistem'])
     expect(NAV_OGELERI.find((o) => o.path === '/hesap-ayarlari')?.advanced).toBeFalsy()
     const merkez = NAV_OGELERI.find((o) => o.path === '/sistem')
     expect(merkez?.icon).toBe('pi pi-shield')
@@ -300,8 +300,8 @@ describe('Navigasyon registry', () => {
       'rapor',
       'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([16, 19, 2, 1, 12, 10, 2, 9, 3])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(74)
+    expect(gruplar.map((g) => g.items.length)).toEqual([16, 19, 2, 1, 12, 10, 4, 9, 3])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(76)
   })
 
   it('Kalite, Bakim ve PLM: envanter grubunda /uretim sonrasi, izin, benzersiz ikon ve router paritesi', () => {
@@ -477,7 +477,36 @@ describe('Navigasyon registry', () => {
     expect(en.nav.pazarlama).toBeTruthy()
   })
 
-  it('sidebarOgeleri order ile sirali ve 83 kayit', () => {
+  it('Ozel Alanlar ve Otomasyon: sistem grubu, izin, benzersiz ikon ve router paritesi', () => {
+    const sistem = sidebarOgeleri().filter((o) => o.group === 'sistem').map((o) => o.path)
+    expect(sistem.indexOf('/ozel-alanlar')).toBe(sistem.indexOf('/hesap-ayarlari') + 1)
+    expect(sistem.indexOf('/otomasyon')).toBe(sistem.indexOf('/ozel-alanlar') + 1)
+
+    const beklenen = [
+      { path: '/ozel-alanlar', labelKey: 'nav.ozelAlanlar', permission: 'OZEL_ALAN_READ', icon: 'pi pi-list', name: 'OzelAlanlar', tr: 'Özel Alanlar', en: 'Custom Fields' },
+      { path: '/otomasyon', labelKey: 'nav.otomasyon', permission: 'OTOMASYON_READ', icon: 'pi pi-play-circle', name: 'Otomasyon', tr: 'Otomasyon', en: 'Automation' }
+    ]
+    for (const kayit of beklenen) {
+      const oge = NAV_OGELERI.find((o) => o.path === kayit.path)
+      expect(oge, kayit.path).toBeTruthy()
+      expect(oge.group).toBe('sistem')
+      expect(oge.labelKey).toBe(kayit.labelKey)
+      expect(oge.permission).toBe(kayit.permission)
+      expect(oge.icon).toBe(kayit.icon)
+      expect(oge.advanced).toBeFalsy()
+      const rota = router.getRoutes().find((r) => r.path === kayit.path)
+      expect(rota?.name).toBe(kayit.name)
+      expect(rota?.meta?.requiresAuth).toBe(true)
+      expect(rota?.meta?.permission).toBe(kayit.permission)
+      expect(rotaBasligi(kayit.path)).toBe(kayit.labelKey)
+      expect(ROTA_BASLIKLARI[kayit.path]).toBe(kayit.labelKey)
+      expect(ROTA_IZINLERI[kayit.path]).toEqual([kayit.permission, null, 0])
+      expect(tr.nav[kayit.path === '/ozel-alanlar' ? 'ozelAlanlar' : 'otomasyon']).toBe(kayit.tr)
+      expect(en.nav[kayit.path === '/ozel-alanlar' ? 'ozelAlanlar' : 'otomasyon']).toBe(kayit.en)
+    }
+  })
+
+  it('sidebarOgeleri order ile sirali ve 85 kayit', () => {
     const ogeler = sidebarOgeleri()
     expect(ogeler).toHaveLength(SIDEBAR_SAYISI)
     for (let i = 1; i < ogeler.length; i += 1) {
@@ -491,7 +520,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(95)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(97)
     expect(rotaBasligi('/calisma')).toBe('nav.calisma')
   })
 

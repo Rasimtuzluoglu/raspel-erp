@@ -128,6 +128,8 @@ const MENU_TANIMLARI = [
   // (bkz. config/ayarlar.js); sidebar'da yalniz Ayarlar girisi kalir.
   // Ayarlar temel modda da erisilebilir olmali (advanced kaldirildi).
   { path: '/hesap-ayarlari', labelKey: 'nav.hesapAyarlari', icon: 'pi pi-cog', group: 'sistem' },
+  { path: '/ozel-alanlar', labelKey: 'nav.ozelAlanlar', icon: 'pi pi-list', group: 'sistem', permission: 'OZEL_ALAN_READ' },
+  { path: '/otomasyon', labelKey: 'nav.otomasyon', icon: 'pi pi-play-circle', group: 'sistem', permission: 'OTOMASYON_READ' },
   { path: '/sistem', labelKey: 'nav.sistemMerkezi', icon: 'pi pi-shield', group: 'sistem', permission: 'SISTEM_READ', advanced: true },
 
   { path: '/yonetici-kokpiti', labelKey: 'nav.yoneticiKokpiti', icon: 'pi pi-gauge', group: 'rapor', admin: true },

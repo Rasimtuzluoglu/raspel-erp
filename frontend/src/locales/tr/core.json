@@ -1011,7 +1011,9 @@
     "ozluk": "Özlük Dosyaları",
     "iseAlim": "İşe Alım",
     "performans": "Performans",
-    "filo": "Filo Yönetimi"
+    "filo": "Filo Yönetimi",
+    "ozelAlanlar": "Özel Alanlar",
+    "otomasyon": "Otomasyon"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

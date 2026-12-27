@@ -42,6 +42,7 @@ public class SeriNoServisi {
     private final com.raspel.erp.repository.isealim.IlanRepository ilanRepository;
     private final com.raspel.erp.repository.performans.PerformansDonemRepository performansDonemRepository;
     private final com.raspel.erp.repository.ozluk.OzlukDosyaRepository ozlukDosyaRepository;
+    private final com.raspel.erp.repository.otomasyon.OtomasyonKuralRepository otomasyonKuralRepository;
 
     public String faturaNoUret(Long sirketId) {
         String prefix = "FTR-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
@@ -163,6 +164,13 @@ public class SeriNoServisi {
         String prefix = "OZL-" + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "OZLUK_DOSYA", prefix,
                 () -> ozlukDosyaRepository.findDosyaNoByPrefix(prefix, sirketId));
+    }
+
+    /** Otomasyon kural numarasi: KRL-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String otomasyonKuralNoUret(Long sirketId) {
+        String prefix = "KRL-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "OTOMASYON_KURAL", prefix,
+                () -> otomasyonKuralRepository.findKuralNoByPrefix(prefix, sirketId));
     }
 
     private String sonraki(Long sirketId, String tur, String prefix, Supplier<List<String>> mevcutGetter) {
