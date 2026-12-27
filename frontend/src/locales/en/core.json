@@ -954,6 +954,7 @@
     "onaylar": "Approvals",
     "onayAyarlari": "Approval Settings",
     "belgeler": "Document Archive",
+    "imzalar": "Digital Signatures",
     "sistemDurum": "System Status",
     "tekrarlayanFaturalar": "Recurring Invoice",
     "tahsilat": "Collections",
@@ -1089,7 +1090,8 @@
     "sayfaBulunamadi": "Page Not Found",
     "istisnaDetayi": "Exception Details",
     "destekPortal": "Support Request",
-    "canliDestek": "Live Support"
+    "canliDestek": "Live Support",
+    "imzaOnay": "Signature Approval"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

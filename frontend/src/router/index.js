@@ -406,6 +406,13 @@ const routes = [
     meta: { requiresAuth: false, basitDuzen: true, titleKey: 'rotaBasliklari.canliDestek' }
   },
   {
+    // Public dijital imza onay sayfasi (token ile): kabuksuz.
+    path: '/imza/:token',
+    name: 'ImzaOnay',
+    component: () => import('../views/ImzaOnay.vue'),
+    meta: { requiresAuth: false, basitDuzen: true, titleKey: 'rotaBasliklari.imzaOnay' }
+  },
+  {
     path: '/iadeler',
     name: 'Iadeler',
     component: () => import('../views/Iadeler.vue'),
@@ -629,6 +636,13 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    // Dijital imza zarflari: belge arsivinden imzaya gonderilen zarflar.
+    path: '/imzalar',
+    name: 'Imzalar',
+    component: () => import('../views/Imzalar.vue'),
+    meta: { requiresAuth: true, permission: 'IMZA_READ' }
+  },
+  {
     // Eski Sistem Durumu rotasi Sistem Merkezi'nin Sistem Sagligi sekmesine yonlendirilir.
     path: '/sistem-durum',
     name: 'SistemDurum',
@@ -698,6 +712,7 @@ const serbestYol = (path) =>
   path.startsWith('/qr-onay') ||
   path.startsWith('/anket/') ||
   path.startsWith('/destek/talep/') ||
+  path.startsWith('/imza/') ||
   path === '/canli-destek'
 
 /** Aktif Pinia oturumunun açık olup olmadığını güvenli biçimde döndürür. */

@@ -375,6 +375,12 @@
       "belgeler",
       "arsiv"
     ],
+    "Imzalar": [
+      "imza"
+    ],
+    "ImzaOnay": [
+      "imza"
+    ],
     "SistemDurum": [
       "sistem"
     ],
@@ -526,6 +532,7 @@
     "destekPortal",
     "canliDestek",
     "abonelik",
-    "pazarlama"
+    "pazarlama",
+    "imza"
   ]
 }

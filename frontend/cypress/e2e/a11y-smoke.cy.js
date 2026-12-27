@@ -12,7 +12,8 @@ const SAYFALAR = [
   { yol: '/demirbaslar', ad: 'Demirbaslar' },
   { yol: '/pos-kampanyalar', ad: 'POS kampanyalari' },
   { yol: '/abonelikler', ad: 'Abonelikler' },
-  { yol: '/pazarlama', ad: 'Pazarlama' }
+  { yol: '/pazarlama', ad: 'Pazarlama' },
+  { yol: '/imzalar', ad: 'Dijital imzalar' }
 ]
 
 // Projenin kendi kural seti: WCAG 2.1 A/AA. PrimeVue'nun kendi bilesenleri
@@ -38,4 +39,35 @@ describe('Erisilebilirlik smoke', () => {
       cy.checkA11y(null, AXE_SECENEKLERI)
     })
   }
+
+  it('Imza onay sayfasi (/imza/:token) axe ihlali icermez', () => {
+    cy.girisYap()
+    cy.intercept('GET', '/api/imzalar/public/tok-a11y', {
+      statusCode: 200,
+      body: {
+        zarf: {
+          baslik: 'Hizmet Sozlesmesi',
+          aciklama: 'Belgeyi inceleyip imzalayin.',
+          durum: 'GONDERILDI',
+          sonTarih: '2099-12-31T10:00:00'
+        },
+        belge: { ad: 'sozlesme.pdf', mimeTipi: 'application/pdf', boyut: 2048, arsivNo: 'ARS-5' },
+        katilimci: {
+          ad: 'Ali Veli',
+          eposta: 'ali@ornek.com',
+          sira: 1,
+          durum: 'GONDERILDI',
+          imzaZamani: null,
+          imzaHash: null
+        },
+        imzalanabilir: true,
+        durumMesaji: null
+      }
+    }).as('publicImzaA11y')
+    cy.visit('/imza/tok-a11y')
+    cy.wait('@publicImzaA11y')
+    cy.injectAxe()
+    cy.get('[data-test="imza-onay-sayfa"]', { timeout: 15000 }).should('exist')
+    cy.checkA11y(null, AXE_SECENEKLERI)
+  })
 })

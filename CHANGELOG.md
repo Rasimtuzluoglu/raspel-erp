@@ -2,6 +2,28 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.17.0] - 2026-12-28 (Faz 3: Dijital İmza + Uçtan Uca Belge Akışı)
+
+### Dijital İmza
+- **Zarflar:** Belge Arşivi'ndeki bir belgeye bağlı imza zarfı; sıralı katılımcılar (ad, e-posta, telefon), son tarih, taslak/gönderildi/tamamlandı/iptal/reddedildi durumları; tenant izolasyonu.
+- **Akış:** `IMZA_READ/WRITE` yetkileri; zarf oluştur/düzenle/sil (taslak), gönder (katılımcı token'ları + süre), iptal, özet/liste/detay (katılımcı durumları, hash, olay geçmişi, imza linki kopyalama).
+- **Public imza:** `/api/imzalar/public/{token}` (permitAll + CSRF muafiyetli) ile belge görüntüleme/indirme, imza durumu; `POST /imzala` canvas PNG/JPEG doğrulaması (5 KB–1 MB, sihirli bayt), KVKK onayı, IP/zaman/SHA-256 hash ve dosya saklama; tüm imzacılar tamamlayınca zarf `TAMAMLANDI`; `POST /reddet` ile gerekçeli red; süre dolumu/ikinci imza kontrolleri. Dahili imza akışıdır; nitelikli e-imza sağlayıcısı yapılandırılınca adaptöre bağlanacak.
+- **Ekranlar:** `/imzalar` (KPI, filtre, zarf oluşturma/düzenleme, gönder/iptal/sil, detay + katılımcı/olay geçmişi, belge seçimi, `?belgeId=` ön seçimi) ve public kabuksuz `/imza/:token` (belge önizleme/indirme, imza tuvali, KVKK onayı, imzala/reddet, başarı/durum ekranları).
+
+### Belge Akışı (OCR + e-posta eki)
+- **OCR:** Görsel belgelerde (PNG/JPG/WEBP) mevcut AI OCR servisi çağrılır; sonuç (`faturaNo`, `tarih`, `cari`, `genelToplam`, kalemler) `arsiv.belge_ocr`'a kaydedilir, parse hatası `HATA` olarak saklanır; AI yapılandırılmadıysa açık 400 mesajı (sahte sonuç yok).
+- **OCR → taslak:** `POST /api/arsiv/belgeler/{id}/ocr/taslak` — `MASRAF` için MasrafService, `FATURA` için FaturaService ile `ALIS/TASLAK` fatura; belgeye `MASRAF`/`FATURA` bağlantısı; cari seçimi zorunlu.
+- **E-posta eki:** `POST /api/arsiv/eposta-eki` (multipart) ile e-posta eki belge arşivine `kaynak=EPOSTA`, gönderen ve konu bilgisiyle alınır; belge detayında kaynak bilgisi gösterilir.
+- **Belge Detay:** yeni **OCR** sekmesi (oku, özet + kalem tablosu, masraf/fatura taslağı oluşturma, sonuç bağlantısı), e-posta kaynağı rozeti, "İmzaya Gönder" aksiyonu; mevcut sürüm/onay/not/bağlantı/bütünlük akışları korunur.
+
+### Altyapı & doğrulama
+- **V223 migration:** `IMZA_READ/WRITE`, `sistem.belge` kaynak alanları, `arsiv.belge_ocr`, `imza` şeması (zarf/katilimci/olay), grant'ler; test şeması güncellendi.
+- Hedefli backend testleri (OCR + imza H2 entegrasyon 10, güvenlik 8, mevcut belge arşivi regresyonu) geçti; frontend **465 dosya / 4810 test**, lint/i18n/design temiz, bundle **154,8 KB JS / 21,7 KB CSS gzip**; Cypress `imzalar` 3/3, `a11y-smoke` 13/13, `navigation` 16/16; Lighthouse `/imzalar` **100/100/100/100**.
+- Canlı doğrulama: e-posta eki `EPOSTA` kaynağıyla arşivlendi, OCR ucu yanıt verdi, zarf oluştur→gönder→public belge→imzala ile `TAMAMLANDI` + hash üretildi; test verileri temizlendi; V223 PostgreSQL'de uygulandı; Docker 2.17.0.
+
+### Sıradaki
+- Faz 4: Teknik Servis İş Emirleri + Satınalma RFQ / tedarikçi karşılaştırma / çerçeve anlaşma / 3’lü eşleştirme.
+
 ## [2.16.0] - 2026-12-28 (Faz 2: Abonelik Yönetimi + Pazarlama Stüdyosu & Otomasyon)
 
 ### Abonelik Yönetimi

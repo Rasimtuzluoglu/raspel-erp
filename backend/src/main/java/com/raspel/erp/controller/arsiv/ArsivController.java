@@ -191,6 +191,18 @@ public class ArsivController {
         return ResponseEntity.ok(service.belgeYukle(sirket(r), kullanici(r), dosya, p, body));
     }
 
+    @PostMapping("/eposta-eki")
+    @Operation(summary = "E-posta ekini arşive kaydet")
+    public ResponseEntity<Map<String, Object>> epostaEki(
+            HttpServletRequest r,
+            @RequestParam("dosya") MultipartFile dosya,
+            @RequestParam(required = false) String gonderen,
+            @RequestParam(required = false) String konu,
+            @RequestParam(required = false) Long klasorId) {
+        return ResponseEntity.ok(service.epostaEkiYukle(sirket(r), kullanici(r), dosya,
+                gonderen, konu, klasorId));
+    }
+
     private List<Map<String, Object>> parseBaglantilar(String raw) {
         List<Map<String, Object>> list = new ArrayList<>();
         for (String parca : raw.split("[,;]")) {

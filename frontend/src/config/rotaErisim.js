@@ -75,12 +75,13 @@ for (const [yol, izin] of Object.entries(ROTA_IZINLERI)) {
 
 const UZUN_YOLLAR = [...KURAL_HARITASI.keys()].sort((a, b) => b.length - a.length)
 
-/** Serbest yollar (profil alias'i, QR onay, public anket, musteri destek portali, canli destek). */
+/** Serbest yollar (profil alias'i, QR onay, public anket, musteri destek portali, canli destek, public imza). */
 const serbestYol = (path) =>
   path.startsWith('/profil') ||
   path.startsWith('/qr-onay') ||
   path.startsWith('/anket/') ||
   path.startsWith('/destek/talep/') ||
+  path.startsWith('/imza/') ||
   path === '/canli-destek'
 
 /** `/faturalar/yeni` ve `/faturalar/:id/duzenle` yazma izni ister. */

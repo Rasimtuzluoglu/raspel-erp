@@ -38,6 +38,17 @@ public class Belge {
     @Column(name = "arsiv_no", length = 40)
     private String arsivNo;
 
+    /** Belgenin kaynagi: MANUEL (normal yukleme) veya EPOSTA (e-posta eki). */
+    @Column(length = 20)
+    @Builder.Default
+    private String kaynak = "MANUEL";
+
+    @Column(name = "eposta_gonderen", length = 255)
+    private String epostaGonderen;
+
+    @Column(name = "eposta_konu", length = 500)
+    private String epostaKonu;
+
     @Column(length = 30)
     @Builder.Default
     private String tur = "DIGER";
@@ -123,6 +134,7 @@ public class Belge {
     @PrePersist
     protected void onCreate() {
         if (olusturmaTarihi == null) olusturmaTarihi = LocalDateTime.now();
+        if (kaynak == null) kaynak = "MANUEL";
         if (tur == null) tur = "DIGER";
         if (durum == null) durum = "AKTIF";
         if (onayGerekli == null) onayGerekli = false;

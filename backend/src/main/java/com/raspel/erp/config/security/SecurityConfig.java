@@ -97,6 +97,9 @@ public class SecurityConfig {
                 // Tokenli public destek portali ve widget anahtarli canli destek uclari.
                 .requestMatchers(HttpMethod.GET, "/api/destek/public/**", "/api/canli-destek/public/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/destek/public/**", "/api/canli-destek/public/**").permitAll()
+                // Tokenli public dijital imza uclari (imzalama/reddetme).
+                .requestMatchers(HttpMethod.GET, "/api/imzalar/public/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/imzalar/public/**").permitAll()
                 // Tokenli public pazarlama takip uclari (acilma, tiklama, abonelikten cikma).
                 .requestMatchers(HttpMethod.GET, "/api/pazarlama/takip/**").permitAll()
                 // Base health (aggregate UP/DOWN) aciktir; show-details=when-authorized
@@ -177,6 +180,7 @@ public class SecurityConfig {
             String path = request.getRequestURI();
             return path != null && (path.startsWith("/api/destek/public/")
                     || path.startsWith("/api/canli-destek/public/")
+                    || path.startsWith("/api/imzalar/public/")
                     || path.startsWith("/api/pazarlama/takip/"));
         };
     }

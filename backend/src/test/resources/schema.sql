@@ -18,6 +18,7 @@ CREATE SCHEMA IF NOT EXISTS ticaret;
 CREATE SCHEMA IF NOT EXISTS istisna;
 CREATE SCHEMA IF NOT EXISTS destek;
 CREATE SCHEMA IF NOT EXISTS bilgi;
+CREATE SCHEMA IF NOT EXISTS imza;
 
 CREATE TABLE IF NOT EXISTS sistem.seri_sayac (
     sirket_id BIGINT NOT NULL,
@@ -233,3 +234,76 @@ CREATE TABLE IF NOT EXISTS pazarlama.otomasyon_calisma (
     olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_otomasyon_calisma UNIQUE (akis_id, kayit_turu, kayit_id)
 );
+
+-- Faz 3: Belge Arisivi OCR / e-posta eki kaynagi (sistem.belge kolonlari entity DDL'inden gelir)
+CREATE TABLE IF NOT EXISTS arsiv.belge_ocr (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    belge_id BIGINT NOT NULL,
+    durum VARCHAR(10) NOT NULL DEFAULT 'OK',
+    fatura_no VARCHAR(80),
+    tarih DATE,
+    cari_adi VARCHAR(255),
+    genel_toplam NUMERIC(19,2),
+    kalemler_json TEXT,
+    ham_metin TEXT,
+    hata_mesaji VARCHAR(500),
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    CONSTRAINT uq_arsiv_belge_ocr UNIQUE (belge_id)
+);
+
+CREATE TABLE IF NOT EXISTS imza.zarf (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    baslik VARCHAR(250) NOT NULL,
+    aciklama VARCHAR(1000),
+    belge_id BIGINT,
+    kaynak_turu VARCHAR(30) NOT NULL DEFAULT 'ARSIV_BELGE',
+    durum VARCHAR(20) NOT NULL DEFAULT 'TASLAK',
+    son_tarih TIMESTAMP,
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    tamamlanma_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS imza.katilimci (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    zarf_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    sira INTEGER NOT NULL DEFAULT 1,
+    ad VARCHAR(200) NOT NULL,
+    eposta VARCHAR(200) NOT NULL,
+    telefon VARCHAR(40),
+    rol VARCHAR(20) NOT NULL DEFAULT 'IMZACI',
+    durum VARCHAR(20) NOT NULL DEFAULT 'BEKLIYOR',
+    token VARCHAR(80) UNIQUE,
+    token_gecerlilik TIMESTAMP,
+    gonderim_tarihi TIMESTAMP,
+    imza_zamani TIMESTAMP,
+    imza_ip VARCHAR(64),
+    imza_hash VARCHAR(64),
+    imza_dosya VARCHAR(255),
+    red_nedeni VARCHAR(500),
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_imza_katilimci_zarf ON imza.katilimci (zarf_id, sira);
+CREATE INDEX IF NOT EXISTS idx_imza_katilimci_token ON imza.katilimci (token);
+
+CREATE TABLE IF NOT EXISTS imza.olay (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    zarf_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    tur VARCHAR(30) NOT NULL,
+    aciklama VARCHAR(500),
+    kullanici_id BIGINT,
+    katilimci_id BIGINT,
+    ip VARCHAR(64),
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_imza_olay_zarf ON imza.olay (zarf_id, olusturma_tarihi);

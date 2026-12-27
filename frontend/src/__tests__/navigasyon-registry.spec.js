@@ -22,19 +22,19 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 73
-const GORUNUR_SAYISI = 72
+const SIDEBAR_SAYISI = 74
+const GORUNUR_SAYISI = 73
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
 // Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
 const ADVANCED_SAYISI = 33
 // Admin: 9 - 6 (sirketler, yeni-yil, kullanicilar, yetki-yonetimi, yedekler, sistem-durum) - 1 (denetim -> sistem) = 2.
 const ADMIN_SAYISI = 2
-// Permission: 53 + 2 (Abonelikler, Pazarlama) = 55.
+// Permission: 53 + 2 (Abonelikler, Pazarlama) + 1 (Dijital Imzalar) = 56.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 55
+const PERMISSION_SAYISI = 56
 
 describe('Navigasyon registry', () => {
-  it('73 kayit / 72 gorunur menu ve bayrak sayilarini korur', () => {
+  it('74 kayit / 73 gorunur menu ve bayrak sayilarini korur', () => {
     expect(NAV_OGELERI).toHaveLength(SIDEBAR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.path !== '/')).toHaveLength(GORUNUR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.advanced)).toHaveLength(ADVANCED_SAYISI)
@@ -321,6 +321,31 @@ describe('Navigasyon registry', () => {
     expect(canli?.meta?.basitDuzen).toBe(true)
   })
 
+  it('Dijital Imzalar: ust seviye menu, IMZA_READ, benzersiz ikon ve public imza rotasi', () => {
+    const oge = NAV_OGELERI.find((o) => o.path === '/imzalar')
+    expect(oge).toBeTruthy()
+    expect(oge.labelKey).toBe('nav.imzalar')
+    expect(oge.icon).toBe('pi pi-signature')
+    expect(oge.group).toBeNull()
+    expect(oge.permission).toBe('IMZA_READ')
+    const navSirasi = NAV_OGELERI.map((o) => o.path)
+    expect(navSirasi.indexOf('/imzalar')).toBe(navSirasi.indexOf('/belgeler') + 1)
+    expect(tr.nav.imzalar).toBe('Dijital İmzalar')
+    expect(en.nav.imzalar).toBe('Digital Signatures')
+    const rota = router.getRoutes().find((r) => r.path === '/imzalar')
+    expect(rota?.name).toBe('Imzalar')
+    expect(rota?.meta?.requiresAuth).toBe(true)
+    expect(rota?.meta?.permission).toBe('IMZA_READ')
+    expect(rotaBasligi('/imzalar')).toBe('nav.imzalar')
+    const onay = router.getRoutes().find((r) => r.path === '/imza/:token')
+    expect(onay?.name).toBe('ImzaOnay')
+    expect(onay?.meta?.requiresAuth).toBe(false)
+    expect(onay?.meta?.basitDuzen).toBe(true)
+    expect(onay?.meta?.titleKey).toBe('rotaBasliklari.imzaOnay')
+    expect(deger(tr, 'rotaBasliklari.imzaOnay')).toBeTruthy()
+    expect(deger(en, 'rotaBasliklari.imzaOnay')).toBeTruthy()
+  })
+
   it('Abonelikler ve Pazarlama: group, izin, ikon ve router paritesi', () => {
     expect(NAV_GRUPLARI.pazarlama).toBe('nav.pazarlamaGrubu')
     expect(NAV_GRUP_SIRASI.indexOf('pazarlama')).toBe(NAV_GRUP_SIRASI.indexOf('destek') + 1)
@@ -348,7 +373,7 @@ describe('Navigasyon registry', () => {
     expect(en.nav.pazarlama).toBeTruthy()
   })
 
-  it('sidebarOgeleri order ile sirali ve 73 kayit', () => {
+  it('sidebarOgeleri order ile sirali ve 74 kayit', () => {
     const ogeler = sidebarOgeleri()
     expect(ogeler).toHaveLength(SIDEBAR_SAYISI)
     for (let i = 1; i < ogeler.length; i += 1) {
@@ -362,7 +387,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(85)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(86)
     expect(rotaBasligi('/calisma')).toBe('nav.calisma')
   })
 

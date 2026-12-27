@@ -118,6 +118,29 @@
           </span>
         </div>
 
+        <div
+          v-if="detay.kaynak === 'EPOSTA'"
+          class="detay-kaynak"
+          data-test="detay-kaynak"
+        >
+          <Tag
+            severity="info"
+            :value="t('arsiv.kaynak_epostaRozet')"
+          />
+          <span
+            v-if="detay.epostaGonderen"
+            class="detay-kaynak-alan"
+          >
+            <strong>{{ t('arsiv.kaynak_gonderen') }}:</strong> {{ detay.epostaGonderen }}
+          </span>
+          <span
+            v-if="detay.epostaKonu"
+            class="detay-kaynak-alan"
+          >
+            <strong>{{ t('arsiv.kaynak_konu') }}:</strong> {{ detay.epostaKonu }}
+          </span>
+        </div>
+
         <div class="detay-genel-grid">
           <div class="onizleme-panel">
             <div class="panel-baslik">
@@ -391,6 +414,283 @@
             </form>
           </div>
         </div>
+      </section>
+
+      <section
+        v-else-if="aktifBolum === 'ocr'"
+        id="belge-panel-ocr"
+        role="tabpanel"
+        aria-labelledby="belge-sekme-ocr"
+        class="detay-panel"
+        data-test="belge-ocr-panel"
+      >
+        <div
+          v-if="ocrYukleniyor"
+          class="ocr-durum"
+          role="status"
+          data-test="ocr-yukleniyor"
+        >
+          <i
+            class="pi pi-spin pi-spinner"
+            aria-hidden="true"
+          />
+          <span>{{ t('arsiv.ocr_yukleniyor') }}</span>
+        </div>
+
+        <div
+          v-else-if="ocrHata"
+          class="ocr-hata"
+          role="alert"
+          data-test="ocr-hata"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          <span>{{ ocrHata }}</span>
+          <Button
+            :label="t('arsiv.ocr_tekrarDene')"
+            icon="pi pi-refresh"
+            size="small"
+            outlined
+            data-test="ocr-tekrar-dene"
+            @click="ocrOku"
+          />
+        </div>
+
+        <div
+          v-else-if="!ocrKaydi"
+          class="ocr-bos"
+          data-test="ocr-bos"
+        >
+          <i
+            class="pi pi-sparkles ocr-bos-ikon"
+            aria-hidden="true"
+          />
+          <h4>{{ t('arsiv.ocr_baslik') }}</h4>
+          <p>{{ t('arsiv.ocr_aciklama') }}</p>
+          <Button
+            :label="t('arsiv.ocr_oku')"
+            icon="pi pi-sparkles"
+            data-test="ocr-oku"
+            @click="ocrOku"
+          />
+        </div>
+
+        <template v-else>
+          <div
+            v-if="ocrKaydi.durum === 'HATA'"
+            class="ocr-hata"
+            role="alert"
+            data-test="ocr-hata-sonuc"
+          >
+            <i
+              class="pi pi-exclamation-triangle"
+              aria-hidden="true"
+            />
+            <span>{{ t('arsiv.ocr_hataBaslik') }}: {{ ocrKaydi.hataMesaji || t('arsiv.ocr_hata') }}</span>
+            <Button
+              :label="t('arsiv.ocr_tekrarDene')"
+              icon="pi pi-refresh"
+              size="small"
+              outlined
+              data-test="ocr-tekrar-dene"
+              @click="ocrOku"
+            />
+          </div>
+
+          <template v-else>
+            <div class="panel-baslik">
+              <h4>{{ t('arsiv.ocr_ozet') }}</h4>
+              <span
+                v-if="ocrKaydi.guncellemeTarihi"
+                class="ocr-guncelleme"
+              >
+                {{ t('arsiv.ocr_guncelleme') }}: {{ formatTarihSaat(ocrKaydi.guncellemeTarihi) }}
+              </span>
+            </div>
+
+            <dl
+              class="ocr-ozet"
+              data-test="ocr-ozet"
+            >
+              <div>
+                <dt>{{ t('arsiv.ocr_faturaNo') }}</dt>
+                <dd>{{ ocrKaydi.faturaNo || '-' }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('arsiv.ocr_tarih') }}</dt>
+                <dd>{{ ocrKaydi.tarih || '-' }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('arsiv.ocr_cari') }}</dt>
+                <dd>{{ ocrKaydi.cari || '-' }}</dd>
+              </div>
+              <div>
+                <dt>{{ t('arsiv.ocr_genelToplam') }}</dt>
+                <dd>{{ ocrKaydi.genelToplam != null ? ocrKaydi.genelToplam : '-' }}</dd>
+              </div>
+            </dl>
+
+            <div class="panel-baslik">
+              <h4>{{ t('arsiv.ocr_kalemler') }}</h4>
+            </div>
+            <p
+              v-if="!(ocrKaydi.kalemler || []).length"
+              class="panel-bos"
+            >
+              {{ t('arsiv.ocr_kalemYok') }}
+            </p>
+            <div
+              v-else
+              class="ocr-tablo-sarmal"
+            >
+              <table
+                class="ocr-tablo"
+                data-test="ocr-kalemler"
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      {{ t('arsiv.ocr_kalemAd') }}
+                    </th>
+                    <th scope="col">
+                      {{ t('arsiv.ocr_kalemAdet') }}
+                    </th>
+                    <th scope="col">
+                      {{ t('arsiv.ocr_kalemBirimFiyat') }}
+                    </th>
+                    <th scope="col">
+                      {{ t('arsiv.ocr_kalemKdv') }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(kalem, index) in ocrKaydi.kalemler"
+                    :key="index"
+                  >
+                    <td>{{ kalem.ad || '-' }}</td>
+                    <td>{{ kalem.adet ?? '-' }}</td>
+                    <td>{{ kalem.birimFiyat ?? '-' }}</td>
+                    <td>{{ kalem.kdv ?? '-' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ocr-taslak">
+              <div class="panel-baslik">
+                <h4>{{ t('arsiv.ocr_taslakBaslik') }}</h4>
+              </div>
+              <p class="ocr-taslak-aciklama">
+                {{ t('arsiv.ocr_taslakAciklama') }}
+              </p>
+              <div class="ocr-taslak-grid">
+                <div class="ocr-taslak-blok">
+                  <label for="ocr-masraf-kategori">{{ t('arsiv.ocr_masrafKategori') }}</label>
+                  <Select
+                    v-model="masrafKategori"
+                    input-id="ocr-masraf-kategori"
+                    :options="masrafKategoriSecenekleri"
+                    option-label="label"
+                    option-value="value"
+                    class="w-full"
+                    data-test="ocr-masraf-kategori"
+                  />
+                  <Button
+                    :label="t('arsiv.ocr_masrafTaslak')"
+                    icon="pi pi-receipt"
+                    size="small"
+                    :loading="ocrTaslakYukleniyor.MASRAF"
+                    data-test="ocr-masraf-taslak"
+                    @click="ocrTaslakOlustur('MASRAF')"
+                  />
+                </div>
+                <div class="ocr-taslak-blok">
+                  <label for="ocr-cari-arama">{{ t('arsiv.ocr_faturaCari') }}</label>
+                  <InputText
+                    id="ocr-cari-arama"
+                    v-model="cariArama"
+                    :placeholder="t('arsiv.ocr_faturaCariAra')"
+                    class="w-full"
+                    data-test="ocr-cari-arama"
+                  />
+                  <Select
+                    v-model="faturaCariId"
+                    input-id="ocr-fatura-cari"
+                    :aria-label="t('arsiv.ocr_faturaCari')"
+                    :options="cariSecenekleri"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="t('arsiv.ocr_faturaCariSec')"
+                    :loading="cariYukleniyor"
+                    filter
+                    class="w-full"
+                    data-test="ocr-fatura-cari"
+                  />
+                  <p
+                    v-if="cariHata"
+                    class="alan-hata"
+                    role="alert"
+                    data-test="ocr-cari-hata"
+                  >
+                    {{ cariHata }}
+                  </p>
+                  <p
+                    v-else-if="!cariYukleniyor && !cariSecenekleri.length"
+                    class="alan-ipucu"
+                    data-test="ocr-cari-yok"
+                  >
+                    {{ t('arsiv.ocr_faturaCariYok') }}
+                  </p>
+                  <Button
+                    :label="t('arsiv.ocr_faturaTaslak')"
+                    icon="pi pi-file"
+                    size="small"
+                    :loading="ocrTaslakYukleniyor.FATURA"
+                    data-test="ocr-fatura-taslak"
+                    @click="ocrTaslakOlustur('FATURA')"
+                  />
+                </div>
+              </div>
+
+              <div
+                v-if="ocrTaslakHata"
+                class="ocr-hata"
+                role="alert"
+                data-test="ocr-taslak-hata"
+              >
+                <i
+                  class="pi pi-exclamation-triangle"
+                  aria-hidden="true"
+                />
+                <span>{{ ocrTaslakHata }}</span>
+              </div>
+
+              <div
+                v-if="ocrTaslakSonuc"
+                class="ocr-taslak-sonuc"
+                role="status"
+                data-test="ocr-taslak-sonuc"
+              >
+                <i
+                  class="pi pi-check-circle"
+                  aria-hidden="true"
+                />
+                <span>{{ ocrTaslakSonuc.mesaj || t('arsiv.ocr_taslakOlusturuldu') }}</span>
+                <router-link
+                  v-if="ocrTaslakSonuc.url"
+                  :to="ocrTaslakSonuc.url"
+                  class="ocr-taslak-baglanti"
+                  data-test="ocr-taslak-baglanti"
+                >
+                  {{ t('arsiv.ocr_taslakAc') }}
+                </router-link>
+              </div>
+            </div>
+          </template>
+        </template>
       </section>
 
       <section
@@ -946,6 +1246,15 @@
       <div class="detay-alt-butonlar">
         <div class="detay-alt-sol">
           <Button
+            v-if="detay && (yazma || yonetim)"
+            :label="t('arsiv.imzayaGonder')"
+            icon="pi pi-signature"
+            size="small"
+            outlined
+            data-test="belge-imzaya-gonder"
+            @click="imzayaGonder"
+          />
+          <Button
             v-if="detay && !detay.arsivlendi && (yazma || yonetim)"
             :label="t('arsiv.belge_arsivle')"
             icon="pi pi-inbox"
@@ -1106,13 +1415,14 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import AppDialog from '../AppDialog.vue'
 import BelgeYetkiDialog from './BelgeYetkiDialog.vue'
-import { arsivAPI } from '../../api/index.js'
+import { arsivAPI, cariHesapAPI } from '../../api/index.js'
+import { unwrapList } from '../../api/utils/unwrap.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatTarihSaat } from '../../utils/format.js'
 import {
@@ -1148,6 +1458,7 @@ const kabulEdilen =
 
 const sekmeler = [
   { key: 'genel', etiket: 'arsiv.detay_genel', ikon: 'pi pi-info-circle' },
+  { key: 'ocr', etiket: 'arsiv.ocr_sekme', ikon: 'pi pi-sparkles' },
   { key: 'surumler', etiket: 'arsiv.surum_baslik', ikon: 'pi pi-history' },
   { key: 'baglantilar', etiket: 'arsiv.baglanti_baslik', ikon: 'pi pi-link' },
   { key: 'onay', etiket: 'arsiv.onay_baslik', ikon: 'pi pi-check-circle' },
@@ -1195,6 +1506,21 @@ const gonderDialog = ref(false)
 const gonderListesi = ref([])
 const secilecekOnaylayici = ref(null)
 const gonderiliyor = ref(false)
+
+// OCR (AI) ve taslak olusturma
+const OCR_MASRAF_KATEGORILERI = ['DIGER', 'YAKIT', 'YEMEK', 'KONAKLAMA', 'ULASIM', 'MALZEME']
+const ocrYukleniyor = ref(false)
+const ocrHata = ref('')
+const ocrSonuc = ref(null)
+const ocrTaslakYukleniyor = reactive({ MASRAF: false, FATURA: false })
+const ocrTaslakHata = ref('')
+const ocrTaslakSonuc = ref(null)
+const masrafKategori = ref('DIGER')
+const faturaCariId = ref(null)
+const cariListesi = ref([])
+const cariYukleniyor = ref(false)
+const cariHata = ref('')
+const cariArama = ref('')
 
 function bosMetaForm() {
   return {
@@ -1251,6 +1577,17 @@ const kullaniciSecenekleri = computed(() =>
 const departmanSecenekleri = computed(() =>
   (props.departmanlar || []).map((d) => ({ value: d.id, label: d.ad || d.kod || `#${d.id}` }))
 )
+
+const ocrKaydi = computed(() => ocrSonuc.value || detay.value?.ocr || null)
+const masrafKategoriSecenekleri = computed(() =>
+  OCR_MASRAF_KATEGORILERI.map((v) => ({ value: v, label: t(`arsiv.ocr_kategori_${v}`) }))
+)
+const cariSecenekleri = computed(() => {
+  const q = cariArama.value.trim().toLocaleLowerCase('tr-TR')
+  return cariListesi.value
+    .filter((c) => !q || String(c.ad || '').toLocaleLowerCase('tr-TR').includes(q))
+    .map((c) => ({ value: c.id, label: c.ad || `#${c.id}` }))
+})
 
 const kullaniciAdi = (id) => {
   const k = (props.kullanicilar || []).find((x) => Number(x.id) === Number(id))
@@ -1340,6 +1677,75 @@ const metaDoldur = () => {
   }
 }
 
+const cariListesiYukle = async () => {
+  if (cariYukleniyor.value) return
+  cariYukleniyor.value = true
+  cariHata.value = ''
+  try {
+    const yanit = await cariHesapAPI.getAll({ size: 200 })
+    cariListesi.value = unwrapList(yanit)
+  } catch (err) {
+    cariHata.value = err?.response?.data?.message || t('arsiv.ocr_cariYuklenemedi')
+    cariListesi.value = []
+  } finally {
+    cariYukleniyor.value = false
+  }
+}
+
+const ocrOku = async () => {
+  if (!detay.value || ocrYukleniyor.value) return
+  ocrYukleniyor.value = true
+  ocrHata.value = ''
+  ocrTaslakHata.value = ''
+  ocrTaslakSonuc.value = null
+  try {
+    const yanit = await arsivAPI.ocr(detay.value.id)
+    const veri = yanit?.data || null
+    if (!veri) {
+      ocrHata.value = t('arsiv.ocr_hata')
+      return
+    }
+    ocrSonuc.value = veri
+    detay.value.ocr = veri
+    if (veri.durum === 'OK' && !cariListesi.value.length) cariListesiYukle()
+  } catch (err) {
+    ocrHata.value = err?.response?.data?.message || t('arsiv.ocr_hata')
+  } finally {
+    ocrYukleniyor.value = false
+  }
+}
+
+const ocrTaslakOlustur = async (tur) => {
+  if (!detay.value || ocrTaslakYukleniyor[tur]) return
+  ocrTaslakHata.value = ''
+  ocrTaslakSonuc.value = null
+  const govde = { tur }
+  if (tur === 'MASRAF') govde.kategori = masrafKategori.value || undefined
+  if (tur === 'FATURA' && faturaCariId.value != null) govde.cariId = faturaCariId.value
+  ocrTaslakYukleniyor[tur] = true
+  try {
+    const yanit = await arsivAPI.ocrTaslak(detay.value.id, govde)
+    const veri = yanit?.data || {}
+    ocrTaslakSonuc.value = {
+      tur: veri.tur || tur,
+      id: veri.id ?? null,
+      url: veri.url || (tur === 'MASRAF' ? '/masraflar' : null),
+      mesaj: veri.mesaj || ''
+    }
+    toastBildirim.basarili(veri.mesaj || t('arsiv.ocr_taslakOlusturuldu'))
+    emit('guncellendi', detay.value.id)
+  } catch (err) {
+    ocrTaslakHata.value = err?.response?.data?.message || t('arsiv.ocr_taslakOlusturulamadi')
+  } finally {
+    ocrTaslakYukleniyor[tur] = false
+  }
+}
+
+const imzayaGonder = () => {
+  if (!detay.value) return
+  router.push({ path: '/imzalar', query: { belgeId: detay.value.id } })
+}
+
 const detayYukle = async () => {
   if (!props.belgeId) return
   yukleniyor.value = true
@@ -1351,6 +1757,7 @@ const detayYukle = async () => {
     if (veri) {
       etiketListesi.value = [...(props.etiketler || [])]
       metaDoldur()
+      if (veri.ocr?.durum === 'OK' && !cariListesi.value.length) cariListesiYukle()
       const guncel = (veri.surumler || []).find((s) => s.guncel)
       if (seciliSurumId.value == null) {
         seciliSurumId.value = veri.guncelSurumId ?? guncel?.id ?? (veri.surumler || [])[0]?.id ?? null
@@ -1404,6 +1811,19 @@ const sifirla = () => {
   gonderDialog.value = false
   yetkiDialog.value = false
   onizlemeHata.value = ''
+  ocrYukleniyor.value = false
+  ocrHata.value = ''
+  ocrSonuc.value = null
+  ocrTaslakYukleniyor.MASRAF = false
+  ocrTaslakYukleniyor.FATURA = false
+  ocrTaslakHata.value = ''
+  ocrTaslakSonuc.value = null
+  masrafKategori.value = 'DIGER'
+  faturaCariId.value = null
+  cariListesi.value = []
+  cariArama.value = ''
+  cariHata.value = ''
+  cariYukleniyor.value = false
 }
 
 watch(
@@ -1937,7 +2357,23 @@ defineExpose({
   aktifBolum,
   onayIslemde,
   butunlukDogrulaniyor,
-  metaKaydediliyor
+  metaKaydediliyor,
+  ocrOku,
+  ocrTaslakOlustur,
+  ocrKaydi,
+  ocrYukleniyor,
+  ocrHata,
+  ocrSonuc,
+  ocrTaslakSonuc,
+  ocrTaslakHata,
+  ocrTaslakYukleniyor,
+  masrafKategori,
+  faturaCariId,
+  cariListesi,
+  cariArama,
+  cariSecenekleri,
+  cariListesiYukle,
+  imzayaGonder
 })
 </script>
 
@@ -2023,6 +2459,179 @@ defineExpose({
   gap: var(--space-4);
   font-size: var(--font-sm);
   color: var(--text-secondary);
+}
+.detay-kaynak {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--info-border, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--info-soft, var(--bg-muted));
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+.detay-kaynak-alan {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ocr-durum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  color: var(--text-secondary);
+}
+.ocr-hata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger-border, var(--border-strong));
+  border-radius: var(--radius-md);
+  background: var(--danger-soft, var(--bg-muted));
+  color: var(--danger-on-soft, var(--danger-text));
+  font-size: var(--font-sm);
+}
+.ocr-hata span {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ocr-bos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--text-secondary);
+}
+.ocr-bos-ikon {
+  font-size: var(--font-32);
+  color: var(--accent-text);
+  line-height: 1;
+}
+.ocr-bos h4 {
+  margin: 0;
+  font-size: var(--font-lg);
+  color: var(--text-primary);
+}
+.ocr-bos p {
+  margin: 0;
+  max-width: 60ch;
+  line-height: 1.5;
+  font-size: var(--font-md);
+}
+.ocr-guncelleme {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ocr-ozet {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+.ocr-ozet > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  min-width: 0;
+}
+.ocr-ozet dt {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+}
+.ocr-ozet dd {
+  margin: 0;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.ocr-tablo-sarmal {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.ocr-tablo {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-sm);
+}
+.ocr-tablo th,
+.ocr-tablo td {
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.ocr-tablo th {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+  background: var(--bg-muted);
+}
+.ocr-tablo tbody tr:last-child td {
+  border-bottom: none;
+}
+.ocr-taslak {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.ocr-taslak-aciklama {
+  margin: 0;
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+}
+.ocr-taslak-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.ocr-taslak-blok {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ocr-taslak-blok > label {
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+.ocr-taslak-sonuc {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--success-border, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--success-soft, var(--bg-card));
+  color: var(--success-on-soft, var(--success-text));
+  font-size: var(--font-sm);
+}
+.ocr-taslak-baglanti {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
 }
 .detay-ust-bilgi code,
 .surum-meta code,
@@ -2440,9 +3049,16 @@ defineExpose({
   .detay-genel-grid {
     grid-template-columns: 1fr;
   }
+  .ocr-ozet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 640px) {
   .meta-form {
+    grid-template-columns: 1fr;
+  }
+  .ocr-ozet,
+  .ocr-taslak-grid {
     grid-template-columns: 1fr;
   }
   .detay-sekme {

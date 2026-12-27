@@ -2,13 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.16.0)
+## Güncel Durum (v2.17.0)
 
-- Testler: **2974 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **461 dosya / 4788 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V222** uygulanıyor (`V221__destek_bilgi_canli_destek.sql` + `V222__abonelik_pazarlama.sql` — destek, bilgi bankası, canlı destek, abonelik ve pazarlama şemaları/yetkileri).
-- E2E: **37 Cypress spec** CI'da (üretim çıktısı üzerinde); 11 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **2974+ backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **465 dosya / 4810 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V223** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR).
+- E2E: **38 Cypress spec** CI'da (üretim çıktısı üzerinde); 13 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **154,5 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **154,8 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 3 / v2.17.0 — Dijital İmza + Uçtan Uca Belge Akışı (tamamlandı, v2.17.0)
+
+- **Dijital İmza:** Belge Arşivi belgesine bağlı imza zarfları (`imza` şeması; `IMZA_READ/WRITE`), sıralı katılımcılar, taslak→gönder→tamamlandı/iptal/reddedildi akışı, token'lı public imza uçları (`/api/imzalar/public/**`) ve kabuksuz `/imza/:token` sayfası; canvas imza (PNG/JPEG, 5 KB–1 MB, sihirli bayt), KVKK onayı, IP/zaman/SHA-256 hash ve dosya saklama; `/imzalar` yönetim ekranı. Dahili imza akışı; nitelikli e-imza sağlayıcısı adaptörle bağlanacak.
+- **Belge Akışı:** Arşiv görsellerinde AI OCR (`POST /api/arsiv/belgeler/{id}/ocr`, `arsiv.belge_ocr`), OCR'dan `MASRAF` veya `ALIS/TASLAK` `FATURA` taslağı oluşturma (MasrafService/FaturaService + belge bağlantısı), `POST /api/arsiv/eposta-eki` ile e-posta eki arşivleme (`kaynak=EPOSTA`, gönderen/konu); Belge Detay'da OCR sekmesi, e-posta kaynağı ve "İmzaya Gönder".
+- **Doğrulama:** hedefli backend testleri (OCR/imza H2 10 + güvenlik 8 + arşiv regresyonu) geçti; frontend **465 dosya / 4810 test**; Cypress `imzalar` 3/3 + `a11y-smoke` 13/13 + `navigation` 16/16; Lighthouse `/imzalar` 100/100/100/100; canlı E2E (e-posta eki → arşiv, OCR ucu, zarf→public imza→TAMAMLANDI+hash); V223 PostgreSQL'de; Docker 2.17.0.
+- **Sıradaki:** Faz 4 — Teknik Servis İş Emirleri + Satınalma RFQ / tedarikçi karşılaştırma / çerçeve anlaşma / 3’lü eşleştirme.
 
 ### Faz 2 / v2.16.0 — Abonelik Yönetimi + Pazarlama Stüdyosu & Otomasyon (tamamlandı, v2.16.0)
 

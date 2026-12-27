@@ -39,6 +39,7 @@ const MENU_TANIMLARI = [
   { path: '/onaylar', labelKey: 'nav.onaylar', icon: 'pi pi-check-circle', group: null },
   { path: '/istisnalar', labelKey: 'nav.istisnaMerkezi', icon: 'pi pi-exclamation-triangle', group: null, permission: 'ISTISNA_READ' },
   { path: '/belgeler', labelKey: 'nav.belgeler', icon: 'pi pi-folder-open', group: null },
+  { path: '/imzalar', labelKey: 'nav.imzalar', icon: 'pi pi-signature', group: null, permission: 'IMZA_READ' },
 
   { path: '/muhasebe', labelKey: 'nav.muhasebe', icon: 'pi pi-book', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/demirbaslar', labelKey: 'nav.demirbaslar', icon: 'pi pi-database', group: 'finans', roller: ['ADMIN', 'MUHASEBE'] },

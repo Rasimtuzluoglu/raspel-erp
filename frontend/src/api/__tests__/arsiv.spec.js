@@ -175,4 +175,26 @@ describe('arsivAPI', () => {
     arsivAPI.cariBelgeler(21)
     expect(apiClient.get).toHaveBeenCalledWith('/arsiv/cari/21/belgeler')
   })
+
+  it('OCR ve e-posta eki uclarini cagirir', () => {
+    arsivAPI.ocr(5)
+    expect(apiClient.post).toHaveBeenCalledWith('/arsiv/belgeler/5/ocr', null, { timeout: 300000 })
+
+    arsivAPI.ocrTaslak(5, { tur: 'MASRAF', kategori: 'YAKIT' })
+    expect(apiClient.post).toHaveBeenCalledWith('/arsiv/belgeler/5/ocr/taslak', {
+      tur: 'MASRAF',
+      kategori: 'YAKIT'
+    })
+
+    const dosya = new File(['ek'], 'fatura.pdf', { type: 'application/pdf' })
+    arsivAPI.epostaEkiYukle(dosya, { gonderen: 'a@b.com', konu: 'Fatura', klasorId: 3, bos: '' })
+    const [url, formData, ayarlar] = apiClient.post.mock.calls.at(-1)
+    expect(url).toBe('/arsiv/eposta-eki')
+    expect(formData).toBeInstanceOf(FormData)
+    expect(formData.get('dosya')).toBe(dosya)
+    expect(formData.get('gonderen')).toBe('a@b.com')
+    expect(formData.get('konu')).toBe('Fatura')
+    expect(formData.get('klasorId')).toBe('3')
+    expect(ayarlar.headers['Content-Type']).toBe('multipart/form-data')
+  })
 })

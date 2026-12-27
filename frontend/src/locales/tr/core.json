@@ -954,6 +954,7 @@
     "onaylar": "Onaylar",
     "onayAyarlari": "Onay Ayarları",
     "belgeler": "Belge Arşivi",
+    "imzalar": "Dijital İmzalar",
     "sistemDurum": "Sistem Durumu",
     "tekrarlayanFaturalar": "Tekrarlayan Fatura",
     "tahsilat": "Tahsilat",
@@ -1089,7 +1090,8 @@
     "sayfaBulunamadi": "Sayfa Bulunamadı",
     "istisnaDetayi": "İstisna Detayı",
     "destekPortal": "Destek Talebi",
-    "canliDestek": "Canlı Destek"
+    "canliDestek": "Canlı Destek",
+    "imzaOnay": "İmza Onayı"
   },
   "shortcuts": {
     "title": "Klavye Kısayolları",

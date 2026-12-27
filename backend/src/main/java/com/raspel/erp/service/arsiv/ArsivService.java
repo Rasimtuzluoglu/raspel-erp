@@ -20,6 +20,7 @@ import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.repository.ik.PersonelRepository;
 import com.raspel.erp.repository.muhasebe.IrsaliyeRepository;
+import com.raspel.erp.repository.finans.MasrafRepository;
 import com.raspel.erp.repository.sistem.BelgeRepository;
 import com.raspel.erp.repository.sistem.KullaniciRepository;
 import com.raspel.erp.repository.sistem.OnayKararRepository;
@@ -77,6 +78,8 @@ public class ArsivService {
     private final CariHesapRepository cariHesapRepository;
     private final StokRepository stokRepository;
     private final PersonelRepository personelRepository;
+    private final MasrafRepository masrafRepository;
+    private final ArsivBelgeOcrRepository ocrRepository;
 
     private static final long MAKS_BOYUT = 50L * 1024 * 1024;
     private static final Set<String> IZINLI_UZANTILAR = Set.of(
@@ -87,7 +90,7 @@ public class ArsivService {
     private static final Set<String> GIZLILIKLER = Set.of("NORMAL", "GIZLI", "COK_GIZLI");
     private static final Set<String> YETKILER = Set.of("OKUMA", "YAZMA", "ONAY", "YONETIM");
     private static final Set<String> VARLIK_TURLERI = Set.of(
-            "FATURA", "TEKLIF", "SIPARIS", "IRSALIYE", "CARI_HESAP", "STOK", "PERSONEL", "PROJE", "GOREV", "KASA_HAREKETI", "BANKA_HAREKETI");
+            "FATURA", "TEKLIF", "SIPARIS", "IRSALIYE", "CARI_HESAP", "STOK", "PERSONEL", "PROJE", "GOREV", "KASA_HAREKETI", "BANKA_HAREKETI", "MASRAF");
     private static final Map<String, Integer> YETKI_SEVIYE = Map.of(
             "OKUMA", 1, "YAZMA", 2, "ONAY", 3, "YONETIM", 4);
 
@@ -509,9 +512,35 @@ public class ArsivService {
 
     private record YukleDosya(String orijinalAd, String uzanti, String mime, byte[] bytes, String sha256) {}
 
+    private record EpostaMeta(String gonderen, String konu) {}
+
     @Transactional
     public Map<String, Object> belgeYukle(Long sirketId, Long kullaniciId, MultipartFile file,
                                           Map<String, String> params, Map<String, Object> body) {
+        return belgeYukleIc(sirketId, kullaniciId, file, params, body, null);
+    }
+
+    /**
+     * E-posta eki olarak gelen dosyayi arsive kaydeder. Normal yuklemeden farki
+     * kaynak=EPOSTA ve gonderici/konu meta verisinin set edilmesidir; dosya
+     * dogrulama, limit ve yetki akisi belgeYukle ile aynidir.
+     */
+    @Transactional
+    public Map<String, Object> epostaEkiYukle(Long sirketId, Long kullaniciId, MultipartFile file,
+                                              String gonderen, String konu, Long klasorId) {
+        Map<String, String> p = new LinkedHashMap<>();
+        if (klasorId != null) p.put("klasorId", String.valueOf(klasorId));
+        p.put("tur", "DIGER");
+        if (konu != null) p.put("aciklama", konu);
+        Map<String, Object> body = new LinkedHashMap<>();
+        if (konu != null) body.put("aciklama", konu);
+        return belgeYukleIc(sirketId, kullaniciId, file, p, body,
+                new EpostaMeta(gonderen, konu));
+    }
+
+    private Map<String, Object> belgeYukleIc(Long sirketId, Long kullaniciId, MultipartFile file,
+                                             Map<String, String> params, Map<String, Object> body,
+                                             EpostaMeta epostaMeta) {
         Kullanici k = kullaniciGetir(sirketId, kullaniciId);
         YukleDosya yd = dosyayiHazirla(file);
         Map<String, Object> b = body != null ? body : new LinkedHashMap<>();
@@ -549,6 +578,9 @@ public class ArsivService {
                 .tur(tur).durum("AKTIF").klasorId(klasorId)
                 .aciklama(bodyStr(b, "aciklama", null))
                 .dahiliNot(bodyStr(b, "dahiliNot", null))
+                .kaynak(epostaMeta != null ? "EPOSTA" : "MANUEL")
+                .epostaGonderen(epostaMeta != null ? limit(epostaMeta.gonderen(), 255) : null)
+                .epostaKonu(epostaMeta != null ? limit(epostaMeta.konu(), 500) : null)
                 .mimeTipi(yd.mime()).boyut((long) yd.bytes().length).sha256(yd.sha256())
                 .onayGerekli(boolVal(b.get("onayGerekli")) != null && boolVal(b.get("onayGerekli")))
                 .onayDurumu("YOK").gizlilik(gizlilik)
@@ -837,6 +869,7 @@ public class ArsivService {
             case "CARI_HESAP" -> cariHesapRepository.findById(id).map(x -> sirketId.equals(x.getSirketId())).orElse(false);
             case "STOK" -> stokRepository.findById(id).map(x -> sirketId.equals(x.getSirketId())).orElse(false);
             case "PERSONEL" -> personelRepository.findById(id).map(x -> sirketId.equals(x.getSirketId())).orElse(false);
+            case "MASRAF" -> masrafRepository.findById(id).map(x -> sirketId.equals(x.getSirketId())).orElse(false);
             case "PROJE", "GOREV", "KASA_HAREKETI", "BANKA_HAREKETI" -> true;
             default -> false;
         };
@@ -1207,6 +1240,9 @@ public class ArsivService {
         m.put("boyut", b.getBoyut()); m.put("klasorId", b.getKlasorId());
         m.put("klasorAd", b.getKlasorId() != null ? klasorAd.get(b.getKlasorId()) : null);
         m.put("aciklama", b.getAciklama());
+        m.put("kaynak", b.getKaynak() != null ? b.getKaynak() : "MANUEL");
+        m.put("epostaGonderen", b.getEpostaGonderen());
+        m.put("epostaKonu", b.getEpostaKonu());
         m.put("gizlilik", b.getGizlilik());
         m.put("onayGerekli", b.getOnayGerekli()); m.put("onayDurumu", b.getOnayDurumu());
         m.put("sonKullanmaTarihi", etkinSonKullanma(b));
@@ -1327,6 +1363,38 @@ public class ArsivService {
             kontroller.add(cm);
         }
         m.put("butunlukKontrolleri", kontroller);
+        // OCR sonucu (varsa)
+        m.put("ocr", ocrRepository.findBySirketIdAndBelgeId(sirketId, belgeId)
+                .map(this::ocrMap).orElse(null));
+        return m;
+    }
+
+    private Map<String, Object> ocrMap(ArsivBelgeOcr o) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("durum", o.getDurum());
+        m.put("faturaNo", o.getFaturaNo());
+        m.put("tarih", o.getTarih());
+        m.put("cari", o.getCariAdi());
+        m.put("genelToplam", o.getGenelToplam());
+        List<Map<String, Object>> kalemler = new ArrayList<>();
+        if (o.getKalemlerJson() != null && !o.getKalemlerJson().isBlank()) {
+            try {
+                var node = new com.fasterxml.jackson.databind.ObjectMapper().readTree(o.getKalemlerJson());
+                if (node != null && node.isArray()) {
+                    for (var n : node) {
+                        Map<String, Object> km = new LinkedHashMap<>();
+                        km.put("ad", n.hasNonNull("ad") ? n.get("ad").asText() : null);
+                        km.put("adet", n.hasNonNull("adet") ? n.get("adet").decimalValue() : null);
+                        km.put("birimFiyat", n.hasNonNull("birimFiyat") ? n.get("birimFiyat").decimalValue() : null);
+                        km.put("kdv", n.hasNonNull("kdv") ? n.get("kdv").decimalValue() : null);
+                        kalemler.add(km);
+                    }
+                }
+            } catch (Exception ignored) { }
+        }
+        m.put("kalemler", kalemler);
+        m.put("hataMesaji", o.getHataMesaji());
+        m.put("guncellemeTarihi", o.getGuncellemeTarihi());
         return m;
     }
 
@@ -1342,6 +1410,7 @@ public class ArsivService {
                 case "CARI_HESAP" -> cariHesapRepository.findById(id).map(x -> "Cari: " + x.getAd()).orElse("Cari #" + id);
                 case "STOK" -> stokRepository.findById(id).map(x -> "Stok #" + id).orElse("Stok #" + id);
                 case "PERSONEL" -> personelRepository.findById(id).map(x -> "Personel #" + id).orElse("Personel #" + id);
+                case "MASRAF" -> "Masraf #" + id;
                 default -> tur + " #" + id;
             };
         } catch (Exception e) {
@@ -1360,6 +1429,7 @@ public class ArsivService {
             case "STOK" -> "/stoklar";
             case "PERSONEL" -> "/personel";
             case "GOREV" -> "/calisma?gorevId=" + id;
+            case "MASRAF" -> "/masraflar";
             default -> null;
         };
     }
@@ -2010,6 +2080,7 @@ public class ArsivService {
         butunlukRepository.deleteByBelgeId(belgeId);
         hatirlatmaRepository.deleteByBelgeId(belgeId);
         metinRepository.deleteByBelgeId(belgeId);
+        ocrRepository.deleteByBelgeId(belgeId);
         yetkiRepository.deleteBySirketIdAndHedefTurAndHedefId(sirketId, "BELGE", belgeId);
         belgeRepository.delete(b);
     }

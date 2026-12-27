@@ -92,6 +92,20 @@ export const arsivAPI = {
     return apiClient.post(`${TABAN}/belgeler/${id}/geri-al`)
   },
 
+  // OCR (AI) ve e-posta eki
+  ocr(id) {
+    return apiClient.post(`${TABAN}/belgeler/${id}/ocr`, null, { timeout: UZUN_TIMEOUT })
+  },
+  ocrTaslak(id, data) {
+    return apiClient.post(`${TABAN}/belgeler/${id}/ocr/taslak`, data)
+  },
+  epostaEkiYukle(file, { gonderen, konu, klasorId } = {}) {
+    const formData = new FormData()
+    formData.append('dosya', file)
+    formDoldur(formData, { gonderen, konu, klasorId })
+    return apiClient.post(`${TABAN}/eposta-eki`, formData, multipart)
+  },
+
   // Surumler
   surumEkle(id, file, degisiklikNotu = '') {
     const formData = new FormData()
