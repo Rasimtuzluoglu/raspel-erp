@@ -16,7 +16,7 @@ Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 - Canlı (üretim build): 1440×900 tüm bölümler `docH=900`, taşma 0; 1920 Genel Bakış 520×2; 1024'te bölüm seçici görünür, içerik 768px; 390 touch'ta butonlar 44px; açık/koyu tema; 1440×600'de nav sticky; sayaçla 40px boşluk.
 - Lighthouse navigation (desktop, `/hesap-ayarlari`): **100/100/100/100**, 0 hata, CLS 0.003.
 - E2E: Tam Cypress paketi — **35 spec / 266 test**, 0 hata.
-- Backend kodu değişmedi (yalnız pom sürümü 2.12.2); backend doğrulaması 2.12.1'deki 2927 test.
+- **Sürüm kaynağı:** `/api/durum` ve `app.version` artık `pom.xml` sürümünden geliyor (Maven resource filtering `@project.version@`); `docker-compose.yml`'deki sabit `APP_SURUM` (2.7.0'da kalmış) ve `application.properties` varsayılanları (2.5.0) kaldırıldı. Backend kod değişikliği yok; doğrulama `mvn -B test` 2927 test.
 
 ## [2.12.1] - 2026-12-27 (Son kullanıcı deneyimi: onboarding, erişilebilirlik, mobil kırpılma, kontrast ve biçim cilası)
 
