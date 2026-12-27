@@ -187,6 +187,27 @@ const routes = [
     meta: { requiresAuth: true, permission: 'SATINALMA_READ' }
   },
   {
+    // Tedarik Merkezi: RFQ, cerceve anlasmalar, 3'lu eslestirme, tedarikci puanlari.
+    path: '/tedarik',
+    name: 'Tedarik',
+    component: () => import('../views/Tedarik.vue'),
+    meta: { requiresAuth: true, permission: 'SATINALMA_READ' }
+  },
+  {
+    // Teknik Servis: is emirleri, saha randevulari ve SLA takibi.
+    path: '/servis',
+    name: 'Servis',
+    component: () => import('../views/Servis.vue'),
+    meta: { requiresAuth: true, permission: 'SERVIS_READ' }
+  },
+  {
+    // Public tedarikci teklif sayfasi (token ile): kabuksuz.
+    path: '/tedarik/teklif/:token',
+    name: 'TedarikTeklif',
+    component: () => import('../views/TedarikTeklif.vue'),
+    meta: { requiresAuth: false, basitDuzen: true, titleKey: 'rotaBasliklari.tedarikTeklif' }
+  },
+  {
     path: '/personel',
     name: 'Personel',
     component: () => import('../views/Personel.vue'),
@@ -713,6 +734,7 @@ const serbestYol = (path) =>
   path.startsWith('/anket/') ||
   path.startsWith('/destek/talep/') ||
   path.startsWith('/imza/') ||
+  path.startsWith('/tedarik/teklif/') ||
   path === '/canli-destek'
 
 /** Aktif Pinia oturumunun açık olup olmadığını güvenli biçimde döndürür. */

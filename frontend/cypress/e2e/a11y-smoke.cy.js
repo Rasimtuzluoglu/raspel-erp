@@ -13,7 +13,9 @@ const SAYFALAR = [
   { yol: '/pos-kampanyalar', ad: 'POS kampanyalari' },
   { yol: '/abonelikler', ad: 'Abonelikler' },
   { yol: '/pazarlama', ad: 'Pazarlama' },
-  { yol: '/imzalar', ad: 'Dijital imzalar' }
+  { yol: '/imzalar', ad: 'Dijital imzalar' },
+  { yol: '/servis', ad: 'Teknik servis' },
+  { yol: '/tedarik', ad: 'Tedarik merkezi' }
 ]
 
 // Projenin kendi kural seti: WCAG 2.1 A/AA. PrimeVue'nun kendi bilesenleri
@@ -68,6 +70,31 @@ describe('Erisilebilirlik smoke', () => {
     cy.wait('@publicImzaA11y')
     cy.injectAxe()
     cy.get('[data-test="imza-onay-sayfa"]', { timeout: 15000 }).should('exist')
+    cy.checkA11y(null, AXE_SECENEKLERI)
+  })
+
+  it('Tedarikci teklif sayfasi (/tedarik/teklif/:token) axe ihlali icermez', () => {
+    cy.girisYap()
+    cy.intercept('GET', '/api/tedarik/public/teklif/tok-a11y', {
+      statusCode: 200,
+      body: {
+        rfq: {
+          baslik: 'Ofis malzemeleri',
+          aciklama: 'Aylik ofis ihtiyaclari',
+          sonTeklifTarihi: '2099-01-10T10:00:00',
+          durum: 'TEKLIF_TOPLANIYOR'
+        },
+        tedarikci: { cariAd: 'Acme Ltd.' },
+        kalemler: [{ id: 11, aciklama: 'Kalem A', miktar: 2, birim: 'Adet', hedefFiyat: 100 }],
+        teklif: null,
+        teklifVerilebilir: true,
+        durumMesaji: null
+      }
+    }).as('publicTeklifA11y')
+    cy.visit('/tedarik/teklif/tok-a11y')
+    cy.wait('@publicTeklifA11y')
+    cy.injectAxe()
+    cy.get('[data-test="tt-sayfa"]', { timeout: 15000 }).should('exist')
     cy.checkA11y(null, AXE_SECENEKLERI)
   })
 })

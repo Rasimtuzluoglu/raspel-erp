@@ -106,5 +106,7 @@ export { destekAPI, canliDestekAPI } from './modules/destek.js'
 export { bilgiAPI } from './modules/bilgi.js'
 export { abonelikAPI } from './modules/abonelik.js'
 export { pazarlamaAPI } from './modules/pazarlama.js'
+export { servisAPI } from './modules/servis.js'
+export { tedarikAPI } from './modules/tedarik.js'
 
 

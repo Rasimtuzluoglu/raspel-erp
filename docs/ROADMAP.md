@@ -2,13 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.17.0)
+## Güncel Durum (v2.18.0)
 
-- Testler: **2974+ backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **465 dosya / 4810 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V223** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR).
-- E2E: **38 Cypress spec** CI'da (üretim çıktısı üzerinde); 13 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **469 dosya / 4829 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V224** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik).
+- E2E: **39 Cypress spec** CI'da (üretim çıktısı üzerinde); 16 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **154,8 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **155,2 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 4 / v2.18.0 — Teknik Servis İş Emirleri + Tedarik Merkezi (tamamlandı, v2.18.0)
+
+- **Teknik Servis (`/servis`):** `servis` şeması; `SRV-...` iş emirleri, SLA hedefi, atama/randevu, HİZMET/PARÇA kalemleri ve toplam, durum akışı + olay geçmişi, tamamlamada ücret hesabı; `SERVIS_READ/WRITE`.
+- **Tedarik Merkezi (`/tedarik`):** `tedarik` şeması; RFQ (`RFQ-...`) + kalem/tedarikçi daveti, token’lı public teklif toplama (`/tedarik/teklif/:token`), karşılaştırma matrisi, kazanan seçimi, kazanan teklifden gerçek `SatinalmaSiparis` oluşturma; çerçeve anlaşma (`CSA-...`) fiyat/miktar limiti ve kullanım takibi, `AKTIF/PASIF/IPTAL`; 3’lü eşleştirme (sipariş–teslim–ALIŞ faturası; `BEKLIYOR/KISMI/ESLESTI/FARKLI`); tedarikçi puanları (1–5, ortalama, geçmiş).
+- **Doğrulama:** hedefli backend H2 + güvenlik testleri (11/11) geçti; frontend **469 dosya / 4829 test**; Cypress `servis-tedarik` 5/5 + `a11y-smoke` 16/16 + `navigation` 16/16; Lighthouse `/servis` ve `/tedarik` 100/100/100/100; canlı E2E ve V224 PostgreSQL migration doğrulandı; Docker 2.18.0.
+- **Sıradaki:** Faz 5 — Kalite Yönetimi + Bakım Yönetimi + PLM.
 
 ### Faz 3 / v2.17.0 — Dijital İmza + Uçtan Uca Belge Akışı (tamamlandı, v2.17.0)
 

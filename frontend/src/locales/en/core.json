@@ -1002,7 +1002,9 @@
     "bilgiBankasi": "Knowledge Base",
     "abonelikler": "Subscriptions",
     "pazarlamaGrubu": "Marketing",
-    "pazarlama": "Marketing"
+    "pazarlama": "Marketing",
+    "servis": "Technical Service",
+    "tedarikMerkezi": "Procurement Center"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",
@@ -1091,7 +1093,8 @@
     "istisnaDetayi": "Exception Details",
     "destekPortal": "Support Request",
     "canliDestek": "Live Support",
-    "imzaOnay": "Signature Approval"
+    "imzaOnay": "Signature Approval",
+    "tedarikTeklif": "Supplier Offer"
   },
   "shortcuts": {
     "title": "Keyboard Shortcuts",

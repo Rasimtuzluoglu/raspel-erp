@@ -31,6 +31,9 @@ public class SeriNoServisi {
     private final JdbcTemplate jdbcTemplate;
     private final com.raspel.erp.repository.destek.TalepRepository destekTalepRepository;
     private final com.raspel.erp.repository.abonelik.AbonelikRepository abonelikRepository;
+    private final com.raspel.erp.repository.servis.IsEmriRepository isEmriRepository;
+    private final com.raspel.erp.repository.tedarik.RfqRepository rfqRepository;
+    private final com.raspel.erp.repository.tedarik.CerceveAnlasmaRepository cerceveAnlasmaRepository;
 
     public String faturaNoUret(Long sirketId) {
         String prefix = "FTR-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
@@ -75,6 +78,27 @@ public class SeriNoServisi {
         String prefix = "ABN-" + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "ABONELIK", prefix,
                 () -> abonelikRepository.findAboneNoByPrefix(prefix, sirketId));
+    }
+
+    /** Teknik servis is emri numarasi: SRV-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String servisNoUret(Long sirketId) {
+        String prefix = "SRV-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "SERVIS_IS_EMRI", prefix,
+                () -> isEmriRepository.findIsEmriNoByPrefix(prefix, sirketId));
+    }
+
+    /** Tedarik RFQ numarasi: RFQ-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String rfqNoUret(Long sirketId) {
+        String prefix = "RFQ-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "TEDARIK_RFQ", prefix,
+                () -> rfqRepository.findRfqNoByPrefix(prefix, sirketId));
+    }
+
+    /** Cerceve anlasma numarasi: CSA-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String cerceveAnlasmaNoUret(Long sirketId) {
+        String prefix = "CSA-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "CERCEVE_ANLASMA", prefix,
+                () -> cerceveAnlasmaRepository.findAnlasmaNoByPrefix(prefix, sirketId));
     }
 
     private String sonraki(Long sirketId, String tur, String prefix, Supplier<List<String>> mevcutGetter) {

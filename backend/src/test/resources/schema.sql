@@ -19,6 +19,186 @@ CREATE SCHEMA IF NOT EXISTS istisna;
 CREATE SCHEMA IF NOT EXISTS destek;
 CREATE SCHEMA IF NOT EXISTS bilgi;
 CREATE SCHEMA IF NOT EXISTS imza;
+CREATE SCHEMA IF NOT EXISTS servis;
+CREATE SCHEMA IF NOT EXISTS tedarik;
+
+CREATE TABLE IF NOT EXISTS servis.is_emri (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    is_emri_no VARCHAR(40) NOT NULL,
+    baslik VARCHAR(250) NOT NULL,
+    aciklama TEXT,
+    durum VARCHAR(20) NOT NULL DEFAULT 'YENI',
+    oncelik VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
+    musteri_ad VARCHAR(200),
+    iletisim_telefon VARCHAR(40),
+    adres VARCHAR(500),
+    cihaz_adi VARCHAR(200),
+    cihaz_seri_no VARCHAR(100),
+    garanti_bitis DATE,
+    atanan_kullanici_id BIGINT,
+    randevu_baslangic TIMESTAMP,
+    randevu_bitis TIMESTAMP,
+    sla_dakika INTEGER,
+    sla_hedef TIMESTAMP,
+    ucret NUMERIC(19,2),
+    notlar TEXT,
+    cari_id BIGINT,
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    tamamlanma_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_servis_is_emri_no UNIQUE (sirket_id, is_emri_no)
+);
+CREATE INDEX IF NOT EXISTS idx_servis_is_emri_durum ON servis.is_emri (sirket_id, durum);
+CREATE INDEX IF NOT EXISTS idx_servis_is_emri_atanan ON servis.is_emri (sirket_id, atanan_kullanici_id);
+CREATE INDEX IF NOT EXISTS idx_servis_is_emri_sla ON servis.is_emri (sirket_id, sla_hedef);
+
+CREATE TABLE IF NOT EXISTS servis.is_emri_kalem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    is_emri_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    tur VARCHAR(20) NOT NULL,
+    stok_id BIGINT,
+    aciklama VARCHAR(300),
+    adet NUMERIC(19,2) NOT NULL DEFAULT 1,
+    birim_fiyat NUMERIC(19,2) NOT NULL DEFAULT 0,
+    kdv_orani NUMERIC(5,2) NOT NULL DEFAULT 20,
+    toplam NUMERIC(19,2) NOT NULL DEFAULT 0,
+    stok_dusuldu BOOLEAN NOT NULL DEFAULT FALSE,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS servis.olay (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    is_emri_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    tur VARCHAR(30) NOT NULL,
+    aciklama VARCHAR(500),
+    kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_servis_olay_emri ON servis.olay (is_emri_id, olusturma_tarihi);
+
+CREATE TABLE IF NOT EXISTS tedarik.rfq (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    rfq_no VARCHAR(40) NOT NULL,
+    baslik VARCHAR(250) NOT NULL,
+    aciklama TEXT,
+    talep_id BIGINT,
+    son_teklif_tarihi DATE,
+    durum VARCHAR(30) NOT NULL DEFAULT 'TASLAK',
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_tedarik_rfq_no UNIQUE (sirket_id, rfq_no)
+);
+
+CREATE TABLE IF NOT EXISTS tedarik.rfq_kalem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    rfq_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    stok_id BIGINT,
+    aciklama VARCHAR(300),
+    miktar NUMERIC(19,2) NOT NULL DEFAULT 1,
+    birim VARCHAR(20),
+    hedef_fiyat NUMERIC(19,2),
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS tedarik.rfq_tedarikci (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    rfq_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    cari_id BIGINT NOT NULL,
+    durum VARCHAR(20) NOT NULL DEFAULT 'DAVET_EDILDI',
+    token VARCHAR(80) UNIQUE,
+    gonderim_tarihi TIMESTAMP,
+    teklif_verme_tarihi TIMESTAMP,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_tedarik_rfq_tedarikci_rfq ON tedarik.rfq_tedarikci (rfq_id);
+CREATE INDEX IF NOT EXISTS idx_tedarik_rfq_tedarikci_token ON tedarik.rfq_tedarikci (token);
+
+CREATE TABLE IF NOT EXISTS tedarik.rfq_teklif (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    rfq_id BIGINT NOT NULL,
+    rfq_tedarikci_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    cari_id BIGINT NOT NULL,
+    para_birimi VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    gecerlilik_tarihi DATE,
+    teslim_suresi_gun INTEGER,
+    genel_toplam NUMERIC(19,2) NOT NULL DEFAULT 0,
+    notlar VARCHAR(500),
+    durum VARCHAR(20) NOT NULL DEFAULT 'VERILDI',
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_tedarik_rfq_teklif_tedarikci UNIQUE (rfq_tedarikci_id)
+);
+
+CREATE TABLE IF NOT EXISTS tedarik.rfq_teklif_kalem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    teklif_id BIGINT NOT NULL,
+    rfq_kalem_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    birim_fiyat NUMERIC(19,2) NOT NULL DEFAULT 0,
+    miktar NUMERIC(19,2) NOT NULL DEFAULT 0,
+    kdv_orani NUMERIC(5,2) NOT NULL DEFAULT 20,
+    toplam NUMERIC(19,2) NOT NULL DEFAULT 0,
+    marka_model VARCHAR(150),
+    teslim_suresi_gun INTEGER,
+    CONSTRAINT uq_tedarik_teklif_kalem UNIQUE (teklif_id, rfq_kalem_id)
+);
+
+CREATE TABLE IF NOT EXISTS tedarik.cerceve_anlasma (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    anlasma_no VARCHAR(40) NOT NULL,
+    cari_id BIGINT NOT NULL,
+    baslik VARCHAR(250) NOT NULL,
+    aciklama TEXT,
+    baslangic_tarihi DATE,
+    bitis_tarihi DATE,
+    para_birimi VARCHAR(10) NOT NULL DEFAULT 'TRY',
+    limit_tutar NUMERIC(19,2),
+    durum VARCHAR(20) NOT NULL DEFAULT 'AKTIF',
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    guncelleme_tarihi TIMESTAMP,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uq_tedarik_cerceve_anlasma_no UNIQUE (sirket_id, anlasma_no)
+);
+
+CREATE TABLE IF NOT EXISTS tedarik.cerceve_anlasma_kalem (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    anlasma_id BIGINT NOT NULL,
+    sirket_id BIGINT NOT NULL,
+    stok_id BIGINT,
+    aciklama VARCHAR(300),
+    birim VARCHAR(20),
+    birim_fiyat NUMERIC(19,2) NOT NULL DEFAULT 0,
+    kdv_orani NUMERIC(5,2) NOT NULL DEFAULT 20,
+    miktar_limiti NUMERIC(19,2),
+    kullanilan_miktar NUMERIC(19,2) NOT NULL DEFAULT 0,
+    aktif BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS tedarik.tedarikci_puan (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    sirket_id BIGINT NOT NULL,
+    cari_id BIGINT NOT NULL,
+    rfq_id BIGINT,
+    puan INTEGER NOT NULL,
+    "not" VARCHAR(500),
+    olusturan_kullanici_id BIGINT,
+    olusturma_tarihi TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_tedarik_tedarikci_puan ON tedarik.tedarikci_puan (sirket_id, cari_id);
 
 CREATE TABLE IF NOT EXISTS sistem.seri_sayac (
     sirket_id BIGINT NOT NULL,

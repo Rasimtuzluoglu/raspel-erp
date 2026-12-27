@@ -1002,7 +1002,9 @@
     "bilgiBankasi": "Bilgi Bankası",
     "abonelikler": "Abonelikler",
     "pazarlamaGrubu": "Pazarlama",
-    "pazarlama": "Pazarlama"
+    "pazarlama": "Pazarlama",
+    "servis": "Teknik Servis",
+    "tedarikMerkezi": "Tedarik Merkezi"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",
@@ -1091,7 +1093,8 @@
     "istisnaDetayi": "İstisna Detayı",
     "destekPortal": "Destek Talebi",
     "canliDestek": "Canlı Destek",
-    "imzaOnay": "İmza Onayı"
+    "imzaOnay": "İmza Onayı",
+    "tedarikTeklif": "Tedarikçi Teklifi"
   },
   "shortcuts": {
     "title": "Klavye Kısayolları",

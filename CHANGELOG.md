@@ -2,6 +2,31 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.18.0] - 2026-12-28 (Faz 4: Teknik Servis İş Emirleri + Tedarik Merkezi)
+
+### Teknik Servis (`servis` şeması, `/servis`)
+- **İş emirleri:** `SRV-YYYY-NNNNNN`, başlık/açıklama, müşteri/iletişim/adres, cihaz + seri no + garanti bitişi, öncelik (DUSUK/NORMAL/YUKSEK/ACIL), atanan kullanıcı, randevu penceresi, SLA dakika/hedef; `SERVIS_READ/WRITE` yetkileri.
+- **Yaşam döngüsü:** `YENI → PLANLANDI → YOLDA → SAHADA → TAMAMLANDI` ve `IPTAL`; geçersiz geçişler 400; tamamlamada ücret kalem toplamlarından hesaplanır; olay geçmişi (durum değişiklikleri kullanıcı/zamanla).
+- **Kalemler:** `HIZMET`/`PARCA` (açıklama, adet, birim fiyat, KDV → satır toplamı); stok düşümü MVP’de yapılmaz (`stokDusuldu=false`).
+- **Ekran:** `/servis` — KPI şeridi (Açık, Planlanan, Yolda, Sahada, Gecikmiş, Bugün), filtre/sayfalama, iş emri oluşturma/düzenleme, detay + kalem yönetimi + durum aksiyonları (Planla, Yola Çıktı, Sahada Başla, Tamamla, İptal).
+
+### Tedarik Merkezi (`tedarik` şeması, `/tedarik`)
+- **RFQ:** `RFQ-YYYY-NNNNNN`; kalemler + tedarikçi davetleri (cari), `sonTeklifTarihi`; `TASLAK → TEKLIF_TOPLANIYOR → DEGERLENDIRME → SIPARISE_DONUSTU` / `IPTAL`. Gönderimde tedarikçi başına tekil token’lı `/tedarik/teklif/{token}` bağlantısı.
+- **Public tedarikçi teklifi (`/api/tedarik/public/teklif/{token}`, `/tedarik/teklif/:token`):** token ile RFQ/kalem bilgisi; süre ve durum kontrolü (`teklifVerilebilir`, `durumMesaji`); kalem bazlı birim fiyat/KDV/marka-model/teslim günü + header alanları; sunucu tarafı toplam hesabı; aynı tedarikçi için upsert; onaylı tekliflerde güncelleme.
+- **Karşılaştırma & sipariş:** Detayda teklif karşılaştırma matrisi (kalem × tedarikçi, en iyi fiyat vurgusu, toplam/teslim/geçerlilik); “Kazanan Yap” (`teklif-sec`) ve kazanan teklifden gerçek `SatinalmaSiparis` + kalemleri oluşturma (`siparise-donustur`, `SAS-...`).
+- **Çerçeve anlaşma:** `CSA-YYYY-NNNNNN`; tedarikçi, tarih aralığı, limit, kalem fiyatları + miktar limiti; kullanım ekleme (limit aşımı 400), güncellemede kullanılan miktarların korunması, durum `AKTIF/PASIF/IPTAL` (PUT ile iptal dahil).
+- **3’lü eşleştirme:** Satınalma siparişi ↔ teslim alınan miktar ↔ ALIŞ faturaları; `BEKLIYOR/KISMI/ESLESTI/FARKLI`, fark ve tolerans hesabı, fatura listesi, özet/filtre/sayfalama.
+- **Tedarikçi puanları:** 1–5 puan + not + opsiyonel RFQ; tedarikçi başına ortalama puan ve işlem sayıları; puan geçmişi.
+- **Ekran:** `/tedarik` — RFQ / Çerçeve Anlaşmalar / 3’lü Eşleştirme / Tedarikçi Puanları sekmeleri.
+
+### Altyapı & doğrulama
+- **V224 migration:** `servis` + `tedarik` şemaları/tabloları, indeksler, `SERVIS_READ/WRITE`, grant’ler; `SeriNoServisi` SRV/RFQ/CSA sayaçları; public tedarik uçları `permitAll` + CSRF muafiyetli; test şeması güncellendi.
+- Hedefli backend testleri (H2 entegrasyon 6 + güvenlik 5) geçti; frontend **469 dosya / 4829 test**, lint/i18n/design temiz, bundle **155,2 KB JS / 21,7 KB CSS gzip**; Cypress `servis-tedarik` 5/5, `a11y-smoke` 16/16, `navigation` 16/16; Lighthouse `/servis` ve `/tedarik` **100/100/100/100**.
+- Canlı E2E: iş emri oluştur→kalem→YOLDA/SAHADA/TAMAMLANDI (ücret 600); RFQ→gönder→public teklif (1140)→kazanan→sipariş (`SAS-4-2026-000005`); çerçeve kullanım/limit/iptal; 3’lü eşleştirme `BEKLIYOR`; tedarikçi puanı 4/ortalama 4; test verileri temizlendi; V224 PostgreSQL’de; Docker 2.18.0.
+
+### Sıradaki
+- Faz 5: Kalite Yönetimi + Bakım Yönetimi + PLM.
+
 ## [2.17.0] - 2026-12-28 (Faz 3: Dijital İmza + Uçtan Uca Belge Akışı)
 
 ### Dijital İmza

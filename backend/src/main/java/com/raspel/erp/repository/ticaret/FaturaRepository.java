@@ -609,4 +609,13 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
             "AND f.durum <> :iptal AND f.vadeTarihi IS NOT NULL")
     List<Fatura> vadesiGecenAdaylar(@Param("sirketId") Long sirketId,
                                     @Param("iptal") Fatura.FaturaDurum iptal);
+
+    /** 3'lu eslesme: secili satinalma siparislerine bagli, iptal olmayan ALIS faturalari. */
+    @Query("SELECT f FROM Fatura f WHERE f.sirketId = :sirketId " +
+            "AND f.satinalmaSiparisId IN :siparisIds AND f.tur = :tur AND f.durum <> :durum " +
+            "ORDER BY f.tarih ASC, f.id ASC")
+    List<Fatura> eslesmeFaturalari(@Param("sirketId") Long sirketId,
+                                   @Param("siparisIds") java.util.Collection<Long> siparisIds,
+                                   @Param("tur") Fatura.FaturaTur tur,
+                                   @Param("durum") Fatura.FaturaDurum durum);
 }

@@ -426,6 +426,15 @@
     ],
     "Pazarlama": [
       "pazarlama"
+    ],
+    "Servis": [
+      "servis"
+    ],
+    "Tedarik": [
+      "tedarik"
+    ],
+    "TedarikTeklif": [
+      "tedarik"
     ]
   },
   "all": [
@@ -533,6 +542,8 @@
     "canliDestek",
     "abonelik",
     "pazarlama",
-    "imza"
+    "imza",
+    "servis",
+    "tedarik"
   ]
 }

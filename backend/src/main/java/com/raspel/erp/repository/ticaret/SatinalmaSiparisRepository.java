@@ -22,4 +22,8 @@ public interface SatinalmaSiparisRepository extends JpaRepository<SatinalmaSipar
     @Query("SELECT s.siparisNo FROM SatinalmaSiparis s " +
             "WHERE s.sirketId = :sirketId AND s.siparisNo LIKE CONCAT(:prefix, '%')")
     List<String> findSiparisNoByPrefix(@Param("prefix") String prefix, @Param("sirketId") Long sirketId);
+
+    List<SatinalmaSiparis> findBySirketId(Long sirketId);
+
+    List<SatinalmaSiparis> findBySirketIdAndDurumNotOrderByTarihDescIdDesc(Long sirketId, String durum);
 }
