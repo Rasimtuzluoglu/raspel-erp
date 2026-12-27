@@ -598,9 +598,13 @@ public class KullaniciService {
         String taban = frontendUrl != null && !frontendUrl.isBlank() ? frontendUrl : "http://localhost:5173";
         String baglanti = taban.replaceAll("/+$", "") + "/sifre-sifirla?token=" + hamToken;
         String konu = "RasPel ERP - Şifre Sıfırlama";
-        String html = "<p>Sayın " + (k.getDisplayName() != null ? k.getDisplayName() : k.getUsername()) + ",</p>"
+        // Kullanici kaynakli alanlar HTML'e escape edilerek yazilir (HTML injection).
+        String hitap = org.springframework.web.util.HtmlUtils.htmlEscape(
+                k.getDisplayName() != null ? k.getDisplayName() : k.getUsername());
+        String guvenliBaglanti = org.springframework.web.util.HtmlUtils.htmlEscape(baglanti);
+        String html = "<p>Sayın " + hitap + ",</p>"
                 + "<p>Şifrenizi sıfırlamak için aşağıdaki bağlantıya tıklayın. Bağlantı 1 saat geçerlidir ve tek kullanımlıktır.</p>"
-                + "<p><a href=\"" + baglanti + "\">Şifremi sıfırla</a></p>"
+                + "<p><a href=\"" + guvenliBaglanti + "\">Şifremi sıfırla</a></p>"
                 + "<p>Bu talebi siz yapmadıysanız bu e-postayı dikkate almayın.</p>"
                 + "<p>RasPel ERP</p>";
         boolean gonderildi = emailService.htmlGonder(k.getEmail(), konu, html);

@@ -15,6 +15,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -41,11 +45,13 @@ public class SecurityConfig {
     @Value("${app.security.https-only:false}")
     private boolean httpsOnly;
 
+    @Value("${app.security.csrf.enabled:true}")
+    private boolean csrfEnabled;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .headers(headers -> headers
                 .frameOptions(frame -> frame.deny())
@@ -108,6 +114,22 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(kurulumGuardFilter, JwtAuthFilter.class);
 
+        // CSRF: cerez tabanli oturumda degistiren istekler icin cift gonderim
+        // token'i (XSRF-TOKEN cookie + X-XSRF-TOKEN header). Authorization: Bearer
+        // (PAT) istemcileri cerez kullanmadigi icin muaftir.
+        if (csrfEnabled) {
+            CookieCsrfTokenRepository tokenRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+            tokenRepository.setCookieCustomizer(cookie -> cookie.path("/").sameSite("Strict"));
+            CsrfTokenRequestAttributeHandler requestHandler = new CsrfTokenRequestAttributeHandler();
+            http.csrf(csrf -> csrf
+                    .csrfTokenRepository(tokenRepository)
+                    .csrfTokenRequestHandler(requestHandler)
+                    .ignoringRequestMatchers(bearerIstekMatcher()));
+            http.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
+        } else {
+            http.csrf(csrf -> csrf.disable());
+        }
+
         if (!httpsOnly) {
             // HTTPS yokken (dev) HSTS'yi gecici tut, tarayici kirmasin
             http.headers(headers -> headers.httpStrictTransportSecurity(hsts -> hsts
@@ -131,6 +153,14 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+    /** Bearer (PAT) istemcileri cookie tasimaz; CSRF muafiyeti. */
+    private static RequestMatcher bearerIstekMatcher() {
+        return request -> {
+            String auth = request.getHeader("Authorization");
+            return auth != null && auth.startsWith("Bearer ");
+        };
     }
 
     @Bean

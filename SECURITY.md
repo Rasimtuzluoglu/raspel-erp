@@ -31,9 +31,12 @@ GRAFANA_PASSWORD=
 
 ### Güvenlik Ayarları (prod otomatik)
 
-- JWT cookie: `Secure` + `HttpOnly` + `SameSite=Strict`
-- HSTS aktif
-- Actuator: yalnızca `health` ve `prometheus` kimliksiz erişilebilir; diğer uçlar ADMIN
+- JWT cookie: `Secure` + `HttpOnly` + `SameSite=Strict`; JWT yanıt gövdesinde **dönmez**
+- CSRF: çerez tabanlı oturumda `XSRF-TOKEN` çerezi + `X-XSRF-TOKEN` başlığı (çift gönderim); `Authorization: Bearer` (PAT) istemcileri muaf
+- HSTS aktif; prod'da HTTP istekleri `Host` başlığından bağımsız olarak HTTPS'e yönlendirilir (yerel HTTP router'ları yalnız `APP_DOMAIN=localhost` iken tanımlıdır)
+- CORS tek kaynak: Spring Security (`APP_CORS_ALLOWED_ORIGINS`); Traefik'te ikinci bir CORS katmanı yoktur
+- Actuator: yalnızca `/actuator/health` (özet) public; `/actuator/prometheus` scrape token'ı veya platform yöneticisi; diğer uçlar platform yöneticisi ve dış trafiğe kapalı
+- Swagger/OpenAPI prod'da kapalıdır; hata yanıtlarında stacktrace/mesaj ayrıntısı dönmez
 - `/api/sirketler/aktif` public değil
 - Şifre politikası: min 8, max 72, büyük/küçük harf + rakam + özel karakter
 - Giriş rate limit: 5 deneme / 60 sn (IP **ve** kullanıcı adı bazında; şifre sıfırlama uçları dahil)
@@ -50,11 +53,15 @@ GRAFANA_PASSWORD=
 - PITR (point-in-time recovery) gereksinimi için PostgreSQL WAL arşivleme (`archive_mode=on`) ayrıca yapılandırılmalıdır; mevcut kurulum günlük snapshot seviyesindedir.
 - Kurtarma tatbikatı: `scripts/disaster-recovery-test.ps1` (üç ayda bir çalıştırılması önerilir).
 
-### Anahtar Döndürme
+### Anahtar Döndürme ve Sır Hijyeni
 
 - `JWT_SECRET` değerini düzenli döndürün (öneri: 90 günde bir)
 - Döndürme sırasında tüm oturumlar geçersiz olur (kullanıcılar yeniden giriş yapar)
+- **2026-12-27:** Eski JWT anahtarı `.gitleaks.toml` içinde açıkta kaldığı için yeniden üretildi; tüm oturumlar geçersiz oldu. `.gitleaks.toml` içinde secret literal'i tutulmaz ve dosya yol muafiyeti kaldırıldı.
+- `.env` asla commit edilmez; yeni kurulumda `.env.example` kopyalanıp tüm sırlar güçlü rastgele değerlerle doldurulur (`openssl rand -base64 48`).
+- Gitleaks/Trivy CI kapıları zorunludur; `.trivyignore` muafiyetleri yalnız gerekçeli ve süreli olmalıdır.
+- Anahtar sızması şüphesinde yalnız JWT değil; DB/Redis/RabbitMQ/MinIO/VAPID/AI/vault anahtarları da rotate edilmelidir.
 
 ## Kapsam Dışı
 
-- Local dev ortamındaki varsayılan şifreler (`admin/admin123` dev seed) üretimde geçerli değildir; `APP_ADMIN_PASSWORD` ile değiştirilmelidir
+- Demo/dev veritabanındaki varsayılan hesaplar (`admin/admin123` gibi) üretime taşınmamalıdır; üretim ilk kurulumu güçlü parolayla yapılmalı, mevcut ortamlarda varsayılan parolalar değiştirilmelidir.

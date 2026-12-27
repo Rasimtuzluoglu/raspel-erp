@@ -52,12 +52,13 @@ title = "RasPel ERP Gitleaks Config"
 [allowlist]
   description = "Allowlisted patterns"
   # Gecmis (legacy) commit'ler: v1.22.0 oncesinde kalan ve o tarihten sonra ROTATE
-  # EDILEN sirlar / yanlis-pozitifler. Dogrulama:
-  #  - Canli .env'deki JWT_SECRET (92 karakter) bu gecmis degerlerin hicbiriyle eslesmiyor.
+  # EDILEN sirlar / yanlis-pozitifler.
   #  - DB/Redis/RabbitMQ parolalari v1.22.0'da guclu degerlerle donduruldu.
-  #  - HEAD'de ilgili dosyalar temiz: application.properties/docker-compose varsayilanlari
-  #    kaldirildi; frontend/cypress/e2e/screenshots.cy.js silindi.
+  #  - JWT_SECRET 2026-12-27'de yeniden uretildi; eski deger artik gecersiz.
+  #  - Bu dosyadaki eski sabit secret literal'leri kaldirildi; .gitleaks.toml
+  #    yol muafiyeti kaldirildi (config icinde secret saklanamaz).
   # Not: Yalnizca bu commit'ler muaf; HEAD ve gelecekteki commit'ler taranmaya devam eder.
+  # Bu dosyada secret literal'i TUTULMAZ; yalnizca desen/allowlist tanimlari yer alir.
   commits = [
     '''2e03e7922e7224d8f6ff0a067b8f0211c230576c''',
     '''eb5c51b7f9a89a06ae4569d348d7d7de410488b0''',
@@ -74,7 +75,6 @@ title = "RasPel ERP Gitleaks Config"
     '''(^|/)node_modules/''',
     '''(^|/)target/''',
     '''(^|/)dist/''',
-    '''\.gitleaks\.toml$''',
     '''SECURITY\.md$''',
     '''scripts/disaster-recovery-test\.ps1$''',
     '''backend/src/test/''',
@@ -85,8 +85,6 @@ title = "RasPel ERP Gitleaks Config"
     '''(?i)degistir''',
     '''(?i)ornek@example\.com''',
     '''(?i)^(your-|my-|<|example)''',
-    '''dGhpcyBpcyBhIHZlcnkgbG9uZyBzZWNyZXQga2V5''',
-    '''cmFzcGVsLWVycC1qd3Qtc2VjcmV0LWtleS1mb3ItZGV2ZWxvcG1lbnQtYW5kLXRlc3RpbmctcHVycG9zZXMtMjAyNg==''',
     '''raspel_pat_test''',
     # Yanlis-pozitif: degisken adi "token" iceriyor ama sir degil.
     '''(?i)sifresifirlatokenrepository'''

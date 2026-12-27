@@ -207,11 +207,12 @@ public class KullaniciController {
 
     @PostMapping("/giris-sirket")
     @Operation(summary = "Şirket seçerek girişi tamamla", description = "Kullanıcı adı/şifre doğrulama sonrası şirket seçip JWT token alır")
-    public ResponseEntity<LoginResponse> girisSirket(@RequestBody java.util.Map<String, Object> req,
+    public ResponseEntity<LoginResponse> girisSirket(@RequestBody @jakarta.validation.Valid
+                                                          com.raspel.erp.dto.sistem.GirisSirketRequest req,
                                                       HttpServletResponse response) {
-        String girisToken = (String) req.get("girisToken");
-        Long sirketId = req.get("sirketId") != null ? Long.valueOf(req.get("sirketId").toString()) : null;
-        boolean rememberMe = Boolean.TRUE.equals(req.get("rememberMe"));
+        String girisToken = req.getGirisToken();
+        Long sirketId = req.getSirketId();
+        boolean rememberMe = Boolean.TRUE.equals(req.getRememberMe());
         LoginResponse loginResponse = kullaniciService.girisSirket(girisToken, sirketId, rememberMe);
         jwtCookieEkle(response, loginResponse.getToken(), rememberMe);
         return ResponseEntity.ok(loginResponse);
@@ -296,12 +297,13 @@ public class KullaniciController {
     @PostMapping("/sirket-degistir")
     @Operation(summary = "Şirket değiştir", description = "Oturum açıkken şirketi değiştirir ve yeni JWT token döndürür")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<LoginResponse> sirketDegistir(@RequestBody java.util.Map<String, Object> req,
+    public ResponseEntity<LoginResponse> sirketDegistir(@RequestBody @jakarta.validation.Valid
+                                                            com.raspel.erp.dto.sistem.SirketDegistirRequest req,
                                                         HttpServletRequest request,
                                                         HttpServletResponse response) {
         Long kullaniciId = (Long) request.getAttribute("kullaniciId");
-        Long sirketId = req.get("sirketId") != null ? Long.valueOf(req.get("sirketId").toString()) : null;
-        boolean rememberMe = Boolean.TRUE.equals(req.get("rememberMe"));
+        Long sirketId = req.getSirketId();
+        boolean rememberMe = Boolean.TRUE.equals(req.getRememberMe());
         LoginResponse loginResponse = kullaniciService.sirketDegistir(kullaniciId, sirketId, rememberMe);
         jwtCookieEkle(response, loginResponse.getToken(), rememberMe);
         return ResponseEntity.ok(loginResponse);

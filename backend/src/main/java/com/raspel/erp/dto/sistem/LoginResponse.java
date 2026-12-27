@@ -1,5 +1,6 @@
 package com.raspel.erp.dto.sistem;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import java.util.List;
 
@@ -18,6 +19,11 @@ public class LoginResponse {
     private String role;
     private Boolean sahaKullanici;
     private Long personelId;
+    /**
+     * JWT yalnizca HttpOnly cookie ile tasinir; yanit govdesine asla yazilmaz.
+     * Sunucu tarafi cookie olusturmak icin getter'i kullanir.
+     */
+    @JsonIgnore
     private String token;
 
     private Boolean twoFactorGerekli;

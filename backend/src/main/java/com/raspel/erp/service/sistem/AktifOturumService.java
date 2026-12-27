@@ -180,10 +180,13 @@ public class AktifOturumService {
      * tüm oturumları kilitlememesi isteniyorsa `app.oturum.redis-fail-closed=false`.
      */
     public boolean aktifOturumMu(Long kullaniciId, String jti) {
-        if (kullaniciId == null || jti == null) return true;
+        // Fail-closed: jti ve kayitli aktif oturum zorunlu. Kayit yoksa token
+        // kabul edilmez; boylece imza anahtari sizsa bile kayitsiz jti ile
+        // token uretmek yeterli olmaz.
+        if (kullaniciId == null || jti == null || jti.isBlank()) return false;
         try {
             String aktif = redisTemplate.opsForValue().get(AKTIF_JTI_KEY + kullaniciId);
-            return aktif == null || aktif.equals(jti);
+            return aktif != null && aktif.equals(jti);
         } catch (Exception e) {
             log.warn("Aktif oturum kontrolu yapilamadi (redis-fail-closed={}): {}", redisFailClosed, e.getMessage());
             return !redisFailClosed;

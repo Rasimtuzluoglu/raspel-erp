@@ -136,8 +136,10 @@ class AktifOturumServiceTest {
     }
 
     @Test
-    void testAktifOturumMu_KayitYoksaFailOpen() {
+    void testAktifOturumMu_KayitYoksaFailClosed() {
         when(valueOps.get("session:aktif:1")).thenReturn(null);
-        assertTrue(aktifOturumService.aktifOturumMu(1L, "herhangi"));
+        assertFalse(aktifOturumService.aktifOturumMu(1L, "herhangi"));
+        assertFalse(aktifOturumService.aktifOturumMu(1L, null));
+        assertFalse(aktifOturumService.aktifOturumMu(null, "herhangi"));
     }
 }

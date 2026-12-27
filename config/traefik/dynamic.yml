@@ -11,13 +11,15 @@ http:
         burst: 50
 
     # Guvenlik basliklari: API ve frontend router'larina uygulanir.
+    # CORS tek kaynak olarak Spring Security'dedir (APP_CORS_ALLOWED_ORIGINS);
+    # burada ikinci bir CORS katmani tanimlanmaz.
     security-headers:
       headers:
         stsSeconds: 31536000
         stsIncludeSubdomains: true
         stsPreload: true
         contentTypeNosniff: true
-        browserXssFilter: true
+        browserXssFilter: false
         referrerPolicy: "strict-origin-when-cross-origin"
         frameDeny: true
         customFrameOptionsValue: "DENY"
@@ -26,32 +28,10 @@ http:
           Server: ""
           X-Powered-By: ""
 
-    cors-headers:
-      headers:
-        accessControlAllowOriginList:
-          - "http://localhost:5173"
-          - "http://localhost:8000"
-          - "http://localhost"
-          - "https://localhost"
-        accessControlAllowMethods: "GET,POST,PUT,DELETE,OPTIONS"
-        accessControlAllowHeaders: "*"
-        accessControlAllowCredentials: true
-        accessControlMaxAge: 3600
-
     # Traefik dashboard icin temel kimlik dogrulama.
-    #
     # DASHBOARD_BASIC_AUTH doluysa (htpasswd formati: `kullanici:$2y$...`) bu
     # middleware tanimlanir; `docker-compose.yml` dashboard router'ina
-    # `DASHBOARD_MIDDLEWARES` ile ekler.
-    #
-    # KOSULLU OLMANIN SEBEBI: `basicAuth.users: ['']` gecersiz bir kayittir ve
-    # dosya saglayicisinin bu middleware'i dusurmesine yol acar (dashboard 500).
-    # .env'de de bos birakildigi icin dashboard hicbir zaman acilmazdi.
-    #
-    # Bos birakilmasinin guvenlik acigi olmamasi icin dashboard yine de SADECE
-    # loopback'e bagli portta calisir (127.0.0.1:8080). URETIMDE
-    # `DASHBOARD_BASIC_AUTH` + `DASHBOARD_MIDDLEWARES` ZORUNLUDUR
-    # (docs/GO-LIVE.md checklist).
+    # `DASHBOARD_MIDDLEWARES` ile ekler. Bos ise tanimlanmaz.
     {{ if ne (env "DASHBOARD_BASIC_AUTH") "" }}
     dashboard-auth:
       basicAuth:
@@ -60,9 +40,11 @@ http:
     {{ end }}
 
   routers:
-    # HTTP (port 80) — gercek domainler HTTPS'e yonlendirilir. localhost/127.0.0.1
-    # yerel gelistirme icin HTTP olarak birakilir (ACME localhost'a sertifika uretemez).
-    # ACME http-01 challenge router'i Traefik tarafindan otomatik eklenir.
+    {{ if eq (env "APP_DOMAIN") "localhost" }}
+    # Yerel gelistirme (APP_DOMAIN=localhost): localhost/127.0.0.1 HTTP uzerinden
+    # servis edilir; HTTPS self-signed calisir. Bu router'lar YALNIZCA localhost
+    # modunda tanimlidir; gercek alan adinda HTTP istekleri kosulsuz HTTPS'e
+    # yonlendirilir (Host: localhost dahi).
     web-redirect:
       rule: 'PathPrefix(`/`) && !Host(`localhost`) && !Host(`127.0.0.1`)'
       service: noop@internal
@@ -72,7 +54,6 @@ http:
         - redirect-https
       priority: 100000
 
-    # Yerel HTTP erisim (dev): redirect yok, dogrudan servis edilir.
     frontend-http-local:
       rule: 'PathPrefix(`/`) && !PathPrefix(`/api`) && (Host(`localhost`) || Host(`127.0.0.1`))'
       service: frontend
@@ -88,27 +69,11 @@ http:
       entryPoints:
         - web
       middlewares:
-        - cors-headers
         - ratelimit
         - security-headers
       priority: 6
 
-    # Yerel HTTPS (dev). Iki ayri konu:
-    #
-    # 1) BU ROUTER'LAR VAR, cunku `security-headers` icindeki HSTS (stsSeconds +
-    #    includeSubdomains + preload) tarayiciyi localhost'u HTTPS'e zorlar.
-    #    Bu yuzden localhost'ta HTTPS erisimi BIRAKILAMAZ.
-    #
-    # 2) `tls: {}` BOS OLMALI. Traefik `websecure` uzerindeki bir router'da `tls`
-    #    bolumu YOKSA o router'i hic yonlendirmeye katmaz ve 404 doner (router
-    #    "enabled" gorunse bile eslesmez). Bos blok, sertifika istemeden Traefik'in
-    #    kendi self-signed varsayilan sertifikasini kullanmasini saglar.
-    #
-    # ONCEKI DAVRANIS: Bu yol `frontend@file` router'i ile `certResolver:
-    # letsencrypt` tasiyordu. Let's Encrypt `localhost`a sertifika VERMEDIGI icin
-    # Traefik her acilista reddedilen ACME istegi atiyor, loga
-    # `rejectedIdentifier` hatasi yaziyor ve sonunda ayni self-signed sertifikayi
-    # sunuyordu. Simdi: ayni sertifika, ayni 200, ACME hatasi YOK.
+    # Yerel HTTPS: tls: {} bos olmali; self-signed varsayilan sertifika kullanilir.
     frontend-https-local:
       rule: 'PathPrefix(`/`) && !PathPrefix(`/api`) && (Host(`localhost`) || Host(`127.0.0.1`))'
       service: frontend
@@ -116,10 +81,6 @@ http:
         - websecure
       middlewares:
         - security-headers
-      # `tls: {}` BOS OLMALI: bu blok sertifika ISTEMIYOR, Traefik'in kendi
-      # self-signed varsayilan sertifikasini kullanir. Dolu bir `certResolver`
-      # yazilirsa (ornegin letsencrypt) ACME localhost'a sertifika veremedigi icin
-      # router'i devre disi birakip 404 donduruyor.
       tls: {}
       priority: 3
 
@@ -129,31 +90,27 @@ http:
       entryPoints:
         - websecure
       middlewares:
-        - cors-headers
         - ratelimit
         - security-headers
-      # Bkz. `frontend-https-local`: `tls: {}` olmadan websecure router'i calismiyor.
       tls: {}
       priority: 4
+    {{ else }}
+    # Uretim: tum HTTP trafigi HTTPS'e yonlendirilir (Host basligindan bagimsiz).
+    web-redirect:
+      rule: 'PathPrefix(`/`)'
+      service: noop@internal
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-https
+      priority: 100000
 
-    # Uretim HTTPS (port 443) — yalnizca APP_DOMAIN GERCEK BIR ALAN ADI oldugunda.
-    #
-    # NEDEN KOSULLU: Bu blok kosulsuz oldugunda, yerel gelistirmede
-    # (APP_DOMAIN=localhost) `certResolver: letsencrypt` localhost'a sertifika
-    # isteyecek, Let's Encrypt reddedecek ve log `rejectedIdentifier` ile dolacak.
-    # Dolayisiyla:
-    #   - APP_DOMAIN=localhost          -> yalnizca yukaridaki *-https-local
-    #                                      router'lari vardir (sertifikasiz, gurultusuz)
-    #   - APP_DOMAIN=erp.sirketiniz.com -> bu blok tanimli, letsencrypt ile
-    #                                      gercek sertifika alinir (degismeyen davranis)
-    {{ if ne (env "APP_DOMAIN") "localhost" }}
     frontend:
       rule: 'PathPrefix(`/`) && !PathPrefix(`/api`) && Host(`{{ env "APP_DOMAIN" }}`)'
       service: frontend
       entryPoints:
         - websecure
       middlewares:
-        - cors-headers
         - security-headers
       tls:
         certResolver: letsencrypt
@@ -165,7 +122,6 @@ http:
       entryPoints:
         - websecure
       middlewares:
-        - cors-headers
         - ratelimit
         - security-headers
       tls:

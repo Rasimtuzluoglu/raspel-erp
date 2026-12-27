@@ -2,13 +2,23 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.12.2)
+## Güncel Durum (v2.12.3)
 
-- Testler: **2927 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4729 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2931 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4729 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **151,9 KB JS / 17,8 KB CSS gzip** (bütçe içinde).
+
+### Yama / v2.12.3 — Güvenlik sertleştirmesi (tamamlandı, v2.12.3)
+
+- **Sır sızıntısı kapatma:** `.gitleaks.toml` içinde açık kalan canlı `JWT_SECRET` yenilendi; secret literal'leri ve dosya yol muafiyeti kaldırıldı; diğer `.env` sırları geçmişte 0 eşleşme.
+- **Oturum:** `aktifOturumMu` fail-closed (kayıtlı aktif jti zorunlu); `LoginResponse.token` `@JsonIgnore` ile yanıttan çıkarıldı; JWT yalnız HttpOnly + Secure + SameSite=Strict cookie.
+- **CSRF:** `XSRF-TOKEN` çerezi + `X-XSRF-TOKEN` başlığı; Bearer/PAT muafiyeti; Axios `withXSRFToken`; `CsrfSecurityTest` 4 test.
+- **Ağ/başlık:** Traefik yerel router'ları yalnız `APP_DOMAIN=localhost`; prod'da koşulsuz HTTP→HTTPS; Traefik CORS kaldırıldı (tek kaynak Spring); `X-XSS-Protection` tutarlı; CSP `img-src` daraltıldı.
+- **Prod/doğrulama:** Springdoc prod kapalı, stacktrace/mesaj yok, devtools `provided`; upload limitleri 50/55 MB + nginx 56m; `GirisSirketRequest`/`SirketDegistirRequest` DTO doğrulaması; şifre sıfırlama e-postası HTML escape.
+- **Doğrulama:** `mvn -B test` **2931 test**; Vitest **453 dosya / 4729 test**; canlı `/api/durum` 2.12.3, CSRF'siz mutasyon 401/403 / token'lı giriş-çıkış 200-204, eski anahtarla sahte token 401, CORS izinli 200 / izinsiz 403, güvenlik başlıkları doğrulandı. Ayrıntılı rapor: `docs/GUVENLIK-RAPORU-2026-12-27.md`.
+- **Açık öneriler:** demo `admin/admin123` üretime taşınmamalı; CSP `unsafe-eval` kaldırılmalı; kalan `Map` body DTO'ları, 2FA secret şifreleme, Grafana parolası, dev npm audit bulguları, Spring Boot 4 / MinIO SDK yükseltmeleri.
 
 ### Yama / v2.12.2 — Ayarlar ekranı masaüstü revizyonu (tamamlandı, v2.12.2)
 

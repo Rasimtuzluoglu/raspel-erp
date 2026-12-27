@@ -40,6 +40,8 @@ const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: VARSAYILAN_TIMEOUT_MS,
   withCredentials: true,
+  // CSRF: sunucunun XSRF-TOKEN cerezini X-XSRF-TOKEN basligi olarak gonder.
+  withXSRFToken: true,
   headers: {
     'Content-Type': 'application/json'
   }

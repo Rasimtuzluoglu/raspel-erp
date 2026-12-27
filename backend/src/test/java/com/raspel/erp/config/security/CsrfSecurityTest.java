@@ -1,0 +1,86 @@
+package com.raspel.erp.config.security;
+
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * CSRF (cift gonderim cerezi) davranis testi: ozellik test profilinde
+ * varsayilan kapali oldugu icin burada acikca etkinlestirilir.
+ */
+@SpringBootTest(properties = {
+        "app.security.csrf.enabled=true",
+        "management.health.redis.enabled=false",
+        "management.health.rabbit.enabled=false",
+        "management.health.db.enabled=false"
+})
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class CsrfSecurityTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void csrfCereziGetIstemindeYazilirVeHttpOnlyDegildir() throws Exception {
+        MvcResult sonuc = mockMvc.perform(get("/api/kurulum/durum"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        Cookie xsrf = sonuc.getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(xsrf, "GET yaniti XSRF-TOKEN cerezi yazmali");
+        assertFalse(xsrf.getValue().isBlank());
+        String baslik = sonuc.getResponse().getHeaders("Set-Cookie").stream()
+                .filter(h -> h.startsWith("XSRF-TOKEN="))
+                .findFirst()
+                .orElse("");
+        assertTrue(baslik.contains("Path=/"), "XSRF cerezi tum uygulama yollarinda gecerli olmali");
+        assertFalse(baslik.contains("HttpOnly"), "XSRF cerezi JS tarafindan okunabilmeli");
+    }
+
+    @Test
+    void csrfTokensizMutasyon403Doner() throws Exception {
+        mockMvc.perform(post("/api/kullanicilar/giris")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void csrfTokenliMutasyonGecerVeValidasyonaDuser() throws Exception {
+        MvcResult getSonuc = mockMvc.perform(get("/api/kurulum/durum"))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie xsrf = getSonuc.getResponse().getCookie("XSRF-TOKEN");
+        assertNotNull(xsrf);
+
+        mockMvc.perform(post("/api/kullanicilar/giris")
+                        .cookie(new Cookie("XSRF-TOKEN", xsrf.getValue()))
+                        .header("X-XSRF-TOKEN", xsrf.getValue())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void bearerIstekleriCsrfMuafiyetlidir() throws Exception {
+        mockMvc.perform(post("/api/kullanicilar/giris")
+                        .header("Authorization", "Bearer raspel_pat_test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+}

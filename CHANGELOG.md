@@ -2,6 +2,28 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.12.3] - 2026-12-27 (Güvenlik sertleştirmesi: sır rotasyonu, CSRF, HTTPS/başlık sıkılaştırma)
+
+### Güvenlik
+- **Kritik sır sızıntısı kapatıldı:** Canlı `JWT_SECRET` değeri `.gitleaks.toml` içinde açıkta kaldığı için 64 baytlık rastgele anahtarla yenilendi (tüm oturumlar geçersiz oldu). `.gitleaks.toml`'dan sabit secret literal'leri ve `.gitleaks.toml` yol muafiyeti kaldırıldı; yanıltıcı yorum düzeltildi. Diğer canlı sırların git geçmişinde eşleşmediği doğrulandı.
+- **Oturum doğrulaması fail-closed:** `AktifOturumService.aktifOturumMu` artık Redis'te kayıtlı aktif `jti` olmadan token kabul etmiyor (null/boş jti reddi).
+- **CSRF koruması:** Çerez tabanlı oturumda `CookieCsrfTokenRepository` (`XSRF-TOKEN` çerezi, HttpOnly değil) + `X-XSRF-TOKEN` başlığı; `Authorization: Bearer` (PAT) istemcileri muaf; `CsrfCookieFilter`; Axios `withXSRFToken: true`.
+- **Token sızıntısı azaltıldı:** `LoginResponse.token` `@JsonIgnore` ile yanıt gövdesinden çıkarıldı; JWT yalnız HttpOnly cookie ile taşınır (giriş, 2FA, şirket seçimi/değiştirme, oturum uzatma).
+- **Girdi doğrulama:** `/api/kullanicilar/giris-sirket` ve `/sirket-degistir` `Map` yerine `@Valid` bean validation'lı DTO (`GirisSirketRequest`, `SirketDegistirRequest`). Şifre sıfırlama e-postasındaki kullanıcı alanları HTML escape edildi.
+- **HTTPS / CORS / başlıklar:** Traefik'te yerel HTTP/HTTPS router'ları yalnız `APP_DOMAIN=localhost` iken tanımlı; üretimde tüm HTTP trafiği `Host` başlığından bağımsız HTTPS'e yönlenir. Traefik CORS middleware kaldırıldı (tek kaynak Spring CORS). `X-XSS-Protection` çelişkisi giderildi; CSP `img-src` `'self' data: blob:` ile sınırlandı.
+- **Prod sertleştirme:** Springdoc/Swagger prod'da kapalı; hata yanıtlarında stacktrace/mesaj yok; `spring-boot-devtools` `provided` kapsamına alındı; arşiv upload sınırı 50 MB için multipart 50/55 MB ve nginx `client_max_body_size 56m` hizalandı.
+- **Testler:** `CsrfSecurityTest` (4 test), aktif oturum fail-closed testi, login yanıtında token olmadığı + cookie davranışı testi.
+
+### Doğrulama
+- Backend: `mvn -B test` **2931 test**, 0 hata (1 atlama).
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` **453 dosya / 4729 test**, `build`, `bundle:check` temiz.
+- Canlı: `/api/durum` 2.12.3; CSRF başlığı olmayan mutasyon 401/403 ile reddedildi, token'lı giriş/çıkış 200/204; eski anahtarla üretilen sahte token 401; token yanıt gövdesinde yok; oturum çerezi `HttpOnly` + `SameSite=Strict`; CORS izinli origin 200 / izinsiz 403; güvenlik başlıkları (CSP `img-src` daraltma, `X-XSS-Protection: 0`) doğrulandı.
+
+### Bilinen Kalanlar / Öneriler
+- Demo DB'deki `admin/admin123` hesabı üretime taşınmamalı; mevcut ortamlarda parola değiştirilmeli.
+- CSP `script-src 'unsafe-eval'` (vue-i18n runtime derleyicisi) mesaj ön-derleme ile kaldırılmalı.
+- Kalan `@RequestBody Map` uçlarının DTO'ya taşınması, 2FA secret at-rest şifreleme, Grafana parola güçlendirme, dev bağımlılığı `npm audit` bulguları (2 high / 11 moderate), Spring Boot 4 ve MinIO SDK yükseltmeleri.
+
 ## [2.12.2] - 2026-12-27 (Ayarlar ekranı masaüstü revizyonu)
 
 ### Frontend
