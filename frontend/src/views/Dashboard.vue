@@ -928,8 +928,8 @@ onBeforeUnmount(() => {
 }
 .kokpit-sayfa {
   /* Ust seviye bolumler arasi bosluk kart ici ritimden (12-16px) bir kademe
-     buyuk: bolumler net ayrilir. 4pt grid: 24 + 12 = 36px. */
-  --dashboard-bosluk: var(--space-8);
+     buyuk: bolumler net ayrilir. 4pt grid: 16 + 4 = 20px. */
+  --dashboard-bosluk: var(--space-6);
   /* Kokpit kapsamlı tipografi/hedef tokenleri: global --font-* tanımlarına
      dokunmadan masaüstünde gövde 13-14px'e çıkar; mobilde 12px davranışı korunur. */
   --kokpit-hedef: calc(var(--space-8) + var(--space-3));
@@ -944,7 +944,7 @@ onBeforeUnmount(() => {
   max-width: var(--dashboard-icerik-max);
   margin: 0 auto;
   /* Ana icerik zaten kenar boslugu veriyor; cift bosluk olmasin. */
-  padding: 0 0 var(--space-8);
+  padding: 0 0 var(--space-6);
   background-image: none;
   background-repeat: no-repeat;
 }
@@ -1024,6 +1024,13 @@ onBeforeUnmount(() => {
 .kokpit-sayfa--ferah :deep(.hizli-islem--birincil) {
   min-height: 58px;
 }
+/* Kokpit kart dolgusu: PanelKart kompakt dolgusu (20/24) kokpiti sisiriyordu;
+   masaustunde 16px'e iner. Ferah mod genis, mobil (<=900px) dokunulmaz kalir. */
+@media (min-width: 901px) {
+  .kokpit-sayfa:not(.kokpit-sayfa--ferah) :deep(.panel-kart--kompakt) {
+    padding: var(--space-6);
+  }
+}
 /* Hero: sol (KPI + kritik), sağ (hızlı işlemler). */
 .kokpit-sube-kapsam {
   display: inline-flex;
@@ -1067,12 +1074,14 @@ onBeforeUnmount(() => {
   background: var(--surface-bg, var(--bg-card));
   box-shadow: var(--shadow-surface, var(--surface-shadow));
 }
-/* Orta: son islemler + bekleyen isler; sag kart bos yere gerilmez. */
+/* Orta: son islemler + bekleyen isler; sag kart sol kartla ayni yukseklige
+   gerilir (sayfa kanvasindaki bosluk yerine kart ici bosluk; `bekleyen-alt`
+   margin-top:auto ile altta kalir). */
 .kokpit-orta {
   display: grid;
   grid-template-columns: minmax(0, 2.05fr) minmax(280px, 1fr);
   gap: var(--space-gutter, var(--dashboard-bosluk));
-  align-items: start;
+  align-items: stretch;
   min-width: 0;
 }
 .kokpit-orta-akis,

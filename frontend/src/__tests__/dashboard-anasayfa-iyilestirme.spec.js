@@ -178,8 +178,8 @@ describe('Ana Sayfa iyilestirme — CLS, yukleme ve sayac', () => {
 })
 
 describe('Ana Sayfa iyilestirme — hiyerarsi, ritim ve token temizligi', () => {
-  it('ust seviye bolum boslugu 24px tokenindan gelir ve ferah modda buyur', () => {
-    expect(dashboard).toContain('--dashboard-bosluk: var(--space-8);')
+  it('ust seviye bolum boslugu 16px tokenindan gelir ve ferah modda buyur', () => {
+    expect(dashboard).toContain('--dashboard-bosluk: var(--space-6);')
     expect(dashboard).not.toContain('--dashboard-bosluk: 16px;')
   })
 

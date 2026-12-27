@@ -1113,7 +1113,7 @@ const karlilikHedefi = (kalem) => ({
   query: { kategori: kalem.kategori }
 })
 
-const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
+const grafikYukseklik = computed(() => (mobil.value ? 172 : 176))
 </script>
 
 <style scoped>
@@ -1121,7 +1121,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: stretch;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-width: 0;
 }
 .kokpit-grafikler > * {
@@ -1193,7 +1193,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   justify-content: center;
   width: 100%;
   flex: 1 1 auto;
-  min-height: 184px;
+  min-height: 160px;
   min-width: 0;
 }
 .trend-grafik {
@@ -1202,7 +1202,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   justify-content: center;
   gap: var(--space-4);
   flex: 1 1 auto;
-  min-height: 184px;
+  min-height: 160px;
   min-width: 0;
 }
 .karlilik-liste {
@@ -1210,7 +1210,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   flex-direction: column;
   gap: var(--space-1);
   flex: 1 1 auto;
-  min-height: 184px;
+  min-height: 160px;
   min-width: 0;
 }
 .karlilik-lejant {
@@ -1356,7 +1356,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   justify-content: center;
   gap: var(--space-4);
   flex: 1 1 auto;
-  min-height: 184px;
+  min-height: 160px;
   min-width: 0;
 }
 .hedef-gaugeler {
@@ -1366,7 +1366,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   justify-content: space-around;
   gap: var(--space-5);
   flex: 1 1 auto;
-  min-height: 184px;
+  min-height: 160px;
 }
 .butce-liste {
   display: flex;
@@ -1374,7 +1374,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   justify-content: center;
   gap: var(--space-3);
   flex: 1 1 auto;
-  min-height: 184px;
+  min-height: 160px;
 }
 .butce-satir {
   display: flex;
@@ -1418,7 +1418,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 }
 .grafik-iskelet {
   width: 100%;
-  min-height: 184px;
+  min-height: 160px;
   border-radius: var(--radius-md);
   background: var(--bg-muted);
   animation: grafik-nabiz 1.4s ease-in-out infinite;
@@ -1430,7 +1430,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   justify-content: center;
   gap: var(--space-3);
   margin: 0;
-  min-height: 184px;
+  min-height: 160px;
   padding: var(--space-5);
   border: 0;
   border-radius: 0;

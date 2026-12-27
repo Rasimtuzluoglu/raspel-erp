@@ -211,7 +211,7 @@ const durumMetni = computed(() => t(durum.value.anahtar))
 const riskli = computed(() => durum.value === DURUMLAR.altinda)
 const negatifProjeksiyon = computed(() => veriVar.value && tahminiBitis.value < 0)
 const hedefBand = computed(() => ({ alt: 0, ust: NAKIT_GUVENLI_BANT }))
-const grafikYukseklik = computed(() => (mobil.value ? 168 : 240))
+const grafikYukseklik = computed(() => (mobil.value ? 168 : 210))
 
 const gunEtiketi = (tarih) => {
   const zaman = new Date(tarih)
@@ -240,7 +240,7 @@ const seriler = computed(() => [{
   align-items: center;
   gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-5) var(--space-6);
   border: 1px solid var(--surface-border, var(--line));
   border-radius: var(--radius-panel);
   background: var(--surface-bg, var(--bg-card));
@@ -428,7 +428,7 @@ const seriler = computed(() => [{
 }
 .nakit-serit-iskelet--grafik {
   width: 100%;
-  height: 240px;
+  height: 210px;
   border-radius: var(--radius-md);
 }
 @keyframes nakit-serit-nabiz {

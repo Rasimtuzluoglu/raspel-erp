@@ -274,9 +274,9 @@ const kurlariYenile = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
-  padding: 9px 0;
+  padding: 7px 0;
   border: 0;
   border-bottom: 1px solid var(--line-hairline, var(--border));
   border-radius: 0;
@@ -314,7 +314,7 @@ const kurlariYenile = async () => {
 .doviz-kurlar {
   display: flex;
   flex-direction: row;
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin: 0;
 }
 .doviz-kur {

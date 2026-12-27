@@ -2,6 +2,21 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.14.1] - 2026-12-27 (Kokpit 2.0 boşluk sıkılaştırma)
+
+### Anasayfa (kokpit) yoğunluk düzeltmesi
+- **Bölüm ritmi:** Üst seviye bölüm boşluğu 28→20px (`--dashboard-bosluk` 24→16px), sayfa alt dolgusu 24→16px; kokpit PanelKart kompakt dolgusu masaüstünde 20/24→16px (ferah mod ve mobil dokunulmadı).
+- **Hero:** KPI iskelet/yüklü kart min yüksekliği 112→82px (büyük kart 118→101px), bant içi boşluk 16→12px; aksiyon merkezi satırları 40→38px, birincil CTA 52→48px. Sonuç: 1440'da iki kolon 315/312px (önce 366/324, 42px fark → 3px).
+- **Bugün:** Sağ kart (Bekleyen İşler) sol kartla aynı yüksekliğe gerilir (`align-items: stretch`); "Onay merkezi" butonu kartın dibinde sabit. Kart içi gap'ler bir kademe sıkı.
+- **Analiz:** Grafik kart gövde min-height 184→160px, grafik yüksekliği 196→176px, ızgara gap 16→12px; donut/trend kartlarında gereksiz dikey boşluk ~20px'e indi.
+- **Finans bandı:** Nakit Projeksiyonu grafiği 240→210px, kart dolgusu 16/24→12/16px; döviz satır dolgusu 9→7px.
+- Sonuç: 1440×900'de `docH` 2850→**2703px**, 0 taşma/kırpma; 390/1920 ve açık/koyu tema aynı.
+
+### Doğrulama
+- Frontend: lint, `i18n:strict`, `design:check`, `test` **453 dosya / 4751 test**, build, `bundle:check` (**153,5 KB JS / 21,7 KB CSS gzip**) temiz.
+- Cypress: `dashboard.cy.js` 21/21; "Tüm grafikler" 4↔8, "Geçen Ay" dönem değişimi ve detay sekmeleri canlıda doğrulandı.
+- Canlı: Docker backend/frontend 2.14.1 healthy; `/api/durum` 2.14.1.
+
 ## [2.14.0] - 2026-12-27 (Kokpit 2.0 görsel revizyonu + Tailwind 4 & shadcn-vue 2.9)
 
 ### Anasayfa (Sakin Finans Kokpiti 2.0 — Editöryel Bento)

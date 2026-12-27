@@ -301,10 +301,10 @@ const trendSinifi = (yuzde) => {
 <style scoped>
 .finans-ozet-bandi {
   /* İskelet ve yüklü KPI kartı aynı minimum yüksekliği paylaşır (CLS = 0). */
-  --kpi-iskelet-yukseklik: calc(var(--space-8) * 4 + var(--space-6));
+  --kpi-iskelet-yukseklik: calc(var(--space-8) * 3 + var(--space-4));
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-width: 0;
 }
 .finans-ozet-bandi--guncelleniyor .finans-ust {
@@ -339,7 +339,7 @@ const trendSinifi = (yuzde) => {
 }
 .finans-ust > :deep(.kpi-kart:first-child) {
   grid-column: 1 / -1;
-  padding: 0 0 var(--space-4);
+  padding: 0 0 var(--space-3);
   border-left: 0;
   border-bottom: 1px solid var(--line-hairline, var(--line));
 }
@@ -414,7 +414,7 @@ const trendSinifi = (yuzde) => {
 .metrik-iskelet:first-child {
   grid-column: 1 / -1;
   min-height: calc(var(--kpi-iskelet-yukseklik) + var(--space-2));
-  padding: 0 0 var(--space-4);
+  padding: 0 0 var(--space-3);
   border-left: 0;
   border-bottom: 1px solid var(--line-hairline, var(--line));
 }

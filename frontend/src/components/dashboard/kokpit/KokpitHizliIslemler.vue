@@ -225,7 +225,7 @@ const gorunurIslemVar = computed(
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 40px;
+  min-height: 38px;
   padding: 6px 4px;
   border: 0;
   border-bottom: 1px solid var(--line-hairline, var(--border));
@@ -259,7 +259,7 @@ const gorunurIslemVar = computed(
 /* Birincil eylem (Tahsilat) ekrandaki tek solid aksan. */
 .hizli-islem--birincil {
   justify-content: flex-start;
-  min-height: 52px;
+  min-height: 48px;
   margin: var(--space-2) 0 var(--space-4);
   padding: 0 var(--space-5);
   border: 1px solid var(--accent);

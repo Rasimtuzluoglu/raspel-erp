@@ -2,13 +2,18 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.14.0)
+## Güncel Durum (v2.14.1)
 
 - Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4751 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **153,5 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Yama / v2.14.1 — Kokpit boşluk sıkılaştırma (tamamlandı, v2.14.1)
+
+- Bölüm gap 28→20px, kokpit kart dolgusu 20/24→16px (ferah/mobil hariç); KPI min yükseklik 112→82px; hero kolonları 366/324→315/312; Bugün sağ kartı sol kartla eşitlenir (`align-items: stretch`, buton altta); grafik min-height 184→160 ve yükseklik 196→176px; nakit grafiği 240→210px. 1440'da `docH` 2850→2703, 0 taşma/kırpma.
+- Doğrulama: 453 dosya / 4751 Vitest, Cypress dashboard 21/21, bundle 153,5/21,7 KB gzip, Docker 2.14.1.
 
 ### Majör / v2.14.0 — Kokpit 2.0 görsel revizyonu + Tailwind 4 & shadcn-vue 2.9 (tamamlandı, v2.14.0)
 

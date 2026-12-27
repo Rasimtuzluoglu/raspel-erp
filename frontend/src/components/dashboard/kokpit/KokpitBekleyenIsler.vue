@@ -188,6 +188,8 @@ const degerMetni = (oge) => {
 .kokpit-bekleyen.panel-kart {
   min-width: 0;
   height: auto;
+  /* PanelKart kompakt karti ici boslugu (10px) kokpitte bir kademe siki. */
+  gap: var(--space-3);
 }
 .bekleyen-rozet {
   min-width: 20px;
@@ -341,7 +343,7 @@ const degerMetni = (oge) => {
 .bekleyen-iskeletler {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 .bekleyen-iskelet {
   height: 46px;

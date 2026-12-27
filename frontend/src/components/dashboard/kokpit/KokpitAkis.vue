@@ -349,6 +349,10 @@ const zamanMetni = (tarih) => {
 .kokpit-akis {
   min-width: 0;
 }
+/* PanelKart kompakt karti ici boslugu (10px) kokpitte bir kademe siki. */
+.kokpit-akis.panel-kart {
+  gap: var(--space-3);
+}
 .akis-canli {
   width: 7px;
   height: 7px;
@@ -410,7 +414,7 @@ const zamanMetni = (tarih) => {
   min-width: 0;
 }
 .akis-grup + .akis-grup {
-  margin-top: 6px;
+  margin-top: var(--space-1);
 }
 .akis-grup-baslik {
   display: block;
@@ -569,7 +573,7 @@ const zamanMetni = (tarih) => {
 .akis-iskeletler {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 .akis-iskelet {
   height: 48px;
