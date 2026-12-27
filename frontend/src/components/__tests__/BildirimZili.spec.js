@@ -263,6 +263,54 @@ describe('BildirimZili — hızlı erişim', () => {
     expect(wrapper.findAll('.panel-item')).toHaveLength(1)
     expect(wrapper.find('.zil-sayac').text()).toBe('2')
   })
+
+  it('panel zilin 10px üstüne zile bağlı konumlanır (inline CSS değişkenleri)', async () => {
+    await kur()
+    const eskiGenislik = window.innerWidth
+    const eskiYukseklik = window.innerHeight
+    const sidebar = document.createElement('aside')
+    sidebar.className = 'sidebar'
+    document.body.appendChild(sidebar)
+    sidebar.appendChild(wrapper.element)
+    const rect = (deger) => () => ({
+      left: 0, top: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, ...deger, toJSON: () => ({})
+    })
+    const zil = wrapper.find('.bildirim-zili > button')
+    sidebar.getBoundingClientRect = rect({ left: 0, right: 216, width: 216 })
+    zil.element.getBoundingClientRect = rect({ left: 22, top: 793, width: 28, height: 28, right: 50, bottom: 821 })
+
+    try {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1440 })
+      Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: 900 })
+      await zil.trigger('click')
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+
+      const panel = wrapper.find('.bildirim-panel')
+      expect(panel.exists()).toBe(true)
+      expect(panel.element.style.getPropertyValue('--panel-left')).toBe('12px')
+      expect(panel.element.style.getPropertyValue('--panel-bottom')).toBe('117px')
+      expect(panel.element.style.getPropertyValue('--panel-max-h')).toBe('440px')
+      expect(panel.element.style.getPropertyValue('--panel-ok-x')).toBe('24px')
+
+      // Yapı: ok/çentik ilk çocuk, orta içerik kaydırma sarmalayıcısında.
+      const cocuklar = Array.from(panel.element.children)
+      expect(cocuklar[0].classList.contains('panel-ok')).toBe(true)
+      expect(cocuklar[0].getAttribute('aria-hidden')).toBe('true')
+      expect(panel.find('.panel-kaydir').exists()).toBe(true)
+
+      // Panel açıkken resize yeniden konumlandırır.
+      zil.element.getBoundingClientRect = rect({ left: 22, top: 553, width: 28, height: 28, right: 50, bottom: 581 })
+      window.dispatchEvent(new Event('resize'))
+      await wrapper.vm.$nextTick()
+      expect(panel.element.style.getPropertyValue('--panel-bottom')).toBe('357px')
+      expect(panel.element.style.getPropertyValue('--panel-max-h')).toBe('440px')
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: eskiGenislik })
+      Object.defineProperty(window, 'innerHeight', { configurable: true, writable: true, value: eskiYukseklik })
+      sidebar.remove()
+    }
+  })
 })
 
 describe('BildirimZili — zil CSS kapsamı', () => {

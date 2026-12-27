@@ -23,13 +23,25 @@
         v-if="panelAcik"
         ref="panelRef"
         class="bildirim-panel"
+        :style="panelStil"
         role="dialog"
         :aria-label="$t('bildirim.baslik')"
         tabindex="-1"
         @click.stop
       >
+        <span
+          class="panel-ok"
+          aria-hidden="true"
+        />
         <div class="panel-baslik">
-          <strong>{{ $t('bildirim.baslik') }}</strong>
+          <div class="panel-baslik-sol">
+            <strong>{{ $t('bildirim.baslik') }}</strong>
+            <span
+              v-if="okunmamis > 0"
+              class="panel-sayi"
+              data-test="bildirim-panel-sayi"
+            >{{ okunmamis }}</span>
+          </div>
           <div class="panel-ayarlar">
             <Button
               icon="pi pi-sliders-h"
@@ -48,91 +60,95 @@
             />
           </div>
         </div>
-        <div
-          v-if="tercihPaneli"
-          class="tercih-paneli"
-          data-test="zil-hizli-tercihler"
-        >
-          <div class="tercih-baslik">
-            {{ $t('bildirim.hizliTercih') }}
+        <div class="panel-kaydir">
+          <div
+            v-if="tercihPaneli"
+            class="tercih-paneli"
+            data-test="zil-hizli-tercihler"
+          >
+            <div class="tercih-baslik">
+              {{ $t('bildirim.hizliTercih') }}
+            </div>
+            <p
+              v-if="tercihYukleniyor && !tercihYuklendi"
+              class="tercih-bilgi"
+              role="status"
+            >
+              {{ $t('common.loading') }}
+            </p>
+            <p
+              v-else-if="tercihHata"
+              class="tercih-hata"
+              role="alert"
+            >
+              {{ tercihHata }}
+            </p>
+            <BildirimTercihListesi
+              v-else
+              varyant="zil"
+              :otomatik-kaydet="true"
+            />
+            <p
+              v-if="tercihKayitHata"
+              class="tercih-hata"
+              role="alert"
+            >
+              {{ tercihKayitHata }}
+            </p>
           </div>
           <p
-            v-if="tercihYukleniyor && !tercihYuklendi"
-            class="tercih-bilgi"
-            role="status"
-          >
-            {{ $t('common.loading') }}
-          </p>
-          <p
-            v-else-if="tercihHata"
-            class="tercih-hata"
+            v-if="temizleHata"
+            class="panel-hata"
             role="alert"
+            data-test="bildirim-temizle-hata"
           >
-            {{ tercihHata }}
+            {{ temizleHata }}
           </p>
-          <BildirimTercihListesi
-            v-else
-            varyant="zil"
-            :otomatik-kaydet="true"
-          />
-          <p
-            v-if="tercihKayitHata"
-            class="tercih-hata"
-            role="alert"
-          >
-            {{ tercihKayitHata }}
-          </p>
-        </div>
-        <p
-          v-if="temizleHata"
-          class="panel-hata"
-          role="alert"
-          data-test="bildirim-temizle-hata"
-        >
-          {{ temizleHata }}
-        </p>
-        <div
-          v-if="filtrelenmisBildirimler && filtrelenmisBildirimler.length === 0 && !tercihPaneli"
-          class="panel-bos"
-        >
-          <i
-            class="pi pi-inbox"
-            aria-hidden="true"
-          />
-          <p>{{ $t('bildirim.yok') }}</p>
-        </div>
-        <div
-          v-else-if="!tercihPaneli"
-          class="panel-liste"
-        >
-          <button
-            v-for="(b, i) in filtrelenmisBildirimler"
-            :key="i"
-            type="button"
-            class="panel-item"
-            @click="bildirimTikla(b)"
+          <div
+            v-if="filtrelenmisBildirimler && filtrelenmisBildirimler.length === 0 && !tercihPaneli"
+            class="panel-bos"
           >
             <span
-              class="item-ikon"
-              :class="ikonSinifi(b.tur)"
+              class="panel-bos-ikon"
+              aria-hidden="true"
             >
-              <i
+              <i class="pi pi-inbox" />
+            </span>
+            <p>{{ $t('bildirim.yok') }}</p>
+          </div>
+          <div
+            v-else-if="!tercihPaneli"
+            class="panel-liste"
+          >
+            <button
+              v-for="(b, i) in filtrelenmisBildirimler"
+              :key="i"
+              type="button"
+              class="panel-item"
+              @click="bildirimTikla(b)"
+            >
+              <span
+                class="item-ikon"
                 :class="ikonSinifi(b.tur)"
-                aria-hidden="true"
-              />
-            </span>
-            <span class="item-icerik">
-              <strong>{{ b.baslik }}</strong>
-              <span class="item-mesaj">{{ b.mesaj }}</span>
-              <small>
-                <span
-                  v-if="b.kullaniciAdi"
-                  class="kullanici-adi"
-                >{{ b.kullaniciAdi }} · </span>
-                {{ formatTarih(b.tarih || b.olusturmaTarihi) }}
-              </small>
-            </span>
-          </button>
+              >
+                <i
+                  :class="ikonSinifi(b.tur)"
+                  aria-hidden="true"
+                />
+              </span>
+              <span class="item-icerik">
+                <strong>{{ b.baslik }}</strong>
+                <span class="item-mesaj">{{ b.mesaj }}</span>
+                <small>
+                  <span
+                    v-if="b.kullaniciAdi"
+                    class="kullanici-adi"
+                  >{{ b.kullaniciAdi }} · </span>
+                  {{ formatTarih(b.tarih || b.olusturmaTarihi) }}
+                </small>
+              </span>
+            </button>
+          </div>
         </div>
         <div class="panel-alt">
           <Button
@@ -173,6 +189,40 @@ const temizleHata = ref('')
 const ziliRef = ref(null)
 const panelRef = ref(null)
 const zilBtnRef = ref(null)
+const panelStil = ref({})
+
+const sinirla = (deger, min, max) => Math.max(min, Math.min(deger, max))
+
+/**
+ * Paneli zilin 10px ustune, zile bagli bir popover gibi konumlandirir.
+ * Degerler CSS degiskeni olarak panele yazilir; CSS tarafi fallback tasir.
+ */
+const konumHesapla = () => {
+  const dugme = zilDugmesi()
+  if (!dugme?.getBoundingClientRect) return
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const bell = dugme.getBoundingClientRect()
+  const sidebar = dugme.closest?.('.sidebar')
+  const sidebarSol = sidebar?.getBoundingClientRect?.().left ?? 0
+  const genislik = Math.min(360, vw - 24)
+  const sol = Math.round(sinirla(sidebarSol + 12, 12, vw - genislik - 12))
+  const alt = Math.round(Math.max(12, vh - bell.top + 10))
+  const yukseklik = Math.round(Math.min(440, Math.max(180, bell.top - 10 - 12)))
+  const okX = Math.round(
+    sinirla(bell.left + bell.width / 2 - sol, 20, Math.max(20, genislik - 20))
+  )
+  panelStil.value = {
+    '--panel-left': `${sol}px`,
+    '--panel-bottom': `${alt}px`,
+    '--panel-max-h': `${yukseklik}px`,
+    '--panel-ok-x': `${okX}px`
+  }
+}
+
+const panelYenidenKonumla = () => {
+  if (panelAcik.value) konumHesapla()
+}
 
 const zilAriaEtiketi = computed(() =>
   okunmamis.value > 0
@@ -226,6 +276,8 @@ const panelAcikDegistir = () => {
     return
   }
   temizleHata.value = ''
+  // Konum panel DOM'a girmeden once hesaplanir; ilk render'da ziplama olmaz.
+  konumHesapla()
   panelAcik.value = true
   // Zil her acilista guncel tercihleri gostersin; hata olursa paylasilan
   // son durum korunur.
@@ -259,6 +311,7 @@ const panelTusHandler = (e) => {
 onMounted(() => {
   document.addEventListener('click', disariTiklamaHandler)
   document.addEventListener('keydown', panelTusHandler)
+  window.addEventListener('resize', panelYenidenKonumla)
   yukle()
   tercihleriYukle({ zorla: true })
 })
@@ -266,6 +319,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.removeEventListener('click', disariTiklamaHandler)
   document.removeEventListener('keydown', panelTusHandler)
+  window.removeEventListener('resize', panelYenidenKonumla)
 })
 
 const filtrelenmisBildirimler = computed(() =>
@@ -383,22 +437,41 @@ const temizle = async () => {
 }
 .bildirim-panel {
   position: fixed;
-  left: var(--space-6);
-  bottom: 70px;
+  left: var(--panel-left, 12px);
+  bottom: var(--panel-bottom, 70px);
   top: auto;
   z-index: var(--z-overlay);
-  width: min(340px, calc(100vw - 24px));
-  max-height: min(420px, calc(100vh - 90px));
-  overflow-y: auto;
+  width: min(360px, calc(100vw - 24px));
+  max-height: var(--panel-max-h, min(440px, calc(100vh - 90px)));
+  /* Ust/alt sabit kalir, yalniz orta bolum kayar; centik disari tasabilsin. */
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
   background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-panel);
   box-shadow: var(--elev-3);
+  transform-origin: var(--panel-ok-x, 24px) 100%;
 }
-@media (min-width: 901px) {
-  .bildirim-panel {
-    left: 245px;
-  }
+/* Zile bakan centik: elmasin alt yarisi gorunur, ust yarisi kart zeminine karisir. */
+.panel-ok {
+  position: absolute;
+  left: var(--panel-ok-x, 24px);
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--bg-card);
+  border-right: 1px solid var(--line, var(--border));
+  border-bottom: 1px solid var(--line, var(--border));
+  border-bottom-right-radius: var(--radius-xs);
+  pointer-events: none;
+}
+.panel-kaydir {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .panel-hata {
   margin: 0;
@@ -412,11 +485,31 @@ const temizle = async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--space-4);
   padding: var(--space-5) var(--space-6);
   border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  background: var(--bg-card);
+  flex-shrink: 0;
+}
+.panel-baslik-sol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.panel-sayi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 .panel-ayarlar {
   display: flex;
@@ -474,18 +567,31 @@ const temizle = async () => {
   font-size: var(--font-lg);
 }
 .panel-bos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
   text-align: center;
-  padding: var(--space-7);
+  padding: var(--space-7) var(--space-6);
+  color: var(--text-secondary);
+}
+.panel-bos-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
   color: var(--text-muted);
 }
-.panel-bos i {
-  font-size: var(--font-3xl);
-  display: block;
-  margin-bottom: var(--space-3);
+.panel-bos-ikon i {
+  font-size: var(--font-xl);
 }
 .panel-bos p {
   margin: 0;
   font-size: var(--font-md);
+  color: var(--text-secondary);
 }
 .panel-liste {
   padding: var(--space-1) 0;
@@ -559,11 +665,9 @@ const temizle = async () => {
 .panel-alt {
   display: flex;
   justify-content: flex-end;
+  flex-shrink: 0;
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--border);
-  background: var(--bg-card);
-  position: sticky;
-  bottom: 0;
 }
 /* Alt metin butonu icerige gore boyutlanir; etiket tek satirda tam gorunur. */
 @layer app {
@@ -587,13 +691,13 @@ const temizle = async () => {
 .panel-enter-active,
 .panel-leave-active {
   transition:
-    opacity var(--dur-base) var(--ease-standard),
-    transform var(--dur-base) var(--ease-standard);
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
 }
 .panel-enter-from,
 .panel-leave-to {
   opacity: 0;
-  transform: translateY(calc(-1 * var(--space-3)));
+  transform: translateY(6px) scale(0.98);
 }
 @media (prefers-reduced-motion: reduce) {
   .zil-sayac {

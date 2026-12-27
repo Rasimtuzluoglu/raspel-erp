@@ -2,13 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.14.2)
+## Güncel Durum (v2.14.3)
 
-- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4755 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4756 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **153,6 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Yama / v2.14.3 — Bildirim paneli zile bağlı popover (tamamlandı, v2.14.3)
+
+- Panel viewport'a sabit `left: 245px; bottom: 70px` yerine zilin 10px üstünde, zile bağlı yukarı açılan popover: `konumHesapla()` zil/sidebar rect'lerinden `--panel-left`, `--panel-bottom`, `--panel-max-h`, `--panel-ok-x` üretir; resize'da güncellenir, açılış öncesi hesaplanır.
+- 360px genişlik, `--radius-panel`, saç teli kenarlık, `--elev-3` gölge, zile bakan `.panel-ok` çentiği; başlıkta okunmamış sayacı; boş durumda 44×44 yumuşak zeminli ikon; `translateY(6px) scale(.98)` 200ms ease-out giriş (reduced-motion kapalı).
+- Başlık ve alt satır sabit, yalnız `.panel-kaydir` kayar; 2.14.2 buton düzeltmeleri korunur.
+- Doğrulama: **453 dosya / 4756 test**, Cypress dashboard 22/22 + a11y-smoke 9/9 + navigation 16/16, bundle 153,6/21,7 KB gzip, Docker 2.14.3; 1440/1920/1280/390 ölçümlerinde panel.bottom = bell.top − 10 (±2), panel.left = 12px.
 
 ### Yama / v2.14.2 — Bildirim paneli buton düzeltmesi (tamamlandı, v2.14.2)
 

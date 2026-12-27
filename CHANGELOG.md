@@ -2,6 +2,19 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.14.3] - 2026-12-27 (Bildirim paneli zile bağlı popover)
+
+### Düzeltme & görsel revizyon
+- **Konum:** Panel viewport'a sabit `left: 245px; bottom: 70px` yerine doğrudan zilin **10px üstünde**, sidebar iç boşluğuyla hizalı (12px) yukarı açılan bir popover oldu. `konumHesapla()` zil ve sidebar `getBoundingClientRect()` değerlerinden `--panel-left`, `--panel-bottom`, `--panel-max-h`, `--panel-ok-x` üretir; panel açılmadan önce hesaplanır, `resize` sırasında güncellenir. Eski masaüstü `left: 245px` kuralı kaldırıldı.
+- **Görünüm:** 360px genişlik, `--radius-panel` köşe, saç teli kenarlık, `--elev-3` gölge ve zil merkezine bakan `.panel-ok` çentiği; başlıkta okunmamış sayacı için sakin rozet; boş durumda 44×44 yumuşak zeminli ikon; `translateY(6px) scale(.98)` + opacity 200ms ease-out giriş animasyonu (`prefers-reduced-motion` kapalı).
+- **Kaydırma:** Başlık ve “Tüm bildirim ayarları” alt satırı sabit; yalnız orta içerik `.panel-kaydir` içinde kayar (`overscroll-behavior: contain`). 2.14.2’deki buton ölçü/nowrap düzeltmeleri ve erişilebilirlik davranışları korunur.
+
+### Doğrulama
+- Frontend: lint, `i18n:strict`, `design:check`, `test` **453 dosya / 4756 test**, build, `bundle:check` (**153,6 KB JS / 21,7 KB CSS gzip**) temiz.
+- Cypress: `dashboard.cy.js` 22/22 (konum, çentik, kaydırma, mobil çekmece, 1920 boş liste, resize), `a11y-smoke` 9/9, `navigation` 16/16.
+- DOM ölçümü: 1440/1920/1280/390 ve açık/koyu temada `panel.bottom = bell.top − 10 (±2)`, `panel.left = 12px`, genişlik ≤360, panel viewport dışına taşmıyor; ok merkezi zil merkeziyle ±3px.
+- Canlı: Docker backend/frontend 2.14.3 healthy; `/api/durum` 2.14.3.
+
 ## [2.14.2] - 2026-12-27 (Bildirim paneli buton düzeltmesi)
 
 ### Düzeltme

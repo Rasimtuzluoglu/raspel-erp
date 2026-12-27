@@ -121,7 +121,7 @@ const userOturumVerisi = {
   yetkiler: []
 }
 
-const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi, rolYetkileri = null) => {
+const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi, rolYetkileri = null, bildirimVerisi = null) => {
   // Yol-baslı desen kullan: `**/api/**` Vite dev modül URL'sini
   // (`/src/api/index.js`) de yakalayıp uygulamanın boot'unu bozuyordu.
   cy.intercept('GET', '/api/**', { statusCode: 200, body: [] }).as('catchAll')
@@ -226,10 +226,21 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi, rolYetkileri = null) => {
   if (rolYetkileri) {
     cy.intercept('GET', '/api/yetkiler/roller', { statusCode: 200, body: rolYetkileri }).as('rolYetkileri')
   }
+
+  // Bildirim zili: verilen liste varsa catch-all'i ezer. Okunmamis spesifik
+  // desen sonra tanimlanir; `/api/bildirimler*` ile ayni istegi yakalasa da
+  // Cypress'te son tanimli route kazanir.
+  if (bildirimVerisi) {
+    cy.intercept('GET', '/api/bildirimler*', { statusCode: 200, body: bildirimVerisi }).as('bildirimler')
+    cy.intercept('GET', '/api/bildirimler/okunmamis*', {
+      statusCode: 200,
+      body: { adet: bildirimVerisi.length }
+    }).as('bildirimOkunmamis')
+  }
 }
 
-const anasayfaAc = (oturum = oturumVerisi, veri = kokpitVerisi, rolYetkileri = null) => {
-  apiMockla(oturum?.kullanici?.role || 'ADMIN', veri, rolYetkileri)
+const anasayfaAc = (oturum = oturumVerisi, veri = kokpitVerisi, rolYetkileri = null, bildirimVerisi = null) => {
+  apiMockla(oturum?.kullanici?.role || 'ADMIN', veri, rolYetkileri, bildirimVerisi)
   cy.visit('/', {
     onBeforeLoad(win) {
       win.localStorage.setItem(AUTH_ANAHTAR, JSON.stringify(oturum))
@@ -733,5 +744,150 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="kokpit-menu"]').click()
     cy.get('[data-test="kokpit-excel"]').click()
     cy.wait('@excel')
+  })
+
+  it('bildirim-zili: panel zile bagli acilir, orta kisim kayar, tasmaz', () => {
+    cy.viewport(1440, 900)
+    const bildirimler = Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1,
+      tur: i % 2 === 0 ? 'STOK' : 'FATURA',
+      baslik: `Bildirim ${i + 1}`,
+      mesaj: `Mesaj ${i + 1}`,
+      tarih: '2026-10-28T10:00:00'
+    }))
+    anasayfaAc(oturumVerisi, kokpitVerisi, null, bildirimler)
+
+    // Giris animasyonu (translate/scale) bitmeden olcum alma: transform
+    // getBoundingClientRect'i gecici olarak kaydirir.
+    const animasyonBitti = () => cy.get('.bildirim-panel').should(($el) => {
+      expect($el[0].classList.contains('panel-enter-active'), 'giris animasyonu bitti').to.equal(false)
+    })
+
+    cy.get('.bildirim-zili > button').click()
+    cy.get('.bildirim-panel').should('be.visible')
+    animasyonBitti()
+    cy.get('[data-test="bildirim-panel-sayi"]').should('contain', '12')
+    cy.get('.bildirim-panel .panel-ok').should('exist')
+    cy.get('.bildirim-panel .panel-kaydir').should('exist')
+
+    cy.get('.bildirim-zili > button').then(($zil) => {
+      const bell = $zil[0].getBoundingClientRect()
+      cy.get('.bildirim-panel').then(($panel) => {
+        const el = $panel[0]
+        const panel = el.getBoundingClientRect()
+        expect(panel.bottom, 'panel zilin 10px ustunde').to.be.closeTo(bell.top - 10, 2)
+        expect(panel.left, 'panel sol kenar').to.be.closeTo(12, 1)
+        expect(panel.width, 'panel genisligi').to.be.at.most(360)
+        expect(panel.right, 'panel sag kenar viewport icinde').to.be.at.most(1440)
+        expect(panel.top, 'panel ust kenar viewport icinde').to.be.at.least(0)
+
+        const ok = el.querySelector('.panel-ok').getBoundingClientRect()
+        expect((ok.left + ok.right) / 2, 'centik zil merkezinde').to.be.closeTo(
+          bell.left + bell.width / 2,
+          3
+        )
+
+        // Uzun listede yalniz orta bolum kayar; baslik ve alt buton sabit kalir.
+        const baslik = el.querySelector('.panel-baslik').getBoundingClientRect()
+        const alt = el.querySelector('.panel-alt').getBoundingClientRect()
+        const kaydir = el.querySelector('.panel-kaydir')
+        expect(kaydir.scrollHeight, 'liste kaydirilabilir').to.be.greaterThan(kaydir.clientHeight)
+        kaydir.scrollTop = kaydir.scrollHeight
+        expect(el.querySelector('.panel-baslik').getBoundingClientRect().top, 'baslik sabit')
+          .to.be.closeTo(baslik.top, 0.5)
+        expect(el.querySelector('.panel-alt').getBoundingClientRect().bottom, 'alt sabit')
+          .to.be.closeTo(alt.bottom, 0.5)
+        kaydir.scrollTop = 0
+
+        // Alt buton ve etiketi panel icine sigar.
+        const btn = el.querySelector('[data-test="bildirim-tum-ayarlar"]')
+        const etiket = btn.querySelector('.p-button-label') || btn
+        const btnKutu = btn.getBoundingClientRect()
+        const etiketKutu = etiket.getBoundingClientRect()
+        expect(etiketKutu.left, 'etiket buton icinde').to.be.at.least(btnKutu.left - 0.5)
+        expect(etiketKutu.right, 'etiket buton icinde').to.be.at.most(btnKutu.right + 0.5)
+        expect(btnKutu.right, 'buton panel icinde').to.be.at.most(panel.right + 0.5)
+        expect(btnKutu.bottom, 'buton panel icinde').to.be.at.most(panel.bottom + 0.5)
+      })
+    })
+    yatayTasmaYok()
+
+    // Zil tekrar tiklaninca kapanir; disari tiklama ve Escape de kapatir.
+    cy.get('.bildirim-zili > button').click()
+    cy.get('.bildirim-panel').should('not.exist')
+
+    cy.get('.bildirim-zili > button').click()
+    cy.get('.bildirim-panel').should('be.visible')
+    cy.document().then((doc) => doc.body.click())
+    cy.get('.bildirim-panel').should('not.exist')
+
+    cy.get('.bildirim-zili > button').click()
+    cy.get('.bildirim-panel').should('be.visible')
+    cy.get('body').type('{esc}')
+    cy.get('.bildirim-panel').should('not.exist')
+
+    // 390x844: mobil cekmece acikken zil gorunur; panel viewport icine sigar.
+    cy.viewport(390, 844)
+    cy.get('.hamburger-btn').should('be.visible').click()
+    cy.get('.sidebar.mobil-acik').should('exist')
+    cy.get('.bildirim-zili > button').should('be.visible').click()
+    cy.get('.bildirim-panel').should('be.visible')
+    animasyonBitti()
+    cy.get('.bildirim-zili > button').then(($zil) => {
+      const bell = $zil[0].getBoundingClientRect()
+      cy.get('.bildirim-panel').then(($panel) => {
+        const panel = $panel[0].getBoundingClientRect()
+        expect(panel.bottom, 'mobil panel zilin 10px ustunde').to.be.closeTo(bell.top - 10, 2)
+        expect(panel.left, 'mobil panel sol kenar').to.be.closeTo(12, 1)
+        expect(panel.width, 'mobil panel genisligi').to.be.at.most(360)
+        expect(panel.right, 'mobil panel sag kenar').to.be.at.most(390)
+        expect(panel.top, 'mobil panel ust kenar').to.be.at.least(0)
+      })
+    })
+    yatayTasmaYok()
+    cy.get('.bildirim-zili > button').click()
+    cy.get('.bildirim-panel').should('not.exist')
+
+    // Bos liste: 1920x1080'de kisa, ortalanmis bos durum; panel yine zile bagli.
+    cy.viewport(1920, 1080)
+    anasayfaAc(oturumVerisi, kokpitVerisi, null, [])
+    cy.get('.bildirim-zili > button').click()
+    cy.get('.bildirim-panel').should('be.visible')
+    animasyonBitti()
+    cy.get('.panel-bos').should('be.visible')
+    cy.get('.panel-bos-ikon').then(($ikon) => {
+      const kutu = $ikon[0].getBoundingClientRect()
+      expect(kutu.width, 'bos ikon genisligi').to.be.closeTo(44, 1)
+      expect(kutu.height, 'bos ikon yuksekligi').to.be.closeTo(44, 1)
+    })
+    cy.get('.bildirim-panel').should(($panel) => {
+      const panel = $panel[0].getBoundingClientRect()
+      const bell = $panel[0].ownerDocument.querySelector('.bildirim-zili > button').getBoundingClientRect()
+      expect(panel.bottom, '1920 panel zilin 10px ustunde').to.be.closeTo(bell.top - 10, 2)
+      expect(panel.left, '1920 panel sol kenar').to.be.closeTo(12, 1)
+      expect(panel.right, '1920 panel sag kenar').to.be.at.most(1920)
+      expect(panel.height, 'bos durum paneli asiri yuksek degil').to.be.at.most(300)
+    })
+
+    // Panel acikken viewport kuculurse resize ile yeniden konumlanir.
+    cy.viewport(1280, 720)
+    cy.get('.bildirim-panel').should(($panel) => {
+      const panel = $panel[0].getBoundingClientRect()
+      const bell = $panel[0].ownerDocument.querySelector('.bildirim-zili > button').getBoundingClientRect()
+      expect(panel.bottom, '1280 panel zilin 10px ustunde').to.be.closeTo(bell.top - 10, 2)
+      expect(panel.left, '1280 panel sol kenar').to.be.closeTo(12, 1)
+      expect(panel.right, '1280 panel sag kenar').to.be.at.most(1280)
+      expect(panel.top, '1280 panel ust kenar').to.be.at.least(0)
+    })
+
+    // Acik tema: konum degismez, kart zemini tema tokenindan gelir.
+    cy.document().then((doc) => doc.documentElement.setAttribute('data-theme', 'light'))
+    cy.get('.bildirim-panel').should(($panel) => {
+      const panel = $panel[0].getBoundingClientRect()
+      const bell = $panel[0].ownerDocument.querySelector('.bildirim-zili > button').getBoundingClientRect()
+      expect(window.getComputedStyle($panel[0]).backgroundColor, 'acik tema kart zemini')
+        .to.eq('rgb(255, 255, 255)')
+      expect(panel.bottom, 'acik tema konumu degismez').to.be.closeTo(bell.top - 10, 2)
+    })
   })
 })
