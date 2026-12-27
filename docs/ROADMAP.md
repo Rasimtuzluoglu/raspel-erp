@@ -2,13 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.18.0)
+## Güncel Durum (v2.19.0)
 
-- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **469 dosya / 4829 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V224** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik).
-- E2E: **39 Cypress spec** CI'da (üretim çıktısı üzerinde); 16 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **473 dosya / 4846 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V225** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM).
+- E2E: **40 Cypress spec** CI'da (üretim çıktısı üzerinde); 19 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **155,2 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **155,7 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 5 / v2.19.0 — Kalite Yönetimi + Bakım Yönetimi + PLM (tamamlandı, v2.19.0)
+
+- **Kalite (`/kalite`):** `kalite` şeması; kontrol planları (`KP-...`, noktalar + tolerans), kontrol kayıtları (otomatik `UYGUN/UYGUNSUZ`, uygun oran), NCR (`NCR-...`, kök neden/düzeltici-önleyici faaliyet, `ACIK→INCELEME→DUZELTME→KAPALI/IPTAL`); `KALITE_READ/WRITE`.
+- **Bakım (`/bakim`):** `bakim` şeması; ekipman (`EKP-...`, periyodik gün, sonraki bakım, durum), bakım emirleri (`BKM-...`, tür/öncelik, kalemler + maliyet, tamamlamada periyodik bakım güncelleme), arızalar (`ACIK→BAKIMDA→COZULDU`, çözüm, arızadan bakım emri); `BAKIM_READ/WRITE`.
+- **PLM (`/plm`):** `plm` şeması; ürün revizyonları + BOM (`TASLAK→ONAYDA→AKTIF→ARSIV`, tek aktif revizyon), ECR/ECO (`ECR-...`, `ACIK→…→ONAYLANDI→UYGULANDI`, uygulamada hedef revizyon aktif), teknik dokümanlar (versiyonlama, `TASLAK→YAYINDA→ARSIV`, geçmiş); `PLM_READ/WRITE`.
+- **Doğrulama:** hedefli backend H2 + güvenlik testleri (8/8) + önceki faz regresyonu geçti; frontend **473 dosya / 4846 test**; Cypress `kalite-bakim-plm` 4/4 + `a11y-smoke` 19/19 + `navigation` 16/16; Lighthouse `/kalite`, `/bakim`, `/plm` 100/100/100/100; canlı E2E ve V225 PostgreSQL migration doğrulandı; Docker 2.19.0.
+- **Sıradaki:** Faz 6 — İşe Alım (ATS) + Performans Değerlendirme + Çalışan Özlük Dosyası + Filo Yönetimi.
 
 ### Faz 4 / v2.18.0 — Teknik Servis İş Emirleri + Tedarik Merkezi (tamamlandı, v2.18.0)
 

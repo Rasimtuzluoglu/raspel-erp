@@ -108,5 +108,8 @@ export { abonelikAPI } from './modules/abonelik.js'
 export { pazarlamaAPI } from './modules/pazarlama.js'
 export { servisAPI } from './modules/servis.js'
 export { tedarikAPI } from './modules/tedarik.js'
+export { kaliteAPI } from './modules/kalite.js'
+export { bakimAPI } from './modules/bakim.js'
+export { plmAPI } from './modules/plm.js'
 
 

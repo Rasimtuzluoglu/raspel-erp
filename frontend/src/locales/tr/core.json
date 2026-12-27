@@ -1004,7 +1004,10 @@
     "pazarlamaGrubu": "Pazarlama",
     "pazarlama": "Pazarlama",
     "servis": "Teknik Servis",
-    "tedarikMerkezi": "Tedarik Merkezi"
+    "tedarikMerkezi": "Tedarik Merkezi",
+    "kalite": "Kalite Yönetimi",
+    "bakim": "Bakım Yönetimi",
+    "plm": "PLM / Ürün Yaşam Döngüsü"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

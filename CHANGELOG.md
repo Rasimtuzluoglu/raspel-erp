@@ -2,6 +2,34 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.19.0] - 2026-12-28 (Faz 5: Kalite Yönetimi + Bakım Yönetimi + PLM)
+
+### Kalite Yönetimi (`kalite` şeması, `/kalite`)
+- **Kontrol planları:** `KP-YYYY-NNNNNN`; plan bilgileri + noktalar (`GORSEL/OLCUM/TEST/BELGE`, hedef değer, tolerans min/max, birim, zorunlu); güncellemede mevcut nokta id’leri korunur, kaldırılan noktalar pasifleştirilir; kaydı olan plan silinemez.
+- **Kontrol kayıtları:** plan/nokta, lot no, örnek adet, ölçüm değeri; tolerans sınırlarından otomatik `UYGUN/UYGUNSUZ` hesabı (manuel sonuç desteği); özet `uygunOran`.
+- **NCR:** `NCR-YYYY-NNNNNN`; kaynak (`URETIM/KALITE/SATINALMA/MUSTERI/DIGER`), kök neden, düzeltici/önleyici faaliyet, sorumlu, hedef tarih; `ACIK → INCELEME → DUZELTME → KAPALI` / `IPTAL` akışı; kapalı NCR düzenlenemez.
+- **Ekran:** `/kalite` — Kontrol Planları / Kontrol Kayıtları / NCR sekmeleri + KPI.
+
+### Bakım Yönetimi (`bakim` şeması, `/bakim`)
+- **Ekipman:** `EKP-YYYY-NNNNNN`; kategori, marka/model, seri no, lokasyon, sorumlu, periyodik gün, son/sonraki bakım tarihi, durum (`AKTIF/BAKIMDA/ARIZALI/HURDA`); bakım gecikme rozeti; açık emri/arızası olan ekipman hurdaya ayrılamaz.
+- **Bakım emirleri:** `BKM-YYYY-NNNNNN`; tür (`PERIYODIK/ARIZA/ONLEYICI`), öncelik, planlanan tarih, atanan; `ACIK → PLANLANDI → DEVAM_EDEN → TAMAMLANDI` / `IPTAL`; işçilik/parça/dış hizmet kalemleri ve maliyet; tamamlamada ekipmanın son bakım tarihi + periyodik güne göre sonraki bakım tarihi güncellenir.
+- **Arızalar:** ekipman arıza kaydı (öncelik, bildiren, atanan), `ACIK → BAKIMDA → COZULDU` / `IPTAL`, çözüm metni; arızadan tek tıkla bakım emri oluşturma/bağlama; ekipman durumu otomatik güncellenir.
+- **Ekran:** `/bakim` — Ekipmanlar / Bakım Emirleri / Arızalar sekmeleri + KPI (açık/gecikmiş emir, arızalı ekipman, bu hafta bakım, toplam maliyet).
+
+### PLM (`plm` şeması, `/plm`)
+- **Ürün revizyonları + BOM:** ürün bazında revizyon kodu (`R1`, `R2`…), BOM kalemleri (hammadde, miktar, birim, fire oranı); `TASLAK → ONAYDA → AKTIF → ARSIV` / `IPTAL`; bir revizyon `AKTIF` olunca aynı ürünün diğer aktif revizyonu otomatik `ARSIV`.
+- **Değişiklik talepleri (ECR/ECO):** `ECR-YYYY-NNNNNN`; kaynak, ürün, mevcut/hedef revizyon, gerekçe, etki analizi, sorumlu, hedef tarih; `ACIK → INCELEME → ONAYDA → ONAYLANDI → UYGULANDI` / `REDDEDILDI` / `IPTAL`; onayda onaylayan/tarih, uygulamada hedef revizyon otomatik `AKTIF`.
+- **Teknik dokümanlar:** ürün + kod bazında versiyonlama (`TEKNIK_RESIM/SEME/KULLANMA_KILAVUZU/TEST_RAPORU/DIGER`), `TASLAK → YAYINDA → ARSIV`, yeni versiyon oluşturma, versiyon geçmişi; yeni sürüm `YAYINDA` olunca eski yayındaki sürüm arşivlenir.
+- **Ekran:** `/plm` — Ürün Revizyonları / Değişiklik Talepleri / Teknik Dokümanlar sekmeleri + KPI.
+
+### Altyapı & doğrulama
+- **V225 migration:** `kalite`, `bakim`, `plm` şemaları (11 tablo, unique kısıtlar, indeksler), `KALITE_READ/WRITE`, `BAKIM_READ/WRITE`, `PLM_READ/WRITE` yetkileri, grant’ler; `SeriNoServisi` KP/NCR/EKP/BKM/ECR sayaçları; test şeması güncellendi.
+- Hedefli backend testleri (H2 entegrasyon 3 + güvenlik 5) + önceki faz regresyonu geçti; frontend **473 dosya / 4846 test**, lint/i18n/design temiz, bundle **155,7 KB JS / 21,7 KB CSS gzip**; Cypress `kalite-bakim-plm` 4/4, `a11y-smoke` 19/19, `navigation` 16/16; Lighthouse `/kalite`, `/bakim`, `/plm` **100/100/100/100**.
+- Canlı E2E: kalite planı→kayıt (`UYGUN`/`UYGUNSUZ`, uygun oran %50)→NCR kapanışı; ekipman→bakım emri→kalem (1000)→`TAMAMLANDI` (sonraki bakım +30 gün)→arıza→bakım emri→`COZULDU`; revizyon `R1`→`R2` aktifleşince `R1 ARSIV`, ECR `UYGULANDI`, doküman v1→v2 `YAYINDA` + geçmiş; test verileri temizlendi; V225 PostgreSQL’de; Docker 2.19.0.
+
+### Sıradaki
+- Faz 6: İşe Alım (ATS) + Performans Değerlendirme + Çalışan Özlük Dosyası + Filo Yönetimi.
+
 ## [2.18.0] - 2026-12-28 (Faz 4: Teknik Servis İş Emirleri + Tedarik Merkezi)
 
 ### Teknik Servis (`servis` şeması, `/servis`)

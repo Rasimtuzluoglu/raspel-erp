@@ -435,6 +435,15 @@
     ],
     "TedarikTeklif": [
       "tedarik"
+    ],
+    "Kalite": [
+      "kalite"
+    ],
+    "Bakim": [
+      "bakim"
+    ],
+    "Plm": [
+      "plm"
     ]
   },
   "all": [
@@ -544,6 +553,9 @@
     "pazarlama",
     "imza",
     "servis",
-    "tedarik"
+    "tedarik",
+    "kalite",
+    "bakim",
+    "plm"
   ]
 }

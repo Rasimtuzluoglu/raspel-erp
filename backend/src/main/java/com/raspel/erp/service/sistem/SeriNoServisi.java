@@ -34,6 +34,11 @@ public class SeriNoServisi {
     private final com.raspel.erp.repository.servis.IsEmriRepository isEmriRepository;
     private final com.raspel.erp.repository.tedarik.RfqRepository rfqRepository;
     private final com.raspel.erp.repository.tedarik.CerceveAnlasmaRepository cerceveAnlasmaRepository;
+    private final com.raspel.erp.repository.kalite.KontrolPlaniRepository kontrolPlaniRepository;
+    private final com.raspel.erp.repository.kalite.NcrRepository ncrRepository;
+    private final com.raspel.erp.repository.bakim.EkipmanRepository ekipmanRepository;
+    private final com.raspel.erp.repository.bakim.BakimEmriRepository bakimEmriRepository;
+    private final com.raspel.erp.repository.plm.DegisiklikTalebiRepository degisiklikTalebiRepository;
 
     public String faturaNoUret(Long sirketId) {
         String prefix = "FTR-" + (sirketId != null ? sirketId + "-" : "") + LocalDate.now().getYear() + "-";
@@ -99,6 +104,41 @@ public class SeriNoServisi {
         String prefix = "CSA-" + LocalDate.now().getYear() + "-";
         return sonraki(sirketId, "CERCEVE_ANLASMA", prefix,
                 () -> cerceveAnlasmaRepository.findAnlasmaNoByPrefix(prefix, sirketId));
+    }
+
+    /** Kalite kontrol plani numarasi: KP-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String kalitePlanNoUret(Long sirketId) {
+        String prefix = "KP-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "KALITE_PLAN", prefix,
+                () -> kontrolPlaniRepository.findPlanNoByPrefix(prefix, sirketId));
+    }
+
+    /** Kalite NCR numarasi: NCR-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String ncrNoUret(Long sirketId) {
+        String prefix = "NCR-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "KALITE_NCR", prefix,
+                () -> ncrRepository.findNcrNoByPrefix(prefix, sirketId));
+    }
+
+    /** Bakim ekipman kodu: EKP-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String ekipmanNoUret(Long sirketId) {
+        String prefix = "EKP-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "BAKIM_EKIPMAN", prefix,
+                () -> ekipmanRepository.findEkipmanKoduByPrefix(prefix, sirketId));
+    }
+
+    /** Bakim emri numarasi: BKM-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String bakimEmriNoUret(Long sirketId) {
+        String prefix = "BKM-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "BAKIM_EMRI", prefix,
+                () -> bakimEmriRepository.findEmirNoByPrefix(prefix, sirketId));
+    }
+
+    /** PLM degisiklik talebi numarasi: ECR-<yil>-<6 hane> (sirket bazli atomik sayac). */
+    public String degisiklikTalepNoUret(Long sirketId) {
+        String prefix = "ECR-" + LocalDate.now().getYear() + "-";
+        return sonraki(sirketId, "PLM_DEGISIKLIK", prefix,
+                () -> degisiklikTalebiRepository.findTalepNoByPrefix(prefix, sirketId));
     }
 
     private String sonraki(Long sirketId, String tur, String prefix, Supplier<List<String>> mevcutGetter) {

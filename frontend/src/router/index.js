@@ -470,6 +470,27 @@ const routes = [
     meta: { requiresAuth: true }
   },
   {
+    // Kalite Yonetimi: kontrol planlari, kayitlari ve NCR akisi.
+    path: '/kalite',
+    name: 'Kalite',
+    component: () => import('../views/Kalite.vue'),
+    meta: { requiresAuth: true, permission: 'KALITE_READ' }
+  },
+  {
+    // Bakim Yonetimi: ekipmanlar, bakim emirleri ve arizalar.
+    path: '/bakim',
+    name: 'Bakim',
+    component: () => import('../views/Bakim.vue'),
+    meta: { requiresAuth: true, permission: 'BAKIM_READ' }
+  },
+  {
+    // PLM: urun revizyonlari, degisiklik talepleri ve teknik dokumanlar.
+    path: '/plm',
+    name: 'Plm',
+    component: () => import('../views/Plm.vue'),
+    meta: { requiresAuth: true, permission: 'PLM_READ' }
+  },
+  {
     path: '/stok-duzeltmeler',
     name: 'StokDuzeltmeler',
     component: () => import('../views/StokDuzeltmeler.vue'),
