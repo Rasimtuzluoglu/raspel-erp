@@ -3,7 +3,6 @@
     class="kokpit-bekleyen"
     data-test="kokpit-bekleyen-isler"
     boyut="kompakt"
-    kompakt-baslik
     :baslik="t('dashboard.bekleyenIsler')"
     :aria-label="t('dashboard.bekleyenIsler')"
     :heading-level="3"
@@ -186,19 +185,20 @@ const degerMetni = (oge) => {
 </script>
 
 <style scoped>
-.kokpit-bekleyen {
+.kokpit-bekleyen.panel-kart {
   min-width: 0;
-  height: 100%;
+  height: auto;
 }
 .bekleyen-rozet {
-  min-width: 18px;
+  min-width: 20px;
   padding: 1px 6px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger-on-soft);
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .bekleyen-liste {
   display: flex;
@@ -211,38 +211,40 @@ const degerMetni = (oge) => {
 .bekleyen-satir {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-3);
   width: 100%;
-  padding: 9px 6px;
+  min-height: 44px;
+  padding: 8px 6px;
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line-hairline, var(--border));
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: var(--radius-md);
-  transition: background var(--dur-fast) var(--ease-standard);
+  border-radius: 0;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .bekleyen-liste li:last-child .bekleyen-satir {
   border-bottom: none;
 }
 .bekleyen-satir:hover,
 .bekleyen-satir:focus-visible {
-  background: var(--surface-row-hover, var(--bg-secondary));
+  background: var(--surface-row-hover, var(--bg-muted));
+  border-radius: var(--radius-md);
 }
 .bekleyen-satir:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 .bekleyen-ikon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
-  font-size: var(--font-xs);
+  font-size: var(--font-md);
 }
 .bekleyen-ikon--kritik {
   background: var(--danger-soft);
@@ -259,15 +261,15 @@ const degerMetni = (oge) => {
 .bekleyen-metin {
   flex: 1;
   min-width: 0;
-  font-size: var(--kokpit-metin, var(--font-xs));
+  font-size: var(--font-md);
   color: var(--text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .bekleyen-deger {
-  font-size: var(--kokpit-metin, var(--font-xs));
-  font-weight: 700;
+  font-size: var(--font-md);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
@@ -286,42 +288,55 @@ const degerMetni = (oge) => {
 .bekleyen-alt {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 6px;
+  width: 100%;
+  min-height: 36px;
   margin-top: auto;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  padding: var(--space-2) 2px;
+  border: 0;
+  border-top: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
   background: transparent;
-  color: var(--text-secondary);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  box-shadow: none;
+  color: var(--accent-text);
+  font-size: var(--font-md);
+  font-weight: 500;
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .bekleyen-tumu {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   width: 100%;
-  padding: 6px 10px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
   background: transparent;
-  color: var(--text-muted);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  font-weight: 500;
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .bekleyen-tumu:hover,
 .bekleyen-tumu:focus-visible {
-  border-color: var(--accent-border);
   color: var(--accent-text);
 }
 .bekleyen-alt:hover,
 .bekleyen-alt:focus-visible {
-  border-color: var(--accent-border);
   color: var(--accent-text);
+  text-decoration: underline;
+}
+.bekleyen-tumu:focus-visible,
+.bekleyen-alt:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .bekleyen-iskeletler {
   display: flex;
@@ -329,9 +344,9 @@ const degerMetni = (oge) => {
   gap: 6px;
 }
 .bekleyen-iskelet {
-  height: 34px;
+  height: 46px;
   border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  background: var(--bg-muted);
   animation: bekleyen-nabiz 1.4s ease-in-out infinite;
 }
 @keyframes bekleyen-nabiz {

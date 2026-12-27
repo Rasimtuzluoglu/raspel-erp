@@ -153,10 +153,11 @@ const ogeAria = (oge) => {
   grid-template-columns: 24px minmax(88px, 1.35fr) minmax(64px, 2fr) minmax(84px, auto);
   align-items: center;
   gap: var(--space-3);
+  min-height: 36px;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   outline: none;
-  transition: background var(--dur-fast) var(--ease-standard);
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .yatay-bar-satir:hover,
 .yatay-bar-satir:focus-visible {
@@ -180,8 +181,8 @@ const ogeAria = (oge) => {
   font-variant-numeric: tabular-nums;
 }
 .yatay-bar-rozet--ilk {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 .yatay-bar-ad {
   display: flex;
@@ -206,7 +207,7 @@ const ogeAria = (oge) => {
 }
 .yatay-bar-iz {
   display: block;
-  height: 8px;
+  height: 6px;
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
@@ -248,13 +249,13 @@ const ogeAria = (oge) => {
   gap: 2px;
   max-width: 260px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-secondary);
-  box-shadow: var(--elev-2);
-  font-size: var(--font-xs);
-  line-height: 1.35;
+  box-shadow: var(--shadow-raised, var(--elev-2));
+  font-size: var(--text-overline, var(--font-xs));
+  line-height: 1.4;
   white-space: normal;
   visibility: hidden;
   opacity: 0;

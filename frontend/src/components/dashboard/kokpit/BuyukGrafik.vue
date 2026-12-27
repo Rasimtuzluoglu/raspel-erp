@@ -114,7 +114,7 @@
                 :y="Math.min(yOrani(deger), yOrani(0))"
                 :width="barGenislik"
                 :height="Math.abs(yOrani(deger) - yOrani(0))"
-                rx="0.7"
+                rx="0.9"
                 fill="currentColor"
               />
             </template>
@@ -129,7 +129,7 @@
                 :points="cizgiNoktalari(seri.degerler)"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="1.6"
+                stroke-width="2"
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 vector-effect="non-scaling-stroke"
@@ -158,7 +158,7 @@
           <span
             class="buyuk-grafik-son-etiket"
             :class="{ 'buyuk-grafik-son-etiket--risk': sonEtiketRiskli }"
-            :style="{ top: `${yOrani(sonDeger)}%` }"
+            :style="{ top: `${sonEtiketY}%` }"
             aria-hidden="true"
           >{{ formatDeger(sonDeger) }}</span>
         </template>
@@ -166,6 +166,7 @@
         <div
           v-if="aktifIndex !== null"
           class="buyuk-grafik-ipucu"
+          :class="`buyuk-grafik-ipucu--${ipucuYon}`"
           :style="{ left: ipucuKonum }"
           aria-hidden="true"
         >
@@ -373,6 +374,25 @@ const sonDegerVar = computed(() =>
   Number.isFinite(Number(ilkSeri.value.degerler[ilkSeri.value.degerler.length - 1]))
 )
 const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
+
+/** Son nokta etiketi ust/alt kenarda kirpilmaz; %8-92 bandinda tutulur. */
+const sonEtiketY = computed(() => (
+  Number.isFinite(yOrani(sonDeger.value))
+    ? Math.max(8, Math.min(92, yOrani(sonDeger.value)))
+    : 50
+))
+
+/** Ipucu kutusu grafik kenarina yakin noktalarda disari tasmasin. */
+const ipucuYon = computed(() => {
+  if (aktifIndex.value === null) return 'orta'
+  const adet = Math.max(1, props.etiketler.length)
+  const oran = props.tip === 'bar'
+    ? (aktifIndex.value + 0.5) / adet
+    : (adet <= 1 ? 0.5 : aktifIndex.value / (adet - 1))
+  if (oran > 0.72) return 'sag'
+  if (oran < 0.28) return 'sol'
+  return 'orta'
+})
 </script>
 
 <style scoped>
@@ -393,18 +413,18 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 .buyuk-grafik-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  font-size: var(--font-xs);
+  gap: var(--space-4);
+  font-size: var(--text-overline, var(--font-xs));
   color: var(--text-muted);
 }
 .buyuk-grafik-legend-oge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 .buyuk-grafik-legend-oge i {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
 }
 .buyuk-grafik-govde {
@@ -419,13 +439,18 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   justify-content: space-between;
   width: var(--y-etiket-genislik, 44px);
   flex-shrink: 0;
-  padding: 1px 0 1px;
+  padding: 0;
   text-align: right;
-  font-size: var(--font-xs);
-  color: var(--text-muted);
+  font-size: var(--text-overline, var(--font-xs));
+  line-height: 1;
+  color: var(--chart-axis, var(--text-muted));
   font-variant-numeric: tabular-nums;
   /* Sabit genislikte "417,5 B" gibi kisa etiketler iki satira bolunmesin. */
   white-space: nowrap;
+}
+.buyuk-grafik-y-etiket {
+  display: block;
+  overflow: visible;
 }
 .buyuk-grafik-cizim {
   position: relative;
@@ -437,13 +462,13 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
+  overflow: hidden;
 }
 .buyuk-grafik-grid {
-  stroke: var(--chart-grid, var(--border));
+  stroke: var(--chart-grid-line, var(--chart-grid, var(--border)));
   stroke-opacity: 1;
   stroke-width: 1;
-  stroke-dasharray: none;
+  stroke-dasharray: 3 4;
 }
 .buyuk-grafik-cizgi {
   /* vector-effect: non-scaling-stroke ile dash değerleri ekran px'idir;
@@ -474,7 +499,7 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
   }
 }
 .buyuk-grafik-grad-bas {
-  stop-opacity: 0.3;
+  stop-opacity: var(--chart-area-opacity, 0.1);
 }
 .buyuk-grafik-grad-son {
   stop-opacity: 0;
@@ -502,20 +527,20 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 }
 .buyuk-grafik-son-etiket {
   position: absolute;
-  right: 4px;
+  right: 8px;
   z-index: 2;
   padding: 2px var(--space-2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line, var(--border));
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-primary);
-  box-shadow: var(--elev-1);
-  font-size: var(--font-xs);
-  font-weight: 700;
+  box-shadow: var(--shadow-surface, var(--elev-1));
+  font-size: var(--text-overline, var(--font-xs));
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
-  transform: translateY(-165%);
+  transform: translateY(-50%);
 }
 .buyuk-grafik-son-etiket--risk {
   border-color: var(--danger-border);
@@ -524,25 +549,36 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 }
 .buyuk-grafik-ipucu {
   position: absolute;
-  top: 4px;
+  top: 2px;
   z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 120px;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
+  max-width: 80%;
+  padding: 6px var(--space-3);
+  border: 1px solid var(--line, var(--border));
   border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-secondary);
-  box-shadow: var(--elev-2);
-  font-size: var(--font-xs);
+  box-shadow: var(--shadow-raised, var(--elev-2));
+  font-size: var(--text-overline, var(--font-xs));
+  line-height: 1.35;
   pointer-events: none;
-  transform: translateX(-50%);
   white-space: nowrap;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.buyuk-grafik-ipucu--sol {
+  transform: translateX(0);
+}
+.buyuk-grafik-ipucu--orta {
+  transform: translateX(-50%);
+}
+.buyuk-grafik-ipucu--sag {
+  transform: translateX(-100%);
 }
 .buyuk-grafik-ipucu strong {
   color: var(--text-primary);
+  font-weight: 600;
   font-size: var(--font-xs);
 }
 .buyuk-grafik-ipucu span {
@@ -557,16 +593,18 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 }
 .buyuk-grafik-x {
   position: relative;
-  height: 16px;
-  margin-left: calc(var(--y-etiket-genislik, 44px) + 6px);
+  height: 18px;
+  margin-left: calc(var(--y-etiket-genislik, 44px) + 8px);
+  margin-right: 4px;
   flex-shrink: 0;
 }
 .buyuk-grafik-x span {
   position: absolute;
-  top: 0;
+  top: 2px;
   transform: translateX(-50%);
-  font-size: var(--font-xs);
-  color: var(--text-muted);
+  font-size: var(--text-overline, var(--font-xs));
+  color: var(--chart-axis, var(--text-muted));
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .buyuk-grafik-x--gizli {
@@ -584,10 +622,13 @@ const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
     font-size: var(--font-xs);
   }
   .buyuk-grafik-x {
-    margin-left: calc(var(--y-etiket-genislik, 34px) + 6px);
+    margin-left: calc(var(--y-etiket-genislik, 34px) + 8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .buyuk-grafik-ipucu {
+    transition: none;
+  }
   .buyuk-grafik-cizgi {
     animation: none;
     stroke-dasharray: none;

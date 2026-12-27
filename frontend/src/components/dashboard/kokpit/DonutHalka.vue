@@ -260,7 +260,7 @@ const secimDegistir = (anahtar) => {
 .donut-gorsel {
   position: relative;
   flex-shrink: 0;
-  width: 136px;
+  width: 140px;
   max-width: 100%;
   aspect-ratio: 1;
 }
@@ -296,33 +296,33 @@ const secimDegistir = (anahtar) => {
   stroke-width: 17.5;
 }
 .donut-grad-bas {
-  stop-color: var(--donut-renk, var(--accent));
+  stop-color: var(--donut-renk, var(--chart-1));
   stop-opacity: 1;
 }
 .donut-grad-son {
-  stop-color: var(--donut-renk, var(--accent));
-  stop-opacity: 0.55;
+  stop-color: var(--donut-renk, var(--chart-1));
+  stop-opacity: 1;
 }
 .donut-ton--ana {
-  --donut-renk: var(--accent);
+  --donut-renk: var(--chart-1, var(--accent));
 }
 .donut-ton--olumlu {
-  --donut-renk: var(--success);
+  --donut-renk: var(--chart-5, var(--success));
 }
 .donut-ton--kritik {
-  --donut-renk: var(--danger);
+  --donut-renk: var(--chart-6, var(--danger));
 }
 .donut-ton--uyari {
-  --donut-renk: var(--warning);
+  --donut-renk: var(--chart-4, var(--warning));
 }
 .donut-ton--bilgi {
-  --donut-renk: var(--info);
+  --donut-renk: var(--chart-3, var(--info));
 }
 .donut-ton--mor {
   --donut-renk: var(--purple, var(--info));
 }
 .donut-ton--notr {
-  --donut-renk: var(--text-muted);
+  --donut-renk: var(--chart-2, var(--text-muted));
 }
 .donut-merkez {
   position: absolute;
@@ -341,10 +341,10 @@ const secimDegistir = (anahtar) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-xl);
-  font-weight: 700;
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-semibold);
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }

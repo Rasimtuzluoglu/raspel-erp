@@ -230,6 +230,144 @@
       </div>
     </PanelKart>
 
+    <!-- Kategori Kârlılığı (4 kolon: 6 kategoriye kadar ciro/kâr karşılaştırması) -->
+    <PanelKart
+      class="grafik-kart grafik-kart--4 grafik-kart--karlilik"
+      :baslik="donemliBaslik('dashboard.kokpitKategoriKarliligi')"
+      ikon="pi pi-percentage"
+      :heading-level="3"
+      baslik-cok-satir
+      data-test="grafik-kategori-karlilik-karti"
+    >
+      <template #ust>
+        <span
+          v-if="karGorebilir && karlilikKalemleri.length > 0"
+          class="grafik-ust-ozet"
+        >
+          {{ t('dashboard.kokpitKarlilikToplamCiro') }}:
+          <strong class="gizli-veri">{{ formatPara(karlilikToplamCiro, paraBirimi) }}</strong>
+        </span>
+      </template>
+      <Skeleton
+        v-if="yukleniyor && !veriVar"
+        class="grafik-iskelet"
+        aria-hidden="true"
+      />
+      <p
+        v-else-if="hata && !veriVar"
+        class="grafik-mesaj grafik-mesaj--hata"
+        role="alert"
+        data-test="grafik-kategori-karlilik-hata"
+      >
+        <i
+          class="pi pi-exclamation-triangle"
+          aria-hidden="true"
+        />
+        <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          class="grafik-yenile no-print"
+          @click="emit('yenile')"
+        >
+          {{ t('dashboard.kokpitGrafikYenile') }}
+        </Button>
+      </p>
+      <p
+        v-else-if="!karGorebilir || karlilikKalemleri.length === 0"
+        class="grafik-mesaj"
+        data-test="grafik-kategori-karlilik-bos"
+      >
+        <i
+          class="pi pi-percentage"
+          aria-hidden="true"
+        />
+        <span>{{ karGorebilir ? t('dashboard.kokpitGrafikBos') : t('dashboard.kokpitKarMarjYetkisiz') }}</span>
+      </p>
+      <div
+        v-else
+        class="karlilik-liste"
+        data-test="kategori-karliligi-liste"
+      >
+        <div
+          class="karlilik-lejant"
+          aria-hidden="true"
+        >
+          <span>
+            <i class="karlilik-nokta karlilik-nokta--ciro" />
+            {{ t('dashboard.kokpitKarMarjCiro') }}
+          </span>
+          <span>
+            <i class="karlilik-nokta karlilik-nokta--kar" />
+            {{ t('dashboard.kokpitKarMarjKar') }}
+          </span>
+        </div>
+        <ol
+          class="karlilik-satirlar"
+          role="list"
+          :aria-label="t('dashboard.kokpitKategoriKarliligiAria')"
+        >
+          <li
+            v-for="kalem in karlilikKalemleri"
+            :key="kalem.anahtar"
+            class="karlilik-satir"
+          >
+            <router-link
+              class="karlilik-satir-link"
+              :to="karlilikHedefi(kalem)"
+              data-test="kategori-karliligi-satir"
+            >
+              <div class="karlilik-ust">
+                <span class="karlilik-kategori">{{ kalem.kategori }}</span>
+                <Badge
+                  variant="secondary"
+                  class="karlilik-marj"
+                  :class="{ 'karlilik-marj--negatif': kalem.kar < 0 }"
+                >
+                  {{ kalem.marjMetni }}
+                </Badge>
+              </div>
+              <div
+                class="karlilik-barlar"
+                aria-hidden="true"
+              >
+                <span class="karlilik-iz">
+                  <span
+                    class="karlilik-dolgu karlilik-dolgu--ciro"
+                    :style="{ '--bar-oran': kalem.ciroOrani }"
+                  />
+                </span>
+                <span
+                  class="karlilik-iz karlilik-iz--kar"
+                  :class="{ 'karlilik-iz--negatif': kalem.kar < 0 }"
+                >
+                  <span
+                    class="karlilik-dolgu"
+                    :class="kalem.kar < 0 ? 'karlilik-dolgu--negatif' : 'karlilik-dolgu--kar'"
+                    :style="{ '--bar-oran': kalem.karOrani }"
+                  />
+                </span>
+              </div>
+              <div class="karlilik-alt">
+                <span>
+                  {{ t('dashboard.kokpitKarMarjCiro') }}:
+                  <strong class="gizli-veri">{{ formatPara(kalem.ciro, paraBirimi) }}</strong>
+                </span>
+                <span>
+                  {{ t('dashboard.kokpitKarMarjKar') }}:
+                  <strong
+                    class="gizli-veri"
+                    :class="{ 'karlilik-negatif': kalem.kar < 0 }"
+                  >{{ formatPara(kalem.kar, paraBirimi) }}</strong>
+                </span>
+              </div>
+            </router-link>
+          </li>
+        </ol>
+      </div>
+    </PanelKart>
+
     <!-- İkincil kartlar: varsayılan gizli; "Tüm grafikler" düğmesiyle açılır. -->
     <template v-if="tumGrafiklerAcik">
       <PanelKart
@@ -434,144 +572,6 @@
         </div>
       </PanelKart>
     </template>
-
-    <!-- Kategori Kârlılığı (4 kolon: 6 kategoriye kadar ciro/kâr karşılaştırması) -->
-    <PanelKart
-      class="grafik-kart grafik-kart--4"
-      :baslik="donemliBaslik('dashboard.kokpitKategoriKarliligi')"
-      ikon="pi pi-percentage"
-      :heading-level="3"
-      baslik-cok-satir
-      data-test="grafik-kategori-karlilik-karti"
-    >
-      <template #ust>
-        <span
-          v-if="karGorebilir && karlilikKalemleri.length > 0"
-          class="grafik-ust-ozet"
-        >
-          {{ t('dashboard.kokpitKarlilikToplamCiro') }}:
-          <strong class="gizli-veri">{{ formatPara(karlilikToplamCiro, paraBirimi) }}</strong>
-        </span>
-      </template>
-      <Skeleton
-        v-if="yukleniyor && !veriVar"
-        class="grafik-iskelet"
-        aria-hidden="true"
-      />
-      <p
-        v-else-if="hata && !veriVar"
-        class="grafik-mesaj grafik-mesaj--hata"
-        role="alert"
-        data-test="grafik-kategori-karlilik-hata"
-      >
-        <i
-          class="pi pi-exclamation-triangle"
-          aria-hidden="true"
-        />
-        <span>{{ t('dashboard.kokpitGrafikHata') }}</span>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          class="grafik-yenile no-print"
-          @click="emit('yenile')"
-        >
-          {{ t('dashboard.kokpitGrafikYenile') }}
-        </Button>
-      </p>
-      <p
-        v-else-if="!karGorebilir || karlilikKalemleri.length === 0"
-        class="grafik-mesaj"
-        data-test="grafik-kategori-karlilik-bos"
-      >
-        <i
-          class="pi pi-percentage"
-          aria-hidden="true"
-        />
-        <span>{{ karGorebilir ? t('dashboard.kokpitGrafikBos') : t('dashboard.kokpitKarMarjYetkisiz') }}</span>
-      </p>
-      <div
-        v-else
-        class="karlilik-liste"
-        data-test="kategori-karliligi-liste"
-      >
-        <div
-          class="karlilik-lejant"
-          aria-hidden="true"
-        >
-          <span>
-            <i class="karlilik-nokta karlilik-nokta--ciro" />
-            {{ t('dashboard.kokpitKarMarjCiro') }}
-          </span>
-          <span>
-            <i class="karlilik-nokta karlilik-nokta--kar" />
-            {{ t('dashboard.kokpitKarMarjKar') }}
-          </span>
-        </div>
-        <ol
-          class="karlilik-satirlar"
-          role="list"
-          :aria-label="t('dashboard.kokpitKategoriKarliligiAria')"
-        >
-          <li
-            v-for="kalem in karlilikKalemleri"
-            :key="kalem.anahtar"
-            class="karlilik-satir"
-          >
-            <router-link
-              class="karlilik-satir-link"
-              :to="karlilikHedefi(kalem)"
-              data-test="kategori-karliligi-satir"
-            >
-              <div class="karlilik-ust">
-                <span class="karlilik-kategori">{{ kalem.kategori }}</span>
-                <Badge
-                  variant="secondary"
-                  class="karlilik-marj"
-                  :class="{ 'karlilik-marj--negatif': kalem.kar < 0 }"
-                >
-                  {{ kalem.marjMetni }}
-                </Badge>
-              </div>
-              <div
-                class="karlilik-barlar"
-                aria-hidden="true"
-              >
-                <span class="karlilik-iz">
-                  <span
-                    class="karlilik-dolgu karlilik-dolgu--ciro"
-                    :style="{ '--bar-oran': kalem.ciroOrani }"
-                  />
-                </span>
-                <span
-                  class="karlilik-iz karlilik-iz--kar"
-                  :class="{ 'karlilik-iz--negatif': kalem.kar < 0 }"
-                >
-                  <span
-                    class="karlilik-dolgu"
-                    :class="kalem.kar < 0 ? 'karlilik-dolgu--negatif' : 'karlilik-dolgu--kar'"
-                    :style="{ '--bar-oran': kalem.karOrani }"
-                  />
-                </span>
-              </div>
-              <div class="karlilik-alt">
-                <span>
-                  {{ t('dashboard.kokpitKarMarjCiro') }}:
-                  <strong class="gizli-veri">{{ formatPara(kalem.ciro, paraBirimi) }}</strong>
-                </span>
-                <span>
-                  {{ t('dashboard.kokpitKarMarjKar') }}:
-                  <strong
-                    class="gizli-veri"
-                    :class="{ 'karlilik-negatif': kalem.kar < 0 }"
-                  >{{ formatPara(kalem.kar, paraBirimi) }}</strong>
-                </span>
-              </div>
-            </router-link>
-          </li>
-        </ol>
-      </div>
-    </PanelKart>
 
     <template v-if="tumGrafiklerAcik">
       <!-- Son satır: Stok Değeri + (varsa) Hedef Gerçekleşme + (varsa) Bütçe/Gerçekleşen -->
@@ -1121,7 +1121,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: stretch;
-  gap: var(--dashboard-bosluk, var(--space-6));
+  gap: var(--space-6);
   min-width: 0;
 }
 .kokpit-grafikler > * {
@@ -1129,6 +1129,28 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 }
 .grafik-kart--4 {
   grid-column: span 4;
+}
+.grafik-kart--4 .grafik-ust-ozet {
+  max-width: 132px;
+}
+/* Kategori Karliligi (4 kolon): baslik ve toplam ozet ayni satira sigmaz.
+   Ozeti baslik altina alip tam metin olarak goster; baslik tek satira doner. */
+.grafik-kart--karlilik :deep(.panel-kart-ust) {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+.grafik-kart--karlilik :deep(.panel-kart-sag) {
+  flex: 1 1 100%;
+  margin-left: 0;
+  padding-left: 34px;
+  min-width: 0;
+}
+.grafik-kart--karlilik .grafik-ust-ozet {
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.35;
 }
 .grafik-kart--6 {
   grid-column: span 6;
@@ -1168,7 +1190,9 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 .kategori-donut {
   display: flex;
   align-items: center;
+  justify-content: center;
   width: 100%;
+  flex: 1 1 auto;
   min-height: 184px;
   min-width: 0;
 }
@@ -1176,14 +1200,16 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  flex: 1 1 auto;
   min-height: 184px;
   min-width: 0;
 }
 .karlilik-liste {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-1);
+  flex: 1 1 auto;
   min-height: 184px;
   min-width: 0;
 }
@@ -1226,10 +1252,10 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 .karlilik-satir-link {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 0;
   width: 100%;
   min-width: 0;
-  padding: var(--space-1) var(--space-2);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
   color: inherit;
   text-decoration: none;
@@ -1280,13 +1306,13 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
 }
 .karlilik-iz {
   display: block;
-  height: 8px;
+  height: 6px;
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--bg-muted);
 }
 .karlilik-iz--kar {
-  height: 6px;
+  height: 4px;
 }
 .karlilik-iz--negatif {
   background: var(--danger-soft);
@@ -1328,7 +1354,8 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  flex: 1 1 auto;
   min-height: 184px;
   min-width: 0;
 }
@@ -1338,6 +1365,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   align-items: center;
   justify-content: space-around;
   gap: var(--space-5);
+  flex: 1 1 auto;
   min-height: 184px;
 }
 .butce-liste {
@@ -1345,6 +1373,7 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   flex-direction: column;
   justify-content: center;
   gap: var(--space-3);
+  flex: 1 1 auto;
   min-height: 184px;
 }
 .butce-satir {
@@ -1403,15 +1432,15 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
   margin: 0;
   min-height: 184px;
   padding: var(--space-5);
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
-  font-size: var(--kokpit-metin-veri, var(--font-xs));
+  border: 0;
+  border-radius: 0;
+  font-size: var(--font-md);
   color: var(--text-muted);
   text-align: center;
 }
 .grafik-mesaj--hata {
-  border-color: var(--danger-border);
   background: var(--danger-soft);
+  border-radius: var(--radius-md);
   color: var(--danger-on-soft);
 }
 .grafik-yenile {
@@ -1462,33 +1491,33 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 196))
     transform: scaleX(var(--bar-oran, 0));
   }
 }
-/* "Tüm grafikler" aç/kapa düğmesi: ızgarada tam satır. */
+/* "Tüm grafikler" aç/kapa düğmesi: sade metin düğmesi, ızgarada ortalanır. */
 .grafik-tumu {
   grid-column: 1 / -1;
+  justify-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  width: 100%;
-  min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border);
+  width: auto;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
   border-radius: var(--radius-md);
   background: transparent;
+  box-shadow: none;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: 500;
   cursor: pointer;
   transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
+    color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
 }
 .grafik-tumu:hover,
 .grafik-tumu:focus-visible {
-  border-color: var(--accent-border);
-  background: var(--bg-muted);
+  background: transparent;
   color: var(--accent-text);
 }
 .grafik-tumu:focus-visible {

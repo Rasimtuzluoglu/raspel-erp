@@ -3,8 +3,6 @@
     class="doviz-kart"
     data-test="kokpit-doviz-kurlari"
     boyut="kompakt"
-    kompakt-baslik
-    ikon="pi pi-dollar"
     :baslik="t('dashboard.kokpitDovizKurlari')"
     :aria-label="t('dashboard.kokpitDovizKurlari')"
     :aria-busy="iskelet ? 'true' : undefined"
@@ -239,99 +237,99 @@ const kurlariYenile = async () => {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 32px;
+  min-height: 30px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-card);
+  background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
+.doviz-kart-btn:hover,
 .doviz-kart-btn:focus-visible {
-  border-color: var(--accent-border);
+  background: var(--bg-muted);
   color: var(--accent-text);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 .doviz-kart-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
-/* 2×2 kompakt düzen: 1440'ta 357px kartta da 1920'de de döviz adları kırpılmaz. */
+/* Sakin kur listesi: 2x2 kutu yerine sac teli satirlar. */
 .doviz-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   flex: 1 1 auto;
-  gap: var(--space-3);
+  gap: 0;
   min-width: 0;
 }
 .doviz-satir {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--surface-border, var(--border));
-  border-radius: var(--radius-md);
-  background: var(--bg-muted);
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
+  background: transparent;
+}
+.doviz-satir:last-child {
+  border-bottom: 0;
 }
 .doviz-satir-ust {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
   min-width: 0;
 }
 .doviz-kod {
   flex: 0 0 auto;
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--font-md);
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .doviz-ad {
-  flex: 1 1 auto;
-  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-secondary);
-  font-size: var(--kokpit-metin-veri, var(--font-xs));
-  font-weight: 600;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  font-weight: 500;
 }
-/* Her kur kutusunda alis/satis etiket-deger satirlari alt alta: 2×2
-   izgarada daralan kolonda uzun tutarlar (or. GAU) kesilmeden okunur. */
 .doviz-kurlar {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-direction: row;
+  gap: var(--space-5);
   margin: 0;
 }
 .doviz-kur {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
   min-width: 0;
 }
 .doviz-kur dt {
   flex: 0 0 auto;
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--text-overline, var(--font-2xs));
+  font-weight: 500;
 }
 .doviz-kur dd {
   min-width: 0;
@@ -340,19 +338,19 @@ const kurlariYenile = async () => {
   text-align: right;
   color: var(--text-primary);
   font-size: var(--font-md);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .doviz-bayat {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--warning-border);
-  border-radius: var(--radius-sm);
-  background: var(--warning-soft);
-  color: var(--warning-on-soft);
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--warning-text);
   font-size: var(--font-xs);
   line-height: 1.4;
 }
@@ -380,17 +378,21 @@ const kurlariYenile = async () => {
 .doviz-kaynak {
   display: inline-flex;
   align-items: center;
-  padding: 1px var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--text-muted);
-  font-size: var(--font-xs);
+  font-size: var(--text-overline, var(--font-2xs));
   font-weight: 600;
+  letter-spacing: var(--tracking-overline, 0.06em);
+  text-transform: uppercase;
 }
 .doviz-iskelet {
   display: block;
-  height: 86px;
-  border-radius: var(--radius-md);
+  height: 38px;
+  margin-bottom: 12px;
+  border-radius: var(--radius-sm);
   background: var(--bg-muted);
   animation: doviz-nabiz 1.4s ease-in-out infinite;
 }

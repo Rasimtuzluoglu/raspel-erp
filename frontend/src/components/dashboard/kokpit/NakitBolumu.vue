@@ -143,7 +143,7 @@
         tip="bar"
         :etiketler="barEtiketleri"
         :seriler="barSerileri"
-        :yukseklik="190"
+        :yukseklik="130"
         :y-tik-sayisi="4"
         :para-birimi="paraBirimi"
         :aria-label="t('dashboard.kokpitNakitGunlukAkis')"
@@ -361,28 +361,33 @@ const dagitimEtiketi = computed(() =>
 .nakit-ozet {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr;
-  gap: var(--space-3);
+  gap: 0;
 }
 .nakit-stat {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-muted);
+  padding: 0 var(--space-6);
+  border: 0;
+  border-left: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
+  background: transparent;
+}
+.nakit-stat:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .nakit-stat--ana {
-  background: var(--kpi-vurgu-bg, var(--accent-soft));
-  border-color: var(--kpi-vurgu-kenar, var(--accent-border));
+  background: transparent;
+  border-color: var(--line-hairline, var(--border));
 }
 .nakit-stat-etiket {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: 500;
   color: var(--text-muted);
 }
 .nakit-stat-deger {
@@ -390,12 +395,13 @@ const dagitimEtiketi = computed(() =>
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-xl);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .nakit-stat--ana .nakit-stat-deger {
-  font-size: var(--font-2xl);
+  font-size: var(--text-metric, var(--font-2xl));
 }
 .nakit-stat-deger + .mikro-grafik {
   margin-top: 3px;
@@ -435,14 +441,15 @@ const dagitimEtiketi = computed(() =>
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3);
-  border: 1px solid var(--success-border);
-  border-radius: var(--radius-md);
-  background: var(--success-soft);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
+  background: transparent;
 }
 .nakit-saglik--risk {
-  border-color: var(--danger-border);
-  background: var(--danger-soft);
+  border-color: var(--line-hairline, var(--border));
+  background: transparent;
 }
 .nakit-saglik-rozet {
   display: inline-flex;
@@ -470,11 +477,12 @@ const dagitimEtiketi = computed(() =>
 .nakit-runway {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-muted);
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
+  background: transparent;
 }
 .nakit-runway-ust {
   display: flex;
@@ -640,6 +648,7 @@ const dagitimEtiketi = computed(() =>
   }
   .nakit-ozet {
     grid-template-columns: 1fr 1fr;
+    row-gap: var(--space-5);
   }
   .nakit-stat--ana {
     grid-column: 1 / -1;

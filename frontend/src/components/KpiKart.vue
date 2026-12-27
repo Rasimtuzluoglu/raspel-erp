@@ -400,14 +400,14 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
   color: var(--text-muted);
 }
 .kpi-kart--premium .kpi-ikon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   margin-left: auto;
   flex-shrink: 0;
   border-radius: var(--radius-sm);
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-  font-size: var(--font-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-md);
 }
 .kpi-kart--premium.kpi-kart--vurgu .kpi-ikon {
   background: var(--accent-soft);
@@ -432,15 +432,15 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--kpi-value);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 .kpi-kart--premium.kpi-kart--buyuk .kpi-deger {
   font-size: var(--kpi-value-hero);
-  letter-spacing: -0.03em;
+  letter-spacing: var(--tracking-display, -0.03em);
 }
 .kpi-kart--premium .kpi-alt {
   display: flex;
@@ -618,7 +618,7 @@ const premiumAltVar = computed(() => degisimVar.value || !!props.karsilastirma |
     font-size: var(--kpi-value);
   }
   .kpi-kart--premium.kpi-kart--buyuk .kpi-deger {
-    font-size: var(--font-2xl);
+    font-size: var(--text-kpi-lg, var(--font-2xl));
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -2,6 +2,27 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.14.0] - 2026-12-27 (Kokpit 2.0 görsel revizyonu + Tailwind 4 & shadcn-vue 2.9)
+
+### Anasayfa (Sakin Finans Kokpiti 2.0 — Editöryel Bento)
+- **Sanat yönü:** Sıcak kırık beyaz kanvas, derin grafit koyu tema, düşük kontrastlı saç teli çizgiler, tek radius ölçeği ve gölgesiz kart yüzeyleri; petrol aksan yalnız CTA/aktif seçim/grafik odağında. Sidebar seçili öğesi sade aksan zemini + 10px radius ile yeni yüzey diline uyarlandı.
+- **Kompozisyon:** 8/12 "Finansal Nabız" yüzeyi (44–52px Dönem Cirosu, sağda mikro trend, altında saç teli ayırıcılı Kâr Marjı / Alacak / Verecek hücreleri) + 4/12 aksiyon merkezi (onaylar önde, tek solid CTA Tahsilat); 8/12 Nakit Projeksiyonu + 4/12 sakin döviz kur listesi (tek TCMB satırı); Bugün bölümü `align-items: start` ile Son İşlemler + Bekleyen İşler; Analiz 12 kolon bento (4+8 / 8+4; 8'e açılınca 4+8 / 4+8 / 6+6); alt çizgili detay sekmeleri.
+- **Tipografi & cilalar:** 28px sayfa başlığı, 15–16px kart başlığı, 13–14px gövde, tabular sayılar, büyük harf yalnız overline; 28–32px dış boşluk ve 20–24px kart içi; sabit (düz) sparkline serileri çizilmez; Kategori Kârlılığı başlığı tek satır ve toplam ciro özeti başlık altında tam metin; "Tüm grafikler", "Tümünü gör", "Onay merkezi" gölgesiz metin düğmeleri.
+- **Grafik sistemi:** Kesikli yatay grid, 2px çizgi, çok hafif alan dolgusu, yuvarlatılmış barlar, token tabanlı grafik paleti, taşmayan tooltip ve clamp son etiket; Nakit Projeksiyonu eksen/sağ kenar taşmaları giderildi, negatif uyarı kısa karar satırına dönüştü; DonutHalka, GaugeHalka, YatayBarGrafik ve MikroGrafik ortak görsel dile alındı.
+- **Hareket & erişilebilirlik:** 220ms ease-out kademeli bölüm girişi (`prefers-reduced-motion` kapalı), odak halkaları, klavye sekmeleri, 32/44px hedefler, h1→h2→h3 ve tüm `data-test` sözleşmeleri korundu.
+
+### Altyapı (Tailwind 4 + shadcn-vue 2.9)
+- **Tailwind 4.3.5:** `@tailwindcss/vite` + `tw-animate-css`; `tailwindcss-animate`, `postcss.config.cjs`, `tailwind.config.cjs`, PostCSS/Autoprefixer devDependencies kaldırıldı. CSS-first `@theme inline`, `--sh-*` tokenları, `@custom-variant dark` (`[data-theme='dark']`); `src/assets/main.css` katman sırası (theme/base/app/components/utilities) ve `app.css` app katmanı; `preflight` yok.
+- **shadcn-vue 2.9.0:** v4 uyumlu `tabs`, `alert`, `empty` bileşenleri eklendi (importlar `@/lib/utils`); mevcut Button/Card/Badge/ToggleGroup/Skeleton/Progress/Tooltip/Separator korundu. CLI'ın eklediği gereksiz `cn` paketi kaldırıldı.
+- **Sürümler:** Vue 3.5.45 → 3.5.48; `reka-ui`, `@lucide/vue`, `tailwind-merge`, CVA, clsx zaten güncel; Vite 6.4.6'da kalındı.
+- **Testler:** `redteam-faz10` Tailwind v4 token kontrolüne uyarlandı; `FinansOzetBandi` için sabit sparkline testi eklendi; `dashboard.cy.js` yeni KPI kırılımı ve mobil aksiyon merkezi beklentilerine göre güncellendi.
+
+### Doğrulama
+- Frontend: lint, `i18n:strict`, `design:check`, `test` **453 dosya / 4751 test**, build, `bundle:check` (**153,5 KB JS / 21,7 KB CSS gzip**, bütçe 220/30) temiz.
+- Cypress: `dashboard.cy.js` 21/21, `a11y-smoke.cy.js` 9/9, `navigation.cy.js` 16/16.
+- Lighthouse (desktop, canlı): Accessibility/Best Practices/SEO/Agentic **100/100/100/100** (CLS 0.009); 1440/1920/390 + açık/koyu 0 taşma/0 kırpma; dönem "Geçen Ay", "Tüm grafikler" 4↔8 ve detay sekmeleri doğrulandı.
+- Canlı: Docker backend/frontend 2.14.0 healthy; `/api/durum` 2.14.0.
+
 ## [2.13.0] - 2026-12-27 (Anasayfa/kokpit masaüstü revizyonu + shadcn-vue & Tailwind/Vue uyumu)
 
 ### Anasayfa (kokpit)

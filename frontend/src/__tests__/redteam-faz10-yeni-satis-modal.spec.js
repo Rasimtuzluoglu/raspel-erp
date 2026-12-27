@@ -21,7 +21,7 @@ const satisKod = readFileSync(join(KOK, 'views/Satis.vue'), 'utf8')
 const kalemKod = readFileSync(join(KOK, 'components/FaturaKalemleri.vue'), 'utf8')
 const dialogKod = readFileSync(join(KOK, 'components/AppDialog.vue'), 'utf8')
 const mainKod = readFileSync(join(KOK, 'main.js'), 'utf8')
-const tailwindKod = readFileSync(join(process.cwd(), 'tailwind.config.cjs'), 'utf8')
+const tailwindKod = readFileSync(join(KOK, 'assets/tailwind.css'), 'utf8')
 const appCss = readFileSync(join(KOK, 'assets/app.css'), 'utf8')
 
 describe('Faz10.1 — TEK vurgu rengi (petrol)', () => {
@@ -29,8 +29,10 @@ describe('Faz10.1 — TEK vurgu rengi (petrol)', () => {
     expect(mainKod).toMatch(/primary:\s*\{[\s\S]*?500:\s*'#0f766e'/)
   })
 
-  it('Tailwind brand = petrol (#0f766e)', () => {
-    expect(tailwindKod).toMatch(/brand:\s*\{[\s\S]*?500:\s*'#0f766e'/)
+  it('Tailwind primary = petrol (#0f766e) tokeni uzerinden', () => {
+    // Tailwind v4: renk tokenlari app.css icindeki --sh-* tam renk degerlerinden gelir.
+    expect(appCss).toMatch(/--sh-primary:\s*#0f766e/i)
+    expect(tailwindKod).toMatch(/--color-primary:\s*var\(--sh-primary\)/)
   })
 
   it('app.css aksan petrol', () => {

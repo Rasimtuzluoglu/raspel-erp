@@ -2,13 +2,22 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.13.0)
+## Güncel Durum (v2.14.0)
 
-- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4750 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2933 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4751 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **153,1 KB JS / 19,5 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **153,5 KB JS / 21,7 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Majör / v2.14.0 — Kokpit 2.0 görsel revizyonu + Tailwind 4 & shadcn-vue 2.9 (tamamlandı, v2.14.0)
+
+- **Sanat yönü & yüzey:** Sıcak kırık beyaz kanvas (`#f5f4f0`), derin grafit koyu tema (`#0e1014`), saç teli çizgiler, tek radius ölçeği, gölgesiz kart yüzeyleri; petrol aksan yalnız CTA/aktif/grafik odağı; sidebar seçili öğe sakin aksan zemini.
+- **Kompozisyon:** 8/12 "Finansal Nabız" (44–52px Dönem Cirosu + sağda mikro trend + saç teli ayırıcılı Kâr Marjı/Alacak/Verecek) + 4/12 aksiyon merkezi (tek solid CTA Tahsilat, onaylar önde); 8/12 nakit projeksiyonu + 4/12 sakin döviz kur listesi; Bugün `align-items:start`; Analiz 12 kolon bento (4+8 / 8+4; 8'e açılınca 4+8 / 4+8 / 6+6); alt çizgili detay sekmeleri; 28px sayfa başlığı, 15–16px kart başlığı, 13–14px gövde; sabit sparkline serileri çizilmez; Kategori Kârlılığı başlığı tek satır + özet başlık altında; metin düğmeleri gölgesiz.
+- **Grafik sistemi:** Kesikli yatay grid, 2px çizgi, hafif alan dolgusu, yuvarlatılmış barlar, token tabanlı grafik paleti, taşmayan tooltip/clamp son etiket; Nakit Projeksiyonu eksen/sağ kenar düzeltmeleri, kısa karar satırı; Donut/Gauge/YatayBar/MikroGrafik ortak dil.
+- **Hareket & a11y:** 220ms ease-out stagger giriş (reduced-motion kapalı), odak halkaları, klavye sekmeleri, 32/44px hedefler, h1→h2→h3, tüm `data-test` sözleşmeleri korundu.
+- **Altyapı:** Tailwind 3.4.17 → 4.3.5 (`@tailwindcss/vite`, `tw-animate-css`; `tailwindcss-animate`, PostCSS/Autoprefixer kaldırıldı), CSS-first `@theme inline` + `--sh-*` tokenları, `[data-theme='dark']` varyantı, `main.css` katman sırası; shadcn-vue CLI 2.9.0 ile `tabs`, `alert`, `empty` (v4 uyumlu); Vue 3.5.48; Vite 6.4.6 korundu.
+- **Doğrulama:** frontend **453 dosya / 4751 test**; build + bundle **153,5/21,7 KB gzip**; Cypress dashboard 21/21, a11y-smoke 9/9, navigation 16/16; Lighthouse **100/100/100/100** (CLS 0.009); 1440/1920/390 + açık/koyu 0 taşma/0 kırpma; Docker 2.14.0.
 
 ### Majör / v2.13.0 — Anasayfa (kokpit) masaüstü revizyonu + shadcn-vue (tamamlandı, v2.13.0)
 

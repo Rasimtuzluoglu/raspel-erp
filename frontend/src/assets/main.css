@@ -1,0 +1,9 @@
+/*
+ * Katman sirasi: Tailwind v4 utility'leri `app.css` mirasindan sonra gelsin.
+ * Boylece yeni kokpit bilesenlerindeki utility'ler eski global kurallari
+ * ezebilir; eski PrimeVue/ozel bilesen stilleri kendi dosyalarinda kalir.
+ */
+@layer theme, base, app, components, utilities;
+
+@import './tailwind.css';
+@import './app.css' layer(app);

@@ -3,7 +3,6 @@
     class="kokpit-hizli-islemler"
     data-test="kokpit-hizli-islemler"
     boyut="kompakt"
-    kompakt-baslik
     :baslik="t('dashboard.hizliIslemler')"
     :aria-label="t('dashboard.hizliIslemler')"
   >
@@ -105,7 +104,7 @@
         v-if="onayGorebilir"
         type="button"
         variant="outline"
-        class="hizli-islem h-auto focus-visible:ring-0"
+        class="hizli-islem hizli-islem--onay h-auto focus-visible:ring-0"
         data-test="hizli-onaylar"
         @click="emit('onaylar')"
       >
@@ -203,71 +202,88 @@ const gorunurIslemVar = computed(
 </script>
 
 <style scoped>
-.kokpit-hizli-islemler {
+/* Aksiyon Merkezi: tek solid CTA + sakin satir listesi. */
+.kokpit-hizli-islemler.panel-kart {
   min-width: 0;
-  height: 100%;
+  height: auto;
 }
 .hizli-liste {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 .hizli-yetki-notu {
   margin: 0;
   color: var(--text-secondary);
-  font-size: var(--font-sm);
-  line-height: 1.5;
+  font-size: var(--font-lg);
+  line-height: 1.55;
 }
 .hizli-islem {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
   min-height: 40px;
-  padding: var(--space-3);
-  border: 1px solid var(--surface-border, var(--border));
-  border-radius: var(--radius-md);
-  background: var(--bg-muted);
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
+  background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: 500;
   text-decoration: none;
   text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
 }
-/* Birincil eylem (Tahsilat) hero'daki tek solid aksan: KPI kartlari notr
-   yuzeyde kalir, goz once buraya gider. */
+.hizli-islem:last-child {
+  border-bottom: 0;
+}
+/* Onaylar: bekleyen onay varsa listenin basinda vurgulu satir. */
+.hizli-islem--onay {
+  order: -1;
+  margin-bottom: var(--space-3);
+  padding: 8px 10px;
+  border: 1px solid var(--line-hairline, var(--border));
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+/* Birincil eylem (Tahsilat) ekrandaki tek solid aksan. */
 .hizli-islem--birincil {
-  grid-column: span 2;
-  min-height: 56px;
-  border-color: var(--accent);
+  justify-content: flex-start;
+  min-height: 52px;
+  margin: var(--space-2) 0 var(--space-4);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
   background: var(--accent);
   color: var(--accent-contrast);
 }
-.hizli-islem:last-child:nth-child(4) {
-  grid-column: span 2;
+.hizli-islem--birincil .hizli-etiket {
+  font-size: var(--font-lg);
+  font-weight: 600;
+  color: var(--accent-contrast);
 }
 .hizli-islem:hover,
 .hizli-islem:focus-visible {
-  border-color: var(--accent-border);
-  background: var(--bg-secondary);
+  background: var(--bg-muted);
   color: var(--text-primary);
-  box-shadow: var(--elev-1);
 }
 .hizli-islem--birincil:hover,
 .hizli-islem--birincil:focus-visible {
   border-color: var(--accent-hover);
   background: var(--accent-hover);
   color: var(--accent-contrast);
-  box-shadow: var(--elev-1);
 }
-.hizli-islem:focus-visible {
+.hizli-islem--birincil:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -283,19 +299,14 @@ const gorunurIslemVar = computed(
   width: 28px;
   height: 28px;
   border-radius: var(--radius-sm);
-  background: var(--bg-card);
+  background: var(--bg-muted);
   color: var(--text-secondary);
 }
+.hizli-islem--onay .hizli-ikon {
+  background: var(--bg-card);
+}
 .hizli-islem--birincil .hizli-ikon {
-  background: color-mix(in srgb, var(--accent-contrast) 14%, transparent);
-  color: var(--accent-contrast);
-}
-.hizli-islem--birincil .hizli-etiket {
-  font-size: var(--font-md);
-  font-weight: 700;
-  color: var(--accent-contrast);
-}
-.hizli-islem--birincil .hizli-ok {
+  background: color-mix(in srgb, var(--accent-contrast) 16%, transparent);
   color: var(--accent-contrast);
 }
 .hizli-etiket {
@@ -309,43 +320,31 @@ const gorunurIslemVar = computed(
   color: var(--text-muted);
   font-size: var(--font-xs);
 }
+.hizli-islem--birincil .hizli-ok {
+  color: var(--accent-contrast);
+}
 .hizli-islem-rozet {
   flex-shrink: 0;
-  min-width: 18px;
-  padding: 1px 5px;
-  border-radius: var(--radius-pill);
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
   background: var(--danger-soft);
   color: var(--danger-on-soft);
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 @media (pointer: coarse) {
   .hizli-islem {
     min-height: 48px;
   }
   .hizli-islem--birincil {
-    min-height: 58px;
+    min-height: 56px;
   }
 }
-/* 901-1100 px: hero tek kolona iner, hizli islemler tam genislik alir.
-   3 kolon ile 5 karar iki satira sigar (dikey alan ~%35 azalir). */
-@media (min-width: 901px) and (max-width: 1100px) {
-  .hizli-liste {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .hizli-islem--birincil {
-    grid-column: span 1;
-    min-height: 40px;
-  }
-  .hizli-islem--birincil .hizli-etiket {
-    font-size: var(--font-xs);
-  }
-}
-/* Tek aksiyon kaldiysa (or. yalniz fatura yazabilen kullanici) kartin tum
-   genisligini kaplar; 1100px altindaki 3 kolonlu duzende de yarim satir kalmaz. */
 .hizli-islem:only-child {
-  grid-column: 1 / -1;
+  border-bottom: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .hizli-islem {

@@ -1,53 +1,45 @@
-@tailwind utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
 
 /*
- * shadcn-vue semantik tokenlari — uygulamanin mevcut tasarim sistemi
- * tokenlariyla (app.css) ayni renk degerlerine karsilik gelir.
- *
- * Degerler RGB kanal ucludur (Tailwind v3 opaklik modifierlari icin:
- * bg-primary/90). `--accent` adi app.css'te solid aksan rengi olarak
- * kullanildigi icin shadcn tokenlari `--sh-*` onekiyle tutulur.
+ * Tema varyanti: uygulama tema secimi `html[data-theme]` uzerinden yapilir.
+ * `dark:` utility'leri bu attribute'e gore calisir.
  */
-:root {
-  --sh-background: 15 23 42;
-  --sh-foreground: 241 245 249;
-  --sh-card: 22 32 51;
-  --sh-card-foreground: 241 245 249;
-  --sh-popover: 22 32 51;
-  --sh-popover-foreground: 241 245 249;
-  --sh-primary: 15 118 110;
-  --sh-primary-foreground: 255 255 255;
-  --sh-secondary: 27 37 56;
-  --sh-secondary-foreground: 241 245 249;
-  --sh-muted: 27 37 56;
-  --sh-muted-foreground: 148 163 184;
-  --sh-accent: 27 37 56; /* hover/selected yuzeyi */
-  --sh-accent-foreground: 241 245 249;
-  --sh-destructive: 249 112 102;
-  --sh-destructive-foreground: 15 23 42; /* koyu temada kontrast icin koyu metin */
-  --sh-border: 42 53 72; /* --border karsiligi (kart uzerinde) */
-  --sh-input: 57 69 88; /* --border-strong karsiligi (kart uzerinde) */
-  --sh-ring: 15 118 110;
-}
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-[data-theme='light'] {
-  --sh-background: 245 247 250;
-  --sh-foreground: 16 24 40;
-  --sh-card: 255 255 255;
-  --sh-card-foreground: 16 24 40;
-  --sh-popover: 255 255 255;
-  --sh-popover-foreground: 16 24 40;
-  --sh-primary: 15 118 110;
-  --sh-primary-foreground: 255 255 255;
-  --sh-secondary: 242 244 247;
-  --sh-secondary-foreground: 16 24 40;
-  --sh-muted: 242 244 247;
-  --sh-muted-foreground: 91 107 128;
-  --sh-accent: 242 244 247; /* hover/selected yuzeyi */
-  --sh-accent-foreground: 16 24 40;
-  --sh-destructive: 180 35 24;
-  --sh-destructive-foreground: 255 255 255;
-  --sh-border: 228 231 236;
-  --sh-input: 208 213 221;
-  --sh-ring: 15 118 110;
+/*
+ * shadcn-vue semantik tokenlari: tam renk degerleri app.css icinde
+ * (`--sh-*`) tanimlanir; burada yalnizca Tailwind renk tokenlarina baglanir.
+ * Degerler tam renk oldugu icin Tailwind v4 opaklik modifier'lari
+ * (or. bg-primary/90) color-mix ile calisir.
+ */
+
+@theme inline {
+  --color-background: var(--sh-background);
+  --color-foreground: var(--sh-foreground);
+  --color-card: var(--sh-card);
+  --color-card-foreground: var(--sh-card-foreground);
+  --color-popover: var(--sh-popover);
+  --color-popover-foreground: var(--sh-popover-foreground);
+  --color-primary: var(--sh-primary);
+  --color-primary-foreground: var(--sh-primary-foreground);
+  --color-secondary: var(--sh-secondary);
+  --color-secondary-foreground: var(--sh-secondary-foreground);
+  --color-muted: var(--sh-muted);
+  --color-muted-foreground: var(--sh-muted-foreground);
+  --color-accent: var(--sh-accent);
+  --color-accent-foreground: var(--sh-accent-foreground);
+  --color-destructive: var(--sh-destructive);
+  --color-destructive-foreground: var(--sh-destructive-foreground);
+  --color-border: var(--sh-border);
+  --color-input: var(--sh-input);
+  --color-ring: var(--sh-ring);
+
+  /* app.css'teki yaricap sozlesmesiyle ayni: kart 12px, panel 16px. */
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-panel);
 }

@@ -71,6 +71,10 @@
           class="nakit-serit-negatif"
           data-test="nakit-projeksiyon-uyari"
         >
+          <i
+            class="pi pi-exclamation-triangle nakit-serit-negatif-ikon"
+            aria-hidden="true"
+          />
           <p class="nakit-serit-negatif-not">
             {{ t('dashboard.kokpitNakitNegatifNot') }}
           </p>
@@ -232,23 +236,22 @@ const seriler = computed(() => [{
 <style scoped>
 .nakit-serit {
   display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   min-width: 0;
-  padding: var(--space-6);
-  border: 1px solid var(--surface-border, var(--border));
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--surface-border, var(--line));
   border-radius: var(--radius-panel);
   background: var(--surface-bg, var(--bg-card));
-  box-shadow: var(--surface-shadow);
+  box-shadow: var(--shadow-surface, var(--surface-shadow));
   transition:
-    border-color var(--dur-base) var(--ease-standard),
-    box-shadow var(--dur-base) var(--ease-standard),
-    transform var(--dur-base) var(--ease-standard);
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 .nakit-serit:hover {
-  border-color: var(--accent-border);
-  box-shadow: var(--elev-2);
+  border-color: var(--line-strong, var(--border-strong));
+  box-shadow: var(--shadow-surface, var(--surface-shadow));
 }
 .nakit-serit-metin {
   display: flex;
@@ -258,21 +261,19 @@ const seriler = computed(() => [{
   gap: var(--space-2);
   min-width: 0;
 }
-/* Kart ici kompakt baslik: PanelKart--kompakt-baslik ile ayni tarif. */
 .nakit-serit-baslik {
   margin: 0;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: var(--text-card-title, var(--font-lg));
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
 .nakit-serit-deger {
   max-width: 100%;
-  font-size: var(--kpi-value-hero, var(--font-3xl));
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-size: var(--text-kpi-lg, var(--font-3xl));
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -285,8 +286,8 @@ const seriler = computed(() => [{
   gap: 6px;
   max-width: 100%;
   margin: 0;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: 500;
   line-height: 1.3;
 }
 .nakit-serit-durum span {
@@ -334,25 +335,31 @@ const seriler = computed(() => [{
 }
 .nakit-serit-negatif {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger-border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--danger-soft) 55%, var(--bg-card));
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line-hairline, var(--border));
+}
+.nakit-serit-negatif-ikon {
+  flex-shrink: 0;
+  font-size: var(--font-md);
+  color: var(--danger-text);
 }
 .nakit-serit-negatif-not {
+  flex: 1 1 200px;
+  min-width: 0;
   margin: 0;
-  font-size: var(--font-xs);
+  font-size: var(--font-md);
   line-height: 1.45;
-  color: var(--danger-on-soft);
+  color: var(--danger-text);
 }
 /* İkincil CTA: ekrandaki tek solid aksan Hızlı İşlemler'deki "Tahsilat" kalır. */
 .nakit-serit-tahsilat-cta {
   margin-top: 0;
   padding: 0 var(--space-4);
-  min-height: 36px;
+  min-height: 32px;
   border: 1px solid var(--accent-border, var(--accent));
   border-radius: var(--radius-md);
   background: var(--bg-card);

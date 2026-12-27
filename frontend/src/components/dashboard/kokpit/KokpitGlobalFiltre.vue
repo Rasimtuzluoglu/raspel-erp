@@ -336,71 +336,68 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 </script>
 
 <style scoped>
+/* Sakin baslik + arac cubugu: kart gorunumu yok, tek satir ritim. */
 .kokpit-filtre {
-  /* Sayfa akışıyla kayar (sticky değil). Kart görünümü (zemin, kenarlık,
-     gölge, radius) aynı kalır; backdrop-filter sticky olmadığı için kaldırıldı. */
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--bg-header);
-  box-shadow: var(--elev-1);
+  gap: var(--space-3) var(--space-6);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .kokpit-filtre-baslik {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
-/* `.main-content h1` genel kuralını (24px, alt boşluk) bastırmak için
-   yeterli özgüllük: üst bar başlığı kompakt kalır. */
+/* `.main-content h1` genel kuralını bastırmak için yeterli özgüllük. */
 .kokpit-filtre .kokpit-filtre-baslik .kokpit-baslik {
   margin: 0;
-  font-size: var(--font-2xl);
-  font-weight: 700;
+  font-size: var(--text-page-title, var(--font-3xl));
+  font-weight: var(--weight-semibold);
   line-height: 1.15;
-  letter-spacing: -0.025em;
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
 }
 .kokpit-kontroller {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin-left: auto;
   min-width: 0;
 }
 .kokpit-donem {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-hairline, var(--border));
+  border-radius: var(--radius-md);
   background: var(--bg-muted);
 }
-/* ToggleGroupItem iç içe bileşen (RovingFocus/Toggle/Primitive) olduğundan
-   scoped kapsam düğmeye ulaşmaz; :deep ile token stilleri uygulanır. */
 .kokpit-donem :deep(.kokpit-donem-buton) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 30px;
+  min-height: 28px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard);
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 .kokpit-donem :deep(.kokpit-donem-buton:hover) {
   background: transparent;
@@ -412,110 +409,136 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 }
 .kokpit-donem :deep(.kokpit-donem-buton--aktif),
 .kokpit-donem :deep(.kokpit-donem-buton[data-state='on']) {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  box-shadow: none;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-surface, var(--elev-1));
 }
-/* Toggle (shadcn) hover zemini aktif dönemde aksan zeminini ezmesin. */
 .kokpit-donem :deep(.kokpit-donem-buton--aktif:hover),
 .kokpit-donem :deep(.kokpit-donem-buton[data-state='on']:hover) {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--bg-card);
+  color: var(--text-primary);
 }
 .kokpit-para {
   display: inline-flex;
   align-items: center;
 }
 .kokpit-para-secim {
-  height: 28px;
-  padding: 0 7px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-hairline, var(--border));
+  border-radius: var(--radius-md);
+  background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
+  font-family: inherit;
+  font-size: var(--font-sm);
   font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.kokpit-para-secim:hover,
+.kokpit-para-secim:focus-visible {
+  border-color: var(--line-strong, var(--border-strong));
+  color: var(--text-primary);
 }
 .kokpit-para-secim:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* Canli gostergesi: pill degil sakin metin + durum noktasi. */
 .kokpit-canli {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* Gorunen etiket her zaman "Canli"; baglanti durumu nokta rengi, aria-label
-     ve baslik ile verilir. Metin degisseydi mobilde ust bar bir satir kayardi. */
-  min-width: 68px;
+  gap: 6px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--font-sm);
+  font-weight: 500;
   white-space: nowrap;
-  gap: 5px;
-  padding: 4px 8px;
-  border: 1px solid var(--success-border);
-  border-radius: var(--radius-pill);
-  background: var(--success-soft);
-  color: var(--success-text);
-  font-size: var(--font-xs);
-  font-weight: 700;
   cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.kokpit-canli:hover,
+.kokpit-canli:focus-visible {
+  background: var(--bg-muted);
+  color: var(--text-primary);
+}
+.kokpit-canli:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .kokpit-canli--kapali {
-  border-color: var(--border);
-  background: var(--bg-muted);
   color: var(--text-muted);
 }
 .kokpit-canli--bekliyor {
-  border-color: var(--warning-border);
-  background: var(--warning-soft);
-  color: var(--warning-on-soft);
+  color: var(--warning-text);
 }
 .kokpit-canli-nokta {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: currentColor;
-  animation: kokpit-nabiz 1.8s ease-in-out infinite;
+  background: var(--success);
+  animation: kokpit-nabiz 2.4s ease-in-out infinite;
 }
-.kokpit-canli--kapali .kokpit-canli-nokta,
+.kokpit-canli--kapali .kokpit-canli-nokta {
+  background: var(--text-muted);
+  animation: none;
+}
 .kokpit-canli--bekliyor .kokpit-canli-nokta {
+  background: var(--warning);
   animation: none;
 }
 .kokpit-guncelleme {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   color: var(--text-muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .kokpit-guncelleme--bayat {
   color: var(--warning-text);
   font-weight: 600;
 }
 .kokpit-guncelleme i {
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
 }
 .kokpit-ayirici {
   flex-shrink: 0;
-  height: calc(var(--space-8) + var(--space-1));
+  height: var(--space-7);
   align-self: center;
+  background: var(--line-hairline, var(--border));
 }
 .kokpit-islemler {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
-/* Görünür "Düzenle" tetikleyicisi: özelleştirme çekmecesini açar. */
 .kokpit-duzenle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: 500;
 }
 .kokpit-duzenle:hover,
 .kokpit-duzenle:focus-visible {
@@ -523,14 +546,11 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   color: var(--accent-text);
 }
 .kokpit-duzenle i {
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
 }
-/* Excel/PDF/özelleştirme tek "⋯" menüsünde: üst bar sade kalır. */
 .kokpit-menu {
   position: relative;
 }
-/* Kapali <details> icerigi bazi tarayicilarda display ile acik kalabiliyor;
-   panel kapaliyken DOM'da gorunur/odaklanabilir kalmasin. */
 .kokpit-menu:not([open]) > .kokpit-menu-panel {
   display: none;
 }
@@ -549,10 +569,10 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   flex-direction: column;
   min-width: 190px;
   padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--line, var(--border));
+  border-radius: var(--radius-lg);
   background: var(--bg-card);
-  box-shadow: var(--elev-2);
+  box-shadow: var(--shadow-raised, var(--elev-2));
 }
 .kokpit-menu-oge {
   display: flex;
@@ -563,13 +583,13 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
+  font-size: var(--font-md);
   text-align: left;
   cursor: pointer;
 }
 .kokpit-menu-oge:hover,
 .kokpit-menu-oge:focus-visible {
-  background: var(--bg-secondary);
+  background: var(--bg-muted);
   color: var(--accent-text);
 }
 .kokpit-menu-oge:focus-visible {
@@ -580,19 +600,22 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
+  font-size: var(--font-md);
   cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .kokpit-ikon-buton:hover,
 .kokpit-ikon-buton:focus-visible {
-  border-color: var(--accent-border);
-  color: var(--accent-text);
+  background: var(--bg-muted);
+  color: var(--text-primary);
 }
 .kokpit-ikon-buton:focus-visible {
   outline: 2px solid var(--accent);
@@ -601,7 +624,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
 @keyframes kokpit-nabiz {
   0%,
   100% {
-    opacity: 0.5;
+    opacity: 0.55;
   }
   50% {
     opacity: 1;
@@ -611,14 +634,18 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   .kokpit-canli-nokta {
     animation: none;
   }
+  .kokpit-donem :deep(.kokpit-donem-buton),
+  .kokpit-para-secim,
+  .kokpit-canli,
+  .kokpit-ikon-buton {
+    transition: none;
+  }
 }
 @media (max-width: 1200px) {
   .kokpit-guncelleme {
     display: none;
   }
 }
-/* Kabuk 900 px'te sabit mobil üst bara geçiyor; üst bar mobilde statik kalır
-   (masaüstünde de akıştadır; sticky yok). */
 @media (max-width: 900px) {
   .kokpit-filtre {
     position: static;
@@ -647,23 +674,17 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
     height: 44px;
   }
 }
-/* Mobil: başlık kartı kompakt; kontroller taşmadan tek satırlara sarılır. */
 @media (max-width: 600px) {
   .kokpit-filtre {
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
   }
   .kokpit-filtre .kokpit-filtre-baslik .kokpit-baslik {
-    font-size: var(--font-xl);
-  }
-  .kokpit-kontroller {
-    gap: var(--space-2);
+    font-size: var(--font-2xl);
   }
   .kokpit-donem :deep(.kokpit-donem-buton) {
     min-height: 36px;
   }
 }
-/* 320-380 px: dort donem secenegi tek satira sigsin (yatay kaydirma olmasin). */
 @media (max-width: 380px) {
   .kokpit-donem {
     overflow-x: visible;
@@ -673,8 +694,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
     font-size: var(--font-2xs);
   }
 }
-/* Dokunmatik isaretci: ust bar kontrolleri 44 px hedefe cikar.
-   Masaustu/ince isaretci boyutlari degismez. */
+/* Dokunmatik isaretci: ust bar kontrolleri 44 px hedefe cikar. */
 @media (pointer: coarse) {
   .kokpit-donem :deep(.kokpit-donem-buton) {
     min-height: 44px;
@@ -689,6 +709,9 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   .kokpit-canli {
     min-height: 44px;
     padding: 4px 12px;
+  }
+  .kokpit-duzenle {
+    min-height: 44px;
   }
   .kokpit-menu-oge {
     min-height: 44px;

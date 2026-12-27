@@ -3,7 +3,7 @@
   "style": "new-york",
   "typescript": false,
   "tailwind": {
-    "config": "tailwind.config.cjs",
+    "config": "",
     "css": "src/assets/tailwind.css",
     "baseColor": "slate",
     "cssVariables": true,

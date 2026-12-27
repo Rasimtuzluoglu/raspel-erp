@@ -71,19 +71,21 @@
           </button>
         </div>
 
-        <FinansOzetBandi
-          :kpi="kpi"
-          :yukleniyor="ilkYukleme"
-          :guncelleniyor="guncelleniyor"
-          :para-birimi="kokpitStore.paraBirimi"
-        />
+        <div class="kokpit-nabiz">
+          <FinansOzetBandi
+            :kpi="kpi"
+            :yukleniyor="ilkYukleme"
+            :guncelleniyor="guncelleniyor"
+            :para-birimi="kokpitStore.paraBirimi"
+          />
 
-        <KritikDurumSeridi
-          :ogeler="kritikDurum"
-          :yukleniyor="ilkYukleme"
-          :para-birimi="kokpitStore.paraBirimi"
-          @oge-sec="kritikOgeSec"
-        />
+          <KritikDurumSeridi
+            :ogeler="kritikDurum"
+            :yukleniyor="ilkYukleme"
+            :para-birimi="kokpitStore.paraBirimi"
+            @oge-sec="kritikOgeSec"
+          />
+        </div>
       </div>
 
       <KokpitHizliIslemler
@@ -926,7 +928,7 @@ onBeforeUnmount(() => {
 }
 .kokpit-sayfa {
   /* Ust seviye bolumler arasi bosluk kart ici ritimden (12-16px) bir kademe
-     buyuk: bolumler net ayrilir. */
+     buyuk: bolumler net ayrilir. 4pt grid: 24 + 12 = 36px. */
   --dashboard-bosluk: var(--space-8);
   /* Kokpit kapsamlı tipografi/hedef tokenleri: global --font-* tanımlarına
      dokunmadan masaüstünde gövde 13-14px'e çıkar; mobilde 12px davranışı korunur. */
@@ -937,14 +939,23 @@ onBeforeUnmount(() => {
   --dashboard-icerik-max: 2200px;
   display: flex;
   flex-direction: column;
-  gap: var(--dashboard-bosluk);
+  gap: calc(var(--dashboard-bosluk) + var(--space-1));
   min-width: 0;
   max-width: var(--dashboard-icerik-max);
   margin: 0 auto;
   /* Ana icerik zaten kenar boslugu veriyor; cift bosluk olmasin. */
-  padding: 0 0 var(--space-1);
-  background-image: var(--surface-ambient, none);
+  padding: 0 0 var(--space-8);
+  background-image: none;
   background-repeat: no-repeat;
+}
+/* Sayfa dis boslugu: 4pt grid, 28px yatay (masaustu). */
+:global(.main-content:has(.kokpit-sayfa)) {
+  overflow-x: clip;
+}
+@media (min-width: 901px) {
+  :global(.main-content:has(.kokpit-sayfa)) {
+    padding: var(--space-page, 28px) var(--space-page, 28px) var(--space-8);
+  }
 }
 @media (min-width: 901px) {
   .kokpit-sayfa {
@@ -957,7 +968,7 @@ onBeforeUnmount(() => {
 .kokpit-analiz {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
 }
 .kokpit-grafikler-bolge {
@@ -967,8 +978,8 @@ onBeforeUnmount(() => {
    tek kolona iner; iki kart ayni satirda esit yukseklige uzar. */
 .kokpit-finans-satir {
   display: grid;
-  grid-template-columns: minmax(0, 2.25fr) minmax(280px, 1fr);
-  gap: var(--dashboard-bosluk);
+  grid-template-columns: minmax(0, 2.05fr) minmax(280px, 1fr);
+  gap: var(--space-gutter, var(--dashboard-bosluk));
   align-items: stretch;
   min-width: 0;
 }
@@ -1026,28 +1037,42 @@ onBeforeUnmount(() => {
   color: var(--info-text, var(--text-secondary));
   font-size: var(--font-sm);
 }
+/* Hero: 8/12 Finansal Nabiz yuzeyi + 4/12 Aksiyon Merkezi. */
 .kokpit-hero {
   display: grid;
-  grid-template-columns: minmax(0, 2.4fr) minmax(220px, 1fr);
-  gap: var(--dashboard-bosluk);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 2.05fr) minmax(260px, 1fr);
+  gap: var(--space-gutter, var(--dashboard-bosluk));
+  align-items: start;
   min-width: 0;
 }
 .kokpit-hero-sol {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
 }
 .kokpit-hero-sag {
   min-width: 0;
 }
-/* Orta: son işlemler + bekleyen işler. */
+/* Tek "Finansal Nabiz" yuzeyi: metrik hucreleri + kritik durum satirlari
+   ayni kartta, sac teli ayiricilarla. */
+.kokpit-nabiz {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6) var(--space-8);
+  border: 1px solid var(--surface-border, var(--line));
+  border-radius: var(--radius-panel);
+  background: var(--surface-bg, var(--bg-card));
+  box-shadow: var(--shadow-surface, var(--surface-shadow));
+}
+/* Orta: son islemler + bekleyen isler; sag kart bos yere gerilmez. */
 .kokpit-orta {
   display: grid;
-  grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
-  gap: var(--dashboard-bosluk);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 2.05fr) minmax(280px, 1fr);
+  gap: var(--space-gutter, var(--dashboard-bosluk));
+  align-items: start;
   min-width: 0;
 }
 .kokpit-orta-akis,
@@ -1069,104 +1094,114 @@ onBeforeUnmount(() => {
 .kokpit-detay {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
 }
-/* Başlık sözleşmesi: sayfa düzeyi h2'ler PanelKart standart başlığıyla aynı
-   ölçekte (17px / 700 / 1.2 / metin birincil); kart içi kompakt etiketler
-   12px uppercase + hafif izleme kullanır (PanelKart--kompakt-baslik). */
+/* Editorzel bolum basligi: sakin 20-22px/600, sagda sac teli cizgi. */
 .kokpit-bolum-baslik {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-4);
   margin: 0;
-  font-size: var(--font-xl);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: normal;
+  font-size: var(--text-section, var(--font-2xl));
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
 }
-.kokpit-bolum-baslik::before {
+.kokpit-bolum-baslik::after {
   content: '';
-  width: 16px;
-  height: 2px;
-  border-radius: var(--radius-xs);
-  background: var(--accent);
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--line-hairline, var(--border));
 }
+/* Detay sekmeleri: pill yigin yerine alt cizgili sekmeler. */
 .kokpit-sekmeler {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  width: fit-content;
+  gap: var(--space-6);
+  width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: var(--space-1);
-  border: 1px solid var(--surface-border, var(--border));
-  border-radius: var(--radius-pill);
-  background: var(--bg-muted);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
+  background: transparent;
 }
 .kokpit-sekme {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 0 var(--space-5);
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  min-height: 36px;
+  padding: 0 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-family: inherit;
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    box-shadow var(--dur-fast) var(--ease-standard);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .kokpit-sekme:hover,
 .kokpit-sekme:focus-visible {
-  background: color-mix(in srgb, var(--bg-card) 55%, transparent);
+  background: transparent;
   color: var(--text-primary);
 }
 .kokpit-sekme:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 .kokpit-sekme--aktif {
-  border-color: var(--surface-border, var(--border));
-  background: var(--bg-card);
   color: var(--text-primary);
-  box-shadow: var(--elev-1);
+  font-weight: 600;
+}
+.kokpit-sekme--aktif::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 .kokpit-takvim {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
   min-width: 0;
 }
 .kokpit-takvim-baslik {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
+  min-height: 36px;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line-hairline, var(--border));
   border-radius: var(--radius-md);
-  background: var(--bg-card);
+  background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-family: inherit;
+  font-size: var(--font-md);
+  font-weight: 500;
   cursor: pointer;
   text-align: left;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
 .kokpit-takvim-baslik:hover,
 .kokpit-takvim-baslik:focus-visible {
-  border-color: var(--accent-border);
+  border-color: var(--line-strong, var(--border-strong));
   color: var(--accent-text);
 }
 .kokpit-takvim-baslik:focus-visible {
@@ -1206,13 +1241,13 @@ onBeforeUnmount(() => {
 .kokpit-hata {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 11px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--danger-border);
   border-radius: var(--radius-md);
   background: var(--danger-soft);
   color: var(--danger-on-soft);
-  font-size: var(--font-xs);
+  font-size: var(--font-md);
 }
 .kokpit-hata-buton {
   margin-left: auto;
@@ -1236,19 +1271,57 @@ onBeforeUnmount(() => {
 }
 @media (prefers-reduced-motion: reduce) {
   .kokpit-sekme,
-  .kokpit-takvim-ok {
+  .kokpit-takvim-ok,
+  .kokpit-takvim-baslik {
     transition: none;
+  }
+  .kokpit-hero,
+  .kokpit-finans-satir,
+  .kokpit-bugun,
+  .kokpit-analiz,
+  .kokpit-detay {
+    animation: none;
   }
 }
 @media (max-width: 600px) {
   /* Yatay/dikey kenar boslugunu .main-content (app.css) zaten veriyor;
      burada tekrar padding eklemek 320px'te icerigi ~%15 daraltiyordu. */
   .kokpit-sekmeler {
-    gap: var(--space-2);
+    gap: var(--space-5);
   }
   .kokpit-sekme {
-    padding: 0 var(--space-4);
+    padding-bottom: var(--space-2);
   }
+}
+/* Bolum giris hareketi: 8px + opacity, 180-240ms ease-out, kademeli. */
+@keyframes kokpit-giris {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.kokpit-hero,
+.kokpit-finans-satir,
+.kokpit-bugun,
+.kokpit-analiz,
+.kokpit-detay {
+  animation: kokpit-giris 220ms var(--ease-out) both;
+}
+.kokpit-finans-satir {
+  animation-delay: 40ms;
+}
+.kokpit-bugun {
+  animation-delay: 80ms;
+}
+.kokpit-analiz {
+  animation-delay: 120ms;
+}
+.kokpit-detay {
+  animation-delay: 160ms;
 }
 @media print {
   .kokpit-sayfa {

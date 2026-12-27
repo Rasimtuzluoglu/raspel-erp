@@ -611,7 +611,7 @@ describe('Anasayfa finans kokpiti', () => {
     yatayTasmaYok()
   })
 
-  it('kokpit-kpi-kirilim: 1152 iki kolon, 1264 dort kolon', () => {
+  it('kokpit-kpi-kirilim: odak metrik tam satir, 1152 iki kolon, 1440 uc kolon', () => {
     const izgaraKolonlari = () => cy.get('[data-test="finans-ust"]').then(($el) => (
       window.getComputedStyle($el[0]).gridTemplateColumns.split(' ').filter(Boolean)
     ))
@@ -620,9 +620,15 @@ describe('Anasayfa finans kokpiti', () => {
     anasayfaAc()
     izgaraKolonlari().should('have.length', 2)
 
-    cy.viewport(1264, 900)
+    cy.viewport(1440, 900)
     anasayfaAc()
-    izgaraKolonlari().should('have.length', 4)
+    izgaraKolonlari().should('have.length', 3)
+    // Odak metrik (ilk kart) tum izgara satirini kaplar.
+    cy.get('[data-test="kpi-ciro"]').then(($el) => {
+      const kart = $el[0].getBoundingClientRect()
+      const izgara = $el[0].parentElement.getBoundingClientRect()
+      expect(kart.width).to.be.at.least(izgara.width - 2)
+    })
   })
 
   it('kokpit-ust-bar-kayar: 1440 ve 1024 kaydirinca ust bar yukari kayar', () => {
@@ -652,10 +658,16 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="kokpit-akis"] [data-test^="akis-oge-"]').should('have.length', 5)
     cy.get('[data-test="kokpit-bekleyen-isler"] [data-test^="bekleyen-oge-"]').should('have.length', 3)
     cy.get('[data-test="bekleyen-tumunu-gor"]').should('be.visible')
-    // Hızlı işlemler mobilde 2 kolon.
+    // Hızlı işlemler mobilde tek kolon sakin liste (Aksiyon Merkezi).
     cy.get('[data-test="kokpit-hizli-islemler"] .hizli-liste').should(($liste) => {
-      const kolonlar = window.getComputedStyle($liste[0]).gridTemplateColumns.split(' ').filter(Boolean)
-      expect(kolonlar.length).to.eq(2)
+      const stil = window.getComputedStyle($liste[0])
+      expect(stil.display).to.eq('flex')
+      expect(stil.flexDirection).to.eq('column')
+    })
+    cy.get('[data-test="hizli-tahsilat"]').then(($el) => {
+      const dugme = $el[0].getBoundingClientRect()
+      const liste = $el[0].parentElement.getBoundingClientRect()
+      expect(dugme.width).to.be.at.least(liste.width - 2)
     })
     yatayTasmaYok()
   })

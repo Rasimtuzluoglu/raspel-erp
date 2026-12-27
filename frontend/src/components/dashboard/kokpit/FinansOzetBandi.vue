@@ -54,7 +54,7 @@
           :baslik="etiket(oge)"
           :deger="oge.deger"
           :degisim-yuzde="oge.degisimYuzde"
-          :sparkline="oge.sparkline || []"
+          :sparkline="sparklineGecerli(oge) ? oge.sparkline : []"
           :kritik="oge.kritik === true"
           :ton="metrikTonu(oge, index)"
           :ikon="metrikIkonu(oge)"
@@ -205,6 +205,18 @@ const hedef = (oge) => {
 const bicim = (oge) => (oge?.anahtar === 'marj' ? 'yuzde' : 'para')
 
 /**
+ * Sabit (duz) sparkline serileri dikeyde anlamsiz dolgu bloklari olarak
+ * gorunur; yalnizca gercekten degisen serilerde mikro grafik cizilir.
+ */
+const sparklineGecerli = (oge) => {
+  const dizi = Array.isArray(oge?.sparkline) ? oge.sparkline.map(Number).filter(Number.isFinite) : []
+  if (dizi.length < 2) return false
+  const enKucuk = Math.min(...dizi)
+  const enBuyuk = Math.max(...dizi)
+  return enBuyuk - enKucuk > 1e-9
+}
+
+/**
  * KPI kartı tonu: hero'daki tek aksan birincil eylemde (Tahsilat) kalır.
  * Kartlar nötr yüzey kullanır; hiyerarşi kart boyutuyla (odak kartı) kurulur.
  */
@@ -288,12 +300,11 @@ const trendSinifi = (yuzde) => {
 
 <style scoped>
 .finans-ozet-bandi {
-  /* İskelet ve yüklü KPI kartı aynı minimum yüksekliği paylaşır (CLS = 0).
-     6×24 + 8 + 6 = 158px: masaüstü KpiKart premium yüksekliği (~155px) + pay. */
-  --kpi-iskelet-yukseklik: calc(var(--space-8) * 6 + var(--space-3) + var(--space-2));
+  /* İskelet ve yüklü KPI kartı aynı minimum yüksekliği paylaşır (CLS = 0). */
+  --kpi-iskelet-yukseklik: calc(var(--space-8) * 4 + var(--space-6));
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-6);
   min-width: 0;
 }
 .finans-ozet-bandi--guncelleniyor .finans-ust {
@@ -305,55 +316,107 @@ const trendSinifi = (yuzde) => {
     transition: none;
   }
 }
+/* Tek yuzeyde entegre metrik hucreleri: odak metrik tum satiri alir
+   (display olcek + genis sparkline), altinda saç teli ayiricili 3 hucre. */
 .finans-ust {
   display: grid;
-  grid-template-columns: minmax(220px, 1.25fr) repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
   min-width: 0;
   align-items: stretch;
 }
-/* Odak kartı: ilk metrik genisligiyle oldugu kadar ince ust aksan cizgisiyle
-   de ayrilir; diger kartlar notr kalir (60-30-10). */
+.finans-ust > :deep(.kpi-kart) {
+  min-width: 0;
+  height: auto;
+  padding: 0 0 0 var(--space-6);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.finans-ust > :deep(.kpi-kart + .kpi-kart) {
+  border-left: 1px solid var(--line-hairline, var(--line));
+}
+.finans-ust > :deep(.kpi-kart:first-child) {
+  grid-column: 1 / -1;
+  padding: 0 0 var(--space-4);
+  border-left: 0;
+  border-bottom: 1px solid var(--line-hairline, var(--line));
+}
+/* Odak metrik: deger solda, trend micro-chart sagda (editorial hero). */
+.finans-ust > :deep(.kpi-kart.kpi-kart--buyuk) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 40%);
+  grid-template-areas:
+    'ust spark'
+    'deger spark'
+    'alt spark';
+  align-items: center;
+  column-gap: var(--space-8);
+  row-gap: var(--space-1);
+}
+.finans-ust > :deep(.kpi-kart--buyuk:not(:has(.kpi-sparkline))) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'ust'
+    'deger'
+    'alt';
+}
+.finans-ust > :deep(.kpi-kart--buyuk .kpi-ust) {
+  grid-area: ust;
+}
+.finans-ust > :deep(.kpi-kart--buyuk .kpi-deger) {
+  grid-area: deger;
+}
+.finans-ust > :deep(.kpi-kart--buyuk .kpi-sparkline) {
+  grid-area: spark;
+  align-self: center;
+  margin-top: 0;
+}
+.finans-ust > :deep(.kpi-kart--buyuk .kpi-alt) {
+  grid-area: alt;
+}
+@media (max-width: 600px) {
+  .finans-ust > :deep(.kpi-kart.kpi-kart--buyuk) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'ust'
+      'deger'
+      'spark'
+      'alt';
+    row-gap: var(--space-2);
+  }
+}
 .finans-ust--odakli {
-  grid-template-columns: minmax(240px, 1.4fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.finans-ust--odakli > :deep(.kpi-kart--buyuk) {
-  position: relative;
-  border-color: var(--accent-border);
-}
-.finans-ust--odakli > :deep(.kpi-kart--buyuk)::after {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 2px;
-  background: var(--accent);
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-}
-/* Masaüstünde ikincil KPI değerleri (Kâr Marjı / Alacak / Verecek) 20px'e
-   çıkar; odak kartı --kpi-value-hero ile ayrışmayı sürdürür. */
+/* Masaüstünde ikincil KPI değerleri 24-28px ölçeğinde; odak metriği
+   40-52px display ölçeğiyle ayrışır. */
 @media (min-width: 901px) {
   .finans-ust :deep(.kpi-kart--premium:not(.kpi-kart--buyuk) .kpi-deger) {
-    font-size: var(--font-2xl);
-    letter-spacing: -0.03em;
+    font-size: var(--text-metric, var(--font-2xl));
+    letter-spacing: var(--tracking-title, -0.02em);
   }
 }
 /* Yukseklik yuklu KpiKart premium ile ayni paylasilan token'dan gelir; veri
-   gelince izgara buyumez/kuculmez (CLS). Masaustunde yuklu kart da ayni
-   minimum yuksekligi kullanir (asagidaki media kurali). */
+   gelince izgara buyumez/kuculmez (CLS). */
 .metrik-iskelet {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-height: var(--kpi-iskelet-yukseklik);
-  padding: var(--space-5);
-  border: 1px solid var(--surface-border, var(--border));
-  border-radius: var(--radius-card);
-  background: var(--kpi-notr-bg, var(--bg-card));
+  padding: 0 0 0 var(--space-6);
+  border: 0;
+  border-left: 1px solid var(--line-hairline, var(--line));
+  border-radius: 0;
+  background: transparent;
 }
-@media (min-width: 521px) {
-  .finans-ust :deep(.kpi-kart--premium) {
-    min-height: var(--kpi-iskelet-yukseklik);
-  }
+.metrik-iskelet:first-child {
+  grid-column: 1 / -1;
+  min-height: calc(var(--kpi-iskelet-yukseklik) + var(--space-2));
+  padding: 0 0 var(--space-4);
+  border-left: 0;
+  border-bottom: 1px solid var(--line-hairline, var(--line));
 }
 .metrik-iskelet-etiket,
 .metrik-iskelet-deger,
@@ -365,11 +428,25 @@ const trendSinifi = (yuzde) => {
   animation: metrik-pulse 1.4s ease-in-out infinite;
 }
 .metrik-iskelet-deger {
-  width: 76%;
-  height: 20px;
+  width: 360px;
+  max-width: 70%;
+  height: 28px;
 }
 .metrik-iskelet-alt {
-  width: 48%;
+  width: 240px;
+  max-width: 45%;
+}
+.metrik-iskelet:not(:first-child) .metrik-iskelet-deger {
+  width: 72%;
+  height: 22px;
+}
+@media (min-width: 521px) {
+  .finans-ust :deep(.kpi-kart--premium) {
+    min-height: var(--kpi-iskelet-yukseklik);
+  }
+  .finans-ust :deep(.kpi-kart--premium.kpi-kart--buyuk) {
+    min-height: calc(var(--kpi-iskelet-yukseklik) + var(--space-2));
+  }
 }
 .finans-ikincil {
   display: flex;
@@ -377,29 +454,29 @@ const trendSinifi = (yuzde) => {
   align-items: center;
   gap: 2px 0;
   min-width: 0;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-hairline, var(--line));
 }
 .ikincil-cip {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   min-height: 24px;
-  padding: 2px 12px;
+  padding: 2px var(--space-5);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
   text-decoration: none;
   white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease-standard);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .ikincil-cip:first-child {
-  padding-left: 2px;
+  padding-left: 0;
 }
 .ikincil-cip + .ikincil-cip {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line-hairline, var(--line));
 }
 .ikincil-cip:hover,
 .ikincil-cip:focus-visible {
@@ -413,8 +490,8 @@ const trendSinifi = (yuzde) => {
   color: var(--text-muted);
 }
 .ikincil-deger {
-  font-size: var(--font-xs);
-  font-weight: 700;
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
@@ -429,7 +506,7 @@ const trendSinifi = (yuzde) => {
 }
 .ikincil-degisim {
   font-size: var(--font-xs);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 .ikincil-degisim--yukseis {
   color: var(--success-text);
@@ -443,7 +520,7 @@ const trendSinifi = (yuzde) => {
 .ikincil-iskelet {
   width: 118px;
   height: 14px;
-  margin-right: 12px;
+  margin-right: var(--space-5);
   border-radius: var(--radius-sm);
   background: var(--bg-muted);
   animation: metrik-pulse 1.4s ease-in-out infinite;
@@ -455,11 +532,11 @@ const trendSinifi = (yuzde) => {
   min-height: 24px;
   padding: 2px var(--space-3) 2px var(--space-4);
   color: var(--text-muted);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-sm);
+  font-weight: 500;
 }
 .finans-durum i {
-  font-size: var(--font-xs);
+  font-size: var(--font-sm);
 }
 .finans-bos-donem {
   display: flex;
@@ -474,7 +551,7 @@ const trendSinifi = (yuzde) => {
   flex-shrink: 0;
   font-size: var(--font-xs);
 }
-/* Dokunmatik işaretçide çipler 44 px hedefe çıkar (yatay şeritte satır büyür). */
+/* Dokunmatik işaretçide çipler 44 px hedefe çıkar. */
 @media (hover: none) and (pointer: coarse) {
   .ikincil-cip {
     min-height: 44px;
@@ -498,26 +575,49 @@ const trendSinifi = (yuzde) => {
     animation: none;
   }
 }
-@media (max-width: 1200px) {
-  .finans-ust {
+/* Orta genislik (<=1300px): daralan hero kolonunda 3 metrik hucre sikisir;
+   hero tam satir kalir, altindaki hucreler 2 kolona iner. */
+@media (max-width: 1300px) {
+  .finans-ust,
+  .finans-ust--odakli {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .finans-ust > :deep(.kpi-kart:nth-child(2)) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .finans-ust > :deep(.kpi-kart:nth-child(4)) {
+    padding-top: var(--space-5);
+    padding-left: 0;
+    border-top: 1px solid var(--line-hairline, var(--line));
+    border-left: 0;
+  }
+  .metrik-iskelet:nth-child(2) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .metrik-iskelet:nth-child(4) {
+    padding-top: var(--space-5);
+    padding-left: 0;
+    border-top: 1px solid var(--line-hairline, var(--line));
+    border-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  /* Mobilde iki kolonlu hucrelerde tutarlar kirpilmaz. */
+  .finans-ust :deep(.kpi-kart--premium:not(.kpi-kart--buyuk) .kpi-deger) {
+    font-size: var(--font-xl);
+  }
+}
+@media (max-width: 380px) {
+  .finans-ust :deep(.kpi-kart--premium:not(.kpi-kart--buyuk) .kpi-deger) {
+    font-size: var(--font-lg);
   }
 }
 @media (max-width: 520px) {
-  .finans-ust {
-    /* Mobilde 4 KPI tek kolon yerine 2x2: ilk ekranda daha az kaydirma,
-       iskelet ile yuklenmis yukseklik de birbirine yakin kalir (CLS). */
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* Mobilde KpiKart premium dolgu/bosluklari kuculur; iskelet de ayni
-     yukseklige iner (ilk kart odak karti oldugu icin bir kademe yuksek). */
-  .metrik-iskelet {
+  .metrik-iskelet:not(:first-child) {
     min-height: 121px;
   }
-  .metrik-iskelet--buyuk {
-    min-height: 145px;
-  }
-  /* Dar ekranda ikincil metrikler ince özet şeridi olarak 2 kolona sarılır. */
   .finans-ikincil {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -546,8 +646,6 @@ const trendSinifi = (yuzde) => {
     margin-right: 0;
   }
 }
-/* Dokunmatikte ikincil cipler 44 px hedefe cikar; iskelet de ayni yuksekligi
-   rezerve etsin ki veri gelince serit buyumesin. */
 @media (max-width: 520px) and (hover: none) and (pointer: coarse) {
   .ikincil-iskelet {
     height: 44px;

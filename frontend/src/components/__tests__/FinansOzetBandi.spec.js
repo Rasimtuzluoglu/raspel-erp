@@ -137,6 +137,16 @@ describe('FinansOzetBandi', () => {
     expect(destek.find('.mikro-grafik').element.style.height).toBe('28px')
   })
 
+  it('duz (sabit) sparkline serisini mikro grafik olarak cizmez', () => {
+    const wrapper = mountBant({
+      kpi: kpi.map((oge) => (
+        ['ciro', 'marj'].includes(oge.anahtar) ? { ...oge, sparkline: [18.5, 18.5, 18.5] } : oge
+      ))
+    })
+
+    expect(wrapper.findAll('.mikro-grafik')).toHaveLength(0)
+  })
+
   it('gercek degisim yuzdesinde yonlu rozet gosterir', () => {
     const artan = mountBant({ kpi: [{ anahtar: 'ciro', deger: 100, degisimYuzde: 12 }] })
     expect(artan.find('[data-test="kpi-ciro"] .kpi-trend--iyi').exists()).toBe(true)

@@ -9,14 +9,14 @@
   color-scheme: dark;
 
   /* Yuzeyler / metin (tazelenmis koyu zemin: derin slate + hafif mavi ton) */
-  --bg-primary: #0f172a;
-  --bg-secondary: #162033;
-  --bg-card: #162033;
-  --bg-muted: #1b2538;
-  --bg-header: rgba(15, 23, 42, 0.9);
-  --text-primary: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
+  --bg-primary: #0e1014;
+  --bg-secondary: #13161b;
+  --bg-card: #16191f;
+  --bg-muted: #1c2027;
+  --bg-header: rgba(14, 16, 20, 0.9);
+  --text-primary: #eef0f4;
+  --text-secondary: #c4c9d2;
+  --text-muted: #8e97a4;
 
   /* Aksan (tek otorite) — daha canli teal */
   --accent: #0f766e;
@@ -28,9 +28,9 @@
   --primary-color: var(--accent);
   --primary-color-hover: var(--accent-hover);
 
-  --border: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --border: #242932;
+  --border-strong: #343b47;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   --sidebar-w: 216px;
   /* Sidebar alt komut alani: masaustunde kompakt, dokunmatikte 44px'e doner. */
   --sidebar-kontrol-h: 36px;
@@ -44,8 +44,8 @@
   --radius-lg: 10px;
   --radius-xl: 12px;
   /* Iki kademeli kart sozlesmesi: veri yogun kartlar 12px, sunum panelleri 16px. */
-  --radius-card: 12px;
-  --radius-panel: 16px;
+  --radius-card: 16px;
+  --radius-panel: 18px;
   --radius-pill: 999px;
 
   /* Olcek: spacing */
@@ -59,9 +59,9 @@
   --space-8: 24px;
 
   /* Olcek: elevation */
-  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --elev-2: 0 6px 16px rgba(0, 0, 0, 0.32);
-  --elev-3: 0 12px 28px rgba(0, 0, 0, 0.4);
+  --elev-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --elev-2: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --elev-3: 0 18px 48px rgba(0, 0, 0, 0.55);
 
   /* Kart/ust katman gölgeleri ve odak halkası (tek otorite) */
   --shadow-kart: var(--elev-1);
@@ -89,12 +89,12 @@
   --surface-highlight: none;
   /* Yuzeyler notr kalir: ust cizgi yok, sakin duz kart dili. */
   --surface-top-line: none;
-  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --surface-shadow-lg: 0 6px 16px rgba(0, 0, 0, 0.32);
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --surface-shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.45);
   --surface-card-pad: 13px;
   --kpi-value-lg: clamp(22px, 1.9vw, 28px);
-  --kpi-value-hero: clamp(28px, 2.4vw, 36px);
-  --kpi-value: clamp(15px, 1.1vw, 18px);
+  --kpi-value-hero: clamp(40px, 3.4vw, 52px);
+  --kpi-value: clamp(22px, 1.7vw, 28px);
   --kpi-label: 12px;
 
   /* Katmanli yuzeyler, yumusak ortam isigi ve tonlu KPI yuzeyleri. Tümü
@@ -102,8 +102,51 @@
   --surface-ambient: none;
   --surface-bg: var(--bg-card);
   --surface-border: var(--border);
-  --chart-grid: color-mix(in srgb, var(--text-muted) 22%, transparent);
+  --chart-grid: color-mix(in srgb, var(--text-muted) 15%, transparent);
   --surface-row-hover: color-mix(in srgb, var(--text-primary) 4%, transparent);
+
+  /* ===== Sakin Finans Kokpiti 2.0 token katmani ===== */
+  /* Yuzey ve cizgi */
+  --canvas: var(--bg-primary);
+  --surface-1: var(--bg-card);
+  --surface-2: var(--bg-secondary);
+  --surface-3: var(--bg-muted);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+  --line-hairline: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  /* Grafik paleti: petrol ana seri + sakin notr yardimcilar + semantik uyari */
+  --chart-1: var(--accent);
+  --chart-1-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --chart-2: #8a94a6;
+  --chart-3: var(--info);
+  --chart-4: var(--warning);
+  --chart-5: var(--success);
+  --chart-6: var(--danger);
+  --chart-axis: var(--text-muted);
+  --chart-grid-line: var(--chart-grid);
+  --chart-area-opacity: 0.1;
+  --chart-stroke: 2;
+  /* Tipografi olcegi (Inter) */
+  --text-display: clamp(40px, 3.4vw, 52px);
+  --text-page-title: clamp(24px, 1.9vw, 28px);
+  --text-section: clamp(19px, 1.5vw, 22px);
+  --text-card-title: 15px;
+  --text-kpi-lg: clamp(28px, 2.4vw, 36px);
+  --text-metric: clamp(22px, 1.7vw, 26px);
+  --text-body: 14px;
+  --text-label: 12px;
+  --text-overline: 11px;
+  --tracking-display: -0.03em;
+  --tracking-title: -0.02em;
+  --tracking-overline: 0.06em;
+  /* Artik / sakin golge: tek seviye, neredeyse gorunmez */
+  --shadow-surface: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-raised: 0 10px 28px rgba(0, 0, 0, 0.45);
+  /* Ritim: 4pt grid (kokpit) */
+  --space-page: 28px;
+  --space-card: 24px;
+  --space-gutter: 20px;
+  --space-section: 36px;
   /* KPI yuzeyleri duz ve notr: aksan yalniz ikon/rozet gibi kucuk ogelerde. */
   --kpi-vurgu-bg: var(--bg-card);
   --kpi-vurgu-kenar: var(--border);
@@ -237,6 +280,27 @@
   --print-text: #000000;
   --print-muted: #333333;
   --print-border: #999999;
+  /* shadcn-vue semantik tokenlari (tam renk; tailwind.css `@theme inline`
+     uzerinden dogrudan tuketir). Koyu tema varsayilanidir. */
+  --sh-background: #0e1014;
+  --sh-foreground: #eef0f4;
+  --sh-card: #16191f;
+  --sh-card-foreground: #eef0f4;
+  --sh-popover: #181c23;
+  --sh-popover-foreground: #eef0f4;
+  --sh-primary: #0f766e;
+  --sh-primary-foreground: #ffffff;
+  --sh-secondary: #1c2027;
+  --sh-secondary-foreground: #eef0f4;
+  --sh-muted: #1c2027;
+  --sh-muted-foreground: #8e97a4;
+  --sh-accent: #1c2027;
+  --sh-accent-foreground: #eef0f4;
+  --sh-destructive: #f97066;
+  --sh-destructive-foreground: #0e1014;
+  --sh-border: #242932;
+  --sh-input: #343b47;
+  --sh-ring: #0f766e;
   /* ===== Tasarim token genislemesi (v2.4 token borcu azaltma) =====
      Asagidaki degerler, bilesen stil bloklarindaki tekrar eden ham
      font-size / border-radius / renk literallerinin birebir karsiligidir.
@@ -387,15 +451,15 @@
 
 [data-theme='light'] {
   color-scheme: light;
-  --bg-primary: #f5f7fa;
-  --bg-secondary: #ffffff;
+  --bg-primary: #f5f4f0;
+  --bg-secondary: #fbfaf8;
   --bg-card: #ffffff;
-  --bg-muted: #f2f4f7;
+  --bg-muted: #efede7;
   --bg-header: rgba(255, 255, 255, 0.92);
-  --text-primary: #101828;
-  --text-secondary: #475467;
-  /* #5b6b80 beyazda 5.44, `--bg-muted` zemininde 4.95 ile AA esigini gecer. */
-  --text-muted: #5b6b80;
+  --text-primary: #16181c;
+  --text-secondary: #47505c;
+  /* #5b6472 beyazda ~6.1, `--bg-muted` zemininde ~5.4 ile AA esigini gecer. */
+  --text-muted: #5b6472;
   --accent: #0f766e;
   /* Petrol + beyaz metin AA verir; hover daha koyu petrol tonudur. */
   --accent-hover: #0b665f;
@@ -403,20 +467,23 @@
   --accent-soft: rgba(15, 118, 110, 0.18);
   --accent-soft-strong: rgba(15, 118, 110, 0.28);
   --accent-border: rgba(15, 118, 110, 0.42);
-  --border: #e4e7ec;
-  --border-strong: #d0d5dd;
-  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --elev-1: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --elev-2: 0 4px 12px rgba(16, 24, 40, 0.08);
-  --elev-3: 0 12px 28px rgba(16, 24, 40, 0.12);
+  --border: #e6e3db;
+  --border-strong: #d5d0c5;
+  --shadow: 0 1px 2px rgba(24, 20, 12, 0.05);
+  --elev-1: 0 1px 2px rgba(24, 20, 12, 0.05);
+  --elev-2: 0 8px 24px rgba(24, 20, 12, 0.08);
+  --elev-3: 0 16px 40px rgba(24, 20, 12, 0.12);
   --shadow-kart: var(--elev-1);
   --shadow-yukari: var(--elev-2);
   --focus-ring: 0 0 0 2px var(--accent-border);
   --surface-glow: none;
   --surface-highlight: none;
   --surface-top-line: none;
-  --surface-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
-  --surface-shadow-lg: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --surface-shadow: 0 1px 2px rgba(24, 20, 12, 0.05);
+  --surface-shadow-lg: 0 8px 24px rgba(24, 20, 12, 0.08);
+  --shadow-surface: 0 1px 2px rgba(24, 20, 12, 0.05);
+  --shadow-raised: 0 8px 24px rgba(24, 20, 12, 0.08);
+  --line-hairline: color-mix(in srgb, var(--text-primary) 9%, transparent);
   --surface-ambient: none;
   --surface-bg: var(--bg-card);
   --surface-border: var(--border);
@@ -454,6 +521,25 @@
   --info-on-soft: #1849a9;
   --purple-on-soft: #53389e;
   --accent-text: #115e59;
+  --sh-background: #f5f4f0;
+  --sh-foreground: #16181c;
+  --sh-card: #ffffff;
+  --sh-card-foreground: #16181c;
+  --sh-popover: #ffffff;
+  --sh-popover-foreground: #16181c;
+  --sh-primary: #0f766e;
+  --sh-primary-foreground: #ffffff;
+  --sh-secondary: #efede7;
+  --sh-secondary-foreground: #16181c;
+  --sh-muted: #efede7;
+  --sh-muted-foreground: #5b6472;
+  --sh-accent: #efede7;
+  --sh-accent-foreground: #16181c;
+  --sh-destructive: #b42318;
+  --sh-destructive-foreground: #ffffff;
+  --sh-border: #e6e3db;
+  --sh-input: #d5d0c5;
+  --sh-ring: #0f766e;
 }
 
 /* Semantik yardımcı sınıflar (uygulama temasına göre) */
@@ -870,8 +956,8 @@ button.menu-grup:first-of-type {
   padding: 8px 10px;
   color: var(--text-secondary);
   text-decoration: none;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
+  border-radius: var(--radius-md);
+  font-size: var(--font-md);
   font-weight: 500;
   transition: color var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
 }
@@ -882,7 +968,8 @@ button.menu-grup:first-of-type {
 .sidebar-menu a.active {
   color: var(--accent-text);
   background: var(--accent-soft);
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: none;
+  font-weight: 600;
 }
 .sidebar-menu a i {
   display: inline-flex;

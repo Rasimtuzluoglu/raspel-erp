@@ -3,7 +3,6 @@
     class="kokpit-akis"
     data-test="kokpit-akis"
     boyut="kompakt"
-    kompakt-baslik
     :baslik="t('dashboard.sonIslemler')"
     :aria-label="t('dashboard.sonIslemler')"
     :heading-level="3"
@@ -359,44 +358,51 @@ const zamanMetni = (tarih) => {
 }
 .akis-filtreler {
   display: flex;
-  gap: 5px;
+  gap: var(--space-5);
   min-width: 0;
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--line-hairline, var(--border));
   scrollbar-width: thin;
 }
 .akis-filtre {
+  position: relative;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   min-height: var(--kokpit-hedef, calc(var(--space-8) + var(--space-3)));
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  padding: 0 0 var(--space-3);
+  border: 0;
+  border-radius: 0;
   background: transparent;
   color: var(--text-muted);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: 500;
   cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-standard),
-    color var(--dur-fast) var(--ease-standard),
-    background var(--dur-fast) var(--ease-standard);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .akis-filtre:hover,
 .akis-filtre:focus-visible {
-  border-color: var(--accent-border);
-  color: var(--accent-text);
+  color: var(--text-primary);
 }
 .akis-filtre--aktif,
 .akis-filtre--aktif:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.akis-filtre--aktif::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
 }
 .akis-filtre:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 .akis-gruplar {
   display: flex;
@@ -408,10 +414,10 @@ const zamanMetni = (tarih) => {
 }
 .akis-grup-baslik {
   display: block;
-  padding: 6px 6px 2px;
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  padding: var(--space-2) 2px var(--space-1);
+  font-size: var(--text-overline, var(--font-xs));
+  font-weight: 600;
+  letter-spacing: var(--tracking-overline, 0.06em);
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -425,35 +431,37 @@ const zamanMetni = (tarih) => {
 .akis-satir {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-4);
   width: 100%;
-  padding: 8px 6px;
+  min-height: 44px;
+  padding: 5px 6px;
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line-hairline, var(--border));
   background: transparent;
   color: inherit;
   text-align: left;
   cursor: pointer;
-  border-radius: var(--radius-md);
-  transition: background var(--dur-fast) var(--ease-standard);
+  border-radius: 0;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 .akis-liste li:last-child .akis-satir {
   border-bottom: none;
 }
 .akis-satir:hover,
 .akis-satir:focus-visible {
-  background: var(--surface-row-hover, var(--bg-secondary));
+  background: var(--surface-row-hover, var(--bg-muted));
+  border-radius: var(--radius-md);
 }
 .akis-satir:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 .akis-ikon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
   border-radius: var(--radius-md);
   font-size: var(--font-md);
@@ -488,14 +496,15 @@ const zamanMetni = (tarih) => {
   flex-shrink: 0;
 }
 .akis-tutar {
-  font-size: var(--kokpit-metin-veri, var(--font-xs));
-  font-weight: 700;
+  font-size: var(--font-md);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
 }
 .akis-zaman {
-  font-size: var(--font-xs);
+  font-size: var(--text-overline, var(--font-xs));
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .akis-bos,
 .akis-hata {
@@ -523,25 +532,28 @@ const zamanMetni = (tarih) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   width: 100%;
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-top: 1px solid var(--line-hairline, var(--border));
+  border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--text-secondary);
-  font-size: var(--font-xs);
-  font-weight: 600;
+  font-size: var(--font-md);
+  font-weight: 500;
   cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 .akis-tumu:hover,
 .akis-tumu:focus-visible {
-  border-color: var(--accent-border);
   color: var(--accent-text);
 }
 .akis-tumu:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .akis-filtreler--iskelet {
   overflow: hidden;
@@ -560,9 +572,9 @@ const zamanMetni = (tarih) => {
   gap: 6px;
 }
 .akis-iskelet {
-  height: 40px;
+  height: 48px;
   border-radius: var(--radius-md);
-  background: var(--bg-secondary);
+  background: var(--bg-muted);
   animation: akis-nabiz 1.4s ease-in-out infinite;
 }
 @keyframes akis-nabiz {
@@ -594,11 +606,12 @@ const zamanMetni = (tarih) => {
 }
 @media (max-width: 640px) {
   .akis-satir {
-    padding: 7px 4px;
+    padding: 8px 4px;
+    gap: var(--space-3);
   }
   .akis-ikon {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     font-size: var(--font-xs);
   }
   .akis-metin-aciklama {

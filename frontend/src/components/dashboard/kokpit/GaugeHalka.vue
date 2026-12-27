@@ -132,16 +132,16 @@ const ozetEtiket = computed(() => {
   animation: gauge-dolum 560ms var(--ease-emphasized) both;
 }
 .gauge-ton--vurgu {
-  --gauge-renk: var(--accent);
+  --gauge-renk: var(--chart-1, var(--accent));
 }
 .gauge-ton--bilgi {
-  --gauge-renk: var(--info);
+  --gauge-renk: var(--chart-3, var(--info));
 }
 .gauge-ton--olumlu {
-  --gauge-renk: var(--success);
+  --gauge-renk: var(--chart-5, var(--success));
 }
 .gauge-ton--kritik {
-  --gauge-renk: var(--danger);
+  --gauge-renk: var(--chart-6, var(--danger));
 }
 .gauge-merkez {
   position: absolute;
@@ -156,10 +156,10 @@ const ozetEtiket = computed(() => {
   pointer-events: none;
 }
 .gauge-merkez-deger {
-  font-size: var(--font-xl);
-  font-weight: 700;
+  font-size: var(--font-2xl);
+  font-weight: var(--weight-semibold);
   line-height: 1.1;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-title, -0.02em);
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }

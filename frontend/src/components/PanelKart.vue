@@ -137,16 +137,15 @@ const rol = computed(() => (attrs['aria-label'] || attrs['aria-labelledby'] ? 'r
   gap: var(--space-5);
   height: 100%;
   min-width: 0;
-  padding: var(--space-6);
-  border: 1px solid var(--surface-border, var(--border));
+  padding: var(--space-7) var(--space-8);
+  border: 1px solid var(--surface-border, var(--line));
   border-radius: var(--radius-panel);
   background: var(--surface-bg, var(--bg-card));
-  box-shadow: var(--surface-shadow);
+  box-shadow: var(--shadow-surface, var(--surface-shadow));
   isolation: isolate;
   transition:
-    border-color var(--dur-base) var(--ease-standard),
-    box-shadow var(--dur-base) var(--ease-standard),
-    transform var(--dur-base) var(--ease-standard);
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 .panel-kart::before {
   content: '';
@@ -158,13 +157,13 @@ const rol = computed(() => (attrs['aria-label'] || attrs['aria-labelledby'] ? 'r
   pointer-events: none;
 }
 .panel-kart:hover {
-  border-color: var(--border-strong, var(--border));
-  box-shadow: var(--surface-shadow);
+  border-color: var(--line-strong, var(--border-strong));
+  box-shadow: var(--shadow-surface, var(--surface-shadow));
   transform: none;
 }
 .panel-kart--kompakt {
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-4);
+  padding: var(--space-7) var(--space-8);
 }
 .panel-kart--kompakt:hover {
   transform: none;
@@ -195,12 +194,12 @@ const rol = computed(() => (attrs['aria-label'] || attrs['aria-labelledby'] ? 'r
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-size: var(--font-xs);
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
 }
 .panel-kart-metin {
   min-width: 0;
@@ -210,15 +209,16 @@ const rol = computed(() => (attrs['aria-label'] || attrs['aria-labelledby'] ? 'r
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--font-xl);
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: var(--text-card-title, var(--font-lg));
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: -0.01em;
   color: var(--text-primary);
 }
 .panel-kart--kompakt-baslik .panel-kart-baslik {
-  font-size: var(--font-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--text-overline, var(--font-xs));
+  font-weight: 600;
+  letter-spacing: var(--tracking-overline, 0.06em);
   color: var(--text-muted);
   text-transform: uppercase;
 }
@@ -329,6 +329,9 @@ const rol = computed(() => (attrs['aria-label'] || attrs['aria-labelledby'] ? 'r
 @media (max-width: 600px) {
   .panel-kart:not(.panel-kart--kompakt) {
     padding: var(--space-5);
+  }
+  .panel-kart--kompakt {
+    padding: var(--space-5) var(--space-5);
   }
 }
 </style>
