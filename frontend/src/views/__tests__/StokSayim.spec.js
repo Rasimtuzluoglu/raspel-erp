@@ -122,4 +122,35 @@ describe('StokSayim.vue', () => {
     expect(depoAPI.getAll).toHaveBeenCalledTimes(1)
     expect(w.text()).toContain('Tüm depolar')
   })
+
+  it('mobil kart Enter/Space ile detayı açar', async () => {
+    const w = kur()
+    await flushPromises()
+    const kart = w.find('.sayim-mobil-kart')
+    expect(kart.exists()).toBe(true)
+    expect(kart.attributes('role')).toBe('button')
+    expect(kart.attributes('tabindex')).toBe('0')
+    await kart.trigger('keydown', { key: 'Enter' })
+    expect(w.findComponent({ name: 'StokSayimDetayDrawer' }).props('visible')).toBe(true)
+  })
+
+  it('liste yüklenemezse boş durum yerine hata + Tekrar Dene gösterir', async () => {
+    stokSayimAPI.filtreli.mockRejectedValueOnce({ response: { data: { message: 'Sunucu hatasi' } } })
+    const w = kur()
+    await flushPromises()
+    expect(w.find('[data-test="stok-sayim-hata"]').exists()).toBe(true)
+    expect(w.find('[data-test="stok-sayim-hata"]').text()).toContain('Sunucu hatasi')
+    expect(w.find('[data-test="stok-sayim-mobil-hata"]').exists()).toBe(true)
+
+    // Retry başarılı olduğunda hata kalkar, iskelet/boş durum yerine liste gelir.
+    stokSayimAPI.filtreli.mockResolvedValueOnce({
+      data: { content: [{ id: 9, tarih: '2026-10-05', stokAdi: 'Kalem', beklenenMiktar: 1, sayilanMiktar: 1, fark: 0, durum: 'TASLAK' }], totalElements: 1 }
+    })
+    const tekrarBtn = w.find('[data-test="stok-sayim-hata"]').find('button')
+    expect(tekrarBtn.exists()).toBe(true)
+    await tekrarBtn.trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="stok-sayim-hata"]').exists()).toBe(false)
+    expect(w.text()).toContain('Kalem')
+  })
 })

@@ -148,7 +148,7 @@ const sonKayit = computed(() => (props.fiyatGecmisi?.gecmis || [])[0] || null)
   font-weight: 700;
 }
 .cf-secenek i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xs);
 }
 .cf-bos {

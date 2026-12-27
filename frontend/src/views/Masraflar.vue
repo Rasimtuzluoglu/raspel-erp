@@ -814,10 +814,10 @@ const sil = (data) => {
   cursor: pointer;
 }
 .mmk-ad:hover span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .mmk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .mmk-ad span {
@@ -839,7 +839,7 @@ const sil = (data) => {
 }
 .mmk-tutar {
   font-size: var(--font-r-1050);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .mmk-alt {
   display: inline-flex;

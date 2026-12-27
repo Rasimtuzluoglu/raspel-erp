@@ -985,7 +985,7 @@ onUnmounted(() => {
 }
 .entity-cip:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .denetim-kartlar {
   display: grid;

@@ -184,15 +184,15 @@ describe('Navigation', () => {
     cy.get('#theme-menu').should('not.exist')
   })
 
-  it('bilinmeyen rota 404 basligi ve sade breadcrumb gosterir', () => {
+  it('bilinmeyen rota 404 basligi gosterir, tekrarli breadcrumb ve ham yol gorunmez', () => {
     cy.visit('/olmayan-sayfa-xyz')
     cy.title().should('eq', 'Sayfa Bulunamadı · RasPel ERP')
-    cy.get('.breadcrumb-item').then(($items) => {
-      const metin = $items.text().replace(/\s+/g, ' ').trim()
-      expect(metin).to.contain('Ana Sayfa')
-      expect(metin).to.contain('Sayfa Bulunamadı')
-      expect(metin).not.to.contain('Olmayan')
-    })
+    cy.contains('h1', '404').should('be.visible')
+    cy.contains('Aradığınız sayfa bulunamadı.').should('be.visible')
+    // Tek seviyeli sayfada "Ana Sayfa > Sayfa Bulunamadı" tekrari gizlenir.
+    cy.get('.breadcrumb').should('not.exist')
+    cy.get('.not-found').should('not.contain', 'olmayan')
+    cy.contains('a', 'Ana Sayfaya Dön').should('be.visible')
   })
 
   it('Ctrl+K hizli arama dialogu erisilebilir semantik tasir', () => {

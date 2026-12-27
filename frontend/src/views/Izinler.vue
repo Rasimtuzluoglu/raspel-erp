@@ -643,10 +643,10 @@ const sil = (data) => {
   cursor: pointer;
 }
 .imk-ad:hover span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .imk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .imk-ad span {

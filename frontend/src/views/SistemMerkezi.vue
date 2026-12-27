@@ -75,22 +75,25 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import '../components/sistem/sistem.css'
-import DenetimSekmesi from '../components/sistem/DenetimSekmesi.vue'
-import DegisiklikSekmesi from '../components/sistem/DegisiklikSekmesi.vue'
-import OturumlarSekmesi from '../components/sistem/OturumlarSekmesi.vue'
-import CihazlarSekmesi from '../components/sistem/CihazlarSekmesi.vue'
-import IpGecmisiSekmesi from '../components/sistem/IpGecmisiSekmesi.vue'
-import YetkiSimulasyonuSekmesi from '../components/sistem/YetkiSimulasyonuSekmesi.vue'
-import IslemOnaylariSekmesi from '../components/sistem/IslemOnaylariSekmesi.vue'
-import SupheliIslemlerSekmesi from '../components/sistem/SupheliIslemlerSekmesi.vue'
-import SaglikSekmesi from '../components/sistem/SaglikSekmesi.vue'
-import HataMerkeziSekmesi from '../components/sistem/HataMerkeziSekmesi.vue'
-import YedeklemeSekmesi from '../components/sistem/YedeklemeSekmesi.vue'
-import GuncellemelerSekmesi from '../components/sistem/GuncellemelerSekmesi.vue'
+
+// Sekme panelleri v-else-if ile tek tek render edilir; her biri yalnizca
+// acildiginda yuklenir. Boylece /sistem chunk'i tum sekmeleri tasimaz.
+const DenetimSekmesi = defineAsyncComponent(() => import('../components/sistem/DenetimSekmesi.vue'))
+const DegisiklikSekmesi = defineAsyncComponent(() => import('../components/sistem/DegisiklikSekmesi.vue'))
+const OturumlarSekmesi = defineAsyncComponent(() => import('../components/sistem/OturumlarSekmesi.vue'))
+const CihazlarSekmesi = defineAsyncComponent(() => import('../components/sistem/CihazlarSekmesi.vue'))
+const IpGecmisiSekmesi = defineAsyncComponent(() => import('../components/sistem/IpGecmisiSekmesi.vue'))
+const YetkiSimulasyonuSekmesi = defineAsyncComponent(() => import('../components/sistem/YetkiSimulasyonuSekmesi.vue'))
+const IslemOnaylariSekmesi = defineAsyncComponent(() => import('../components/sistem/IslemOnaylariSekmesi.vue'))
+const SupheliIslemlerSekmesi = defineAsyncComponent(() => import('../components/sistem/SupheliIslemlerSekmesi.vue'))
+const SaglikSekmesi = defineAsyncComponent(() => import('../components/sistem/SaglikSekmesi.vue'))
+const HataMerkeziSekmesi = defineAsyncComponent(() => import('../components/sistem/HataMerkeziSekmesi.vue'))
+const YedeklemeSekmesi = defineAsyncComponent(() => import('../components/sistem/YedeklemeSekmesi.vue'))
+const GuncellemelerSekmesi = defineAsyncComponent(() => import('../components/sistem/GuncellemelerSekmesi.vue'))
 
 const props = defineProps({
   initialTab: { type: String, default: '' }

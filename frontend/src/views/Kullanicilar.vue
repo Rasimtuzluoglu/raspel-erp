@@ -919,7 +919,7 @@ h1 {
 }
 .islem-btn.duzenle {
   background: var(--accent-soft) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 .islem-btn.duzenle:hover {
   background: var(--accent-soft-strong) !important;

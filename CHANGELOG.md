@@ -1,6 +1,23 @@
-# CHANGELOG — RasPel ERP
+﻿# CHANGELOG — RasPel ERP
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
+
+## [2.12.1] - 2026-12-27 (Son kullanıcı deneyimi: onboarding, erişilebilirlik, mobil kırpılma, kontrast ve biçim cilası)
+
+### Frontend
+- **Anasayfa / onboarding:** Onboarding kartı artık yalnız sistem gerçekten boşsa ve kullanıcının erişebildiği adım varsa gösteriliyor (veri dolu sistemde yeni cihazda açılmıyor); "İlk Cari Hesabınızı Ekleyin" metni; hızlı işlemler, onboarding adımları ve QuickSearch komutları rota izinlerine göre filtreleniyor (`rotaErisim.js`). Hızlı işlemlerde finans/masraf/onay aksiyonları rol + yetkiye göre gizlenir (backend ADMIN/MUHASEBE kısıtıyla aynı); tek aksiyon kalırsa (ör. yalnız fatura yazabilen kullanıcı) o aksiyon birincil ve tam genişlik olur, yetkisiz kullanıcıya boş CTA yerine açıklayıcı not gösterilir; 404'te tekrarlayan breadcrumb gizlenir.
+- **Çevrimdışı kurtarma:** `App.vue` / `AppKabuk.vue` "Tekrar Bağlan" butonundaki geçersiz `window.location.reload()` şablon çağrısı script handler'a taşındı.
+- **QuickSearch:** Boş sorgu/kapanışta `loading/error/sequence` sıfırlama; tek Ctrl+K sahipliği (Cari Hesaplar ve `useKisayollar` çakışması kaldırıldı); tüm arama uçları sessiz meta + izin bazlı kaynak/komut filtreleme; son aramalar gerçek buton + aria-label; hover kontrastı.
+- **Sidebar / mobil çekmece:** Rozet yoklamaları sessiz meta ile (toast yağmuru yok) ve arka plan sekmesinde atlanıyor; hamburger `aria-label/expanded/controls`, ilk odak, focus trap, Escape ile kapanıp odağın hamburger'a dönmesi; dokunmatikte 44px menü/favori hedefleri; mod/grup/arama kontrolleri gerçek buton.
+- **Fatura:** Yeni/düzenle fatura açılışında barkod otomatik odağının sayfayı ortaya kaydırması giderildi (`oto-odak=false`); mobil sabit barda birincil "Kaydet ve Kes/Güncelle" aksiyonu, oturum sayacı çakışması giderildi; fatura detayında mobil tablo `overflow-x:auto` sarmalayıcı ve düzgün başlık sarma; Faturalar mobil kart listesinde yükleme/boş/hata + retry.
+- **Hata ≠ boş:** Teklifler, İadeler, StokSayım, Stoklar (kart görünümü) ve Banka Mutabakat'ta hata durumunda `ListeDurumu` + "Tekrar Dene"; ham `err.message` kaldırıldı.
+- **Erişilebilirlik:** Bildirim zili (okunmamış sayılı aria, panel odak/Escape, `temizle` hata dayanıklılığı), Kasa/StokSayım kartları ve teslimat etiketleri klavye erişilebilir; Breadcrumb yalnız derin rotalarda + i18n `aria-label`/`aria-current`/`aria-hidden`; eksik durum enumları `durumLabel` ile TR/EN; Siparişler/Satınalma/Kasa/Stoklar form `for/id` etiketleri ve filtre `aria-label`'ları.
+- **Kontrast / biçim / performans:** 106 dosyada metin/ikon `color: var(--accent)` → `var(--accent-text)`; Satış/Kasa/Taksit Takvimi KPI'ları semantik `ton`; `formatYuzde`/`formatSayi` ile TR/EN sayı-yüzde-para biçimi (KpiKart, Finans Özeti, Kokpit Akışı, Banka Mutabakat, QuickSearch, Faturalar), `Kritik/Critical` i18n; `FaturaTasarimModal` ve Sistem Merkezi sekmeleri `defineAsyncComponent` ile tembel yüklendi (Sistem Merkezi route chunk 167 kB → ~7 kB; tasarım modalı yalnız açılınca).
+
+### Doğrulama
+- Frontend: `lint`, `i18n:strict`, `design:check`, `test` (**453 dosya / 4703 test**), `build`, `bundle:check` (**151,8 KB JS / 17,8 KB CSS gzip**) temiz.
+- Canlı: onboarding veri dolu sistemde gizli; `/faturalar/yeni` masaüstü/mobil `scrollY=0`; mobil fatura detay tablosu kendi içinde kaydırılıyor; Ctrl+K tek toggle; mobil çekmece Escape/odak; açık ve koyu temada `/`, `/faturalar`, `/istisnalar`, `/sistem` Lighthouse **100/100/100/100**; 390px taşma 0.
+- E2E: Tam Cypress paketi (headless Chrome, üretim preview) — **35 spec / 266 test**, 0 hata.
 
 ## [2.12.0] - 2026-12-25 (İstisna Yönetim Merkezi: vaka yönetimi, SLA/eskalasyon, kurallar ve olay tabanlı erken uyarılar)
 

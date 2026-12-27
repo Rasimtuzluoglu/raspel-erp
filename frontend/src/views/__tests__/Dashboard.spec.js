@@ -169,6 +169,13 @@ const kokpitVerisi = () => ({
   ]
 })
 
+const bosKokpitVerisi = () => {
+  const veri = kokpitVerisi()
+  veri.ozet = veri.ozet.map((oge) => ({ ...oge, deger: 0 }))
+  veri.kritikDurum = []
+  return veri
+}
+
 const mountEdilenler = []
 
 const mountDashboard = () => {
@@ -736,7 +743,15 @@ describe('Dashboard kokpiti', () => {
     expect(asyncCevirici.exists()).toBe(true)
   })
 
-  it('onboarding ilk kullanimda gorunur, atla kalici olarak gizler', async () => {
+  it('veri dolu ve localStorage bosken onboarding yanlis gorunmez', async () => {
+    // Canli bulgu: 24 fatura varken yeni tarayicida "sistem bos" karti aciliyordu.
+    const wrapper = mountDashboard()
+    await flushPromises()
+    expect(wrapper.find('[data-test="onboarding"]').exists()).toBe(false)
+  })
+
+  it('sistem bossa onboarding gorunur, atla kalici olarak gizler', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: bosKokpitVerisi() })
     const ilk = mountDashboard()
     await flushPromises()
     expect(ilk.find('[data-test="onboarding"]').exists()).toBe(true)
@@ -752,14 +767,28 @@ describe('Dashboard kokpiti', () => {
     expect(ikinci.find('[data-test="onboarding"]').exists()).toBe(false)
   })
 
-  it('onboarding tamam anahtari varsa gizlenir', async () => {
+  it('onboarding tamam anahtari varsa bos sistemde de gizlenir', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: bosKokpitVerisi() })
     localStorage.setItem('raspel_onboarding_tamam', '1')
     const wrapper = mountDashboard()
     await flushPromises()
     expect(wrapper.find('[data-test="onboarding"]').exists()).toBe(false)
   })
 
+  it('kokpit yuklenmeden once onboarding gorunmez', async () => {
+    let coz
+    dashboardAPI.kokpit.mockReturnValue(new Promise((resolve) => { coz = resolve }))
+    const wrapper = mountDashboard()
+    await nextTick()
+    expect(wrapper.find('[data-test="onboarding"]').exists()).toBe(false)
+
+    coz({ data: bosKokpitVerisi() })
+    await flushPromises()
+    expect(wrapper.find('[data-test="onboarding"]').exists()).toBe(true)
+  })
+
   it('onboarding adim butonu ilgili rotaya yonlendirir', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: bosKokpitVerisi() })
     const wrapper = mountDashboard()
     await flushPromises()
     routerPush.mockClear()

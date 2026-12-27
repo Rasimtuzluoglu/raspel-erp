@@ -7,8 +7,12 @@
     :baslik="t('dashboard.hizliIslemler')"
     :aria-label="t('dashboard.hizliIslemler')"
   >
-    <div class="hizli-liste">
+    <div
+      v-if="gorunurIslemVar"
+      class="hizli-liste"
+    >
       <button
+        v-if="finansYazabilir"
         type="button"
         class="hizli-islem hizli-islem--birincil"
         data-test="hizli-tahsilat"
@@ -28,6 +32,7 @@
       </button>
 
       <button
+        v-if="finansYazabilir"
         type="button"
         class="hizli-islem"
         data-test="hizli-odeme"
@@ -47,8 +52,10 @@
       </button>
 
       <router-link
+        v-if="faturaAcilabilir"
         to="/faturalar?yeni=1"
         class="hizli-islem"
+        :class="{ 'hizli-islem--birincil': faturaBirincil }"
         data-test="hizli-yeni-fatura"
       >
         <span
@@ -65,6 +72,7 @@
       </router-link>
 
       <router-link
+        v-if="masrafAcilabilir"
         to="/masraflar?yeni=1"
         class="hizli-islem"
         data-test="hizli-masraf"
@@ -107,20 +115,78 @@
         />
       </button>
     </div>
+    <p
+      v-else
+      class="hizli-yetki-notu"
+      role="status"
+      data-test="hizli-yetki-yok"
+    >
+      {{ t('dashboard.hizliIslemYetkiYok') }}
+    </p>
   </PanelKart>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PanelKart from '../../PanelKart.vue'
+import { useAuthStore } from '../../../stores/authStore.js'
+import { rotaErisilebilirMi } from '../../../config/rotaErisim.js'
 
-defineProps({
+const props = defineProps({
   bekleyenOnay: { type: Number, default: 0 },
   onayGorebilir: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['tahsilat', 'odeme', 'onaylar'])
 const { t } = useI18n()
+
+// Izole testlerde pinia olmadan mount edilebilir; o durumda mevcut gorunum
+// korunur (tum islemler gorunur). Uygulamada authStore her zaman hazirdir.
+let authStore = null
+try {
+  authStore = useAuthStore()
+} catch {
+  authStore = null
+}
+
+const kullaniciVar = computed(() => !!(authStore && authStore.kullanici))
+const adminMi = computed(() => authStore?.isAdmin === true || authStore?.kullanici?.role === 'ADMIN')
+const rol = computed(() => authStore?.kullanici?.role)
+
+// Hizli tahsilat/odeme ve masraf olusturma backend'de ADMIN/MUHASEBE rolune acik.
+const finansYazabilir = computed(
+  () => !kullaniciVar.value || adminMi.value || rol.value === 'MUHASEBE'
+)
+
+// "Yeni Fatura" once /faturalar listesine, ardindan /faturalar/yeni'ye gider.
+const faturaAcilabilir = computed(
+  () =>
+    !kullaniciVar.value ||
+    (rotaErisilebilirMi(authStore, '/faturalar') && rotaErisilebilirMi(authStore, '/faturalar/yeni'))
+)
+
+const masrafAcilabilir = computed(
+  () => !kullaniciVar.value || (finansYazabilir.value && rotaErisilebilirMi(authStore, '/masraflar'))
+)
+
+// Finans aksiyonlari olmayan kullanicida tek kalan eylem "Yeni Fatura" ise
+// kartin tek solid aksani o olur (ekranda tek CTA, ayni hiyerarsi kurali).
+const faturaBirincil = computed(
+  () =>
+    faturaAcilabilir.value &&
+    !finansYazabilir.value &&
+    !masrafAcilabilir.value &&
+    props.onayGorebilir !== true
+)
+
+const gorunurIslemVar = computed(
+  () =>
+    finansYazabilir.value ||
+    faturaAcilabilir.value ||
+    masrafAcilabilir.value ||
+    props.onayGorebilir === true
+)
 </script>
 
 <style scoped>
@@ -132,6 +198,12 @@ const { t } = useI18n()
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
+}
+.hizli-yetki-notu {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  line-height: 1.5;
 }
 .hizli-islem {
   position: relative;
@@ -256,6 +328,11 @@ const { t } = useI18n()
   .hizli-islem--birincil .hizli-etiket {
     font-size: var(--font-xs);
   }
+}
+/* Tek aksiyon kaldiysa (or. yalniz fatura yazabilen kullanici) kartin tum
+   genisligini kaplar; 1100px altindaki 3 kolonlu duzende de yarim satir kalmaz. */
+.hizli-islem:only-child {
+  grid-column: 1 / -1;
 }
 @media (prefers-reduced-motion: reduce) {
   .hizli-islem {

@@ -1,7 +1,9 @@
 <template>
   <aside
+    ref="asideRef"
     class="sidebar"
     :class="{ 'mobil-acik': mobilMenuAcik }"
+    @keydown="cekmeceKlavye"
   >
     <div class="sidebar-ust">
       <router-link
@@ -33,8 +35,13 @@
       </router-link>
       <div class="sidebar-top-actions">
         <button
+          ref="hamburgerBtn"
+          type="button"
           class="hamburger-btn"
           :title="mobilMenuAcik ? $t('nav.menuKapat') : $t('nav.menuAc')"
+          :aria-label="mobilMenuAcik ? $t('nav.menuKapat') : $t('nav.menuAc')"
+          :aria-expanded="mobilMenuAcik"
+          aria-controls="sidebar-menu"
           @click="mobilMenuAcik = !mobilMenuAcik"
         >
           <i
@@ -46,6 +53,7 @@
     </div>
 
     <div
+      id="sidebar-menu"
       ref="sidebarMenuEl"
       class="sidebar-menu"
     >
@@ -92,36 +100,49 @@
         /><span>{{ $t('nav.dashboard') }}</span>
       </router-link>
 
-      <div
+      <button
+        type="button"
         class="menu-grup gelismis-mod-btn"
+        :aria-expanded="gelismisMod"
         @click="toggleGelismisMod"
       >
         <template v-if="gelismisMod">
-          {{ $t('nav.temelMod') }} <i class="pi pi-chevron-up" />
+          {{ $t('nav.temelMod') }} <i
+            class="pi pi-chevron-up"
+            aria-hidden="true"
+          />
         </template>
         <template v-else>
-          {{ $t('nav.gelismisMod') }} <i class="pi pi-chevron-down" />
+          {{ $t('nav.gelismisMod') }} <i
+            class="pi pi-chevron-down"
+            aria-hidden="true"
+          />
         </template>
-      </div>
+      </button>
 
       <template
         v-for="(m, i) in gorunenMenuler"
         :key="m.path"
       >
-        <div
-          v-if="!i || m.group !== gorunenMenuler[i - 1].group"
-          class="menu-grup"
-          :class="{ 'menu-grup-toggle': !!m.group }"
+        <button
+          v-if="(!i || m.group !== gorunenMenuler[i - 1].group) && m.group"
+          type="button"
+          class="menu-grup menu-grup-toggle"
+          :aria-expanded="!grupKapali(m.group)"
           @click="toggleGrup(m.group)"
         >
           {{ grupBasligi(m.group) }}
           <i
-            v-if="m.group"
             class="pi menu-grup-ok"
             :class="grupKapali(m.group) ? 'pi-chevron-down' : 'pi-chevron-up'"
             aria-hidden="true"
           />
-        </div>
+        </button>
+        <div
+          v-else-if="!i || m.group !== gorunenMenuler[i - 1].group"
+          class="menu-grup"
+          aria-hidden="true"
+        />
         <div
           v-show="!grupKapali(m.group)"
           class="menu-satir"
@@ -166,15 +187,20 @@
     </div>
 
     <div class="sidebar-alt">
-      <div
+      <button
+        type="button"
         class="sidebar-arama"
         :title="$t('common.search') + ' (Ctrl+K)'"
+        aria-keyshortcuts="Control+K Meta+K"
         @click="$emit('open-search')"
       >
-        <i class="pi pi-search" />
+        <i
+          class="pi pi-search"
+          aria-hidden="true"
+        />
         <span>{{ $t('common.search') }}</span>
         <kbd>Ctrl+K</kbd>
-      </div>
+      </button>
 
       <div class="admin-card">
         <button
@@ -407,6 +433,8 @@ const { t } = useI18n()
 const { sirketLogosu, URUN_LOGO_ICON, yukle: markaYukle } = useMarka()
 
 const mobilMenuAcik = ref(false)
+const asideRef = ref(null)
+const hamburgerBtn = ref(null)
 const aracAcik = ref(false)
 const gelismisMod = ref(safeGet('raspel_erp_gelismis_mod', false))
 const sirketDialogAcik = ref(false)
@@ -613,15 +641,75 @@ const menuCekmecesiniAc = () => {
   mobilMenuAcik.value = true
 }
 
+// --- Mobil menu cekmecesi odak yonetimi ---
+const gorunurEsya = (el) => {
+  let dugum = el
+  while (dugum && dugum.nodeType === 1) {
+    if (dugum.hidden) return false
+    if (dugum.style && (dugum.style.display === 'none' || dugum.style.visibility === 'hidden')) return false
+    dugum = dugum.parentElement
+  }
+  return true
+}
+
+const cekmeceOdaklanabilirleri = () => {
+  if (!asideRef.value) return []
+  return Array.from(
+    asideRef.value.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter(gorunurEsya)
+}
+
+const cekmeceKlavye = (e) => {
+  if (!mobilMenuAcik.value) return
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    e.stopPropagation()
+    mobilMenuAcik.value = false
+    return
+  }
+  if (e.key !== 'Tab') return
+  const odaklar = cekmeceOdaklanabilirleri()
+  if (!odaklar.length) return
+  const ilk = odaklar[0]
+  const son = odaklar[odaklar.length - 1]
+  const aktif = document.activeElement
+  if (e.shiftKey) {
+    if (aktif === ilk || !odaklar.includes(aktif)) {
+      e.preventDefault()
+      son.focus()
+    }
+  } else if (aktif === son || !odaklar.includes(aktif)) {
+    e.preventDefault()
+    ilk.focus()
+  }
+}
+
+// Cekmece acilinca ilk gorunur menu ogesine, kapaninca hamburger dugmesine odaklan.
+watch(mobilMenuAcik, async (acik, onceki) => {
+  if (acik) {
+    await nextTick()
+    const ilk = Array.from(
+      sidebarMenuEl.value?.querySelectorAll('a[href], button:not([disabled])') || []
+    ).find(gorunurEsya)
+    ;(ilk || hamburgerBtn.value)?.focus?.()
+  } else if (onceki) {
+    hamburgerBtn.value?.focus?.()
+  }
+})
+
 const onaySayisi = ref(0)
 const sohbetOkunmamis = ref(0)
 const ajandaGorevSayisi = ref(0)
 // Suresi dolan / yaklasan sifre kasasi kayitlari (uyari rozeti).
 const sifreUyariSayisi = ref(0)
+// Rozet uclari arka plan istekleridir; hata global toast firlatmasin.
+const SESSIZ_ISTEK = { meta: { sessiz: true } }
 
 const onaySayisiniYukle = async () => {
   try {
-    const r = await onaySayilariAPI.get()
+    const r = await onaySayilariAPI.get(SESSIZ_ISTEK)
     const d = r.data || {}
     onaySayisi.value = (d.izin || 0) + (d.satinalma || 0) + (d.siparis || 0)
   } catch {
@@ -633,7 +721,7 @@ const onaySayisiniYukle = async () => {
 // cagrilmaz (onay sayaci ile ayni koruma).
 const sifreUyariYukle = async () => {
   try {
-    const r = await sifreKasaAPI.ozet()
+    const r = await sifreKasaAPI.ozet(SESSIZ_ISTEK)
     sifreUyariSayisi.value = r.data?.uyari || 0
   } catch {
     sifreUyariSayisi.value = 0
@@ -653,12 +741,14 @@ const veriDizisiAl = (veri) => {
 }
 
 const rozetleriYukle = async () => {
+  // Sekme arka plandayken periyodik yoklamayi atla (gereksiz istek yok).
+  if (typeof document !== 'undefined' && document.hidden) return
   try {
     // Uc bagimsiz rozet istegi paralel; menude sirali uc tur bekleme olmasin.
     const [odaSonuc, genelSonuc, ajandaSonuc] = await Promise.allSettled([
-      sohbetOdaAPI.odalar(),
-      sohbetAPI.okunmamis(),
-      ajandaAPI.gorevler()
+      sohbetOdaAPI.odalar(SESSIZ_ISTEK),
+      sohbetAPI.okunmamis(SESSIZ_ISTEK),
+      ajandaAPI.gorevler(SESSIZ_ISTEK)
     ])
     let odaOkunmamis = 0
     if (odaSonuc.status === 'fulfilled') {
@@ -721,7 +811,7 @@ const rozetleriYukle = async () => {
   border-color: var(--border-strong, var(--border));
 }
 .firma-secici i:first-child {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-lg);
 }
 .firma-secici-ad {
@@ -770,7 +860,7 @@ const rozetleriYukle = async () => {
   min-width: 0;
 }
 .sirket-degistir-bilgi > i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-16);
 }
 .sirket-degistir-bilgi > div {

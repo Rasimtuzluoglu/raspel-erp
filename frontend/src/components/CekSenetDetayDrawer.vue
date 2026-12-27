@@ -453,7 +453,7 @@ const aksiyonVar = (ad) => {
   word-break: break-word;
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-rozetler {
   display: flex;

@@ -8,11 +8,13 @@ import {
   bildirimTercihleriniSifirla
 } from '../../composables/useBildirimTercihleri.js'
 
-const { listeMock, okunmamisMock, getMock, updateMock } = vi.hoisted(() => ({
+const { listeMock, okunmamisMock, getMock, updateMock, tumuOkunduMock, okunduMock } = vi.hoisted(() => ({
   listeMock: vi.fn(),
   okunmamisMock: vi.fn(),
   getMock: vi.fn(),
-  updateMock: vi.fn()
+  updateMock: vi.fn(),
+  tumuOkunduMock: vi.fn(),
+  okunduMock: vi.fn()
 }))
 
 vi.mock('../../api/index.js', () => ({
@@ -25,8 +27,8 @@ vi.mock('../../api/index.js', () => ({
   bildirimAPI: {
     liste: listeMock,
     okunmamis: okunmamisMock,
-    okundu: vi.fn(() => Promise.resolve({ data: {} })),
-    tumuOkundu: vi.fn(() => Promise.resolve({ data: {} }))
+    okundu: okunduMock,
+    tumuOkundu: tumuOkunduMock
   }
 }))
 
@@ -75,6 +77,7 @@ const kur = async () => {
     history: createMemoryHistory(),
     routes: [
       { path: '/hesap-ayarlari', component: BosSayfa },
+      { path: '/stoklar', component: BosSayfa },
       { path: '/', component: BosSayfa }
     ]
   })
@@ -82,6 +85,7 @@ const kur = async () => {
   await router.isReady()
   const BildirimZili = (await import('../BildirimZili.vue')).default
   wrapper = mount(BildirimZili, {
+    attachTo: document.body,
     global: {
       stubs: { Button: buttonStub, Checkbox: checkboxStub },
       plugins: [pinia, router, i18n]
@@ -97,6 +101,10 @@ describe('BildirimZili — hızlı erişim', () => {
     okunmamisMock.mockReset()
     getMock.mockReset()
     updateMock.mockReset()
+    tumuOkunduMock.mockReset()
+    okunduMock.mockReset()
+    tumuOkunduMock.mockResolvedValue({ data: {} })
+    okunduMock.mockResolvedValue({ data: {} })
     localStorage.clear()
     bildirimTercihleriniSifirla()
     listeMock.mockResolvedValue({
@@ -170,5 +178,73 @@ describe('BildirimZili — hızlı erişim', () => {
 
     expect(router.currentRoute.value.path).toBe('/hesap-ayarlari')
     expect(router.currentRoute.value.query.bolum).toBe('bildirimler')
+  })
+
+  it('zil butonu okunmamış sayıyı erişilebilir adında taşır', async () => {
+    await kur()
+    const zil = wrapper.find('.bildirim-zili > button')
+    expect(zil.attributes('aria-label')).toBe(
+      i18n.global.t('bildirim.zilAria', { n: 2 })
+    )
+    expect(zil.attributes('aria-label')).toContain('2')
+
+    okunmamisMock.mockResolvedValue({ data: { adet: 0 } })
+    await wrapper.unmount()
+    await kur()
+    expect(wrapper.find('.bildirim-zili > button').attributes('aria-label')).toBe(
+      i18n.global.t('common.notifications')
+    )
+  })
+
+  it('bildirim öğeleri gerçek butondur; tıklayınca okundu işaretler ve yönlendirmeye gider', async () => {
+    listeMock.mockResolvedValue({
+      data: [{ id: 5, tur: 'STOK', baslik: 'Stok', mesaj: 'Detay', yonlendirme: '/stoklar' }]
+    })
+    okunmamisMock.mockResolvedValue({ data: { adet: 1 } })
+    const { router } = await kur()
+    await wrapper.find('.bildirim-zili > button').trigger('click')
+    await flushPromises()
+
+    const oge = wrapper.find('.panel-item')
+    expect(oge.element.tagName).toBe('BUTTON')
+    expect(oge.attributes('type')).toBe('button')
+    await oge.trigger('click')
+    await flushPromises()
+    expect(okunduMock).toHaveBeenCalledWith(5)
+    expect(router.currentRoute.value.path).toBe('/stoklar')
+  })
+
+  it('panel açılınca odak panele gelir; Escape kapatır ve odağı zile döndürür', async () => {
+    await kur()
+    const zil = wrapper.find('.bildirim-zili > button')
+    await zil.trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    const panel = wrapper.find('.bildirim-panel')
+    expect(panel.exists()).toBe(true)
+    expect(panel.attributes('role')).toBe('dialog')
+    expect(document.activeElement).toBe(panel.element)
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.bildirim-panel').exists()).toBe(false)
+    expect(document.activeElement).toBe(zil.element)
+  })
+
+  it('temizle API hatasında listeyi ve sayacı korur, hata gösterir', async () => {
+    await kur()
+    await wrapper.find('.bildirim-zili > button').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('.panel-item').length).toBeGreaterThan(0)
+    tumuOkunduMock.mockRejectedValue({ response: { data: { message: 'Sunucu hatası' } } })
+
+    await wrapper.find(`[aria-label="${i18n.global.t('bildirim.temizle')}"]`).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="bildirim-temizle-hata"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="bildirim-temizle-hata"]').text()).toContain('Sunucu hatası')
+    expect(wrapper.findAll('.panel-item')).toHaveLength(1)
+    expect(wrapper.find('.zil-sayac').text()).toBe('2')
   })
 })

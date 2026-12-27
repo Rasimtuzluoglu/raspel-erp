@@ -646,7 +646,7 @@ defineExpose({ kaydet })
 .form-section-title {
   font-size: var(--font-md);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-bottom: 14px;

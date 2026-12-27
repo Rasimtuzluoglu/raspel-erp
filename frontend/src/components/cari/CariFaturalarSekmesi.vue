@@ -78,7 +78,7 @@ const { t } = useI18n()
 }
 
 .fatura-link {
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
   font-weight: 600;
   text-decoration: none;

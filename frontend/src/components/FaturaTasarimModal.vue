@@ -966,7 +966,7 @@ const yazdir = async () => {
   font-size: var(--font-15);
 }
 .tasarim-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .tasarim-container {
   display: flex;

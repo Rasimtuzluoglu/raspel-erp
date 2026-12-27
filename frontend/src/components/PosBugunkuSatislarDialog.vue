@@ -136,7 +136,7 @@ const toplam = computed(() =>
   color: var(--text-secondary);
 }
 .gunluk-toplam strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 .gunluk-satis-satir {
@@ -165,7 +165,7 @@ const toplam = computed(() =>
 .gunluk-satis-tutar {
   font-size: var(--font-md);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -180,7 +180,7 @@ const toplam = computed(() =>
   cursor: pointer;
 }
 .gunluk-satis-goruntule:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .gunluk-satis-iade {

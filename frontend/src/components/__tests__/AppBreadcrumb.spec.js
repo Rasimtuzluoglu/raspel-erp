@@ -27,9 +27,20 @@ const kur = async (path) => {
   return wrapper
 }
 
-describe('AppBreadcrumb — dinamik rota ve 404 kirintilari', () => {
+describe('AppBreadcrumb — sadeleştirme, dinamik rota ve 404 kırıntıları', () => {
   beforeEach(() => {
     i18n.global.locale.value = 'tr'
+  })
+
+  it('tek seviyeli sayfada (Ana Sayfa > Sayfa) breadcrumb gizlenir', async () => {
+    const w = await kur('/faturalar')
+    expect(w.find('nav.breadcrumb').exists()).toBe(false)
+    expect(w.find('.breadcrumb-item').exists()).toBe(false)
+  })
+
+  it('ana sayfada breadcrumb gizlenir', async () => {
+    const w = await kur('/')
+    expect(w.find('nav.breadcrumb').exists()).toBe(false)
   })
 
   it('yeni faturada Ana Sayfa > Faturalar > Yeni Fatura gosterir', async () => {
@@ -66,14 +77,24 @@ describe('AppBreadcrumb — dinamik rota ve 404 kirintilari', () => {
     expect(etiketler.join(' ')).not.toContain('112265')
   })
 
-  it('404 sayfasinda ham yol yerine sade Sayfa Bulunamadi kirintisi gosterir', async () => {
+  it('404 sayfasinda ham yol yerine sade Sayfa Bulunamadi kirintisi hesaplanir, tek seviyeli oldugu icin gizlenir', async () => {
     const w = await kur('/olmayan-sayfa-xyz')
-    const etiketler = w.findAll('.breadcrumb-item').map((el) => el.text().trim())
-    expect(etiketler).toEqual([
-      i18n.global.t('nav.dashboard'),
-      i18n.global.t('rotaBasliklari.sayfaBulunamadi')
-    ])
-    expect(etiketler.join(' ')).not.toContain('Olmayan')
+    expect(w.text()).not.toContain('Olmayan')
+    expect(w.find('nav.breadcrumb').exists()).toBe(false)
+  })
+
+  it('aria-label i18n ile gelir; aktif oge aria-current tasir; dekoratif ikonlar gizlidir', async () => {
+    const w = await kur('/faturalar/yeni')
+    const nav = w.find('nav.breadcrumb')
+    expect(nav.attributes('aria-label')).toBe(i18n.global.t('common.breadcrumb'))
+    const aktif = w.find('.breadcrumb-current')
+    expect(aktif.attributes('aria-current')).toBe('page')
+    const ayiricilar = w.findAll('.breadcrumb-sep')
+    expect(ayiricilar.length).toBeGreaterThan(0)
+    for (const ayirici of ayiricilar) {
+      expect(ayirici.attributes('aria-hidden')).toBe('true')
+    }
+    expect(w.find('.breadcrumb-home').attributes('aria-hidden')).toBe('true')
   })
 
   it('EN dilde dinamik basliklar cevrili gelir', async () => {
@@ -82,5 +103,6 @@ describe('AppBreadcrumb — dinamik rota ve 404 kirintilari', () => {
     const etiketler = w.findAll('.breadcrumb-item').map((el) => el.text().trim())
     expect(etiketler).toEqual([i18n.global.t('nav.dashboard'), i18n.global.t('nav.faturalar'), i18n.global.t('rotaBasliklari.faturaDuzenle')])
     expect(etiketler[2]).toBe('Edit Invoice')
+    expect(w.find('nav.breadcrumb').attributes('aria-label')).toBe('Breadcrumb')
   })
 })

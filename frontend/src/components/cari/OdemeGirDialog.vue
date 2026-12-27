@@ -493,7 +493,7 @@ const kaydet = async () => {
   overflow-wrap: anywhere;
 }
 .form-section-title i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .form-grid-2 {
   display: grid;

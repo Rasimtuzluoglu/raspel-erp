@@ -423,7 +423,7 @@ const sil = (data) => {
   color: var(--text-primary);
 }
 .page-title i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .bilgi-kutu {
   margin-bottom: 16px;
@@ -439,7 +439,7 @@ const sil = (data) => {
 }
 .oran {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .form-grid {
   display: grid;

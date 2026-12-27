@@ -2476,7 +2476,7 @@ onBeforeUnmount(() => {
   color: var(--text-muted);
 }
 .aging-yakin .aging-deger {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .aging-gecikmis .aging-deger {
   color: var(--danger-text);
@@ -2580,7 +2580,7 @@ onBeforeUnmount(() => {
 .gun-adet {
   font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .gun-tutar {
   font-size: var(--font-xs);

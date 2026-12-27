@@ -926,7 +926,7 @@ watch(
   width: 100%;
 }
 .detay-baslik > i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-16);
 }
 .detay-baslik-ad {

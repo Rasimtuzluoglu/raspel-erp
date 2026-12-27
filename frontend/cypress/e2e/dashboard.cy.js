@@ -121,7 +121,7 @@ const userOturumVerisi = {
   yetkiler: []
 }
 
-const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi) => {
+const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi, rolYetkileri = null) => {
   // Yol-baslı desen kullan: `**/api/**` Vite dev modül URL'sini
   // (`/src/api/index.js`) de yakalayıp uygulamanın boot'unu bozuyordu.
   cy.intercept('GET', '/api/**', { statusCode: 200, body: [] }).as('catchAll')
@@ -185,10 +185,15 @@ const apiMockla = (rol = 'ADMIN', veri = kokpitVerisi) => {
     headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
     body: 'xlsx'
   }).as('excel')
+
+  // Catch-all'dan sonra tanimlanir: Cypress'te son route oncelik kazanir.
+  if (rolYetkileri) {
+    cy.intercept('GET', '/api/yetkiler/roller', { statusCode: 200, body: rolYetkileri }).as('rolYetkileri')
+  }
 }
 
-const anasayfaAc = (oturum = oturumVerisi, veri = kokpitVerisi) => {
-  apiMockla(oturum?.kullanici?.role || 'ADMIN', veri)
+const anasayfaAc = (oturum = oturumVerisi, veri = kokpitVerisi, rolYetkileri = null) => {
+  apiMockla(oturum?.kullanici?.role || 'ADMIN', veri, rolYetkileri)
   cy.visit('/', {
     onBeforeLoad(win) {
       win.localStorage.setItem(AUTH_ANAHTAR, JSON.stringify(oturum))
@@ -430,20 +435,48 @@ describe('Anasayfa finans kokpiti', () => {
     cy.get('[data-test="kokpit-onay-katman"]').should('not.exist')
   })
 
-  it('kokpit-hizli-islemler-user: onay gizlenir, son aksiyon iki kolon kaplar', () => {
+  it('kokpit-hizli-islemler-user: onaysiz ve yetkisiz kullaniciya bos CTA gosterilmez', () => {
     cy.viewport(1440, 900)
     anasayfaAc(userOturumVerisi, { ...kokpitVerisi, karMarj: null })
 
-    cy.get('[data-test="hizli-onaylar"]').should('not.exist')
-    cy.get('[data-test="kokpit-hizli-islemler"] .hizli-islem').should('have.length', 4)
-    cy.get('[data-test="hizli-masraf"]').should(($el) => {
-      const stil = window.getComputedStyle($el[0])
-      expect(stil.gridColumnStart, 'grid-column-start').to.eq('span 2')
-      const kart = $el[0].getBoundingClientRect()
-      const liste = $el[0].closest('.hizli-liste').getBoundingClientRect()
-      expect(kart.width, 'iki kolon genişliği').to.be.greaterThan(liste.width * 0.9)
-    })
+    // Finans/masraf/onay islemleri ADMIN veya MUHASEBE ister; yetkisiz USER'da
+    // fatura yazma izni de yoksa hicbir olu aksiyon gosterilmez, not gorunur.
+    for (const secici of [
+      'hizli-onaylar',
+      'hizli-tahsilat',
+      'hizli-odeme',
+      'hizli-yeni-fatura',
+      'hizli-masraf'
+    ]) {
+      cy.get(`[data-test="${secici}"]`).should('not.exist')
+    }
+    cy.get('[data-test="hizli-yetki-yok"]').should('be.visible')
     // Yetkisiz rolde kar/marj gelmez: 3 kart kalir, son kart yarim satir boslugu birakmaz.
+    cy.get('[data-test="kokpit-bolum-karMarj"]').should('not.exist')
+    cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 3)
+    sonDetayKartiTamGenislik('faturaSiparis')
+  })
+
+  it('kokpit-hizli-islemler-user-yetkili: yalniz fatura aksiyonu kalir, birincil ve tam genislik olur', () => {
+    cy.viewport(1440, 900)
+    const yetkiliUser = { ...userOturumVerisi, yetkiler: ['FATURA_READ', 'FATURA_WRITE'] }
+    anasayfaAc(yetkiliUser, { ...kokpitVerisi, karMarj: null }, [
+      { ad: 'USER', yetkiler: [{ kod: 'FATURA_READ' }, { kod: 'FATURA_WRITE' }] }
+    ])
+    cy.wait('@rolYetkileri')
+
+    cy.get('[data-test="kokpit-hizli-islemler"] .hizli-islem').should('have.length', 1)
+    cy.get('[data-test="hizli-yeni-fatura"]')
+      .should('be.visible')
+      .and('have.class', 'hizli-islem--birincil')
+      .then(($el) => {
+        const kart = $el[0].getBoundingClientRect()
+        const liste = $el[0].closest('.hizli-liste').getBoundingClientRect()
+        expect(kart.width, 'tam genislik').to.be.closeTo(liste.width, 2)
+      })
+    for (const secici of ['hizli-onaylar', 'hizli-tahsilat', 'hizli-odeme', 'hizli-masraf']) {
+      cy.get(`[data-test="${secici}"]`).should('not.exist')
+    }
     cy.get('[data-test="kokpit-bolum-karMarj"]').should('not.exist')
     cy.get('[data-test="kokpit-bolumler"] > *').should('have.length', 3)
     sonDetayKartiTamGenislik('faturaSiparis')

@@ -320,7 +320,7 @@ onUnmounted(() => {
   transition: color 0.15s;
 }
 .calc-kopyala:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .calc-sonuc {
   font-size: var(--font-3xl);

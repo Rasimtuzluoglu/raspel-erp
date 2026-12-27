@@ -87,6 +87,15 @@ describe('useKisayollar — yeni sayfa kisayollari', () => {
     w.unmount()
   })
 
+  it('Ctrl+K sayfa kisayolu degildir; global aramaya (QuickSearch) aittir', () => {
+    const ara = vi.fn()
+    const w = kur({ ara })
+    const olay = tus('k', { ctrlKey: true })
+    expect(ara).not.toHaveBeenCalled()
+    expect(olay.defaultPrevented).toBe(false)
+    w.unmount()
+  })
+
   it('unmount olunca kaydedilen yeni kisayollar da kaldirilir', () => {
     const cariOdak = vi.fn()
     const urunOdak = vi.fn()

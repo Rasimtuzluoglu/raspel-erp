@@ -383,6 +383,7 @@
         <FaturaKalemleri
           ref="kalemlerRef"
           aria-keyshortcuts="F2 F3"
+          :oto-odak="false"
           :kalemler="form.kalemler"
           :ara-toplam="araToplam"
           :kdv-toplam="kdvToplam"
@@ -581,6 +582,7 @@
     </div>
 
     <FaturaTasarimModal
+      v-if="tasarimAcik"
       v-model:visible="tasarimAcik"
       :fatura-id="aktifFaturaId"
     />
@@ -641,20 +643,21 @@
         <strong>{{ formatPara(genelToplam, form.paraBirimi) }}</strong>
       </div>
       <Button
-        :label="t('faturalar.kaydetTaslak')"
-        icon="pi pi-save"
+        :label="mobilKaydetEtiketi"
+        :icon="kesilebilir ? 'pi pi-check-circle' : 'pi pi-save'"
         :loading="saving"
         :disabled="!duzenlenebilir"
-        :title="t('faturalar.kisayolKaydet')"
+        :title="kesilebilir ? t('faturalar.kisayolKaydetVeKes') : t('faturalar.kisayolKaydet')"
         aria-keyshortcuts="Control+S"
-        @click="taslakKaydet"
+        data-test="fatura-mobil-kaydet"
+        @click="mobilKaydet"
       />
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, defineAsyncComponent } from 'vue'
 import { useRouter, onBeforeRouteLeave } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useConfirm } from 'primevue/useconfirm'
@@ -665,9 +668,11 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useFaturaForm } from '../composables/useFaturaForm.js'
 import { useKisayollar } from '../composables/useKisayollar.js'
 import FaturaKalemleri from '../components/FaturaKalemleri.vue'
-import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
 import AppSegment from '../components/AppSegment.vue'
 import AppDialog from '../components/AppDialog.vue'
+
+// Agir tasarim modali yalnizca acildiginda yuklenir.
+const FaturaTasarimModal = defineAsyncComponent(() => import('../components/FaturaTasarimModal.vue'))
 
 const { t } = useI18n()
 const router = useRouter()
@@ -840,6 +845,18 @@ const kesilebilir = computed(() => {
   return mevcutFatura.value.durum === 'TASLAK'
 })
 
+// Mobil sabit bar: masaustundeki birincil aksiyonu tasir. Yeni/taslak
+// faturada "Kaydet ve Kes", duzenlemede "Guncelle" (KESILDI revizyonu).
+const mobilKaydetEtiketi = computed(() => {
+  if (kesilebilir.value) return t('faturalar.kaydetVeKes')
+  if (duzenlemeMi.value) return t('faturalar.guncelle')
+  return t('faturalar.kaydetTaslak')
+})
+const mobilKaydet = () => {
+  if (kesilebilir.value) kesOnayla()
+  else taslakKaydet()
+}
+
 const durumEtiket = (durum) => {
   const map = {
     TASLAK: t('faturalar.durumTaslak'),
@@ -967,7 +984,7 @@ onMounted(hazirla)
 }
 
 .form-panel-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .form-alan {
@@ -1016,7 +1033,7 @@ onMounted(hazirla)
 }
 
 .form-alt-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .teslimat-mevcut {

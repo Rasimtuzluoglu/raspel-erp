@@ -1,8 +1,8 @@
 import { apiClient } from '../client.js'
 
 export const personelAPI = {
-  getAll(params) {
-    return apiClient.get('/personel', { params })
+  getAll(params, config = {}) {
+    return apiClient.get('/personel', { ...config, params })
   },
   filtreli(params) {
     return apiClient.get('/personel/filtreli', { params })

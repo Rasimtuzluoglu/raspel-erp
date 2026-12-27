@@ -38,7 +38,6 @@
     </PageHeader>
 
     <CariFiltreCubugu
-      ref="filtreCubuguRef"
       :arama="aramaMetni"
       :tur="filtreTur"
       :bakiye="filtreBakiye"
@@ -296,19 +295,13 @@ useKisayollar({
   iptal: () => {
     showDialog.value = false
   },
-  kaydet: () => formDialogRef.value?.kaydet(),
-  // Ctrl+K: arama kutusuna odaklan. Ã–nceden placeholder'da "Ctrl+F" yazÄ±yordu
-  // ama hiÃ§bir kÄ±sayol baÄŸlÄ± deÄŸildi (tarayÄ±cÄ±nÄ±n kendi bul iÅŸlevi aÃ§Ä±lÄ±yordu).
-  ara: () => {
-    filtreCubuguRef.value?.odakla()
-  }
+  kaydet: () => formDialogRef.value?.kaydet()
 })
 
 const showDialog = ref(false)
 const formDialogRef = ref(null)
 const formCariId = ref(null)
 const formBaslangicVerisi = ref(null)
-const filtreCubuguRef = ref(null)
 const yardimciDiyaloglarRef = ref(null)
 const showHareketlerDialog = ref(false)
 const kartDialogAcik = ref(false)
@@ -1289,7 +1282,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 
 
 .fatura-link {
-  color: var(--accent);
+  color: var(--accent-text);
   cursor: pointer;
   font-weight: 600;
   text-decoration: none;
@@ -1350,7 +1343,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 .ozel-fiyat-tutar {
   font-size: var(--font-md);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ozel-fiyat-ekle {
   display: flex;
@@ -1408,7 +1401,7 @@ import { formatTarih as formatDate } from '../utils/format.js'
 .cari-urun-fiyat {
   font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .cari-urun-fiyat-gecmisi {
   margin-top: 12px;

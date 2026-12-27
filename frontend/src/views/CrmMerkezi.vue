@@ -57,7 +57,7 @@
           >
             <template #body="{ data }">
               <Tag
-                :value="data.durum"
+                :value="durumLabel(data.durum, t)"
                 :severity="leadSeverity(data.durum)"
               />
             </template>
@@ -128,7 +128,7 @@
           >
             <template #body="{ data }">
               <Tag
-                :value="data.tur"
+                :value="etiketBul(aktiviteTurleri, data.tur)"
                 severity="info"
               />
             </template>
@@ -203,14 +203,18 @@
           <Column
             field="tur"
             :header="t('crmMerkezi.tur')"
-          />
+          >
+            <template #body="{ data }">
+              {{ etiketBul(kampanyaTurleri, data.tur) }}
+            </template>
+          </Column>
           <Column
             field="durum"
             :header="t('common.status')"
           >
             <template #body="{ data }">
               <Tag
-                :value="data.durum"
+                :value="durumLabel(data.durum, t)"
                 :severity="kampanyaSeverity(data.durum)"
               />
             </template>
@@ -559,7 +563,7 @@ import AppDialog from '../components/AppDialog.vue'
 import { crmAPI, cariHesapAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useI18n } from 'vue-i18n'
-import { formatCurrency, formatTarihSaat, getLocalDateString } from '../utils/format.js'
+import { formatCurrency, formatTarihSaat, getLocalDateString, durumLabel } from '../utils/format.js'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
@@ -628,6 +632,9 @@ function bosKampanya() {
 
 const leadSeverity = (d) => ({ YENI: 'info', NITELIKLI: 'success', DONUSTURULDU: 'contrast', KAYBEDILDI: 'danger' }[d] || 'info')
 const kampanyaSeverity = (d) => ({ PLANLANDI: 'info', AKTIF: 'success', TAMAMLANDI: 'contrast', IPTAL: 'danger' }[d] || 'info')
+// Tip alanlari statustan ayri; secenek listesindeki yerel etiketi kullan,
+// bilinmeyen degerde ham degeri koru.
+const etiketBul = (secenekler, deger) => secenekler.value?.find((s) => s.value === deger)?.label || deger
 
 const yukle = async () => {
   yukleniyor.value = true
@@ -874,7 +881,7 @@ const kampanyaSil = (data) => {
   color: var(--text-primary);
 }
 .page-title i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .sekme-aksiyon {
   display: flex;

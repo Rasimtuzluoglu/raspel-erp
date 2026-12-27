@@ -79,15 +79,32 @@
           </div>
           <div
             v-for="(a, i) in sonAramalar"
-            :key="i"
-            class="qs-son-item"
-            @click="query = a"
+            :key="`son-arama-${i}-${a}`"
+            class="qs-son-item qs-son-arama"
           >
-            <i class="pi pi-history" />{{ a }}
-            <i
-              class="pi pi-times qs-son-sil"
+            <button
+              type="button"
+              class="qs-son-arama-sec"
+              @click="query = a"
+            >
+              <i
+                class="pi pi-history"
+                aria-hidden="true"
+              />
+              <span class="qs-son-arama-metin">{{ a }}</span>
+            </button>
+            <button
+              type="button"
+              class="qs-son-sil"
+              :aria-label="$t('quickSearch.sonAramaSil', { q: a })"
+              :title="$t('common.delete')"
               @click.stop="sonAramaSil(i)"
-            />
+            >
+              <i
+                class="pi pi-times"
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </div>
         <div class="qs-hint-items">
@@ -202,6 +219,7 @@ import {
   belgeAPI
 } from '../api/index.js'
 import { safeGet, safeSet } from '../utils/safeStorage.js'
+import { formatPara } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/authStore.js'
 import {
@@ -210,6 +228,11 @@ import {
   yonetimBaglantilari
 } from '../config/ayarlar.js'
 import { NAV_OGELERI, rotaBilgisi } from '../config/navigasyon.js'
+import { rotaErisilebilirMi } from '../config/rotaErisim.js'
+
+// Tum arama uclari sessiz: yetkisiz modulde 403/5xx global toast basmasin;
+// hata kaynaga ozel olarak `aramaKismiHata` ile raporlanir.
+const SESSIZ_ISTEK = { meta: { sessiz: true } }
 
 const props = defineProps({ visible: Boolean })
 const emit = defineEmits(['update:visible'])
@@ -225,6 +248,9 @@ const inputRef = ref(null)
 const modalRef = ref(null)
 const isListening = ref(false)
 let recognition = null
+let searchTimer = null
+// Sirayla gelen aramalarda eski (gec) yanitin yenisini ezmesini engeller.
+let aramaSeq = 0
 
 const grupEtiketi = (type) => {
   const etiketler = {
@@ -339,45 +365,49 @@ const typeConfig = {
   belge: { icon: 'pi pi-folder-open', severity: 'info', route: '/belgeler' }
 }
 
-const komutlar = computed(() => [
-  { etiket: t('quickSearch.yeniFatura'), icon: 'pi pi-file', route: '/faturalar' },
-  { etiket: t('quickSearch.yeniCari'), icon: 'pi pi-user-plus', route: '/cari-hesaplar' },
-  { etiket: t('quickSearch.yeniStok'), icon: 'pi pi-box', route: '/stoklar' },
-  { etiket: t('nav.hizliSatis'), icon: 'pi pi-bolt', route: '/hizli-satis' },
-  { etiket: t('nav.sohbet'), icon: 'pi pi-comments', route: '/sohbet' },
-  { etiket: t('nav.ajanda'), icon: 'pi pi-calendar', route: '/ajanda' },
-  { etiket: t('nav.onaylar'), icon: 'pi pi-check-circle', route: '/onaylar' },
-  { etiket: t('nav.hesapAyarlari'), icon: 'pi pi-cog', route: '/hesap-ayarlari' },
-  { etiket: t('nav.onayAyarlari'), icon: 'pi pi-sliders-h', route: '/onay-ayarlari' },
-  { etiket: t('nav.belgeler'), icon: 'pi pi-folder-open', route: '/belgeler' }
-])
+const komutlar = computed(() =>
+  [
+    { etiket: t('quickSearch.yeniFatura'), icon: 'pi pi-file', route: '/faturalar' },
+    { etiket: t('quickSearch.yeniCari'), icon: 'pi pi-user-plus', route: '/cari-hesaplar' },
+    { etiket: t('quickSearch.yeniStok'), icon: 'pi pi-box', route: '/stoklar' },
+    { etiket: t('nav.hizliSatis'), icon: 'pi pi-bolt', route: '/hizli-satis' },
+    { etiket: t('nav.sohbet'), icon: 'pi pi-comments', route: '/sohbet' },
+    { etiket: t('nav.ajanda'), icon: 'pi pi-calendar', route: '/ajanda' },
+    { etiket: t('nav.onaylar'), icon: 'pi pi-check-circle', route: '/onaylar' },
+    { etiket: t('nav.hesapAyarlari'), icon: 'pi pi-cog', route: '/hesap-ayarlari' },
+    { etiket: t('nav.onayAyarlari'), icon: 'pi pi-sliders-h', route: '/onay-ayarlari' },
+    { etiket: t('nav.belgeler'), icon: 'pi pi-folder-open', route: '/belgeler' }
+  ].filter((k) => rotaErisilebilirMi(authStore, k.route))
+)
 
 const komutCalistir = (k) => {
   kapat()
   router.push(k.route)
 }
 
-const moduller = computed(() => [
-  { etiket: t('nav.cari'), anahtar: ['cari', 'cariler', 'müşteri', 'musteri'], icon: 'pi pi-users', route: '/cari-hesaplar' },
-  { etiket: t('nav.faturalar'), anahtar: ['fatura', 'faturalar'], icon: 'pi pi-file', route: '/faturalar' },
-  { etiket: t('nav.stok'), anahtar: ['stok', 'stoklar', 'ürün', 'urun'], icon: 'pi pi-box', route: '/stoklar' },
-  { etiket: t('nav.hizliSatis'), anahtar: ['pos', 'hızlı satış', 'hizli satis', 'satis', 'satış'], icon: 'pi pi-bolt', route: '/hizli-satis' },
-  { etiket: t('nav.siparis'), anahtar: ['sipariş', 'siparis', 'siparişler'], icon: 'pi pi-receipt', route: '/siparisler' },
-  { etiket: t('nav.teslimatlar'), anahtar: ['teslimat', 'şoför', 'sofor'], icon: 'pi pi-truck', route: '/teslimatlar' },
-  { etiket: t('nav.uretim'), anahtar: ['üretim', 'uretim'], icon: 'pi pi-cog', route: '/uretim' },
-  { etiket: t('nav.kasa'), anahtar: ['kasa', 'kasalar'], icon: 'pi pi-wallet', route: '/kasa' },
-  { etiket: t('nav.banka'), anahtar: ['banka', 'bankalar'], icon: 'pi pi-building', route: '/bankalar' },
-  { etiket: t('nav.personel'), anahtar: ['personel'], icon: 'pi pi-id-card', route: '/personel' },
-  { etiket: t('nav.rapor'), anahtar: ['rapor', 'raporlar'], icon: 'pi pi-chart-bar', route: '/raporlar' },
-  { etiket: t('nav.ajanda'), anahtar: ['ajanda', 'takvim'], icon: 'pi pi-calendar', route: '/ajanda' },
-  { etiket: t('nav.sohbet'), anahtar: ['sohbet', 'chat', 'mesaj'], icon: 'pi pi-comments', route: '/sohbet' },
-  { etiket: t('nav.proje'), anahtar: ['proje', 'projeler'], icon: 'pi pi-folder', route: '/projeler' },
-  { etiket: t('nav.depo'), anahtar: ['depo', 'depolar'], icon: 'pi pi-warehouse', route: '/depolar' },
-  // Subeler, Ayarlar > Yonetim grubundan (SISTEM_READ izniyle) gelir.
-  { etiket: t('nav.posTerminalleri'), anahtar: ['pos terminal', 'terminal'], icon: 'pi pi-credit-card', route: '/pos-terminalleri' },
-  { etiket: t('nav.tahsilat'), anahtar: ['tahsilat'], icon: 'pi pi-dollar', route: '/tahsilat' },
-  { etiket: t('nav.siparisTakip'), anahtar: ['sipariş takip', 'zincir'], icon: 'pi pi-sitemap', route: '/siparis-takip' }
-])
+const moduller = computed(() =>
+  [
+    { etiket: t('nav.cari'), anahtar: ['cari', 'cariler', 'müşteri', 'musteri'], icon: 'pi pi-users', route: '/cari-hesaplar' },
+    { etiket: t('nav.faturalar'), anahtar: ['fatura', 'faturalar'], icon: 'pi pi-file', route: '/faturalar' },
+    { etiket: t('nav.stok'), anahtar: ['stok', 'stoklar', 'ürün', 'urun'], icon: 'pi pi-box', route: '/stoklar' },
+    { etiket: t('nav.hizliSatis'), anahtar: ['pos', 'hızlı satış', 'hizli satis', 'satis', 'satış'], icon: 'pi pi-bolt', route: '/hizli-satis' },
+    { etiket: t('nav.siparis'), anahtar: ['sipariş', 'siparis', 'siparişler'], icon: 'pi pi-receipt', route: '/siparisler' },
+    { etiket: t('nav.teslimatlar'), anahtar: ['teslimat', 'şoför', 'sofor'], icon: 'pi pi-truck', route: '/teslimatlar' },
+    { etiket: t('nav.uretim'), anahtar: ['üretim', 'uretim'], icon: 'pi pi-cog', route: '/uretim' },
+    { etiket: t('nav.kasa'), anahtar: ['kasa', 'kasalar'], icon: 'pi pi-wallet', route: '/kasa' },
+    { etiket: t('nav.banka'), anahtar: ['banka', 'bankalar'], icon: 'pi pi-building', route: '/bankalar' },
+    { etiket: t('nav.personel'), anahtar: ['personel'], icon: 'pi pi-id-card', route: '/personel' },
+    { etiket: t('nav.rapor'), anahtar: ['rapor', 'raporlar'], icon: 'pi pi-chart-bar', route: '/raporlar' },
+    { etiket: t('nav.ajanda'), anahtar: ['ajanda', 'takvim'], icon: 'pi pi-calendar', route: '/ajanda' },
+    { etiket: t('nav.sohbet'), anahtar: ['sohbet', 'chat', 'mesaj'], icon: 'pi pi-comments', route: '/sohbet' },
+    { etiket: t('nav.proje'), anahtar: ['proje', 'projeler'], icon: 'pi pi-folder', route: '/projeler' },
+    { etiket: t('nav.depo'), anahtar: ['depo', 'depolar'], icon: 'pi pi-warehouse', route: '/depolar' },
+    // Subeler, Ayarlar > Yonetim grubundan (SISTEM_READ izniyle) gelir.
+    { etiket: t('nav.posTerminalleri'), anahtar: ['pos terminal', 'terminal'], icon: 'pi pi-credit-card', route: '/pos-terminalleri' },
+    { etiket: t('nav.tahsilat'), anahtar: ['tahsilat'], icon: 'pi pi-dollar', route: '/tahsilat' },
+    { etiket: t('nav.siparisTakip'), anahtar: ['sipariş takip', 'zincir'], icon: 'pi pi-sitemap', route: '/siparis-takip' }
+  ].filter((m) => rotaErisilebilirMi(authStore, m.route))
+)
 
 // Ayarlar merkezi + alt bolumleri + yonetim/kesif sayfalari: yetkiye gore
 // aranabilir modul kayitlari (Ayarlar' in Yonetim grubuyla ayni kaynak).
@@ -471,28 +501,33 @@ const modulAra = (q) =>
       subtitle: t('quickSearch.sayfayaGit')
     }))
 
+// Arama durumunu tek noktadan sifirlar: takili spinner, eski hata veya gec
+// donen isteklerin sonucu kapanis/acilis sonrasi ekrana yazilamaz.
+const aramaDurumunuSifirla = ({ odaklan = false } = {}) => {
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+    searchTimer = null
+  }
+  aramaSeq++
+  query.value = ''
+  results.value = []
+  loading.value = false
+  error.value = null
+  selectedIndex.value = 0
+  if (odaklan) nextTick(() => inputRef.value?.focus())
+}
+
 watch(
   () => props.visible,
   (v) => {
-    if (v) {
-      ac()
-    } else {
-      query.value = ''
-      results.value = []
-    }
+    aramaDurumunuSifirla({ odaklan: v === true })
   }
 )
 
-const ac = () => {
-  query.value = ''
-  results.value = []
-  selectedIndex.value = 0
-  nextTick(() => inputRef.value?.focus())
-}
+const ac = () => aramaDurumunuSifirla({ odaklan: true })
 const kapat = () => {
   emit('update:visible', false)
-  query.value = ''
-  results.value = []
+  aramaDurumunuSifirla()
 }
 
 const SON_ARAMA_ANAHTAR = 'raspel_son_aramalar'
@@ -630,9 +665,6 @@ const navigate = (item) => {
   }
 }
 
-let searchTimer = null
-// Sirayla gelen aramalarda eski (gec) yanitin yenisini ezmesini engeller.
-let aramaSeq = 0
 // Kaynaklardan biri hata verirse kullaniciya "sonuc yok" yerine bilgi gosterilir.
 let aramaKismiHata = false
 // Ayni sorgu icin kisa sureli onbellek; gereksiz tekrar isteklerini azaltir.
@@ -642,9 +674,14 @@ const ARAMA_ONBELLEK_MS = 30000
 const icindeAra = (val, q) => (val || '').toString().toLowerCase().includes(q)
 
 watch(query, (val) => {
-  if (searchTimer) clearTimeout(searchTimer)
+  if (searchTimer) {
+    clearTimeout(searchTimer)
+    searchTimer = null
+  }
   if (!val || val.length < 1) {
     results.value = []
+    loading.value = false
+    error.value = null
     aramaSeq++ // uçan istekler boş sorgu sonuçlarını geri yazmasın
     return
   }
@@ -661,6 +698,10 @@ watch(query, (val) => {
       loading.value = false
       return
     }
+    // Yalniz kullanicinin erisebildigi moduller sorgulanir; erisilemeyen
+    // kaynaklar bos doner (gereksiz istek ve 403 gurultusu olmaz).
+    const yetkili = (yol) => rotaErisilebilirMi(authStore, yol)
+    const bosKaynak = () => Promise.resolve([])
     try {
       const [
         cariler,
@@ -676,167 +717,191 @@ watch(query, (val) => {
         subeler,
         belgeler
       ] = await Promise.all([
-        cariHesapAPI
-          .search(q)
-          .then((r) =>
-            r.data.map((d) => ({
-              ...d,
-              type: 'cari',
-              ...typeConfig.cari,
-              title: d.ad,
-              subtitle: t('quickSearch.vergiBakiye', { vergi: d.vergiNumarasi || '-', bakiye: formatCur(d.bakiye) })
-            }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        stokAPI
-          .ara(q)
-          .then((r) =>
-            r.data.map((d) => ({
-              ...d,
-              type: 'stok',
-              ...typeConfig.stok,
-              title: d.ad,
-              subtitle: t('quickSearch.kodMiktar', { kod: d.stokKodu || '-', miktar: d.miktar || 0, birim: d.birim || '' })
-            }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        faturaAPI
-          .getAll({ search: q, size: 10 })
-          .then((r) =>
-            (unwrapList(r))
-              .slice(0, 5)
-              .map((d) => ({
+        yetkili('/cari-hesaplar')
+          ? cariHesapAPI
+            .search(q, SESSIZ_ISTEK)
+            .then((r) =>
+              r.data.map((d) => ({
                 ...d,
-                type: 'fatura',
-                ...typeConfig.fatura,
-                title: `#${d.faturaNumarasi || d.id}`,
-                subtitle: `${d.cariHesapAd || '-'} | ${formatCur(d.genelToplam)}`
-              }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        personelAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((p) => icindeAra(p.ad, q) || icindeAra(p.soyad, q) || icindeAra(p.pozisyon, q))
-              .slice(0, 5)
-              .map((d) => ({
-                ...d,
-                type: 'personel',
-                ...typeConfig.personel,
-                title: `${d.ad || ''} ${d.soyad || ''}`,
-                subtitle: `${d.pozisyon || '-'}`
-              }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        projeAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((p) => icindeAra(p.ad, q) || icindeAra(p.kod, q))
-              .slice(0, 5)
-              .map((d) => ({
-                ...d,
-                type: 'proje',
-                ...typeConfig.proje,
+                type: 'cari',
+                ...typeConfig.cari,
                 title: d.ad,
-                subtitle: t('quickSearch.durum', { durum: d.durum || '-' })
+                subtitle: t('quickSearch.vergiBakiye', { vergi: d.vergiNumarasi || '-', bakiye: formatCur(d.bakiye) })
               }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        siparisAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((s) => icindeAra(s.siparisNo, q) || icindeAra(s.durum, q))
-              .slice(0, 5)
-              .map((d) => ({
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/stoklar')
+          ? stokAPI
+            .ara(q, SESSIZ_ISTEK)
+            .then((r) =>
+              r.data.map((d) => ({
                 ...d,
-                type: 'siparis',
-                ...typeConfig.siparis,
-                title: `#${d.siparisNo || d.id}`,
-                subtitle: t('quickSearch.durum', { durum: d.durum || '-' })
-              }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        notAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((n) => icindeAra(n.baslik, q))
-              .slice(0, 3)
-              .map((d) => ({
-                ...d,
-                type: 'not',
-                ...typeConfig.not,
-                title: d.baslik,
-                subtitle: t('quickSearch.onem', { onem: d.onemDerecesi || 'NORMAL' })
-              }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        bankaAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((b) => icindeAra(b.ad, q) || icindeAra(b.iban, q))
-              .slice(0, 3)
-              .map((d) => ({
-                ...d,
-                type: 'banka',
-                ...typeConfig.banka,
+                type: 'stok',
+                ...typeConfig.stok,
                 title: d.ad,
-                subtitle: t('quickSearch.iban', { iban: d.iban || '-' })
+                subtitle: t('quickSearch.kodMiktar', { kod: d.stokKodu || '-', miktar: d.miktar || 0, birim: d.birim || '' })
               }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        kasaAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((k) => icindeAra(k.ad, q))
-              .slice(0, 3)
-              .map((d) => ({
-                ...d,
-                type: 'kasa',
-                ...typeConfig.kasa,
-                title: d.ad,
-                subtitle: t('quickSearch.bakiye', { tutar: formatCur(d.bakiye) })
-              }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        depoAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((d) => icindeAra(d.ad, q))
-              .slice(0, 3)
-              .map((d) => ({ ...d, type: 'depo', ...typeConfig.depo, title: d.ad, subtitle: t('quickSearch.depo') }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        subeAPI
-          .getAll({ size: 100 })
-          .then((r) =>
-            (unwrapList(r))
-              .filter((s) => icindeAra(s.ad, q))
-              .slice(0, 3)
-              .map((d) => ({ ...d, type: 'sube', ...typeConfig.sube, title: d.ad, subtitle: t('quickSearch.sube') }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] }),
-        belgeAPI
-          .tumBelgeler()
-          .then((r) =>
-            (r.data || [])
-              .filter((b) => icindeAra(b.dosyaAdi, q) || icindeAra(b.entityAdi, q))
-              .slice(0, 3)
-              .map((d) => ({
-                ...d,
-                type: 'belge',
-                ...typeConfig.belge,
-                title: d.dosyaAdi,
-                subtitle: t('quickSearch.bagli', { ad: d.entityAdi || '-' })
-              }))
-          )
-          .catch(() => { aramaKismiHata = true; return [] })
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/faturalar')
+          ? faturaAPI
+            .getAll({ search: q, size: 10 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .slice(0, 5)
+                .map((d) => ({
+                  ...d,
+                  type: 'fatura',
+                  ...typeConfig.fatura,
+                  title: `#${d.faturaNumarasi || d.id}`,
+                  subtitle: `${d.cariHesapAd || '-'} | ${formatCur(d.genelToplam)}`
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/personel')
+          ? personelAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((p) => icindeAra(p.ad, q) || icindeAra(p.soyad, q) || icindeAra(p.pozisyon, q))
+                .slice(0, 5)
+                .map((d) => ({
+                  ...d,
+                  type: 'personel',
+                  ...typeConfig.personel,
+                  title: `${d.ad || ''} ${d.soyad || ''}`,
+                  subtitle: `${d.pozisyon || '-'}`
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/projeler')
+          ? projeAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((p) => icindeAra(p.ad, q) || icindeAra(p.kod, q))
+                .slice(0, 5)
+                .map((d) => ({
+                  ...d,
+                  type: 'proje',
+                  ...typeConfig.proje,
+                  title: d.ad,
+                  subtitle: t('quickSearch.durum', { durum: d.durum || '-' })
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/siparisler')
+          ? siparisAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((s) => icindeAra(s.siparisNo, q) || icindeAra(s.durum, q))
+                .slice(0, 5)
+                .map((d) => ({
+                  ...d,
+                  type: 'siparis',
+                  ...typeConfig.siparis,
+                  title: `#${d.siparisNo || d.id}`,
+                  subtitle: t('quickSearch.durum', { durum: d.durum || '-' })
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/notlar')
+          ? notAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((n) => icindeAra(n.baslik, q))
+                .slice(0, 3)
+                .map((d) => ({
+                  ...d,
+                  type: 'not',
+                  ...typeConfig.not,
+                  title: d.baslik,
+                  subtitle: t('quickSearch.onem', { onem: d.onemDerecesi || 'NORMAL' })
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/bankalar')
+          ? bankaAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((b) => icindeAra(b.ad, q) || icindeAra(b.iban, q))
+                .slice(0, 3)
+                .map((d) => ({
+                  ...d,
+                  type: 'banka',
+                  ...typeConfig.banka,
+                  title: d.ad,
+                  subtitle: t('quickSearch.iban', { iban: d.iban || '-' })
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/kasa')
+          ? kasaAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((k) => icindeAra(k.ad, q))
+                .slice(0, 3)
+                .map((d) => ({
+                  ...d,
+                  type: 'kasa',
+                  ...typeConfig.kasa,
+                  title: d.ad,
+                  subtitle: t('quickSearch.bakiye', { tutar: formatCur(d.bakiye) })
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/depolar')
+          ? depoAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((d) => icindeAra(d.ad, q))
+                .slice(0, 3)
+                .map((d) => ({ ...d, type: 'depo', ...typeConfig.depo, title: d.ad, subtitle: t('quickSearch.depo') }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/subeler')
+          ? subeAPI
+            .getAll({ size: 100 }, SESSIZ_ISTEK)
+            .then((r) =>
+              (unwrapList(r))
+                .filter((s) => icindeAra(s.ad, q))
+                .slice(0, 3)
+                .map((d) => ({ ...d, type: 'sube', ...typeConfig.sube, title: d.ad, subtitle: t('quickSearch.sube') }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak(),
+        yetkili('/belgeler')
+          ? belgeAPI
+            .tumBelgeler(undefined, SESSIZ_ISTEK)
+            .then((r) =>
+              (r.data || [])
+                .filter((b) => icindeAra(b.dosyaAdi, q) || icindeAra(b.entityAdi, q))
+                .slice(0, 3)
+                .map((d) => ({
+                  ...d,
+                  type: 'belge',
+                  ...typeConfig.belge,
+                  title: d.dosyaAdi,
+                  subtitle: t('quickSearch.bagli', { ad: d.entityAdi || '-' })
+                }))
+            )
+            .catch(() => { aramaKismiHata = true; return [] })
+          : bosKaynak()
       ])
       const moduller2 = modulAra(q)
       const birlesik = [
@@ -871,16 +936,18 @@ watch(query, (val) => {
   }, 300)
 })
 
-const formatCur = (v) => {
-  if (v == null) return '0,00 ₺'
-  return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(v)
-}
+const formatCur = (v) => formatPara(v ?? 0, 'TRY')
 
+// Ctrl+K tek sahip: acikken kapatir, kapaliyken acar.
 const handler = (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+  if ((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'k') {
     e.preventDefault()
-    props.visible ? kapat() : ac()
-    emit('update:visible', !props.visible)
+    if (props.visible) {
+      kapat()
+    } else {
+      ac()
+      emit('update:visible', true)
+    }
   }
 }
 onMounted(() => document.addEventListener('keydown', handler))
@@ -1027,28 +1094,73 @@ onUnmounted(() => {
   min-height: var(--dokunma-hedef);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  cursor: pointer;
   font-size: var(--font-md);
   color: var(--text-muted);
 }
-.qs-son-item:hover {
-  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
-  color: var(--border);
+.qs-son-sayfa {
+  cursor: pointer;
 }
-.qs-son-item i:first-child {
+.qs-son-sayfa:hover,
+.qs-son-sayfa:focus-visible {
+  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
+  color: var(--text-primary);
+}
+.qs-son-arama {
+  padding: 0 4px 0 0;
+  gap: 2px;
+}
+.qs-son-arama-sec {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--dokunma-hedef);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.qs-son-arama-sec:hover,
+.qs-son-arama-sec:focus-visible {
+  background: color-mix(in srgb, var(--slate-400) 8%, transparent);
+  color: var(--text-primary);
+}
+.qs-son-arama-metin {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qs-son-item i:first-child,
+.qs-son-arama-sec i {
   font-size: var(--font-xs);
   color: var(--text-secondary);
+  flex-shrink: 0;
 }
 .qs-son-sil {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: var(--dokunma-hedef);
+  min-height: var(--dokunma-hedef);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
   font-size: var(--font-xs);
-  opacity: 0;
-}
-.qs-son-item:hover .qs-son-sil {
+  cursor: pointer;
   opacity: 0.7;
 }
-.qs-son-sil:hover {
-  opacity: 1 !important;
+.qs-son-sil:hover,
+.qs-son-sil:focus-visible {
+  opacity: 1;
   color: var(--danger-text);
 }
 .qs-hint-items {
@@ -1107,7 +1219,7 @@ onUnmounted(() => {
   border-color: var(--accent-text);
 }
 .qs-komut i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .qs-loading,
 .qs-empty,

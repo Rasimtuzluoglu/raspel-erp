@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -20,6 +20,11 @@ vi.mock('chart.js', () => ({
 describe('KpiKart', () => {
   beforeEach(() => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: true, media: '' })
+    i18n.global.locale.value = 'tr'
+  })
+
+  afterEach(() => {
+    i18n.global.locale.value = 'tr'
   })
 
   it('başlık ve biçimlenmiş değeri gösterir', async () => {
@@ -37,7 +42,38 @@ describe('KpiKart', () => {
       global: { plugins: [i18n] }
     })
     expect(wrapper.find('.kpi-trend').classes()).toContain('yukselis')
-    expect(wrapper.text()).toContain('12.5%')
+    expect(wrapper.text()).toContain('12,5%')
+  })
+
+  it('trend ve yüzde değerleri EN yerelinde nokta ayırıcı kullanır', () => {
+    i18n.global.locale.value = 'en'
+    const wrapper = mount(KpiKart, {
+      props: { baslik: 'X', deger: 26.6, paraBirimi: false, trend: 12.5, bicim: 'yuzde' },
+      global: { plugins: [i18n] }
+    })
+    expect(wrapper.find('.kpi-trend').text()).toContain('12.5%')
+    expect(wrapper.find('.kpi-deger').text()).toContain('26.6%')
+  })
+
+  it('kritikEtiket varsayılanı aktif dile göre gelir; verilen prop korunur', () => {
+    const tr = mount(KpiKart, {
+      props: { varyant: 'premium', baslik: 'X', deger: 10, kritik: true },
+      global: { plugins: [i18n] }
+    })
+    expect(tr.find('.kpi-kritik').attributes('aria-label')).toBe('Kritik')
+
+    i18n.global.locale.value = 'en'
+    const en = mount(KpiKart, {
+      props: { varyant: 'premium', baslik: 'X', deger: 10, kritik: true },
+      global: { plugins: [i18n] }
+    })
+    expect(en.find('.kpi-kritik').attributes('aria-label')).toBe('Critical')
+
+    const ozel = mount(KpiKart, {
+      props: { varyant: 'premium', baslik: 'X', deger: 10, kritik: true, kritikEtiket: 'Acil' },
+      global: { plugins: [i18n] }
+    })
+    expect(ozel.find('.kpi-kritik').attributes('aria-label')).toBe('Acil')
   })
 
   it('trend negatifse düşüş sınıfı uygular', () => {

@@ -271,7 +271,7 @@ defineExpose({
   gap: var(--space-2);
 }
 .cari-belge-baslik h4 i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .cari-belge-sayi {
   font-size: var(--font-xs);
@@ -346,7 +346,7 @@ defineExpose({
   word-break: break-word;
 }
 .cari-belge-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .cari-belge-ad:hover span {
   text-decoration: underline;

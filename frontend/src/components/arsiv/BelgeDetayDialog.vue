@@ -1950,7 +1950,7 @@ defineExpose({
   flex-wrap: wrap;
 }
 .detay-baslik > i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xl);
 }
 .detay-baslik-metin {

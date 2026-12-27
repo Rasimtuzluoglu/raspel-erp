@@ -41,6 +41,21 @@ describe('AppSidebar erisilebilirlik', () => {
     expect(kaynak).toMatch(/:title="\$t\(m\.labelKey\)"/)
   })
 
+  it('rozet yoklamasi sessiz meta ile cagrilir ve gizli sekmede atlanir', () => {
+    expect(kaynak).toContain('const SESSIZ_ISTEK = { meta: { sessiz: true } }')
+    for (const cagri of [
+      'onaySayilariAPI.get(SESSIZ_ISTEK)',
+      'sifreKasaAPI.ozet(SESSIZ_ISTEK)',
+      'sohbetOdaAPI.odalar(SESSIZ_ISTEK)',
+      'sohbetAPI.okunmamis(SESSIZ_ISTEK)',
+      'ajandaAPI.gorevler(SESSIZ_ISTEK)'
+    ]) {
+      expect(kaynak).toContain(cagri)
+    }
+    expect(kaynak).toMatch(/if \(typeof document !== 'undefined' && document\.hidden\) return/)
+    expect(kaynak).toContain('Promise.allSettled')
+  })
+
   it('favori butonlari router-link disinda, gecerli HTML icinde durur', () => {
     const routerLinkBloklari = [...kaynak.matchAll(/<router-link[\s\S]*?<\/router-link>/g)].map((m) => m[0])
     expect(routerLinkBloklari.length).toBeGreaterThan(0)
@@ -49,5 +64,48 @@ describe('AppSidebar erisilebilirlik', () => {
       expect(blok).not.toContain('pi-star')
     }
     expect(kaynak).toMatch(/class="menu-satir"/)
+  })
+
+  it('hamburger dugmesi aciklayici etiket, genisletme durumu ve menu iliskisi tasir', () => {
+    const hamburger = kaynak.slice(kaynak.indexOf('class="hamburger-btn"') - 220, kaynak.indexOf('class="hamburger-btn"') + 500)
+    expect(hamburger).toContain('type="button"')
+    expect(hamburger).toContain(':aria-label="mobilMenuAcik ? $t(\'nav.menuKapat\') : $t(\'nav.menuAc\')"')
+    expect(hamburger).toContain(':aria-expanded="mobilMenuAcik"')
+    expect(hamburger).toContain('aria-controls="sidebar-menu"')
+    expect(kaynak).toContain('id="sidebar-menu"')
+  })
+
+  it('cekmece acilinca odaklanir, Escape/Tab ile hapsedilir ve kapaninca hamburger\'a doner', () => {
+    expect(kaynak).toContain('ref="asideRef"')
+    expect(kaynak).toContain('@keydown="cekmeceKlavye"')
+    expect(kaynak).toContain('const cekmeceKlavye = (e) => {')
+    expect(kaynak).toContain("if (e.key === 'Escape')")
+    expect(kaynak).toContain("if (e.key !== 'Tab') return")
+    expect(kaynak).toContain('hamburgerBtn.value?.focus?.()')
+    expect(kaynak).toMatch(/watch\(mobilMenuAcik,[\s\S]*?sidebarMenuEl\.value\?\.querySelectorAll[\s\S]*?\.focus\?\.\(\)/)
+  })
+
+  it('mod degistirme, grup katlama ve arama tetikleyicisi gercek butondur', () => {
+    expect(kaynak).toMatch(/<button\s+type="button"\s+class="menu-grup gelismis-mod-btn"/)
+    expect(kaynak).toMatch(/<button[\s\S]{0,200}class="menu-grup menu-grup-toggle"/)
+    expect(kaynak).toMatch(/<button\s+type="button"\s+class="sidebar-arama"/)
+    // Tiklanabilir div/span kalmadi.
+    expect(kaynak).not.toMatch(/<div\s+class="menu-grup gelismis-mod-btn"/)
+    expect(kaynak).not.toMatch(/<div\s+class="sidebar-arama"/)
+    // Gercek butonlar icin gorunur odak / sifirlama stilleri global CSS'te.
+    const stil = readFileSync(join(process.cwd(), 'src', 'assets', 'app.css'), 'utf8')
+    expect(stil).toMatch(/button\.menu-grup\s*\{[\s\S]*?background:\s*transparent/)
+    expect(stil).toMatch(/\.sidebar-arama\s*\{[\s\S]*?width:\s*100%/)
+  })
+
+  it('dokunmatikte sidebar linkleri ve favori yildizlari 44px hedefe ve gorunur yildiza sahiptir', () => {
+    const stil = readFileSync(join(process.cwd(), 'src', 'assets', 'app.css'), 'utf8')
+    const eslesme = stil.match(/@media \(pointer: coarse\) \{\s*\.sidebar-arama[\s\S]*?\n\}/)
+    expect(eslesme).toBeTruthy()
+    const blok = eslesme[0]
+    expect(blok).toMatch(/\.sidebar-menu a[\s\S]*?min-height:\s*var\(--dokunma-hedef\)/)
+    expect(blok).toMatch(/\.sidebar-menu \.pi-star\s*\{[\s\S]*?height:\s*var\(--dokunma-hedef\)/)
+    expect(blok).toMatch(/\.sidebar-menu \.pi-star\s*\{[\s\S]*?width:\s*var\(--dokunma-hedef\) !important/)
+    expect(blok).toMatch(/\.sidebar-menu \.pi-star\s*\{[\s\S]*?opacity:\s*1/)
   })
 })

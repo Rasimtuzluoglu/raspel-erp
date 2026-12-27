@@ -440,7 +440,7 @@ defineExpose({ RENK_PALETI, IKONLAR, form, hatalar, kaydet })
   transition: all var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
 .ikon-secim:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .ikon-secim.secili {

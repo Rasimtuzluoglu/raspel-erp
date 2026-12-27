@@ -55,7 +55,7 @@
       >
         <template #body="{ data }">
           <Tag
-            :value="data.tur"
+            :value="durumLabel(data.tur, t)"
             :severity="data.tur === 'RESMI' ? 'success' : data.tur === 'GAYRIRESMI' ? 'warning' : 'info'"
           />
         </template>
@@ -344,7 +344,11 @@
             field="tur"
             :header="t('sirketler.tur')"
             style="width: 100px"
-          />
+          >
+            <template #body="{ data }">
+              {{ durumLabel(data.tur, t) }}
+            </template>
+          </Column>
           <Column
             field="yil"
             :header="t('sirketler.yil')"
@@ -388,6 +392,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { sirketAPI, uploadAPI } from '../api/index.js'
 import { resimDogrula } from '../utils/dosyaDogrula.js'
 import { useI18n } from 'vue-i18n'
+import { durumLabel } from '../utils/format.js'
 import AppDialog from '../components/AppDialog.vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { sirketLogosuDosyadanYukle, sirketLogosuKaldir } from '../composables/useSirketLogosu.js'

@@ -571,10 +571,10 @@ const excelIndir = async () => {
   cursor: pointer;
 }
 .smk-ad:hover span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .smk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .smk-ad span {

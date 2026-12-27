@@ -93,7 +93,7 @@
       >
         <template #body="{ data }">
           <Tag
-            :value="data.durum"
+            :value="durumLabel(data.durum, t)"
             :severity="data.durum === 'ONAYLANDI' ? 'success' : (data.durum === 'REDDEDILDI' ? 'danger' : 'warning')"
           />
           <small
@@ -181,6 +181,7 @@ import AppDialog from '../AppDialog.vue'
 import AppSegment from '../AppSegment.vue'
 import { depoTransferAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
+import { durumLabel } from '../../utils/format.js'
 
 const props = defineProps({
   depolar: { type: Array, default: () => [] },

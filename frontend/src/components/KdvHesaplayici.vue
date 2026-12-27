@@ -145,7 +145,7 @@ const format = (v) => new Intl.NumberFormat('tr-TR', { style: 'currency', curren
   font-family: monospace;
 }
 .sonuc-satir.ana strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-16);
 }
 </style>

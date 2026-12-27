@@ -111,7 +111,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import KpiKart from '../../KpiKart.vue'
-import { formatPara } from '../../../utils/format.js'
+import { formatPara, formatYuzde } from '../../../utils/format.js'
 
 const props = defineProps({
   kpi: { type: Array, default: () => [] },
@@ -185,7 +185,9 @@ const metrikIkonu = (oge) => IKONLAR[oge?.anahtar] || ''
 const degerMetni = (oge) => {
   if (oge?.anahtar === 'marj') {
     const sayi = Number(oge?.deger)
-    return Number.isFinite(sayi) ? `%${sayi.toFixed(1)}` : '—'
+    return Number.isFinite(sayi)
+      ? formatYuzde(sayi, { onek: true, maksimumBasamak: 1, minimumBasamak: 1, bos: '—' })
+      : '—'
   }
   return formatPara(oge?.deger, props.paraBirimi)
 }
@@ -193,16 +195,14 @@ const degerMetni = (oge) => {
 const bicimliDegisim = (yuzde) => {
   const sayi = Number(yuzde)
   if (!Number.isFinite(sayi)) return ''
-  const isaret = sayi > 0 ? '+' : ''
-  return `${isaret}${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
+  return formatYuzde(sayi, { isaret: true, maksimumBasamak: 1 })
 }
 
-/** Karsilastirma satirinda yuzde isareti sayidan once kullanilir (or. +%29,6). */
+/** Karsilastirma satirinda TR'de yuzde isareti sayidan once kullanilir (or. +%29,6). */
 const karsilastirmaYuzdeMetni = (yuzde) => {
   const sayi = Number(yuzde)
   if (!Number.isFinite(sayi)) return ''
-  const isaret = sayi > 0 ? '+' : sayi < 0 ? '-' : ''
-  return `${isaret}%${Math.abs(sayi).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+  return formatYuzde(sayi, { onek: true, isaret: true, maksimumBasamak: 1 })
 }
 
 const degisimYuzdeVar = (oge) => {
@@ -221,7 +221,7 @@ const oncekiMetni = (oge) => {
   // yalnizca anlamli bir degisim yuzdesi varsa baglam olarak korunur.
   if (sayi === 0 && !degisimYuzdeVar(oge)) return ''
   const bicim = oge.anahtar === 'marj'
-    ? `%${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`
+    ? formatYuzde(sayi, { onek: true, maksimumBasamak: 1 })
     : formatPara(sayi, props.paraBirimi)
   return `${t('dashboard.kokpitOncekiDonem')}: ${bicim}`
 }

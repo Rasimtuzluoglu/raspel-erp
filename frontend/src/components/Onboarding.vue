@@ -1,5 +1,6 @@
 <template>
   <section
+    v-if="adimlar.length > 0"
     class="onboarding"
     data-test="onboarding"
     :aria-labelledby="baslikId"
@@ -76,6 +77,8 @@
 import { computed, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '../stores/authStore.js'
+import { rotaErisilebilirMi } from '../config/rotaErisim.js'
 
 const TAMAM_ANAHTAR = 'raspel_onboarding_tamam'
 const ESKI_ANAHTAR = 'raspel_erp_onboarding_atlandi'
@@ -85,6 +88,17 @@ const { t } = useI18n()
 const emit = defineEmits(['atla'])
 const baslikId = useId()
 
+// Onboarding bileseni izole testlerde pinia olmadan mount edilebilir; o
+// durumda tum adimlar varsayilan olarak gosterilir.
+let authStore = null
+try {
+  authStore = useAuthStore()
+} catch {
+  authStore = null
+}
+
+// Adimlar yalnizca kullanicinin hedef rotaya erisimi varsa gosterilir
+// (ADMIN tum adimlari gorur; kisitli roller /yetki-reddi'ne yonlendirilmez).
 const adimlar = computed(() => [
   {
     baslik: t('onboarding.adim1Baslik'),
@@ -118,7 +132,7 @@ const adimlar = computed(() => [
     tamam: false,
     path: '/faturalar'
   }
-])
+].filter((adim) => rotaErisilebilirMi(authStore, adim.path)))
 
 const adimTikla = (adim) => {
   router.push(adim.path)

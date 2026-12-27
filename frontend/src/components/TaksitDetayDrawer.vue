@@ -128,12 +128,12 @@ const durumSeverity = (k) => {
   color: var(--text-primary);
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-tutar {
   font-size: var(--font-r-1350);
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 .detay-grid {

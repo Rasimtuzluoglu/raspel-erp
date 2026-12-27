@@ -113,7 +113,7 @@ const { t } = useI18n()
 .cari-urun-fiyat {
   font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .cari-urun-fiyat-gecmisi {

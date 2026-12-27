@@ -372,7 +372,7 @@ const tamamla = async () => {
 }
 .iade-toplam-satir strong {
   font-size: var(--font-xl);
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 .iade-ipucu {

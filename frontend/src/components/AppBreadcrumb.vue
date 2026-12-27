@@ -1,8 +1,10 @@
 <template>
+  <!-- Tek seviyeli sayfalarda (Ana Sayfa > Sayfa) tekrar eden kirintiyi gizle;
+       yalnizca derin rotalarda yon gosterimi olarak kal. -->
   <nav
-    v-if="items && items.length > 1"
+    v-if="items && items.length > 2"
     class="breadcrumb"
-    aria-label="Breadcrumb"
+    :aria-label="t('common.breadcrumb')"
   >
     <ol class="breadcrumb-list">
       <li
@@ -18,14 +20,19 @@
             <i
               v-if="i === 0"
               class="pi pi-home breadcrumb-home"
+              aria-hidden="true"
             />
             <span>{{ item.label }}</span>
           </router-link>
-          <i class="pi pi-chevron-right breadcrumb-sep" />
+          <i
+            class="pi pi-chevron-right breadcrumb-sep"
+            aria-hidden="true"
+          />
         </template>
         <span
           v-else
           class="breadcrumb-current"
+          aria-current="page"
         >{{ item.label }}</span>
       </li>
     </ol>

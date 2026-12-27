@@ -197,7 +197,7 @@ const sifreDegistir = async () => {
   color: var(--amber-500);
 }
 .guc-etiket.iyi {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .guc-etiket.guclu {
   color: var(--green-400);

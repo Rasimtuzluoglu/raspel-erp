@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import ToastService from 'primevue/toastservice'
 import i18n from '../i18n.js'
 
@@ -83,5 +85,20 @@ describe('App.vue', () => {
     expect(wrapper.find('[data-test="cevrimdisi-serit"]').exists()).toBe(false)
     wrapper.unmount()
     if (onceki) Object.defineProperty(navigator, 'onLine', onceki)
+  })
+
+  it('çevrimdışı banner yenileme düğmesi şablon yerine script fonksiyonunu kullanır', () => {
+    // Vue 3 şablonlarında `window` global izinli değildir; `@click="window.location.reload()"`
+    // derlemede `_ctx.window` üretip tıklamada TypeError veriyordu.
+    const appKaynak = readFileSync(join(process.cwd(), 'src', 'App.vue'), 'utf8')
+    const kabukKaynak = readFileSync(join(process.cwd(), 'src', 'components', 'AppKabuk.vue'), 'utf8')
+    for (const kaynak of [appKaynak, kabukKaynak]) {
+      expect(kaynak).not.toMatch(/@click="window\./)
+      expect(kaynak).toContain('@click="sayfayiYenile"')
+      expect(kaynak).toContain('const sayfayiYenile = () => window.location.reload()')
+    }
+    // Ctrl+K sahipligi QuickSearch'te tek yerde; AppKabuk'ta ikinci dinleyici yok.
+    expect(kabukKaynak).not.toContain('ctrl_k')
+    expect(kabukKaynak).not.toContain('cmd_k')
   })
 })

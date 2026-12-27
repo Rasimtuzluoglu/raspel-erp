@@ -171,7 +171,7 @@ const { t } = useI18n()
   font-size: var(--font-15);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .degerleme-ozet {
   display: flex;

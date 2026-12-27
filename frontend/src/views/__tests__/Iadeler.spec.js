@@ -242,6 +242,25 @@ describe('Iadeler — liste', () => {
     expect(w.find('.dt').text()).toContain('—')
   })
 
+  it('liste yuklenemezse bos durum yerine hata + Tekrar Dene gosterir ve tekrar dener', async () => {
+    iadeAPI.getAll.mockRejectedValueOnce({ response: { data: { message: 'Sunucu hatasi' } } })
+    const w = kur()
+    await flushPromises()
+    const hataKarti = w.find('[data-test="iadeler-hata"]')
+    expect(hataKarti.exists()).toBe(true)
+    expect(hataKarti.text()).toContain('Sunucu hatasi')
+    expect(w.find('.empty').exists()).toBe(false)
+    expect(w.find('.dt').exists()).toBe(false)
+
+    iadeAPI.getAll.mockResolvedValue({ data: [ornekIade()] })
+    const tekrarBtn = hataKarti.findAll('button').find((b) => b.text().includes(i18n.global.t('common.tekrarDene')))
+    expect(tekrarBtn).toBeTruthy()
+    await tekrarBtn.trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="iadeler-hata"]').exists()).toBe(false)
+    expect(w.find('.dt').text()).toContain('IAD-000001')
+  })
+
   it('fis butonu detay ceker, onizleme diyalogunu acar ve yazdir html uretir', async () => {
     const w = kur()
     await flushPromises()

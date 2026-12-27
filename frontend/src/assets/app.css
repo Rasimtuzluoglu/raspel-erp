@@ -467,7 +467,7 @@
   color: var(--text-muted);
 }
 .text-accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .bg-primary {
   background-color: var(--bg-primary);
@@ -831,6 +831,19 @@ img {
   justify-content: space-between;
   user-select: none;
 }
+button.menu-grup {
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
+  font-family: inherit;
+  text-align: left;
+}
+button.menu-grup:first-of-type {
+  border-top: none;
+  margin-top: 0;
+}
 .menu-grup-toggle:hover {
   color: var(--text-secondary);
 }
@@ -951,6 +964,7 @@ img {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  width: 100%;
   min-height: calc(var(--sidebar-kontrol-h) - 4px);
   padding: var(--space-2) var(--space-3);
   margin-bottom: 0;
@@ -958,7 +972,9 @@ img {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   color: var(--sidebar-metin);
+  font-family: inherit;
   font-size: var(--font-xs);
+  text-align: left;
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-standard),
@@ -1249,6 +1265,9 @@ img {
 
 @media (pointer: coarse) {
   .sidebar-arama,
+  .sidebar-menu a,
+  .menu-grup-toggle,
+  .gelismis-mod-btn,
   .sidebar-alt .icon-action-btn,
   .sidebar-alt .admin-tools .icon-action-btn,
   .sidebar-alt .bildirim-zili-kapsayici .p-button,
@@ -1260,6 +1279,19 @@ img {
   .sidebar-alt .bildirim-zili-kapsayici .p-button,
   .sidebar-alt .admin-actions .theme-toggle-btn {
     min-width: var(--dokunma-hedef);
+  }
+  /* Dokunmatikte favori yildizi hover bekletmeden gorunur ve 44px hedeftir. */
+  .sidebar-menu .menu-satir > a {
+    padding-right: calc(var(--dokunma-hedef) + 4px);
+  }
+  .sidebar-menu .pi-star {
+    height: var(--dokunma-hedef);
+    width: var(--dokunma-hedef) !important;
+    min-width: var(--dokunma-hedef);
+    opacity: 1;
+  }
+  .sidebar-menu .menu-satir > .pi-star {
+    right: 0;
   }
 }
 
@@ -1288,7 +1320,7 @@ img {
   flex-shrink: 0;
 }
 .sifre-btn:hover {
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
   background: var(--accent-soft) !important;
 }
 
@@ -1570,7 +1602,7 @@ img {
 .p-select-option.p-select-option-selected,
 .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight {
   background: var(--accent-soft-strong) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 
 .p-inputtext {
@@ -1790,7 +1822,7 @@ img {
 .p-autocomplete-overlay .p-autocomplete-list .p-autocomplete-option.p-focus,
 .p-autocomplete-overlay .p-autocomplete-list .p-autocomplete-option.p-autocomplete-option-selected {
   background: var(--accent-soft-strong) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 .p-tag {
   background: var(--bg-muted) !important;
@@ -1830,7 +1862,7 @@ img {
 }
 .p-datepicker table td.p-datepicker-today > span {
   background: var(--accent-soft-strong) !important;
-  color: var(--accent) !important;
+  color: var(--accent-text) !important;
 }
 .p-datepicker table td > span.p-highlight {
   background: var(--accent) !important;
@@ -2022,6 +2054,11 @@ img {
     top: auto;
     bottom: calc(64px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
     right: 10px;
+  }
+  /* Fatura formunun sabit kaydet bari (bottom 56px, z 800) ile kritik oturum
+     sayaci (z 900) cakismasin: sayac form barinin ustune cikar. */
+  .app-container:has(.fatura-form-sayfa) .oturum-sayaci-sabit {
+    bottom: calc(128px + env(safe-area-inset-bottom) + var(--pwa-banner-h, 0px));
   }
 }
 .p-toast .p-toast-message {

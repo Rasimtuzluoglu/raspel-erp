@@ -65,6 +65,41 @@ export const formatCompactPara = (value, paraBirimi = 'TRY', { sembol = true, ba
   return birim === 'GAU' ? `${formatted}${sembolMetni}` : `${formatted} ${sembolMetni}`
 }
 
+/**
+ * Aktif arayuz diline gore sayi bicimlendirir (binlik/ondalik ayirici).
+ * `secenekler` Intl.NumberFormat secenekleridir; `bos` gecersiz degerde doner.
+ */
+export const formatSayi = (value, secenekler = {}) => {
+  const { bos = '0', ...intlSecenekleri } = secenekler || {}
+  const ham = value === null || value === undefined || value === '' ? NaN : Number(value)
+  if (!Number.isFinite(ham)) return bos
+  return ham.toLocaleString(yerel(), intlSecenekleri)
+}
+
+/**
+ * Aktif arayuz diline gore yuzde bicimlendirir.
+ * Varsayilan: `12,5%` (TR) / `12.5%` (EN). `isaret: true` pozitife `+` ekler.
+ * `onek: true` Turkce'de isareti ve `%` isaretini sayidan once yazar (`+%29,6`);
+ * Ingilizce'de yuzde isareti her zaman sonda kalir (`+29.6%`).
+ */
+export const formatYuzde = (value, secenekler = {}) => {
+  const {
+    isaret = false,
+    onek = false,
+    maksimumBasamak = 1,
+    minimumBasamak,
+    bos = ''
+  } = secenekler || {}
+  const ham = value === null || value === undefined || value === '' ? NaN : Number(value)
+  if (!Number.isFinite(ham)) return bos
+  const intlSecenekleri = { maximumFractionDigits: maksimumBasamak }
+  if (minimumBasamak !== undefined) intlSecenekleri.minimumFractionDigits = minimumBasamak
+  const govde = Math.abs(ham).toLocaleString(yerel(), intlSecenekleri)
+  const isaretMetni = ham > 0 ? (isaret ? '+' : '') : ham < 0 ? '-' : ''
+  if (onek && aktifDil() === 'tr') return `${isaretMetni}%${govde}`
+  return `${isaretMetni}${govde}%`
+}
+
 const parseDate = (value) => {
   if (!value) return null
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -156,7 +191,32 @@ const DURUM_KEYS = {
   DEVAM_EDIYOR: 'common.durumDevamEdiyor',
   PORTFOY: 'common.durumPortfoy',
   TAHSILAT: 'common.durumTahsilat',
-  ODEME: 'common.durumOdeme'
+  ODEME: 'common.durumOdeme',
+  SIPARIS: 'common.durumSiparis',
+  SIPARIS_VERILDI: 'common.durumSiparisVerildi',
+  TESLIM_ALINDI: 'common.durumTeslimAlindi',
+  TESLIM_EDILDI: 'common.durumTeslimEdildi',
+  FATURA_KESILDI: 'common.durumFaturaKesildi',
+  REDDEDILDI: 'common.durumReddedildi',
+  HAZIRLANIYOR: 'common.durumHazirlaniyor',
+  YOLDA: 'common.durumYolda',
+  BEKLIYOR: 'common.durumBekliyor',
+  PLANLANDI: 'common.durumPlanlandi',
+  AKTIF: 'common.durumAktif',
+  YENI: 'common.durumYeni',
+  TEMAS: 'common.durumTemas',
+  KAZANILDI: 'common.durumKazanildi',
+  NITELIKLI: 'common.durumNitelikli',
+  DONUSTURULDU: 'common.durumDonusturuldu',
+  KAYBEDILDI: 'common.durumKaybedildi',
+  RESMI: 'common.durumResmi',
+  GAYRIRESMI: 'common.durumGayriresmi',
+  DIGER: 'common.durumDiger',
+  DUSUK: 'common.durumDusuk',
+  ORTA: 'common.durumOrta',
+  YUKSEK: 'common.durumYuksek',
+  SATIS: 'common.durumSatis',
+  ALIS: 'common.durumAlis'
 }
 
 const DURUM_TR = {
@@ -170,7 +230,32 @@ const DURUM_TR = {
   DEVAM_EDIYOR: 'Devam Ediyor',
   PORTFOY: 'Portföy',
   TAHSILAT: 'Tahsilat',
-  ODEME: 'Ödeme'
+  ODEME: 'Ödeme',
+  SIPARIS: 'Sipariş',
+  SIPARIS_VERILDI: 'Sipariş Verildi',
+  TESLIM_ALINDI: 'Teslim Alındı',
+  TESLIM_EDILDI: 'Teslim Edildi',
+  FATURA_KESILDI: 'Fatura Kesildi',
+  REDDEDILDI: 'Reddedildi',
+  HAZIRLANIYOR: 'Hazırlanıyor',
+  YOLDA: 'Yolda',
+  BEKLIYOR: 'Bekliyor',
+  PLANLANDI: 'Planlandı',
+  AKTIF: 'Aktif',
+  YENI: 'Yeni',
+  TEMAS: 'Temas',
+  KAZANILDI: 'Kazanıldı',
+  NITELIKLI: 'Nitelikli',
+  DONUSTURULDU: 'Dönüştürüldü',
+  KAYBEDILDI: 'Kaybedildi',
+  RESMI: 'Resmi',
+  GAYRIRESMI: 'Gayriresmi',
+  DIGER: 'Diğer',
+  DUSUK: 'Düşük',
+  ORTA: 'Orta',
+  YUKSEK: 'Yüksek',
+  SATIS: 'Satış',
+  ALIS: 'Alış'
 }
 
 export const durumLabel = (durum, t) => {

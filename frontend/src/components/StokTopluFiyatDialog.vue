@@ -96,7 +96,7 @@ const stokGrubu = defineModel('stokGrubu', { type: String, default: '' })
   font-size: var(--font-15);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .form-grup {
   margin-bottom: 18px;

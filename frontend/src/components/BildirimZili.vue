@@ -4,11 +4,12 @@
     class="bildirim-zili"
   >
     <Button
+      ref="zilBtnRef"
       icon="pi pi-bell"
       class="p-button-rounded p-button-text p-button-sm"
       :title="$t('bildirim.baslik')"
-      :aria-label="$t('common.notifications')"
-      aria-haspopup="true"
+      :aria-label="zilAriaEtiketi"
+      aria-haspopup="dialog"
       :aria-expanded="panelAcik"
       @click.stop="panelAcikDegistir"
     />
@@ -20,7 +21,11 @@
     <transition name="panel">
       <div
         v-if="panelAcik"
+        ref="panelRef"
         class="bildirim-panel"
+        role="dialog"
+        :aria-label="$t('bildirim.baslik')"
+        tabindex="-1"
         @click.stop
       >
         <div class="panel-baslik">
@@ -78,6 +83,14 @@
             {{ tercihKayitHata }}
           </p>
         </div>
+        <p
+          v-if="temizleHata"
+          class="panel-hata"
+          role="alert"
+          data-test="bildirim-temizle-hata"
+        >
+          {{ temizleHata }}
+        </p>
         <div
           v-if="filtrelenmisBildirimler && filtrelenmisBildirimler.length === 0 && !tercihPaneli"
           class="panel-bos"
@@ -92,13 +105,14 @@
           v-else-if="!tercihPaneli"
           class="panel-liste"
         >
-          <div
+          <button
             v-for="(b, i) in filtrelenmisBildirimler"
             :key="i"
+            type="button"
             class="panel-item"
             @click="bildirimTikla(b)"
           >
-            <div
+            <span
               class="item-ikon"
               :class="ikonSinifi(b.tur)"
             >
@@ -106,10 +120,10 @@
                 :class="ikonSinifi(b.tur)"
                 aria-hidden="true"
               />
-            </div>
-            <div class="item-icerik">
+            </span>
+            <span class="item-icerik">
               <strong>{{ b.baslik }}</strong>
-              <p>{{ b.mesaj }}</p>
+              <span class="item-mesaj">{{ b.mesaj }}</span>
               <small>
                 <span
                   v-if="b.kullaniciAdi"
@@ -117,8 +131,8 @@
                 >{{ b.kullaniciAdi }} · </span>
                 {{ formatTarih(b.tarih || b.olusturmaTarihi) }}
               </small>
-            </div>
-          </div>
+            </span>
+          </button>
         </div>
         <div class="panel-alt">
           <Button
@@ -137,7 +151,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useWebSocket } from '../composables/useWebSocket.js'
@@ -155,7 +169,18 @@ const panelAcik = ref(false)
 const tercihPaneli = ref(false)
 const bildirimler = ref([])
 const okunmamis = ref(0)
+const temizleHata = ref('')
 const ziliRef = ref(null)
+const panelRef = ref(null)
+const zilBtnRef = ref(null)
+
+const zilAriaEtiketi = computed(() =>
+  okunmamis.value > 0
+    ? t('bildirim.zilAria', { n: okunmamis.value })
+    : t('common.notifications')
+)
+
+const zilDugmesi = () => zilBtnRef.value?.$el || zilBtnRef.value
 
 const { sonBildirim } = useWebSocket()
 const masaustu = useMasaustuBildirim()
@@ -187,38 +212,60 @@ const yukle = async () => {
   }
 }
 
+const panelKapat = (odagiGeriVer = false) => {
+  panelAcik.value = false
+  tercihPaneli.value = false
+  if (odagiGeriVer) {
+    nextTick(() => zilDugmesi()?.focus?.())
+  }
+}
+
 const panelAcikDegistir = () => {
-  panelAcik.value = !panelAcik.value
-  if (!panelAcik.value) {
-    tercihPaneli.value = false
+  if (panelAcik.value) {
+    panelKapat()
     return
   }
+  temizleHata.value = ''
+  panelAcik.value = true
   // Zil her acilista guncel tercihleri gostersin; hata olursa paylasilan
   // son durum korunur.
   tercihleriYukle({ zorla: true })
 }
 
+watch(panelAcik, async (acik) => {
+  if (!acik) return
+  await nextTick()
+  panelRef.value?.focus?.()
+})
+
 const tumAyarlaraGit = () => {
-  panelAcik.value = false
-  tercihPaneli.value = false
+  panelKapat()
   router.push({ path: '/hesap-ayarlari', query: { bolum: 'bildirimler' } })
 }
 
 const disariTiklamaHandler = (e) => {
   if (panelAcik.value && ziliRef.value && !ziliRef.value.contains(e.target)) {
-    panelAcik.value = false
-    tercihPaneli.value = false
+    panelKapat()
+  }
+}
+
+const panelTusHandler = (e) => {
+  if (e.key === 'Escape' && panelAcik.value) {
+    e.preventDefault()
+    panelKapat(true)
   }
 }
 
 onMounted(() => {
   document.addEventListener('click', disariTiklamaHandler)
+  document.addEventListener('keydown', panelTusHandler)
   yukle()
   tercihleriYukle({ zorla: true })
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', disariTiklamaHandler)
+  document.removeEventListener('keydown', panelTusHandler)
 })
 
 const filtrelenmisBildirimler = computed(() =>
@@ -265,10 +312,13 @@ const bildirimTikla = async (b) => {
 }
 
 const temizle = async () => {
+  temizleHata.value = ''
   try {
     await bildirimAPI.tumuOkundu()
-  } catch {
-    /* empty */
+  } catch (err) {
+    // API basarisizsa yerel liste/sayi korunur; kullaniciya hata gosterilir.
+    temizleHata.value = err?.response?.data?.message || t('bildirim.temizleHata')
+    return
   }
   bildirimler.value = []
   okunmamis.value = 0
@@ -348,6 +398,14 @@ const temizle = async () => {
     left: 245px;
   }
 }
+.panel-hata {
+  margin: 0;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--border);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  font-size: var(--font-sm);
+}
 .panel-baslik {
   display: flex;
   justify-content: space-between;
@@ -406,9 +464,15 @@ const temizle = async () => {
 .panel-item {
   display: flex;
   gap: var(--space-5);
+  width: 100%;
   padding: var(--space-4) var(--space-6);
-  cursor: pointer;
+  border: 0;
   border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   transition: background var(--dur-fast) var(--ease-standard);
 }
 .panel-item:last-child {
@@ -416,6 +480,10 @@ const temizle = async () => {
 }
 .panel-item:hover {
   background: var(--bg-muted);
+}
+.panel-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .item-ikon {
   width: 34px;
@@ -437,16 +505,21 @@ const temizle = async () => {
   flex: 1;
   min-width: 0;
 }
+.item-icerik {
+  display: block;
+}
 .item-icerik strong {
   display: block;
   font-size: var(--font-md);
 }
-.item-icerik p {
+.item-icerik .item-mesaj {
+  display: block;
   margin: var(--space-1) 0;
   font-size: var(--font-sm);
   color: var(--text-secondary);
 }
 .item-icerik small {
+  display: block;
   font-size: var(--font-xs);
   color: var(--text-muted);
 }

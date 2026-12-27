@@ -511,8 +511,10 @@ const onboardingSistemBos = computed(() => {
   return !eskiAlanlar.some((alan) => Number(veri[alan]) > 0)
 })
 const onboardingGorunur = computed(() => {
-  if (onboardingTamam.value) return false
-  return onboardingSistemBos.value || onboardingDepoOku(ONBOARDING_ANAHTAR) === null
+  // Yalnizca sistem gercekten bos gorunuyorsa goster; localStorage yoklugu tek
+  // basina yetmez (veri dolu olsa bile yeni tarayicida yanlis kart aciliyordu).
+  // Kokpit yuklenmeden once onboardingSistemBos false doner.
+  return !onboardingTamam.value && onboardingSistemBos.value
 })
 const onboardingAtla = () => {
   onboardingTamam.value = true

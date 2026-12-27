@@ -2,8 +2,8 @@ import { apiClient } from '../client.js'
 import { idempotencyAnahtari } from '../idempotency.js'
 
 export const bankaAPI = {
-  getAll(params = { size: 500 }) {
-    return apiClient.get('/bankalar', { params })
+  getAll(params = { size: 500 }, config = {}) {
+    return apiClient.get('/bankalar', { ...config, params })
   },
   ozet() {
     return apiClient.get('/bankalar/ozet')
@@ -48,8 +48,8 @@ export const bankaMutabakatAPI = {
 }
 
 export const kasaAPI = {
-  getAll(params = { size: 500 }) {
-    return apiClient.get('/kasalar', { params })
+  getAll(params = { size: 500 }, config = {}) {
+    return apiClient.get('/kasalar', { ...config, params })
   },
   ozet() {
     return apiClient.get('/kasalar/ozet')

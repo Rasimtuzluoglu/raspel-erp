@@ -254,7 +254,7 @@ const odemeYontemiLabel = (y) =>
   word-break: break-word;
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-rozetler {
   display: flex;
@@ -290,7 +290,7 @@ const odemeYontemiLabel = (y) =>
   color: var(--text-primary);
 }
 .detay-bolum h4 i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .iletisim-liste {
   display: flex;
@@ -306,7 +306,7 @@ const odemeYontemiLabel = (y) =>
   font-size: var(--font-md);
 }
 .iletisim-satir:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .fatura-liste,
 .tahsilat-liste {

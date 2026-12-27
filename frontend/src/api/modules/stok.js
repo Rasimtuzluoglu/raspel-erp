@@ -4,8 +4,8 @@ export const stokAPI = {
   getAll(params) {
     return apiClient.get('/stoklar', { params })
   },
-  ara(q) {
-    return apiClient.get('/stoklar/ara', { params: { q } })
+  ara(q, config = {}) {
+    return apiClient.get('/stoklar/ara', { ...config, params: { q } })
   },
   // Satış ekranı (typeahead) için sınırlı öneri. `ara` kullanılmaz: limiti
   // yok ve LIKE '%q%' ile tüm katalogu tarar; `ara` ayrıca stok listesini
@@ -149,8 +149,8 @@ export const stokAPI = {
 }
 
 export const depoAPI = {
-  getAll(params) {
-    return apiClient.get('/depolar', { params })
+  getAll(params, config = {}) {
+    return apiClient.get('/depolar', { ...config, params })
   },
   sayfali(params) {
     return apiClient.get('/depolar', { params })

@@ -248,7 +248,7 @@ const barYukseklik = (deger) => {
   position: relative;
   width: 100%;
   min-width: 0;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .mikro-grafik svg {
   display: block;

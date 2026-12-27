@@ -67,7 +67,7 @@
   min-width: 0;
 }
 .pos-container .katlanir-sol i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-lg);
   flex-shrink: 0;
 }
@@ -213,7 +213,7 @@
   font-size: var(--font-md);
 }
 .pos-container .secili-musteri-chip i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-lg);
 }
 .pos-container .secili-musteri-ad {
@@ -444,7 +444,7 @@
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-md);
   background: var(--bg-card);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   cursor: pointer;
 }
@@ -477,7 +477,7 @@
 .pos-container .sepet-bos i {
   font-size: var(--font-30);
   opacity: 0.5;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .pos-container .sepet-bos p {
   margin: 0;
@@ -584,7 +584,7 @@
   position: relative;
 }
 .pos-container .sepet-ad-degistir:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -689,7 +689,7 @@
 }
 .pos-container .adet-btn:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .pos-container .adet-girdi {
   width: clamp(44px, 7vw, 52px);
@@ -751,7 +751,7 @@
   color: var(--warning-text);
 }
 .pos-container .sepet-son-alis strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Sepet ozeti */
@@ -783,7 +783,7 @@
   font-weight: 600;
 }
 .pos-container .genel-toplam-deger {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-18);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -889,12 +889,12 @@
   transform: translateY(-1px);
 }
 .pos-container .odeme-yontem-btn:hover .odeme-yontem-ikon i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .pos-container .odeme-yontem-btn.active {
   border-color: var(--accent-text);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
 }
 .pos-container .odeme-yontem-btn.active .odeme-yontem-ikon {
@@ -996,7 +996,7 @@
   font-size: var(--font-md);
 }
 .pos-container .kalan-deger {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

@@ -2130,7 +2130,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   color: var(--accent-text);
 }
 .raporlar-nav-oge:hover > i:first-child {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .raporlar-nav-oge.aktif {
   background: var(--accent-soft);
@@ -2139,7 +2139,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   box-shadow: inset 3px 0 0 var(--accent);
 }
 .raporlar-nav-oge.aktif > i:first-child {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .raporlar-nav-bos {
   margin: var(--space-4);
@@ -2182,7 +2182,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   border-radius: var(--radius-sm);
 }
 .merkez-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xl);
 }
 .merkez-aciklama {
@@ -2289,7 +2289,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   color: var(--text-primary);
 }
 .merkez-bolum-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-md);
 }
 .merkez-son {
@@ -2314,7 +2314,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
     background var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
 }
 .merkez-son-oge i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-md);
 }
 .merkez-son-oge:hover {
@@ -2543,7 +2543,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   border-radius: var(--radius-sm);
 }
 .rapor-baslik-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xl);
 }
 .rapor-baslik-aciklama {
@@ -2698,7 +2698,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 }
 .rapor-bilgi h2 {
   margin: 0 0 10px 0;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rapor-bilgi p {
   margin: 5px 0;
@@ -2853,7 +2853,7 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   color: var(--text-primary);
 }
 .tedarikci-grup .pi {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .rapor-grafik {
   position: relative;

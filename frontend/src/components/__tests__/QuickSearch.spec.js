@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
 import i18n from '../../i18n.js'
 import { useAuthStore } from '../../stores/authStore.js'
+import { cariHesapAPI, stokAPI, faturaAPI } from '../../api/index.js'
 import QuickSearch from '../QuickSearch.vue'
 
 vi.mock('../../api/index.js', () => {
@@ -330,5 +331,118 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     await item.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/kitaplik')
+  })
+
+  it('yeni arama sirasinda sorgu temizlenince takili yukleniyor durumu kalmaz', async () => {
+    await kur('ADMIN', [])
+    let coz
+    cariHesapAPI.search.mockImplementationOnce(() => new Promise((resolve) => { coz = resolve }))
+
+    await wrapper.find('.qs-input').setValue('a')
+    vi.advanceTimersByTime(300)
+    await nextTick()
+    expect(wrapper.find('.qs-loading').exists()).toBe(true)
+
+    // Uçuş sırasında giriş temizlenir: spinner hemen kaybolmalı.
+    await wrapper.find('.qs-input').setValue('')
+    await nextTick()
+    expect(wrapper.find('.qs-loading').exists()).toBe(false)
+
+    coz({ data: [] })
+    await flushPromises()
+    expect(wrapper.find('.qs-loading').exists()).toBe(false)
+  })
+
+  it('kapatma eski hatayi ve yukleniyor durumunu sifirlar', async () => {
+    await kur('ADMIN', [])
+    cariHesapAPI.search.mockRejectedValueOnce(new Error('500'))
+    stokAPI.ara.mockRejectedValueOnce(new Error('500'))
+    faturaAPI.getAll.mockRejectedValueOnce(new Error('500'))
+    await ara('zzzz-yok')
+    expect(wrapper.find('.qs-error').exists()).toBe(true)
+
+    await wrapper.find('.qs-input').trigger('keydown', { key: 'Escape' })
+    await wrapper.setProps({ visible: false })
+    await wrapper.setProps({ visible: true })
+    await nextTick()
+    expect(wrapper.find('.qs-error').exists()).toBe(false)
+    expect(wrapper.find('.qs-loading').exists()).toBe(false)
+  })
+
+  it('Ctrl+K acikken kapatir, kapaliyken acar', async () => {
+    await kur('ADMIN', [])
+    const bas = () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }))
+    }
+
+    bas()
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+
+    await wrapper.setProps({ visible: false })
+    bas()
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([true])
+  })
+
+  it('yetkisiz moduller sorgulanmaz; yetkili aramalar sessiz meta gonderir', async () => {
+    vi.clearAllMocks()
+    await kur('USER', ['SISTEM_READ'])
+    await ara('vida')
+    expect(cariHesapAPI.search).not.toHaveBeenCalled()
+    expect(stokAPI.ara).not.toHaveBeenCalled()
+    expect(faturaAPI.getAll).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+    cariHesapAPI.search.mockClear()
+    stokAPI.ara.mockClear()
+    faturaAPI.getAll.mockClear()
+    await kur('ADMIN', [])
+    await ara('vida')
+    expect(cariHesapAPI.search).toHaveBeenCalledWith('vida', { meta: { sessiz: true } })
+    expect(stokAPI.ara).toHaveBeenCalledWith('vida', { meta: { sessiz: true } })
+    expect(faturaAPI.getAll).toHaveBeenCalledWith(
+      { search: 'vida', size: 10 },
+      { meta: { sessiz: true } }
+    )
+  })
+
+  it('komut listesi yalniz erisilebilir rotalari gosterir', async () => {
+    vi.clearAllMocks()
+    await kur('USER', [])
+    const komutlar = wrapper.findAll('.qs-komut').map((el) => el.text())
+    expect(komutlar).toContain(i18n.global.t('nav.hesapAyarlari'))
+    expect(komutlar).not.toContain(i18n.global.t('quickSearch.yeniFatura'))
+    expect(komutlar).not.toContain(i18n.global.t('nav.hizliSatis'))
+    await ara('cari')
+    expect(wrapper.find('.qs-empty').exists()).toBe(true)
+
+    wrapper.unmount()
+    await kur('ADMIN', [])
+    const adminKomutlar = wrapper.findAll('.qs-komut').map((el) => el.text())
+    expect(adminKomutlar).toContain(i18n.global.t('quickSearch.yeniFatura'))
+    expect(adminKomutlar).toContain(i18n.global.t('nav.hizliSatis'))
+  })
+
+  it('son aramalar ogeleri klavyeyle erisilebilir gercek butonlardir', async () => {
+    localStorage.setItem('raspel_son_aramalar', JSON.stringify(['stok']))
+    await kur('ADMIN', [])
+
+    const satir = wrapper.find('.qs-son-arama')
+    expect(satir.exists()).toBe(true)
+    const sec = satir.find('.qs-son-arama-sec')
+    const sil = satir.find('.qs-son-sil')
+    expect(sec.element.tagName).toBe('BUTTON')
+    expect(sec.attributes('type')).toBe('button')
+    expect(sil.element.tagName).toBe('BUTTON')
+    expect(sil.attributes('type')).toBe('button')
+    expect(sil.attributes('aria-label')).toContain('stok')
+
+    await sec.trigger('click')
+    await nextTick()
+    expect(wrapper.find('.qs-input').element.value).toBe('stok')
+
+    await sil.trigger('click')
+    await nextTick()
+    expect(wrapper.find('.qs-son-arama').exists()).toBe(false)
+    expect(JSON.parse(localStorage.getItem('raspel_son_aramalar') || '[]')).not.toContain('stok')
   })
 })

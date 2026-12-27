@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
@@ -30,6 +30,29 @@ const mountBant = (props = {}) => mount(FinansOzetBandi, {
 })
 
 describe('FinansOzetBandi', () => {
+  afterEach(() => {
+    i18n.global.locale.value = 'tr'
+  })
+
+  it('EN yerelinde yüzde ve para ayırıcıları İngilizce biçimlenir', () => {
+    i18n.global.locale.value = 'en'
+    const veri = [
+      { anahtar: 'ciro', deger: 10368, onceki: 8000, degisimYuzde: 29.6 },
+      { anahtar: 'marj', deger: 30, degisimYuzde: 2 },
+      { anahtar: 'alacak', deger: 2000 },
+      { anahtar: 'verecek', deger: 500 },
+      { anahtar: 'netNakit', deger: 1000, degisimYuzde: 3.45 }
+    ]
+    const wrapper = mountBant({ kpi: veri })
+
+    expect(wrapper.find('[data-test="kpi-marj"]').text()).toContain('30%')
+    expect(wrapper.find('[data-test="kpi-alt-netNakit"] .ikincil-degisim').text()).toContain('+3.5%')
+    const karsilastirma = wrapper.find('[data-test="donem-karsilastirma-ciro"]')
+    expect(karsilastirma.text()).toContain('8,000.00 ₺')
+    expect(karsilastirma.text()).toContain('+29.6%')
+    expect(karsilastirma.text()).not.toContain('+%29.6')
+  })
+
   it('oncelikli dort metrigi buyuk kartlarda gosterir', () => {
     const wrapper = mountBant({ kpi })
 

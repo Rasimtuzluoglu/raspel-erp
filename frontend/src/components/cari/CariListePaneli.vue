@@ -782,7 +782,7 @@ const yeniEmit = () => emit('yeni')
     color: var(--accent-text);
   }
   .kopyalanabilir:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .kopyalanabilir:hover .kopyala-ikon {
     opacity: 1;

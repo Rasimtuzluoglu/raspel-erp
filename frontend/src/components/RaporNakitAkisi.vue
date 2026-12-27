@@ -462,7 +462,7 @@ defineExpose({ getNakitAkisi, senaryoHesapla })
   align-items: center;
   gap: var(--space-2, 0.5rem);
   margin-bottom: var(--space-2, 0.5rem);
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: var(--weight-semibold, 600);
   font-size: var(--font-sm, 0.875rem);
 }

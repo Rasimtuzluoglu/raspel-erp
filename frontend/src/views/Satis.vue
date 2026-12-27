@@ -16,25 +16,25 @@
         :deger="ozet.adet"
         :para-birimi="false"
         icon="pi pi-receipt"
-        renk="var(--teal-500)"
+        ton="vurgu"
       />
       <KpiKart
         :baslik="t('satis.kpiCiro')"
         :deger="ozet.ciro"
         icon="pi pi-chart-line"
-        renk="var(--teal-600)"
+        ton="vurgu"
       />
       <KpiKart
         :baslik="t('satis.kpiTahsil')"
         :deger="ozet.tahsilEdilen"
         icon="pi pi-wallet"
-        renk="var(--teal-400)"
+        ton="vurgu"
       />
       <KpiKart
         :baslik="t('satis.kpiKalan')"
         :deger="ozet.kalan"
         icon="pi pi-exclamation-circle"
-        renk="var(--red-500)"
+        ton="tehlike"
       />
     </div>
 
@@ -191,14 +191,18 @@
           style="width: 130px"
         >
           <template #body="s">
-            <Tag
+            <button
               v-if="s.data.teslimatVar"
-              :value="teslimatDurumEtiketi(s.data.teslimatDurum)"
-              :severity="TESLIMAT_DURUM_SEVERITY[s.data.teslimatDurum] || 'secondary'"
+              type="button"
+              class="teslimat-tag-btn"
               :title="s.data.driverAd || ''"
-              style="cursor: pointer"
               @click="router.push({ name: 'Teslimatlar' })"
-            />
+            >
+              <Tag
+                :value="teslimatDurumEtiketi(s.data.teslimatDurum)"
+                :severity="TESLIMAT_DURUM_SEVERITY[s.data.teslimatDurum] || 'secondary'"
+              />
+            </button>
             <span
               v-else
               class="teslimat-yok"
@@ -2511,7 +2515,7 @@ h1 {
   line-height: 1.4;
 }
 .opsiyon-ipucu i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .opsiyon-kalan {
@@ -2526,11 +2530,11 @@ h1 {
   font-size: var(--font-md);
 }
 .opsiyon-kalan i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .opsiyon-kalan strong {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-15);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -2822,6 +2826,19 @@ h1 {
 .teslimat-yok {
   color: var(--text-muted);
 }
+.teslimat-tag-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+.teslimat-tag-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 /* ---------------------------------------------------------------------------
    SECILI CARI KARTI (bakiye / kredi limiti / risk / adres)
@@ -2852,7 +2869,7 @@ h1 {
   font-weight: 600;
 }
 .cari-kart-ikon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .cari-kart-satirlar {
   display: flex;
@@ -2940,7 +2957,7 @@ h1 {
   color: var(--text-muted);
 }
 .satis-barkod-oneriler strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 .satis-barkod-hata {
@@ -3001,7 +3018,7 @@ h1 {
   color: var(--text-secondary);
 }
 .satis-kampanya-ozet strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .satis-alan-not {
   color: var(--text-muted);

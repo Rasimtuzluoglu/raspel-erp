@@ -37,8 +37,9 @@
           <i class="pi pi-wifi" />
           <span>{{ cevrimdisiMesaji }}</span>
           <button
+            type="button"
             class="offline-tekrar-dene"
-            @click="window.location.reload()"
+            @click="sayfayiYenile"
           >
             <i class="pi pi-refresh" /> {{ $t('app.tekrarBaglan') }}
           </button>
@@ -66,6 +67,10 @@ const AppKabuk = defineAsyncComponent(() => import('./components/AppKabuk.vue'))
 
 const authStore = useAuthStore()
 const { t } = useI18n()
+
+// Template'te `window` Vue 3 global izin listesinde degildir; baglanti
+// kurtarma dugmesi script fonksiyonu uzerinden yeniler.
+const sayfayiYenile = () => window.location.reload()
 
 // Router disi (izole test) mount'larda $route tanimsiz olabilir.
 const globalProps = getCurrentInstance()?.appContext?.config?.globalProperties

@@ -62,7 +62,17 @@
       />
     </div>
 
-    <div class="kart-kutu">
+    <ListeDurumu
+      v-if="hata"
+      yuzey
+      :hata="hata"
+      :yeniden-dene="tekrarDene"
+      data-test="teklif-liste-hata"
+    />
+    <div
+      v-else
+      class="kart-kutu"
+    >
       <DataTable
         :value="filtrelenmisTeklifler"
         :loading="yukleniyor"
@@ -255,13 +265,17 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate, formatPara } from '../utils/format.js'
+import ListeDurumu from './ListeDurumu.vue'
 
 const props = defineProps({
   teklifler: { type: Array, default: () => [] },
-  yukleniyor: { type: Boolean, default: false }
+  yukleniyor: { type: Boolean, default: false },
+  hata: { type: [String, Error, Object], default: null }
 })
-const emit = defineEmits(['onizle', 'revizyon', 'siparis', 'fatura', 'duzenle', 'sil', 'sohbet'])
+const emit = defineEmits(['onizle', 'revizyon', 'siparis', 'fatura', 'duzenle', 'sil', 'sohbet', 'tekrar-dene'])
 const { t } = useI18n()
+
+const tekrarDene = () => emit('tekrar-dene')
 
 const aramaMetni = ref('')
 const seciliDurumFiltre = ref('HEPSI')

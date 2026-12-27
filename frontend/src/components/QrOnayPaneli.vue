@@ -209,7 +209,7 @@ onBeforeUnmount(temizle)
   margin: 0;
   font-size: var(--font-12-5);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .qr-sure {

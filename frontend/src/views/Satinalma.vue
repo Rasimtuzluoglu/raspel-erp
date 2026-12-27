@@ -50,7 +50,7 @@
           >
             <template #body="{ data }">
               <Tag
-                :value="data.durum"
+                :value="durumLabel(data.durum, t)"
                 :severity="data.durum === 'ONAYLANDI' ? 'success' : data.durum === 'REDDEDILDI' ? 'danger' : 'warn'"
               />
             </template>
@@ -147,7 +147,7 @@
           >
             <template #body="{ data }">
               <Tag
-                :value="data.durum"
+                :value="durumLabel(data.durum, t)"
                 :severity="
                   data.durum === 'SIPARIS_VERILDI'
                     ? 'info'
@@ -210,37 +210,42 @@
     >
       <div class="form-grid">
         <div class="field">
-          <label>{{ t('satinalma.talepNoZorunlu') }}</label>
+          <label for="satinalma-talep-no">{{ t('satinalma.talepNoZorunlu') }}</label>
           <InputText
+            id="satinalma-talep-no"
             v-model="talepForm.talepNo"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('common.date') }}</label>
+          <label for="satinalma-talep-tarih">{{ t('common.date') }}</label>
           <DatePicker
             v-model="talepForm.tarih"
+            input-id="satinalma-talep-tarih"
             date-format="dd.mm.yy"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('satinalma.talepEden') }}</label>
+          <label for="satinalma-talep-eden">{{ t('satinalma.talepEden') }}</label>
           <InputText
+            id="satinalma-talep-eden"
             v-model="talepForm.talepEden"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('satinalma.departman') }}</label>
+          <label for="satinalma-talep-departman">{{ t('satinalma.departman') }}</label>
           <InputText
+            id="satinalma-talep-departman"
             v-model="talepForm.departman"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('common.description') }}</label>
+          <label for="satinalma-talep-aciklama">{{ t('common.description') }}</label>
           <Textarea
+            id="satinalma-talep-aciklama"
             v-model="talepForm.aciklama"
             rows="2"
             class="w-full"
@@ -277,6 +282,7 @@
               option-value="value"
               filter
               :placeholder="t('satinalma.stokSecin')"
+              :aria-label="t('satinalma.stok')"
               class="w-full"
               @filter="stokAra"
               @change="stokSecildi(talepForm, data)"
@@ -290,6 +296,7 @@
           <template #body="{ data }">
             <InputText
               v-model="data.aciklama"
+              :aria-label="t('satinalma.aciklama')"
               class="w-full"
             />
           </template>
@@ -302,6 +309,7 @@
             <InputNumber
               v-model="data.miktar"
               :min="0"
+              :aria-label="t('satinalma.miktar')"
               class="w-full"
             />
           </template>
@@ -315,6 +323,7 @@
               v-model="data.birimFiyat"
               :min="0"
               :min-fraction-digits="2"
+              :aria-label="t('satinalma.birimFiyat')"
               class="w-full"
             />
           </template>
@@ -355,16 +364,18 @@
     >
       <div class="form-grid">
         <div class="field">
-          <label>{{ t('satinalma.siparisNoZorunlu') }}</label>
+          <label for="satinalma-siparis-no">{{ t('satinalma.siparisNoZorunlu') }}</label>
           <InputText
+            id="satinalma-siparis-no"
             v-model="siparisForm.siparisNo"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('common.date') }}</label>
+          <label for="satinalma-siparis-tarih">{{ t('common.date') }}</label>
           <DatePicker
             v-model="siparisForm.tarih"
+            input-id="satinalma-siparis-tarih"
             date-format="dd.mm.yy"
             class="w-full"
           />
@@ -372,17 +383,18 @@
         <div class="field">
           <label for="satinalma-beklenen-teslim-tarihi">{{ t('satinalma.beklenenTeslimTarihi') }}</label>
           <DatePicker
-            id="satinalma-beklenen-teslim-tarihi"
             v-model="siparisForm.beklenenTeslimTarihi"
+            input-id="satinalma-beklenen-teslim-tarihi"
             date-format="dd.mm.yy"
             class="w-full"
             :aria-label="t('satinalma.beklenenTeslimTarihi')"
           />
         </div>
         <div class="field">
-          <label>{{ t('satinalma.tedarikciZorunlu') }}</label>
+          <label for="satinalma-siparis-tedarikci">{{ t('satinalma.tedarikciZorunlu') }}</label>
           <Dropdown
             v-model="siparisForm.cariHesapId"
+            input-id="satinalma-siparis-tedarikci"
             :options="cariler"
             option-label="ad"
             option-value="id"
@@ -391,8 +403,9 @@
           />
         </div>
         <div class="field">
-          <label>{{ t('common.description') }}</label>
+          <label for="satinalma-siparis-aciklama">{{ t('common.description') }}</label>
           <Textarea
+            id="satinalma-siparis-aciklama"
             v-model="siparisForm.aciklama"
             rows="2"
             class="w-full"
@@ -429,6 +442,7 @@
               option-value="value"
               filter
               :placeholder="t('satinalma.stokSecin')"
+              :aria-label="t('satinalma.stok')"
               class="w-full"
               @filter="stokAra"
               @change="stokSecildi(siparisForm, data)"
@@ -442,6 +456,7 @@
           <template #body="{ data }">
             <InputText
               v-model="data.aciklama"
+              :aria-label="t('satinalma.aciklama')"
               class="w-full"
             />
           </template>
@@ -454,6 +469,7 @@
             <InputNumber
               v-model="data.miktar"
               :min="0"
+              :aria-label="t('satinalma.miktar')"
               class="w-full"
             />
           </template>
@@ -467,6 +483,7 @@
               v-model="data.birimFiyat"
               :min="0"
               :min-fraction-digits="2"
+              :aria-label="t('satinalma.birimFiyat')"
               class="w-full"
             />
           </template>
@@ -516,7 +533,7 @@ import { useStokOnerileri } from '../composables/useStokOnerileri.js'
 import AppDialog from '../components/AppDialog.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import TedarikSiparisOneriPaneli from '../components/TedarikSiparisOneriPaneli.vue'
-import { formatCurrency, getLocalDateString } from '../utils/format.js'
+import { formatCurrency, getLocalDateString, durumLabel } from '../utils/format.js'
 import { kalemNetTutar, kalemKdv } from '../utils/faturaHesapla.js'
 import { useI18n } from 'vue-i18n'
 const toastBildirim = useToastBildirim()

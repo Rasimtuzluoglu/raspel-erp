@@ -404,7 +404,7 @@ const durumIkon = (d) =>
   word-break: break-word;
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-rozetler {
   display: flex;
@@ -430,7 +430,7 @@ const durumIkon = (d) =>
   text-decoration: none;
 }
 .baglanti:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border, var(--accent));
 }
 .detay-grid {

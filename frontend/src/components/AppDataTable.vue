@@ -243,7 +243,7 @@ watch(
 }
 
 .batch-info i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-16);
 }
 

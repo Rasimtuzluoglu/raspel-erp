@@ -245,7 +245,7 @@ const adminPassword = defineModel('adminPassword', { type: String, default: '' }
   outline: none;
 }
 .input-wrapper:focus-within > i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .sifre-toggle {
   position: absolute;

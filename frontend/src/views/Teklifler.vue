@@ -60,6 +60,8 @@
     <TeklifListesi
       :teklifler="teklifler"
       :yukleniyor="yukleniyor"
+      :hata="yuklemeHatasi"
+      @tekrar-dene="teklifleriGetir"
       @onizle="onizlemeAc"
       @revizyon="revizyonOlustur"
       @siparis="sipariseDonustur"
@@ -681,8 +683,10 @@ const teklifleriGetir = async () => {
     const res = await teklifAPI.getAll({ size: 500 })
     teklifler.value = unwrapList(res)
   } catch (err) {
-    yuklemeHatasi.value = err?.response?.data?.message || err?.message || t('teklifler.tekliflerYuklenemedi')
-    toast.add({ severity: 'error', summary: t('teklifler.hata'), detail: t('teklifler.tekliflerYuklenemedi') + err.message, life: 3000 })
+    // Sunucunun ham (genellikle Ingilizce) mesajini ekrana eklemeden
+    // yerellestirilmis aciklama goster; liste bos durumundan ayrilir.
+    yuklemeHatasi.value = err?.response?.data?.message || t('teklifler.tekliflerYuklenemedi')
+    toast.add({ severity: 'error', summary: t('teklifler.hata'), detail: t('teklifler.tekliflerYuklenemedi'), life: 3000 })
   } finally {
     yukleniyor.value = false
   }

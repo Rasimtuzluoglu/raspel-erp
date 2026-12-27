@@ -125,7 +125,7 @@ const { t } = useI18n()
 .favori-fiyat {
   font-size: var(--font-xs);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

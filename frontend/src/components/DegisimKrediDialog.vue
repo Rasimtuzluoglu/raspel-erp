@@ -249,7 +249,7 @@ watch(
   font-variant-numeric: tabular-nums;
 }
 .dk-kpi.vurgu strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .dk-kpi strong.kullanilan {
   color: var(--danger);

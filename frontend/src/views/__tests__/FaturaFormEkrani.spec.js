@@ -66,6 +66,19 @@ describe('FaturaFormEkrani — Faz B', () => {
     expect(ekran).toContain("'orta orta'")
   })
 
+  it('mobil bar birincil aksiyonu tasir ve etiket duruma gore dogrudur', () => {
+    expect(ekran).toContain('mobilKaydetEtiketi')
+    expect(ekran).toContain('data-test="fatura-mobil-kaydet"')
+    expect(ekran).toContain("if (kesilebilir.value) return t('faturalar.kaydetVeKes')")
+    expect(ekran).toContain("if (duzenlemeMi.value) return t('faturalar.guncelle')")
+    expect(ekran).toContain("if (kesilebilir.value) kesOnayla()")
+  })
+
+  it('kalem bileseni acilista otomatik odaklanmaz (scroll/keyboard sicramasi olmasin)', () => {
+    expect(ekran).toContain(':oto-odak="false"')
+    expect(kalemler).toContain('otoOdak: { type: Boolean, default: true }')
+  })
+
   it('duzenleme modu destructuring\'de duzenlemeMi vardir; kaynaktan doldur yalniz yeni faturada gorunur', () => {
     expect(ekran).toMatch(/const \{[\s\S]*?\bduzenlemeMi\b[\s\S]*?\} = useFaturaForm\(\)/)
     expect(ekran).toContain('v-if="!duzenlemeMi"')

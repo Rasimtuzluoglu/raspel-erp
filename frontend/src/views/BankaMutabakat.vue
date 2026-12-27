@@ -10,20 +10,36 @@
       </template>
     </PageHeader>
 
+    <ListeDurumu
+      v-if="yardimciHata"
+      yuzey
+      :hata="yardimciHata"
+      :yeniden-dene="yardimciVerileriYukle"
+      class="mutabakat-yardimci-hata"
+      data-test="mutabakat-yardimci-hata"
+    />
+
     <div class="mutabakat-ust">
       <div class="banka-secim">
-        <label>{{ t('bankaMutabakat.banka') }}</label>
+        <label for="mutabakat-banka">{{ t('bankaMutabakat.banka') }}</label>
         <Select
           v-model="seciliBanka"
+          input-id="mutabakat-banka"
           :options="bankalar"
           option-label="ad"
           option-value="id"
           :placeholder="t('bankaMutabakat.bankaSecin')"
+          :aria-label="t('bankaMutabakat.banka')"
           class="w-full"
           filter
           show-clear
           @change="bankaDegisti"
         />
+        <small
+          v-if="!bankaHata && !bankalar.length"
+          class="mutabakat-ipucu"
+          data-test="mutabakat-banka-yok"
+        >{{ t('bankaMutabakat.bankaYok') }}</small>
       </div>
       <div class="ust-butonlar">
         <input
@@ -71,7 +87,24 @@
       </div>
     </div>
 
+    <p
+      v-if="seciliBanka && !faturaHata && !faturalar.length"
+      class="mutabakat-ipucu"
+      data-test="mutabakat-fatura-yok"
+    >
+      {{ t('bankaMutabakat.eslestirilebilirFaturaYok') }}
+    </p>
+
+    <ListeDurumu
+      v-if="listeHatasi"
+      yuzey
+      :hata="listeHatasi"
+      :yeniden-dene="yukle"
+      data-test="mutabakat-liste-hata"
+    />
+
     <AppDataTable
+      v-else
       :value="hareketler"
       :loading="yukleniyor"
       arama-aktif
@@ -203,8 +236,10 @@ import { useConfirm } from 'primevue/useconfirm'
 import { bankaAPI, bankaMutabakatAPI, faturaAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { useI18n } from 'vue-i18n'
+import { formatPara, formatTarih as formatDate, formatYuzde } from '../utils/format.js'
 const authStore = useAuthStore()
 
 const toast = useToast()
@@ -218,6 +253,10 @@ const seciliBanka = ref(null)
 const hareketler = ref([])
 const yukleniyor = ref(false)
 const dosyaInput = ref(null)
+const bankaHata = ref(null)
+const faturaHata = ref(null)
+const listeHatasi = ref(null)
+const yardimciHata = computed(() => bankaHata.value || faturaHata.value || null)
 
 // Mutasyon uçları (yükle/eşleştir) ADMIN veya MUHASEBE gerektirir.
 const duzenleyebilir = computed(() =>
@@ -227,23 +266,27 @@ const eslesenSayisi = computed(() => hareketler.value.filter((h) => h.eslestiril
 const eslesmeyenSayisi = computed(() => hareketler.value.length - eslesenSayisi.value)
 const eslesmeOrani = computed(() => {
   if (!hareketler.value.length) return '—'
-  return Math.round((eslesenSayisi.value / hareketler.value.length) * 100) + '%'
+  return formatYuzde((eslesenSayisi.value / hareketler.value.length) * 100, {
+    maksimumBasamak: 0
+  })
 })
 
-const formatCurrency = (v) =>
-  v == null || Number(v) === 0
-    ? '0,00 ₺'
-    : new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(v)
-import { formatTarih as formatDate } from '../utils/format.js'
+const formatCurrency = (v) => formatPara(v ?? 0, 'TRY')
 
-onMounted(async () => {
+const bankalarYukle = async () => {
+  bankaHata.value = null
   try {
     const r = await bankaAPI.getAll()
     // Banka endpoint'i Page döndürür; dropdown'un düz diziye ihtiyacı var.
     bankalar.value = unwrapList(r)
   } catch {
-    /* empty */
+    bankalar.value = []
+    bankaHata.value = t('bankaMutabakat.bankaYuklenemedi')
   }
+}
+
+const faturalarYukle = async () => {
+  faturaHata.value = null
   try {
     const rf = await faturaAPI.getAll({ size: 500 })
     // Yalnızca kesilmiş, kalanı olan ve iptal/ödenmiş olmayan faturalar eşleştirilebilir.
@@ -253,24 +296,36 @@ onMounted(async () => {
       Number(f.kalanTutar ?? f.genelToplam ?? 0) > 0)
     faturalar.value = data.map((f) => ({ ...f, etiket: `${f.faturaNumarasi} (${formatCurrency(f.genelToplam)})` }))
   } catch {
-    /* empty */
+    faturalar.value = []
+    faturaHata.value = t('bankaMutabakat.faturaYuklenemedi')
   }
-})
+}
+
+const yardimciVerileriYukle = async () => {
+  await Promise.allSettled([bankalarYukle(), faturalarYukle()])
+}
+
+onMounted(yardimciVerileriYukle)
 
 const bankaDegisti = () => {
   hareketler.value = []
+  listeHatasi.value = null
   if (seciliBanka.value) yukle()
 }
 
 const yukle = async () => {
   yukleniyor.value = true
+  listeHatasi.value = null
   try {
     const r = await bankaMutabakatAPI.listele(seciliBanka.value)
     hareketler.value = r.data || []
   } catch (err) {
+    hareketler.value = []
+    listeHatasi.value = err?.response?.data?.message || t('bankaMutabakat.hataYukleme')
     toastBildirim.hata(err?.response?.data?.message || t('bankaMutabakat.hataYukleme'))
+  } finally {
+    yukleniyor.value = false
   }
-  yukleniyor.value = false
 }
 
 const dosyaSec = () => {
@@ -355,6 +410,14 @@ const eslestirmeyiKaldir = (hareket) => {
 }
 .sayfa-baslik {
   margin-bottom: 20px;
+}
+.mutabakat-yardimci-hata {
+  margin-bottom: 14px;
+}
+.mutabakat-ipucu {
+  margin: 6px 0 0;
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 .mutabakat-ust {
   display: flex;

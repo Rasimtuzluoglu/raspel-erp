@@ -1345,10 +1345,10 @@ const izinKaydet = async () => {
   cursor: pointer;
 }
 .pmk-ad:hover span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .pmk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .pmk-ad span {
@@ -1460,7 +1460,7 @@ const izinKaydet = async () => {
   font-weight: var(--weight-semibold);
 }
 .izin-bakiye-kalan i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-lg);
 }
 .izin-bakiye-duzenle {

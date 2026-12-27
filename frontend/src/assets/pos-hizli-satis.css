@@ -157,7 +157,7 @@
   justify-content: center;
 }
 .pos-ipucu-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 .pos-ipucu {
@@ -378,7 +378,7 @@
 }
 .kart-modu-btn.aktif {
   border-color: var(--accent-text);
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
 }
 
@@ -595,7 +595,7 @@
 .komut-oneri-fiyat {
   font-size: var(--font-md);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -763,7 +763,7 @@
   gap: 6px;
 }
 .pos-container .product-header .product-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .product-header-sag {
   display: flex;
@@ -902,7 +902,7 @@
   margin-bottom: 8px;
 }
 .cok-satanlar-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xs);
 }
 .cok-satanlar-grid {
@@ -1148,7 +1148,7 @@
 .pos-ikon-btn:hover,
 .pos-tercih-btn:hover,
 .pos-ipucu-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .pos-tercih-btn.aktif {
@@ -1226,7 +1226,7 @@
   transition: all var(--dur-fast, 0.15s) ease;
 }
 .filtre-btn:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .filtre-btn.filtre-aktif {
@@ -1487,7 +1487,7 @@
     padding: 0 5px;
     border-radius: var(--radius-pill);
     background: var(--accent-contrast, var(--teal-975));
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: var(--font-xs);
     font-weight: 800;
   }

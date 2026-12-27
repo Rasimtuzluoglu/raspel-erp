@@ -1452,7 +1452,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 .toplu-bilgi i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .toplu-butonlar {
   display: flex;
@@ -1534,7 +1534,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .kart-sec[aria-pressed='true'] {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent);
 }
 .kart-rozetler {

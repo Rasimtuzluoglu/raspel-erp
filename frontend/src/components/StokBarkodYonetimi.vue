@@ -274,7 +274,7 @@ const barkodSil = async (b) => {
   font-size: var(--font-md);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .barkod-yonetim {
   display: flex;

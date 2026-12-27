@@ -188,7 +188,17 @@
       </button>
     </div>
 
+    <ListeDurumu
+      v-if="yuklemeHatasi"
+      yuzey
+      :hata="yuklemeHatasi"
+      :yeniden-dene="yukle"
+      class="sayim-hata"
+      data-test="stok-sayim-hata"
+    />
+
     <AppDataTable
+      v-else
       :value="list"
       lazy
       :total-records="toplam"
@@ -285,6 +295,13 @@
           height="72px"
         />
       </div>
+      <ListeDurumu
+        v-else-if="yuklemeHatasi"
+        yuzey
+        :hata="yuklemeHatasi"
+        :yeniden-dene="yukle"
+        data-test="stok-sayim-mobil-hata"
+      />
       <EmptyState
         v-else-if="!list.length"
         :message="filtreVar ? t('stokSayim.filtreBos') : t('stokSayim.veriYok')"
@@ -294,7 +311,11 @@
         v-for="s in list"
         :key="s.id"
         class="sayim-mobil-kart"
+        role="button"
+        tabindex="0"
         @click="detayAc(s)"
+        @keydown.enter.self.prevent="detayAc(s)"
+        @keydown.space.self.prevent="detayAc(s)"
       >
         <div class="smk-ust">
           <strong>{{ s.stokAdi }}</strong>
@@ -471,6 +492,7 @@ import SatirEylemleri from '../components/SatirEylemleri.vue'
 import StokSayimDetayDrawer from '../components/StokSayimDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import AppDialog from '../components/AppDialog.vue'
 import FormField from '../components/FormField.vue'
 
@@ -494,6 +516,7 @@ let aramaZaman = null
 // istek) ve 5000. stoktan sonrası seçilemiyordu.
 const { oneriler: stokOnerileri, ara: stokAra, hemenAra: stokOnerileriYukle } = useStokOnerileri()
 const yukleniyor = ref(false)
+const yuklemeHatasi = ref(null)
 const kaydediliyor = ref(false)
 const dialog = ref(false)
 const duzenleme = ref(false)
@@ -582,11 +605,15 @@ const filtreParams = () => {
 
 const yukle = async () => {
   yukleniyor.value = true
+  yuklemeHatasi.value = null
   try {
     const r = await stokSayimAPI.filtreli(filtreParams())
     list.value = r.data?.content || []
     toplam.value = r.data?.totalElements ?? list.value.length
   } catch (err) {
+    list.value = []
+    toplam.value = 0
+    yuklemeHatasi.value = err?.response?.data?.message || t('stokSayim.hataYukleme')
     toastBildirim.hata(err?.response?.data?.message || t('stokSayim.hataYukleme'))
   } finally {
     yukleniyor.value = false
@@ -877,7 +904,7 @@ const sil = (data) => {
   font-size: var(--font-15);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .stoksayim-container {
   padding: 0;
@@ -955,6 +982,10 @@ const sil = (data) => {
   border-radius: var(--radius-xl);
   background: var(--bg-card);
   cursor: pointer;
+}
+.sayim-mobil-kart:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .smk-ust {
   display: flex;

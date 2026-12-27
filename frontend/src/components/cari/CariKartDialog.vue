@@ -141,6 +141,6 @@ const notSilEmit = (not) => emit('not-sil', not)
   font-size: var(--font-15);
 }
 .hareket-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 </style>

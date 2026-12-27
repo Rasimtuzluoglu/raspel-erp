@@ -77,6 +77,7 @@
     </div>
 
     <FaturaTasarimModal
+      v-if="tasarimModalAcik"
       v-model:visible="tasarimModalAcik"
       :fatura-data="fatura"
     />
@@ -153,52 +154,54 @@
         </p>
       </div>
 
-      <table class="fatura-tablo">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>{{ t('common.description') }}</th>
-            <th>{{ t('faturaDetay.adet') }}</th>
-            <th v-if="faturaFiyatli">
-              {{ t('faturaDetay.birimFiyat') }}
-            </th>
-            <th v-if="faturaFiyatli">
-              {{ t('faturaDetay.iskonto') }}
-            </th>
-            <th v-if="faturaFiyatli">
-              {{ t('faturaDetay.kdv') }}
-            </th>
-            <th v-if="faturaFiyatli">
-              {{ t('faturaDetay.toplam') }}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(k, i) in fatura.kalemler"
-            :key="k.id"
-          >
-            <td>{{ i + 1 }}</td>
-            <td>{{ k.aciklama }}</td>
-            <td>{{ k.adet }}</td>
-            <td v-if="faturaFiyatli">
-              {{ formatCurrency(k.birimFiyat) }}
-            </td>
-            <td v-if="faturaFiyatli">
-              {{ k.iskontoOrani || 0 }}%
-            </td>
-            <td v-if="faturaFiyatli">
-              {{ k.kdvOrani }}%
-            </td>
-            <td
-              v-if="faturaFiyatli"
-              class="text-right"
+      <div class="fatura-tablo-sarmal">
+        <table class="fatura-tablo">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{{ t('common.description') }}</th>
+              <th>{{ t('faturaDetay.adet') }}</th>
+              <th v-if="faturaFiyatli">
+                {{ t('faturaDetay.birimFiyat') }}
+              </th>
+              <th v-if="faturaFiyatli">
+                {{ t('faturaDetay.iskonto') }}
+              </th>
+              <th v-if="faturaFiyatli">
+                {{ t('faturaDetay.kdv') }}
+              </th>
+              <th v-if="faturaFiyatli">
+                {{ t('faturaDetay.toplam') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(k, i) in fatura.kalemler"
+              :key="k.id"
             >
-              {{ formatCurrency(k.tutar) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <td>{{ i + 1 }}</td>
+              <td>{{ k.aciklama }}</td>
+              <td>{{ k.adet }}</td>
+              <td v-if="faturaFiyatli">
+                {{ formatCurrency(k.birimFiyat) }}
+              </td>
+              <td v-if="faturaFiyatli">
+                {{ k.iskontoOrani || 0 }}%
+              </td>
+              <td v-if="faturaFiyatli">
+                {{ k.kdvOrani }}%
+              </td>
+              <td
+                v-if="faturaFiyatli"
+                class="text-right"
+              >
+                {{ formatCurrency(k.tutar) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div
         v-if="faturaFiyatli"
@@ -410,7 +413,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, defineAsyncComponent } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
@@ -420,10 +423,12 @@ import AppSegment from '../components/AppSegment.vue'
 import { useYakinZamanda } from '../composables/useYakinZamanda.js'
 import { belgeAPI, faturaAPI, sirketAPI, pdfAPI } from '../api/index.js'
 import { useAuthStore } from '../stores/authStore.js'
-import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
 import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import { formatCurrency } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
+
+// Agir tasarim modali yalnizca acildiginda yuklenir.
+const FaturaTasarimModal = defineAsyncComponent(() => import('../components/FaturaTasarimModal.vue'))
 
 const route = useRoute()
 const router = useRouter()
@@ -726,13 +731,20 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
 .fatura-baslik {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-bottom: 30px;
   border-bottom: 2px solid var(--accent);
   padding-bottom: 20px;
 }
+.firma-bilgi,
+.fatura-bilgi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .fatura-baslik h1,
 .fatura-baslik .fatura-tur-baslik {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-22);
   font-weight: var(--weight-bold);
   margin: 0 0 10px 0;
@@ -761,10 +773,18 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   margin: 0;
   font-size: var(--font-16);
 }
+.fatura-tablo-sarmal {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  margin-bottom: 20px;
+}
 .fatura-tablo {
   width: 100%;
+  min-width: 100%;
   border-collapse: collapse;
-  margin-bottom: 20px;
 }
 .fatura-tablo th {
   background: var(--accent);
@@ -864,7 +884,7 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   border-radius: var(--radius-sm);
 }
 .belge-ikon {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-16);
 }
 .belge-ad {
@@ -941,10 +961,10 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   padding: 2px 8px;
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--blue-400) 15%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .para-izi-link {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
 }
 .hareket-tur {
@@ -1019,6 +1039,18 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
   padding: 60px;
 }
 
+@media (max-width: 600px) {
+  .fatura-kagit {
+    padding: 16px;
+  }
+  .fatura-baslik {
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 14px;
+  }
+}
+
 @media print {
   @page {
     size: A4;
@@ -1047,7 +1079,15 @@ import { formatTarih as formatDate, formatTarihKisa as formatDateTime } from '..
     background: var(--white) !important;
     color: var(--gray-900) !important;
   }
-  /* Tablo basliklari her sayfada tekrarlansin, satirlar bolunmesin. */
+  /* Tablo basliklari her sayfada tekrarlansin, satirlar bolunmesin.
+     Ekranda yatay kaydirma icin kullanilan sarmalayici baskiya karismaz. */
+  .fatura-tablo-sarmal {
+    overflow: visible !important;
+    margin-bottom: 20px;
+  }
+  .fatura-tablo {
+    min-width: 0;
+  }
   .fatura-kagit .fatura-tablo thead {
     display: table-header-group;
   }

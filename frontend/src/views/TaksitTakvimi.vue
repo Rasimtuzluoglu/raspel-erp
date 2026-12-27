@@ -27,25 +27,25 @@
         :baslik="t('taksitTakvimi.bekleyen')"
         :deger="ozet.bekleyenToplam"
         ikon="pi pi-hourglass"
-        renk="var(--amber-500)"
+        ton="uyari"
       />
       <KpiKart
         :baslik="t('taksitTakvimi.gecikmis')"
         :deger="ozet.gecikmisToplam"
         ikon="pi pi-exclamation-triangle"
-        renk="var(--red-500)"
+        ton="tehlike"
       />
       <KpiKart
         :baslik="t('taksitTakvimi.buAy')"
         :deger="ozet.buAyToplam"
         ikon="pi pi-calendar"
-        renk="var(--blue-500)"
+        ton="bilgi"
       />
       <KpiKart
         :baslik="t('taksitTakvimi.kpiOdenen')"
         :deger="ozet.odenenBuYilToplam"
         ikon="pi pi-check-circle"
-        renk="var(--emerald-500)"
+        ton="basari"
       />
     </div>
 
@@ -1566,7 +1566,7 @@ onMounted(async () => {
   font-size: var(--font-lg);
 }
 .odeme-ozet-satir.toplam strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-16);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1627,7 +1627,7 @@ onMounted(async () => {
 }
 .tmk-ad i,
 .pmk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .tmk-ad span,
@@ -1650,7 +1650,7 @@ onMounted(async () => {
   color: var(--text-muted);
 }
 .tmk-tutar {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .tmk-alt,
 .pmk-alt {
@@ -1670,7 +1670,7 @@ onMounted(async () => {
 }
 .pmk-kalan {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .sr-only {
   position: absolute;

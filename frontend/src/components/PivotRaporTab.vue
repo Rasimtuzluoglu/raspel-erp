@@ -181,6 +181,6 @@ const pivotYukle = async () => {
   font-size: var(--font-15);
 }
 .pivot-genel strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 </style>

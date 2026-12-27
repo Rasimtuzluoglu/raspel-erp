@@ -60,7 +60,11 @@
         <Column
           field="tur"
           :header="t('siparisler.colTur')"
-        />
+        >
+          <template #body="{ data }">
+            {{ durumLabel(data.tur, t) }}
+          </template>
+        </Column>
         <Column
           field="genelToplam"
           :header="t('common.amount')"
@@ -75,7 +79,7 @@
         >
           <template #body="{ data }">
             <Tag
-              :value="data.durum"
+              :value="durumLabel(data.durum, t)"
               :severity="
                 data.durum === 'SIPARIS'
                   ? 'info'
@@ -141,14 +145,16 @@
     >
       <div class="form-grid">
         <div class="field">
-          <label>{{ t('siparisler.teklifNo') }}</label><InputText
+          <label for="siparis-teklif-no">{{ t('siparisler.teklifNo') }}</label><InputText
+            id="siparis-teklif-no"
             v-model="form.siparisNo"
             class="w-full"
           />
         </div>
         <div class="field">
-          <label>{{ t('common.date') }}</label><DatePicker
+          <label for="siparis-tarih">{{ t('common.date') }}</label><DatePicker
             v-model="form.tarih"
+            input-id="siparis-tarih"
             date-format="dd.mm.yy"
             class="w-full"
           />
@@ -156,17 +162,18 @@
         <div class="field">
           <label for="siparis-hazirlanma-son-tarihi">{{ t('siparisler.hazirlanmaSonTarihi') }}</label>
           <DatePicker
-            id="siparis-hazirlanma-son-tarihi"
             v-model="form.hazirlanmaSonTarihi"
+            input-id="siparis-hazirlanma-son-tarihi"
             date-format="dd.mm.yy"
             class="w-full"
             :aria-label="t('siparisler.hazirlanmaSonTarihi')"
           />
         </div>
         <div class="field">
-          <label>{{ t('siparisler.musteri') }}</label>
+          <label for="siparis-musteri">{{ t('siparisler.musteri') }}</label>
           <Dropdown
             v-model="form.cariHesapId"
+            input-id="siparis-musteri"
             :options="cariler"
             option-label="ad"
             option-value="id"
@@ -175,7 +182,8 @@
           />
         </div>
         <div class="field">
-          <label>{{ t('common.description') }}</label><Textarea
+          <label for="siparis-aciklama">{{ t('common.description') }}</label><Textarea
+            id="siparis-aciklama"
             v-model="form.aciklama"
             rows="2"
             class="w-full"
@@ -211,9 +219,10 @@
         {{ t('siparisler.isEmriSiparis') }} <strong>{{ isEmriSiparis.siparisNo }}</strong>
       </div>
       <div class="form-group">
-        <label>{{ t('siparisler.atanacakPersonel') }}</label>
+        <label for="isemri-personel">{{ t('siparisler.atanacakPersonel') }}</label>
         <Dropdown
           v-model="isEmriPersonelId"
+          input-id="isemri-personel"
           :options="personeller"
           option-label="label"
           option-value="value"
@@ -227,8 +236,9 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('common.description') }}</label>
+        <label for="isemri-aciklama">{{ t('common.description') }}</label>
         <Textarea
+          id="isemri-aciklama"
           v-model="isEmriAciklama"
           rows="3"
           :placeholder="t('siparisler.isEmriAciklama')"
@@ -265,7 +275,7 @@ import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import AppDialog from '../components/AppDialog.vue'
 import IkincilListeHatasi from '../components/IkincilListeHatasi.vue'
-import { formatCurrency, getLocalDateString } from '../utils/format.js'
+import { formatCurrency, getLocalDateString, durumLabel } from '../utils/format.js'
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const { t } = useI18n()

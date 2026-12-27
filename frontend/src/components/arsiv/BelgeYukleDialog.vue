@@ -541,7 +541,7 @@ defineExpose({
 }
 .birakma-ikon {
   font-size: var(--font-24);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .birakma-metin {
   margin: var(--space-2) 0 0;

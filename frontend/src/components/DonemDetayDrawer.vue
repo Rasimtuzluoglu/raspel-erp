@@ -143,7 +143,7 @@ const gunSayisi = computed(() => {
   color: var(--text-primary);
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-rozetler {
   display: flex;

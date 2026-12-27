@@ -10,7 +10,16 @@
       </template>
     </PageHeader>
 
+    <ListeDurumu
+      v-if="yuklemeHatasi"
+      yuzey
+      :hata="yuklemeHatasi"
+      :yeniden-dene="listeyiYukle"
+      data-test="iadeler-hata"
+    />
+
     <AppDataTable
+      v-else
       :value="list"
       striped-rows
       :loading="yukleniyor"
@@ -454,6 +463,7 @@ import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { iadeAPI, stokAPI, cariHesapAPI, faturaAPI, kasaAPI, bankaAPI, posKampanyaAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
+import ListeDurumu from '../components/ListeDurumu.vue'
 import AppDialog from '../components/AppDialog.vue'
 import AppSegment from '../components/AppSegment.vue'
 import PosIadeFisiDialog from '../components/PosIadeFisiDialog.vue'
@@ -502,6 +512,7 @@ const list = ref([])
 const stokList = ref([])
 const cariList = ref([])
 const yukleniyor = ref(false)
+const yuklemeHatasi = ref(null)
 const kaydediliyor = ref(false)
 const dialog = ref(false)
 const duzenleme = ref(false)
@@ -572,14 +583,26 @@ const faturaSecildi = () => {
   }
 }
 
-onMounted(async () => {
+const listeyiYukle = async () => {
   yukleniyor.value = true
+  yuklemeHatasi.value = null
   try {
-    const [r, stokRes, cariRes, fatRes, kasaRes, bankaRes] = await Promise.all([
-      iadeAPI.getAll(), stokAPI.getAll({ size: 1000 }), cariHesapAPI.getAll({ size: 500 }), faturaAPI.getAll({ size: 500 }),
+    const r = await iadeAPI.getAll()
+    list.value = unwrapList(r)
+  } catch (err) {
+    list.value = []
+    yuklemeHatasi.value = err?.response?.data?.message || t('iadeler.hataYukleme')
+  } finally {
+    yukleniyor.value = false
+  }
+}
+
+const yardimciVerileriYukle = async () => {
+  try {
+    const [stokRes, cariRes, fatRes, kasaRes, bankaRes] = await Promise.all([
+      stokAPI.getAll({ size: 1000 }), cariHesapAPI.getAll({ size: 500 }), faturaAPI.getAll({ size: 500 }),
       kasaAPI.getAll({ size: 200 }), bankaAPI.getAll({ size: 200 })
     ])
-    list.value = unwrapList(r)
     stokList.value = unwrapList(stokRes)
     cariList.value = unwrapList(cariRes)
     kasalar.value = unwrapList(kasaRes)
@@ -591,7 +614,10 @@ onMounted(async () => {
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('iadeler.hataYukleme'))
   }
-  yukleniyor.value = false
+}
+
+onMounted(async () => {
+  await Promise.all([listeyiYukle(), yardimciVerileriYukle()])
   // Satislar satirindan "Iade Olustur" ile gelindiyse form faturayla on dolu acilir.
   const qFatura = Number(route?.query?.faturaId)
   if (qFatura) await iadeFaturasindanAc(qFatura)

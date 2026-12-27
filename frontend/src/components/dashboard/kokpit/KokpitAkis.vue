@@ -181,7 +181,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PanelKart from '../../PanelKart.vue'
-import { formatPara } from '../../../utils/format.js'
+import { formatDate, formatPara } from '../../../utils/format.js'
 import { useMobilEkran } from '../../../composables/useMobilEkran.js'
 
 const props = defineProps({
@@ -332,7 +332,7 @@ const zamanMetni = (tarih) => {
   if (farkSa < 24) return t('dashboard.akisSaatOnce', { n: farkSa })
   const farkGun = Math.round(farkSa / 24)
   if (farkGun < 8) return t('dashboard.akisGunOnce', { n: farkGun })
-  return new Date(zaman).toLocaleDateString('tr-TR')
+  return formatDate(zaman)
 }
 </script>
 

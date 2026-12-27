@@ -1425,7 +1425,7 @@ defineExpose({
   font-weight: var(--weight-medium);
 }
 .kpi-kart-ust i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kpi-kart--uyari .kpi-kart-ust i {
   color: var(--warning);
@@ -1434,7 +1434,7 @@ defineExpose({
   color: var(--danger);
 }
 .kpi-kart--bilgi .kpi-kart-ust i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kpi-kart-deger {
   font-size: var(--font-2xl);
@@ -1630,7 +1630,7 @@ defineExpose({
   min-width: 0;
 }
 .dosya-buton i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .dosya-buton:hover .dosya-ad-metin,
 .dosya-buton:hover span {
@@ -1709,7 +1709,7 @@ defineExpose({
   gap: var(--space-2);
 }
 .kart-ust i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kart-dosya-ad {
   border: none;

@@ -253,7 +253,7 @@ const para = (v) => Number(v).toLocaleString('tr-TR', { style: 'currency', curre
   color: var(--text-primary);
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-taglar {
   display: inline-flex;

@@ -331,7 +331,7 @@ onMounted(yukle)
   color: var(--text-secondary);
 }
 .ayar-ipucu i {
-  color: var(--accent);
+  color: var(--accent-text);
   margin-top: var(--space-1);
 }
 .modul-ad {

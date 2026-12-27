@@ -21,8 +21,8 @@
         <i
           v-if="kritik"
           class="pi pi-exclamation-triangle kpi-kritik"
-          :title="kritikEtiket"
-          :aria-label="kritikEtiket"
+          :title="kritikEtiketMetni"
+          :aria-label="kritikEtiketMetni"
           role="img"
         />
         <span
@@ -49,7 +49,7 @@
           :title="$t('dashboard.gecenAyaGore')"
         >
           <i :class="trendDegeri >= 0 ? 'pi pi-arrow-up-right' : 'pi pi-arrow-down-right'" />
-          {{ Math.abs(trendDegeri).toFixed(1) }}%
+          {{ formatYuzde(Math.abs(trendDegeri), { minimumBasamak: 1, maksimumBasamak: 1 }) }}
         </span>
       </template>
     </div>
@@ -123,7 +123,8 @@ import { computed, defineAsyncComponent, useSlots } from 'vue'
 const SparkLine = defineAsyncComponent(() => import('./SparkLine.vue'))
 import MikroGrafik from './dashboard/kokpit/MikroGrafik.vue'
 import { useSayacSayi } from '../composables/useSayac.js'
-import { formatCurrency, formatPara } from '../utils/format.js'
+import { formatCurrency, formatPara, formatSayi, formatYuzde } from '../utils/format.js'
+import i18n from '../i18n.js'
 
 const props = defineProps({
   baslik: { type: String, default: '' },
@@ -159,7 +160,7 @@ const props = defineProps({
   degisimYuzde: { type: [Number, String], default: null },
   ters: { type: Boolean, default: false },
   kritik: { type: Boolean, default: false },
-  kritikEtiket: { type: String, default: 'Kritik' },
+  kritikEtiket: { type: String, default: '' },
   sparkline: { type: Array, default: () => [] },
   sparklineYukseklik: { type: Number, default: 32 },
   grafikTip: { type: String, default: 'sparkline' },
@@ -181,6 +182,10 @@ const props = defineProps({
 
 const slots = useSlots()
 const premium = computed(() => props.varyant === 'premium')
+
+const kritikEtiketMetni = computed(() =>
+  props.kritikEtiket || i18n.global.t('common.kritik')
+)
 
 const degerSayisi = computed(() => {
   if (props.deger === null || props.deger === undefined || props.deger === '') {
@@ -204,10 +209,10 @@ const bicimliDeger = computed(() => {
   const deger = gorunen.value
   if (deger === null || deger === undefined) return '—'
   if (bicim.value === 'yuzde') {
-    return `${deger.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
+    return formatYuzde(deger, { maksimumBasamak: 1 })
   }
   if (bicim.value === 'sayi') {
-    return Math.round(deger).toLocaleString('tr-TR')
+    return formatSayi(Math.round(deger), { maximumFractionDigits: 0 })
   }
   if (bicim.value === 'para') {
     return formatPara(deger, paraKodu.value)
@@ -234,8 +239,7 @@ const degisimVar = computed(() => hamDegisim.value !== null)
 const degisimMetni = computed(() => {
   const sayi = hamDegisim.value
   if (sayi === null) return ''
-  const isaret = sayi > 0 ? '+' : ''
-  return `${isaret}${sayi.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`
+  return formatYuzde(sayi, { isaret: true, maksimumBasamak: 1 })
 })
 
 const degisimSinifi = computed(() => {

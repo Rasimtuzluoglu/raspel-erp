@@ -17,8 +17,8 @@ export const cariHesapAPI = {
   getById(id) {
     return apiClient.get(`/cari-hesaplar/${id}`)
   },
-  search(query) {
-    return apiClient.get('/cari-hesaplar/search', { params: { q: query } })
+  search(query, config = {}) {
+    return apiClient.get('/cari-hesaplar/search', { ...config, params: { q: query } })
   },
   create(data) {
     return apiClient.post('/cari-hesaplar', data)
@@ -107,8 +107,8 @@ export const hareketAPI = {
 }
 
 export const faturaAPI = {
-  getAll(params) {
-    return apiClient.get('/faturalar', { params })
+  getAll(params, config = {}) {
+    return apiClient.get('/faturalar', { ...config, params })
   },
   ozet(params) {
     return apiClient.get('/faturalar/ozet', { params })
@@ -198,8 +198,8 @@ export const eFaturaAPI = {
 }
 
 export const siparisAPI = {
-  getAll(params) {
-    return apiClient.get('/siparisler', { params })
+  getAll(params, config = {}) {
+    return apiClient.get('/siparisler', { ...config, params })
   },
   getById(id) {
     return apiClient.get(`/siparisler/${id}`)

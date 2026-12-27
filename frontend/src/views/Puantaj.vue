@@ -649,10 +649,10 @@ const sil = (data) => {
   cursor: pointer;
 }
 .pmk-ad:hover span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .pmk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .pmk-ad span {

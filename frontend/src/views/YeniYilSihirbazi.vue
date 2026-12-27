@@ -398,7 +398,7 @@ const tamamla = async () => {
   color: var(--text-primary);
 }
 .sayfa-baslik .page-title i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .sayfa-baslik .aciklama {
   margin: 0;
@@ -426,7 +426,7 @@ const tamamla = async () => {
   color: var(--text-primary);
 }
 .adim-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .form-grid {
@@ -501,7 +501,7 @@ const tamamla = async () => {
   color: var(--text-secondary);
 }
 .bos-uyari i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ozet-kutu {

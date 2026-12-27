@@ -29,4 +29,17 @@ describe('Stoklar liste gorunurlugu (regresyon)', () => {
   it('bos mesaji filtre durumuna gore secilir (filtreAktifMi korunur)', () => {
     expect(src).toContain('filtreAktifMi')
   })
+
+  it('kart gorunumunde de yukleme/hata ve bos durumlari gosterilir', () => {
+    const kartIdx = src.indexOf("gosterim === 'kart' && (stokStore.loading || stokStore.error)")
+    expect(kartIdx).toBeGreaterThan(-1)
+    const kartBlok = src.slice(kartIdx, kartIdx + 450)
+    expect(kartBlok).toContain('data-test="stok-kart-durum"')
+    expect(kartBlok).toContain(':yeniden-dene="stoklariYukle"')
+    const emptyIdx = src.indexOf('<EmptyState', kartIdx)
+    expect(emptyIdx).toBeGreaterThan(kartIdx)
+    expect(src.slice(emptyIdx, emptyIdx + 500)).toContain('v-if="stokStore.stoklar.length === 0"')
+    expect(src.slice(emptyIdx, emptyIdx + 500)).toContain('@action="openDialog"')
+    expect(src).not.toContain('<Message\n        v-if="!stokStore.loading && stokStore.stoklar.length === 0"')
+  })
 })

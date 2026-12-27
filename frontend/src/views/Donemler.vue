@@ -1109,7 +1109,7 @@ const sil = (data) => {
 }
 .kapanis-yil {
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
   min-width: 48px;
 }
 .kapanis-tarih {

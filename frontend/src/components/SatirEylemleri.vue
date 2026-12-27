@@ -402,7 +402,7 @@ onUnmounted(() => {
   transition: color var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
 .eylem-item:hover .eylem-aciklama {
-  color: var(--accent);
+  color: var(--accent-text);
   opacity: 0.9;
 }
 /* Renk kodlama: finansal aksiyonlar bir bakista ayirt edilir. */

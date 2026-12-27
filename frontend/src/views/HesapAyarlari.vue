@@ -3179,7 +3179,7 @@ const kopyala = async (text) => {
   border-radius: var(--radius-sm);
 }
 .ozet-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-xl);
 }
 .ozet-aciklama {

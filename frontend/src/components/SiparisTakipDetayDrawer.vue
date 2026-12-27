@@ -239,7 +239,7 @@ const adimlar = computed(() => {
 .zc-adim.aktif .zc-nokta {
   background: var(--accent-soft);
   border-color: var(--accent-text);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .zc-icerik {
   display: flex;

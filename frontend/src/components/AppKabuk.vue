@@ -44,8 +44,9 @@
         <i class="pi pi-wifi" />
         <span>{{ cevrimdisiMesaji }}</span>
         <button
+          type="button"
           class="offline-tekrar-dene"
-          @click="window.location.reload()"
+          @click="sayfayiYenile"
         >
           <i class="pi pi-refresh" /> {{ t('app.tekrarBaglan') }}
         </button>
@@ -220,7 +221,10 @@ const { t } = useI18n()
 const { aktif: sunumAktif, maske: sunumMaske, degistir: sunumDegistir, maskeAyarla: sunumMaskeAyarla } = useSunumModu()
 const { cevrimici } = useCevrimici()
 const { applySirketPaleti } = useTheme()
-const { ctrl_k, cmd_k, escape } = useMagicKeys()
+// Ctrl+K sahipligi QuickSearch'dedir (ac/kapat toggle); burada yalniz Esc dinlenir.
+const { escape } = useMagicKeys()
+
+const sayfayiYenile = () => window.location.reload()
 
 const quickSearchVisible = ref(false)
 const sifreDialog = ref(false)
@@ -285,11 +289,6 @@ watch(
     kuyrukYenile()
   }
 )
-
-// Klavye Kisayollari (Ctrl+K / Cmd+K aramayi acar)
-watch([ctrl_k, cmd_k], ([ctrl, cmd]) => {
-  if (ctrl || cmd) quickSearchVisible.value = true
-})
 
 const hizliAraDinleyici = () => {
   quickSearchVisible.value = true

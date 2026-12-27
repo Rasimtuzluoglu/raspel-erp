@@ -772,7 +772,7 @@ const excelIndir = async () => {
   color: var(--text-primary);
 }
 .kopyalanabilir:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kopyala-ikon {
   font-size: var(--font-xs);

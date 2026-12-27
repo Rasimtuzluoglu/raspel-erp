@@ -131,8 +131,8 @@ export const sirketAPI = {
   }
 
 export const subeAPI = {
-  getAll() {
-    return apiClient.get('/subeler')
+  getAll(params, config = {}) {
+    return apiClient.get('/subeler', { ...config, ...(params !== undefined ? { params } : {}) })
   },
   ozet() {
     return apiClient.get('/subeler/ozet')

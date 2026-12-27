@@ -680,10 +680,10 @@ const sil = (data) => {
   cursor: pointer;
 }
 .vmk-ad:hover span {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .vmk-ad i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .vmk-ad span {

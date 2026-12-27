@@ -53,13 +53,13 @@
         :deger="ozet.toplamKasa"
         ikon="pi pi-wallet"
         :para-birimi="false"
-        renk="var(--blue-500)"
+        ton="bilgi"
       />
       <KpiKart
         :baslik="t('kasa.kpiToplamBakiye')"
         :deger="ozet.toplamBakiye"
         ikon="pi pi-money-bill"
-        renk="var(--emerald-500)"
+        ton="basari"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.toplamBakiye) : '••••' }}
@@ -69,7 +69,7 @@
         :baslik="t('kasa.kpiBugunGelir')"
         :deger="ozet.bugunGelir"
         ikon="pi pi-arrow-down-left"
-        renk="var(--green-500)"
+        ton="basari"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.bugunGelir) : '••••' }}
@@ -79,7 +79,7 @@
         :baslik="t('kasa.kpiBugunGider')"
         :deger="ozet.bugunGider"
         ikon="pi pi-arrow-up-right"
-        renk="var(--red-500)"
+        ton="tehlike"
       >
         <template #deger>
           {{ bakiyeGorunur ? formatCurrency(ozet.bugunGider) : '••••' }}
@@ -115,7 +115,12 @@
         :key="kasa.id"
         class="kasa-card"
         :class="{ active: seciliKasaId === kasa.id }"
+        role="button"
+        tabindex="0"
+        :aria-pressed="seciliKasaId === kasa.id"
         @click="kasaSec(kasa)"
+        @keydown.enter.self.prevent="kasaSec(kasa)"
+        @keydown.space.self.prevent="kasaSec(kasa)"
       >
         <div class="kasa-ust">
           <i class="pi pi-wallet" />
@@ -168,8 +173,9 @@
       size="xs"
     >
       <div class="form-group">
-        <label>{{ t('kasa.kasaAdi') }}</label>
+        <label for="kasa-ad">{{ t('kasa.kasaAdi') }}</label>
         <InputText
+          id="kasa-ad"
           v-model="kasaForm.ad"
           :placeholder="t('kasa.kasaAdiPlaceholder')"
           class="w-full"
@@ -179,9 +185,10 @@
         v-if="!editingKasaId"
         class="form-group"
       >
-        <label>{{ t('kasa.acilisBakiyesi') }}</label>
+        <label for="kasa-acilis-bakiye">{{ t('kasa.acilisBakiyesi') }}</label>
         <InputNumber
           v-model="kasaForm.bakiye"
+          input-id="kasa-acilis-bakiye"
           :min="0"
           :min-fraction-digits="2"
           :max-fraction-digits="2"
@@ -234,6 +241,7 @@
             option-label="label"
             option-value="value"
             :placeholder="t('kasa.tumTurler')"
+            :aria-label="t('kasa.tur')"
             show-clear
             class="hareket-filtre-alan"
           />
@@ -242,6 +250,7 @@
             selection-mode="range"
             date-format="dd.mm.yy"
             :placeholder="t('kasa.tarihAraligi')"
+            :aria-label="t('kasa.tarihAraligi')"
             class="hareket-filtre-alan"
           />
           <span class="hareket-toplam">
@@ -339,9 +348,10 @@
       size="sm"
     >
       <div class="form-group">
-        <label>{{ t('kasa.tutar') }}</label>
+        <label for="kasa-hareket-tutar">{{ t('kasa.tutar') }}</label>
         <InputNumber
           v-model="hareketForm.tutar"
+          input-id="kasa-hareket-tutar"
           :min="0.01"
           :min-fraction-digits="2"
           :max-fraction-digits="2"
@@ -355,18 +365,20 @@
         >{{ hareketHatalar.tutar }}</small>
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.tarihZorunlu') }}</label>
+        <label for="kasa-hareket-tarih">{{ t('kasa.tarihZorunlu') }}</label>
         <DatePicker
           v-model="hareketForm.hareketTarihi"
+          input-id="kasa-hareket-tarih"
           date-format="dd.mm.yy"
           class="w-full"
         />
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.kategori') }}</label>
+        <label for="kasa-hareket-kategori">{{ t('kasa.kategori') }}</label>
         <!-- Yalniz aktif kategoriler; ust kategori basliklariyla gruplu. -->
         <Dropdown
           v-model="hareketForm.kategoriId"
+          input-id="kasa-hareket-kategori"
           :options="kategoriSecenekler"
           option-label="label"
           option-value="value"
@@ -377,8 +389,9 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('common.description') }}</label>
+        <label for="kasa-hareket-aciklama">{{ t('common.description') }}</label>
         <Textarea
+          id="kasa-hareket-aciklama"
           v-model="hareketForm.aciklama"
           rows="2"
           class="w-full"
@@ -407,9 +420,10 @@
       size="sm"
     >
       <div class="form-group">
-        <label>{{ t('kasa.kaynakKasa') }}</label>
+        <label for="kasa-aktar-kaynak">{{ t('kasa.kaynakKasa') }}</label>
         <Dropdown
           v-model="aktarForm.kaynakKasaId"
+          input-id="kasa-aktar-kaynak"
           :options="kasaStore.kasalar"
           option-label="ad"
           option-value="id"
@@ -418,9 +432,10 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.hedefKasa') }}</label>
+        <label for="kasa-aktar-hedef">{{ t('kasa.hedefKasa') }}</label>
         <Dropdown
           v-model="aktarForm.hedefKasaId"
+          input-id="kasa-aktar-hedef"
           :options="kasaStore.kasalar"
           option-label="ad"
           option-value="id"
@@ -434,9 +449,10 @@
         >{{ t('kasa.kaynakHedefAyni') }}</small>
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.tutar') }}</label>
+        <label for="kasa-aktar-tutar">{{ t('kasa.tutar') }}</label>
         <InputNumber
           v-model="aktarForm.tutar"
+          input-id="kasa-aktar-tutar"
           :min="0.01"
           :min-fraction-digits="2"
           :max-fraction-digits="2"
@@ -460,8 +476,9 @@
         </div>
       </div>
       <div class="form-group">
-        <label>{{ t('common.description') }}</label>
+        <label for="kasa-aktar-aciklama">{{ t('common.description') }}</label>
         <InputText
+          id="kasa-aktar-aciklama"
           v-model="aktarForm.aciklama"
           :placeholder="t('kasa.ornekSubeDevir')"
           class="w-full"
@@ -491,9 +508,10 @@
       size="sm"
     >
       <div class="form-group">
-        <label>{{ t('kasa.kaynakKasa') }}</label>
+        <label for="kasa-banka-aktar-kaynak">{{ t('kasa.kaynakKasa') }}</label>
         <Dropdown
           v-model="bankaAktarForm.kasaId"
+          input-id="kasa-banka-aktar-kaynak"
           :options="kasaStore.kasalar"
           option-label="ad"
           option-value="id"
@@ -502,9 +520,10 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.hedefBanka') }}</label>
+        <label for="kasa-banka-aktar-hedef">{{ t('kasa.hedefBanka') }}</label>
         <Dropdown
           v-model="bankaAktarForm.bankaId"
+          input-id="kasa-banka-aktar-hedef"
           :options="bankalar"
           option-label="ad"
           option-value="id"
@@ -514,9 +533,10 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.tutar') }}</label>
+        <label for="kasa-banka-aktar-tutar">{{ t('kasa.tutar') }}</label>
         <InputNumber
           v-model="bankaAktarForm.tutar"
+          input-id="kasa-banka-aktar-tutar"
           :min="0.01"
           :min-fraction-digits="2"
           :max-fraction-digits="2"
@@ -540,8 +560,9 @@
         </div>
       </div>
       <div class="form-group">
-        <label>{{ t('common.description') }}</label>
+        <label for="kasa-banka-aktar-aciklama">{{ t('common.description') }}</label>
         <InputText
+          id="kasa-banka-aktar-aciklama"
           v-model="bankaAktarForm.aciklama"
           :placeholder="t('kasa.ornekGunSonu')"
           class="w-full"
@@ -571,9 +592,10 @@
       size="sm"
     >
       <div class="form-group">
-        <label>{{ t('kasa.kaynakBanka') }}</label>
+        <label for="kasa-bankadan-kaynak">{{ t('kasa.kaynakBanka') }}</label>
         <Dropdown
           v-model="bankadanAktarForm.bankaId"
+          input-id="kasa-bankadan-kaynak"
           :options="bankalar"
           option-label="ad"
           option-value="id"
@@ -583,9 +605,10 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.hedefKasa') }}</label>
+        <label for="kasa-bankadan-hedef">{{ t('kasa.hedefKasa') }}</label>
         <Dropdown
           v-model="bankadanAktarForm.kasaId"
+          input-id="kasa-bankadan-hedef"
           :options="kasaStore.kasalar"
           option-label="ad"
           option-value="id"
@@ -594,9 +617,10 @@
         />
       </div>
       <div class="form-group">
-        <label>{{ t('kasa.tutar') }}</label>
+        <label for="kasa-bankadan-tutar">{{ t('kasa.tutar') }}</label>
         <InputNumber
           v-model="bankadanAktarForm.tutar"
+          input-id="kasa-bankadan-tutar"
           :min="0.01"
           :min-fraction-digits="2"
           :max-fraction-digits="2"
@@ -620,8 +644,9 @@
         </div>
       </div>
       <div class="form-group">
-        <label>{{ t('common.description') }}</label>
+        <label for="kasa-bankadan-aciklama">{{ t('common.description') }}</label>
         <InputText
+          id="kasa-bankadan-aciklama"
           v-model="bankadanAktarForm.aciklama"
           :placeholder="t('kasa.ornekGunSonu')"
           class="w-full"
@@ -1192,6 +1217,10 @@ h2 {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.kasa-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .kasa-ust {
   display: flex;
   align-items: center;
@@ -1200,7 +1229,7 @@ h2 {
 }
 .kasa-ust i {
   font-size: var(--font-3xl);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kasa-ust h2 {
   margin: 0;
@@ -1208,7 +1237,7 @@ h2 {
 }
 .secili-ikon {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-2xl);
 }
 .kasa-bakiye {

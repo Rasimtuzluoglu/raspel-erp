@@ -105,12 +105,8 @@ function handler(e) {
     }
     return
   }
-  if (ctrl && key === 'k') {
-    if (calistir('ara')) {
-      e.preventDefault()
-    }
-    return
-  }
+  // Ctrl/Cmd+K global aramaya (QuickSearch) aittir; sayfa kisayolu olarak
+  // dinlenmez. Boylece ayni tus icin iki sahip cakismaz.
   // "?" ile kisayol rehberini ac.
   //
   // REDTEAM/Faz5: Once `!e.shiftKey` sarti vardi ve bu kisayolu FIILEN OLU
@@ -166,7 +162,6 @@ window.addEventListener('keydown', handler, true)
  * @param {Function} [secenek.iptal]   Esc (once sayfa dialoglarini kapatir)
  * @param {Function} [secenek.yeni]    F2 (yeni kayit)
  * @param {Function} [secenek.yazdir]  Ctrl/Cmd+P
- * @param {Function} [secenek.ara]     Ctrl/Cmd+K
  * @param {Function} [secenek.ipucu]   `?` — sayfaya ozgu ipucu. Verilirse global
  *   KisayolRehberi acilmaz; bu sayfada o komut yerel ipucuna gider.
  * @param {Function} [secenek.urunOdak] F2 ve F3 — urun/barkod alanina odak.
@@ -182,7 +177,6 @@ export function useKisayollar({
   iptal,
   yeni,
   yazdir,
-  ara,
   ipucu,
   urunOdak,
   cariOdak,
@@ -196,7 +190,6 @@ export function useKisayollar({
     if (iptal) kaydet('iptal', iptal)
     if (yeni) kaydet('yeni', yeni)
     if (yazdir) kaydet('yazdir', yazdir)
-    if (ara) kaydet('ara', ara)
     if (ipucu) kaydet('ipucu', ipucu)
     if (urunOdak) {
       kaydet('f2', urunOdak)
@@ -210,7 +203,6 @@ export function useKisayollar({
     if (iptal) kaldir('iptal', iptal)
     if (yeni) kaldir('yeni', yeni)
     if (yazdir) kaldir('yazdir', yazdir)
-    if (ara) kaldir('ara', ara)
     if (ipucu) kaldir('ipucu', ipucu)
     if (urunOdak) {
       kaldir('f2', urunOdak)

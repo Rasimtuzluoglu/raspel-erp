@@ -192,7 +192,7 @@
           >
             <template #body="{ data }">
               <Tag
-                :value="data.durum"
+                :value="durumLabel(data.durum, t)"
                 :severity="data.durum === 'ONAYLANDI' ? 'success' : data.durum === 'IPTAL' ? 'danger' : 'info'"
               />
             </template>
@@ -741,7 +741,7 @@
       <div class="fis-detay-baslik">
         <strong>{{ fisDetay?.fisNo }}</strong> — {{ formatDate(fisDetay?.tarih) }}
         <Tag
-          :value="fisDetay?.durum"
+          :value="durumLabel(fisDetay?.durum, t)"
           :severity="fisDetay?.durum === 'ONAYLANDI' ? 'success' : fisDetay?.durum === 'IPTAL' ? 'danger' : 'info'"
         />
       </div>
@@ -949,7 +949,7 @@ const karZararOptions = computed(() => {
   }
 })
 
-import { formatTarih as formatDate } from '../utils/format.js'
+import { formatTarih as formatDate, durumLabel } from '../utils/format.js'
 
 const tipEtiketi = (tip) => ({ AKTIF: t('muhasebe.tipAktif'), PASIF: t('muhasebe.tipPasif'), GELIR: t('muhasebe.tipGelir'), GIDER: t('muhasebe.tipGider') })[tip] || tip
 const tipSeverity = (tip) => ({ AKTIF: 'info', PASIF: 'warning', GELIR: 'success', GIDER: 'danger' })[tip] || 'secondary'

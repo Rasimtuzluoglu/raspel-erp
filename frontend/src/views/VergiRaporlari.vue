@@ -318,7 +318,7 @@ const excelIndir = async (tip) => {
   margin-left: auto;
 }
 .seksiyon-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kdv-ozet {
   display: flex;

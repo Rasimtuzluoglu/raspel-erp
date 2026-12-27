@@ -118,7 +118,7 @@ const menuAc = () => {
   font-size: var(--font-2xl);
 }
 .mam-item.aktif {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .mam-item.aktif::before {
   content: '';

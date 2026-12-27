@@ -1815,7 +1815,7 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .cari-link:hover strong {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 .cari-link:focus-visible {
@@ -2031,7 +2031,7 @@ onUnmounted(() => {
   color: var(--text-primary);
 }
 .trend-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .trend-efsane {
   display: flex;

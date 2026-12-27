@@ -303,7 +303,7 @@ const varyantDuzenle = (v) => {
   font-size: var(--font-md);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .varyant-yonetim {
   display: flex;

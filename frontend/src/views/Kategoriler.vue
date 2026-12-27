@@ -1325,7 +1325,7 @@ defineExpose({
   font-size: var(--font-xs);
 }
 .agac-dugme:hover {
-  color: var(--accent);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 .agac-dugme:focus-visible {
@@ -1391,7 +1391,7 @@ defineExpose({
 }
 .kullanim-rozet:hover {
   border-color: var(--accent-border);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .satir-aksiyon {
   display: flex;

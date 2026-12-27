@@ -118,7 +118,7 @@ describe('Faz8.3 - cift gonderim ve hiz siniri', () => {
 
 describe('Faz8.4 - okunmamis rozeti ve sayfalama', () => {
   it('genel sohbet de rozete dahil ve canli tazelenir', () => {
-    expect(sidebar).toContain('sohbetAPI.okunmamis()')
+    expect(sidebar).toContain('sohbetAPI.okunmamis(SESSIZ_ISTEK)')
     expect(sidebar).toContain("window.addEventListener('raspel:sohbet-guncelle', rozetleriYukle)")
     expect(sidebar).toContain('setInterval(rozetleriYukle, 30000)')
     expect(sidebar).toContain('clearInterval(rozetZamanlayici)')

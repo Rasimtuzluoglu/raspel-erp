@@ -139,11 +139,11 @@ const odemeEtiket = (kod) => {
   color: var(--text-primary);
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-tutar {
   font-size: var(--font-r-1100);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .detay-grid {
   display: grid;

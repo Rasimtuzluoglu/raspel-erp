@@ -413,14 +413,18 @@
           style="width: 130px"
         >
           <template #body="s">
-            <Tag
+            <button
               v-if="s.data.teslimatVar"
-              :value="teslimatDurumEtiket(s.data.teslimatDurum)"
-              :severity="TESLIMAT_DURUM_SEVERITY[s.data.teslimatDurum] || 'secondary'"
+              type="button"
+              class="teslimat-tag-btn"
               :title="s.data.driverAd || ''"
-              style="cursor: pointer"
               @click="router.push({ name: 'Teslimatlar' })"
-            />
+            >
+              <Tag
+                :value="teslimatDurumEtiket(s.data.teslimatDurum)"
+                :severity="TESLIMAT_DURUM_SEVERITY[s.data.teslimatDurum] || 'secondary'"
+              />
+            </button>
             <span
               v-else
               class="islem-yapan-bos"
@@ -509,95 +513,111 @@
       class="fatura-kart-liste"
       :aria-busy="loading"
     >
-      <div
-        v-for="f in (faturaStore.faturalar || [])"
-        :key="f.id"
-        class="fatura-kart"
-        :class="{ 'iptal-kart': f.durum === 'IPTAL' }"
-      >
-        <div class="fatura-kart-ust">
-          <div class="fatura-kart-baslik">
-            <strong>{{ f.faturaNumarasi }}</strong>
-            <span :class="['badge', f.tur === 'SATIS' ? 'satis' : 'alis']">
-              {{ f.tur === 'SATIS' ? t('faturalar.satis') : t('faturalar.alis') }}
-            </span>
+      <ListeDurumu
+        v-if="loading || faturaStore.error || faturaListe.length === 0"
+        :yukleniyor="loading"
+        :hata="faturaStore.error"
+        :yeniden-dene="() => loadFaturalar()"
+        :bos="!loading && !faturaStore.error && faturaListe.length === 0"
+        :bos-mesaj="aktifFiltreler.length ? t('faturalar.filtreBos') : t('faturalar.empty')"
+        :bos-ipucu="aktifFiltreler.length ? '' : t('faturalar.emptyHint')"
+        :eylem-etiketi="aktifFiltreler.length ? t('faturalar.filtreTemizle') : t('faturalar.emptyAction')"
+        :ikon="aktifFiltreler.length ? 'pi pi-search' : 'pi pi-file'"
+        data-test="fatura-mobil-durum"
+        @eylem="mobilBosEylem"
+      />
+      <template v-if="!loading && !faturaStore.error">
+        <div
+          v-for="f in faturaListe"
+          :key="f.id"
+          class="fatura-kart"
+          :class="{ 'iptal-kart': f.durum === 'IPTAL' }"
+        >
+          <div class="fatura-kart-ust">
+            <div class="fatura-kart-baslik">
+              <strong>{{ f.faturaNumarasi }}</strong>
+              <span :class="['badge', f.tur === 'SATIS' ? 'satis' : 'alis']">
+                {{ f.tur === 'SATIS' ? t('faturalar.satis') : t('faturalar.alis') }}
+              </span>
+            </div>
+            <span class="fatura-kart-tutar">{{ formatPara(f.genelToplam, f.paraBirimi) }}</span>
           </div>
-          <span class="fatura-kart-tutar">{{ formatPara(f.genelToplam, f.paraBirimi) }}</span>
-        </div>
-        <div class="fatura-kart-alt">
-          <span class="fatura-kart-cari"><i
-            class="pi pi-user"
-            aria-hidden="true"
-          /> {{ f.cariHesapAd || '-' }}</span>
-          <span><i
-            class="pi pi-calendar"
-            aria-hidden="true"
-          /> {{ formatDate(f.tarih) }}</span>
-          <span v-if="f.vadeTarihi"><i
-            class="pi pi-clock"
-            aria-hidden="true"
-          /> {{ formatDate(f.vadeTarihi) }}</span>
-          <Tag
-            v-if="gecikmisGun(f) > 0"
-            class="gecikme-rozet"
-            :value="t('faturalar.gunGecikti', { n: gecikmisGun(f) })"
-            severity="danger"
-          />
-        </div>
-        <div class="fatura-kart-rozetler">
-          <span :class="['odeme-badge', (f.odemeDurumu || '').toLowerCase()]">{{ odemeDurumEtiket(f.odemeDurumu) }}</span>
-          <span :class="['durum-badge', (f.durum || '').toLowerCase()]">{{ durumLabel(f.durum) }}</span>
-          <Tag
-            v-if="f.teslimatVar"
-            :value="teslimatDurumEtiket(f.teslimatDurum)"
-            :severity="TESLIMAT_DURUM_SEVERITY[f.teslimatDurum] || 'secondary'"
-            :title="f.driverAd || ''"
-            data-test="fatura-kart-teslimat"
-          />
-          <span
-            v-if="f.kalanTutar && f.kalanTutar > 0"
-            class="kalan-tutar"
-          >{{ formatPara(f.kalanTutar, f.paraBirimi) }}</span>
-        </div>
-        <div class="fatura-kart-islemler">
-          <div class="fatura-kart-eylem-grup">
-            <Button
-              icon="pi pi-eye"
-              class="p-button-rounded p-button-sm p-button-text fatura-goruntule-btn"
-              :title="t('faturalar.goruntule')"
-              :aria-label="t('faturalar.goruntule')"
-              data-test="fatura-kart-goruntule"
-              @click="viewFatura(f.id)"
-            />
-            <Button
-              icon="pi pi-file-pdf"
-              class="p-button-rounded p-button-sm p-button-text fatura-pdf-hizli"
-              :title="t('faturalar.pdfIndir')"
-              :aria-label="t('faturalar.pdfIndir')"
-              data-test="fatura-kart-pdf"
-              @click.stop="pdfIndir(f)"
-            />
-            <Button
-              v-if="tahsilatYapilabilir(f)"
-              icon="pi pi-money-bill"
-              class="p-button-rounded p-button-sm p-button-text fatura-tahsilat-hizli"
-              :title="t('faturalar.tahsilatAl')"
-              :aria-label="t('faturalar.tahsilatAl')"
-              data-test="fatura-kart-tahsilat"
-              @click="tahsilataGit(f)"
-            />
-            <SatirEylemleri
-              :gorunur="{ duzenle: false, cogalt: false, sil: false }"
-              :items="faturaEylemleri(f)"
-              :baslik="`${f.faturaNumarasi} · ${f.cariHesapAd || ''}`"
+          <div class="fatura-kart-alt">
+            <span class="fatura-kart-cari"><i
+              class="pi pi-user"
+              aria-hidden="true"
+            /> {{ f.cariHesapAd || '-' }}</span>
+            <span><i
+              class="pi pi-calendar"
+              aria-hidden="true"
+            /> {{ formatDate(f.tarih) }}</span>
+            <span v-if="f.vadeTarihi"><i
+              class="pi pi-clock"
+              aria-hidden="true"
+            /> {{ formatDate(f.vadeTarihi) }}</span>
+            <Tag
+              v-if="gecikmisGun(f) > 0"
+              class="gecikme-rozet"
+              :value="t('faturalar.gunGecikti', { n: gecikmisGun(f) })"
+              severity="danger"
             />
           </div>
+          <div class="fatura-kart-rozetler">
+            <span :class="['odeme-badge', (f.odemeDurumu || '').toLowerCase()]">{{ odemeDurumEtiket(f.odemeDurumu) }}</span>
+            <span :class="['durum-badge', (f.durum || '').toLowerCase()]">{{ durumLabel(f.durum) }}</span>
+            <Tag
+              v-if="f.teslimatVar"
+              :value="teslimatDurumEtiket(f.teslimatDurum)"
+              :severity="TESLIMAT_DURUM_SEVERITY[f.teslimatDurum] || 'secondary'"
+              :title="f.driverAd || ''"
+              data-test="fatura-kart-teslimat"
+            />
+            <span
+              v-if="f.kalanTutar && f.kalanTutar > 0"
+              class="kalan-tutar"
+            >{{ formatPara(f.kalanTutar, f.paraBirimi) }}</span>
+          </div>
+          <div class="fatura-kart-islemler">
+            <div class="fatura-kart-eylem-grup">
+              <Button
+                icon="pi pi-eye"
+                class="p-button-rounded p-button-sm p-button-text fatura-goruntule-btn"
+                :title="t('faturalar.goruntule')"
+                :aria-label="t('faturalar.goruntule')"
+                data-test="fatura-kart-goruntule"
+                @click="viewFatura(f.id)"
+              />
+              <Button
+                icon="pi pi-file-pdf"
+                class="p-button-rounded p-button-sm p-button-text fatura-pdf-hizli"
+                :title="t('faturalar.pdfIndir')"
+                :aria-label="t('faturalar.pdfIndir')"
+                data-test="fatura-kart-pdf"
+                @click.stop="pdfIndir(f)"
+              />
+              <Button
+                v-if="tahsilatYapilabilir(f)"
+                icon="pi pi-money-bill"
+                class="p-button-rounded p-button-sm p-button-text fatura-tahsilat-hizli"
+                :title="t('faturalar.tahsilatAl')"
+                :aria-label="t('faturalar.tahsilatAl')"
+                data-test="fatura-kart-tahsilat"
+                @click="tahsilataGit(f)"
+              />
+              <SatirEylemleri
+                :gorunur="{ duzenle: false, cogalt: false, sil: false }"
+                :items="faturaEylemleri(f)"
+                :baslik="`${f.faturaNumarasi} · ${f.cariHesapAd || ''}`"
+              />
+            </div>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
 
 
     <FaturaTasarimModal
+      v-if="tasarimModalAcik"
       v-model:visible="tasarimModalAcik"
       :fatura-id="seciliFaturaId"
     />
@@ -615,7 +635,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, defineAsyncComponent } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -628,10 +648,13 @@ import { useMobilEkran } from '../composables/useMobilEkran.js'
 import TarihHizliSecim from '../components/TarihHizliSecim.vue'
 import TabloAyarlari from '../components/TabloAyarlari.vue'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
-import FaturaTasarimModal from '../components/FaturaTasarimModal.vue'
 import SoforAtaDialog from '../components/SoforAtaDialog.vue'
 import AppCip from '../components/AppCip.vue'
-import { formatPara, getLocalDateString } from '../utils/format.js'
+import ListeDurumu from '../components/ListeDurumu.vue'
+import { formatPara, formatTarihSaat, getLocalDateString } from '../utils/format.js'
+
+// Agir tasarim modali yalnizca acildiginda yuklenir (liste chunk'ini sisirmez).
+const FaturaTasarimModal = defineAsyncComponent(() => import('../components/FaturaTasarimModal.vue'))
 
 const router = useRouter()
 const route = useRoute()
@@ -665,6 +688,8 @@ const loading = ref(false)
 // Ilk yukleme skeleton'i yalnizca bir kez gosterilir; sonraki filtre/sayfa
 // yuklemelerinde KPI ve tablo DOM'da kalir (flicker onlenir).
 const ilkYukleme = ref(true)
+// Mobil kart listesi ve bos/hata durumu icin guvenli dizi gorunumu.
+const faturaListe = computed(() => (Array.isArray(faturaStore.faturalar) ? faturaStore.faturalar : []))
 const tarihAraligi = ref(null)
 const selectedItems = ref([])
 const seciliFaturaToplamlari = computed(() => {
@@ -937,7 +962,7 @@ const whatsappGonder = async (fatura) => {
   }
   const cariAd = fatura.cariHesapAd || t('faturalar.musterimiz')
   const tutar = fatura.genelToplam
-    ? fatura.genelToplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' TL'
+    ? formatPara(fatura.genelToplam, 'TRY')
     : ''
   const mesaj = t('faturalar.whatsappMesaj', { ad: cariAd, no: fatura.faturaNumarasi || 'Fatura', tutar })
   const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(mesaj)}`
@@ -970,7 +995,7 @@ const faturaGorselGonder = async (fatura) => {
 
     const cariAd = fatura.cariHesapAd || t('faturalar.musterimiz')
     const tutar = fatura.genelToplam
-      ? fatura.genelToplam.toLocaleString('tr-TR', { minimumFractionDigits: 2 }) + ' TL'
+      ? formatPara(fatura.genelToplam, 'TRY')
       : ''
     const mesaj = t('faturalar.gorselMesaj', { ad: cariAd, no: fatura.faturaNumarasi || 'Fatura', tutar })
     const tel = (fatura.cariTelefon || '').replace(/\D/g, '')
@@ -998,6 +1023,12 @@ const onizle = async (fatura) => {
 
 const openCreateDialog = () => {
   router.push({ name: 'FaturaYeni' })
+}
+
+// Mobil bos durum CTA'si: filtre aktifse filtreleri temizle, degilse yeni fatura.
+const mobilBosEylem = () => {
+  if (aktifFiltreler.value.length > 0) filtreTemizle()
+  else openCreateDialog()
 }
 
 const editFatura = (fatura) => {
@@ -1080,7 +1111,7 @@ const confirmIptaliGeriAl = (id) => {
 }
 
 const yazdirmaBaslik = (f) => {
-  const tarih = f.sonYazdirmaTarihi ? new Date(f.sonYazdirmaTarihi).toLocaleString('tr-TR') : ''
+  const tarih = f.sonYazdirmaTarihi ? formatTarihSaat(f.sonYazdirmaTarihi, '') : ''
   return [f.sonYazdirmaFormat, tarih, f.sonYazdirmaYazici].filter(Boolean).join(' • ')
 }
 
@@ -1669,6 +1700,19 @@ h1 {
   color: var(--text-muted);
   font-size: var(--font-xs);
 }
+.teslimat-tag-btn {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+.teslimat-tag-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .w-full {
   width: 100% !important;
 }
@@ -1739,7 +1783,7 @@ h1 {
 }
 .fatura-filtre-cip:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .fatura-filtre-cip i {
   font-size: var(--font-xs);

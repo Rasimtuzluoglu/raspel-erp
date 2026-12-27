@@ -527,7 +527,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', klavyeBas))
   font-size: var(--font-2xl);
   font-weight: 800;
   line-height: 1.1;
-  color: var(--accent);
+  color: var(--accent-text);
   font-variant-numeric: tabular-nums;
   text-align: right;
   overflow-wrap: anywhere;

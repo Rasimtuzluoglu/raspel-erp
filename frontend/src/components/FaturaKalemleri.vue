@@ -773,7 +773,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   margin-bottom: 10px;
 }
 .hizli-kalem-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hizli-kalem-grid {
   display: grid;
@@ -1034,7 +1034,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   gap: 5px;
   border: none;
   background: transparent;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 600;
   cursor: pointer;
 }

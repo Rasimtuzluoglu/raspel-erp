@@ -1,14 +1,23 @@
-# ROADMAP — RasPel ERP
+﻿# ROADMAP — RasPel ERP
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.12.0)
+## Güncel Durum (v2.12.1)
 
-- Testler: **2927 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **437 dosya / 4605 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **2927 backend** (JUnit 5 + H2/Postgres entegrasyon, JaCoCo kapısı aktif) + **453 dosya / 4703 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V220** uygulanıyor (`V219__istisna_yonetimi.sql` + `V220__istisna_yetki_grant.sql` — istisna kuralları, vakalar, çözüm adımları, zaman çizelgesi, eskalasyon politikaları; sipariş hazırlık ve satınalma beklenen teslim tarihi alanları).
 - E2E: **35 Cypress spec** CI'da (üretim çıktısı üzerinde); 9 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **148,0 KB JS / 17,7 KB CSS gzip** (bütçe içinde).
+- İlk yük bundle: **151,8 KB JS / 17,8 KB CSS gzip** (bütçe içinde).
+
+### Yama / v2.12.1 — Son kullanıcı deneyimi cilası (tamamlandı, v2.12.1)
+
+- **Anasayfa/onboarding:** Veri dolu sistemde yanlış "boş sistem" onboarding'i kapatıldı; onboarding adımları ve hızlı işlemler rota izinlerine göre filtrelendi; çevrimdışı "Tekrar Bağlan" butonu düzeltildi.
+- **Arama/kabuk:** QuickSearch durum yarışları, Ctrl+K tek sahipliği, sessiz/izinli arama kaynakları; sidebar rozet yoklamalarında toast spam'i ve arka plan istekleri; mobil çekmece odak/Escape/aria ve 44px dokunma hedefleri; bildirim zili klavye/odak.
+- **Fatura & hata durumları:** Fatura formu açılış odak kayması, mobil birincil kaydet barı, oturum sayacı çakışması; fatura detayı mobil tablo kaydırma; Faturalar mobil boş/hata durumları; Teklifler/İadeler/StokSayım/Stoklar/Banka Mutabakat'ta hata + retry.
+- **Erişilebilirlik & i18n:** Breadcrumb sadeleştirme + a11y; eksik durum enumları TR/EN; kritik form `label for/id`; 106 dosyada metin/ikon `--accent-text` kontrastı; KPI semantik tonlar; TR/EN sayı-yüzde-para biçimi.
+- **Performans:** `FaturaTasarimModal` ve Sistem Merkezi sekmeleri tembel yüklendi (Sistem Merkezi route chunk ~167 kB → ~7 kB).
+- **Doğrulama:** Vitest **453 dosya / 4703 test**; tam Cypress **35 spec / 266 test**; açık/koyu tema Lighthouse **100/100/100/100**; 390px taşma 0; Docker 2.12.1 healthy.
 
 ### Majör / v2.12.0 — İstisna Yönetim Merkezi (tamamlandı, v2.12.0)
 

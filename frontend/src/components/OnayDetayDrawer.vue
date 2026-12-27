@@ -298,7 +298,7 @@ const metaSatirlari = computed(() => {
   word-break: break-word;
 }
 .detay-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 .detay-rozetler {
@@ -359,7 +359,7 @@ const metaSatirlari = computed(() => {
   gap: 6px;
   font-size: var(--font-md);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
   min-height: 44px;
 }

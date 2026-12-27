@@ -127,7 +127,7 @@ const ekle = () => {
 .ozel-fiyat-tutar {
   font-size: var(--font-md);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ozel-fiyat-ekle {

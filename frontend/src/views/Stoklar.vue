@@ -128,18 +128,21 @@
         <InputText
           v-model="filtreArama"
           :placeholder="t('stoklar.filtreArama')"
+          :aria-label="t('stoklar.filtreArama')"
           @input="filtreDegisti"
         />
       </IconField>
       <InputText
         v-model="filtreKategori"
         :placeholder="t('stoklar.filtreKategori')"
+        :aria-label="t('stoklar.filtreKategori')"
         class="filter-input"
         @input="filtreDegisti"
       />
       <InputText
         v-model="filtreMarka"
         :placeholder="t('stoklar.filtreMarka')"
+        :aria-label="t('stoklar.filtreMarka')"
         class="filter-input"
         @input="filtreDegisti"
       />
@@ -147,6 +150,7 @@
         v-model="filtreStokGrubu"
         :options="stokGruplari"
         :placeholder="t('stoklar.filtreStokGrubu')"
+        :aria-label="t('stoklar.filtreStokGrubu')"
         class="filter-dropdown"
         filter
         show-clear
@@ -158,6 +162,7 @@
         option-label="ad"
         option-value="id"
         :placeholder="t('stoklar.filtreDepo')"
+        :aria-label="t('stoklar.filtreDepo')"
         :show-clear="true"
         class="filter-dropdown"
         @change="filtreDegisti"
@@ -168,6 +173,7 @@
         :model-value="filtreMinFiyat ?? ''"
         inputmode="decimal"
         :placeholder="t('stoklar.minFiyat')"
+        :aria-label="t('stoklar.minFiyat')"
         class="filter-input-sm"
         @input="fiyatFiltresiGuncelle('min', $event)"
       />
@@ -175,6 +181,7 @@
         :model-value="filtreMaxFiyat ?? ''"
         inputmode="decimal"
         :placeholder="t('stoklar.maxFiyat')"
+        :aria-label="t('stoklar.maxFiyat')"
         class="filter-input-sm"
         @input="fiyatFiltresiGuncelle('max', $event)"
       />
@@ -567,6 +574,16 @@
       </AppDataTable>
     </template>
 
+    <!-- Kart gorunumunde de yukleme/hata/bos durumlari tablo ile ayni dilde goster. -->
+    <ListeDurumu
+      v-if="gosterim === 'kart' && (stokStore.loading || stokStore.error)"
+      yuzey
+      :yukleniyor="stokStore.loading"
+      :hata="stokStore.error"
+      :yeniden-dene="stoklariYukle"
+      class="stok-kart-durum"
+      data-test="stok-kart-durum"
+    />
     <div
       v-if="!stokStore.loading && !stokStore.error && gosterim === 'kart'"
       class="stok-kartlar"
@@ -579,11 +596,17 @@
         @duzenle="editStok"
         @sil="confirmDel"
       />
-      <Message
-        v-if="!stokStore.loading && stokStore.stoklar.length === 0"
-        severity="info"
-        :text="t('stoklar.eslesenYok')"
+      <EmptyState
+        v-if="stokStore.stoklar.length === 0"
+        yuzey
+        :message="filtreAktifMi() ? t('stoklar.eslesenYok') : t('stoklar.empty')"
+        :sub-message="filtreAktifMi() ? '' : t('stoklar.emptyHint')"
+        illustrasyon="depo"
+        icon="pi pi-box"
+        :action-label="filtreAktifMi() ? '' : t('stoklar.emptyAction')"
+        action-icon="pi pi-plus"
         class="full-width"
+        @action="openDialog"
       />
     </div>
 
@@ -600,8 +623,9 @@
         </div>
         <div class="form-row">
           <div class="form-grup flex-2">
-            <label>{{ t('stoklar.urunAdi') }}</label>
+            <label for="stok-urun-adi">{{ t('stoklar.urunAdi') }}</label>
             <InputText
+              id="stok-urun-adi"
               v-model="form.ad"
               :placeholder="t('stoklar.urunAdiPlaceholder')"
               :class="{ 'p-invalid': formHatalar.ad }"
@@ -614,9 +638,10 @@
             >{{ formHatalar.ad }}</small>
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.birim') }}</label>
+            <label for="stok-birim">{{ t('stoklar.birim') }}</label>
             <Dropdown
               v-model="form.birim"
+              input-id="stok-birim"
               :options="['Adet', 'Koli', 'Kg', 'Metre', 'Litre', 'Paket']"
               :placeholder="t('stoklar.seciniz')"
               class="w-full"
@@ -625,17 +650,19 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.stokKodu') }}</label>
+            <label for="stok-stok-kodu">{{ t('stoklar.stokKodu') }}</label>
             <InputText
+              id="stok-stok-kodu"
               v-model="form.stokKodu"
               :placeholder="t('stoklar.stokKoduPlaceholder')"
               class="w-full"
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.barkod') }}</label>
+            <label for="stok-barkod">{{ t('stoklar.barkod') }}</label>
             <div class="barkod-alan">
               <InputText
+                id="stok-barkod"
                 v-model="form.barkod"
                 :placeholder="t('stoklar.barkodPlaceholder')"
                 class="w-full"
@@ -714,8 +741,8 @@
           <div class="form-grup">
             <label for="stok-olcum-hassasiyeti">{{ t('stoklar.olcumHassasiyeti') }}</label>
             <InputNumber
-              id="stok-olcum-hassasiyeti"
               v-model="form.olcumHassasiyeti"
+              input-id="stok-olcum-hassasiyeti"
               :min="0"
               :max="4"
               :use-grouping="false"
@@ -724,9 +751,12 @@
             <small class="alan-ipucu">{{ t('stoklar.olcumHassasiyetiIpucu') }}</small>
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.bolunebilir') }}</label>
+            <label for="stok-bolunebilir">{{ t('stoklar.bolunebilir') }}</label>
             <div class="toggle-alan">
-              <ToggleSwitch v-model="form.bolunebilir" />
+              <ToggleSwitch
+                v-model="form.bolunebilir"
+                input-id="stok-bolunebilir"
+              />
               <small class="alan-ipucu">{{ t('stoklar.bolunebilirIpucu') }}</small>
             </div>
           </div>
@@ -749,17 +779,19 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.marka') }}</label>
+            <label for="stok-marka">{{ t('stoklar.marka') }}</label>
             <InputText
+              id="stok-marka"
               v-model="form.marka"
               :placeholder="t('stoklar.markaPlaceholder')"
               class="w-full"
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.kategori') }}</label>
+            <label for="stok-kategori">{{ t('stoklar.kategori') }}</label>
             <AutoComplete
               v-model="form.kategori"
+              input-id="stok-kategori"
               :suggestions="kategoriOnerileri"
               :placeholder="t('stoklar.kategoriPlaceholder')"
               class="w-full"
@@ -771,9 +803,10 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.stokGrubu') }}</label>
+            <label for="stok-grubu">{{ t('stoklar.stokGrubu') }}</label>
             <AutoComplete
               v-model="form.stokGrubu"
+              input-id="stok-grubu"
               :suggestions="stokGruplari"
               :placeholder="t('stoklar.stokGrubuPlaceholder')"
               class="w-full"
@@ -783,8 +816,9 @@
             <small class="alan-ipucu">{{ t('stoklar.stokGrubuIpucu') }}</small>
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.rafNo') }}</label>
+            <label for="stok-raf-no">{{ t('stoklar.rafNo') }}</label>
             <InputText
+              id="stok-raf-no"
               v-model="form.rafNo"
               :placeholder="t('stoklar.rafNoPlaceholder')"
               class="w-full"
@@ -793,17 +827,19 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.birim2') }}</label>
+            <label for="stok-birim2">{{ t('stoklar.birim2') }}</label>
             <InputText
+              id="stok-birim2"
               v-model="form.birim2"
               :placeholder="t('stoklar.birim2Placeholder')"
               class="w-full"
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.cevrimKatsayisi') }}</label>
+            <label for="stok-cevrim-katsayisi">{{ t('stoklar.cevrimKatsayisi') }}</label>
             <InputNumber
               v-model="form.cevrimKatsayisi"
+              input-id="stok-cevrim-katsayisi"
               :min="0"
               :min-fraction-digits="4"
               class="w-full"
@@ -818,18 +854,20 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.alisFiyati') }}</label>
+            <label for="stok-alis-fiyati">{{ t('stoklar.alisFiyati') }}</label>
             <InputNumber
               v-model="form.fiyat"
+              input-id="stok-alis-fiyati"
               :min="0"
               :min-fraction-digits="2"
               class="w-full"
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.satisFiyati') }}</label>
+            <label for="stok-satis-fiyati">{{ t('stoklar.satisFiyati') }}</label>
             <InputNumber
               v-model="form.satisFiyati"
+              input-id="stok-satis-fiyati"
               :min="0"
               :min-fraction-digits="2"
               class="w-full"
@@ -838,9 +876,10 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.kdvOrani') }}</label>
+            <label for="stok-kdv-orani">{{ t('stoklar.kdvOrani') }}</label>
             <InputNumber
               v-model="form.kdvOrani"
+              input-id="stok-kdv-orani"
               :min="0"
               :max="100"
               class="w-full"
@@ -848,9 +887,10 @@
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.agirlik') }}</label>
+            <label for="stok-agirlik">{{ t('stoklar.agirlik') }}</label>
             <InputNumber
               v-model="form.agirlik"
+              input-id="stok-agirlik"
               :min="0"
               :min-fraction-digits="2"
               class="w-full"
@@ -859,18 +899,20 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.mevcutMiktar') }}</label>
+            <label for="stok-mevcut-miktar">{{ t('stoklar.mevcutMiktar') }}</label>
             <InputNumber
               v-model="form.miktar"
+              input-id="stok-mevcut-miktar"
               :min="0"
               :min-fraction-digits="0"
               class="w-full"
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.minStok') }}</label>
+            <label for="stok-min-miktar">{{ t('stoklar.minStok') }}</label>
             <InputNumber
               v-model="form.minMiktar"
+              input-id="stok-min-miktar"
               :min="0"
               :min-fraction-digits="0"
               class="w-full"
@@ -879,9 +921,10 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.maliyetYontemi') }}</label>
+            <label for="stok-maliyet-yontemi">{{ t('stoklar.maliyetYontemi') }}</label>
             <Dropdown
               v-model="form.maliyetYontemi"
+              input-id="stok-maliyet-yontemi"
               :options="maliyetYontemiSecenekleri"
               option-label="label"
               option-value="value"
@@ -890,9 +933,10 @@
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.varsayilanDepo') }}</label>
+            <label for="stok-varsayilan-depo">{{ t('stoklar.varsayilanDepo') }}</label>
             <Dropdown
               v-model="form.varsayilanDepoId"
+              input-id="stok-varsayilan-depo"
               :options="depolar"
               option-label="ad"
               option-value="id"
@@ -909,9 +953,10 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.tedarikci') }}</label>
+            <label for="stok-tedarikci">{{ t('stoklar.tedarikci') }}</label>
             <Dropdown
               v-model="form.tedarikciId"
+              input-id="stok-tedarikci"
               :options="tedarikciOnerileri"
               option-label="ad"
               option-value="id"
@@ -925,8 +970,9 @@
             />
           </div>
           <div class="form-grup">
-            <label>{{ t('stoklar.tedarikciStokKodu') }}</label>
+            <label for="stok-tedarikci-stok-kodu">{{ t('stoklar.tedarikciStokKodu') }}</label>
             <InputText
+              id="stok-tedarikci-stok-kodu"
               v-model="form.tedarikciStokKodu"
               :placeholder="t('stoklar.tedarikciStokKoduPlaceholder')"
               class="w-full"
@@ -935,9 +981,10 @@
         </div>
         <div class="form-row">
           <div class="form-grup">
-            <label>{{ t('stoklar.tedarikciFiyati') }}</label>
+            <label for="stok-tedarikci-fiyati">{{ t('stoklar.tedarikciFiyati') }}</label>
             <InputNumber
               v-model="form.tedarikciFiyat"
+              input-id="stok-tedarikci-fiyati"
               :min="0"
               :min-fraction-digits="2"
               class="w-full"
@@ -950,7 +997,7 @@
           {{ t('stoklar.ekBilgiler') }}
         </div>
         <div class="form-grup">
-          <label>{{ t('stoklar.urunFotografi') }}</label>
+          <label for="stok-foto-input">{{ t('stoklar.urunFotografi') }}</label>
           <div class="foto-satir">
             <img
               v-if="form.fotoUrl || form.fotoThumbUrl"
@@ -961,6 +1008,7 @@
               decoding="async"
             >
             <input
+              id="stok-foto-input"
               ref="fotoInput"
               type="file"
               accept="image/*"
@@ -983,8 +1031,9 @@
           </div>
         </div>
         <div class="form-grup">
-          <label>{{ t('common.description') }}</label>
+          <label for="stok-aciklama">{{ t('common.description') }}</label>
           <Textarea
+            id="stok-aciklama"
             v-model="form.aciklama"
             rows="2"
             class="w-full"
@@ -993,25 +1042,29 @@
 
         <div class="form-grup coklu-fiyat-bolumu">
           <div class="coklu-fiyat-baslik">
-            <label>{{ t('stoklar.fiyatlar') }}</label>
+            <label for="stok-fiyat-ad-0">{{ t('stoklar.fiyatlar') }}</label>
             <span class="coklu-fiyat-ipucu">{{ t('stoklar.fiyatIpuclari') }}</span>
           </div>
           <div
-            v-for="f in form.fiyatlar"
+            v-for="(f, fiyatIdx) in form.fiyatlar"
             :key="f.id || f.ad"
             class="coklu-fiyat-satir"
           >
             <InputText
+              :id="'stok-fiyat-ad-' + fiyatIdx"
               v-model="f.ad"
               :placeholder="t('stoklar.fiyatAdiPlaceholder')"
+              :aria-label="t('stoklar.fiyatAdi')"
               class="fiyat-ad-input"
             />
             <InputNumber
               v-model="f.fiyat"
+              :input-id="'stok-fiyat-tutar-' + fiyatIdx"
               mode="currency"
               currency="TRY"
               locale="tr-TR"
               :min-fraction-digits="2"
+              :aria-label="t('common.amount')"
               class="fiyat-tutar-input"
             />
             <Button
@@ -1119,8 +1172,9 @@
         {{ t('stoklar.topluEtiketAciklama') }}
       </p>
       <div class="form-grup">
-        <label>{{ t('stoklar.etiketTipi') }}</label>
+        <label for="toplu-etiket-tip">{{ t('stoklar.etiketTipi') }}</label>
         <AppSegment
+          id="toplu-etiket-tip"
           v-model="topluEtiketTip"
           :options="etiketTipSecenekleri"
           boyut="md"
@@ -1130,9 +1184,10 @@
         />
       </div>
       <div class="form-grup">
-        <label>{{ t('stoklar.adetEtiket') }}</label>
+        <label for="toplu-etiket-adet">{{ t('stoklar.adetEtiket') }}</label>
         <InputNumber
           v-model="topluEtiketAdet"
+          input-id="toplu-etiket-adet"
           :min="1"
           :max="100"
           class="w-full"
@@ -2198,7 +2253,7 @@ const transferSonrasiYenile = async () => {
   font-size: var(--font-lg);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .toggle-alan {
   display: flex;

@@ -228,7 +228,7 @@ defineExpose({ open })
   border-radius: var(--radius-9);
   background: var(--bg-card);
   border: 1px solid var(--accent-soft-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--font-lg);
 }
 .sofor-ata-metin {

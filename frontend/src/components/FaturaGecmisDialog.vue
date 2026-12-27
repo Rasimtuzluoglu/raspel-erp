@@ -187,7 +187,7 @@ const degisiklikler = (kayit) => {
   font-size: var(--font-15);
 }
 .fg-dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .fg-bos {
   text-align: center;

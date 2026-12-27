@@ -182,7 +182,7 @@ watch([tutar, kaynak, hedef], cevir)
   background: var(--border);
 }
 .takas-btn {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .takas-btn:hover {
   background: var(--accent-soft);
@@ -211,7 +211,7 @@ watch([tutar, kaynak, hedef], cevir)
   padding: 6px 2px 0;
 }
 .kur-bilgisi i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kur-tarih {
   opacity: 0.7;

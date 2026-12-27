@@ -3126,7 +3126,7 @@ onUnmounted(() => {
   color: var(--text-muted);
 }
 .ai-bos-durum :deep(.empty-state-icon) {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .ai-bos-durum :deep(.empty-state-text) {
   font-size: var(--font-xl);
@@ -3446,7 +3446,7 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 .baglam-link:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .baglam-link:focus-visible {
   outline: 2px solid var(--accent-border);

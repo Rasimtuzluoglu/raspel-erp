@@ -4,6 +4,8 @@ import {
   formatCurrency,
   formatPara,
   formatCompactPara,
+  formatSayi,
+  formatYuzde,
   formatAyKisa,
   formatDate,
   formatDateTime,
@@ -83,6 +85,36 @@ describe('format.js', () => {
     expect(formatCompactPara(1300000, 'TRY').toLowerCase()).toBe('1.3m ₺')
   })
 
+  it('formatYuzde aktif dile gore yuzde bicimler (TR/EN)', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatYuzde(12.5)).toBe('12,5%')
+    expect(formatYuzde(-7.5)).toBe('-7,5%')
+    expect(formatYuzde(12.5, { isaret: true })).toBe('+12,5%')
+    expect(formatYuzde(29.6, { onek: true, isaret: true })).toBe('+%29,6')
+    expect(formatYuzde(-7.5, { onek: true, isaret: true })).toBe('-%7,5')
+    expect(formatYuzde(12, { minimumBasamak: 1, maksimumBasamak: 1 })).toBe('12,0%')
+    expect(formatYuzde(null, { bos: '—' })).toBe('—')
+
+    i18n.global.locale.value = 'en'
+    expect(formatYuzde(12.5)).toBe('12.5%')
+    expect(formatYuzde(12.5, { isaret: true })).toBe('+12.5%')
+    // EN'de yuzde isareti sonda kalir; TR'deki on ek davranisi uyarlanir.
+    expect(formatYuzde(29.6, { onek: true, isaret: true })).toBe('+29.6%')
+    expect(formatYuzde(-7.5, { onek: true, isaret: true })).toBe('-7.5%')
+    expect(formatYuzde(1234.5)).toBe('1,234.5%')
+  })
+
+  it('formatSayi binlik/ondalik ayiricilari aktif dile gore kullanir (TR/EN)', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatSayi(1234.5, { maximumFractionDigits: 1 })).toBe('1.234,5')
+    expect(formatSayi(42, { maximumFractionDigits: 0 })).toBe('42')
+    expect(formatSayi('bozuk', { bos: '—' })).toBe('—')
+
+    i18n.global.locale.value = 'en'
+    expect(formatSayi(1234.5, { maximumFractionDigits: 1 })).toBe('1,234.5')
+    expect(formatSayi(1234567, { maximumFractionDigits: 0 })).toBe('1,234,567')
+  })
+
   it('formatAyKisa ISO ay etiketini yerel kisa aya cevirir', () => {
     i18n.global.locale.value = 'tr'
     expect(formatAyKisa('2026-09')).toBe('Eyl')
@@ -111,6 +143,10 @@ describe('format.js', () => {
   it('durumLabel maps known values', () => {
     expect(durumLabel('TASLAK')).toBe('Taslak')
     expect(durumLabel('KESILDI')).toBe('Kesildi')
+    expect(durumLabel('SIPARIS_VERILDI')).toBe('Sipariş Verildi')
+    expect(durumLabel('TESLIM_ALINDI')).toBe('Teslim Alındı')
+    expect(durumLabel('FATURA_KESILDI')).toBe('Fatura Kesildi')
+    expect(durumLabel('REDDEDILDI')).toBe('Reddedildi')
     expect(durumLabel('BILINMEYEN')).toBe('BILINMEYEN')
   })
 

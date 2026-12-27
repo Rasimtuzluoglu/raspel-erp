@@ -289,7 +289,7 @@ const kaydet = async () => {
   border-bottom: 1px solid var(--border);
 }
 .form-section-title i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .form-grid-2 {
   display: grid;

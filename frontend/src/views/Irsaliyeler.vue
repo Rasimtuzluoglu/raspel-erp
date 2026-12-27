@@ -2649,7 +2649,7 @@ onMounted(async () => {
   background: var(--accent-soft) !important;
 }
 .fatura-baglanti {
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: var(--weight-semibold);
   text-decoration: none;
 }

@@ -548,7 +548,7 @@ defineExpose({ emailAc, acilisAc, adresAc, topluAc, riskliAc })
   font-size: var(--font-15);
 }
 .dialog-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .toplu-email-aciklama {
   font-size: var(--font-md);

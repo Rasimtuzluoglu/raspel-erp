@@ -319,7 +319,7 @@ watch(
   font-size: var(--font-lg, 1.125rem);
 }
 .sadakat-kpi.vurgu strong {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .kazanim {
   color: var(--success);

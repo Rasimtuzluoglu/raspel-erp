@@ -23,8 +23,8 @@ export const sohbetAPI = {
   sonMesajlar(params) {
     return apiClient.get('/sohbet', { params })
   },
-  okunmamis() {
-    return apiClient.get('/sohbet/okunmamis')
+  okunmamis(config = {}) {
+    return apiClient.get('/sohbet/okunmamis', config)
   },
   okunduGenel(sonOkunanId) {
     return apiClient.post('/sohbet/okundu', { sonOkunanId })
@@ -52,8 +52,8 @@ export const sohbetAPI = {
 }
 
 export const sohbetOdaAPI = {
-  odalar() {
-    return apiClient.get('/sohbet/odalar')
+  odalar(config = {}) {
+    return apiClient.get('/sohbet/odalar', config)
   },
   olustur(data) {
     return apiClient.post('/sohbet/odalar', data)
@@ -151,8 +151,8 @@ export const ajandaAPI = {
   yaklasan(gun) {
     return apiClient.get('/ajanda/yaklasan', { params: { gun } })
   },
-  gorevler() {
-    return apiClient.get('/ajanda/tasks')
+  gorevler(config = {}) {
+    return apiClient.get('/ajanda/tasks', config)
   },
   gorevOlustur(data) {
     return apiClient.post('/ajanda/tasks', data)
@@ -319,8 +319,8 @@ export const auditLogAPI = {
 }
 
 export const notAPI = {
-  getAll(params) {
-    return apiClient.get('/notlar', { params })
+  getAll(params, config = {}) {
+    return apiClient.get('/notlar', { ...config, params })
   },
   getById(id) {
     return apiClient.get(`/notlar/${id}`)
@@ -340,8 +340,8 @@ export const notAPI = {
 }
 
 export const projeAPI = {
-  getAll(params) {
-    return apiClient.get('/projeler', { params })
+  getAll(params, config = {}) {
+    return apiClient.get('/projeler', { ...config, params })
   },
   getById(id) {
     return apiClient.get(`/projeler/${id}`)
@@ -455,8 +455,8 @@ export const adresDefteriAPI = {
 }
 
 export const onaySayilariAPI = {
-  get() {
-    return apiClient.get('/onay-sayilari')
+  get(config = {}) {
+    return apiClient.get('/onay-sayilari', config)
   }
 }
 
@@ -484,8 +484,8 @@ export const sifreKasaAPI = {
   sifreAc(id) {
     return apiClient.get(`/sifre-kasa/${id}/sifre`)
   },
-  ozet() {
-    return apiClient.get('/sifre-kasa/ozet')
+  ozet(config = {}) {
+    return apiClient.get('/sifre-kasa/ozet', config)
   }
 }
 

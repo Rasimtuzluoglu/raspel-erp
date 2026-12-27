@@ -42,15 +42,18 @@ describe('Faz10.1 — TEK vurgu rengi (petrol)', () => {
     expect(kalemKod).not.toMatch(/p-button-success/)
   })
 
-  it('Satis KPI renkleri teal ailesinde (kalan/alacak kirmizisi haric)', () => {
-    const kpiRenkler = [...satisKod.matchAll(/renk="([^"]+)"/g)].map((m) => m[1])
-    expect(kpiRenkler).toContain('var(--teal-500)')
-    expect(kpiRenkler).toContain('var(--teal-600)')
-    expect(kpiRenkler).toContain('var(--teal-400)')
-    expect(kpiRenkler).toContain('var(--red-500)')
-    // Mavi (#3b82f6) ve yesil (#10b981) accent'leri kaldirildi (token karsiliklari da yok).
-    expect(kpiRenkler).not.toContain('var(--blue-500)')
-    expect(kpiRenkler).not.toContain('var(--emerald-500)')
+  it('Satis KPI kartlari ham renk yerine semantik ton kullanir (vurgu + tehlike)', () => {
+    const kpiBlok = satisKod.slice(
+      satisKod.indexOf('<div class="kpi-serit">'),
+      satisKod.indexOf('<div class="filtre-cubugu">')
+    )
+    const tonlar = [...kpiBlok.matchAll(/ton="([^"]+)"/g)].map((m) => m[1])
+    expect(tonlar.filter((x) => x === 'vurgu')).toHaveLength(3)
+    expect(tonlar.filter((x) => x === 'tehlike')).toHaveLength(1)
+    // Ham renk propu KPI kartlarinda kalmadi; teal ailesi ton üzerinden gelir.
+    expect(kpiBlok).not.toMatch(/\brenk="var\(--/)
+    expect(kpiBlok).not.toContain('var(--blue-500)')
+    expect(kpiBlok).not.toContain('var(--emerald-500)')
     expect(satisKod).not.toContain('#3b82f6')
     expect(satisKod).not.toContain('#10b981')
   })

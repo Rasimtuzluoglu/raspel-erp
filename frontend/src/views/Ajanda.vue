@@ -1272,7 +1272,7 @@ onMounted(() => {
 }
 .tip-cip:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .tip-cip.pasif {
   opacity: 0.45;
@@ -1280,7 +1280,7 @@ onMounted(() => {
 .tip-cip[aria-pressed='true'] {
   border-color: var(--accent-text);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .tip-cip strong {
   font-weight: 700;
@@ -1307,7 +1307,7 @@ onMounted(() => {
   color: var(--warning-text);
 }
 .gorev-ikon {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .hatirlatici-ikon {
   color: var(--danger-text);
@@ -1377,7 +1377,7 @@ onMounted(() => {
   padding: 2px 0;
 }
 .gorev-icerik:hover .gorev-baslik {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .metin-gecikmis {
   color: var(--danger, var(--red-500)) !important;
@@ -1393,7 +1393,7 @@ onMounted(() => {
   gap: 6px;
 }
 .gorev-ozet-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .gorev-satir {
   display: flex;

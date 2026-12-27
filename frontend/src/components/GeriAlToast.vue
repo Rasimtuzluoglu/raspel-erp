@@ -47,7 +47,7 @@ const { durum, geriAl, gizle } = useGeriAl()
   color: var(--text-primary);
 }
 .geri-al-bar > i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .undo-enter-active,
 .undo-leave-active {

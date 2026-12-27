@@ -231,7 +231,7 @@
           <Column :header="t('crm.risk')">
             <template #body="{ data }">
               <Tag
-                :value="data.seviye"
+                :value="durumLabel(data.seviye, t)"
                 :severity="churnSeverity(data.seviye)"
               />
             </template>
@@ -385,7 +385,7 @@ import AppDialog from '../components/AppDialog.vue'
 import AppSegment from '../components/AppSegment.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { useGeriAl } from '../composables/useGeriAl.js'
-import { formatCurrency } from '../utils/format.js'
+import { formatCurrency, durumLabel } from '../utils/format.js'
 import { carpanMetni } from '../utils/crmZekaFormat.js'
 import { useI18n } from 'vue-i18n'
 

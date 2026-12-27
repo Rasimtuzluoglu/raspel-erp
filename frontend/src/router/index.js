@@ -4,6 +4,10 @@ import { useAuthStore } from '../stores/authStore.js'
 import { useSubeStore } from '../stores/subeStore.js'
 import i18n, { rotaDilYukle } from '../i18n.js'
 import { ROTA_IZINLERI, rotaMetaBasligi } from '../config/rotaMeta.js'
+import {
+  SAHA_IZINLI_YOLLAR as SAHA_IZINLI,
+  SOFOR_IZINLI_YOLLAR as SOFOR_IZINLI
+} from '../config/rotaErisim.js'
 import NProgress from '../utils/ilerlemeCubugu.js'
 
 const routes = [
@@ -644,29 +648,6 @@ const router = createRouter({
  * `/teslimatlar` ofis sevk board'udur: şoför buradan kendi portalına
  * yönlendirilir. Eski rotaya özel yama artık bu genel kuralın bir satırıdır.
  */
-const SAHA_IZINLI = new Set([
-  '/', // Dashboard; kendi içinde portale yönlendirir
-  '/saha-portali',
-  '/stoklar',
-  '/sohbet',
-  '/ajanda',
-  '/belgeler',
-  '/arsiv',
-  '/notlar',
-  '/hesap-ayarlari',
-  '/durum',
-  '/yasal'
-])
-const SOFOR_IZINLI = new Set([
-  '/saha-portali',
-  '/sohbet',
-  '/notlar',
-  '/belgeler',
-  '/arsiv',
-  '/hesap-ayarlari',
-  '/durum',
-  '/yasal'
-])
 /** Şoförün erişemeyeceği ama yönlendirildiği yollar. */
 const SOFOR_YONLENDIRME = { '/': '/saha-portali', '/teslimatlar': '/saha-portali' }
 

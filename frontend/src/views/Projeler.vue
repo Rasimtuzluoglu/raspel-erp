@@ -47,7 +47,7 @@
       >
         <template #body="{ data }">
           <Tag
-            :value="data.durum"
+            :value="durumLabel(data.durum, t)"
             :severity="data.durum === 'TAMAMLANDI' ? 'success' : data.durum === 'IPTAL' ? 'danger' : 'info'"
           />
         </template>
@@ -120,7 +120,7 @@
             >
               <template #body="{ data: g }">
                 <Tag
-                  :value="g.durum"
+                  :value="durumLabel(g.durum, t)"
                   :severity="g.durum === 'TAMAMLANDI' ? 'success' : g.durum === 'DEVAM_EDIYOR' ? 'info' : 'warn'"
                 />
               </template>
@@ -288,7 +288,7 @@ import EmptyState from '../components/EmptyState.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/authStore.js'
-import { getLocalDateString } from '../utils/format.js'
+import { getLocalDateString, durumLabel } from '../utils/format.js'
 
 const toast = useToast()
 const toastBildirim = useToastBildirim()

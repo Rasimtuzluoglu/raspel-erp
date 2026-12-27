@@ -79,7 +79,7 @@ defineProps({
   letter-spacing: 0.04em;
 }
 .rapor-araclari-baslik i {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .arac-bosluk {
   flex: 1 1 auto;

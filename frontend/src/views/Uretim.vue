@@ -3176,7 +3176,7 @@ onMounted(() => {
 }
 .kalem-hesaplanan {
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
