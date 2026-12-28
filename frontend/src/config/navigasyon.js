@@ -47,6 +47,7 @@ const MENU_TANIMLARI = [
   { path: '/faturalar', labelKey: 'nav.faturalar', icon: 'pi pi-file', group: 'finans', permission: 'FATURA_READ' },
   { path: '/tekrarlayan-faturalar', labelKey: 'nav.tekrarlayanFaturalar', icon: 'pi pi-sync', group: 'finans', permission: 'FATURA_READ' },
   { path: '/abonelikler', labelKey: 'nav.abonelikler', icon: 'pi pi-calendar-plus', group: 'finans', permission: 'ABONELIK_READ' },
+  { path: '/e-belge', labelKey: 'nav.eBelge', icon: 'pi pi-file-arrow-up', group: 'finans', permission: 'EBELGE_READ' },
   { path: '/bankalar', labelKey: 'nav.banka', icon: 'pi pi-building-columns', group: 'finans', permission: 'FINANS_READ' },
   { path: '/kasa', labelKey: 'nav.kasa', icon: 'pi pi-wallet', group: 'finans', permission: 'FINANS_READ' },
   { path: '/banka-mutabakat', labelKey: 'nav.bankaMutabakat', icon: 'pi pi-link', group: 'finans', permission: 'FINANS_READ', advanced: true },
@@ -88,6 +89,7 @@ const MENU_TANIMLARI = [
   // Destek: yardim masasi (talep + canli destek) ve bilgi bankasi/wiki.
   { path: '/destek', labelKey: 'nav.destekMerkezi', icon: 'pi pi-headphones', group: 'destek', permission: 'DESTEK_READ' },
   { path: '/bilgi-bankasi', labelKey: 'nav.bilgiBankasi', icon: 'pi pi-question-circle', group: 'destek', permission: 'BILGI_READ' },
+  { path: '/voip', labelKey: 'nav.voip', icon: 'pi pi-phone', group: 'destek', permission: 'VOIP_READ' },
 
   // Pazarlama: kampanya studyosu (e-posta/SMS), segmentler, izinler, otomasyonlar.
   { path: '/pazarlama', labelKey: 'nav.pazarlama', icon: 'pi pi-megaphone', group: 'pazarlama', permission: 'PAZARLAMA_READ' },

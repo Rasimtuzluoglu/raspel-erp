@@ -2,13 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.21.0)
+## Güncel Durum (v2.22.0 — tüm fazlar tamamlandı)
 
-- Testler: **hedefli backend testleri yeşil** (tam paket finalde) + **481 dosya / 4888 frontend** (Vitest) — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V227** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon).
-- E2E: **42 Cypress spec** CI'da (üretim çıktısı üzerinde); 25 ana ekranda axe WCAG 2.1 A/AA taraması.
+- Testler: **3048 backend** (JUnit 5, 1 skipped) + **484 dosya / 4902 frontend** (Vitest) + **44 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V228** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP).
+- E2E: **44 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **156,7 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **157,0 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Faz 8 / v2.22.0 — e-Defter + e-SMM + VoIP/CTI (tamamlandı, v2.22.0)
+
+- **e-Belge (`/e-belge`):** `ebelge` şeması; şirket başına entegratör ayarı (maskeli API anahtarı, `TEST/CANLI`, `app.ebelge.url` fallback), e-Defter (`EDF-...`, muhasebe fişlerinden otomatik kayıt/borç/alacak hesabı, dönem+tür tekilliği), e-SMM (`ESM-...`, kalemler + KDV/stopaj hesapları), `HATA` gönderim kayıtları kalıcı, sağlayıcı yoksa açık hata (sahte başarı yok), gönderim geçmişi; `EBELGE_READ/WRITE`.
+- **VoIP (`/voip`):** `voip` şeması; sağlayıcı ayarı (maskeli anahtar, webhook anahtarı, `app.voip.url` fallback), tıkla-ara (`CGR-...`, sağlayıcı yoksa açık hata + kayıt yok), gelen arama ekranı (polling + sayaç + Cevapla/Reddet/Tamamla), public webhook (`GELEN_ARAMA` idempotent, `CEVAPLANDI/TAMAMLANDI/CEVAPSIZ/MESGUL/BASARISIZ`), çağrı kaydı/olay geçmişi/notlar, manuel durum geçişleri; `VOIP_READ/WRITE`.
+- **Doğrulama:** hedefli backend H2 + güvenlik + adaptör testleri (20/20) + önceki faz regresyonu geçti; frontend **484 dosya / 4902 test**; Cypress yeni spec 4/4 + `a11y-smoke` 27/27 + `navigation` 16/16; Lighthouse `/e-belge`, `/voip` 100/100/100/100; canlı E2E (e-Defter gerçek muhasebe verisi 12 kayıt/25.365; e-SMM hesapları; sağlayıcı yokken `HATA` kayıtları; VoIP webhook akışı, idempotentlik, süreler, 404/400 kontrolleri) ve V228 PostgreSQL migration doğrulandı; Docker 2.22.0.
+- **Faz 0–8 tamamlandı.**
+- **Final kapanış:** tam backend test paketi (**3048 test**, 0 hata, 1 skipped), tam frontend test paketi (484 dosya / 4902 test) ve tam Cypress paketi (**44 spec / 316 test**, tümü geçti) koşuldu; test sayıları README/AGENTS/ROADMAP’e işlendi.
 
 ### Faz 7 / v2.21.0 — Özel Alanlar / Form Düzeni + Otomasyon Kural Motoru (tamamlandı, v2.21.0)
 

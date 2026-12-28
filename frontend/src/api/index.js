@@ -117,5 +117,7 @@ export { ozlukAPI } from './modules/ozluk.js'
 export { filoAPI } from './modules/filo.js'
 export { ozelAlanlarAPI } from './modules/ozelAlanlar.js'
 export { otomasyonAPI } from './modules/otomasyon.js'
+export { eBelgeAPI } from './modules/eBelge.js'
+export { voipAPI } from './modules/voip.js'
 
 

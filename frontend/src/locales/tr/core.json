@@ -1013,7 +1013,9 @@
     "performans": "Performans",
     "filo": "Filo Yönetimi",
     "ozelAlanlar": "Özel Alanlar",
-    "otomasyon": "Otomasyon"
+    "otomasyon": "Otomasyon",
+    "eBelge": "e-Defter / e-SMM",
+    "voip": "Çağrı Merkezi (VoIP)"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

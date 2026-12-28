@@ -24,7 +24,9 @@ const SAYFALAR = [
   { yol: '/ozluk', ad: 'Ozluk' },
   { yol: '/filo', ad: 'Filo' },
   { yol: '/ozel-alanlar', ad: 'Ozel alanlar' },
-  { yol: '/otomasyon', ad: 'Otomasyon' }
+  { yol: '/otomasyon', ad: 'Otomasyon' },
+  { yol: '/e-belge', ad: 'e-Belge' },
+  { yol: '/voip', ad: 'VoIP' }
 ]
 
 // Projenin kendi kural seti: WCAG 2.1 A/AA. PrimeVue'nun kendi bilesenleri

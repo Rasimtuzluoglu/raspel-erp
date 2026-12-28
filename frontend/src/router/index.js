@@ -91,6 +91,13 @@ const routes = [
     meta: { requiresAuth: true, permission: 'ABONELIK_READ' }
   },
   {
+    // e-Belge: e-Defter, e-SMM, entegrator ayarlari ve gonderim gecmisi.
+    path: '/e-belge',
+    name: 'EBelge',
+    component: () => import('../views/EBelge.vue'),
+    meta: { requiresAuth: true, permission: 'EBELGE_READ' }
+  },
+  {
     path: '/bankalar',
     name: 'Bankalar',
     component: () => import('../views/Bankalar.vue'),
@@ -446,6 +453,13 @@ const routes = [
     name: 'BilgiBankasi',
     component: () => import('../views/BilgiBankasi.vue'),
     meta: { requiresAuth: true, permission: 'BILGI_READ' }
+  },
+  {
+    // Cagri Merkezi (VoIP): cagri kayitlari, tikla-ara, entegrator ayarlari.
+    path: '/voip',
+    name: 'Voip',
+    component: () => import('../views/Voip.vue'),
+    meta: { requiresAuth: true, permission: 'VOIP_READ' }
   },
   {
     // Pazarlama: kampanya studyosu, sablonlar, segmentler, izinler, otomasyonlar.

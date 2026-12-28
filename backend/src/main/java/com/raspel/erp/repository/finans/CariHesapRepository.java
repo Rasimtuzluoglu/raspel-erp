@@ -146,6 +146,15 @@ public interface CariHesapRepository extends JpaRepository<CariHesap, Long> {
                              @Param("bakiyeYonu") String bakiyeYonu,
                              Pageable pageable);
 
+    /** e-Belge / VoIP cari arama: ad, vergi no, e-posta, telefon uzerinden (en fazla 50 kayit). */
+    @Query("SELECT c FROM CariHesap c WHERE c.sirketId = :sirketId " +
+            "AND (:q IS NULL OR lower(c.ad) LIKE :q ESCAPE '\\' " +
+            "            OR lower(c.vergiNumarasi) LIKE :q ESCAPE '\\' " +
+            "            OR lower(c.email) LIKE :q ESCAPE '\\' " +
+            "            OR lower(c.telefon) LIKE :q ESCAPE '\\') " +
+            "ORDER BY c.ad ASC")
+    List<CariHesap> aramaAdaylari(@Param("sirketId") Long sirketId, @Param("q") String q, Pageable pageable);
+
     /** Tedarik merkezi cari arama: aktif carilerde ad/e-posta/telefon aramasi (en fazla 50 kayit). */
     @Query("SELECT c FROM CariHesap c WHERE c.sirketId = :sirketId AND c.aktif = true " +
             "AND (:q IS NULL OR lower(c.ad) LIKE :q ESCAPE '\\' " +

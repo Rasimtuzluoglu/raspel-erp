@@ -462,6 +462,12 @@
     ],
     "Otomasyon": [
       "otomasyon"
+    ],
+    "EBelge": [
+      "eBelge"
+    ],
+    "Voip": [
+      "voip"
     ]
   },
   "all": [
@@ -580,6 +586,8 @@
     "ozluk",
     "filo",
     "ozelAlanlar",
-    "otomasyon"
+    "otomasyon",
+    "eBelge",
+    "voip"
   ]
 }

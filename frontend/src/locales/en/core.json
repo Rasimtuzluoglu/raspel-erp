@@ -1013,7 +1013,9 @@
     "performans": "Performance",
     "filo": "Fleet Management",
     "ozelAlanlar": "Custom Fields",
-    "otomasyon": "Automation"
+    "otomasyon": "Automation",
+    "eBelge": "e-Ledger / e-SMM",
+    "voip": "Call Center (VoIP)"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",

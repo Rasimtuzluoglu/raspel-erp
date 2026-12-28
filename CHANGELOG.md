@@ -2,6 +2,31 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.22.0] - 2026-12-28 (Faz 8: e-Defter + e-SMM + VoIP/CTI)
+
+### e-Belge (`ebelge` şeması, `/e-belge`)
+- **Entegratör yapılandırması:** şirket başına entegratör adı, API URL, API anahtarı (maskeli döner; boş bırakılırsa korunur / “temizle” ile silinir), ortam (`TEST/CANLI`), aktiflik; uygulama seviyesi `app.ebelge.url` fallback’i; `saglayiciTanimli` durumu.
+- **e-Defter:** `EDF-YYYY-NNNNNN`; dönem (yıl/ay) + defter türü (`YEVMIYE/KEBIR/ENVANTER`); tutarlar gerçek muhasebe fişlerinden (iptal hariç) otomatik hesaplanır (kayıt sayısı, toplam borç/alacak); dönem+tür tekilliği; `TASLAK` için açıklama düzenleme/silme; gönderim (`POST /edefterler/{id}/gonder`) adaptör üzerinden yapılır.
+- **e-SMM:** `ESM-YYYY-NNNNNN`; müşteri cari + kalemler (açıklama/miktar/birim fiyat), KDV ve stopaj oranları; brüt, KDV, net, stopaj ve tahsil edilecek tutarlar sunucuda hesaplanır; `TASLAK → GONDERILDI` / `IPTAL`.
+- **Gönderim & hata yönetimi:** sağlayıcı tanımlı değilse gönderim açık hatayla (`e-Belge entegratoru yapilandirilmamis ...`) 400 döner, `HATA` gönderim kaydı ve belge üzerinde hata mesajı kalıcıdır; sahte başarı üretilmez. HTTP adaptörü (`EBelgeAdapter`) DB ayarı veya uygulama ayarıyla `Authorization: Bearer` çağrısı yapar, yanıtı `entegratorYanit` olarak saklar (8000 karakter).
+- **Ekran:** `/e-belge` — 9 KPI + sağlayıcı uyarı bandı; e-Defter / e-SMM / Entegratör Ayarları / Gönderim Geçmişi sekmeleri.
+
+### VoIP / CTI (`voip` şeması, `/voip`)
+- **Sağlayıcı ayarı:** sağlayıcı (`OZEL/TWILIO/VONAGE/NETGSM/BULUT_SANTRAL`), API URL/anahtar (maskeli), dahili no, arama yetkisi, aktiflik; otomatik üretilen `gelenWebhookAnahtari` ve webhook yolu; `app.voip.url` fallback’i.
+- **Tıkla-ara:** `POST /api/voip/aramalar`; sağlayıcı yapılandırılmadıysa açık hata döner ve çağrı kaydı oluşturulmaz; başarılı çağrıda `CGR-YYYY-NNNNNN` kaydı `CALIYOR` durumunda açılır.
+- **Gelen arama ekranı:** `GET /api/voip/gelen-bekleyen` (son 30 dk açık gelen çağrılar); ekranda 4 sn polling + süre sayacı, “Cevapla / Reddet / Tamamla” aksiyonları, kapatılınca üst banner.
+- **Webhook (`POST /api/voip/webhook/{anahtar}`, public + CSRF muaf):** `GELEN_ARAMA` (idempotent; aynı `saglayiciCagriId` için mevcut çağrıyı döner), `CEVAPLANDI`, `TAMAMLANDI`, `CEVAPSIZ`, `MESGUL`, `BASARISIZ`; süre hesabı, not/kayıt bağlantısı, telefondan cari eşleştirmesi; geçersiz anahtar 404.
+- **Çağrı kaydı & yaşam döngüsü:** yön/durum/tarih/arama filtresi; detayda olay geçmişi; manuel durum geçişleri (izinli geçişler, terminal durumlar 400) ve not/kayıt URL güncelleme.
+- **Ekran:** `/voip` — 9 KPI + sağlayıcı uyarı bandı; Çağrı Kayıtları / Tıkla-Ara / Entegratör Ayarları sekmeleri; webhook adresi kopyalama.
+
+### Altyapı & doğrulama
+- **V228 migration:** `ebelge` (ayar/edefter/esmm/gonderim) + `voip` (ayar/cagri/olay) şemaları, unique kısıtlar/indeksler, `EBELGE_READ/WRITE`, `VOIP_READ/WRITE`, grant’ler; `SeriNoServisi` EDF/ESM/CGR sayaçları; `/api/voip/webhook/**` public; test şeması güncellendi.
+- Hedefli backend testleri (H2 entegrasyon 5 + güvenlik 5 + adaptör 10) + önceki faz regresyonu geçti; frontend **484 dosya / 4902 test**, lint/i18n/design temiz, bundle **157,0 KB JS / 21,8 KB CSS gzip**; Cypress yeni spec 4/4, `a11y-smoke` 27/27, `navigation` 16/16; Lighthouse `/e-belge`, `/voip` **100/100/100/100**. Final tam paketler: backend **3048 test** (0 hata, 1 skipped), frontend **484 dosya / 4902 test**, Cypress **44 spec / 316 test** — tümü geçti.
+- Canlı E2E: e-Defter gerçek muhasebe fişlerinden (12 kayıt, 25.365 borç/alacak); e-SMM hesapları (12.500 brüt, 2.500 KDV, 1.250 stopaj, 13.750 tahsil); sağlayıcı yokken gönderimler açık 400 + `HATA` kaydı; ayar maskeleme/URL doğrulama; VoIP tıkla-ara sağlayıcı yokken 400 ve kayıt oluşmuyor; webhook ile gelen çağrı idempotent → cevaplandı → tamamlandı (42 sn), cevapsız (15 sn), manuel tamamlama, not/kayıt güncelleme, geçersiz geçiş 400, yanlış anahtar 404; test verileri temizlendi; V228 PostgreSQL’de; Docker 2.22.0.
+
+### Faz 0–8 kapanışı
+- Tüm fazlar (platform + yardım masası/bilgi bankası/canlı destek, abonelik + pazarlama, dijital imza + belge akışı, teknik servis + tedarik merkezi, kalite + bakım + PLM, işe alım + performans + özlük + filo, özel alanlar + otomasyon, e-Defter/e-SMM + VoIP) tamamlandı ve yayınlandı.
+
 ## [2.21.0] - 2026-12-28 (Faz 7: Özel Alanlar / Form Düzeni + Otomasyon Kural Motoru)
 
 ### Özel Alanlar & Form Düzeni (`ozel_alan` şeması, `/ozel-alanlar`)

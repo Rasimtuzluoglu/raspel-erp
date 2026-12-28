@@ -105,6 +105,8 @@ public class SecurityConfig {
                 // Tokenli public tedarikci teklif uclari (goruntuleme ve teklif verme).
                 .requestMatchers(HttpMethod.GET, "/api/tedarik/public/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/tedarik/public/**").permitAll()
+                // VoIP saglayici gelen arama webhook'u (anahtar URL'de dogrulanir).
+                .requestMatchers(HttpMethod.POST, "/api/voip/webhook/**").permitAll()
                 // Base health (aggregate UP/DOWN) aciktir; show-details=when-authorized
                 // oldugu icin anonim istek detay gormez. Prometheus metrikleri hassas
                 // altyapi bilgisi tasir; yalnizca platform yoneticisi veya scrape token'i
@@ -185,6 +187,7 @@ public class SecurityConfig {
                     || path.startsWith("/api/canli-destek/public/")
                     || path.startsWith("/api/imzalar/public/")
                     || path.startsWith("/api/pazarlama/takip/")
+                    || path.startsWith("/api/voip/webhook/")
                     || path.startsWith("/api/tedarik/public/"));
         };
     }

@@ -31,6 +31,16 @@ public class EntegrasyonHazirlikService {
         return dolu(voipUrl);
     }
 
+    /** e-Belge uygulama seviyesi URL (adaptor fallback). */
+    public String getEBelgeUrl() {
+        return eBelgeUrl != null ? eBelgeUrl : "";
+    }
+
+    /** VoIP uygulama seviyesi URL (adaptor fallback). */
+    public String getVoipUrl() {
+        return voipUrl != null ? voipUrl : "";
+    }
+
     private static boolean dolu(String deger) {
         return deger != null && !deger.isBlank();
     }
