@@ -243,6 +243,11 @@ public class KullaniciController {
         ResponseCookie temiz = ResponseCookie.from("jwt", "")
                 .httpOnly(true).secure(cookieSecure).sameSite("Strict").path("/").maxAge(0).build();
         response.addHeader(HttpHeaders.SET_COOKIE, temiz.toString());
+        // Stateless JWT'de CSRF token'i de oturumla birlikte sonlanir; yeni
+        // oturumda token yeniden uretilir.
+        ResponseCookie xsrfTemiz = ResponseCookie.from("XSRF-TOKEN", "")
+                .httpOnly(false).secure(cookieSecure).sameSite("Strict").path("/").maxAge(0).build();
+        response.addHeader(HttpHeaders.SET_COOKIE, xsrfTemiz.toString());
         return ResponseEntity.noContent().build();
     }
 

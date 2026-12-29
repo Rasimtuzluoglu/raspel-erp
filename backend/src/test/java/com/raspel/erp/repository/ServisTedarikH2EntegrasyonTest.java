@@ -213,7 +213,9 @@ class ServisTedarikH2EntegrasyonTest {
         body2.put("baslik", "Sunucu arizasi");
         body2.put("oncelik", "ACIL");
         body2.put("atananKullaniciId", teknisyen.getId());
-        body2.put("randevuBaslangic", LocalDateTime.now().plusHours(1).withNano(0).toString());
+        // Gece yarısına yakın koşularda +1 saat ertesi güne taşıp "bugün"
+        // sayımını bozmasın diye randevu her zaman bugün 23:59'a sabitlenir.
+        body2.put("randevuBaslangic", LocalDate.now().atTime(23, 59).toString());
         Map<String, Object> sonuc2 = servisService.olustur(s1, admin.getId(), body2);
         Map<String, Object> emri2 = isEmri(sonuc2);
         long id2 = id(emri2.get("id"));

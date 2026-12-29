@@ -84,7 +84,9 @@ describe('importAPI.hareket', () => {
 
   it('hareket import ucunu doğru yoldan çağırır', async () => {
     await importAPI.hareket(new Blob(['cariId;tarih;tur;tutar;aciklama\n']))
-    expect(apiClient.post).toHaveBeenCalledWith('/import/hareket', expect.any(FormData))
+    expect(apiClient.post).toHaveBeenCalledWith('/import/hareket', expect.any(FormData), {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   })
 })
 

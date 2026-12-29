@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.25.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma düzeltmeleri)
+## Güncel Durum (v2.25.1 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF düzeltmeleri)
 
-- Testler: **3070 backend** (JUnit 5, 1 skipped) + **487 dosya / 4928 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3073 backend** (JUnit 5, 1 skipped) + **488 dosya / 4934 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.25.1 — Veri İçe Aktar multipart/CSRF düzeltmesi (tamamlandı, v2.25.1)
+
+- **Sorun:** `v2.25.0`’da `importAPI`’den kaldırılan `multipart/form-data` başlığı nedeniyle Axios `FormData`’yı varsayılan `application/json` ile JSON’a çevirip 500 `MultipartException` üretiyordu; ayrıca stateless JWT’de Spring Security’nin varsayılan `CsrfAuthenticationStrategy`’si her doğrulanmış istekte `XSRF-TOKEN` çerezini siliyor, POST istekleri 401 alıp `/giris`’e atıyordu.
+- **Çözüm:** `importAPI` dört ucunda multipart başlığı geri getirildi; `client.js` istek interceptor’ına `FormData` için otomatik multipart başlığı eklendi; `CsrfConfigurer.sessionAuthenticationStrategy(NullAuthenticatedSessionStrategy)` ile stateless JWT’de CSRF token rotasyonu kapatıldı; logout `XSRF-TOKEN`’ı açıkça temizler; `MultipartException` 400 döner. `ServisTedarikH2EntegrasyonTest`’teki gece yarısı kırılganlığı giderildi.
+- **Canlı test:** Masaüstü `raspel_stok.csv` (671 satır) gerçek tarayıcı arayüzünden → **668 başarılı**, 3 negatif miktar hatası; sayfa `/veri-aktar`’da kaldı, oturum kapanmadı, backend restart/OOM yok; Lighthouse `/veri-aktar` 100x4. Backend 3073 test; frontend 488 dosya / 4934 test; Docker 2.25.1.
 
 ### Düzeltme / v2.25.0 — Veri İçe Aktar sağlamlaştırma (tamamlandı, v2.25.0)
 

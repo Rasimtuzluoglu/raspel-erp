@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
@@ -137,6 +138,12 @@ public class SecurityConfig {
             http.csrf(csrf -> csrf
                     .csrfTokenRepository(tokenRepository)
                     .csrfTokenRequestHandler(requestHandler)
+                    // Stateless JWT: JwtAuthFilter her istekte SecurityContext kurar;
+                    // varsayilan CsrfAuthenticationStrategy bunu "yeni giris" sanip
+                    // XSRF-TOKEN cerezini her istekte siler (cerez donusumlu olarak
+                    // silinir/yeniden uretilir, POST istekleri 401'e duser). Oturum
+                    // olmadigi icin kimlik dogrulamada CSRF token'i dondurulmez.
+                    .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy())
                     .ignoringRequestMatchers(bearerIstekMatcher(), publicDestekCsrfMatcher()));
             http.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class);
         } else {

@@ -185,6 +185,16 @@ class VeriImportControllerTest {
     }
 
     @Test
+    void shouldReturn400WhenRequestIsNotMultipart() throws Exception {
+        mockMvc.perform(post("/api/import/stok")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"test\":1}")
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("multipart/form-data")));
+    }
+
+    @Test
     void shouldReturn400ForEmptyFile() throws Exception {
         MockMultipartFile bos = new MockMultipartFile("file", "bos.csv", "text/csv", new byte[0]);
 

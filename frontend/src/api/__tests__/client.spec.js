@@ -110,6 +110,30 @@ describe('api/client.js interceptors', () => {
     expect(cfg.timeout).toBe(30000)
   })
 
+  it('istek: FormData govdesinde Content-Type multipart/form-data yapilir', () => {
+    const handler = requestHandlers[0].fulfilled
+    const formData = new FormData()
+    formData.append('file', new File(['icerik'], 'veri.csv', { type: 'text/csv' }))
+    const cfg = handler({
+      url: '/import/stok',
+      method: 'post',
+      data: formData,
+      headers: { 'Content-Type': 'application/json' }
+    })
+    expect(cfg.headers['Content-Type']).toBe('multipart/form-data')
+  })
+
+  it('istek: JSON govdesinin Content-Type degeri degistirilmez', () => {
+    const handler = requestHandlers[0].fulfilled
+    const cfg = handler({
+      url: '/stoklar',
+      method: 'post',
+      data: { ad: 'Urun' },
+      headers: { 'Content-Type': 'application/json' }
+    })
+    expect(cfg.headers['Content-Type']).toBe('application/json')
+  })
+
   it('istek: cagiran kendi timeout degerini verirse dokunulmaz', () => {
     const handler = requestHandlers[0].fulfilled
     expect(handler({ url: '/exports/faturalar', timeout: 5000 }).timeout).toBe(5000)

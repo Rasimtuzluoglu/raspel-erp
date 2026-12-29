@@ -2,6 +2,26 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.25.1] - 2026-12-29 (Veri İçe Aktar multipart/CSRF düzeltmesi — giriş ekranına atma giderildi)
+
+### Veri İçe Aktar — multipart ve CSRF
+- **Multipart başlığı geri geldi:** `importAPI` dört ucunda `Content-Type: multipart/form-data` yeniden gönderiliyor. `apiClient`’ın varsayılan `application/json` başlığı Axios 1.23’te `FormData`’yı JSON’a çeviriyor; backend `MultipartException` (500) dönüyordu. Tarayıcı adaptörü multipart başlığını gönderimde kaldırıp boundary’yi kendisi ekler.
+- **FormData güvenlik ağı (`client.js`):** İstek interceptor’ı `config.data instanceof FormData` ise `Content-Type`’ı otomatik `multipart/form-data` yapar; teslimat fotoğrafı/imza gibi aynı hataya açık diğer yüklemeler de korunur.
+- **Stateless JWT’de CSRF çerezi rotasyonu kapatıldı:** Spring Security’nin varsayılan `CsrfAuthenticationStrategy`’si her JWT-doğrulanmış istekte `XSRF-TOKEN` çerezini siliyor, bir sonraki istekte yeniden üretiyordu (cerez dönüşümlü olarak silinip eklendiği için POST’lar 401’e düşüp `/giris`’e atıyordu). `CsrfConfigurer.sessionAuthenticationStrategy(NullAuthenticatedSessionStrategy)` ile token oturum boyunca sabitlendi.
+- **Logout:** `/api/kullanicilar/cikis` artık `jwt` ile birlikte `XSRF-TOKEN` çerezini de açıkça temizler (stateless strateji sonrası da).
+- **Backend hata yönetimi:** `MultipartException` için `GlobalExceptionHandler` 500 yerine anlamlı 400 (`Dosya yükleme isteği multipart/form-data olmalıdır.`) döner.
+
+### Testler
+- `dosyaImport.spec.js` (4 uç multipart başlığı + FormData) ve `client.spec.js` FormData/JSON interceptor testleri; `cariRiskli.spec.js` multipart config beklentisi güncellendi.
+- `CsrfSecurityTest`: JWT ile doğrulanmış ardışık isteklerde `XSRF-TOKEN` çerezini silinmediğini doğrulayan regresyon testi (mock JwtUtil/AktifOturumService/UserDetailsService).
+- `GlobalExceptionHandlerTest` + `VeriImportControllerTest`: multipart olmayan istekte 400 testi.
+- `ServisTedarikH2EntegrasyonTest`: gece yarısı sınırında `now + 1 saat` ertesi güne taşıp “bugün” sayımını bozuyordu; randevu bugün 23:59’a sabitlendi.
+
+### Doğrulama
+- Backend tam paket: **3073 test**, 0 hata, 1 skipped. Frontend tam paket: **488 dosya / 4934 test**; lint / i18n:strict temiz.
+- Canlı tarayıcı testi (masaüstü `raspel_stok.csv`, 671 satır): istek `multipart/form-data; boundary=...` gitti, **668 başarılı** + 3 negatif miktar hatası; sayfa `/veri-aktar`’da kaldı, oturum kapanmadı, backend restart/OOM yok; test stokları temizlendi.
+- Lighthouse `/veri-aktar`: 100/100/100/100; Docker **2.25.1**.
+
 ## [2.25.0] - 2026-12-29 (Veri İçe Aktar: bellek/restart, BOM, barkod ve timeout düzeltmeleri)
 
 ### Stok / Cari / Hareket toplu içe aktarma

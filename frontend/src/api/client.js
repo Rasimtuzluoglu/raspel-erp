@@ -126,6 +126,13 @@ const cihazKimligiOku = () => {
 // Sunucu tarafi (PDF/fis) belge dili icin aktif arayuz dilini bildir.
 apiClient.interceptors.request.use((config) => {
   config.headers = config.headers || {}
+  // FormData govdeli isteklerde varsayilan application/json basligi Axios'un
+  // FormData'yi JSON'a cevirmesine yol acar (multipart bekleyen uclar 500/400
+  // doner). Basligi multipart yaparak donusumu engelle; tarayici adaptoru
+  // gonderim sirasinda bu basligi kaldirip boundary'yi kendisi ekler.
+  if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+    config.headers['Content-Type'] = 'multipart/form-data'
+  }
   try {
     const dil = (typeof localStorage !== 'undefined' && localStorage.getItem('lang') === 'en') ? 'en' : 'tr'
     config.headers['Accept-Language'] = dil

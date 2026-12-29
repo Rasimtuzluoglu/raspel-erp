@@ -15,6 +15,7 @@ import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -118,6 +119,17 @@ class GlobalExceptionHandlerTest {
         String mesaj = (String) response.getBody().get("message");
         assertEquals("Yüklenen dosya çok büyük. Dosya başına en fazla 10 MB olabilir (toplam istek limiti: 20 MB).", mesaj);
         assertFalse(mesaj.contains("5MB"), "Sabit 5MB ifadesi kaldirilmalidir");
+    }
+
+    @Test
+    void handleMultipart_multipartOlmayanIstekteBadRequestDoner() {
+        ResponseEntity<Map<String, Object>> response = handler.handleMultipart(
+                new MultipartException("Current request is not a multipart request"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(400, response.getBody().get("status"));
+        String mesaj = (String) response.getBody().get("message");
+        assertTrue(mesaj.contains("multipart/form-data"), mesaj);
     }
 
     @Test

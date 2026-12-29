@@ -182,27 +182,37 @@ export const excelAPI = {
 }
 
 export const importAPI = {
-  // Content-Type elle gönderilmez: tarayıcı FormData için boundary'li
-  // multipart başlığını kendisi ekler.
+  // Content-Type multipart/form-data zorunlu: apiClient varsayılan olarak
+  // application/json gönderir; Axios bu başlıkla FormData'yı JSON'a çevirir
+  // (backend multipart beklemez, 500 döner). Tarayıcı adaptörü bu başlığı
+  // gönderimden önce kaldırır ve boundary'li multipart'ı kendisi oluşturur.
   stok(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/stok', formData)
+    return apiClient.post('/import/stok', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   },
   cari(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/cari', formData)
+    return apiClient.post('/import/cari', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   },
   alisFatura(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/alis-fatura', formData)
+    return apiClient.post('/import/alis-fatura', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   },
   hareket(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/hareket', formData)
+    return apiClient.post('/import/hareket', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   }
 }
 
