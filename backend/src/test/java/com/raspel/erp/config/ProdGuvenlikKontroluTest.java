@@ -16,8 +16,9 @@ class ProdGuvenlikKontroluTest {
         ReflectionTestUtils.setField(kontrol, "aiEncryptionKey", "guclu-ai-anahtari-1234");
         ReflectionTestUtils.setField(kontrol, "vaultEncryptionKey", "guclu-vault-anahtari-1234");
         ReflectionTestUtils.setField(kontrol, "storageType", "local");
-        ReflectionTestUtils.setField(kontrol, "minioAccessKey", "");
-        ReflectionTestUtils.setField(kontrol, "minioSecretKey", "");
+        ReflectionTestUtils.setField(kontrol, "s3AccessKey", "");
+        ReflectionTestUtils.setField(kontrol, "s3SecretKey", "");
+        ReflectionTestUtils.setField(kontrol, "s3Endpoint", "");
         ReflectionTestUtils.setField(kontrol, "relayEnabled", false);
         ReflectionTestUtils.setField(kontrol, "rabbitmqPassword", "rabbit-guclu");
         ReflectionTestUtils.setField(kontrol, "dbPassword", "db-guclu-sifre");
@@ -101,5 +102,51 @@ class ProdGuvenlikKontroluTest {
         ReflectionTestUtils.setField(kontrol, "strictDomains", true);
         ReflectionTestUtils.setField(kontrol, "httpsOnly", false);
         assertThrows(IllegalStateException.class, kontrol::kontrol);
+    }
+
+    private ProdGuvenlikKontrolu s3Kontrol() {
+        ProdGuvenlikKontrolu kontrol = olustur(true);
+        ReflectionTestUtils.setField(kontrol, "storageType", "s3");
+        ReflectionTestUtils.setField(kontrol, "s3Endpoint", "http://seaweedfs:8333");
+        ReflectionTestUtils.setField(kontrol, "s3AccessKey", "raspel-storage");
+        ReflectionTestUtils.setField(kontrol, "s3SecretKey", "cok-guclu-s3-anahtari-2026");
+        return kontrol;
+    }
+
+    @Test
+    void prodS3GecerliAyarlarlaBasarili() {
+        assertDoesNotThrow(() -> s3Kontrol().kontrol());
+    }
+
+    @Test
+    void prodS3EksikKimlikBilgileriReddedilir() {
+        ProdGuvenlikKontrolu kontrol = s3Kontrol();
+        ReflectionTestUtils.setField(kontrol, "s3SecretKey", "");
+        assertThrows(IllegalStateException.class, kontrol::kontrol);
+    }
+
+    @Test
+    void prodS3ZayifParolaReddedilir() {
+        ProdGuvenlikKontrolu kontrol = s3Kontrol();
+        ReflectionTestUtils.setField(kontrol, "s3SecretKey", "changeme");
+        assertThrows(IllegalStateException.class, kontrol::kontrol);
+    }
+
+    @Test
+    void prodS3ZayifKullaniciAdiReddedilir() {
+        ProdGuvenlikKontrolu kontrol = s3Kontrol();
+        ReflectionTestUtils.setField(kontrol, "s3AccessKey", "admin");
+        assertThrows(IllegalStateException.class, kontrol::kontrol);
+    }
+
+    @Test
+    void prodS3EksikVeyaGecersizEndpointReddedilir() {
+        ProdGuvenlikKontrolu kontrol = s3Kontrol();
+        ReflectionTestUtils.setField(kontrol, "s3Endpoint", "");
+        assertThrows(IllegalStateException.class, kontrol::kontrol);
+
+        ProdGuvenlikKontrolu kontrol2 = s3Kontrol();
+        ReflectionTestUtils.setField(kontrol2, "s3Endpoint", "seaweedfs:8333");
+        assertThrows(IllegalStateException.class, kontrol2::kontrol);
     }
 }

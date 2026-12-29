@@ -9,7 +9,7 @@ import java.security.SecureRandom;
 import java.util.Arrays;
 
 /**
- * AES-256-GCM şifreleme yardımcıları. Yedek dosyalarının bulut (MinIO) kopyalarını
+ * AES-256-GCM şifreleme yardımcıları. Yedek dosyalarının bulut (S3) kopyalarını
  * şifrelemek için kullanılır. Çıktı formatı: [12 bayt IV] + [şifreli veri]
  * (GCM tag = 128 bit, otomatik ekli). Anahtar env'den gelen herhangi uzunlukta bir
  * dize olabilir; AES geçerli anahtar uzunluğuna (16/24/32 bayt) SHA-256 ile normalize edilir.

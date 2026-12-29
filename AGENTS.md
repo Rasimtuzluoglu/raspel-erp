@@ -10,7 +10,7 @@
 # Backend (Java 21 + Spring Boot 3.5 + Maven)
 cd backend
 mvn -B compile -q          # Compile
-mvn -B test -q             # Run 3048 tests (H2 in-memory)
+mvn -B test -q             # Run 3065 tests (H2 in-memory)
 mvn -B clean verify        # Full build with tests + JaCoCo gate
 mvn spring-boot:run        # Run dev server on :8081
 
@@ -39,11 +39,12 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Database | PostgreSQL 16 + Flyway migrations |
 | Cache | Redis 7 |
 | Queue | RabbitMQ 3 |
+| Object Storage | SeaweedFS 4.59 (S3 uyumlu, AWS SDK v2; `local` fallback) |
 | Frontend | Vue 3, Vite 5, PrimeVue 4, Pinia |
 | Auth | JWT + BCrypt + TOTP 2FA |
 | Container | Docker Compose (11 services; adminer/k6 profilli) |
 | CI/CD | GitHub Actions |
-| Tests | JUnit 5 (3048) + Vitest (4902) + Cypress (44 spec) |
+| Tests | JUnit 5 (3065) + Vitest (4902) + Cypress (44 spec) |
 
 ## Project Structure
 
@@ -113,7 +114,7 @@ raspel-erp/
 
 ## Code Quality
 
-- Backend: 3048 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
+- Backend: 3065 tests (JUnit 5, H2, Mockito) + JaCoCo coverage gate, must pass before commit
 - Frontend: 4902 tests (Vitest) + coverage gate, zero ESLint warnings required; `npm run i18n:strict` clean
 - CI runs on push/PR to main: backend (compile+test+coverage), frontend (lint+i18n+test+build+bundle), e2e (Cypress + axe a11y), security (Trivy, Gitleaks)
 

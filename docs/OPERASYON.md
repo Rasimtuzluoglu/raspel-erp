@@ -81,7 +81,7 @@ calistirilamadi`).
 
 ## 4. Yedekleme ve Kurtarma
 
-- Günlük otomatik `pg_dump` → `APP_BACKUP_DIR`; şifreli bulut kopyası MinIO'ya.
+- Günlük otomatik `pg_dump` → `APP_BACKUP_DIR`; şifreli bulut kopyası S3 uyumlu nesne deposuna (SeaweedFS).
 - Elle yedek: `scripts/backup.ps1` (parola argv'de değil ortam değişkeniyle geçer).
 - Kurtarma tatbikatı: `scripts/disaster-recovery-test.ps1` (üç ayda bir).
 - Günlük yedek doğrulama uygulama içinde otomatik çalışır (`BackupService.gunlukYedekDogrulama`).
@@ -144,7 +144,7 @@ sh -c 'if [ -f /wal-archive/%f ]; then cmp -s %p /wal-archive/%f; else cp %p /wa
 
 ### 4b. Offsite (harici) yedek
 
-MinIO aynı sunucuda olduğundan offsite kopya ayrıca alınmalıdır. Script üç hedefi
+SeaweedFS aynı sunucuda olduğundan offsite kopya ayrıca alınmalıdır. Script üç hedefi
 destekler (birini ortam değişkeniyle seçin):
 
 ```powershell

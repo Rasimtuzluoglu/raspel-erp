@@ -109,7 +109,7 @@
         <h2>{{ t('sistemDurum.depolama') }}</h2>
         <div class="yedek-ozet">
           <div>
-            <span>{{ t('sistemDurum.tip') }}</span><strong>{{ durum?.depolama?.tip === 'minio' ? 'MinIO (S3)' : t('sistemDurum.yerelDisk') }}</strong>
+            <span>{{ t('sistemDurum.tip') }}</span><strong>{{ durum?.depolama?.tip === 's3' ? 'S3 (SeaweedFS)' : t('sistemDurum.yerelDisk') }}</strong>
           </div>
           <div>
             <span>{{ t('sistemDurum.nesneSayisi') }}</span><strong>{{ durum?.depolama?.nesneSayisi ?? 0 }}</strong>

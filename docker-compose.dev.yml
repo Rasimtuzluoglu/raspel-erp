@@ -72,21 +72,28 @@ services:
     depends_on:
       - postgres
 
-  minio:
-    # Digest pin (immutable). Karsilik gelen MinIO surumu: RELEASE.2025-09-07T16-13-09Z.
-    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
-    container_name: raspel-minio
-    command: server /data --console-address ":9001"
+  seaweedfs:
+    # Digest pin (immutable). Karsilik gelen SeaweedFS surumu: 4.59.
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    container_name: raspel-seaweedfs
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        printf '{"identities":[{"name":"raspel","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json
+        chmod 644 /tmp/s3.json
+        exec /entrypoint.sh server -s3 -s3.port=8333 -s3.config=/tmp/s3.json -filer
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-raspel-s3}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-raspel-dev-s3-secret}
     ports:
-      - "127.0.0.1:${DEV_MINIO_PORT:-9002}:9000"
-      - "127.0.0.1:${DEV_MINIO_CONSOLE_PORT:-9003}:9001"
+      - "127.0.0.1:${DEV_S3_PORT:-8334}:8333"
+      - "127.0.0.1:${DEV_S3_UI_PORT:-8889}:8888"
     volumes:
-      - minio_data:/data
+      - seaweedfs_data:/data
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:9333/cluster/status"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -97,4 +104,4 @@ services:
 
 volumes:
   postgres_data:
-  minio_data:
+  seaweedfs_data:

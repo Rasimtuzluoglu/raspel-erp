@@ -23,7 +23,7 @@ This keeps the project folder clean.
 Saves to `Documents\RaspelERP Backups\raspelerp_DAILY_YYYYMMDD_HHmmss.sql.gz`. Keeps the last N daily backups (`-KeepDays 30` default; pass `-KeepDays 7` for 7).
 
 > **Format:** `raspelerp_{TYPE}_{yyyyMMdd}_{HHmmss}.sql.gz` — this is the canonical format used
-> consistently by BackupService (backend), `backup.ps1` and `restore.ps1`. Bulut (MinIO)
+> consistently by BackupService (backend), `backup.ps1` and `restore.ps1`. Bulut (S3 / SeaweedFS)
 > kopyaları şifreleme açıksa aynı adın `.enc` sonekiyle AES-256-GCM olarak saklanır.
 
 ### Manual Restore

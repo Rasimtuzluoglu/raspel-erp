@@ -2,6 +2,20 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.23.0] - 2026-12-29 (Altyapı: MinIO kaldırıldı — SeaweedFS + AWS SDK v2 S3 geçişi)
+
+### Nesne depolama yeniden kurulumu
+- **MinIO tamamen kaldırıldı:** MinIO sunucusu, `io.minio:minio` Java SDK'sı, `MinioConfig`, `MINIO_*` ortam değişkenleri, Compose `minio` servisi/`minio_data` hacmi, test/TRIVY muafiyetleri ve aktif doküman referansları kaldırıldı.
+- **Depolama soyutlaması:** Yeni `NesneDeposu` arayüzü + `S3NesneDeposu` (AWS SDK v2 `software.amazon.awssdk:s3` 2.61.8, özel endpoint, path-style erişim, URLConnection HTTP istemcisi, bağlantı/soket zaman aşımları) + `YerelNesneDeposu`; `DosyaDepolamaService` mevcut üst seviye API'sini korur, `kullanim().tip` değeri `s3`/`local` döner.
+- **Yapılandırma:** `app.storage.s3.*` (`S3_ENDPOINT`, `S3_PUBLIC_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`, `S3_REGION`, `S3_PATH_STYLE`, `S3_*_TIMEOUT_MS`); prod varsayılanı `APP_STORAGE_TYPE=s3`; `ProdGuvenlikKontrolu` S3 kimlik bilgileri, zayıf anahtar ve `S3_ENDPOINT` http(s) doğrulaması yapar (fail-fast). `S3_PUBLIC_ENDPOINT`, tarayıcıya dönen imzalı URL'ler için genel adresi tanımlar.
+- **SeaweedFS (Compose):** `chrislusf/seaweedfs:4.59` digest pinli servis; master/volume/filer/S3 gateway tek süreçte (`server -s3 -filer`), S3 kimlik doğrulaması (`s3.json` ortam değişkenlerinden üretilir), `9333/cluster/status` healthcheck'i, kaynak limitleri, `seaweedfs_data` hacmi; dev compose'da `DEV_S3_PORT`/`DEV_S3_UI_PORT`; backend `depends_on: seaweedfs (healthy)`.
+- **Veri taşıma:** Mevcut `raspel-erp` bucket'ı (21 nesne: avatarlar, logolar, belgeler, fotoğraflar, imzalar, sohbet dosyaları, yedekler) S3'ten S3'e rclone ile taşındı ve `rclone check` ile 0 fark doğrulandı; eski MinIO hacmi ve imajı kaldırıldı.
+- **V229 migration:** `sistem.backup_ayar.provider` varsayılanı `S3` yapıldı, eski `MINIO` değerleri `S3` olarak güncellendi.
+- **Yedekleme:** Bulut kopyaları S3 nesne deposunu kullanır (`BackupService` mesaj/comment güncellemeleri); `BackupService.isNesneDeposuAktif()`; S3 yoksa açık hata (sahte başarı yok).
+- **İmzalı URL:** `presignedUrl` güvenli çoklu klasör yollarını (`avatars/s4`) destekler; AWS SDK v2 `S3Presigner` + `S3_PUBLIC_ENDPOINT` ile tarayıcıda açılabilir imzalı URL üretir.
+- **Frontend:** Sistem Durumu `tip=s3` için "S3 (SeaweedFS)" gösterir; Yedekler sağlayıcı seçeneği "S3 uyumlu (SeaweedFS vb.)" ve varsayılan `S3`.
+- **Doğrulama:** `DosyaDepolamaServiceTest`, `S3NesneDeposuTest`, `ProdGuvenlikKontroluTest` ve tam backend paketi (**3065 test**, 0 hata, 1 skipped) + tam frontend paketi (**484 dosya / 4902 test**) yeşil; canlı doğrulamada `/api/sistem/durum` `tip=s3` + 21 nesne, taşınan logo/avatar dosyaları 200, yeni dosya yükleme + backend üzerinden okuma + imzalı URL ile doğrudan S3 erişimi (200), yedek bulut senkronizasyonu (S3) doğrulandı; Docker 2.23.0.
+
 ## [2.22.0] - 2026-12-28 (Faz 8: e-Defter + e-SMM + VoIP/CTI)
 
 ### e-Belge (`ebelge` şeması, `/e-belge`)

@@ -225,11 +225,11 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  minio:
-    # Digest pin (immutable). Karsilik gelen MinIO surumu: RELEASE.2025-09-07T16-13-09Z.
+  seaweedfs:
+    # Digest pin (immutable). Karsilik gelen SeaweedFS surumu: 4.59.
     # Tag yerine digest kullanilir; boylece registry'ye erisim olmasa bile yerel imajla calisir.
-    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
-    container_name: raspel-minio
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    container_name: raspel-seaweedfs
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -240,26 +240,32 @@ services:
       - FOWNER
       - SETGID
       - SETUID
-    command: server /data --console-address ":9001"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        printf '{"identities":[{"name":"raspel","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json
+        chmod 644 /tmp/s3.json
+        exec /entrypoint.sh server -s3 -s3.port=8333 -s3.config=/tmp/s3.json -filer
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
     ports:
-      - "127.0.0.1:9000:9000"
-      - "127.0.0.1:9001:9001"
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
     volumes:
-      - minio_data:/data
+      - seaweedfs_data:/data
     restart: unless-stopped
     networks:
       - backend-net
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD", "curl", "-fsS", "http://localhost:9333/cluster/status"]
       interval: 10s
       timeout: 5s
       retries: 5
     deploy:
       resources:
-        limits: { memory: 512m, cpus: "${MINIO_CPU_LIMIT:-0.5}" }
+        limits: { memory: 512m, cpus: "${S3_CPU_LIMIT:-0.5}" }
         reservations: { memory: 128m }
     logging:
       options:
@@ -300,11 +306,14 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-raspel}
       SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
-      APP_STORAGE_TYPE: minio
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-      MINIO_BUCKET: ${MINIO_BUCKET:-raspel-erp}
+      APP_STORAGE_TYPE: s3
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://127.0.0.1:8333}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-raspel-erp}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_PATH_STYLE: ${S3_PATH_STYLE:-true}
       JWT_SECRET: ${JWT_SECRET}
       AI_ENCRYPTION_KEY: ${AI_ENCRYPTION_KEY}
       # Sifre kasasi sifreleme anahtari (AES-256-GCM). AI anahtarindan AYRI.
@@ -369,8 +378,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      minio:
-        condition: service_started
+      seaweedfs:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - backend-net
@@ -703,7 +712,7 @@ volumes:
   backup_data:
   rabbitmq_data:
   letsencrypt_data:
-  minio_data:
+  seaweedfs_data:
   redis_data:
 
 secrets:

@@ -36,7 +36,7 @@ import java.util.zip.GZIPInputStream;
  * — TYPE: DAILY | WEEKLY | MONTHLY | YEARLY. Bu format hem bu serviste hem
  * scripts/backup.ps1 ve scripts/restore.ps1'de tutarlıdır.
  *
- * <p>Bulut (MinIO) kopyaları otomatik senkronizasyon açıksa alınır; şifreleme açıksa
+ * <p>Bulut (S3 nesne depolama) kopyaları otomatik senkronizasyon açıksa alınır; şifreleme açıksa
  * kopya <code>.enc</code> sonekiyle AES-256-GCM olarak yazılır (yerel yedek düz kalır;
  * pratik geri yükleme için gerekir).
  */
@@ -153,7 +153,7 @@ public class BackupService {
     }
 
     private static final Map<String, Object> CONFIG_VARSAYILAN = Map.of(
-            "provider", "MINIO",
+            "provider", "S3",
             "bucketName", "",
             "region", "",
             "autoSync", false,
@@ -319,11 +319,11 @@ public class BackupService {
     }
 
     // ------------------------------------------------------------------
-    // Bulut (MinIO) entegrasyonu
+    // Bulut (S3 nesne depolama) entegrasyonu
     // ------------------------------------------------------------------
 
     private boolean bulutAktif() {
-        return cloudEnabled || (dosyaDepolama != null && dosyaDepolama.isMinioAktif());
+        return cloudEnabled || (dosyaDepolama != null && dosyaDepolama.isNesneDeposuAktif());
     }
 
     private Map<String, Object> mevcutConfig() {
@@ -351,7 +351,7 @@ public class BackupService {
     }
 
     /**
-     * Yerel yedek dosyasının şifreli (varsa) kopyasını MinIO "backups/" klasörüne yazar.
+     * Yerel yedek dosyasının şifreli (varsa) kopyasını S3 nesne deposundaki "backups/" klasörüne yazar.
      */
     private void bulutaAktar(Path localFile, String filename) {
         if (!bulutAktif()) return;
@@ -379,7 +379,7 @@ public class BackupService {
     }
 
     /**
-     * MinIO'dan ham/şifreli içeriği okur; .enc ise çözer.
+     * S3 nesne deposundan ham/şifreli içeriği okur; .enc ise çözer.
      */
     private byte[] buluttanVeriOku(String filename) {
         if (!bulutAktif() || !gecerliIsim(filename)) return null;
@@ -506,7 +506,7 @@ public class BackupService {
             log.error("Failed to list local backups", e);
         }
 
-        // MinIO'da olup yerelde olmayan kopyaları ekle.
+        // S3 deposunda olup yerelde olmayan kopyaları ekle.
         if (bulutAktif()) {
             try {
                 for (DosyaDepolamaService.NesneBilgi nesne : dosyaDepolama.listele("backups")) {
@@ -563,7 +563,7 @@ public class BackupService {
                 throw new RuntimeException("Failed to delete backup: " + filename, e);
             }
         }
-        // MinIO cascade: hem düz hem .enc kopyaları sil.
+        // S3 cascade: hem düz hem .enc kopyaları sil.
         if (bulutAktif()) {
             dosyaDepolama.sil("backups", filename);
             dosyaDepolama.sil("backups", filename + ".enc");
@@ -575,7 +575,7 @@ public class BackupService {
 
     /**
      * Bir yedek dosyasını geri yükler (gunzip | psql). Dosya .sql.gz formatında olmalıdır.
-     * Yerelde yoksa MinIO'dan indirir (şifreliyse çözer).
+     * Yerelde yoksa S3 nesne deposundan indirir (şifreliyse çözer).
      */
     public String restoreBackup(String filename) {
         if (!gecerliIsim(filename)) {
@@ -1051,13 +1051,13 @@ public class BackupService {
     }
 
     /**
-     * Bulut (MinIO) senkronizasyonu. MinIO aktif değilse ya da dosya yoksa açık hata
+     * Bulut (S3 nesne depolama) senkronizasyonu. Depolama aktif değilse ya da dosya yoksa açık hata
      * döner (sahte başarı yok). Şifreleme açıksa kopya .enc olarak yazılır.
      */
     public Map<String, Object> syncToCloud(String filename) {
         if (!bulutAktif()) {
             throw new BusinessException("Bulut depolama yapılandırılmamış. "
-                    + "MinIO aktif değil (APP_STORAGE_TYPE=minio) — buluta senkronize edilemez.");
+                    + "S3 nesne depolama aktif değil (APP_STORAGE_TYPE=s3) — buluta senkronize edilemez.");
         }
         if (filename == null || filename.isBlank()) {
             List<Map<String, Object>> backups = listBackups();
@@ -1084,7 +1084,7 @@ public class BackupService {
         sonSenkronGuncelle();
         Map<String, Object> cfg = mevcutConfig();
         return Map.of(
-                "message", "Yedek bulut (MinIO) deposuna iletildi.",
+                "message", "Yedek bulut (S3) deposuna iletildi.",
                 "filename", filename,
                 "provider", str(cfg, "provider"),
                 "encrypted", sifrelemeAktif(),

@@ -33,7 +33,7 @@ public class FileUploadController {
 
     /**
      * Logo gibi public dosyalarda "dosya adi -> tenant klasoru" cozumunun kisa sureli
-     * onbellegi. Aksi halde her istekte MinIO'da tum klasor listelenir (yuksek gecikme).
+     * onbellegi. Aksi halde her istekte S3 nesne deposunda tum klasor listelenir (yuksek gecikme).
      */
     private static final long COZUM_TTL_MS = 10 * 60 * 1000L;
     private record KlasorCozumu(String klasor, long zaman) {}
@@ -73,7 +73,7 @@ public class FileUploadController {
 
     /**
      * REDTEAM H-2: İmzalı URL üretilen uç için <b>platform yöneticisi</b>
-     * şartı. Bu uç MINIO'da key'i olan HER dosya için geçerli, süreli URL
+     * şartı. Bu uç S3 nesne deposunda key'i olan HER dosya için geçerli, süreli URL
      * üretiyordu; testte kanıtlandı: Şirket B admin'i
      * {@code klasor=backups&dosya=raspelerp_DAILY_*.sql.gz} ile TÜM şirketlerin
      * veritabanı yedeğinin imzalı URL'sini aldı. {@code hasRole('ADMIN')} şirkete
@@ -123,7 +123,7 @@ public class FileUploadController {
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE')")
     public ResponseEntity<Map<String, String>> uploadSirketLogo(@RequestParam("file") MultipartFile file) {
         // Logolar public oldugu icin tenant alt klasoru yerine duz klasore yazilir; okuma
-        // dogrudan tek MinIO cagrisiyla yapilir (eski dosyalar fallback ile bulunur).
+        // dogrudan tek S3 cagrisiyla yapilir (eski dosyalar fallback ile bulunur).
         return dosyaYukle(file, LOGO_KLASOR, "/api/uploads/sirket-logos/");
     }
 
@@ -239,7 +239,7 @@ public class FileUploadController {
         }
         String url = dosyaDepolama.presignedUrl(klasor, dosya, sure);
         if (url == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "İmzalı URL üretilemedi (MinIO aktif olmayabilir)"));
+            return ResponseEntity.badRequest().body(Map.of("error", "İmzalı URL üretilemedi (S3 depolama aktif olmayabilir)"));
         }
         return ResponseEntity.ok(Map.of("url", url));
     }
@@ -323,7 +323,7 @@ public class FileUploadController {
 
     /**
      * Logo gibi public dosyalar için tüm tenant klasörlerini tarar. Çözülen klasör
-     * kısa süreli bellekte tutulur; böylece her istekte MinIO list çağrısı yapılmaz.
+     * kısa süreli bellekte tutulur; böylece her istekte S3 list çağrısı yapılmaz.
      */
     private ResponseEntity<byte[]> dosyaGetirAnyTenant(String filename, String klasor) {
         String anahtar = klasor + "/" + filename;

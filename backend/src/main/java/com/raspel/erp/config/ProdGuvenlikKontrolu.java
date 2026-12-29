@@ -37,11 +37,14 @@ public class ProdGuvenlikKontrolu {
     @Value("${app.storage.type:local}")
     private String storageType;
 
-    @Value("${MINIO_ROOT_USER:}")
-    private String minioAccessKey;
+    @Value("${app.storage.s3.access-key:}")
+    private String s3AccessKey;
 
-    @Value("${MINIO_ROOT_PASSWORD:}")
-    private String minioSecretKey;
+    @Value("${app.storage.s3.secret-key:}")
+    private String s3SecretKey;
+
+    @Value("${app.storage.s3.endpoint:}")
+    private String s3Endpoint;
 
     @Value("${app.websocket.relay-enabled:false}")
     private boolean relayEnabled;
@@ -80,11 +83,11 @@ public class ProdGuvenlikKontrolu {
     private static final Set<String> ZAYIF_PAROLALAR = Set.of(
             "postgres", "raspel", "raspelredis2026", "raspel123", "password", "passw0rd",
             "admin", "admin123", "root", "123456", "12345678", "changeme", "secret", "test",
-            "minioadmin", "minioadmin123", "raspeldev2026", "test1234!");
+            "raspeldev2026", "test1234!");
 
-    /** Varsayilan/zayif MinIO kullanici adlari prod'da kabul edilmez. */
+    /** Varsayilan/zayif S3 kullanici adlari prod'da kabul edilmez. */
     private static final Set<String> ZAYIF_KULLANICI_ADLARI = Set.of(
-            "minioadmin", "admin", "root", "test", "raspel");
+            "admin", "root", "test", "raspel", "s3admin", "seaweedfs");
 
     @PostConstruct
     public void kontrol() {
@@ -110,10 +113,15 @@ public class ProdGuvenlikKontrolu {
                     "prod profilinde APP_VAULT_ENCRYPTION_KEY zorunludur (en az 16 karakter). "
                             + "Sifre kasasi anahtari olmadan sifreler cozulemez.");
         }
-        if ("minio".equalsIgnoreCase(storageType)) {
-            if (minioAccessKey == null || minioAccessKey.isBlank() || minioSecretKey == null || minioSecretKey.isBlank()) {
+        if ("s3".equalsIgnoreCase(storageType)) {
+            if (s3AccessKey == null || s3AccessKey.isBlank() || s3SecretKey == null || s3SecretKey.isBlank()) {
                 throw new IllegalStateException(
-                        "prod profilinde MINIO_ROOT_USER ve MINIO_ROOT_PASSWORD zorunludur.");
+                        "prod profilinde S3_ACCESS_KEY ve S3_SECRET_KEY zorunludur.");
+            }
+            if (s3Endpoint == null || s3Endpoint.isBlank()
+                    || (!s3Endpoint.trim().startsWith("http://") && !s3Endpoint.trim().startsWith("https://"))) {
+                throw new IllegalStateException(
+                        "prod profilinde S3_ENDPOINT zorunludur ve http:// veya https:// ile baslamalidir.");
             }
         }
         if (relayEnabled && (rabbitmqPassword == null || rabbitmqPassword.isBlank())) {
@@ -134,11 +142,11 @@ public class ProdGuvenlikKontrolu {
         zayifParolaKontrol("DB_PASSWORD", dbPassword);
         zayifParolaKontrol("REDIS_PASSWORD", redisPassword);
         zayifParolaKontrol("RABBITMQ_PASSWORD", rabbitmqPassword);
-        if ("minio".equalsIgnoreCase(storageType)) {
-            zayifParolaKontrol("MINIO_ROOT_PASSWORD", minioSecretKey);
-            if (minioAccessKey != null && ZAYIF_KULLANICI_ADLARI.contains(minioAccessKey.trim().toLowerCase())) {
+        if ("s3".equalsIgnoreCase(storageType)) {
+            zayifParolaKontrol("S3_SECRET_KEY", s3SecretKey);
+            if (s3AccessKey != null && ZAYIF_KULLANICI_ADLARI.contains(s3AccessKey.trim().toLowerCase())) {
                 throw new IllegalStateException(
-                        "prod profilinde MINIO_ROOT_USER varsayilan/zayif bir deger olamaz. Ozel bir hesap kullanin.");
+                        "prod profilinde S3_ACCESS_KEY varsayilan/zayif bir deger olamaz. Ozel bir hesap kullanin.");
             }
         }
         if (corsAllowedOrigins == null || corsAllowedOrigins.isBlank()) {

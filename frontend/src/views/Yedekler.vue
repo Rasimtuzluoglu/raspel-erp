@@ -288,7 +288,7 @@
             <Select
               v-model="cloudConfig.provider"
               :options="[
-                { label: 'MinIO (S3 uyumlu)', value: 'MINIO' }
+                { label: 'S3 uyumlu (SeaweedFS vb.)', value: 'S3' }
               ]"
               option-label="label"
               option-value="value"
@@ -686,7 +686,7 @@ const formatSize = (bytes) => {
 }
 
 const cloudConfig = ref({
-  provider: 'MINIO',
+  provider: 'S3',
   bucketName: '',
   region: '',
   autoSync: false,

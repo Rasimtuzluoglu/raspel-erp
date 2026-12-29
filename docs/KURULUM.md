@@ -57,7 +57,7 @@ Dashboard (`http://localhost:8080/dashboard`) yalnızca `127.0.0.1` üzerinden e
 Sistemi müşteriye tamamen boş teslim etmek için:
 
 ```bash
-# 1. Varsa eski veri/hacimleri temizle (DB, MinIO, yedekler dahil)
+# 1. Varsa eski veri/hacimleri temizle (DB, SeaweedFS, yedekler dahil)
 docker-compose down -v
 
 # 2. Temiz stack'i başlat
@@ -69,7 +69,7 @@ curl -s http://localhost/api/kurulum/durum   # {"kurulumGerekli":true}
 
 Ardından tarayıcıdan giriş yapın; **İlk Kurulum** ekranı açılır ve yalnızca müşteri firması + yönetici hesabı oluşturulur. Demo veri yüklenmez.
 
-> **Not:** `down -v` kalıcı hacimleri (postgres, minio, prometheus, grafana, rabbitmq, redis, letsencrypt, yedekler) siler. Canlı verisi olan bir sunucuda kullanmayın.
+> **Not:** `down -v` kalıcı hacimleri (postgres, seaweedfs, prometheus, grafana, rabbitmq, redis, letsencrypt, yedekler) siler. Canlı verisi olan bir sunucuda kullanmayın.
 
 ## 2. Üretim Kurulumu (SSL ile)
 
@@ -83,6 +83,13 @@ Alan adınızı (ör: `erp.sirketiniz.com`) sunucunuzun IP'sine yönlendirin.
 POSTGRES_PASSWORD=<güçlü-parola>
 REDIS_PASSWORD=<güçlü-parola>
 JWT_SECRET=<uzun-rastgele-base64>
+
+# Nesne depolama (SeaweedFS / S3 uyumlu)
+S3_ACCESS_KEY=<ozel-erisim-anahtari>
+S3_SECRET_KEY=<guclu-gizli-anahtar>
+S3_BUCKET=raspel-erp
+# Imzali URL'lerde tarayiciya donen erisilebilir S3 adresi (bos ise S3_ENDPOINT kullanilir)
+S3_PUBLIC_ENDPOINT=https://erp.sirketiniz.com:8333
 
 # Traefik dashboard erişimi — ÜRETİMDE ZORUNLU (ikisi birlikte)
 # Üretmek için: docker run --rm httpd:alpine htpasswd -nb admin GUCLU_SIFRENIZ
@@ -136,7 +143,7 @@ otomatik devreye girer.
 - Her gece 03:00'te DAILY yedek (30 gün saklama — `APP_BACKUP_RETENTION_DAYS` ile değiştirilebilir)
 - Haftalık (180 gün), Aylık (365 gün), Yıllık (sınırsız)
 - Zamanlama: `APP_BACKUP_AUTO_CRON` (compose varsayılanı `0 0 3 * * ?`)
-- Bulut (MinIO) kopyaları otomatik senkronizasyon (`autoSync`) açıksa çekilir; şifreleme açıksa AES-256-GCM ile `.enc` olarak saklanır
+- Bulut (S3 / SeaweedFS) kopyaları otomatik senkronizasyon (`autoSync`) açıksa çekilir; şifreleme açıksa AES-256-GCM ile `.enc` olarak saklanır
 - UI: **Yedekler** sayfası → yedek al/indir/sil
 
 ### Manuel Yedek

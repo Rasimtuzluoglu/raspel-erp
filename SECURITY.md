@@ -48,8 +48,8 @@ GRAFANA_PASSWORD=
 
 ### Yedekleme / Kurtarma (K10)
 
-- Günlük otomatik `pg_dump` yedeği alınır (uygulama içi `BackupService`, 03:00) ve şifrelenmiş bulut kopyası MinIO'ya yüklenir.
-- MinIO aynı sunucuda çalıştığı için **offsite kopya** için MinIO bucket'ı S3 uyumlu harici depoya replike edilmeli veya `scripts/backup.ps1` çıktısı harici ortama kopyalanmalıdır.
+- Günlük otomatik `pg_dump` yedeği alınır (uygulama içi `BackupService`, 03:00) ve şifrelenmiş bulut kopyası S3 uyumlu nesne deposuna (SeaweedFS) yüklenir.
+- SeaweedFS aynı sunucuda çalıştığı için **offsite kopya** için S3 bucket'ı harici S3 uyumlu depoya replike edilmeli veya `scripts/backup.ps1` çıktısı harici ortama kopyalanmalıdır.
 - PITR (point-in-time recovery) gereksinimi için PostgreSQL WAL arşivleme (`archive_mode=on`) ayrıca yapılandırılmalıdır; mevcut kurulum günlük snapshot seviyesindedir.
 - Kurtarma tatbikatı: `scripts/disaster-recovery-test.ps1` (üç ayda bir çalıştırılması önerilir).
 
@@ -60,7 +60,7 @@ GRAFANA_PASSWORD=
 - **2026-12-27:** Eski JWT anahtarı `.gitleaks.toml` içinde açıkta kaldığı için yeniden üretildi; tüm oturumlar geçersiz oldu. `.gitleaks.toml` içinde secret literal'i tutulmaz ve dosya yol muafiyeti kaldırıldı.
 - `.env` asla commit edilmez; yeni kurulumda `.env.example` kopyalanıp tüm sırlar güçlü rastgele değerlerle doldurulur (`openssl rand -base64 48`).
 - Gitleaks/Trivy CI kapıları zorunludur; `.trivyignore` muafiyetleri yalnız gerekçeli ve süreli olmalıdır.
-- Anahtar sızması şüphesinde yalnız JWT değil; DB/Redis/RabbitMQ/MinIO/VAPID/AI/vault anahtarları da rotate edilmelidir.
+- Anahtar sızması şüphesinde yalnız JWT değil; DB/Redis/RabbitMQ/S3/VAPID/AI/vault anahtarları da rotate edilmelidir.
 
 ## Kapsam Dışı
 

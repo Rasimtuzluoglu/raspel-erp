@@ -11,7 +11,7 @@
 İnternet kesilse de satış yapan PWA · Yapay zeka destekli stok tahmini · Çok kiracılı (multi-tenant) veri izolasyonu · Kurumsal düzeyde güvenlik
 
 [![CI](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.22.0-6366f1)
+![Version](https://img.shields.io/badge/version-2.23.0-6366f1)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -129,7 +129,7 @@ docker-compose up -d      # Traefik + SSL + Prometheus + Grafana dahil 11 servis
 | `traefik` | Reverse proxy + otomatik SSL |
 | `backend` / `frontend` | Uygulama |
 | `postgres` / `redis` / `rabbitmq` | Veri, cache, kuyruk |
-| `minio` | S3 uyumlu yedek deposu |
+| `seaweedfs` | S3 uyumlu nesne depolama (dosya + yedek) |
 | `prometheus` / `grafana` / `alertmanager` | İzleme & alarm |
 | `adminer` | Veritabanı yönetimi |
 
@@ -141,9 +141,9 @@ Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/
 
 | Katman | Kapsam |
 |---|---|
-| Backend | **2.802** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
-| Frontend | **4.083** test (Vitest) + kapsam eşiği |
-| Uçtan uca | **26** Cypress spec + axe erişilebilirlik taraması |
+| Backend | **3.065** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
+| Frontend | **4.902** test (Vitest) + kapsam eşiği |
+| Uçtan uca | **44** Cypress spec + axe erişilebilirlik taraması |
 | Kalite | Sıfır ESLint uyarısı · strict i18n · bundle bütçesi · Trivy & Gitleaks güvenlik taraması |
 
 ```bash

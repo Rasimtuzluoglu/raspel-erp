@@ -1,64 +1,50 @@
 package com.raspel.erp.service.sistem;
 
-import io.minio.BucketExistsArgs;
-import io.minio.GetObjectArgs;
-import io.minio.MakeBucketArgs;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
-import io.minio.RemoveObjectArgs;
-import io.minio.StatObjectArgs;
-import lombok.RequiredArgsConstructor;
+import com.raspel.erp.service.sistem.depolama.NesneDeposu;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Dosya depolama soyutlaması. app.storage.type=minio ise MinIO'ya, değilse yerel
- * dosya sistemine yazar. Üst katman (FileUploadController, BelgeController) bu farkı bilmez.
+ * Dosya depolama soyutlamasi. app.storage.type=s3 ise S3 uyumlu nesne deposuna
+ * (SeaweedFS, RustFS, R2/B2 vb.), degilse yerel dosya sistemine yazar. Ust katman
+ * (FileUploadController, BelgeController, BackupService) bu farki bilmez.
  */
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class DosyaDepolamaService {
 
-    private final MinioClient minioClient;
+    private final NesneDeposu nesneDeposu;
 
-    @Value("${app.storage.type:local}")
-    private String storageType;
-
-    @Value("${app.storage.minio.bucket:raspel-erp}")
-    private String bucket;
-
-    private final Path localRoot = Paths.get("uploads").toAbsolutePath().normalize();
-
-    private boolean minioAktif() {
-        return "minio".equalsIgnoreCase(storageType);
+    public DosyaDepolamaService(NesneDeposu nesneDeposu) {
+        this.nesneDeposu = nesneDeposu;
     }
 
-    public boolean isMinioAktif() {
-        return minioAktif();
+    private boolean s3Aktif() {
+        return "s3".equalsIgnoreCase(nesneDeposu.tip());
+    }
+
+    /** Nesne depolama (S3) aktif mi? (Bulut yedek senkronizasyonu vb. icin.) */
+    public boolean isNesneDeposuAktif() {
+        return s3Aktif();
     }
 
     /**
-     * MinIO için süreli (imzalı) erişim URL'i üretir. Yerel modda null döner.
+     * S3 icin sureli (imzali) erisim URL'i uretir. Yerel modda null doner.
      */
     public String presignedUrl(String klasor, String filename, int saniye) {
-        if (!minioAktif()) return null;
-        // Path traversal ve anahtar kacisi engeli: klasor/dosya adi '..' veya '/'
-        // iceremez; sure MaxIO siniri olan 7 gune (604800 sn) kisitlanir.
-        String k = guvenliNesneParcasi(klasor);
+        if (!s3Aktif()) return null;
+        // Path traversal ve anahtar kacisi engeli: klasor guvenli segmentlerden
+        // olusabilir (ör. avatars/s4), dosya adi tek segmenttir; sure 7 gune kisitlanir.
+        String k = guvenliKlasorYolu(klasor);
         String d = guvenliNesneParcasi(filename);
         if (k == null || d == null) {
             log.warn("İmzalı URL reddedildi (geçersiz nesne yolu)");
@@ -66,17 +52,30 @@ public class DosyaDepolamaService {
         }
         int sure = Math.max(60, Math.min(saniye, 604800));
         try {
-            bucketOlustur();
-            return minioClient.getPresignedObjectUrl(io.minio.GetPresignedObjectUrlArgs.builder()
-                    .method(io.minio.http.Method.GET)
-                    .bucket(bucket)
-                    .object(k + "/" + d)
-                    .expiry(sure)
-                    .build());
+            nesneDeposu.hazirla();
+            return nesneDeposu.presignedUrl(k + "/" + d, sure);
         } catch (Exception e) {
             log.warn("İmzalı URL üretilemedi: {}", e.getMessage());
             return null;
         }
+    }
+
+    /**
+     * Klasor yolu icin '/' ile ayrilmis guvenli segmentler dondurur; '..', '.', bos
+     * segment, ters bolu veya mutlak yol icerirse null doner.
+     */
+    private static String guvenliKlasorYolu(String s) {
+        if (s == null) return null;
+        String t = s.trim();
+        if (t.isEmpty() || t.startsWith("/") || t.endsWith("/") || t.contains("\\") || t.contains("\u0000")) {
+            return null;
+        }
+        for (String parca : t.split("/")) {
+            if (parca.isEmpty() || parca.equals(".") || parca.equals("..") || parca.startsWith(".")) {
+                return null;
+            }
+        }
+        return t;
     }
 
     /** Klasor/dosya adi icin tek segment ve '..'-guvenli deger dondurur; gecersizse null. */
@@ -91,30 +90,22 @@ public class DosyaDepolamaService {
     }
 
     /**
-     * Depolama kullanım bilgisi (MinIO aktifse nesne sayısı ve toplam boyut).
+     * Depolama kullanım bilgisi (S3 aktifse nesne sayısı ve toplam boyut).
      */
-    public java.util.Map<String, Object> kullanim() {
-        java.util.Map<String, Object> r = new java.util.LinkedHashMap<>();
-        r.put("tip", minioAktif() ? "minio" : "local");
-        r.put("bucket", bucket);
-        if (!minioAktif()) {
-            r.put("nesneSayisi", 0);
-            r.put("toplamBoyut", 0);
+    public Map<String, Object> kullanim() {
+        Map<String, Object> r = new LinkedHashMap<>();
+        r.put("tip", nesneDeposu.tip());
+        r.put("bucket", nesneDeposu.bucketAdi());
+        if (!s3Aktif()) {
+            r.put("nesneSayisi", 0L);
+            r.put("toplamBoyut", 0L);
             return r;
         }
         try {
-            bucketOlustur();
-            long sayi = 0;
-            long boyut = 0;
-            Iterable<io.minio.Result<io.minio.messages.Item>> items = minioClient.listObjects(
-                    io.minio.ListObjectsArgs.builder().bucket(bucket).recursive(true).build());
-            for (io.minio.Result<io.minio.messages.Item> res : items) {
-                io.minio.messages.Item item = res.get();
-                sayi++;
-                boyut += item.size();
-            }
-            r.put("nesneSayisi", sayi);
-            r.put("toplamBoyut", boyut);
+            nesneDeposu.hazirla();
+            NesneDeposu.Kullanim k = nesneDeposu.kullanim();
+            r.put("nesneSayisi", k.nesneSayisi());
+            r.put("toplamBoyut", k.toplamBoyut());
         } catch (Exception e) {
             r.put("hata", e.getMessage());
         }
@@ -122,25 +113,11 @@ public class DosyaDepolamaService {
     }
 
     /**
-     * Ham byte dizisini kaydeder (yedekleme gibi multipart olmayan akışlar için).
+     * Ham byte dizisini kaydeder (yedekleme gibi multipart olmayan akislar icin).
      */
     public void kaydetBytes(String klasor, String filename, byte[] icerik, String contentType) {
         try {
-            if (minioAktif()) {
-                bucketOlustur();
-                try (java.io.ByteArrayInputStream bis = new java.io.ByteArrayInputStream(icerik)) {
-                    minioClient.putObject(PutObjectArgs.builder()
-                            .bucket(bucket)
-                            .object(klasor + "/" + filename)
-                            .stream(bis, icerik.length, -1)
-                            .contentType(contentType)
-                            .build());
-                }
-            } else {
-                Path dir = localRoot.resolve(klasor).normalize();
-                Files.createDirectories(dir);
-                Files.write(dir.resolve(filename), icerik);
-            }
+            nesneDeposu.koyBytes(klasor + "/" + filename, icerik, contentType);
         } catch (Exception e) {
             log.warn("Dosya kaydedilemedi ({}): {}", filename, e.getMessage());
             throw new RuntimeException("Dosya kaydedilemedi: " + e.getMessage(), e);
@@ -148,8 +125,8 @@ public class DosyaDepolamaService {
     }
 
     /**
-     * Resim içerik imzası (magic byte) doğrulaması. Tarayıcı-beyanlı MIME/uzantıya
-     * güvenmek yerine içerik gerçekten resim mi diye kontrol eder (polyglot/stored XSS engeli).
+     * Resim icerik imzasi (magic byte) dogrulamasi. Tarayici-beyanli MIME/uzantiya
+     * guvenmek yerine icerik gercekten resim mi diye kontrol eder (polyglot/stored XSS engeli).
      */
     public static boolean resimMagicByteGecerli(byte[] b) {
         if (b == null || b.length < 12) return false;
@@ -178,8 +155,8 @@ public class DosyaDepolamaService {
     }
 
     /**
-     * Dosyayı ilgili klasör altına kaydeder ve üretilen benzersiz dosya adını döndürür.
-     * Sunucu tarafında content-type'ı uzantıya göre belirler (istemci beyanına güvenmez).
+     * Dosyayi ilgili klasor altina kaydeder ve uretilen benzersiz dosya adini dondurur.
+     * Sunucu tarafinda content-type'i uzantiya gore belirler (istemci beyanina guvenmez).
      */
     public String kaydet(String klasor, MultipartFile file) throws IOException {
         String orjinalAd = file.getOriginalFilename() != null ? file.getOriginalFilename() : "dosya";
@@ -191,28 +168,10 @@ public class DosyaDepolamaService {
 
         // Sunucu-tarafi content-type: uzantidan turetilir (istemci Content-Type'ina guvenilmez).
         String sunucuMime = mimeFromUzanti(uzanti);
-        if (minioAktif()) {
-            bucketOlustur();
-            try (InputStream is = file.getInputStream()) {
-                minioClient.putObject(PutObjectArgs.builder()
-                        .bucket(bucket)
-                        .object(klasor + "/" + filename)
-                        .stream(is, file.getSize(), -1)
-                        .contentType(sunucuMime)
-                        .build());
-            } catch (Exception e) {
-                throw new IOException("MinIO'ya yüklenemedi: " + e.getMessage(), e);
-            }
-        } else {
-            Path dir = localRoot.resolve(klasor).normalize();
-            Files.createDirectories(dir);
-            Path target = dir.resolve(filename).normalize();
-            if (!target.startsWith(dir)) {
-                throw new IOException("Geçersiz dosya yolu");
-            }
-            try (InputStream in = file.getInputStream()) {
-                Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-            }
+        try (InputStream is = file.getInputStream()) {
+            nesneDeposu.koy(klasor + "/" + filename, is, file.getSize(), sunucuMime);
+        } catch (RuntimeException e) {
+            throw new IOException("Dosya depolanamadi: " + e.getMessage(), e);
         }
         return filename;
     }
@@ -239,33 +198,13 @@ public class DosyaDepolamaService {
     }
 
     /**
-     * Dosyayı içerik + içerik tipi olarak döndürür.
+     * Dosyayi icerik + icerik tipi olarak dondurur.
      */
     public DepolananDosya getir(String klasor, String filename) {
         try {
-            if (minioAktif()) {
-                String objectName = klasor + "/" + filename;
-                String contentType = "application/octet-stream";
-                try {
-                    contentType = minioClient.statObject(StatObjectArgs.builder()
-                            .bucket(bucket).object(objectName).build()).contentType();
-                } catch (Exception ignored) {
-                }
-                try (InputStream is = minioClient.getObject(GetObjectArgs.builder()
-                        .bucket(bucket).object(objectName).build())) {
-                    return new DepolananDosya(okununca(is), contentType);
-                }
-            } else {
-                Path file = localRoot.resolve(klasor).resolve(filename).normalize();
-                Path dir = localRoot.resolve(klasor).normalize();
-                if (!file.startsWith(dir) || !Files.exists(file)) {
-                    return null;
-                }
-                byte[] icerik = Files.readAllBytes(file);
-                String contentType = Files.probeContentType(file);
-                if (contentType == null) contentType = "application/octet-stream";
-                return new DepolananDosya(icerik, contentType);
-            }
+            NesneDeposu.NesneVerisi veri = nesneDeposu.al(klasor + "/" + filename);
+            if (veri == null) return null;
+            return new DepolananDosya(veri.icerik(), veri.contentType());
         } catch (Exception e) {
             log.warn("Dosya okunamadı ({}): {}", filename, e.getMessage());
             return null;
@@ -274,67 +213,35 @@ public class DosyaDepolamaService {
 
     public void sil(String klasor, String filename) {
         try {
-            if (minioAktif()) {
-                minioClient.removeObject(RemoveObjectArgs.builder()
-                        .bucket(bucket).object(klasor + "/" + filename).build());
-            } else {
-                Path file = localRoot.resolve(klasor).resolve(filename).normalize();
-                Files.deleteIfExists(file);
-            }
+            nesneDeposu.sil(klasor + "/" + filename);
         } catch (Exception e) {
             log.warn("Dosya silinemedi ({}): {}", filename, e.getMessage());
         }
     }
 
     /**
-     * MinIO'da bir klasör altındaki nesneleri (ad, boyut, değiştirme zamanı) listeler.
-     * Yerel modda boş liste döner.
+     * S3 deposunda bir klasor altindaki nesneleri (ad, boyut, degistirme zamani) listeler.
+     * Yerel modda bos liste doner.
      */
     public List<NesneBilgi> listele(String klasor) {
         List<NesneBilgi> sonuc = new ArrayList<>();
-        if (!minioAktif()) return sonuc;
+        if (!s3Aktif()) return sonuc;
         try {
-            bucketOlustur();
-            Iterable<io.minio.Result<io.minio.messages.Item>> items = minioClient.listObjects(
-                    io.minio.ListObjectsArgs.builder().bucket(bucket).prefix(klasor + "/").recursive(true).build());
-            for (io.minio.Result<io.minio.messages.Item> res : items) {
-                io.minio.messages.Item item = res.get();
-                String ad = item.objectName();
-                if (ad.startsWith(klasor + "/")) {
-                    ad = ad.substring(klasor.length() + 1);
+            String onek = klasor + "/";
+            for (NesneDeposu.NesneMeta meta : nesneDeposu.listele(onek)) {
+                String ad = meta.ad();
+                if (ad.startsWith(onek)) {
+                    ad = ad.substring(onek.length());
                 }
-                java.time.ZonedDateTime sonDeg = item.lastModified();
-                sonuc.add(new NesneBilgi(ad, item.size(), sonDeg == null ? 0L : sonDeg.toInstant().toEpochMilli()));
+                sonuc.add(new NesneBilgi(ad, meta.boyut(), meta.sonDegistirme()));
             }
         } catch (Exception e) {
-            log.warn("MinIO nesneleri listelenemedi ({}): {}", klasor, e.getMessage());
+            log.warn("Nesneler listelenemedi ({}): {}", klasor, e.getMessage());
         }
         return sonuc;
     }
 
     public record NesneBilgi(String ad, long boyut, long sonDegistirme) {}
-
-    private void bucketOlustur() {
-        try {
-            boolean var = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());
-            if (!var) {
-                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
-                log.info("MinIO bucket oluşturuldu: {}", bucket);
-            }
-        } catch (Exception e) {
-            log.warn("MinIO bucket kontrolü/oluşturma başarısız: {}", e.getMessage());
-        }
-    }
-
-    private byte[] okununca(InputStream is) throws IOException {
-        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-        byte[] tmp = new byte[8192];
-        int n;
-        while ((n = is.read(tmp)) != -1) {
-            buffer.write(tmp, 0, n);
-        }
-        return buffer.toByteArray();
-    }
 
     public record DepolananDosya(byte[] icerik, String contentType) {}
 }

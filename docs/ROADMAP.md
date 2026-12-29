@@ -2,13 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.22.0 — tüm fazlar tamamlandı)
+## Güncel Durum (v2.23.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı)
 
-- Testler: **3048 backend** (JUnit 5, 1 skipped) + **484 dosya / 4902 frontend** (Vitest) + **44 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V228** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP).
+- Testler: **3065 backend** (JUnit 5, 1 skipped) + **484 dosya / 4902 frontend** (Vitest) + **44 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
+- Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **44 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,0 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Altyapı / v2.23.0 — MinIO kaldırıldı, SeaweedFS + AWS SDK v2 S3 geçişi (tamamlandı, v2.23.0)
+
+- **Neden:** MinIO topluluk deposu arşivlendi; yeni ikili paket/güvenlik yaması yok, Java SDK da bakımsız. Uzun vadeli S3 uyumlu alternatif olarak Apache 2.0 lisanslı SeaweedFS seçildi.
+- **Kod:** `NesneDeposu` soyutlaması (`S3NesneDeposu` + `YerelNesneDeposu`); `DosyaDepolamaService` facade olarak kaldı; AWS SDK v2 S3 + URLConnection istemcisi; `MinioConfig` ve `io.minio` bağımlılığı kaldırıldı; `ProdGuvenlikKontrolu` S3 doğrulamaları; `S3_PUBLIC_ENDPOINT` ile imzalı URL; çoklu klasör yollu presign desteği.
+- **Altyapı:** Compose `seaweedfs` servisi (4.59, digest pinli, `server -s3 -filer`, s3.json auth, healthcheck, kaynak limitleri, `seaweedfs_data`); dev compose `DEV_S3_PORT`/`DEV_S3_UI_PORT`; `.env.example` S3 değişkenleri; V229 migration (`backup_ayar.provider` → `S3`); `.trivyignore` MinIO muafiyeti kaldırıldı.
+- **Geçiş:** Mevcut bucket rclone S3→S3 taşındı (21 nesne, 0 fark); eski MinIO hacmi ve imajı kaldırıldı; canlı doğrulamada dosya servisi/yükleme/presigned URL/yedek senkronizasyonu SeaweedFS üzerinde çalıştı.
 
 ### Faz 8 / v2.22.0 — e-Defter + e-SMM + VoIP/CTI (tamamlandı, v2.22.0)
 
@@ -116,7 +124,7 @@
 - **Ağ/başlık:** Traefik yerel router'ları yalnız `APP_DOMAIN=localhost`; prod'da koşulsuz HTTP→HTTPS; Traefik CORS kaldırıldı (tek kaynak Spring); `X-XSS-Protection` tutarlı; CSP `img-src` daraltıldı.
 - **Prod/doğrulama:** Springdoc prod kapalı, stacktrace/mesaj yok, devtools `provided`; upload limitleri 50/55 MB + nginx 56m; `GirisSirketRequest`/`SirketDegistirRequest` DTO doğrulaması; şifre sıfırlama e-postası HTML escape.
 - **Doğrulama:** `mvn -B test` **2931 test**; Vitest **453 dosya / 4729 test**; canlı `/api/durum` 2.12.3, CSRF'siz mutasyon 401/403 / token'lı giriş-çıkış 200-204, eski anahtarla sahte token 401, CORS izinli 200 / izinsiz 403, güvenlik başlıkları doğrulandı. Ayrıntılı rapor: `docs/GUVENLIK-RAPORU-2026-12-27.md`.
-- **Açık öneriler:** demo `admin/admin123` üretime taşınmamalı; CSP `unsafe-eval` kaldırılmalı; kalan `Map` body DTO'ları, 2FA secret şifreleme, Grafana parolası, dev npm audit bulguları, Spring Boot 4 / MinIO SDK yükseltmeleri.
+- **Açık öneriler:** demo `admin/admin123` üretime taşınmamalı; CSP `unsafe-eval` kaldırılmalı; kalan `Map` body DTO'ları, 2FA secret şifreleme, Grafana parolası, dev npm audit bulguları, Spring Boot 4 geçişi.
 
 ### Yama / v2.12.2 — Ayarlar ekranı masaüstü revizyonu (tamamlandı, v2.12.2)
 

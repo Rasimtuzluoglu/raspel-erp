@@ -33,7 +33,7 @@ describe('Sistem Merkezi > Yedekleme', () => {
     }).as('yedekGecmis')
     cy.intercept('GET', '**/api/sistem/yedekleme/cloud-config', {
       statusCode: 200,
-      body: { status: 'DEVRE_DISI', enabled: false, provider: 'MINIO' }
+      body: { status: 'DEVRE_DISI', enabled: false, provider: 'S3' }
     }).as('yedekCloud')
     cy.intercept('POST', '**/api/sistem/yedekleme/dogrula*', {
       statusCode: 200,

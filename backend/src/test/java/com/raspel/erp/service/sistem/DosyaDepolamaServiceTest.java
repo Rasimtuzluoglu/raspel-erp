@@ -1,20 +1,21 @@
 package com.raspel.erp.service.sistem;
 
-import io.minio.MinioClient;
-import org.junit.jupiter.api.AfterEach;
+import com.raspel.erp.service.sistem.depolama.NesneDeposu;
+import com.raspel.erp.service.sistem.depolama.YerelNesneDeposu;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
- * Yerel depolama modunda (MinIO kapali) dosya kaydetme/okuma davranislari.
+ * Yerel depolama modunda (S3 kapali) dosya kaydetme/okuma davranislari.
  */
 class DosyaDepolamaServiceTest {
 
@@ -25,14 +26,7 @@ class DosyaDepolamaServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new DosyaDepolamaService(mock(MinioClient.class));
-        ReflectionTestUtils.setField(service, "storageType", "local");
-        ReflectionTestUtils.setField(service, "localRoot", tempDir.toAbsolutePath().normalize());
-    }
-
-    @AfterEach
-    void tearDown() {
-        // TempDir JUnit tarafindan temizlenir.
+        service = new DosyaDepolamaService(new YerelNesneDeposu(tempDir));
     }
 
     @Test
@@ -65,5 +59,40 @@ class DosyaDepolamaServiceTest {
         DosyaDepolamaService.DepolananDosya dosya = service.getir("belgeler", "sabit.txt");
         assertNotNull(dosya);
         assertEquals("icerik", new String(dosya.icerik()));
+    }
+
+    @Test
+    void yerelModdaNesneDeposuAktifDegildirVeKullanimYerelDoner() {
+        assertFalse(service.isNesneDeposuAktif());
+        assertEquals("local", service.kullanim().get("tip"));
+        assertEquals(0L, service.kullanim().get("nesneSayisi"));
+        assertNull(service.presignedUrl("belgeler", "a.txt", 60));
+        assertTrue(service.listele("belgeler").isEmpty());
+    }
+
+    @Test
+    void sil_dosyayiKaldirir() throws Exception {
+        service.kaydetBytes("belgeler", "silinecek.txt", "x".getBytes(), "text/plain");
+        service.sil("belgeler", "silinecek.txt");
+        assertNull(service.getir("belgeler", "silinecek.txt"));
+    }
+
+    @Test
+    void presignedUrl_gecersizNesneParcalariniReddeder() {
+        assertNull(service.presignedUrl("..", "a.txt", 60));
+        assertNull(service.presignedUrl("belgeler", "a/b.txt", 60));
+        assertNull(service.presignedUrl("avatars/../gizli", "a.txt", 60));
+    }
+
+    @Test
+    void presignedUrl_guvenliCokluKlasorYolunuKabulEder() {
+        NesneDeposu depo = mock(NesneDeposu.class);
+        when(depo.tip()).thenReturn("s3");
+        when(depo.presignedUrl("avatars/s4/a.png", 120)).thenReturn("http://s3.test/imzali");
+        DosyaDepolamaService s3Service = new DosyaDepolamaService(depo);
+
+        assertEquals("http://s3.test/imzali", s3Service.presignedUrl("avatars/s4", "a.png", 120));
+        verify(depo).presignedUrl("avatars/s4/a.png", 120);
+        assertEquals("s3", s3Service.kullanim().get("tip"));
     }
 }
