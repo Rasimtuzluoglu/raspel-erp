@@ -951,6 +951,10 @@ class KullaniciServiceTest {
         assertEquals(1L, r.getSirketId());
         // Bitis: mevcut bitis + 30 dk (veya simdi + 30 dk) civarinda olmali.
         assertTrue(r.getTokenExpiresAt() > System.currentTimeMillis() + 25 * 60 * 1000);
+        // Istemci sayaci icin sunucu tarafli kalan sure (ms) da dondurulur.
+        assertNotNull(r.getExpiresInMs());
+        assertTrue(r.getExpiresInMs() > 25 * 60 * 1000);
+        assertTrue(r.getExpiresInMs() <= 36 * 60 * 1000);
         verify(aktifOturumService).oturumKaydet(eq("jti-yeni"), eq(1L), any(), any(), any(), any());
         verify(aktifOturumService).oturumIptal("jti-eski");
     }

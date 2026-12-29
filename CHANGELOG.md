@@ -2,6 +2,26 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.24.0] - 2026-12-29 (Oturum sayacı sağlamlaştırma + arama ikonları hizalama)
+
+### Oturum sayacı
+- **Sunucu tabanlı kalan süre:** `LoginResponse.expiresInMs` eklendi (giriş, şirket seçimi, 2FA, passkey, QR onayı ve oturum uzatma yanıtlarında); istemci kendi saatine güvenmek yerine `oturumBitisYerel = Date.now() + expiresInMs` hesaplayıp saklıyor. Eski yanıtlarda (`expiresInMs` yok) `tokenExpiresAt` yedeğine düşülüyor.
+- **İnsan dostu format:** `< 1 saat` → `dk:sn` (`04:09`), `< 24 saat` → `sa:dk:sn` (`23:59:59`), `≥ 24 saat` (“Beni hatırla”, 7 gün) → `6g 23sa` / `1g 00sa`; 3+ haneli saat/dakika gösterimi imkânsız.
+- **Savunma:** 8 günden uzun veya geçersiz bitişler (istemci/sunucu saat kayması, bozuk kayıt) geçersiz sayılıp sayaç gizleniyor; sayaç yanlışlıkla çıkış tetiklemiyor. `.oturum-sure` sabit `min-width: 7ch` + `tabular-nums` ile zıplamıyor.
+- **Testler:** `frontend/src/utils/oturumSayaci.js` saf fonksiyonları (`oturumKalanHesapla`, `oturumKalanMetni`), util testleri, `OturumSayaci` davranış testleri ve `authStore` `oturumBitisYerel` persist/restore/clear testleri; backend `KullaniciServiceTest` oturum uzatma `expiresInMs` doğrulaması.
+
+### Arama ikonları
+- **QuickSearch:** satır `flex-wrap: nowrap; min-width: 0`, arama ikonu sabit `1.125em` inline-flex kutu, input `min-width: 0; width: 100%`, mikrofon butonu sabit `var(--dokunma-hedef)` kutu, `ESC` etiketi `flex: 0 0 auto; white-space: nowrap`; ≤480px’de ESC gizlenip boşluklar tokenlarla azaltılıyor.
+- **Ortak arama alanları / sidebar:** `.sidebar-arama` ikonu sabit `1em` kutu, metin `ellipsis`, `kbd` sabit; `.arama-kutu`, `.arac-arama`, `.tablo-arama`, `.surucu-arama` ikonları inline-flex sabit kutu (mevcut `position: static` / `transform: none` korunuyor). `design:check` ham değer sayıları artmadı.
+- **Görsel regresyon:** `arama-ikonlari.cy.js` — 1366×768 ve 1920×1080 QuickSearch geometri (dikey merkez ±3px, yatay çakışma yok, taşma yok), 390×844 dar ekran (ESC gizli, hizalı), 1440×900 sidebar satırı.
+- **PWA/cache kontrolü:** `nginx.conf` (`index.html` no-store, `sw.js` no-cache, hash’li varlıklar immutable) ve `src/sw.js` (sürüm bazlı cache + `cleanupOutdatedCaches`, NetworkFirst navigasyon) zaten doğru; değişiklik gerekmedi.
+
+### Doğrulama
+- Frontend: **486 dosya / 4920 test** geçti; lint / i18n:strict / design:check temiz; build başarılı; bundle **157,2 KB JS / 21,8 KB CSS gzip**.
+- Cypress: `arama-ikonlari` 4/4, `navigation` 16/16, `a11y-smoke` 27/27.
+- Backend: `KullaniciServiceTest` + `KullaniciControllerTest` geçti; tam backend paketi **3065 test** (0 hata, 1 skipped).
+- Docker 2.24.0; backend/frontend/SeaweedFS healthy; `/api/durum` 2.24.0.
+
 ## [2.23.0] - 2026-12-29 (Altyapı: MinIO kaldırıldı — SeaweedFS + AWS SDK v2 S3 geçişi)
 
 ### Nesne depolama yeniden kurulumu

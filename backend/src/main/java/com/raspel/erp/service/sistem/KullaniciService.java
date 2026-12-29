@@ -1173,8 +1173,9 @@ public class KullaniciService {
         if (sirketId != null) {
             sirketAdi = sirketRepository.findById(sirketId).map(Sirket::getAd).orElse(null);
         }
-        long bitisMs = ozelBitisMs != null ? ozelBitisMs : System.currentTimeMillis() + jwtExpirationMs;
-        long gecerlilikMs = Math.max(bitisMs - System.currentTimeMillis(), 1000L);
+        long simdiMs = System.currentTimeMillis();
+        long bitisMs = ozelBitisMs != null ? ozelBitisMs : simdiMs + jwtExpirationMs;
+        long gecerlilikMs = Math.max(bitisMs - simdiMs, 1000L);
         // Ozel bitis verilmediyse varsayilan sureli token uret (mevcut davranis korunur).
         String token = ozelBitisMs != null
                 ? jwtUtil.generateToken(k, sirketId, sirketAdi, gecerlilikMs)
@@ -1192,6 +1193,7 @@ public class KullaniciService {
                 .personelId(personelIdBul(k))
                 .token(token)
                 .tokenExpiresAt(bitisMs)
+                .expiresInMs(gecerlilikMs)
                 .twoFactorGerekli(false)
                 .build();
     }

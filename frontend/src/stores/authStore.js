@@ -2,6 +2,16 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { kullaniciAPI, apiClient, sirketAPI } from '../api/index.js'
 
+/**
+ * Sunucudan gelen goreceli kalan sure (`expiresInMs`) varsa istemci saatiyle
+ * yerel bitis zamanina cevirir. Alan yoksa (eski backend) null doner; sayac
+ * bu durumda `tokenExpiresAt`a duser.
+ */
+const yerelBitisHesapla = (data) => {
+  const kalan = Number(data?.expiresInMs)
+  return Number.isFinite(kalan) && kalan > 0 ? Date.now() + kalan : null
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const kullanici = ref(null)
   const token = ref('')
@@ -15,6 +25,9 @@ export const useAuthStore = defineStore('auth', () => {
   const yetkiYuklendi = ref(false)
   const loading = ref(false)
   const tokenExpiresAt = ref(null)
+  // Istemci saatiyle hesaplanmis yerel oturum bitisi (epoch ms). Sunucu
+  // `expiresInMs` gonderdiyse doldurulur; saat sapmasindan bagimsiz sayim.
+  const oturumBitisYerel = ref(null)
 
   const isLoggedIn = computed(() => !!kullanici.value)
   const isAdmin = computed(() => kullanici.value?.role === 'ADMIN')
@@ -93,7 +106,8 @@ export const useAuthStore = defineStore('auth', () => {
       sirketId: sirketId.value,
       sirketAdi: sirketAdi.value,
       yetkiler: yetkiler.value,
-      tokenExpiresAt: tokenExpiresAt.value
+      tokenExpiresAt: tokenExpiresAt.value,
+      oturumBitisYerel: oturumBitisYerel.value
     })
     authDeposu(hatirla).setItem(AUTH_ANAHTAR, veri)
     // Diğer depodaki eski kaydı temizle
@@ -125,6 +139,8 @@ export const useAuthStore = defineStore('auth', () => {
           sirketLogo.value = data.sirketLogo || ''
           yetkiler.value = data.yetkiler || []
           tokenExpiresAt.value = data.tokenExpiresAt || null
+          const kayitliBitis = data.oturumBitisYerel == null ? NaN : Number(data.oturumBitisYerel)
+          oturumBitisYerel.value = Number.isFinite(kayitliBitis) && kayitliBitis > 0 ? kayitliBitis : null
           if (kullanici.value) {
             // Rol yetkileri sunucudan her oturumda tazelenir: yönetici bir rolden
             // yetki kaldırdığında açık oturumlar da bir sonraki istekte güncellenir.
@@ -230,6 +246,7 @@ export const useAuthStore = defineStore('auth', () => {
     sirketAdi.value = data.sirketAdi || ''
     sirketLogo.value = data.logoUrl || data.sirketLogo || ''
     tokenExpiresAt.value = data.tokenExpiresAt || null
+    oturumBitisYerel.value = yerelBitisHesapla(data)
 
     authKaydet(rememberMe === true)
     yetkileriYukle()
@@ -284,6 +301,7 @@ export const useAuthStore = defineStore('auth', () => {
     yetkiler.value = []
     yetkiYuklendi.value = false
     tokenExpiresAt.value = null
+    oturumBitisYerel.value = null
     authTemizle()
     if (temizle) hassasYerelVerileriTemizle()
   }
@@ -346,6 +364,8 @@ export const useAuthStore = defineStore('auth', () => {
     const r = await kullaniciAPI.oturumUzat()
     const data = r.data || {}
     if (data.tokenExpiresAt) tokenExpiresAt.value = data.tokenExpiresAt
+    const kalan = Number(data.expiresInMs)
+    if (Number.isFinite(kalan) && kalan > 0) oturumBitisYerel.value = Date.now() + kalan
     if (data.token) token.value = data.token
     authKaydet(localStorage.getItem(AUTH_ANAHTAR) != null)
     return data
@@ -379,6 +399,7 @@ export const useAuthStore = defineStore('auth', () => {
     yetkiler,
     yetkiYuklendi,
     tokenExpiresAt,
+    oturumBitisYerel,
     loading,
     isLoggedIn,
     isAdmin,

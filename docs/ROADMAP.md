@@ -2,14 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.23.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı)
+## Güncel Durum (v2.24.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon düzeltmeleri)
 
-- Testler: **3065 backend** (JUnit 5, 1 skipped) + **484 dosya / 4902 frontend** (Vitest) + **44 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3065 backend** (JUnit 5, 1 skipped) + **486 dosya / 4920 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
-- E2E: **44 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
+- E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **157,0 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.24.0 — Oturum sayacı sağlamlaştırma + arama ikonları (tamamlandı, v2.24.0)
+
+- **Oturum sayacı:** `LoginResponse.expiresInMs` (sunucu tabanlı kalan süre) + `authStore.oturumBitisYerel` (kalıcı yerel bitiş); format `dk:sn` / `sa:dk:sn` / `6g 23sa`; >8 gün veya geçersiz bitişte sayaç gizlenir, yanlış çıkış tetiklenmez; sabit genişlik + `tabular-nums`.
+- **Arama ikonları:** QuickSearch, sidebar ve ortak arama alanlarında sabit inline-flex ikon kutuları, `min-width: 0` + nowrap/ellipsis kuralları, dar ekranda ESC gizleme; Cypress `arama-ikonlari` geometri testi (1366/1920/390/1440).
+- **PWA/cache:** nginx (index no-store, sw no-cache) ve sürüm bazlı service worker cache yapısı doğrulandı; ek değişiklik gerekmedi.
+- **Doğrulama:** backend 3065 test; frontend 486 dosya / 4920 test; Cypress `arama-ikonlari` 4/4 + `navigation` 16/16 + `a11y-smoke` 27/27; Lighthouse etkilenen ekranlarda 100/100/100/100; Docker 2.24.0.
 
 ### Altyapı / v2.23.0 — MinIO kaldırıldı, SeaweedFS + AWS SDK v2 S3 geçişi (tamamlandı, v2.23.0)
 

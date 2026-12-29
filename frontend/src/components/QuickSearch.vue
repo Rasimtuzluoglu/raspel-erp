@@ -982,16 +982,27 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex-wrap: nowrap;
   padding: var(--space-3) var(--space-7);
   border-bottom: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
 }
 .qs-icon {
+  /* Sabit kutu: farkli font olcegi/DPI'da ikon dikey merkezden kaymaz. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.125em;
+  height: 1.125em;
+  line-height: 1;
+  flex: 0 0 auto;
   font-size: var(--font-18);
   color: var(--text-muted);
-  flex-shrink: 0;
 }
 .qs-input {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   min-height: var(--dokunma-hedef);
   border: none;
   outline: none;
@@ -1010,7 +1021,9 @@ onUnmounted(() => {
   border-radius: var(--radius-xs);
   font-size: var(--font-xs);
   font-family: inherit;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  line-height: 1.4;
 }
 .qs-mic-btn {
   background: transparent;
@@ -1019,14 +1032,20 @@ onUnmounted(() => {
   font-size: var(--font-16);
   cursor: pointer;
   padding: 0;
+  flex: 0 0 var(--dokunma-hedef);
+  width: var(--dokunma-hedef);
+  height: var(--dokunma-hedef);
   min-width: var(--dokunma-hedef);
   min-height: var(--dokunma-hedef);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
   transition: all 0.2s;
-  flex-shrink: 0;
+}
+.qs-mic-btn i {
+  line-height: 1;
 }
 .qs-mic-btn:hover {
   color: var(--accent-text);
@@ -1317,6 +1336,16 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (max-width: 480px) {
+  .qs-input-wrapper {
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  /* Dar ekranda ESC ipucu yer kaplayip input'u sikistirmasin. */
+  .qs-esc {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .qs-mic-btn,

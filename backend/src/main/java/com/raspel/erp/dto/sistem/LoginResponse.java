@@ -32,4 +32,11 @@ public class LoginResponse {
 
     /** JWT'nin sona ereceği an (epoch ms). İstemci oturum sayacı için kullanılır; token'ın kendisi httpOnly cookie'dedir. */
     private Long tokenExpiresAt;
+
+    /**
+     * Sunucu tarafından hesaplanan kalan oturum süresi (ms). İstemci, kendi saatine
+     * güvenmek yerine yerel bitişi `Date.now() + expiresInMs` ile hesaplar; böylece
+     * istemci/sunucu saat farkı geri sayımı bozamaz.
+     */
+    private Long expiresInMs;
 }

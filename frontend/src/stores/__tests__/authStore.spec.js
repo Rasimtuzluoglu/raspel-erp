@@ -98,6 +98,98 @@ describe('authStore', () => {
     expect(localStorage.getItem('raspel_erp_auth')).toBeNull()
   })
 
+  it('oturumKur expiresInMs varsa yerel bitis hesaplar ve depoya yazar', async () => {
+    const simdi = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
+    try {
+      kullaniciAPI.girisSirket.mockResolvedValue({
+        data: { ...mockUser, tokenExpiresAt: 1_700_003_600_000, expiresInMs: 1_800_000 }
+      })
+      await store.girisSirket('pending-token', 1, true)
+      expect(store.oturumBitisYerel).toBe(1_700_000_000_000 + 1_800_000)
+      // tokenExpiresAt davranisi degismedi.
+      expect(store.tokenExpiresAt).toBe(1_700_003_600_000)
+      const kayitli = JSON.parse(localStorage.getItem('raspel_erp_auth'))
+      expect(kayitli.oturumBitisYerel).toBe(1_700_000_000_000 + 1_800_000)
+    } finally {
+      simdi.mockRestore()
+    }
+  })
+
+  it('eski yanitta expiresInMs yoksa oturumBitisYerel null kalir, tokenExpiresAt kullanilir', async () => {
+    kullaniciAPI.girisSirket.mockResolvedValue({
+      data: { ...mockUser, tokenExpiresAt: 1_700_003_600_000 }
+    })
+    await store.girisSirket('pending-token', 1)
+    expect(store.oturumBitisYerel).toBeNull()
+    expect(store.tokenExpiresAt).toBe(1_700_003_600_000)
+    const kayitli = JSON.parse(sessionStorage.getItem('raspel_erp_auth'))
+    expect(kayitli.oturumBitisYerel).toBeNull()
+  })
+
+  it('init oturumBitisYerel degerini geri yukler, yoksa null birakir', async () => {
+    const authData = {
+      kullanici: { id: 1, username: 'test', role: 'ADMIN' },
+      sirketId: 1,
+      sirketAdi: 'Sirket',
+      tokenExpiresAt: 1_700_003_600_000,
+      oturumBitisYerel: 1_700_001_800_000
+    }
+    localStorage.setItem('raspel_erp_auth', JSON.stringify(authData))
+    setActivePinia(createPinia())
+    const yeniStore = useAuthStore()
+    await yeniStore.init()
+    expect(yeniStore.oturumBitisYerel).toBe(1_700_001_800_000)
+  })
+
+  it('init oturumBitisYerel alani olmayan eski kayitta null birakir', async () => {
+    localStorage.setItem(
+      'raspel_erp_auth',
+      JSON.stringify({ kullanici: { id: 1, role: 'ADMIN' }, tokenExpiresAt: 1_700_003_600_000 })
+    )
+    setActivePinia(createPinia())
+    const yeniStore = useAuthStore()
+    await yeniStore.init()
+    expect(yeniStore.oturumBitisYerel).toBeNull()
+    expect(yeniStore.tokenExpiresAt).toBe(1_700_003_600_000)
+  })
+
+  it('cikisYap oturumBitisYerel degerini temizler', async () => {
+    kullaniciAPI.girisSirket.mockResolvedValue({ data: { ...mockUser, expiresInMs: 60_000 } })
+    await store.girisSirket('pending-token', 1)
+    expect(store.oturumBitisYerel).not.toBeNull()
+    store.cikisYap()
+    expect(store.oturumBitisYerel).toBeNull()
+  })
+
+  it('oturumUzat expiresInMs varsa yerel bitisi gunceller, yoksa mevcut degeri korur', async () => {
+    const simdi = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000)
+    try {
+      kullaniciAPI.girisSirket.mockResolvedValue({
+        data: { ...mockUser, tokenExpiresAt: 1_700_001_800_000, expiresInMs: 1_800_000 }
+      })
+      await store.girisSirket('pending-token', 1, true)
+      expect(store.oturumBitisYerel).toBe(1_700_001_800_000)
+
+      // expiresInMs yok: yerel bitis korunur.
+      kullaniciAPI.oturumUzat.mockResolvedValue({ data: { tokenExpiresAt: 1_700_003_600_000 } })
+      await store.oturumUzat()
+      expect(store.oturumBitisYerel).toBe(1_700_001_800_000)
+      expect(store.tokenExpiresAt).toBe(1_700_003_600_000)
+
+      // expiresInMs var: yeni bitis simdi + sure.
+      simdi.mockReturnValue(1_700_002_000_000)
+      kullaniciAPI.oturumUzat.mockResolvedValue({
+        data: { tokenExpiresAt: 1_700_003_800_000, expiresInMs: 1_800_000 }
+      })
+      await store.oturumUzat()
+      expect(store.oturumBitisYerel).toBe(1_700_002_000_000 + 1_800_000)
+      const kayitli = JSON.parse(localStorage.getItem('raspel_erp_auth'))
+      expect(kayitli.oturumBitisYerel).toBe(1_700_002_000_000 + 1_800_000)
+    } finally {
+      simdi.mockRestore()
+    }
+  })
+
   it('girisYap returns user without setting session (sirket secimi beklenir)', async () => {
     kullaniciAPI.giris.mockResolvedValue({ data: mockUser })
     const result = await store.girisYap('test', 'pass')

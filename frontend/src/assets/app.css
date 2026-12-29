@@ -1073,10 +1073,21 @@ button.menu-grup:first-of-type {
   color: var(--text-primary);
 }
 .sidebar-arama i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  flex: 0 0 auto;
   font-size: var(--font-md);
 }
 .sidebar-arama span {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sidebar-arama kbd {
   background: var(--bg-muted);
@@ -1085,6 +1096,8 @@ button.menu-grup:first-of-type {
   font-size: var(--font-xs);
   font-family: inherit;
   color: var(--sidebar-kbd);
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .sidebar-alt {
@@ -3537,7 +3550,13 @@ body {
   top: auto !important;
   transform: none !important;
   margin: 0 !important;
-  flex-shrink: 0;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  flex: 0 0 auto;
   color: var(--text-muted) !important;
   font-size: 13px !important;
   pointer-events: none;

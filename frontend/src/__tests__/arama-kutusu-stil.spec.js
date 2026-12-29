@@ -30,6 +30,16 @@ describe('arama kutusu ortak stili', () => {
     expect(ARAMA_BLOGU).toMatch(/\.arama-input \{[\s\S]*border: none !important/)
   })
 
+  it('ikonu sabit kutuya alir (farkli font olcegi/DPI\'da dikey kaymaz)', () => {
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*display: inline-flex !important/)
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*align-items: center/)
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*justify-content: center/)
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*width: 1em/)
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*height: 1em/)
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*line-height: 1 !important/)
+    expect(ARAMA_BLOGU).toMatch(/> i\.pi-search \{[\s\S]*flex: 0 0 auto/)
+  })
+
   it('sarmalayiciya pill cercevesi ve odak halkasi verir', () => {
     expect(ARAMA_BLOGU).toMatch(/border: 1px solid var\(--border\)/)
     expect(ARAMA_BLOGU).toContain(':focus-within')

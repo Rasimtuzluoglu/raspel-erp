@@ -45,6 +45,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/authStore.js'
+import { oturumKalanHesapla, oturumKalanMetni } from '../utils/oturumSayaci.js'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -54,20 +55,16 @@ const yukleniyor = ref(false)
 let interval = null
 let cikisYapildi = false
 
-const bitis = computed(() => authStore.tokenExpiresAt || null)
-const gorunur = computed(() => authStore.isLoggedIn && !!bitis.value)
-const kalanMs = computed(() => (bitis.value ? bitis.value - simdi.value : 0))
+// Istemci saatiyle hesaplanmis yerel bitis varsa o kullanilir (sunucu saati
+// sapmasindan etkilenmez); eski backend yanitlarinda `tokenExpiresAt`a dusulur.
+const bitis = computed(() => authStore.oturumBitisYerel ?? authStore.tokenExpiresAt ?? null)
+const hesap = computed(() => oturumKalanHesapla(bitis.value, simdi.value))
+const kalanMs = computed(() => hesap.value.kalanMs)
+const gorunur = computed(() => authStore.isLoggedIn && !!bitis.value && hesap.value.gecerli)
 // Son 10 dakikada sayac kirmiziya doner.
 const kritik = computed(() => kalanMs.value > 0 && kalanMs.value <= 10 * 60 * 1000)
 
-const kalanMetin = computed(() => {
-  const toplam = Math.max(0, Math.floor(kalanMs.value / 1000))
-  const iki = (n) => String(n).padStart(2, '0')
-  const s = toplam % 60
-  const d = Math.floor(toplam / 60) % 60
-  const sa = Math.floor(toplam / 3600)
-  return sa > 0 ? `${sa}:${iki(d)}:${iki(s)}` : `${iki(d)}:${iki(s)}`
-})
+const kalanMetin = computed(() => oturumKalanMetni(kalanMs.value))
 
 // --- Esik duyurulari -------------------------------------------------------
 // Kucukten buyuge; her esik yalnizca bir kez duyurulur. Daha kucuk bir esik
@@ -108,7 +105,7 @@ const uzat = async () => {
 
 const tik = () => {
   simdi.value = Date.now()
-  if (authStore.isLoggedIn && bitis.value && kalanMs.value <= 0 && !cikisYapildi) {
+  if (authStore.isLoggedIn && bitis.value && hesap.value.gecerli && kalanMs.value <= 0 && !cikisYapildi) {
     cikisYapildi = true
     authStore.cikisYap()
     if (!window.location.pathname.startsWith('/giris')) window.location.href = '/giris'
@@ -146,8 +143,12 @@ onUnmounted(() => {
   font-size: var(--font-xs);
 }
 .oturum-sure {
+  /* Format degisiminde (23:59:59 <-> 6g 23sa) kapsul genisligi ziplamasin. */
+  display: inline-block;
+  min-width: 7ch;
   font-weight: 600;
   letter-spacing: 0.3px;
+  text-align: right;
 }
 /* Kritik durumda sayac sabit konumda oldugu icin yari saydam zemin
    arkasindaki gradyanla karisinca kontrast denetimi guvenilir olmuyordu;
