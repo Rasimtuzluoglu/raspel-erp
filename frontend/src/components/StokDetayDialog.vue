@@ -194,7 +194,7 @@
         </div>
         <span
           v-else
-          class="text-muted"
+          class="metin-soluk"
         >-</span>
 
         <div class="form-section-title">
@@ -223,7 +223,7 @@
         </AppDataTable>
         <span
           v-else
-          class="text-muted"
+          class="metin-ikincil"
         >{{ $t('stoklar.ozelFiyatYok') }}</span>
       </TabPanel>
       <TabPanel :header="t('stokDetay.stokHareketleri')">

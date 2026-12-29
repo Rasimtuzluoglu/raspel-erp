@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.25.1 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF düzeltmeleri)
+## Güncel Durum (v2.25.2 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + metin sınıfı düzeltmeleri)
 
-- Testler: **3073 backend** (JUnit 5, 1 skipped) + **488 dosya / 4934 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3073 backend** (JUnit 5, 1 skipped) + **489 dosya / 4939 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.25.2 — Metin sınıfı çakışması / iki temada okunabilirlik (tamamlandı, v2.25.2)
+
+- **Sorun:** Tailwind v4’ün `@theme inline` tokenlarından ürettiği `.text-primary/.text-secondary/.text-muted/.text-accent` utility’leri, `app.css`’teki aynı isimli uygulama sınıflarını eziyordu; `.text-muted` ve `.text-secondary` metinleri arka plan rengine (`--sh-muted`/`--sh-secondary`) boyanıp zeminle aynı renge düştüğü için koyu ve açık temada okunmuyordu (ör. Stoklar satır detayındaki “Bu ürün hiçbir depoda bulunmuyor.”).
+- **Çözüm:** Uygulama metin sınıfları çakışmayan `.metin-birincil`, `.metin-ikincil`, `.metin-soluk`, `.metin-vurgu` adlarına taşındı; Stoklar, StokDetayDialog, Teklifler, TeklifListesi, YetkiYonetimi, HesapAyarlari ve Sirketler güncellendi. Stoklar satır detayındaki açıklayıcı boş mesajlar `metin-ikincil`, `-` yer tutucuları `metin-soluk` kullanır. Tailwind/shadcn token ve utility’lerine dokunulmadı.
+- **Doğrulama:** Yeni `metin-sinifi-cakismasi.spec.js` regresyon testi; frontend tam paket **489 dosya / 4939 test**, lint / i18n:strict temiz; açık/koyu temada canlı kontrast ölçümü (açık `#47505c`, koyu `#c4c9d2`) ve Lighthouse `/stoklar` 100x4; Docker 2.25.2.
 
 ### Düzeltme / v2.25.1 — Veri İçe Aktar multipart/CSRF düzeltmesi (tamamlandı, v2.25.1)
 

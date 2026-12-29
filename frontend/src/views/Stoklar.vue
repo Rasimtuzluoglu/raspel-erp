@@ -341,7 +341,7 @@
               </div>
               <span
                 v-else
-                class="text-muted"
+                class="metin-ikincil"
               >{{ t('stoklar.depoYok') }}</span>
             </div>
             <div class="sira-detay-bolum">
@@ -360,7 +360,7 @@
               </div>
               <span
                 v-else
-                class="text-muted"
+                class="metin-ikincil"
               >{{ t('stoklar.ozelFiyatYok') }}</span>
             </div>
           </div>
@@ -451,7 +451,7 @@
             >{{ s.data.stokGrubu }}</span>
             <span
               v-else
-              class="text-muted"
+              class="metin-soluk"
             >-</span>
           </template>
         </Column>
@@ -493,7 +493,7 @@
             </div>
             <span
               v-else
-              class="text-muted"
+              class="metin-soluk"
             >-</span>
           </template>
         </Column>
@@ -531,7 +531,7 @@
             >%{{ marjHesapla(s.data) }}</span>
             <span
               v-else
-              class="text-muted"
+              class="metin-soluk"
             >-</span>
           </template>
         </Column>

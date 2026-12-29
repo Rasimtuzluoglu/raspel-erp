@@ -542,17 +542,22 @@
   --sh-ring: #0f766e;
 }
 
-/* Semantik yardımcı sınıflar (uygulama temasına göre) */
-.text-primary {
+/* Semantik yardımcı sınıflar (uygulama temasına göre).
+   Not: `text-primary`, `text-secondary`, `text-muted`, `text-accent` adları
+   Tailwind v4'ün `@theme inline` renk tokenlarından üretilen utilities ile
+   çakışır (utilities katmanı bu dosyayı ezer, ör. `text-muted` arka plan
+   rengine çözülür). Bu yüzden uygulama metin sınıfları `metin-*` ön ekiyle
+   çakışmayan adlar kullanır. */
+.metin-birincil {
   color: var(--text-primary);
 }
-.text-secondary {
+.metin-ikincil {
   color: var(--text-secondary);
 }
-.text-muted {
+.metin-soluk {
   color: var(--text-muted);
 }
-.text-accent {
+.metin-vurgu {
   color: var(--accent-text);
 }
 .bg-primary {

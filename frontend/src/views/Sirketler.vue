@@ -304,7 +304,7 @@
         v-if="konsolideYukleniyor"
         class="text-center py-6"
       >
-        <i class="pi pi-spin pi-spinner text-3xl text-primary" />
+        <i class="pi pi-spin pi-spinner text-3xl metin-birincil" />
       </div>
       <div
         v-else-if="konsolideVeri"
@@ -325,7 +325,7 @@
           </div>
         </div>
 
-        <h4 class="font-bold text-sm text-secondary mt-3">
+        <h4 class="font-bold text-sm metin-ikincil mt-3">
           {{ t('sirketler.grupAltSirketler') }} ({{ konsolideVeri.sirketler?.length || 0 }})
         </h4>
         <DataTable

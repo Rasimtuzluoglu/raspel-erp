@@ -1131,7 +1131,7 @@
                       </div>
                       <small
                         v-if="aiMevcutMaskeliKey && !aiForm.apiKey"
-                        class="text-muted"
+                        class="metin-soluk"
                       >
                         {{ t('hesapAyarlari.mevcutAnahtar') }}: <code>{{ aiMevcutMaskeliKey }}</code>
                       </small>

@@ -2,6 +2,24 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.25.2] - 2026-12-30 (Metin sınıfı çakışması — koyu/açık temada okunmayan yazılar)
+
+### Sorun
+- `tailwind.css` içindeki `@theme inline` renk tokenlarından (`--color-primary/secondary/muted/accent`) Tailwind v4 otomatik `.text-primary/.text-secondary/.text-muted/.text-accent` utility’leri üretiyordu. `utilities` katmanı, `app.css`’teki aynı isimli uygulama sınıflarını eziyordu.
+- Sonuç: `.text-muted` ve `.text-secondary` metinleri `--sh-muted` / `--sh-secondary` **arka plan** rengine boyanıyor (açık temada `#efede7`, koyu temada `#1c2027`), zeminle aynı renge düştükleri için okunmuyordu. `.text-primary` ise metin yerine petrol yeşili (`--sh-primary`) veriyordu.
+- En belirgin örnek: Stoklar açılır satırındaki “Bu ürün hiçbir depoda bulunmuyor.” / “Özel fiyat tanımlı değil.” mesajları; ayrıca Teklifler, Teklif Listesi, Yetki Yönetimi, Hesap Ayarları, Şirketler ve Stok Detay ekranlarındaki aynı sınıflar.
+
+### Düzeltme
+- `app.css`’teki uygulama metin sınıfları çakışmayan adlara taşındı: `.metin-birincil` (`--text-primary`), `.metin-ikincil` (`--text-secondary`), `.metin-soluk` (`--text-muted`), `.metin-vurgu` (`--accent-text`).
+- `Stoklar.vue`, `StokDetayDialog.vue`, `Teklifler.vue`, `TeklifListesi.vue`, `YetkiYonetimi.vue` (scoped `.role-tab-btn.aktif` seçicisi dahil), `HesapAyarlari.vue`, `Sirketler.vue` kullanımları yeni sınıflara güncellendi.
+- Stoklar açılır satırındaki açıklayıcı boş mesajlar `metin-ikincil`, tablodaki `-` yer tutucuları `metin-soluk` kullanıyor; Stok Detay’daki boş fiyat mesajı/yer tutucu da aynı şekilde ayrıştırıldı.
+- Tailwind token’larına, `tailwind.css`’e ve shadcn `components/ui/*` utility kullanımlarına (ör. `text-muted-foreground`, `bg-primary`, `text-primary` link varyantı) dokunulmadı.
+
+### Test ve doğrulama
+- Yeni `frontend/src/__tests__/metin-sinifi-cakismasi.spec.js`: app.css’te çakışan `.text-*` tanımı kalmadığını, `.metin-*` sınıflarının doğru token’lara bağlandığını, 7 dosyada eski sınıfların temizlendiğini ve Stoklar/StokDetayDialog boş mesaj–yer tutucu ayrımını doğrular.
+- `formatlama-tutarliligi.spec.js` `.metin-vurgu` beklentisine güncellendi; frontend tam paket **489 dosya / 4939 test** geçti; lint / i18n:strict temiz.
+- Açık ve koyu temada canlı tarayıcıda hesaplanan renk/kontrast doğrulandı: Stoklar satır detayındaki boş mesajlar açık temada `#47505c`, koyu temada `#c4c9d2` (AA üzeri); Lighthouse `/stoklar` 100/100/100/100; Docker **2.25.2**.
+
 ## [2.25.1] - 2026-12-29 (Veri İçe Aktar multipart/CSRF düzeltmesi — giriş ekranına atma giderildi)
 
 ### Veri İçe Aktar — multipart ve CSRF

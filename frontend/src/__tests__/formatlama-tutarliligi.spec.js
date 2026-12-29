@@ -66,7 +66,7 @@ describe('Kontrast — aksan metin/ikon tokenı', () => {
     }
     const appCss = oku('assets', 'app.css')
     expect(appCss).toMatch(/--accent-text:\s*#5eead4/)
-    expect(appCss).toMatch(/\.text-accent\s*\{[^}]*color:\s*var\(--accent-text\)/)
+    expect(appCss).toMatch(/\.metin-vurgu\s*\{[^}]*color:\s*var\(--accent-text\)/)
   })
 
   it('accent-color ve border-color gibi diğer özellikler korunur', () => {

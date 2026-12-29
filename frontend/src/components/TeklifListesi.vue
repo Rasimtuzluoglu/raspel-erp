@@ -90,7 +90,7 @@
         >
           <template #body="{ data }">
             <div class="flex items-center gap-2">
-              <span class="font-bold text-primary">{{ data.teklifNo }}</span>
+              <span class="font-bold metin-birincil">{{ data.teklifNo }}</span>
               <span
                 v-if="data.revizyonNo > 0"
                 class="badge-rev"
@@ -124,7 +124,7 @@
             </div>
             <span
               v-else
-              class="text-muted"
+              class="metin-soluk"
             >-</span>
           </template>
         </Column>
@@ -140,7 +140,7 @@
             </div>
             <small
               v-if="data.cariVergiNo"
-              class="text-muted"
+              class="metin-soluk"
             >{{ t('teklifler.vknTc') }} {{ data.cariVergiNo }}</small>
           </template>
         </Column>
@@ -160,7 +160,7 @@
           sortable
         >
           <template #body="{ data }">
-            <span class="font-bold text-base text-primary">
+            <span class="font-bold text-base metin-birincil">
               {{ formatPara(data.genelToplam, data.paraBirimi) }}
             </span>
           </template>
@@ -251,8 +251,8 @@
         </Column>
 
         <template #empty>
-          <div class="text-center py-6 text-muted">
-            <i class="pi pi-inbox text-4xl mb-2 block text-muted" />
+          <div class="text-center py-6 metin-soluk">
+            <i class="pi pi-inbox text-4xl mb-2 block metin-soluk" />
             {{ t('teklifler.empty') }}
           </div>
         </template>

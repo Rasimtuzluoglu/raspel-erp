@@ -66,7 +66,7 @@
     >
       <!-- Sol Rol Seçim Menüsü -->
       <div class="roles-sidebar">
-        <h2 class="text-xs font-bold uppercase text-muted mb-2 px-2">
+        <h2 class="text-xs font-bold uppercase metin-soluk mb-2 px-2">
           {{ t('yetkiYonetimi.sistemRolleri') }}
         </h2>
         <button
@@ -83,7 +83,7 @@
               <div class="font-bold text-sm leading-tight">
                 {{ r.ad }}
               </div>
-              <div class="text-xs text-muted leading-tight mt-0.5">
+              <div class="text-xs metin-soluk leading-tight mt-0.5">
                 {{ r.yetkiler?.length || 0 }} {{ t('yetkiYonetimi.izinAktif') }}
               </div>
             </div>
@@ -102,10 +102,10 @@
       >
         <div class="matrix-card-header flex justify-between items-center pb-4 border-b mb-4">
           <div>
-            <h3 class="text-lg font-bold text-primary flex items-center gap-2">
-              <i class="pi pi-shield text-primary" /> {{ seciliRol.ad }}
+            <h3 class="text-lg font-bold metin-birincil flex items-center gap-2">
+              <i class="pi pi-shield metin-birincil" /> {{ seciliRol.ad }}
             </h3>
-            <p class="text-xs text-muted mt-0.5">
+            <p class="text-xs metin-soluk mt-0.5">
               {{ seciliRol.aciklama || t('yetkiYonetimi.rolAciklamaBos') }}
             </p>
           </div>
@@ -162,7 +162,7 @@
                   >
                   <span
                     v-else
-                    class="text-muted text-xs"
+                    class="metin-soluk text-xs"
                   >-</span>
                 </td>
                 <!-- Yazma -->
@@ -177,7 +177,7 @@
                   >
                   <span
                     v-else
-                    class="text-muted text-xs"
+                    class="metin-soluk text-xs"
                   >-</span>
                 </td>
                 <!-- Silme -->
@@ -192,7 +192,7 @@
                   >
                   <span
                     v-else
-                    class="text-muted text-xs"
+                    class="metin-soluk text-xs"
                   >-</span>
                 </td>
                 <!-- Dışa Aktarma -->
@@ -207,7 +207,7 @@
                   >
                   <span
                     v-else
-                    class="text-muted text-xs"
+                    class="metin-soluk text-xs"
                   >-</span>
                 </td>
                 <!-- Satır Bazlı Hızlı Toggle -->
@@ -440,7 +440,7 @@ onMounted(() => {
   border-color: var(--primary-color, var(--accent));
   color: var(--accent-contrast, var(--teal-975));
 }
-.role-tab-btn.aktif .text-muted {
+.role-tab-btn.aktif .metin-soluk {
   color: var(--accent-contrast, var(--teal-975)) !important;
 }
 
