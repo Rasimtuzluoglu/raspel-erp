@@ -143,6 +143,44 @@ describe('PosUrunKarti — etkilesim', () => {
   })
 })
 
+describe('PosUrunKarti — stok yok kart okunabilirligi (kontrast regresyonu)', () => {
+  const kartKaynak = () => readFileSync(join(process.cwd(), 'src/components/PosUrunKarti.vue'), 'utf8')
+  const posCss = () => readFileSync(join(process.cwd(), 'src/assets/pos-hizli-satis.css'), 'utf8')
+
+  it('.product-card.stok-yok kurali opacity kullanmaz (metin kontrasti korunur)', () => {
+    const kaynak = kartKaynak()
+    const kural = kaynak.match(/\.product-card\.stok-yok\s*\{[^}]*\}/)
+    expect(kural).toBeTruthy()
+    expect(kural[0]).not.toMatch(/opacity\s*:/)
+  })
+
+  it('.product-card.stok-yok zemin + kesikli kenar ile ayristirilir', () => {
+    const kaynak = kartKaynak()
+    const kural = kaynak.match(/\.product-card\.stok-yok\s*\{[^}]*\}/)
+    expect(kural).toBeTruthy()
+    expect(kural[0]).toMatch(/background:\s*var\(--bg-muted\)/)
+    expect(kural[0]).toMatch(/border-style:\s*dashed/)
+    expect(kural[0]).toMatch(/border-color:\s*var\(--border-strong\)/)
+  })
+
+  it('.kdv-not ikincil metin rengiyle okunur kalir', () => {
+    const kaynak = kartKaynak()
+    const kural = kaynak.match(/\.kdv-not\s*\{[^}]*\}/)
+    expect(kural).toBeTruthy()
+    expect(kural[0]).toMatch(/color:\s*var\(--text-secondary\)/)
+    expect(kural[0]).toMatch(/white-space:\s*nowrap/)
+  })
+
+  it('.cok-satan-chip.stok-yok kurali opacity kullanmaz ve zemin ile ayristirilir', () => {
+    const css = posCss()
+    const kural = css.match(/\.cok-satan-chip\.stok-yok\s*\{[^}]*\}/)
+    expect(kural).toBeTruthy()
+    expect(kural[0]).not.toMatch(/opacity\s*:/)
+    expect(kural[0]).toMatch(/background:\s*var\(--bg-muted\)/)
+    expect(kural[0]).toMatch(/border-style:\s*dashed/)
+  })
+})
+
 describe('PosUrunKarti — klavye odagi', () => {
   it('odakli kart aria-selected ile duyurulur (roving tabindex)', () => {
     const odaksiz = kur({ odakli: false, tabindex: -1 })

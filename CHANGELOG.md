@@ -2,6 +2,23 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.25.3] - 2026-12-30 (POS ürün kartları — stoksuz kart/çiplerde okunabilirlik)
+
+### Sorun
+- POS / Yeni Satış ekranındaki **Mevcut Ürünler** kartlarında `.product-card.stok-yok { opacity: 0.55 }` tüm metinleri solduruyordu. Açık temada ürün adı kontrastı 3,96, “Stok yok” 3,03, fiyat 2,67, KDV notu 2,34; koyu temada “Stok yok” 3,60, fiyat 3,03, KDV notu 2,71 (WCAG AA altı).
+- Üstteki **Çok Satanlar** şeridindeki `.cok-satan-chip.stok-yok { opacity: 0.5 }` da stoksuz çiplerin ad/fiyatını okunmaz hale getiriyordu.
+- Stoklu kartlardaki 12px `.kdv-not` metni `--text-muted` ile soluk görünüyordu.
+
+### Düzeltme
+- `PosUrunKarti.vue`: `.product-card.stok-yok` üzerinden `opacity` kaldırıldı; stoksuzluk opak `var(--bg-muted)` zemin + kesikli `var(--border-strong)` kenar ile ayrıştırılıyor; hover/active yükselme ve gölge kapatıldı; gri tonlu görsel filtresi korundu. `.kdv-not` rengi `var(--text-secondary)` yapıldı (12px metin her iki temada belirgin).
+- `pos-hizli-satis.css`: `.cok-satan-chip.stok-yok` üzerinden `opacity` kaldırıldı; `var(--bg-muted)` zemin + kesikli kenar; hover kuralına `:not(.stok-yok)` eklendi.
+- Metin renkleri `--text-primary`, `--danger-on-soft`, `--accent-text`, `--text-secondary` token’larıyla korunuyor.
+
+### Test ve doğrulama
+- `PosUrunKarti.spec.js` içine 4 kontrast regresyon testi eklendi (stoksuz kart/çipte `opacity` yok, zemin+kesikli kenar var, `.kdv-not` `--text-secondary`).
+- Frontend tam paket **489 dosya / 4943 test** geçti; lint / i18n:strict temiz; build ve bundle (157,2 / 21,8 KB gzip) başarılı.
+- Canlı tarayıcıda açık/koyu temada stoklu ve stoksuz kartların tüm metinleri ölçüldü: en düşük kontrast açık temada 6,41 (stoksuz fiyat), koyu temada 6,56 (stoksuz fiyat); tümü AA üzeri. Lighthouse `/hizli-satis`: renk kontrastı geçti; Accessibility 97 (yalnızca mevcut target-size bulgusu: özet indirim ₺/% toggle butonları 24px altı), Best Practices 100, SEO 100, Agentic Browsing 100; Docker **2.25.3**.
+
 ## [2.25.2] - 2026-12-30 (Metin sınıfı çakışması — koyu/açık temada okunmayan yazılar)
 
 ### Sorun

@@ -274,9 +274,19 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+/* Stoksuz kart opak kalir: metin kontrasti korunur, farklilik zemin + kesikli
+   kenar ile anlatilir (opacity tum metinleri WCAG AA altina dusuruyordu). */
 .product-card.stok-yok {
-  opacity: 0.55;
+  background: var(--bg-muted);
+  border-style: dashed;
+  border-color: var(--border-strong);
   cursor: not-allowed;
+}
+.product-card.stok-yok:hover,
+.product-card.stok-yok:active {
+  border-color: var(--border-strong);
+  box-shadow: none;
+  transform: none;
 }
 .product-card.stok-yok .product-gorsel img {
   filter: grayscale(0.7);
@@ -392,7 +402,7 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 }
 .kdv-not {
   font-size: var(--font-xs);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   /* "KDV %20 dahil" dar kartta kelime ortasindan bolunuyordu ("dahil"
      alt satira dusuyordu); metin bir butun olarak sarar. */
   white-space: nowrap;

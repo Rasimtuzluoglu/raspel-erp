@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.25.2 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + metin sınıfı düzeltmeleri)
+## Güncel Durum (v2.25.3 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + okunabilirlik düzeltmeleri)
 
-- Testler: **3073 backend** (JUnit 5, 1 skipped) + **489 dosya / 4939 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3073 backend** (JUnit 5, 1 skipped) + **489 dosya / 4943 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.25.3 — POS ürün kartları / stoksuz kartlarda okunabilirlik (tamamlandı, v2.25.3)
+
+- **Sorun:** POS “Mevcut Ürünler” kartlarında `.product-card.stok-yok { opacity: 0.55 }` metinleri solduruyordu (açık temada kontrast 2,34–3,96; koyu temada 2,71–3,60); “Çok Satanlar” stoksuz çiplerinde `opacity: 0.5` aynı sorunu yaratıyordu.
+- **Çözüm:** `PosUrunKarti.vue` ve `pos-hizli-satis.css`’te `opacity` kaldırıldı; stoksuz kart/çip `var(--bg-muted)` zemin + kesikli `var(--border-strong)` kenar ile ayrıştırılıyor, `.kdv-not` `var(--text-secondary)` kullanıyor. 4 kontrast regresyon testi eklendi.
+- **Doğrulama:** Frontend 489 dosya / 4943 test; lint/i18n:strict/build/bundle temiz; açık/koyu temada tüm kart metinleri ≥ 4,5:1 (en düşük 6,41 / 6,56); Lighthouse `/hizli-satis` renk kontrastı geçti, Accessibility 97 (mevcut target-size: özet indirim ₺/% toggle butonları), diğer kategoriler 100; Docker 2.25.3.
 
 ### Düzeltme / v2.25.2 — Metin sınıfı çakışması / iki temada okunabilirlik (tamamlandı, v2.25.2)
 

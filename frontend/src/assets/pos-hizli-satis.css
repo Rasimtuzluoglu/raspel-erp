@@ -933,12 +933,15 @@
   border-color: var(--accent);
   transform: translateY(-1px);
 }
+/* Stoksuz cip opak kalir (kontrast korunur); zemin + kesikli kenar ayristirir. */
 .cok-satan-chip.stok-yok {
-  opacity: 0.5;
+  background: var(--bg-muted);
+  border-style: dashed;
+  border-color: var(--border-strong);
   cursor: not-allowed;
 }
 .cok-satan-chip.stok-yok:hover {
-  border-color: var(--border);
+  border-color: var(--border-strong);
   transform: none;
 }
 .cok-satan-ad {
@@ -1262,7 +1265,7 @@
   border-radius: var(--radius-xl);
   transition: transform var(--dur-fast, 0.15s) ease, border-color var(--dur-fast, 0.15s) ease;
 }
-.cok-satan-chip:hover:not(:disabled) {
+.cok-satan-chip:hover:not(:disabled):not(.stok-yok) {
   transform: translateY(-2px);
   border-color: var(--accent-border);
 }
