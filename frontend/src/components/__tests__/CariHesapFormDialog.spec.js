@@ -40,6 +40,12 @@ const InputStub = {
   template: '<input v-bind="$attrs" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />'
 }
 
+const SwitchStub = {
+  props: ['modelValue', 'inputId'],
+  emits: ['update:modelValue'],
+  template: '<input type="checkbox" :id="inputId" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />'
+}
+
 const stubs = {
   Dialog: {
     props: ['visible', 'header'],
@@ -49,7 +55,7 @@ const stubs = {
   InputNumber: InputStub,
   Textarea: InputStub,
   Dropdown: true,
-  InputSwitch: true,
+  InputSwitch: SwitchStub,
   Button: {
     props: ['label'],
     emits: ['click'],
@@ -78,6 +84,18 @@ describe('CariHesapFormDialog', () => {
     expect(wrapper.find('#ad').element.value).toBe('')
   })
 
+  it('cari turu bos birakilinca payloadda tur null gonderir', async () => {
+    const wrapper = mountDialog()
+    await flushPromises()
+
+    await wrapper.find('#ad').setValue('Tur Secilmeyen Cari')
+    await wrapper.vm.kaydet()
+    await flushPromises()
+
+    expect(ekle).toHaveBeenCalledTimes(1)
+    expect(ekle.mock.calls[0][0].tur).toBeNull()
+  })
+
   it('zorunlu ad bosken kaydetmez ve hata gosterir', async () => {
     const wrapper = mountDialog()
     await flushPromises()
@@ -104,6 +122,25 @@ describe('CariHesapFormDialog', () => {
     expect(wrapper.emitted('update:visible')[0]).toEqual([false])
   })
 
+  it('yeni kayitta ticari kayit ve e-belge alanlarini varsayilanlarla gonderir', async () => {
+    const wrapper = mountDialog()
+    await flushPromises()
+
+    await wrapper.find('#ad').setValue('Yeni Cari')
+    await wrapper.vm.kaydet()
+    await flushPromises()
+
+    expect(ekle).toHaveBeenCalledTimes(1)
+    expect(ekle.mock.calls[0][0]).toMatchObject({
+      mersisNo: '',
+      ticaretSicilNo: '',
+      webSitesi: '',
+      kepAdresi: '',
+      eFaturaMukellefi: false,
+      eArsivMukellefi: false
+    })
+  })
+
   it('duzenleme modunda mevcut veriyi doldurur ve gunceller', async () => {
     const wrapper = mountDialog({
       cariId: 5,
@@ -128,6 +165,44 @@ describe('CariHesapFormDialog', () => {
     expect(guncelle.mock.calls[0][0]).toBe(5)
     expect(guncelle.mock.calls[0][1]).toMatchObject({ ad: 'Mevcut Cari' })
     expect(ekle).not.toHaveBeenCalled()
+  })
+
+  it('duzenleme modunda ticari kayit ve e-belge alanlarini doldurur ve gonderir', async () => {
+    const wrapper = mountDialog({
+      cariId: 7,
+      baslangicVerisi: {
+        id: 7,
+        ad: 'Ticari Cari A.Ş.',
+        mersisNo: '0123456789012345',
+        ticaretSicilNo: 'IST-123456',
+        webSitesi: 'https://ornek.com',
+        kepAdresi: 'ticari@hs01.kep.tr',
+        eFaturaMukellefi: true,
+        eArsivMukellefi: false,
+        aktif: true
+      }
+    })
+    await flushPromises()
+
+    expect(wrapper.find('#mersisNo').element.value).toBe('0123456789012345')
+    expect(wrapper.find('#ticaretSicilNo').element.value).toBe('IST-123456')
+    expect(wrapper.find('#webSitesi').element.value).toBe('https://ornek.com')
+    expect(wrapper.find('#kepAdresi').element.value).toBe('ticari@hs01.kep.tr')
+    expect(wrapper.find('#eFaturaMukellefi').element.checked).toBe(true)
+    expect(wrapper.find('#eArsivMukellefi').element.checked).toBe(false)
+
+    await wrapper.vm.kaydet()
+    await flushPromises()
+
+    expect(guncelle).toHaveBeenCalledTimes(1)
+    expect(guncelle.mock.calls[0][1]).toMatchObject({
+      mersisNo: '0123456789012345',
+      ticaretSicilNo: 'IST-123456',
+      webSitesi: 'https://ornek.com',
+      kepAdresi: 'ticari@hs01.kep.tr',
+      eFaturaMukellefi: true,
+      eArsivMukellefi: false
+    })
   })
 
   it('kopya verisini yeni kayit olarak kaydeder', async () => {

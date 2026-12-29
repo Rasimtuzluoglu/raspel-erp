@@ -868,7 +868,7 @@
       v-model:visible="yeniMusteriDialog"
       :header="t('hizliSatis.yeniCari')"
       :modal="true"
-      size="sm"
+      size="lg"
     >
       <div class="ym-form-grid">
         <div class="field full-width">
@@ -879,16 +879,80 @@
             :placeholder="t('hizliSatis.adFirmaPlaceholder')"
             class="w-full"
             data-test="ym-ad"
+            :aria-invalid="yeniMusteriHatalari.ad ? 'true' : 'false'"
+            :aria-describedby="yeniMusteriHatalari.ad ? 'ym-ad-hata' : undefined"
+            @input="yeniMusteriHataTemizle('ad')"
           />
+          <small
+            v-if="yeniMusteriHatalari.ad"
+            id="ym-ad-hata"
+            class="ym-hata"
+            role="alert"
+          >{{ yeniMusteriHatalari.ad }}</small>
         </div>
-        <div class="field full-width">
+        <div class="field">
           <label for="ym-telefon">{{ t('hizliSatis.telefon') }} <small class="ym-opsiyonel">({{ t('hizliSatis.telefonOpsiyonel') }})</small></label>
           <InputText
             id="ym-telefon"
             v-model="yeniMusteri.telefon"
             placeholder="05XX XXX XX XX"
             class="w-full"
+            inputmode="tel"
+            maxlength="20"
             data-test="ym-telefon"
+            :aria-invalid="yeniMusteriHatalari.telefon ? 'true' : 'false'"
+            :aria-describedby="yeniMusteriHatalari.telefon ? 'ym-telefon-hata' : undefined"
+            @input="yeniMusteriHataTemizle('telefon')"
+          />
+          <small
+            v-if="yeniMusteriHatalari.telefon"
+            id="ym-telefon-hata"
+            class="ym-hata"
+            role="alert"
+          >{{ yeniMusteriHatalari.telefon }}</small>
+        </div>
+        <div class="field">
+          <label for="ym-tur">{{ t('hizliSatis.cariTuru') }}</label>
+          <Dropdown
+            id="ym-tur"
+            v-model="yeniMusteri.tur"
+            :options="cariTurSecenekleri"
+            option-label="label"
+            option-value="value"
+            :placeholder="$t('hizliSatis.musteriPlaceholder')"
+            class="w-full"
+            data-test="ym-tur"
+          />
+        </div>
+        <div class="field">
+          <label for="ym-vergi">{{ t('hizliSatis.vergiNumarasi') }}</label>
+          <InputText
+            id="ym-vergi"
+            v-model="yeniMusteri.vergiNumarasi"
+            :placeholder="t('hizliSatis.vergiPlaceholder')"
+            class="w-full"
+            inputmode="numeric"
+            maxlength="11"
+            data-test="ym-vergi"
+            :aria-invalid="yeniMusteriHatalari.vergiNumarasi ? 'true' : 'false'"
+            :aria-describedby="yeniMusteriHatalari.vergiNumarasi ? 'ym-vergi-hata' : undefined"
+            @input="yeniMusteriHataTemizle('vergiNumarasi')"
+          />
+          <small
+            v-if="yeniMusteriHatalari.vergiNumarasi"
+            id="ym-vergi-hata"
+            class="ym-hata"
+            role="alert"
+          >{{ yeniMusteriHatalari.vergiNumarasi }}</small>
+        </div>
+        <div class="field">
+          <label for="ym-vergi-dairesi">{{ t('hizliSatis.vergiDairesi') }}</label>
+          <InputText
+            id="ym-vergi-dairesi"
+            v-model="yeniMusteri.vergiDairesi"
+            :placeholder="t('hizliSatis.vergiDairesiPlaceholder')"
+            class="w-full"
+            data-test="ym-vergi-dairesi"
           />
         </div>
         <button
@@ -916,27 +980,183 @@
               v-model="yeniMusteri.email"
               placeholder="ornek@domain.com"
               class="w-full"
+              inputmode="email"
+              autocomplete="email"
+              data-test="ym-email"
+              :aria-invalid="yeniMusteriHatalari.email ? 'true' : 'false'"
+              :aria-describedby="yeniMusteriHatalari.email ? 'ym-email-hata' : undefined"
+              @input="yeniMusteriHataTemizle('email')"
             />
+            <small
+              v-if="yeniMusteriHatalari.email"
+              id="ym-email-hata"
+              class="ym-hata"
+              role="alert"
+            >{{ yeniMusteriHatalari.email }}</small>
           </div>
           <div class="field">
-            <label for="ym-vergi">{{ t('hizliSatis.vergiNo') }}</label>
+            <label for="ym-yetkili">{{ t('hizliSatis.yetkiliKisi') }}</label>
             <InputText
-              id="ym-vergi"
-              v-model="yeniMusteri.vergiNo"
-              :placeholder="t('hizliSatis.vergiPlaceholder')"
+              id="ym-yetkili"
+              v-model="yeniMusteri.yetkiliKisi"
+              :placeholder="t('hizliSatis.yetkiliKisiPlaceholder')"
               class="w-full"
+              data-test="ym-yetkili"
             />
           </div>
           <div class="field">
-            <label for="ym-tur">{{ t('hizliSatis.cariTuru') }}</label>
+            <label for="ym-yetkili-telefon">{{ t('hizliSatis.yetkiliTelefon') }}</label>
+            <InputText
+              id="ym-yetkili-telefon"
+              v-model="yeniMusteri.yetkiliTelefon"
+              placeholder="0XXX XXX XX XX"
+              class="w-full"
+              inputmode="tel"
+              maxlength="20"
+              data-test="ym-yetkili-telefon"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-il">{{ t('hizliSatis.il') }}</label>
+            <InputText
+              id="ym-il"
+              v-model="yeniMusteri.il"
+              class="w-full"
+              data-test="ym-il"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-ilce">{{ t('hizliSatis.ilce') }}</label>
+            <InputText
+              id="ym-ilce"
+              v-model="yeniMusteri.ilce"
+              class="w-full"
+              data-test="ym-ilce"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-iban">{{ t('hizliSatis.iban') }}</label>
+            <InputText
+              id="ym-iban"
+              v-model="yeniMusteri.iban"
+              placeholder="TR..."
+              class="w-full"
+              maxlength="34"
+              data-test="ym-iban"
+              :aria-invalid="yeniMusteriHatalari.iban ? 'true' : 'false'"
+              :aria-describedby="yeniMusteriHatalari.iban ? 'ym-iban-hata' : undefined"
+              @input="yeniMusteriHataTemizle('iban')"
+            />
+            <small
+              v-if="yeniMusteriHatalari.iban"
+              id="ym-iban-hata"
+              class="ym-hata"
+              role="alert"
+            >{{ yeniMusteriHatalari.iban }}</small>
+          </div>
+          <div class="field">
+            <label for="ym-para-birimi">{{ t('hizliSatis.paraBirimi') }}</label>
             <Dropdown
-              id="ym-tur"
-              v-model="yeniMusteri.tur"
-              :options="cariTurSecenekleri"
+              id="ym-para-birimi"
+              v-model="yeniMusteri.paraBirimi"
+              :options="paraBirimiSecenekleri"
               option-label="label"
               option-value="value"
-              :placeholder="$t('hizliSatis.musteriPlaceholder')"
               class="w-full"
+              data-test="ym-para-birimi"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-kredi-limiti">{{ t('hizliSatis.krediLimiti') }}</label>
+            <InputNumber
+              id="ym-kredi-limiti"
+              v-model="yeniMusteri.krediLimiti"
+              :min="0"
+              :min-fraction-digits="2"
+              class="w-full"
+              data-test="ym-kredi-limiti"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-odeme-vadesi">{{ t('hizliSatis.odemeVadesi') }}</label>
+            <InputNumber
+              id="ym-odeme-vadesi"
+              v-model="yeniMusteri.odemeVadesi"
+              :min="0"
+              :min-fraction-digits="0"
+              class="w-full"
+              data-test="ym-odeme-vadesi"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-etiketler">{{ t('hizliSatis.etiketler') }}</label>
+            <InputText
+              id="ym-etiketler"
+              v-model="yeniMusteri.etiketler"
+              :placeholder="t('hizliSatis.etiketlerPlaceholder')"
+              class="w-full"
+              data-test="ym-etiketler"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-mersis">{{ t('hizliSatis.mersisNo') }}</label>
+            <InputText
+              id="ym-mersis"
+              v-model="yeniMusteri.mersisNo"
+              :placeholder="t('hizliSatis.mersisNoPlaceholder')"
+              class="w-full"
+              maxlength="30"
+              data-test="ym-mersis"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-ticaret-sicil">{{ t('hizliSatis.ticaretSicilNo') }}</label>
+            <InputText
+              id="ym-ticaret-sicil"
+              v-model="yeniMusteri.ticaretSicilNo"
+              :placeholder="t('hizliSatis.ticaretSicilNoPlaceholder')"
+              class="w-full"
+              maxlength="50"
+              data-test="ym-ticaret-sicil"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-web-sitesi">{{ t('hizliSatis.webSitesi') }}</label>
+            <InputText
+              id="ym-web-sitesi"
+              v-model="yeniMusteri.webSitesi"
+              :placeholder="t('hizliSatis.webSitesiPlaceholder')"
+              class="w-full"
+              inputmode="url"
+              maxlength="255"
+              data-test="ym-web-sitesi"
+            />
+          </div>
+          <div class="field">
+            <label for="ym-kep">{{ t('hizliSatis.kepAdresi') }}</label>
+            <InputText
+              id="ym-kep"
+              v-model="yeniMusteri.kepAdresi"
+              :placeholder="t('hizliSatis.kepAdresiPlaceholder')"
+              class="w-full"
+              maxlength="255"
+              data-test="ym-kep"
+            />
+          </div>
+          <div class="field ym-switch-alan">
+            <label for="ym-efatura">{{ t('hizliSatis.eFaturaMukellefi') }}</label>
+            <InputSwitch
+              v-model="yeniMusteri.eFaturaMukellefi"
+              input-id="ym-efatura"
+              data-test="ym-efatura"
+            />
+          </div>
+          <div class="field ym-switch-alan">
+            <label for="ym-earsiv">{{ t('hizliSatis.eArsivMukellefi') }}</label>
+            <InputSwitch
+              v-model="yeniMusteri.eArsivMukellefi"
+              input-id="ym-earsiv"
+              data-test="ym-earsiv"
             />
           </div>
           <div class="field full-width">
@@ -947,6 +1167,18 @@
               rows="2"
               :placeholder="t('hizliSatis.adresPlaceholder')"
               class="w-full"
+              data-test="ym-adres"
+            />
+          </div>
+          <div class="field full-width">
+            <label for="ym-notlar">{{ t('hizliSatis.notlar') }}</label>
+            <Textarea
+              id="ym-notlar"
+              v-model="yeniMusteri.notlar"
+              rows="2"
+              :placeholder="t('hizliSatis.notlarPlaceholder')"
+              class="w-full"
+              data-test="ym-notlar"
             />
           </div>
         </div>
@@ -1144,6 +1376,7 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted, shallowRef } fr
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import { cariFormDogrula, ibanGecerliMi } from '../composables/cariFormDogrulama.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { useSubeStore } from '../stores/subeStore.js'
 import { useStokStore } from '../stores/stokStore.js'
@@ -1843,12 +2076,53 @@ watch(musteriModu, (mod) => {
     musteriGiris.value = ''
   }
 })
+const paraBirimiSecenekleri = [
+  { label: 'TRY (₺)', value: 'TRY' },
+  { label: 'USD ($)', value: 'USD' },
+  { label: 'EUR (€)', value: 'EUR' },
+  { label: 'GBP (£)', value: 'GBP' }
+]
+const bosYeniMusteri = () => ({
+  ad: '',
+  telefon: '',
+  email: '',
+  adres: '',
+  vergiNumarasi: '',
+  vergiDairesi: '',
+  tur: 'Musteri',
+  yetkiliKisi: '',
+  yetkiliTelefon: '',
+  il: '',
+  ilce: '',
+  iban: '',
+  paraBirimi: 'TRY',
+  krediLimiti: null,
+  odemeVadesi: 0,
+  etiketler: '',
+  notlar: '',
+  mersisNo: '',
+  ticaretSicilNo: '',
+  webSitesi: '',
+  kepAdresi: '',
+  eFaturaMukellefi: false,
+  eArsivMukellefi: false
+})
 const yeniMusteriDialog = ref(false)
-const yeniMusteri = ref({ ad: '', telefon: '', email: '', adres: '', vergiNo: '', tur: 'Musteri' })
+const yeniMusteri = ref(bosYeniMusteri())
+const yeniMusteriHatalari = ref({})
 const yeniMusteriDetayAcik = ref(false)
 const musteriKaydediliyor = ref(false)
+const yeniMusteriHataTemizle = (alan) => {
+  if (!yeniMusteriHatalari.value[alan]) return
+  const yeni = { ...yeniMusteriHatalari.value }
+  delete yeni[alan]
+  yeniMusteriHatalari.value = yeni
+}
 watch(yeniMusteriDialog, (acik) => {
-  if (!acik) yeniMusteriDetayAcik.value = false
+  if (!acik) {
+    yeniMusteriDetayAcik.value = false
+    yeniMusteriHatalari.value = {}
+  }
 })
 
 const kaydediliyor = ref(false)
@@ -2887,8 +3161,14 @@ const cariOzelFiyatlariYukle = async () => {
 }
 
 const musteriKaydet = async () => {
-  if (!yeniMusteri.value.ad) {
-    toastBildirim.uyari(t('hizliSatis.adFirmaZorunlu'))
+  const hatalar = cariFormDogrula({
+    form: yeniMusteri.value,
+    ibanGecerli: ibanGecerliMi(yeniMusteri.value.iban),
+    t
+  })
+  yeniMusteriHatalari.value = hatalar
+  if (Object.keys(hatalar).length > 0) {
+    if (hatalar.ad) toastBildirim.uyari(t('hizliSatis.adFirmaZorunlu'))
     return
   }
   musteriKaydediliyor.value = true
@@ -2898,11 +3178,20 @@ const musteriKaydet = async () => {
     musteriGiris.value = ''
     yeniMusteriDialog.value = false
     yeniMusteriDetayAcik.value = false
-    yeniMusteri.value = { ad: '', telefon: '', email: '', adres: '', vergiNo: '', tur: 'Musteri' }
+    yeniMusteri.value = bosYeniMusteri()
+    yeniMusteriHatalari.value = {}
     toastBildirim.basarili(t('hizliSatis.cariHesapOlusturuldu'))
     musteriTazele(r.data?.id)
   } catch (e) {
-    toastBildirim.hata(e?.response?.data?.message || t('hizliSatis.kayitBasarisiz'))
+    const mesaj = e?.response?.data?.message || e?.response?.data?.error || ''
+    if (/vergi numaras/i.test(mesaj)) {
+      yeniMusteriHatalari.value = {
+        ...yeniMusteriHatalari.value,
+        vergiNumarasi: mesaj || t('hizliSatis.vergiNumarasiKayitli')
+      }
+    } else {
+      toastBildirim.hata(mesaj || t('hizliSatis.kayitBasarisiz'))
+    }
   }
   musteriKaydediliyor.value = false
 }

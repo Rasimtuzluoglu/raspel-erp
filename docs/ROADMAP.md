@@ -2,14 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.25.3 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + okunabilirlik düzeltmeleri)
+## Güncel Durum (v2.26.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + cari hesap detaylandırma)
 
-- Testler: **3073 backend** (JUnit 5, 1 skipped) + **489 dosya / 4943 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
+- Testler: **3079 backend** (JUnit 5, 1 skipped) + **490 dosya / 4953 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V230** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Özellik / v2.26.0 — Yeni cari hesap ekleme detaylandırma + DB ticari alanları (tamamlandı, v2.26.0)
+
+- **DB/API:** V230 ile `cari.cari_hesap` tablosuna `mersis_no`, `ticaret_sicil_no`, `web_sitesi`, `kep_adresi`, `e_fatura_mukellefi`, `e_arsiv_mukellefi` eklendi; entity/DTO/service create-update-read akışına bağlandı.
+- **POS “Yeni Cari Hesap Ekle”:** `vergiNo` → `vergiNumarasi` hatası düzeltildi; modal genişletildi (vergi dairesi, yetkili, il/ilçe, IBAN, para birimi, kredi/vade, etiket, not, MERSİS, ticaret sicil, web, KEP, e-Fatura/e-Arşiv); ortak doğrulama + inline hatalar.
+- **Ana form:** “Ticari Kayıtlar / e-Belge” bölümü eklendi; IBAN doğrulaması paylaşıldı; boş cari türünün 400 üretmesi (`""` → `null`) düzeltildi.
+- **Doğrulama:** Backend 3079 test; frontend 490 dosya / 4953 test; lint/i18n/build/bundle temiz; V230 PostgreSQL’de uygulandı; POS ve ana formdan canlı kayıt + DB alan doğrulaması, test kayıtları temizlendi; Lighthouse `/cari-hesaplar` 100x4; Docker 2.26.0.
 
 ### Düzeltme / v2.25.3 — POS ürün kartları / stoksuz kartlarda okunabilirlik (tamamlandı, v2.25.3)
 

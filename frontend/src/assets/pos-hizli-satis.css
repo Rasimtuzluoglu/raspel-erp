@@ -1067,6 +1067,31 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-5);
 }
+.ym-hata {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--danger-text);
+}
+.ym-switch-alan {
+  display: flex;
+  flex-direction: column;
+}
+.ym-form-grid .p-inputtext[aria-invalid='true'] {
+  border-color: var(--danger-text);
+}
+@media (max-width: 640px) {
+  /* Mobil: tek kolon. Iki kolonlu izgaralar 320px'te alanlari sikistiriyordu. */
+  .ym-form-grid,
+  .ym-detay-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ym-form-grid .full-width,
+  .ym-detay-grid .full-width {
+    grid-column: auto;
+  }
+}
 .dialog-footer-btns {
   display: flex;
   gap: 8px;

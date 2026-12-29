@@ -429,4 +429,127 @@ class CariHesapServiceTest {
         assertEquals(Boolean.FALSE, sonuc.getAktif());
     }
 
+    // ------------------------------------------------------------------
+    // Ticari alanlar: MERSIS, ticaret sicil, web sitesi, KEP, e-fatura/e-arsiv
+    // ------------------------------------------------------------------
+
+    @Test
+    void cariHesapOlustur_ticariAlanlariKaydeder() {
+        org.mockito.ArgumentCaptor<CariHesap> cap = org.mockito.ArgumentCaptor.forClass(CariHesap.class);
+        when(cariHesapRepository.save(cap.capture())).thenReturn(createCariHesap(1L));
+        CariHesapDTO dto = CariHesapDTO.builder()
+                .ad("Ticari Cari")
+                .mersisNo("012345678901234567890123456789")
+                .ticaretSicilNo("TS-12345")
+                .webSitesi("https://ornek.com")
+                .kepAdresi("firma@hs01.kep.tr")
+                .eFaturaMukellefi(true)
+                .eArsivMukellefi(true)
+                .build();
+
+        cariHesapService.cariHesapOlustur(dto, 1L);
+
+        CariHesap kaydedilen = cap.getValue();
+        assertEquals("012345678901234567890123456789", kaydedilen.getMersisNo());
+        assertEquals("TS-12345", kaydedilen.getTicaretSicilNo());
+        assertEquals("https://ornek.com", kaydedilen.getWebSitesi());
+        assertEquals("firma@hs01.kep.tr", kaydedilen.getKepAdresi());
+        assertEquals(Boolean.TRUE, kaydedilen.getEFaturaMukellefi());
+        assertEquals(Boolean.TRUE, kaydedilen.getEArsivMukellefi());
+    }
+
+    @Test
+    void cariHesapOlustur_ticariAlanlarNullIseVarsayilanFalse() {
+        org.mockito.ArgumentCaptor<CariHesap> cap = org.mockito.ArgumentCaptor.forClass(CariHesap.class);
+        when(cariHesapRepository.save(cap.capture())).thenReturn(createCariHesap(1L));
+        CariHesapDTO dto = CariHesapDTO.builder().ad("Varsayilan Cari").build();
+
+        cariHesapService.cariHesapOlustur(dto, 1L);
+
+        CariHesap kaydedilen = cap.getValue();
+        assertNull(kaydedilen.getMersisNo());
+        assertNull(kaydedilen.getTicaretSicilNo());
+        assertNull(kaydedilen.getWebSitesi());
+        assertNull(kaydedilen.getKepAdresi());
+        assertEquals(Boolean.FALSE, kaydedilen.getEFaturaMukellefi());
+        assertEquals(Boolean.FALSE, kaydedilen.getEArsivMukellefi());
+    }
+
+    @Test
+    void cariHesapGuncelle_ticariAlanlariGunceller() {
+        CariHesap existing = createCariHesap(1L);
+        existing.setEFaturaMukellefi(false);
+        existing.setEArsivMukellefi(false);
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(cariHesapRepository.save(any(CariHesap.class))).thenReturn(existing);
+        CariHesapDTO dto = CariHesapDTO.builder()
+                .ad("Test Cari")
+                .mersisNo("MERSIS-999")
+                .ticaretSicilNo("TS-999")
+                .webSitesi("https://guncel.com")
+                .kepAdresi("guncel@hs01.kep.tr")
+                .eFaturaMukellefi(true)
+                .eArsivMukellefi(true)
+                .build();
+
+        CariHesapDTO sonuc = cariHesapService.cariHesapGuncelle(1L, dto);
+
+        assertEquals("MERSIS-999", existing.getMersisNo());
+        assertEquals("TS-999", existing.getTicaretSicilNo());
+        assertEquals("https://guncel.com", existing.getWebSitesi());
+        assertEquals("guncel@hs01.kep.tr", existing.getKepAdresi());
+        assertEquals(Boolean.TRUE, existing.getEFaturaMukellefi());
+        assertEquals(Boolean.TRUE, existing.getEArsivMukellefi());
+        assertEquals("MERSIS-999", sonuc.getMersisNo());
+        assertEquals("TS-999", sonuc.getTicaretSicilNo());
+        assertEquals("https://guncel.com", sonuc.getWebSitesi());
+        assertEquals("guncel@hs01.kep.tr", sonuc.getKepAdresi());
+        assertEquals(Boolean.TRUE, sonuc.getEFaturaMukellefi());
+        assertEquals(Boolean.TRUE, sonuc.getEArsivMukellefi());
+    }
+
+    @Test
+    void cariHesapGuncelle_ticariAlanlarNullIseTemizlerVeFalseYapar() {
+        CariHesap existing = createCariHesap(1L);
+        existing.setMersisNo("ESKI-MERSIS");
+        existing.setTicaretSicilNo("ESKI-TS");
+        existing.setWebSitesi("https://eski.com");
+        existing.setKepAdresi("eski@hs01.kep.tr");
+        existing.setEFaturaMukellefi(true);
+        existing.setEArsivMukellefi(true);
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(cariHesapRepository.save(any(CariHesap.class))).thenReturn(existing);
+
+        CariHesapDTO dto = CariHesapDTO.builder().ad("Test Cari").build();
+        cariHesapService.cariHesapGuncelle(1L, dto);
+
+        assertNull(existing.getMersisNo());
+        assertNull(existing.getTicaretSicilNo());
+        assertNull(existing.getWebSitesi());
+        assertNull(existing.getKepAdresi());
+        assertEquals(Boolean.FALSE, existing.getEFaturaMukellefi());
+        assertEquals(Boolean.FALSE, existing.getEArsivMukellefi());
+    }
+
+    @Test
+    void cariHesapGetir_ticariAlanlariDoner() {
+        CariHesap existing = createCariHesap(1L);
+        existing.setMersisNo("MERSIS-1");
+        existing.setTicaretSicilNo("TS-1");
+        existing.setWebSitesi("https://ornek.com");
+        existing.setKepAdresi("firma@hs01.kep.tr");
+        existing.setEFaturaMukellefi(true);
+        existing.setEArsivMukellefi(false);
+        when(cariHesapRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        CariHesapDTO sonuc = cariHesapService.cariHesapGetir(1L);
+
+        assertEquals("MERSIS-1", sonuc.getMersisNo());
+        assertEquals("TS-1", sonuc.getTicaretSicilNo());
+        assertEquals("https://ornek.com", sonuc.getWebSitesi());
+        assertEquals("firma@hs01.kep.tr", sonuc.getKepAdresi());
+        assertEquals(Boolean.TRUE, sonuc.getEFaturaMukellefi());
+        assertEquals(Boolean.FALSE, sonuc.getEArsivMukellefi());
+    }
+
 }

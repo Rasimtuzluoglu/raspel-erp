@@ -53,6 +53,25 @@ public class CariHesapDTO {
     private String fotoUrl;
     /** Küçük (thumbnail) görsel adresi; liste/kart görünümleri bunu kullanır. */
     private String fotoThumbUrl;
+
+    @Size(max = 30, message = "MERSİS numarası en fazla 30 karakter olabilir")
+    private String mersisNo;
+
+    @Size(max = 50, message = "Ticaret sicil numarası en fazla 50 karakter olabilir")
+    private String ticaretSicilNo;
+
+    @Size(max = 255, message = "Web sitesi en fazla 255 karakter olabilir")
+    private String webSitesi;
+
+    @Size(max = 255, message = "KEP adresi en fazla 255 karakter olabilir")
+    private String kepAdresi;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("eFaturaMukellefi")
+    private Boolean eFaturaMukellefi;
+
+    @com.fasterxml.jackson.annotation.JsonProperty("eArsivMukellefi")
+    private Boolean eArsivMukellefi;
+
     private Boolean aktif;
 
     @Pattern(regexp = "(?i)TRY|USD|EUR|GBP", message = "Geçersiz para birimi (TRY/USD/EUR/GBP)")

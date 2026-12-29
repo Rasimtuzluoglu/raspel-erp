@@ -350,6 +350,74 @@
           <InputSwitch v-model="form.aktif" />
         </div>
       </div>
+
+      <!-- Tam genislik: ticari kayitlar / e-belge -->
+      <div class="form-section form-section-genis">
+        <div class="form-section-title">
+          {{ t('cariHesaplar.ticariKayitlar') }}
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="mersisNo">{{ t('cariHesaplar.mersisNo') }}</label>
+            <InputText
+              id="mersisNo"
+              v-model="form.mersisNo"
+              :placeholder="t('cariHesaplar.mersisNoPlaceholder')"
+              class="w-full"
+              maxlength="30"
+            />
+          </div>
+          <div class="form-group">
+            <label for="ticaretSicilNo">{{ t('cariHesaplar.ticaretSicilNo') }}</label>
+            <InputText
+              id="ticaretSicilNo"
+              v-model="form.ticaretSicilNo"
+              :placeholder="t('cariHesaplar.ticaretSicilNoPlaceholder')"
+              class="w-full"
+              maxlength="50"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="webSitesi">{{ t('cariHesaplar.webSitesi') }}</label>
+            <InputText
+              id="webSitesi"
+              v-model="form.webSitesi"
+              :placeholder="t('cariHesaplar.webSitesiPlaceholder')"
+              class="w-full"
+              inputmode="url"
+              maxlength="255"
+            />
+          </div>
+          <div class="form-group">
+            <label for="kepAdresi">{{ t('cariHesaplar.kepAdresi') }}</label>
+            <InputText
+              id="kepAdresi"
+              v-model="form.kepAdresi"
+              :placeholder="t('cariHesaplar.kepAdresiPlaceholder')"
+              class="w-full"
+              maxlength="255"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eFaturaMukellefi">{{ t('cariHesaplar.eFaturaMukellefi') }}</label>
+            <InputSwitch
+              v-model="form.eFaturaMukellefi"
+              input-id="eFaturaMukellefi"
+            />
+          </div>
+          <div class="form-group">
+            <label for="eArsivMukellefi">{{ t('cariHesaplar.eArsivMukellefi') }}</label>
+            <InputSwitch
+              v-model="form.eArsivMukellefi"
+              input-id="eArsivMukellefi"
+            />
+          </div>
+        </div>
+      </div>
     </div>
 
     <template #footer>
@@ -378,7 +446,7 @@ import { useAuthStore } from '../../stores/authStore.js'
 import { useCariHesapStore } from '../../stores/cariHesapStore.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { useFormKorumasi } from '../../composables/useFormKorumasi.js'
-import { cariFormDogrula } from '../../composables/cariFormDogrulama.js'
+import { cariFormDogrula, ibanGecerliMi } from '../../composables/cariFormDogrulama.js'
 import { cariHesapAPI, kullaniciAPI, uploadAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'
 import AppDialog from '../AppDialog.vue'
@@ -438,24 +506,19 @@ const bosForm = () => ({
   fotoUrl: '',
   fotoThumbUrl: '',
   aktif: true,
-  paraBirimi: 'TRY'
+  paraBirimi: 'TRY',
+  mersisNo: '',
+  ticaretSicilNo: '',
+  webSitesi: '',
+  kepAdresi: '',
+  eFaturaMukellefi: false,
+  eArsivMukellefi: false
 })
 
 const form = ref(bosForm())
 const { temizle: formTemizle } = useFormKorumasi(form)
 
-const ibanGecerli = computed(() => {
-  const val = (form.value.iban || '').replace(/\s/g, '').toUpperCase()
-  if (!val || val.length < 5) return null
-  if (!val.startsWith('TR') || val.length !== 26) return false
-  const rearranged = val.slice(4) + val.slice(0, 4)
-  const numeric = rearranged.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55))
-  try {
-    return BigInt(numeric) % 97n === 1n
-  } catch {
-    return false
-  }
-})
+const ibanGecerli = computed(() => ibanGecerliMi(form.value.iban))
 
 const hataTemizle = (alan) => {
   if (!alanHatalari.value[alan]) return
@@ -495,7 +558,13 @@ const formDegeri = (c) => ({
   fotoUrl: c.fotoUrl || '',
   fotoThumbUrl: c.fotoThumbUrl || '',
   aktif: c.aktif !== false,
-  paraBirimi: c.paraBirimi || 'TRY'
+  paraBirimi: c.paraBirimi || 'TRY',
+  mersisNo: c.mersisNo || '',
+  ticaretSicilNo: c.ticaretSicilNo || '',
+  webSitesi: c.webSitesi || '',
+  kepAdresi: c.kepAdresi || '',
+  eFaturaMukellefi: c.eFaturaMukellefi === true,
+  eArsivMukellefi: c.eArsivMukellefi === true
 })
 
 const formuHazirla = async () => {
@@ -591,7 +660,9 @@ const kaydet = async () => {
   // ad burada cozulur; temsilci temizlendiyse alanlar da temizlenir.
   const seciliTemsilci = temsilciSecenekleri.value.find((k) => k.id === form.value.temsilciId)
   const temsilciAd = form.value.temsilciId ? seciliTemsilci?.ad || null : null
-  const payload = { ...form.value, temsilciAd }
+  // Backend DTO bos string turu reddediyor (null kabul ediyor); "Seçiniz"
+  // secili kaldiginda create/update ikisinde de null gonderilir.
+  const payload = { ...form.value, tur: form.value.tur || null, temsilciAd }
 
   saving.value = true
   try {

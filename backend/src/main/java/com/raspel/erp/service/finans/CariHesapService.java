@@ -282,6 +282,12 @@ public class CariHesapService {
                 .etiketler(dto.getEtiketler())
                 .fotoUrl(dto.getFotoUrl())
                 .fotoThumbUrl(dto.getFotoThumbUrl())
+                .mersisNo(dto.getMersisNo())
+                .ticaretSicilNo(dto.getTicaretSicilNo())
+                .webSitesi(dto.getWebSitesi())
+                .kepAdresi(dto.getKepAdresi())
+                .eFaturaMukellefi(Boolean.TRUE.equals(dto.getEFaturaMukellefi()))
+                .eArsivMukellefi(Boolean.TRUE.equals(dto.getEArsivMukellefi()))
                 .paraBirimi(dto.getParaBirimi() != null ? dto.getParaBirimi() : "TRY")
                 .krediLimiti(dto.getKrediLimiti())
                 .odemeVadesi(dto.getOdemeVadesi())
@@ -346,6 +352,13 @@ public class CariHesapService {
         cariHesap.setEtiketler(dto.getEtiketler());
         cariHesap.setFotoUrl(dto.getFotoUrl());
         cariHesap.setFotoThumbUrl(dto.getFotoThumbUrl());
+        cariHesap.setMersisNo(dto.getMersisNo());
+        cariHesap.setTicaretSicilNo(dto.getTicaretSicilNo());
+        cariHesap.setWebSitesi(dto.getWebSitesi());
+        cariHesap.setKepAdresi(dto.getKepAdresi());
+        // PUT semantiği: null gelen boolean bayraklar false olarak uygulanır.
+        cariHesap.setEFaturaMukellefi(Boolean.TRUE.equals(dto.getEFaturaMukellefi()));
+        cariHesap.setEArsivMukellefi(Boolean.TRUE.equals(dto.getEArsivMukellefi()));
         if (dto.getAktif() != null) cariHesap.setAktif(dto.getAktif());
         cariHesap.setParaBirimi(dto.getParaBirimi() != null ? dto.getParaBirimi() : "TRY");
         cariHesap.setKrediLimiti(dto.getKrediLimiti());
@@ -643,6 +656,12 @@ public class CariHesapService {
                 .etiketler(cariHesap.getEtiketler())
                 .fotoUrl(cariHesap.getFotoUrl())
                 .fotoThumbUrl(cariHesap.getFotoThumbUrl())
+                .mersisNo(cariHesap.getMersisNo())
+                .ticaretSicilNo(cariHesap.getTicaretSicilNo())
+                .webSitesi(cariHesap.getWebSitesi())
+                .kepAdresi(cariHesap.getKepAdresi())
+                .eFaturaMukellefi(cariHesap.getEFaturaMukellefi())
+                .eArsivMukellefi(cariHesap.getEArsivMukellefi())
                 .aktif(cariHesap.getAktif())
                 .paraBirimi(cariHesap.getParaBirimi())
                 .krediLimiti(cariHesap.getKrediLimiti())

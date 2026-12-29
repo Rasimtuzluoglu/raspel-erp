@@ -3,6 +3,7 @@ import {
   epostaGecerli,
   telefonGecerli,
   vergiNumarasiGecerli,
+  ibanGecerliMi,
   cariFormDogrula
 } from '../cariFormDogrulama.js'
 
@@ -29,6 +30,18 @@ describe('cariFormDogrulama', () => {
     expect(vergiNumarasiGecerli('123 456 789 01')).toBe(true)
     expect(vergiNumarasiGecerli('12345')).toBe(false)
     expect(vergiNumarasiGecerli('123456789012')).toBe(false)
+  })
+
+  it('IBAN mod-97 doğrulaması geçerli/geçersiz/boş değerleri ayırır', () => {
+    expect(ibanGecerliMi('')).toBeNull()
+    expect(ibanGecerliMi(null)).toBeNull()
+    expect(ibanGecerliMi(undefined)).toBeNull()
+    expect(ibanGecerliMi('TR12')).toBeNull()
+    expect(ibanGecerliMi('TR330006100519786457841326')).toBe(true)
+    expect(ibanGecerliMi('tr33 0006 1005 1978 6457 8413 26')).toBe(true)
+    expect(ibanGecerliMi('TR330006100519786457841327')).toBe(false)
+    expect(ibanGecerliMi('DE89370400440532013000')).toBe(false)
+    expect(ibanGecerliMi('TR33000610051978645784132')).toBe(false)
   })
 
   it('zorunlu alan ve biçim hatalarını birlikte döndürür', () => {

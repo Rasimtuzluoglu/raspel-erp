@@ -19,6 +19,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.annotation.DirtiesContext;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -110,6 +111,52 @@ class CariHesapControllerTest {
                         .requestAttr("sirketId", 1L))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.ad").value("Yeni Müşteri"));
+    }
+
+    @Test
+    void shouldBindTicariAlanlarOnCreate() throws Exception {
+        String govde = """
+                {
+                  "ad": "Ticari Musteri",
+                  "mersisNo": "012345678901234567890123456789",
+                  "ticaretSicilNo": "TS-12345",
+                  "webSitesi": "https://ornek.com",
+                  "kepAdresi": "firma@hs01.kep.tr",
+                  "eFaturaMukellefi": true,
+                  "eArsivMukellefi": true
+                }
+                """;
+        org.mockito.ArgumentCaptor<CariHesapDTO> cap =
+                org.mockito.ArgumentCaptor.forClass(CariHesapDTO.class);
+        when(cariHesapService.cariHesapOlustur(cap.capture(), anyLong()))
+                .thenReturn(CariHesapDTO.builder().id(1L).ad("Ticari Musteri")
+                        .mersisNo("012345678901234567890123456789")
+                        .ticaretSicilNo("TS-12345")
+                        .webSitesi("https://ornek.com")
+                        .kepAdresi("firma@hs01.kep.tr")
+                        .eFaturaMukellefi(true)
+                        .eArsivMukellefi(true)
+                        .build());
+
+        mockMvc.perform(post("/api/cari-hesaplar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(govde)
+                        .requestAttr("sirketId", 1L))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.mersisNo").value("012345678901234567890123456789"))
+                .andExpect(jsonPath("$.ticaretSicilNo").value("TS-12345"))
+                .andExpect(jsonPath("$.webSitesi").value("https://ornek.com"))
+                .andExpect(jsonPath("$.kepAdresi").value("firma@hs01.kep.tr"))
+                .andExpect(jsonPath("$.eFaturaMukellefi").value(true))
+                .andExpect(jsonPath("$.eArsivMukellefi").value(true));
+
+        CariHesapDTO yakalanan = cap.getValue();
+        assertEquals("012345678901234567890123456789", yakalanan.getMersisNo());
+        assertEquals("TS-12345", yakalanan.getTicaretSicilNo());
+        assertEquals("https://ornek.com", yakalanan.getWebSitesi());
+        assertEquals("firma@hs01.kep.tr", yakalanan.getKepAdresi());
+        assertEquals(Boolean.TRUE, yakalanan.getEFaturaMukellefi());
+        assertEquals(Boolean.TRUE, yakalanan.getEArsivMukellefi());
     }
 
     @Test

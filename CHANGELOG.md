@@ -2,6 +2,32 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.26.0] - 2026-12-30 (Yeni cari hesap ekleme detaylandırma + DB ticari alanları)
+
+### Yeni cari hesap alanları (DB + API)
+- **V230 migration:** `cari.cari_hesap` tablosuna `mersis_no VARCHAR(30)`, `ticaret_sicil_no VARCHAR(50)`, `web_sitesi VARCHAR(255)`, `kep_adresi VARCHAR(255)`, `e_fatura_mukellefi BOOLEAN NOT NULL DEFAULT FALSE`, `e_arsiv_mukellefi BOOLEAN NOT NULL DEFAULT FALSE` kolonları eklendi (`V230__cari_hesap_ticari_alanlar.sql`).
+- `CariHesap` entity, `CariHesapDTO` (`@Size` sınırları + `@JsonProperty` ile `eFaturaMukellefi`/`eArsivMukellefi` camelCase adları) ve `CariHesapService` create/update/entity→DTO eşlemeleri güncellendi; boolean’lar null gelirse `false` kabul ediliyor.
+- Mevcut alanlar (`vergiNumarasi`, `vergiDairesi`, `yetkiliKisi`, `yetkiliTelefon`, `il/ilce`, `iban`, `krediLimiti`, `odemeVadesi`, `paraBirimi`, `etiketler`, `notlar`) korunuyor.
+
+### POS “Yeni Cari Hesap Ekle” modalı
+- **Kritik hata düzeltildi:** Form `vergiNo` gönderdiği için vergi/TC numarası backend’e hiç kaydolmuyordu; `vergiNumarasi` olarak düzeltildi.
+- Modal `lg` boyutuna alındı; masaüstünde 2 kolon, mobilde tek kolon.
+- Her zaman görünür: Ad/Firma*, Telefon, Cari Türü, Vergi No/TC No, Vergi Dairesi.
+- “Detaylı Bilgiler” altında: E-posta, Yetkili Kişi, Yetkili Telefon, İl, İlçe, IBAN, Para Birimi, Kredi Limiti, Ödeme Vadesi, Etiketler, MERSİS No, Ticaret Sicil No, Web Sitesi, KEP Adresi, e-Fatura/e-Arşiv Mükellefi anahtarları, Adres, Notlar.
+- `bosYeniMusteri()` helper’ı ile tüm alanlar resetleniyor; API öncesi ortak `cariFormDogrula` çalışıyor; alan bazlı inline hatalar (`aria-invalid`/`aria-describedby`) ve backend vergi numarası çakışma hatasının vergi alanına bağlanması eklendi.
+
+### Ana Cari Hesap formu
+- `CariHesapFormDialog.vue`’e “Ticari Kayıtlar / e-Belge” bölümü eklendi: MERSİS No, Ticaret Sicil No, Web Sitesi, KEP Adresi, e-Fatura Mükellefi, e-Arşiv Mükellefi alanları create/edit’te doldurulup kaydediliyor.
+- IBAN doğrulaması `cariFormDogrulama.js` içindeki paylaşılan `ibanGecerliMi` ile yapılıyor.
+- **Mevcut hata düzeltildi:** Boş “Cari Türü” `""` olarak gidip backend `@Pattern` hatası (400) veriyordu; payload’da boş tür `null`’a normalize edildi.
+
+### Test ve doğrulama
+- Backend tam paket: **3079 test**, 0 hata, 1 skipped (`CariHesapServiceTest` +5, `CariHesapControllerTest` +1).
+- Frontend tam paket: **490 dosya / 4953 test** (`CariHesapFormDialog`, `cariFormDogrulama`, yeni `HizliSatisYeniCari.spec.js`); lint / i18n:strict temiz; build + bundle **157,2 KB JS / 21,8 KB CSS gzip**.
+- V230 migration PostgreSQL’e uygulandı; `flyway_schema_history` 230 `success=true`, altı kolon doğrulandı.
+- Canlı tarayıcı testi: POS modalından “Test Cari Yeni Alanlar” oluşturuldu → vergi no `9876501234`, vergi dairesi, yetkili, il/ilçe, IBAN, MERSİS, ticaret sicil, web, KEP, kredi limiti, vade, etiket, notlar DB’de doğrulandı. Ana formdan boş cari türüyle “Test Cari Ana Form” oluşturuldu → `eFaturaMukellefi=true` ve yeni alanlar kaydedildi; test kayıtları silindi.
+- Lighthouse `/cari-hesaplar`: 100/100/100/100; Docker **2.26.0**.
+
 ## [2.25.3] - 2026-12-30 (POS ürün kartları — stoksuz kart/çiplerde okunabilirlik)
 
 ### Sorun

@@ -79,6 +79,32 @@ public class CariHesap {
     @Column(name = "foto_thumb_url", length = 500)
     private String fotoThumbUrl;
 
+    /** MERSİS numarası */
+    @Column(name = "mersis_no", length = 30)
+    private String mersisNo;
+
+    /** Ticaret sicil numarası */
+    @Column(name = "ticaret_sicil_no", length = 50)
+    private String ticaretSicilNo;
+
+    /** Web sitesi adresi */
+    @Column(name = "web_sitesi", length = 255)
+    private String webSitesi;
+
+    /** KEP (Kayıtlı Elektronik Posta) adresi */
+    @Column(name = "kep_adresi", length = 255)
+    private String kepAdresi;
+
+    /** e-Fatura mükellefi mi? */
+    @Column(name = "e_fatura_mukellefi", nullable = false)
+    @Builder.Default
+    private Boolean eFaturaMukellefi = false;
+
+    /** e-Arşiv mükellefi mi? */
+    @Column(name = "e_arsiv_mukellefi", nullable = false)
+    @Builder.Default
+    private Boolean eArsivMukellefi = false;
+
     @Column(nullable = false)
     private Boolean aktif;
 
@@ -136,6 +162,12 @@ public class CariHesap {
         }
         if (this.aktif == null) {
             this.aktif = true;
+        }
+        if (this.eFaturaMukellefi == null) {
+            this.eFaturaMukellefi = false;
+        }
+        if (this.eArsivMukellefi == null) {
+            this.eArsivMukellefi = false;
         }
     }
     
