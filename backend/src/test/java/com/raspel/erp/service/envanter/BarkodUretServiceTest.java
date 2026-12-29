@@ -11,8 +11,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -67,5 +71,24 @@ class BarkodUretServiceTest {
         when(stokRepository.existsBySirketIdAndBarkod(eq(4L), anyString())).thenReturn(true);
 
         assertThrows(BusinessException.class, () -> barkodUretService.ean13Uret(4L));
+    }
+
+    @Test
+    void ean13UretArdisik_50FazlaBenzersizBarkodUretirVeDbSorgusuAtmaz() {
+        when(stokRepository.maxEan13Barkod(4L)).thenReturn("8690000000012");
+        java.util.concurrent.atomic.AtomicLong sira = new java.util.concurrent.atomic.AtomicLong(
+                barkodUretService.baslangicSira(4L));
+        java.util.Set<String> uretilenler = new java.util.HashSet<>();
+
+        for (int i = 0; i < 120; i++) {
+            String kod = barkodUretService.ean13UretArdisik(4L, sira, uretilenler);
+            assertEquals(13, kod.length());
+            assertTrue(kod.startsWith("869"));
+            assertTrue(uretilenler.add(kod), "Barkod tekrar etmemeli: " + kod);
+        }
+        assertEquals(120, uretilenler.size());
+        // Toplu sirali uretimde satir basina mevcut-barkod sorgusu yapilmaz.
+        verify(stokRepository, times(1)).maxEan13Barkod(4L);
+        verify(stokRepository, never()).existsBySirketIdAndBarkod(anyLong(), anyString());
     }
 }

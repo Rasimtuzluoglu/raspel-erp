@@ -182,25 +182,27 @@ export const excelAPI = {
 }
 
 export const importAPI = {
+  // Content-Type elle gönderilmez: tarayıcı FormData için boundary'li
+  // multipart başlığını kendisi ekler.
   stok(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/stok', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    return apiClient.post('/import/stok', formData)
   },
   cari(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/cari', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    return apiClient.post('/import/cari', formData)
   },
   alisFatura(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/alis-fatura', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    return apiClient.post('/import/alis-fatura', formData)
   },
   hareket(file) {
     const formData = new FormData()
     formData.append('file', file)
-    return apiClient.post('/import/hareket', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+    return apiClient.post('/import/hareket', formData)
   }
 }
 

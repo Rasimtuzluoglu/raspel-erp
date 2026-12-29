@@ -16,13 +16,14 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import com.raspel.erp.entity.envanter.Stok;
 import com.raspel.erp.dto.envanter.StokDTO;
 import com.raspel.erp.controller.sistem.VeriImportController;
 
@@ -96,12 +97,13 @@ class VeriImportControllerTest {
         String csv = "ad;vergiNo;telefon;eposta;il;ilce;adres\n" +
                      "Demo Müşteri;1111111111;05321111111;demo@test.com;İstanbul;Kadıköy;Test Cad.";
         MockMultipartFile dosya = new MockMultipartFile("file", "cariler.csv", "text/csv", csv.getBytes());
+        when(cariHesapService.topluOlustur(anyList(), eq(1L))).thenReturn(1);
 
         mockMvc.perform(multipart("/api/import/cari").file(dosya).requestAttr("sirketId", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.basarili").value(1));
 
-        verify(cariHesapService, times(1)).cariHesapOlustur(any(), eq(1L));
+        verify(cariHesapService, times(1)).topluOlustur(anyList(), eq(1L));
     }
 
     @Test
@@ -110,14 +112,76 @@ class VeriImportControllerTest {
                      "5;2026-01-10;TAHSILAT;1500;Nakit tahsilat\n" +
                      "5;2026-01-11;ODEME;500;Ödeme";
         MockMultipartFile dosya = new MockMultipartFile("file", "hareketler.csv", "text/csv", csv.getBytes());
-        when(hareketService.hareketOlustur(any(), eq(1L))).thenReturn(null);
+        when(hareketService.topluOlustur(anyList(), eq(1L))).thenReturn(2);
 
         mockMvc.perform(multipart("/api/import/hareket").file(dosya).requestAttr("sirketId", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.basarili").value(2))
                 .andExpect(jsonPath("$.hatalar").isEmpty());
 
-        verify(hareketService, times(2)).hareketOlustur(any(), eq(1L));
+        verify(hareketService, times(1)).topluOlustur(anyList(), eq(1L));
+    }
+
+    @Test
+    void shouldHandleBomInHeaderAndChunkLargeStokCsv() throws Exception {
+        StringBuilder csv = new StringBuilder("\uFEFFad;stokKodu;fiyat\n");
+        for (int i = 0; i < 600; i++) {
+            csv.append("Urun ").append(i).append(";K-").append(i).append(";10\n");
+        }
+        MockMultipartFile dosya = new MockMultipartFile("file", "buyuk.csv", "text/csv",
+                csv.toString().getBytes(StandardCharsets.UTF_8));
+        when(stokService.topluOlustur(anyList(), eq(1L)))
+                .thenAnswer(inv -> ((List<?>) inv.getArgument(0)).size());
+
+        mockMvc.perform(multipart("/api/import/stok").file(dosya).requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.basarili").value(600))
+                .andExpect(jsonPath("$.hatalar").isEmpty());
+
+        // 500 + 100 satirlik iki parca halinde yazilir (bellek tavani).
+        ArgumentCaptor<List> captor = ArgumentCaptor.forClass(List.class);
+        verify(stokService, times(2)).topluOlustur(captor.capture(), eq(1L));
+        StokDTO ilk = (StokDTO) captor.getAllValues().get(0).get(0);
+        assertEquals("Urun 0", ilk.getAd());
+    }
+
+    @Test
+    void shouldRejectMissingRequiredHeader() throws Exception {
+        String csv = "stokKodu;fiyat\nK-1;10\n";
+        MockMultipartFile dosya = new MockMultipartFile("file", "eksik.csv", "text/csv", csv.getBytes());
+        mockMvc.perform(multipart("/api/import/stok").file(dosya).requestAttr("sirketId", 1L))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("ad")));
+    }
+
+    @Test
+    void shouldCapErrorListInResponse() throws Exception {
+        StringBuilder csv = new StringBuilder("ad;stokKodu\n");
+        for (int i = 0; i < 120; i++) csv.append(";K-").append(i).append("\n");
+        MockMultipartFile dosya = new MockMultipartFile("file", "hatali.csv", "text/csv", csv.toString().getBytes());
+
+        mockMvc.perform(multipart("/api/import/stok").file(dosya).requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.basarili").value(0))
+                .andExpect(jsonPath("$.hatalar.length()").value(101))
+                .andExpect(jsonPath("$.hatalar[100]").value(containsString("Daha fazla hata")));
+    }
+
+    @Test
+    void shouldReportNegativeStockQuantityPerRow() throws Exception {
+        String csv = "ad;stokKodu;miktar\n" +
+                     "Urun A;A-1;5\n" +
+                     "Urun B;B-1;-7\n";
+        MockMultipartFile dosya = new MockMultipartFile("file", "stok.csv", "text/csv", csv.getBytes());
+        when(stokService.topluOlustur(anyList(), eq(1L))).thenReturn(1);
+
+        mockMvc.perform(multipart("/api/import/stok").file(dosya).requestAttr("sirketId", 1L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.basarili").value(1))
+                .andExpect(jsonPath("$.hatalar.length()").value(1))
+                .andExpect(jsonPath("$.hatalar[0]").value(containsString("miktar negatif olamaz")));
+
+        verify(stokService, times(1)).topluOlustur(argThat(list -> ((List<?>) list).size() == 1), eq(1L));
     }
 
     @Test

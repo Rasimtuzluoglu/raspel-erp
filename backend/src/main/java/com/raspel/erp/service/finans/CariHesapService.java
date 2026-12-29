@@ -299,6 +299,21 @@ public class CariHesapService {
     }
     
     /**
+     * Toplu cari hesap olusturur (import). Cagiran tarafta parca (chunk) bazinda
+     * cagrilir; tek transaction icinde toplu yazar, hata olursa parca geri alinir.
+     */
+    @CacheEvict(value = "cariHesaplar", allEntries = true)
+    public int topluOlustur(List<CariHesapDTO> dtolar, Long sirketId) {
+        if (dtolar == null || dtolar.isEmpty()) return 0;
+        int sayi = 0;
+        for (CariHesapDTO dto : dtolar) {
+            cariHesapOlustur(dto, sirketId);
+            sayi++;
+        }
+        return sayi;
+    }
+
+    /**
      * Cari hesap güncelle
      */
     @CacheEvict(value = "cariHesaplar", allEntries = true)

@@ -755,11 +755,15 @@ public class StokService {
         // Ayni toplu islemde uretilen barkodlar henuz DB'de olmadigindan
         // mukerrer uretimi onlemek icin ayrica takip edilir.
         Set<String> uretilenler = new java.util.HashSet<>();
+        // Toplu islemde mevcut en buyuk sira bir kez okunur; sonraki satirlarda
+        // DB'ye sorgu atmadan sirali uretim yapilir (50+ barkodsuz satir destegi).
+        java.util.concurrent.atomic.AtomicLong siraRef = new java.util.concurrent.atomic.AtomicLong(-1);
         List<Stok> stoklar = dtolar.stream()
                 .map(dto -> {
                     String barkod = normalizeBarkod(dto.getBarkod());
                     if (barkod == null) {
-                        barkod = barkodUretService.ean13Uret(sirketId, uretilenler);
+                        if (siraRef.get() < 0) siraRef.set(barkodUretService.baslangicSira(sirketId));
+                        barkod = barkodUretService.ean13UretArdisik(sirketId, siraRef, uretilenler);
                         uretilenler.add(barkod);
                     }
                     com.raspel.erp.entity.sistem.Kategori kategori = kategoriService.resolve(

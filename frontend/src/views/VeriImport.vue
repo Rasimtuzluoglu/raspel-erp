@@ -26,21 +26,34 @@
             <input
               ref="stokInput"
               type="file"
-              accept=".csv"
+              accept=".csv,text/csv"
               hidden
               @change="dosyaDegisti($event, 'stok')"
             >
             <i class="pi pi-upload" />
-            <span>{{ stokDosya ? stokDosya.name : t('veriImport.csvSecin') }}</span>
+            <span>{{ stokDosya ? dosyaEtiketi(stokDosya) : t('veriImport.csvSecin') }}</span>
           </div>
           <Button
             v-if="stokDosya"
-            :label="t('veriImport.aktar')"
+            :label="stokYukleniyor ? t('veriImport.aktariliyor') : t('veriImport.aktar')"
             icon="pi pi-upload"
             class="w-full"
             :loading="stokYukleniyor"
+            :disabled="stokYukleniyor"
             @click="aktar('stok')"
           />
+          <p
+            v-if="stokYukleniyor"
+            class="import-yukleniyor"
+            role="status"
+            aria-live="polite"
+          >
+            <i
+              class="pi pi-spin pi-spinner"
+              aria-hidden="true"
+            />
+            {{ t('veriImport.buyukDosyaNotu') }}
+          </p>
           <div
             v-if="stokSonuc"
             class="import-sonuc"
@@ -52,6 +65,12 @@
               <strong>{{ t('veriImport.stokAktarildi', { n: stokSonuc.basarili }) }}</strong>
               <span v-if="stokSonuc.hatalar?.length"> {{ t('veriImport.hataSayisi', { n: stokSonuc.hatalar.length }) }}</span>
             </Message>
+            <p
+              v-if="stokSonuc.mesaj"
+              class="import-sonuc-mesaj"
+            >
+              {{ stokSonuc.mesaj }}
+            </p>
             <ul
               v-if="stokSonuc.hatalar?.length"
               class="hata-listesi"
@@ -87,21 +106,34 @@
             <input
               ref="cariInput"
               type="file"
-              accept=".csv"
+              accept=".csv,text/csv"
               hidden
               @change="dosyaDegisti($event, 'cari')"
             >
             <i class="pi pi-upload" />
-            <span>{{ cariDosya ? cariDosya.name : t('veriImport.csvSecin') }}</span>
+            <span>{{ cariDosya ? dosyaEtiketi(cariDosya) : t('veriImport.csvSecin') }}</span>
           </div>
           <Button
             v-if="cariDosya"
-            :label="t('veriImport.aktar')"
+            :label="cariYukleniyor ? t('veriImport.aktariliyor') : t('veriImport.aktar')"
             icon="pi pi-upload"
             class="w-full"
             :loading="cariYukleniyor"
+            :disabled="cariYukleniyor"
             @click="aktar('cari')"
           />
+          <p
+            v-if="cariYukleniyor"
+            class="import-yukleniyor"
+            role="status"
+            aria-live="polite"
+          >
+            <i
+              class="pi pi-spin pi-spinner"
+              aria-hidden="true"
+            />
+            {{ t('veriImport.buyukDosyaNotu') }}
+          </p>
           <div
             v-if="cariSonuc"
             class="import-sonuc"
@@ -113,6 +145,12 @@
               <strong>{{ t('veriImport.cariAktarildi', { n: cariSonuc.basarili }) }}</strong>
               <span v-if="cariSonuc.hatalar?.length"> {{ t('veriImport.hataSayisi', { n: cariSonuc.hatalar.length }) }}</span>
             </Message>
+            <p
+              v-if="cariSonuc.mesaj"
+              class="import-sonuc-mesaj"
+            >
+              {{ cariSonuc.mesaj }}
+            </p>
             <ul
               v-if="cariSonuc.hatalar?.length"
               class="hata-listesi"
@@ -149,21 +187,34 @@
             <input
               ref="alisFaturaInput"
               type="file"
-              accept=".csv"
+              accept=".csv,text/csv"
               hidden
               @change="dosyaDegisti($event, 'alisFatura')"
             >
             <i class="pi pi-upload" />
-            <span>{{ alisFaturaDosya ? alisFaturaDosya.name : t('veriImport.csvSecin') }}</span>
+            <span>{{ alisFaturaDosya ? dosyaEtiketi(alisFaturaDosya) : t('veriImport.csvSecin') }}</span>
           </div>
           <Button
             v-if="alisFaturaDosya"
-            :label="t('veriImport.aktar')"
+            :label="alisFaturaYukleniyor ? t('veriImport.aktariliyor') : t('veriImport.aktar')"
             icon="pi pi-upload"
             class="w-full"
             :loading="alisFaturaYukleniyor"
+            :disabled="alisFaturaYukleniyor"
             @click="aktar('alisFatura')"
           />
+          <p
+            v-if="alisFaturaYukleniyor"
+            class="import-yukleniyor"
+            role="status"
+            aria-live="polite"
+          >
+            <i
+              class="pi pi-spin pi-spinner"
+              aria-hidden="true"
+            />
+            {{ t('veriImport.buyukDosyaNotu') }}
+          </p>
           <div
             v-if="alisFaturaSonuc"
             class="import-sonuc"
@@ -175,6 +226,12 @@
               <strong>{{ t('veriImport.alisFaturaAktarildi', { n: alisFaturaSonuc.basarili }) }}</strong>
               <span v-if="alisFaturaSonuc.hatalar?.length"> {{ t('veriImport.hataSayisi', { n: alisFaturaSonuc.hatalar.length }) }}</span>
             </Message>
+            <p
+              v-if="alisFaturaSonuc.mesaj"
+              class="import-sonuc-mesaj"
+            >
+              {{ alisFaturaSonuc.mesaj }}
+            </p>
             <ul
               v-if="alisFaturaSonuc.hatalar?.length"
               class="hata-listesi"
@@ -211,21 +268,34 @@
             <input
               ref="hareketInput"
               type="file"
-              accept=".csv"
+              accept=".csv,text/csv"
               hidden
               @change="dosyaDegisti($event, 'hareket')"
             >
             <i class="pi pi-upload" />
-            <span>{{ hareketDosya ? hareketDosya.name : t('veriImport.csvSecin') }}</span>
+            <span>{{ hareketDosya ? dosyaEtiketi(hareketDosya) : t('veriImport.csvSecin') }}</span>
           </div>
           <Button
             v-if="hareketDosya"
-            :label="t('veriImport.aktar')"
+            :label="hareketYukleniyor ? t('veriImport.aktariliyor') : t('veriImport.aktar')"
             icon="pi pi-upload"
             class="w-full"
             :loading="hareketYukleniyor"
+            :disabled="hareketYukleniyor"
             @click="aktar('hareket')"
           />
+          <p
+            v-if="hareketYukleniyor"
+            class="import-yukleniyor"
+            role="status"
+            aria-live="polite"
+          >
+            <i
+              class="pi pi-spin pi-spinner"
+              aria-hidden="true"
+            />
+            {{ t('veriImport.buyukDosyaNotu') }}
+          </p>
           <div
             v-if="hareketSonuc"
             class="import-sonuc"
@@ -237,6 +307,12 @@
               <strong>{{ t('veriImport.hareketAktarildi', { n: hareketSonuc.basarili }) }}</strong>
               <span v-if="hareketSonuc.hatalar?.length"> {{ t('veriImport.hataSayisi', { n: hareketSonuc.hatalar.length }) }}</span>
             </Message>
+            <p
+              v-if="hareketSonuc.mesaj"
+              class="import-sonuc-mesaj"
+            >
+              {{ hareketSonuc.mesaj }}
+            </p>
             <ul
               v-if="hareketSonuc.hatalar?.length"
               class="hata-listesi"
@@ -284,6 +360,17 @@ const yukleniyorRef = { stok: stokYukleniyor, cari: cariYukleniyor, alisFatura: 
 const sonucRef = { stok: stokSonuc, cari: cariSonuc, alisFatura: alisFaturaSonuc, hareket: hareketSonuc }
 const apiRef = { stok: importAPI.stok, cari: importAPI.cari, alisFatura: importAPI.alisFatura, hareket: importAPI.hareket }
 
+/** Baytı okunur dosya boyutuna çevirir (KB/MB, Türkçe sayı biçimi). */
+const dosyaBoyutuMetni = (bayt) => {
+  const deger = Number(bayt) || 0
+  if (deger < 1024) return `${deger.toLocaleString('tr-TR')} B`
+  const kb = deger / 1024
+  if (kb < 1024) return `${kb.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} KB`
+  return `${(kb / 1024).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB`
+}
+
+const dosyaEtiketi = (dosya) => `${dosya.name} · ${dosyaBoyutuMetni(dosya.size)}`
+
 const dosyaDegisti = (e, tur) => {
   const file = e.target.files[0]
   if (file) dosyaRef[tur].value = file
@@ -295,9 +382,10 @@ const dosyaSec = (e, tur) => {
 }
 
 const aktar = async (tur) => {
+  const loading = yukleniyorRef[tur]
+  if (loading.value) return
   const file = dosyaRef[tur].value
   if (!file) return
-  const loading = yukleniyorRef[tur]
   const sonuc = sonucRef[tur]
   loading.value = true
   sonuc.value = null
@@ -365,8 +453,21 @@ const aktar = async (tur) => {
 .w-full {
   width: 100% !important;
 }
+.import-yukleniyor {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+  font-size: var(--font-r-0800);
+  color: var(--text-secondary);
+}
 .import-sonuc {
   margin-top: 1rem;
+}
+.import-sonuc-mesaj {
+  margin: 0.5rem 0 0;
+  font-size: var(--font-r-0850);
+  color: var(--text-secondary);
 }
 .hata-listesi {
   margin: 0.5rem 0 0;

@@ -11175,7 +11175,9 @@
     "hareketAktar": "Import Account Movements",
     "hareketDesc": "Bulk account movements via CSV. Columns:",
     "hareketNot": "cariId;tarih;tur;tutar;aciklama (tur: TAHSILAT/ODEME/BORC, tarih: YYYY-MM-DD)",
-    "hareketAktarildi": "{n} account movements imported."
+    "hareketAktarildi": "{n} account movements imported.",
+    "aktariliyor": "Importing...",
+    "buyukDosyaNotu": "Large files may take a few minutes; please keep this page open."
   },
   "yedekler": {
     "title": "Backup",

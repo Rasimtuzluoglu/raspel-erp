@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.24.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon düzeltmeleri)
+## Güncel Durum (v2.25.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma düzeltmeleri)
 
-- Testler: **3065 backend** (JUnit 5, 1 skipped) + **486 dosya / 4920 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3070 backend** (JUnit 5, 1 skipped) + **487 dosya / 4928 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V229** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.25.0 — Veri İçe Aktar sağlamlaştırma (tamamlandı, v2.25.0)
+
+- **Sorun:** Büyük CSV’de bellek/transaction yükü, BOM’lu başlıkta `ad` kolonunun tanınmaması, barkodsuz 50+ satırda toplu barkod üretim hatası, 30 sn frontend timeout ve negatif miktar hatasının anlamsız raporlanması.
+- **Çözüm:** 500 satırlık parçalı transaction’lı yazım + satır bazlı fallback; sıralı barkod üretimi (`baslangicSira` + `ean13UretArdisik`); BOM temizleme + zorunlu başlık doğrulaması; hata listesi 100 sınırı; negatif miktar doğrulaması; `/import/*` için 300 sn timeout; dosya adı/boyut, “Aktarılıyor…” durumu ve çift gönderim engeli.
+- **Canlı test:** Masaüstü `raspel_stok.csv` (671 satır, BOM’lu, barkodlar boş) → **668 başarılı**, 3 negatif miktarlı satır anlamlı hatayla; restart/OOM yok; test kayıtları temizlendi.
 
 ### Düzeltme / v2.24.0 — Oturum sayacı sağlamlaştırma + arama ikonları (tamamlandı, v2.24.0)
 

@@ -42,6 +42,33 @@ public class BarkodUretService {
         throw new BusinessException("Otomatik barkod üretilemedi; lütfen tekrar deneyin.");
     }
 
+    /**
+     * Toplu islemler icin baslangic sirasini (mevcut en buyuk 869'lu barkodun
+     * sirasini) bir kez okur. Boylece her satirda DB'ye sorgu atilmaz.
+     */
+    public long baslangicSira(Long sirketId) {
+        return sonSira(sirketId);
+    }
+
+    /**
+     * Toplu islem icinde sirali (DB'ye sorgu atmadan) yeni EAN-13 uretir.
+     * Sira referansi cagiran tarafindan {@link #baslangicSira(Long)} ile bir kez
+     * baslatilir; her cagride bir sonraki aday denenir. Boylece ayni toplu islemde
+     * 50+ hatta binlerce barkodsuz satir benzersiz barkod alabilir.
+     */
+    public String ean13UretArdisik(Long sirketId, java.util.concurrent.atomic.AtomicLong siraRef,
+                                   java.util.Set<String> haricTutulanlar) {
+        if (siraRef == null) throw new BusinessException("Barkod sirasi baslatilmadi");
+        for (int deneme = 0; deneme < 50; deneme++) {
+            long sira = siraRef.incrementAndGet();
+            String aday = ean13(sira);
+            if (haricTutulanlar == null || !haricTutulanlar.contains(aday)) {
+                return aday;
+            }
+        }
+        throw new BusinessException("Otomatik barkod uretilemedi; lutfen tekrar deneyin.");
+    }
+
     private long sonSira(Long sirketId) {
         String max = stokRepository.maxEan13Barkod(sirketId);
         if (max == null || max.length() != 13) return 0;

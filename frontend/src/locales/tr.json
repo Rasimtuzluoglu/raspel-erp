@@ -11175,7 +11175,9 @@
     "hareketAktar": "Cari Hareket Aktar",
     "hareketDesc": "CSV dosyası ile toplu cari hareket girişi. Kolonlar:",
     "hareketNot": "cariId;tarih;tur;tutar;aciklama (tur: TAHSILAT/ODEME/BORC, tarih: YYYY-MM-DD)",
-    "hareketAktarildi": "{n} cari hareket aktarıldı."
+    "hareketAktarildi": "{n} cari hareket aktarıldı.",
+    "aktariliyor": "Aktarılıyor...",
+    "buyukDosyaNotu": "Büyük dosyalarda işlem birkaç dakika sürebilir; lütfen sayfayı kapatmayın."
   },
   "yedekler": {
     "title": "Yedekleme",

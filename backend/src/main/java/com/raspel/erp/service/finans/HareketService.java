@@ -136,6 +136,21 @@ public class HareketService {
     // çağrısının transaction'ı kapanınca BIRAKILIYORDU — yani kilit koruma
     // sağlamıyordu. Oku-değiştir-yaz döngüsü (odenenTutar) tek transaction
     // içine alınınca eşzamanlı tahsilatlar seri hale gelir.
+    /**
+     * Toplu cari hareket olusturur (import). Parca bazinda cagrilir; tek
+     * transaction icinde yazar, hata olursa parca geri alinir.
+     */
+    @Transactional
+    public int topluOlustur(List<HareketDTO> dtolar, Long sirketId) {
+        if (dtolar == null || dtolar.isEmpty()) return 0;
+        int sayi = 0;
+        for (HareketDTO dto : dtolar) {
+            hareketOlustur(dto, sirketId);
+            sayi++;
+        }
+        return sayi;
+    }
+
     @Transactional
     public HareketDTO hareketOlustur(HareketDTO dto, Long sirketId) {
         log.info("Yeni hareket oluşturuluyor - Cari ID: {}, Tür: {}, Tutar: {}, sirketId: {}", 

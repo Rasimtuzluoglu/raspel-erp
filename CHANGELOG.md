@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.25.0] - 2026-12-29 (Veri İçe Aktar: bellek/restart, BOM, barkod ve timeout düzeltmeleri)
+
+### Stok / Cari / Hareket toplu içe aktarma
+- **Parçalı (chunk) yazım:** Satırlar 500’lük parçalar halinde işlenip tek transaction’da yazılıyor (`CariHesapService.topluOlustur`, `HareketService.topluOlustur`, mevcut `StokService.topluOlustur`); bellek tüketimi dosya boyutundan bağımsız. Bir parça hata verirse transaction geri alınıp satır bazında tekrar denenir, hatalı satırlar diğerlerinden ayrılır (kısmi başarı korunur).
+- **Barkod üretimi düzeltmesi:** Toplu stok aktarımında `baslangicSira` bir kez okunup `ean13UretArdisik` ile sıralı üretim yapılıyor; barkodu boş 50+ (test: 120) satırda “Otomatik barkod üretilemedi” hatası kalktı, satır başına DB sorgusu yok edildi.
+- **BOM ve başlık doğrulaması:** UTF-8 BOM (`\uFEFF`) temizleniyor; zorunlu kolonlar eksikse net 400 mesajı (`Dosya başlığında zorunlu kolon(lar) eksik: ...`).
+- **Hata yönetimi:** Response hata listesi 100 ile sınırlandı (“Daha fazla hata gizlendi…”); negatif stok miktarı satır bazında `miktar negatif olamaz` mesajıyla raporlanıyor; parça/fallback hataları loglanıyor.
+- **Alış faturası:** İşlenen her faturanın kalem listesi temizlenerek bellek tavanı korunuyor; BOM/başlık doğrulaması ve hata sınırı eklendi.
+
+### Frontend
+- **Uzun timeout:** `/import/*` uçlarına 300 sn timeout (`IMPORT_TIMEOUT_MS`); büyük dosyalarda 30 sn’de iptal sorunu giderildi.
+- **Multipart:** `importAPI` çağrılarından elle `Content-Type: multipart/form-data` başlığı kaldırıldı (boundary’yi tarayıcı ekliyor).
+- **Veri İçe Aktar ekranı:** Dosya adı + okunur boyut, yüklenirken “Aktarılıyor…” ve büyük dosya bilgi notu (`role=status`), buton disabled ile çift gönderim engeli, sonuç kutusunda backend `mesaj` özeti; yeni tr/en i18n anahtarları (`aktariliyor`, `buyukDosyaNotu`).
+
+### Doğrulama
+- **Masaüstü `raspel_stok.csv` (671 satır, BOM’lu, tüm barkodlar boş):** 668 ürün başarıyla aktarıldı; yalnızca negatif miktarlı 3 satır (`-7`, `-23`, `-1`) anlamlı hatayla raporlandı (önceden BOM nedeniyle 0/671 ve 50+ satırda barkod hatası). Backend restart/OOM yok (`RestartCount=0`); test verileri temizlendi.
+- Backend hedefli testler (`VeriImportControllerTest`, `BarkodUretServiceTest`, `StokServiceBarkodTest`, `SecurityConfigTest`) ve tam paket geçti (**3070 test**, 0 hata, 1 skipped).
+- Frontend **487 dosya / 4928 test** geçti; lint / i18n:strict / design:check temiz; bundle **157,2 KB JS / 21,8 KB CSS gzip**; Docker 2.25.0.
+
 ## [2.24.0] - 2026-12-29 (Oturum sayacı sağlamlaştırma + arama ikonları hizalama)
 
 ### Oturum sayacı

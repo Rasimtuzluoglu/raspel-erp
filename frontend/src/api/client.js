@@ -35,6 +35,10 @@ const VARSAYILAN_TIMEOUT_MS = 30000
 // katlanıyordu. Bu yüzden bu uçlara daha uzun süre tanınır.
 const UZUN_ISLEM_TIMEOUT_MS = 180000
 const UZUN_ISLEM_YOL_DESENI = /(^|\/)(exports?|raporlar?|rapor|belge|pdf|excel|backups)(\/|$)/
+// CSV içe aktarma büyük dosyalarda sunucuda dakikalarca sürebilir (satırlar
+// parçalar halinde işlenir); 30 sn'lik varsayılan istemci tarafında iptal eder.
+const IMPORT_TIMEOUT_MS = 300000
+const IMPORT_YOL_DESENI = /(^|\/)import(\/|$)/
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -140,9 +144,13 @@ apiClient.interceptors.request.use((config) => {
     /* yoksay */
   }
   // Uzun süren uçlar için süre uzatılır. Çağıran kendi timeout'unu verirse
-  // (null ya da varsayılandan farklı) dokunulmaz.
-  const uzunSureli = typeof config.url === 'string' && UZUN_ISLEM_YOL_DESENI.test(config.url)
-  if (uzunSureli && (config.timeout == null || config.timeout === VARSAYILAN_TIMEOUT_MS)) {
+  // (null ya da varsayılandan farklı) dokunulmaz. Import uçları daha da uzun
+  // sürebildiği için önceliklidir.
+  const varsayilanTimeout = config.timeout == null || config.timeout === VARSAYILAN_TIMEOUT_MS
+  const url = typeof config.url === 'string' ? config.url : ''
+  if (varsayilanTimeout && IMPORT_YOL_DESENI.test(url)) {
+    config.timeout = IMPORT_TIMEOUT_MS
+  } else if (varsayilanTimeout && UZUN_ISLEM_YOL_DESENI.test(url)) {
     config.timeout = UZUN_ISLEM_TIMEOUT_MS
   }
   return config

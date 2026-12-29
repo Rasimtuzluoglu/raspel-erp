@@ -4,11 +4,14 @@ import com.raspel.erp.dto.envanter.StokDTO;
 import com.raspel.erp.dto.finans.CariHesapDTO;
 import com.raspel.erp.dto.ticaret.FaturaDTO;
 import com.raspel.erp.dto.ticaret.FaturaKalemDTO;
+import com.raspel.erp.entity.envanter.Stok;
+import com.raspel.erp.repository.envanter.StokRepository;
+import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.service.envanter.StokService;
 import com.raspel.erp.service.finans.CariHesapService;
 import com.raspel.erp.service.ticaret.FaturaService;
-import com.raspel.erp.repository.envanter.StokRepository;
-import com.raspel.erp.repository.finans.CariHesapRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,16 +19,19 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.*;
-import com.raspel.erp.entity.envanter.Stok;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Tag(name = "Veri Import", description = "CSV ile toplu veri aktarma API")
 @RestController
@@ -37,6 +43,10 @@ public class VeriImportController {
 
     /** Bellek/Doppler korumasi: tek import islemi icin ust satir siniri. */
     private static final int MAKS_SATIR = 50_000;
+    /** Bellek korumasi: satirlar bu boyutta parcalar halinde islenip yazilir. */
+    private static final int PARCA_BOYUTU = 500;
+    /** Hata listesi ust siniri: 50k hatali satirda response bellegi sisirmesin. */
+    private static final int MAKS_HATA = 100;
 
     // REDTEAM (Wave 2.4): import uclari yalnizca ROLE'e bakiyordu; yazdiklari
     // alanin yetki kodu hic kontrol edilmiyordu. Artik her uc kendi alaninin
@@ -50,7 +60,7 @@ public class VeriImportController {
     // Not 2: Import, yazmanin bir alternatifi oldugu icin ayri bir IMPORT yetki
     //         kodu uretilmedi; kanit gerektirmeyen yeni kod yerine mevcut
     //         alan kodu kullanildi. Ayrica MUHASEBE rolu sinif kuralinda
-    //         yer almIYORDU; kendi CARI/FATURA/FINANS_WRITE yetkileri varken
+    //         yer almiyordu; kendi CARI/FATURA/FINANS_WRITE yetkileri varken
     //         toplu aktaramiyordu.
     private final com.raspel.erp.config.security.YetkiKontrol yetkiKontrol;
 
@@ -61,74 +71,75 @@ public class VeriImportController {
     private final CariHesapRepository cariHesapRepository;
     private final com.raspel.erp.service.finans.HareketService hareketService;
 
+    /** Bir satirin kaynak satir numarasi ve cozulen DTO'su. */
+    private record Satirli<T>(int satirNo, T deger) {}
+
     @PostMapping("/stok")
-    @Operation(summary = "CSV ile stok aktar", description = "CSV dosyası ile toplu stok girişi yapar. Kolonlar: ad,stokKodu,barkod,birim,fiyat,miktar,minMiktar,kategori,stokGrubu,marka,rafNo")
+    @Operation(summary = "CSV ile stok aktar", description = "CSV dosyasi ile toplu stok girisi yapar. Kolonlar: ad,stokKodu,barkod,birim,fiyat,miktar,minMiktar,kategori,stokGrubu,marka,rafNo")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE') and (hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'STOK_WRITE'))")
     public ResponseEntity<Map<String, Object>> stokImport(@RequestParam("file") MultipartFile file, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         Map<String, Object> result = new HashMap<>();
         List<String> hatalar = new ArrayList<>();
-        List<StokDTO> gecerliKayitlar = new ArrayList<>();
+        int basarili = 0;
 
         try (BufferedReader br = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String headerLine = br.readLine();
-            if (headerLine == null) {
+            if (headerLine == null || headerLine.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Dosya boş"));
             }
-            String[] headers = headerLine.split(";");
-            Map<String, Integer> kolonIndex = new HashMap<>();
-            for (int i = 0; i < headers.length; i++) {
-                kolonIndex.put(headers[i].trim().toLowerCase(java.util.Locale.ROOT), i);
-            }
+            if (headerLine.startsWith("\uFEFF")) headerLine = headerLine.substring(1);
+            Map<String, Integer> kolonIndex = kolonHaritasi(headerLine);
+            List<String> eksik = eksikKolonlar(kolonIndex, "ad");
+            if (!eksik.isEmpty()) return eksikKolonYaniti(eksik);
 
+            List<Satirli<StokDTO>> parca = new ArrayList<>(PARCA_BOYUTU);
             String line;
             int satirNo = 1;
             while ((line = br.readLine()) != null) {
                 satirNo++;
-                if (satirNo > MAKS_SATIR) { hatalar.add("Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir"); break; }
+                if (satirNo > MAKS_SATIR) {
+                    hataEkle(hatalar, "Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir");
+                    break;
+                }
                 if (line.trim().isEmpty()) continue;
                 String[] cols = line.split(";", -1);
                 try {
                     StokDTO dto = StokDTO.builder()
-                            .ad(kolonDeger(cols, kolonIndex, "ad", satirNo, hatalar))
-                            .stokKodu(kolonDeger(cols, kolonIndex, "stokkodu", satirNo, null))
-                            .barkod(kolonDeger(cols, kolonIndex, "barkod", satirNo, null))
-                            .birim(kolonDeger(cols, kolonIndex, "birim", satirNo, null))
-                            .fiyat(parseBigDecimal(kolonDeger(cols, kolonIndex, "fiyat", satirNo, null)))
-                            .miktar(parseBigDecimal(kolonDeger(cols, kolonIndex, "miktar", satirNo, null)))
-                            .minMiktar(parseBigDecimal(kolonDeger(cols, kolonIndex, "minmiktar", satirNo, null)))
-                            // Siniflandirma alanlari. ONCEDEN hic okunmuyordu: CSV'deki
-                            // kategori/uretim tipi degerleri sessizce atiliyor, Excel
-                            // ciktisindaki alanlar ise geri yuklenemiyordu (round-trip
-                            // veri kaybi). Eksik kolon varsa null gonderilir.
-                            .kategori(normalizeSinfi(kolonDeger(cols, kolonIndex, "kategori", satirNo, null)))
-                            .stokGrubu(normalizeSinfi(kolonDeger(cols, kolonIndex, "stokgrubu", satirNo, null)))
-                            .marka(normalizeSinfi(kolonDeger(cols, kolonIndex, "marka", satirNo, null)))
-                            // Raf numarasi: eskiden yalniz `/stoklar/toplu` (TopluStok
-                            // ekrani) destekliyordu; o ekran kaldirildigi icin rafNo
-                            // destegi buraya tasindi (kabiliyet kaybi olmasin).
-                            .rafNo(kolonDeger(cols, kolonIndex, "rafno", satirNo, null))
+                            .ad(kolonDeger(cols, kolonIndex, "ad"))
+                            .stokKodu(kolonDeger(cols, kolonIndex, "stokkodu"))
+                            .barkod(kolonDeger(cols, kolonIndex, "barkod"))
+                            .birim(kolonDeger(cols, kolonIndex, "birim"))
+                            .fiyat(parseBigDecimal(kolonDeger(cols, kolonIndex, "fiyat")))
+                            .miktar(parseBigDecimal(kolonDeger(cols, kolonIndex, "miktar")))
+                            .minMiktar(parseBigDecimal(kolonDeger(cols, kolonIndex, "minmiktar")))
+                            .kategori(normalizeSinfi(kolonDeger(cols, kolonIndex, "kategori")))
+                            .stokGrubu(normalizeSinfi(kolonDeger(cols, kolonIndex, "stokgrubu")))
+                            .marka(normalizeSinfi(kolonDeger(cols, kolonIndex, "marka")))
+                            .rafNo(kolonDeger(cols, kolonIndex, "rafno"))
                             .build();
                     if (dto.getAd() == null) {
-                        hatalar.add("Satır " + satirNo + ": ad alanı zorunlu");
+                        hataEkle(hatalar, "Satır " + satirNo + ": ad alanı zorunlu");
                         continue;
                     }
-                    gecerliKayitlar.add(dto);
+                    if (dto.getMiktar() != null && dto.getMiktar().signum() < 0) {
+                        hataEkle(hatalar, "Satır " + satirNo + ": miktar negatif olamaz");
+                        continue;
+                    }
+                    parca.add(new Satirli<>(satirNo, dto));
+                    if (parca.size() >= PARCA_BOYUTU) {
+                        basarili += stokParcasiIsle(parca, sirketId, hatalar);
+                        parca.clear();
+                    }
                 } catch (Exception e) {
-                    hatalar.add("Satır " + satirNo + ": geçersiz değer");
+                    hataEkle(hatalar, "Satır " + satirNo + ": geçersiz değer");
                 }
             }
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(Map.of("message", "Dosya okunamadı"));
-        }
-
-        int basarili = 0;
-        if (!gecerliKayitlar.isEmpty()) {
-            try {
-                basarili = stokService.topluOlustur(gecerliKayitlar, sirketId);
-            } catch (Exception e) {
-                log.warn("Toplu stok kayıt hatası: {}", e.getMessage()); hatalar.add("Toplu kayıt sırasında hata oluştu");
+            if (!parca.isEmpty()) {
+                basarili += stokParcasiIsle(parca, sirketId, hatalar);
             }
+        } catch (IOException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Dosya okunamadı"));
         }
 
         result.put("basarili", basarili);
@@ -137,8 +148,29 @@ public class VeriImportController {
         return ResponseEntity.ok(result);
     }
 
+    private int stokParcasiIsle(List<Satirli<StokDTO>> parca, Long sirketId, List<String> hatalar) {
+        List<StokDTO> dtolar = parca.stream().map(Satirli::deger).toList();
+        try {
+            return stokService.topluOlustur(dtolar, sirketId);
+        } catch (Exception e) {
+            log.warn("Toplu stok kayıt hatası ({} satır): {}", dtolar.size(), e.getMessage());
+            // Parca transaction'i geri alindi; satir bazinda tekrar deneyip
+            // hatali satirlari digerlerinden ayir (kismi basari korunur).
+            int basarili = 0;
+            for (Satirli<StokDTO> satir : parca) {
+                try {
+                    basarili += stokService.topluOlustur(List.of(satir.deger()), sirketId);
+                } catch (Exception tek) {
+                    log.warn("Stok satırı eklenemedi ({}): {}", satir.satirNo(), tek.getMessage());
+                    hataEkle(hatalar, "Satır " + satir.satirNo() + ": kayıt eklenemedi");
+                }
+            }
+            return basarili;
+        }
+    }
+
     @PostMapping("/cari")
-    @Operation(summary = "CSV ile cari hesap aktar", description = "CSV dosyası ile toplu cari hesap girişi yapar. Kolonlar: ad,vergiNo,telefon,eposta,il,ilce,adres")
+    @Operation(summary = "CSV ile cari hesap aktar", description = "CSV dosyasi ile toplu cari hesap girisi yapar. Kolonlar: ad,vergiNo,telefon,eposta,il,ilce,adres")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE') and (hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'CARI_WRITE'))")
     public ResponseEntity<Map<String, Object>> cariImport(@RequestParam("file") MultipartFile file, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
@@ -148,43 +180,52 @@ public class VeriImportController {
 
         try (BufferedReader br = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String headerLine = br.readLine();
-            if (headerLine == null) {
+            if (headerLine == null || headerLine.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Dosya boş"));
             }
-            String[] headers = headerLine.split(";");
-            Map<String, Integer> kolonIndex = new HashMap<>();
-            for (int i = 0; i < headers.length; i++) {
-                kolonIndex.put(headers[i].trim().toLowerCase(java.util.Locale.ROOT), i);
-            }
+            if (headerLine.startsWith("\uFEFF")) headerLine = headerLine.substring(1);
+            Map<String, Integer> kolonIndex = kolonHaritasi(headerLine);
+            List<String> eksik = eksikKolonlar(kolonIndex, "ad");
+            if (!eksik.isEmpty()) return eksikKolonYaniti(eksik);
 
+            List<Satirli<CariHesapDTO>> parca = new ArrayList<>(PARCA_BOYUTU);
             String line;
             int satirNo = 1;
             while ((line = br.readLine()) != null) {
                 satirNo++;
-                if (satirNo > MAKS_SATIR) { hatalar.add("Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir"); break; }
+                if (satirNo > MAKS_SATIR) {
+                    hataEkle(hatalar, "Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir");
+                    break;
+                }
                 if (line.trim().isEmpty()) continue;
                 String[] cols = line.split(";", -1);
                 try {
                     CariHesapDTO dto = CariHesapDTO.builder()
-                            .ad(kolonDeger(cols, kolonIndex, "ad", satirNo, hatalar))
-                            .vergiNumarasi(kolonDeger(cols, kolonIndex, "vergino", satirNo, null))
-                            .telefon(kolonDeger(cols, kolonIndex, "telefon", satirNo, null))
-                            .email(kolonDeger(cols, kolonIndex, "eposta", satirNo, null))
-                            .il(kolonDeger(cols, kolonIndex, "il", satirNo, null))
-                            .ilce(kolonDeger(cols, kolonIndex, "ilce", satirNo, null))
-                            .adres(kolonDeger(cols, kolonIndex, "adres", satirNo, null))
+                            .ad(kolonDeger(cols, kolonIndex, "ad"))
+                            .vergiNumarasi(kolonDeger(cols, kolonIndex, "vergino"))
+                            .telefon(kolonDeger(cols, kolonIndex, "telefon"))
+                            .email(kolonDeger(cols, kolonIndex, "eposta"))
+                            .il(kolonDeger(cols, kolonIndex, "il"))
+                            .ilce(kolonDeger(cols, kolonIndex, "ilce"))
+                            .adres(kolonDeger(cols, kolonIndex, "adres"))
                             .build();
                     if (dto.getAd() == null) {
-                        hatalar.add("Satır " + satirNo + ": ad alanı zorunlu");
+                        hataEkle(hatalar, "Satır " + satirNo + ": ad alanı zorunlu");
                         continue;
                     }
-                    cariHesapService.cariHesapOlustur(dto, sirketId);
-                    basarili++;
+                    parca.add(new Satirli<>(satirNo, dto));
+                    if (parca.size() >= PARCA_BOYUTU) {
+                        basarili += cariParcasiIsle(parca, sirketId, hatalar);
+                        parca.clear();
+                    }
                 } catch (Exception e) {
-                    hatalar.add("Satır " + satirNo + ": geçersiz değer");
+                    hataEkle(hatalar, "Satır " + satirNo + ": geçersiz değer");
                 }
             }
-        } catch (Exception e) {
+            if (!parca.isEmpty()) {
+                basarili += cariParcasiIsle(parca, sirketId, hatalar);
+            }
+        } catch (IOException e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Dosya okunamadı"));
         }
 
@@ -194,9 +235,29 @@ public class VeriImportController {
         return ResponseEntity.ok(result);
     }
 
+    private int cariParcasiIsle(List<Satirli<CariHesapDTO>> parca, Long sirketId, List<String> hatalar) {
+        List<CariHesapDTO> dtolar = parca.stream().map(Satirli::deger).toList();
+        try {
+            return cariHesapService.topluOlustur(dtolar, sirketId);
+        } catch (Exception e) {
+            log.warn("Toplu cari kayıt hatası ({} satır): {}", dtolar.size(), e.getMessage());
+            int basarili = 0;
+            for (Satirli<CariHesapDTO> satir : parca) {
+                try {
+                    cariHesapService.cariHesapOlustur(satir.deger(), sirketId);
+                    basarili++;
+                } catch (Exception tek) {
+                    log.warn("Cari satırı eklenemedi ({}): {}", satir.satirNo(), tek.getMessage());
+                    hataEkle(hatalar, "Satır " + satir.satirNo() + ": kayıt eklenemedi");
+                }
+            }
+            return basarili;
+        }
+    }
+
     @PostMapping("/hareket")
     @Operation(summary = "CSV ile cari hareket aktar",
-            description = "CSV dosyası ile toplu cari hareket (tahsilat/ödeme/borçlandırma) girişi yapar. Kolonlar: cariId;tarih;tur;tutar;aciklama (tur: TAHSILAT/ODEME/BORC, tarih: YYYY-MM-DD)")
+            description = "CSV dosyasi ile toplu cari hareket (tahsilat/odeme/borclandirma) girisi yapar. Kolonlar: cariId;tarih;tur;tutar;aciklama (tur: TAHSILAT/ODEME/BORC, tarih: YYYY-MM-DD)")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE') and (hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FINANS_WRITE'))")
     public ResponseEntity<Map<String, Object>> hareketImport(@RequestParam("file") MultipartFile file, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
@@ -206,44 +267,59 @@ public class VeriImportController {
 
         try (BufferedReader br = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String headerLine = br.readLine();
-            if (headerLine == null) {
+            if (headerLine == null || headerLine.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Dosya boş"));
             }
-            String[] headers = headerLine.split(";");
-            Map<String, Integer> kolonIndex = new HashMap<>();
-            for (int i = 0; i < headers.length; i++) {
-                // Locale.ROOT: Türkçe locale'de "cariId" -> "cariıd" olur ve başlık eşleşmez.
-                kolonIndex.put(headers[i].trim().toLowerCase(java.util.Locale.ROOT), i);
-            }
+            if (headerLine.startsWith("\uFEFF")) headerLine = headerLine.substring(1);
+            Map<String, Integer> kolonIndex = kolonHaritasi(headerLine);
+            List<String> eksik = eksikKolonlar(kolonIndex, "cariid", "tur", "tutar");
+            if (!eksik.isEmpty()) return eksikKolonYaniti(eksik);
 
+            List<Satirli<com.raspel.erp.dto.finans.HareketDTO>> parca = new ArrayList<>(PARCA_BOYUTU);
             String line;
             int satirNo = 1;
             while ((line = br.readLine()) != null) {
                 satirNo++;
-                if (satirNo > MAKS_SATIR) { hatalar.add("Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir"); break; }
+                if (satirNo > MAKS_SATIR) {
+                    hataEkle(hatalar, "Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir");
+                    break;
+                }
                 if (line.trim().isEmpty()) continue;
                 String[] cols = line.split(";", -1);
+                int buSatir = satirNo;
                 try {
-                    Long cariId = parseLong(kolonDeger(cols, kolonIndex, "cariid", satirNo, hatalar));
-                    if (cariId == null) { hatalar.add("Satır " + satirNo + ": cariId zorunlu/geçersiz"); continue; }
-                    String tur = kolonDeger(cols, kolonIndex, "tur", satirNo, hatalar);
-                    BigDecimal tutar = parseBigDecimal(kolonDeger(cols, kolonIndex, "tutar", satirNo, hatalar));
-                    if (tur == null || tutar == null) { hatalar.add("Satır " + satirNo + ": tur/tutar zorunlu"); continue; }
-                    LocalDate tarih = parseTarih(kolonDeger(cols, kolonIndex, "tarih", satirNo, null));
+                    Long cariId = parseLong(kolonDeger(cols, kolonIndex, "cariid"));
+                    if (cariId == null) {
+                        hataEkle(hatalar, "Satır " + buSatir + ": cariId zorunlu/geçersiz");
+                        continue;
+                    }
+                    String tur = kolonDeger(cols, kolonIndex, "tur");
+                    BigDecimal tutar = parseBigDecimal(kolonDeger(cols, kolonIndex, "tutar"));
+                    if (tur == null || tutar == null) {
+                        hataEkle(hatalar, "Satır " + buSatir + ": tur/tutar zorunlu");
+                        continue;
+                    }
+                    LocalDate tarih = parseTarih(kolonDeger(cols, kolonIndex, "tarih"));
                     var dto = com.raspel.erp.dto.finans.HareketDTO.builder()
                             .cariHesapId(cariId)
                             .tur(tur)
                             .tutar(tutar)
                             .hareketTarihi(tarih)
-                            .aciklama(kolonDeger(cols, kolonIndex, "aciklama", satirNo, null))
+                            .aciklama(kolonDeger(cols, kolonIndex, "aciklama"))
                             .build();
-                    hareketService.hareketOlustur(dto, sirketId);
-                    basarili++;
+                    parca.add(new Satirli<>(buSatir, dto));
+                    if (parca.size() >= PARCA_BOYUTU) {
+                        basarili += hareketParcasiIsle(parca, sirketId, hatalar);
+                        parca.clear();
+                    }
                 } catch (Exception e) {
-                    hatalar.add("Satır " + satirNo + ": " + (e.getMessage() != null ? e.getMessage() : "geçersiz değer"));
+                    hataEkle(hatalar, "Satır " + buSatir + ": " + (e.getMessage() != null ? e.getMessage() : "geçersiz değer"));
                 }
             }
-        } catch (Exception e) {
+            if (!parca.isEmpty()) {
+                basarili += hareketParcasiIsle(parca, sirketId, hatalar);
+            }
+        } catch (IOException e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Dosya okunamadı"));
         }
 
@@ -251,6 +327,25 @@ public class VeriImportController {
         result.put("hatalar", hatalar);
         result.put("mesaj", basarili + " cari hareket başarıyla aktarıldı" + (hatalar.isEmpty() ? "." : ", " + hatalar.size() + " hata."));
         return ResponseEntity.ok(result);
+    }
+
+    private int hareketParcasiIsle(List<Satirli<com.raspel.erp.dto.finans.HareketDTO>> parca, Long sirketId, List<String> hatalar) {
+        List<com.raspel.erp.dto.finans.HareketDTO> dtolar = parca.stream().map(Satirli::deger).toList();
+        try {
+            return hareketService.topluOlustur(dtolar, sirketId);
+        } catch (Exception e) {
+            log.warn("Toplu hareket kayıt hatası ({} satır): {}", dtolar.size(), e.getMessage());
+            int basarili = 0;
+            for (Satirli<com.raspel.erp.dto.finans.HareketDTO> satir : parca) {
+                try {
+                    hareketService.hareketOlustur(satir.deger(), sirketId);
+                    basarili++;
+                } catch (Exception tek) {
+                    hataEkle(hatalar, "Satır " + satir.satirNo() + ": " + (tek.getMessage() != null ? tek.getMessage() : "geçersiz değer"));
+                }
+            }
+            return basarili;
+        }
     }
 
     private Long parseLong(String deger) {
@@ -264,7 +359,7 @@ public class VeriImportController {
     }
 
     @PostMapping("/alis-fatura")
-    @Operation(summary = "CSV ile alış faturası aktar", description = "CSV dosyası ile toplu alış faturası girişi yapar. Kolonlar: faturaNo;tarih;cariId;stokKodu;aciklama;adet;birimFiyat;kdvOrani (aynı faturaNo'ya sahip satırlar tek faturada birleştirilir)")
+    @Operation(summary = "CSV ile alis faturasi aktar", description = "CSV dosyasi ile toplu alis faturasi girisi yapar. Kolonlar: faturaNo;tarih;cariId;stokKodu;aciklama;adet;birimFiyat;kdvOrani (ayni faturaNo'ya sahip satirlar tek faturada birlestirilir)")
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'MUHASEBE') and (hasRole('ADMIN') or @yetkiKontrol.kontrol(authentication, 'FATURA_WRITE'))")
     public ResponseEntity<Map<String, Object>> alisFaturaImport(@RequestParam("file") MultipartFile file, HttpServletRequest request) {
         Long sirketId = (Long) request.getAttribute("sirketId");
@@ -273,45 +368,54 @@ public class VeriImportController {
         Map<String, Object> result = new HashMap<>();
         List<String> hatalar = new ArrayList<>();
         Map<String, List<FaturaKalemDTO>> gruplar = new LinkedHashMap<>();
-        Map<String, Object> grupMeta = new HashMap<>();
+        Map<String, Object[]> grupMeta = new HashMap<>();
 
         try (BufferedReader br = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
             String headerLine = br.readLine();
-            if (headerLine == null) {
+            if (headerLine == null || headerLine.isBlank()) {
                 return ResponseEntity.badRequest().body(Map.of("message", "Dosya boş"));
             }
-            String[] headers = headerLine.split(";");
-            Map<String, Integer> kolonIndex = new HashMap<>();
-            for (int i = 0; i < headers.length; i++) {
-                kolonIndex.put(headers[i].trim().toLowerCase(java.util.Locale.ROOT), i);
+            if (headerLine.startsWith("\uFEFF")) headerLine = headerLine.substring(1);
+            Map<String, Integer> kolonIndex = kolonHaritasi(headerLine);
+            List<String> eksik = eksikKolonlar(kolonIndex, "faturano", "stokkodu");
+            if (!eksik.isEmpty()) return eksikKolonYaniti(eksik);
+
+            // N+1 onlemi: sirketin stoklarini bir kez yukleyip kod -> stok map'i olustur.
+            Map<String, Stok> stokKodMap = new HashMap<>();
+            for (Stok s : stokRepository.findBySirketIdOrderByAd(sirketId)) {
+                if (s.getStokKodu() != null) stokKodMap.putIfAbsent(s.getStokKodu().toLowerCase(Locale.ROOT), s);
             }
 
             String line;
             int satirNo = 1;
-            // N+1 onlemi: sirketin stoklarini bir kez yukleyip kod -> stok map'i olustur.
-            Map<String, Stok> stokKodMap = new HashMap<>();
-            for (Stok s : stokRepository.findBySirketIdOrderByAd(sirketId)) {
-                if (s.getStokKodu() != null) stokKodMap.putIfAbsent(s.getStokKodu().toLowerCase(), s);
-            }
             while ((line = br.readLine()) != null) {
                 satirNo++;
-                if (satirNo > MAKS_SATIR) { hatalar.add("Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir"); break; }
+                if (satirNo > MAKS_SATIR) {
+                    hataEkle(hatalar, "Dosya cok buyuk: en fazla " + MAKS_SATIR + " satir islenir");
+                    break;
+                }
                 if (line.trim().isEmpty()) continue;
                 String[] cols = line.split(";", -1);
                 try {
-                    String faturaNo = kolonDeger(cols, kolonIndex, "faturano", satirNo, hatalar);
-                    if (faturaNo == null) { hatalar.add("Satır " + satirNo + ": faturaNo zorunlu"); continue; }
-                    String stokKodu = kolonDeger(cols, kolonIndex, "stokkodu", satirNo, hatalar);
-                    Stok stok = stokKodu != null ? stokKodMap.get(stokKodu.toLowerCase()) : null;
-                    if (stok == null) { hatalar.add("Satır " + satirNo + ": stok bulunamadı -> " + stokKodu); continue; }
+                    String faturaNo = kolonDeger(cols, kolonIndex, "faturano");
+                    if (faturaNo == null) {
+                        hataEkle(hatalar, "Satır " + satirNo + ": faturaNo zorunlu");
+                        continue;
+                    }
+                    String stokKodu = kolonDeger(cols, kolonIndex, "stokkodu");
+                    Stok stok = stokKodu != null ? stokKodMap.get(stokKodu.toLowerCase(Locale.ROOT)) : null;
+                    if (stok == null) {
+                        hataEkle(hatalar, "Satır " + satirNo + ": stok bulunamadı -> " + stokKodu);
+                        continue;
+                    }
 
-                    int adet = Math.max(1, parseInteger(kolonDeger(cols, kolonIndex, "adet", satirNo, null), 1));
-                    BigDecimal birimFiyat = parseBigDecimal(kolonDeger(cols, kolonIndex, "birimfiyat", satirNo, null));
-                    BigDecimal kdvOrani = parseBigDecimal(kolonDeger(cols, kolonIndex, "kdvorani", satirNo, null));
+                    int adet = Math.max(1, parseInteger(kolonDeger(cols, kolonIndex, "adet"), 1));
+                    BigDecimal birimFiyat = parseBigDecimal(kolonDeger(cols, kolonIndex, "birimfiyat"));
+                    BigDecimal kdvOrani = parseBigDecimal(kolonDeger(cols, kolonIndex, "kdvorani"));
+                    String aciklama = kolonDeger(cols, kolonIndex, "aciklama");
 
                     FaturaKalemDTO kalem = FaturaKalemDTO.builder()
-                            .aciklama(kolonDeger(cols, kolonIndex, "aciklama", satirNo, null) != null
-                                    ? kolonDeger(cols, kolonIndex, "aciklama", satirNo, null) : stok.getAd())
+                            .aciklama(aciklama != null ? aciklama : stok.getAd())
                             .adet(BigDecimal.valueOf(adet))
                             .birimFiyat(birimFiyat != null ? birimFiyat : BigDecimal.ZERO)
                             .kdvOrani(kdvOrani != null ? kdvOrani : new BigDecimal("20"))
@@ -319,36 +423,39 @@ public class VeriImportController {
                             .build();
 
                     gruplar.computeIfAbsent(faturaNo, k -> new ArrayList<>()).add(kalem);
-                    grupMeta.putIfAbsent(faturaNo, new Object[]{kolonDeger(cols, kolonIndex, "tarih", satirNo, null), kolonDeger(cols, kolonIndex, "cariid", satirNo, null)});
+                    grupMeta.putIfAbsent(faturaNo, new Object[]{kolonDeger(cols, kolonIndex, "tarih"), kolonDeger(cols, kolonIndex, "cariid")});
                 } catch (Exception e) {
-                    hatalar.add("Satır " + satirNo + ": geçersiz değer");
+                    hataEkle(hatalar, "Satır " + satirNo + ": geçersiz değer");
                 }
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             return ResponseEntity.badRequest().body(Map.of("message", "Dosya okunamadı"));
         }
 
         int basarili = 0;
         for (Map.Entry<String, List<FaturaKalemDTO>> g : gruplar.entrySet()) {
             try {
-                Object[] meta = (Object[]) grupMeta.get(g.getKey());
+                Object[] meta = grupMeta.get(g.getKey());
                 String tarihStr = meta != null ? (String) meta[0] : null;
                 String cariIdStr = meta != null ? (String) meta[1] : null;
-                Long cariId = cariIdStr != null && !cariIdStr.isBlank() ? Long.valueOf(cariIdStr) : null;
+                Long cariId = cariIdStr != null && !cariIdStr.isBlank() ? Long.valueOf(cariIdStr.trim()) : null;
 
                 FaturaDTO dto = FaturaDTO.builder()
                         .faturaNumarasi(g.getKey())
                         .tur("ALIS")
                         .durum("KESILDI")
-                        .tarih(tarihStr != null && !tarihStr.isBlank() ? LocalDate.parse(tarihStr) : LocalDate.now())
+                        .tarih(tarihStr != null && !tarihStr.isBlank() ? LocalDate.parse(tarihStr.trim()) : LocalDate.now())
                         .cariHesapId(cariId)
                         .kalemler(g.getValue())
                         .build();
                 faturaService.faturaOlustur(dto, sirketId, kullaniciId, displayName);
                 basarili++;
             } catch (Exception e) {
-                log.warn("Fatura import hatası ({}): {}", g.getKey(), e.getMessage()); hatalar.add("Fatura " + g.getKey() + ": işlenemedi");
+                log.warn("Fatura import hatası ({}): {}", g.getKey(), e.getMessage());
+                hataEkle(hatalar, "Fatura " + g.getKey() + ": işlenemedi");
             }
+            // Islenen faturanin kalem listesini birak (bellek tavani).
+            g.getValue().clear();
         }
 
         result.put("basarili", basarili);
@@ -357,7 +464,37 @@ public class VeriImportController {
         return ResponseEntity.ok(result);
     }
 
-    private String kolonDeger(String[] cols, Map<String, Integer> kolonIndex, String key, int satirNo, List<String> hatalar) {
+    private static Map<String, Integer> kolonHaritasi(String headerLine) {
+        String[] headers = headerLine.split(";");
+        Map<String, Integer> kolonIndex = new HashMap<>();
+        for (int i = 0; i < headers.length; i++) {
+            kolonIndex.put(headers[i].trim().toLowerCase(Locale.ROOT), i);
+        }
+        return kolonIndex;
+    }
+
+    private static List<String> eksikKolonlar(Map<String, Integer> kolonIndex, String... zorunlu) {
+        List<String> eksik = new ArrayList<>();
+        for (String k : zorunlu) {
+            if (!kolonIndex.containsKey(k)) eksik.add(k);
+        }
+        return eksik;
+    }
+
+    private static ResponseEntity<Map<String, Object>> eksikKolonYaniti(List<String> eksik) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "message", "Dosya başlığında zorunlu kolon(lar) eksik: " + String.join(", ", eksik)));
+    }
+
+    private static void hataEkle(List<String> hatalar, String mesaj) {
+        if (hatalar.size() < MAKS_HATA) {
+            hatalar.add(mesaj);
+        } else if (hatalar.size() == MAKS_HATA) {
+            hatalar.add("Daha fazla hata gizlendi (en fazla " + MAKS_HATA + " hata gösterilir)");
+        }
+    }
+
+    private String kolonDeger(String[] cols, Map<String, Integer> kolonIndex, String key) {
         Integer idx = kolonIndex.get(key);
         if (idx == null || idx >= cols.length) return null;
         String val = cols[idx].trim();
@@ -366,10 +503,8 @@ public class VeriImportController {
     }
 
     /**
-     * Sınıflandırma metnini normalize eder: kenar boşlukları atılır, içerideki
-     * tekrarlı boşluklar tek'e iner ve boş kalanlar null olur. Böylece CSV'den
-     * gelen " Gıda " ile elle girilen "Gıda" aynı gruba düşer; filtreler
-     * büyük/küçük harf duyarsız karşılaştırma yaptığı için eşleşir.
+     * Siniflandirma metnini normalize eder: kenar bosluklarini atar, icerideki
+     * tekrarli bosluklari tek'e indirir ve bos kalanlar null olur.
      */
     private String normalizeSinfi(String deger) {
         if (deger == null || deger.isBlank()) return null;
@@ -383,6 +518,6 @@ public class VeriImportController {
 
     private BigDecimal parseBigDecimal(String val) {
         if (val == null) return null;
-        try { return new BigDecimal(val.replace(",", ".")); } catch (Exception e) { return null; }
+        try { return new BigDecimal(val.trim().replace(",", ".")); } catch (Exception e) { return null; }
     }
 }

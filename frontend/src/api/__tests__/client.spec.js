@@ -91,6 +91,19 @@ describe('api/client.js interceptors', () => {
     expect(handler({ url: '/belge/indir', timeout: 30000 }).timeout).toBe(180000)
   })
 
+  it('istek: import uclarina bes dakikalik timeout uygulanir', () => {
+    const handler = requestHandlers[0].fulfilled
+    expect(handler({ url: '/import/stok', timeout: 30000 }).timeout).toBe(300000)
+    expect(handler({ url: '/import/cari', timeout: 30000 }).timeout).toBe(300000)
+    expect(handler({ url: '/import/alis-fatura', timeout: 30000 }).timeout).toBe(300000)
+    expect(handler({ url: '/import/hareket', timeout: 30000 }).timeout).toBe(300000)
+  })
+
+  it('istek: import ucunda cagiranin ozel timeout degeri korunur', () => {
+    const handler = requestHandlers[0].fulfilled
+    expect(handler({ url: '/import/stok', timeout: 5000 }).timeout).toBe(5000)
+  })
+
   it('istek: normal uclar varsayilan 30 saniyede kalir', () => {
     const handler = requestHandlers[0].fulfilled
     const cfg = handler({ url: '/stoklar', timeout: 30000 })
