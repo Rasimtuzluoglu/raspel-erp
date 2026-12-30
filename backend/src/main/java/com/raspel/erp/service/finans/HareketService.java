@@ -53,6 +53,7 @@ public class HareketService {
     private final com.raspel.erp.repository.finans.KasaRepository kasaRepository;
     private final com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
     private final com.raspel.erp.repository.finans.BankaRepository bankaRepository;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     /**
      * Faz 9C-1: Avans mahsubu gibi iç akışların fatura ödeme uygulamasını
@@ -491,6 +492,7 @@ public class HareketService {
             var kasa = kasaRepository.findByIdForUpdate(kasaId)
                     .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
             tenantChecker.check(kasa.getSirketId(), "Kasa");
+            dovizKurYardimcisi.tryHesapZorunlu(kasa, "cari ödeme");
             kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
             kasaRepository.save(kasa);
             kasaHareketRepository.save(com.raspel.erp.entity.finans.KasaHareket.builder()
@@ -504,6 +506,7 @@ public class HareketService {
             var banka = bankaRepository.findByIdForUpdate(bankaId)
                     .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
             tenantChecker.check(banka.getSirketId(), "Banka");
+            dovizKurYardimcisi.tryHesapZorunlu(banka, "cari ödeme");
             banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
             bankaRepository.save(banka);
             bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()

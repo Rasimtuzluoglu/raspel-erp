@@ -1021,6 +1021,7 @@ import GorevNotPaneli from '../components/GorevNotPaneli.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { formatTarih, getLocalDateString } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -1302,7 +1303,7 @@ const tahsilatVerileriniYukle = async () => {
   // Açılışta tek istek: varsayılan ödeme yöntemi NAKİT olduğu için yalnız kasalar.
   yukleniyor.value = true
   try {
-    kasalar.value = unwrapList(await kasaAPI.getAll({ size: 200 }))
+    kasalar.value = unwrapList(await kasaAPI.getAll({ size: 200 })).filter(tlHesapMi)
   } catch {
     kasalar.value = []
   } finally {
@@ -1314,7 +1315,7 @@ const bankalarYuklendi = ref(false)
 const bankalariYukle = async () => {
   if (bankalarYuklendi.value) return
   try {
-    bankalar.value = unwrapList(await bankaAPI.getAll({ size: 200 }))
+    bankalar.value = unwrapList(await bankaAPI.getAll({ size: 200 })).filter(tlHesapMi)
     bankalarYuklendi.value = true
   } catch {
     bankalar.value = []

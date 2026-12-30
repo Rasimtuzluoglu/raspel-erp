@@ -3,6 +3,10 @@ import i18n from '../../i18n.js'
 import {
   formatCurrency,
   formatPara,
+  formatDoviz,
+  formatYaklasikTl,
+  formatKur,
+  formatDovizKur,
   formatCompactPara,
   formatSayi,
   formatYuzde,
@@ -64,6 +68,30 @@ describe('format.js', () => {
 
   it('formatPara bilinmeyen birimde kodu gosterir', () => {
     expect(formatPara(100, 'XYZ')).toContain('XYZ')
+  })
+
+  it('formatDoviz tutari ISO kodla bicimlendirir (100,00 USD)', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatDoviz(100, 'USD')).toBe('100,00 USD')
+    expect(formatDoviz(1234.5, 'EUR')).toBe('1.234,50 EUR')
+    expect(formatDoviz(null, 'GBP')).toBe('0,00 GBP')
+    i18n.global.locale.value = 'en'
+    expect(formatDoviz(100, 'USD')).toBe('100.00 USD')
+  })
+
+  it('formatYaklasikTl TL karsiligini yaklasik isaretiyle gosterir', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatYaklasikTl(3450)).toBe('≈ 3.450,00 ₺')
+    i18n.global.locale.value = 'en'
+    expect(formatYaklasikTl(3450)).toContain('≈')
+  })
+
+  it('formatKur ve formatDovizKur doviz satirini olusturur', () => {
+    i18n.global.locale.value = 'tr'
+    expect(formatKur(34.5)).toBe('34,50')
+    expect(formatKur(null)).toBe('-')
+    expect(formatDovizKur(50, 'USD', 34.5)).toBe('50,00 USD @ 34,50')
+    expect(formatDovizKur(50, 'USD', null)).toBe('50,00 USD')
   })
 
   it('formatCompactPara kisa para bicimi uretir ve sembolu sonda tutar', () => {

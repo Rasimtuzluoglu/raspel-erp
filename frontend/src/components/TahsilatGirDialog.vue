@@ -172,6 +172,7 @@
                 :placeholder="$t('tahsilat.kasaSecin')"
                 class="w-full"
               />
+              <small class="alan-not">{{ $t('tahsilat.sadeceTlHesap') }}</small>
             </template>
           </FormField>
         </div>
@@ -193,6 +194,7 @@
                 :placeholder="$t('tahsilat.bankaSecin')"
                 class="w-full"
               />
+              <small class="alan-not">{{ $t('tahsilat.sadeceTlHesap') }}</small>
             </template>
           </FormField>
         </div>
@@ -317,6 +319,7 @@ import { idempotencyAnahtari as yeniIdempotencyAnahtari } from '../api/idempoten
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
 import { formatCurrency, formatDate } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import FormField from './FormField.vue'
 import AppDialog from './AppDialog.vue'
 
@@ -508,7 +511,8 @@ watch(
       if (!kasaSecenekleri.value.length) {
         try {
           const r = await kasaAPI.getAll()
-          kasaSecenekleri.value = unwrapList(r)
+          // TL akislari dovizli kasalarla calismaz; yalniz TL kasalar listelenir.
+          kasaSecenekleri.value = unwrapList(r).filter(tlHesapMi)
         } catch {
           kasaSecenekleri.value = []
         }
@@ -516,7 +520,7 @@ watch(
       if (!bankaSecenekleri.value.length) {
         try {
           const r = await bankaAPI.getAll()
-          bankaSecenekleri.value = unwrapList(r)
+          bankaSecenekleri.value = unwrapList(r).filter(tlHesapMi)
         } catch {
           bankaSecenekleri.value = []
         }
@@ -706,6 +710,13 @@ const kaydet = async () => {
 }
 .w-full {
   width: 100%;
+}
+.alan-not {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 .yontem-btns {
   display: grid;

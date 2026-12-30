@@ -1,4 +1,5 @@
 import i18n from '../i18n.js'
+import { paraBirimiNormalize } from './paraBirimi.js'
 
 // Aktif arayuz dili. vue-i18n locale'i bir ref'tir; bu deger render sirasinda
 // okundugunda bilesen locale degisimine baglanir ve para/tarih bicimi aninda
@@ -42,6 +43,36 @@ export const formatPara = (value, paraBirimi = 'TRY') => {
   const sembol = PARA_SEMBOL[birim] || ` ${birim}`
   const formatted = sayiBicimAl(yerel(), PARA_SECENEKLERI).format(v)
   return birim === 'GAU' ? `${formatted}${sembol}` : `${formatted} ${sembol}`
+}
+
+/**
+ * Doviz tutarini para birimi koduyla bicimlendirir: "100,00 USD".
+ * Sembol yerine ISO kodu kullanilir; dovizli hesap bakiyeleri boyle gosterilir.
+ */
+export const formatDoviz = (value, paraBirimi = 'TRY') => {
+  const v = value === null || value === undefined || isNaN(value) ? 0 : value
+  const birim = paraBirimiNormalize(paraBirimi)
+  const formatted = sayiBicimAl(yerel(), PARA_SECENEKLERI).format(v)
+  return `${formatted} ${birim}`
+}
+
+/** TL karsiligini yaklasik isaretiyle bicimlendirir: "≈ 3.450,00 ₺". */
+export const formatYaklasikTl = (value) => `≈ ${formatCurrency(value)}`
+
+/** Kur degerini 2-4 ondalikla bicimlendirir: "34,50". */
+export const formatKur = (value, bos = '-') => {
+  const ham = value === null || value === undefined || value === '' ? NaN : Number(value)
+  if (!Number.isFinite(ham)) return bos
+  return sayiBicimAl(yerel(), { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(ham)
+}
+
+/**
+ * Doviz tutari + uygulanan kur: "50,00 USD @ 34,50". Kur yoksa yalniz tutar.
+ */
+export const formatDovizKur = (dovizTutar, paraBirimi, kur) => {
+  const temel = formatDoviz(dovizTutar, paraBirimi)
+  const kurSayi = kur === null || kur === undefined || kur === '' ? NaN : Number(kur)
+  return Number.isFinite(kurSayi) && kurSayi > 0 ? `${temel} @ ${formatKur(kurSayi)}` : temel
 }
 
 /**

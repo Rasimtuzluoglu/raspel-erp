@@ -130,6 +130,7 @@
               class="w-full"
               data-test="odeme-kasa"
             />
+            <small class="alan-not">{{ $t('odeme.sadeceTlHesap') }}</small>
           </template>
         </FormField>
 
@@ -152,6 +153,7 @@
               class="w-full"
               data-test="odeme-banka"
             />
+            <small class="alan-not">{{ $t('odeme.sadeceTlHesap') }}</small>
           </template>
         </FormField>
 
@@ -224,6 +226,7 @@ import { bankaAPI, faturaAPI, hareketAPI, kasaAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatCurrency, getLocalDateString } from '../../utils/format.js'
+import { tlHesapMi } from '../../utils/paraBirimi.js'
 import AppDialog from '../AppDialog.vue'
 import FormField from '../FormField.vue'
 
@@ -324,14 +327,15 @@ const dogrula = () => {
 const secenekleriYukle = async () => {
   if (!kasaSecenekleri.value.length) {
     try {
-      kasaSecenekleri.value = unwrapList(await kasaAPI.getAll())
+      // TL akislari dovizli hesaplarla calismaz; yalniz TL kasalar listelenir.
+      kasaSecenekleri.value = unwrapList(await kasaAPI.getAll()).filter(tlHesapMi)
     } catch {
       kasaSecenekleri.value = []
     }
   }
   if (!bankaSecenekleri.value.length) {
     try {
-      bankaSecenekleri.value = unwrapList(await bankaAPI.getAll())
+      bankaSecenekleri.value = unwrapList(await bankaAPI.getAll()).filter(tlHesapMi)
     } catch {
       bankaSecenekleri.value = []
     }
@@ -502,6 +506,13 @@ const kaydet = async () => {
 }
 .w-full {
   width: 100%;
+}
+.alan-not {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 /* Yontem secimi: 44px dokunma hedefi, klavye odagi gorunur. */
 .yontem-btns {

@@ -20,5 +20,8 @@ public class BankaDTO {
     private String hesapNo;
     private String iban;
     private BigDecimal bakiye;
+    @Size(max = 3, message = "Para birimi en fazla 3 karakter olabilir")
+    private String paraBirimi;
+    private BigDecimal dovizBakiye;
     private LocalDateTime olusturmaTarihi;
 }

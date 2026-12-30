@@ -39,6 +39,7 @@ public class PosGunSonuService {
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     // Self-invocation'da @Transactional proxy'si devreye girmediği için programatik tx kullanılır.
     private final org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     @Transactional
     public List<Map<String, Object>> gunSonuIsle(Long sirketId) {
@@ -91,6 +92,7 @@ public class PosGunSonuService {
                     .orElseThrow(() -> new BusinessException(
                             "Talep edilen POS'un bankası bulunamadı (POS: " + p.getAd()
                                     + ", bankaId: " + p.getBankaId() + "). Gün sonu işlemi durduruldu."));
+            dovizKurYardimcisi.tryHesapZorunlu(banka, "POS gün sonu aktarımı");
             // Bankaya POS komisyonu düşülerek NET tutar geçer; brüt yazılırsa bakiye şişer.
             BigDecimal net = tutar.subtract(komisyon);
             if (net.compareTo(BigDecimal.ZERO) < 0) net = BigDecimal.ZERO;

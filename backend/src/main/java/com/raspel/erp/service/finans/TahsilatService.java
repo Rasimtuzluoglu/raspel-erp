@@ -67,6 +67,7 @@ public class TahsilatService {
     private final com.raspel.erp.config.TenantChecker tenantChecker;
     private final com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
     private final com.raspel.erp.service.sistem.DonemService donemService;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     private static final List<String> ODENDI_DURUMLARI = List.of("ODENDI", "IPTAL");
     private static final List<String> GECERLI_ODEME_YONTEMLERI = List.of("NAKIT", "KART", "TAKSIT", "HAVALE");
@@ -850,6 +851,7 @@ public class TahsilatService {
         com.raspel.erp.entity.finans.Kasa kasa = kasaRepository.findByIdForUpdate(kasaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "tahsilat");
         kasa.setBakiye(kasa.getBakiye() != null ? kasa.getBakiye().add(tutar) : tutar);
         kasaRepository.save(kasa);
         kasaHareketRepository.save(com.raspel.erp.entity.finans.KasaHareket.builder()
@@ -866,6 +868,7 @@ public class TahsilatService {
         com.raspel.erp.entity.finans.Banka banka = bankaRepository.findByIdForUpdate(bankaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
         tenantChecker.check(banka.getSirketId(), "Banka");
+        dovizKurYardimcisi.tryHesapZorunlu(banka, "tahsilat");
         banka.setBakiye(banka.getBakiye() != null ? banka.getBakiye().add(tutar) : tutar);
         bankaRepository.save(banka);
         bankaHareketiRepository.save(com.raspel.erp.entity.finans.BankaHareketi.builder()

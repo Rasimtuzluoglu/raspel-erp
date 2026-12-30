@@ -62,6 +62,7 @@ public class IadeService {
     private final com.raspel.erp.service.finans.HareketService hareketService;
     private final PosKampanyaMotoruService posKampanyaMotoruService;
     private final DegisimKrediService degisimKrediService;
+    private final com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
 
     private static final java.util.Set<String> IADE_NEDENLERI = java.util.Set.of(
             "YANLIS_URUN", "KUSURLU_URUN", "DEGISIM", "MEMNUN_KALMADI", "DIGER");
@@ -711,6 +712,7 @@ public class IadeService {
                 var kasa = kasaRepository.findByIdForUpdate(iade.getKasaId())
                         .orElseThrow(() -> new ResourceNotFoundException("Kasa", iade.getKasaId()));
                 tenantChecker.check(kasa.getSirketId(), "Kasa");
+                dovizKurYardimcisi.tryHesapZorunlu(kasa, "iade ödemesi");
                 BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
                 kasa.setBakiye(alisIadesi ? mevcut.add(odemeTutar) : mevcut.subtract(odemeTutar));
                 kasaRepository.save(kasa);
@@ -724,6 +726,7 @@ public class IadeService {
                 var banka = bankaRepository.findByIdForUpdate(iade.getBankaId())
                         .orElseThrow(() -> new ResourceNotFoundException("Banka", iade.getBankaId()));
                 tenantChecker.check(banka.getSirketId(), "Banka");
+                dovizKurYardimcisi.tryHesapZorunlu(banka, "iade ödemesi");
                 BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
                 banka.setBakiye(alisIadesi ? mevcut.add(odemeTutar) : mevcut.subtract(odemeTutar));
                 bankaRepository.save(banka);

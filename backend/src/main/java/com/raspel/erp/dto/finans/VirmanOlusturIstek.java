@@ -39,4 +39,9 @@ public class VirmanOlusturIstek {
 
     @Size(max = 500, message = "Açıklama en fazla 500 karakter olabilir")
     private String aciklama;
+
+    /** Opsiyonel doviz kuru (1 doviz = ? TL); verilmezse tarihe gore kur bulunur. */
+    @DecimalMin(value = "0.000001", message = "Döviz kuru 0'dan büyük olmalıdır")
+    @Digits(integer = 13, fraction = 6, message = "Döviz kuru en fazla 6 ondalık basamak içerebilir")
+    private BigDecimal kur;
 }

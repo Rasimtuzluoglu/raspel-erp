@@ -22,7 +22,7 @@ describe('Bankalar — manuel hareket ekleme / silme', () => {
     expect(bankalar).toMatch(/<AppDialog[\s\S]*?v-model:visible="manuelDialog"[\s\S]*?bankalar\.manuelHareketBaslik/)
     expect(bankalar).toContain("import FormField from '../components/FormField.vue'")
     expect(bankalar).toMatch(/<FormField[\s\S]*?bankalar\.yon[\s\S]*?role="group"[\s\S]*?:aria-labelledby="etiketId"/)
-    expect(bankalar).toMatch(/<FormField[\s\S]*?bankalar\.tutar[\s\S]*?:error="manuelHatalar\.tutar"/)
+    expect(bankalar).toMatch(/<FormField[\s\S]*?:label="manuelTutarEtiketi"[\s\S]*?:error="manuelHatalar\.tutar"/)
     expect(bankalar).toMatch(/<InputNumber[\s\S]*?v-model="manuelForm\.tutar"[\s\S]*?:min="0\.01"[\s\S]*?:max-fraction-digits="2"/)
     expect(bankalar).toMatch(/<DatePicker[\s\S]*?v-model="manuelForm\.tarih"[\s\S]*?data-test="manuel-tarih"/)
     expect(bankalar).toMatch(/<DatePicker[\s\S]*?v-model="manuelForm\.valorTarihi"[\s\S]*?data-test="manuel-valor"/)

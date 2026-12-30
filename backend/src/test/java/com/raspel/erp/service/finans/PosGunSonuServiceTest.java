@@ -32,6 +32,7 @@ class PosGunSonuServiceTest {
     @Mock private PosGunSonuRepository gunSonuRepository;
     @Mock private SirketRepository sirketRepository;
     @Mock private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private PosGunSonuService gunSonuService;
 
     @Test

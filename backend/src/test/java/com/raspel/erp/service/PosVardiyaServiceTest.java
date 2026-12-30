@@ -52,6 +52,7 @@ class PosVardiyaServiceTest {
     @Mock private DonemService donemService;
     @Mock private CacheYardimci cacheYardimci;
     @Mock private AuditLogService auditLogService;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private PosVardiyaService service;
 
     private Kasa kasa(Long id, BigDecimal bakiye) {

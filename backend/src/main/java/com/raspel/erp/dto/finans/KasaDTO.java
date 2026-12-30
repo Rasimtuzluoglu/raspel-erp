@@ -15,6 +15,9 @@ public class KasaDTO {
     @NotBlank(message = "Kasa adı boş olamaz")
     private String ad;
     private BigDecimal bakiye;
+    @Size(max = 3, message = "Para birimi en fazla 3 karakter olabilir")
+    private String paraBirimi;
+    private BigDecimal dovizBakiye;
     private Long subeId;
     private LocalDateTime olusturmaTarihi;
 }

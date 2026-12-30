@@ -739,6 +739,7 @@ import AppSegment from '../components/AppSegment.vue'
 import TaksitDetayDrawer from '../components/TaksitDetayDrawer.vue'
 import TaksitPlanDrawer from '../components/TaksitPlanDrawer.vue'
 import { formatCurrency, formatTarih as formatDate, getLocalDateString } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 
 // REDTEAM/Faz1.6: "YYYY-MM-DD" degerini YEREL olarak ayristirir.
 // utils/format.js icindeki parseDate ayni isi yapar ancak disa aktarilmamis;
@@ -896,8 +897,9 @@ const kasaBankaYukle = async () => {
       kasaAPI.getAll({ size: 200 }),
       bankaAPI.getAll({ size: 200 })
     ])
-    kasalar.value = unwrapList(kR)
-    bankalar.value = unwrapList(bR)
+    // Taksit tahsilati TL akisidir; dovizli hesaplar listelenmez.
+    kasalar.value = unwrapList(kR).filter(tlHesapMi)
+    bankalar.value = unwrapList(bR).filter(tlHesapMi)
     kasaBankaYuklendi.value = true
     if (!odemeForm.value.kasaId && kasalar.value.length) {
       odemeForm.value.kasaId = kasalar.value[0].id

@@ -69,6 +69,14 @@ public class BankaHareketi {
     @Builder.Default
     private String paraBirimi = "TRY";
 
+    /** 1 doviz = ? TL (satis kuru). */
+    @Column(precision = 19, scale = 6)
+    private BigDecimal kur;
+
+    /** Islemin doviz cinsinden tutari (pozitif); borc/alacak TL karsiligidir. */
+    @Column(name = "doviz_tutar", precision = 19, scale = 2)
+    private BigDecimal dovizTutar;
+
     @Column(name = "sirket_id")
     private Long sirketId;
 

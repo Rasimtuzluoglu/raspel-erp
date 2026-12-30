@@ -1097,6 +1097,7 @@ import ListeDurumu from '../components/ListeDurumu.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import CekSenetDetayDrawer from '../components/CekSenetDetayDrawer.vue'
 import { formatCurrency, formatTarih, formatTarihSaat, getLocalDateString } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 
 const { t, locale } = useI18n()
 const confirm = useConfirm()
@@ -2226,8 +2227,9 @@ onMounted(async () => {
       bankaAPI.getAll().catch(() => ({ data: [] }))
     ])
     cariler.value = Array.isArray(c) ? c : unwrapList(c)
-    kasalar.value = unwrapList(k)
-    bankalar.value = unwrapList(b)
+    // Cek/senet tahsilati TL akisidir; dovizli hesaplar listelenmez.
+    kasalar.value = unwrapList(k).filter(tlHesapMi)
+    bankalar.value = unwrapList(b).filter(tlHesapMi)
   } catch {
     /* seçim listeleri yüklenemezse filtreler boş kalır */
   }

@@ -416,25 +416,27 @@
           <label for="masraf-kasa">{{ t('masraflar.odemeKasa') }}</label><Dropdown
             id="masraf-kasa"
             v-model="form.kasaId"
-            :options="kasalar"
+            :options="tlKasalar"
             option-label="ad"
             option-value="id"
             :placeholder="t('masraflar.opsiyonel')"
             show-clear
             class="w-full"
           />
+          <small class="alan-not">{{ t('masraflar.sadeceTlHesap') }}</small>
         </div>
         <div class="field">
           <label for="masraf-banka">{{ t('masraflar.odemeBanka') }}</label><Dropdown
             id="masraf-banka"
             v-model="form.bankaId"
-            :options="bankalar"
+            :options="tlBankalar"
             option-label="ad"
             option-value="id"
             :placeholder="t('masraflar.opsiyonel')"
             show-clear
             class="w-full"
           />
+          <small class="alan-not">{{ t('masraflar.sadeceTlHesap') }}</small>
         </div>
         <div
           v-if="form.tutar > 0"
@@ -491,6 +493,7 @@ import MasrafMerkeziRaporu from '../components/MasrafMerkeziRaporu.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import { useI18n } from 'vue-i18n'
 
 const toast = useToast()
@@ -512,6 +515,9 @@ const dialog = ref(false)
 const duzenleme = ref(false)
 const kasalar = ref([])
 const bankalar = ref([])
+// Masraf odemeleri TL akisidir; dovizli hesaplar form seceneklerinden cikarilir.
+const tlKasalar = computed(() => kasalar.value.filter(tlHesapMi))
+const tlBankalar = computed(() => bankalar.value.filter(tlHesapMi))
 const cariHesaplar = ref([])
 const projeler = ref([])
 const ozet = ref({ buAyToplam: 0, buYilToplam: 0, buYilKdv: 0, toplamKayit: 0 })
@@ -1009,6 +1015,11 @@ const sil = (data) => {
 }
 .w-full {
   width: 100%;
+}
+.alan-not {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 @media (max-width: 768px) {
   .masraf-masa {

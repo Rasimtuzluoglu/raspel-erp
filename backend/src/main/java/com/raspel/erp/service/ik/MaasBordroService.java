@@ -30,6 +30,7 @@ public class MaasBordroService {
     private final com.raspel.erp.service.sistem.DonemService donemService;
     private final BordroHesaplamaService bordroHesaplamaService;
     private final CacheYardimci cacheYardimci;
+    private final com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
 
     @Transactional(readOnly = true)
     public Page<MaasBordroDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -239,6 +240,7 @@ public class MaasBordroService {
         com.raspel.erp.entity.finans.Kasa kasa = kasaRepository.findByIdForUpdate(kasaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "bordro ödemesi");
         java.time.LocalDate odemeTarihi = bordro.getOdemeTarihi() != null ? bordro.getOdemeTarihi() : java.time.LocalDate.now();
         donemService.kilitKontrol(bordro.getSirketId(), odemeTarihi, "bordro ödemesi");
         BigDecimal tutar = bordro.getNetMaas() != null ? bordro.getNetMaas() : BigDecimal.ZERO;
@@ -271,6 +273,7 @@ public class MaasBordroService {
             for (var kh : hareketler) {
                 var kasa = kh.getKasa();
                 if (kasa != null) {
+                    dovizKurYardimcisi.tryHesapZorunlu(kasa, "bordro ödemesi geri alma");
                     BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
                     kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).add(tutar));
                     kasaRepository.save(kasa);

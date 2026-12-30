@@ -70,6 +70,7 @@ public class BankaMutabakatService {
     private final KasaHareketRepository kasaHareketRepository;
     private final AuditLogService auditLogService;
     private final DonemService donemService;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     private static final Set<String> ISLENMIS_KAYNAK_TIPLERI = Set.of(
             "CARI_TAHSILAT", "CARI_ODEME", "MASRAF", "BANKA_GELIRI", "EKSTRE_VIRMAN", "MANUEL");
@@ -149,9 +150,18 @@ public class BankaMutabakatService {
         return banka;
     }
 
+    /** Dovizli banka hesaplari hesap ozeti / mutabakat islemlerinde kullanilamaz. */
+    private void dovizliBankaKontrol(Banka banka) {
+        if (banka != null && dovizKurYardimcisi != null
+                && dovizKurYardimcisi.dovizMi(banka.getParaBirimi())) {
+            throw new BusinessException("Dövizli banka hesabı için hesap özeti işlemleri desteklenmiyor; "
+                    + "manuel hareket veya Virman kullanın.");
+        }
+    }
+
     public int yukle(Long bankaId, MultipartFile dosya, Long sirketId) {
         if (dosya == null || dosya.isEmpty()) throw new BusinessException("Dosya boş olamaz");
-        bankaDogrula(bankaId);
+        dovizliBankaKontrol(bankaDogrula(bankaId));
         List<String[]> satirlar = parseDosya(dosya);
         if (satirlar.isEmpty()) throw new BusinessException("Dosyadan satır okunamadı");
 
@@ -175,7 +185,7 @@ public class BankaMutabakatService {
     }
 
     public List<BankaHareketiDTO> otomatikEslestir(Long bankaId, Long sirketId) {
-        bankaDogrula(bankaId);
+        dovizliBankaKontrol(bankaDogrula(bankaId));
         List<BankaHareketi> eslesmesiz = bankaHareketiRepository.findByBankaIdAndEslestirildiFalse(bankaId).stream()
                 .filter(h -> sirketId == null || sirketId.equals(h.getSirketId()))
                 .collect(Collectors.toList());
@@ -368,6 +378,7 @@ public class BankaMutabakatService {
     public BankaHareketiDTO isle(Long bankaId, Long hareketId, BankaHareketiIslemIstek istek,
                                  Long sirketId, Long kullaniciId) {
         Banka banka = bankaDogrula(bankaId);
+        dovizliBankaKontrol(banka);
         sirketDogrula(banka.getSirketId(), sirketId, "Banka");
         BankaHareketi h = bankaHareketiRepository.findById(hareketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Banka hareketi", hareketId));
@@ -1259,6 +1270,7 @@ public class BankaMutabakatService {
                 .sirketId(h.getSirketId()).olusturmaTarihi(h.getOlusturmaTarihi())
                 .kaynak(h.getKaynak()).kaynakTip(h.getKaynakTip()).kaynakId(h.getKaynakId())
                 .kaynakCariId(kaynakCariId).paraBirimi(h.getParaBirimi()).transferId(h.getTransferId())
+                .kur(h.getKur()).dovizTutar(h.getDovizTutar())
                 .build();
     }
 

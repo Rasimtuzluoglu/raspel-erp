@@ -87,6 +87,45 @@ describe('TahsilatGirDialog.vue', () => {
     return wrapper
   }
 
+  it('kasa ve banka seceneklerinde dovizli hesaplari filtreler', async () => {
+    get.mockImplementation((url) => {
+      if (String(url).startsWith('/kasalar')) {
+        return Promise.resolve({
+          data: {
+            content: [
+              { id: 1, ad: 'Merkez TL Kasa', paraBirimi: 'TRY' },
+              { id: 2, ad: 'Dolar Kasa', paraBirimi: 'USD' }
+            ]
+          }
+        })
+      }
+      if (String(url).startsWith('/bankalar')) {
+        return Promise.resolve({
+          data: {
+            content: [
+              { id: 3, ad: 'TL Banka' },
+              { id: 4, ad: 'Euro Banka', paraBirimi: 'EUR' }
+            ]
+          }
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+    try {
+      const TahsilatGirDialog = (await import('../../components/TahsilatGirDialog.vue')).default
+      const wrapper = mount(TahsilatGirDialog, {
+        props: { visible: false, cariler: [] },
+        global: { stubs, plugins: [createPinia(), ToastService, i18n] }
+      })
+      await wrapper.setProps({ visible: true })
+      await flushPromises()
+      expect(wrapper.vm.kasaSecenekleri.map((k) => k.id)).toEqual([1])
+      expect(wrapper.vm.bankaSecenekleri.map((b) => b.id)).toEqual([3])
+    } finally {
+      get.mockImplementation(() => Promise.resolve({ data: [] }))
+    }
+  })
+
   it('negatif bakiyede borcun azalacagini, pozitif/sifirda alacagin artacagini gosterir', async () => {
     const borclu = await acVeDegerGoster({ id: 1, ad: 'Borclu Cari', bakiye: -500 })
     expect(borclu.find('.etki-bandi').exists()).toBe(true)

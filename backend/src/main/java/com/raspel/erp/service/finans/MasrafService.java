@@ -60,6 +60,7 @@ public class MasrafService {
     private final com.raspel.erp.service.sistem.KategoriService kategoriService;
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
     private final ProjeRepository projeRepository;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     @Transactional(readOnly = true)
     public Page<MasrafDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -338,6 +339,7 @@ public class MasrafService {
             Kasa kasa = kasaRepository.findByIdForUpdate(m.getKasaId())
                     .orElseThrow(() -> new ResourceNotFoundException("Kasa", m.getKasaId()));
             tenantChecker.check(kasa.getSirketId(), "Kasa");
+            dovizKurYardimcisi.tryHesapZorunlu(kasa, "masraf ödemesi");
             BigDecimal bakiye = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
             if (bakiye.compareTo(tutar) < 0) {
                 throw new BusinessException("Kasada yetersiz bakiye. Mevcut: " + bakiye + " ₺");
@@ -354,6 +356,7 @@ public class MasrafService {
             Banka banka = bankaRepository.findByIdForUpdate(m.getBankaId())
                     .orElseThrow(() -> new ResourceNotFoundException("Banka", m.getBankaId()));
             tenantChecker.check(banka.getSirketId(), "Banka");
+            dovizKurYardimcisi.tryHesapZorunlu(banka, "masraf ödemesi");
             BigDecimal bakiye = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
             if (bakiye.compareTo(tutar) < 0) {
                 throw new BusinessException("Bankada yetersiz bakiye. Mevcut: " + bakiye + " ₺");
@@ -382,6 +385,8 @@ public class MasrafService {
         if (m.getKasaId() != null) {
             Kasa kasa = kasaRepository.findByIdForUpdate(m.getKasaId()).orElse(null);
             if (kasa == null) return;
+            tenantChecker.check(kasa.getSirketId(), "Kasa");
+            dovizKurYardimcisi.tryHesapZorunlu(kasa, "masraf iptali");
             kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).add(tutar));
             kasaRepository.save(kasa);
             kasaHareketRepository.save(KasaHareket.builder()
@@ -392,6 +397,8 @@ public class MasrafService {
         } else if (m.getBankaId() != null) {
             Banka banka = bankaRepository.findByIdForUpdate(m.getBankaId()).orElse(null);
             if (banka == null) return;
+            tenantChecker.check(banka.getSirketId(), "Banka");
+            dovizKurYardimcisi.tryHesapZorunlu(banka, "masraf iptali");
             banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).add(tutar));
             bankaRepository.save(banka);
             bankaHareketiRepository.save(BankaHareketi.builder()

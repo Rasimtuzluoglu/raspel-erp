@@ -26,8 +26,19 @@ public class Banka {
     @Column(name = "iban", length = 50)
     private String iban;
 
+    /** Her zaman TL karsiligidir (baz para birimi). */
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal bakiye;
+
+    /** Hesabin para birimi: TRY, USD, EUR, GBP. */
+    @Column(name = "para_birimi", nullable = false, length = 3)
+    @Builder.Default
+    private String paraBirimi = "TRY";
+
+    /** Yalnizca dovizli hesaplarda anlamli; hesabin kendi para birimindeki bakiye. */
+    @Column(name = "doviz_bakiye", nullable = false, precision = 19, scale = 2)
+    @Builder.Default
+    private BigDecimal dovizBakiye = BigDecimal.ZERO;
 
     /** Es zamanli bakiye guncellemelerinde kayip guncellemeyi onler. */
     @jakarta.persistence.Version
@@ -43,5 +54,7 @@ public class Banka {
     protected void onCreate() {
         olusturmaTarihi = LocalDateTime.now();
         if (bakiye == null) bakiye = BigDecimal.ZERO;
+        if (paraBirimi == null) paraBirimi = "TRY";
+        if (dovizBakiye == null) dovizBakiye = BigDecimal.ZERO;
     }
 }

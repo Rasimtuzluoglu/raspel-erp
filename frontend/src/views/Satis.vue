@@ -1032,6 +1032,7 @@ import AppSegment from '../components/AppSegment.vue'
 import OdemeTenderListesi from '../components/OdemeTenderListesi.vue'
 import PosYoneticiOnayDialog from '../components/PosYoneticiOnayDialog.vue'
 import { formatCurrency, formatPara, getLocalDateString, durumLabel as durumLabelUtil } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import { kalemNetTutar, kalemKdv, VARSAYILAN_KDV_ORANI } from '../utils/faturaHesapla.js'
 import { satisPayloadUret, normalizeKalem } from '../utils/satisPayload.js'
 import { useI18n } from 'vue-i18n'
@@ -1194,8 +1195,8 @@ const opsiyonlariSifirla = () => {
 
 const opsiyonVerileriniYukle = async () => {
   await Promise.allSettled([
-    kasaAPI.getAll().then((r) => { kasalar.value = unwrapList(r) }),
-    bankaAPI.getAll().then((r) => { bankalar.value = unwrapList(r) }),
+    kasaAPI.getAll().then((r) => { kasalar.value = unwrapList(r).filter(tlHesapMi) }),
+    bankaAPI.getAll().then((r) => { bankalar.value = unwrapList(r).filter(tlHesapMi) }),
     posAPI.aktif().then((r) => { posTerminalleri.value = unwrapList(r) })
   ])
   soforlerYukleniyor.value = true

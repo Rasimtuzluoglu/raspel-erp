@@ -53,6 +53,7 @@ public class VirmanService {
     private final DonemService donemService;
     private final AuditLogService auditLogService;
     private final CacheYardimci cacheYardimci;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     // ==================================================================
     // Olusturma
@@ -126,28 +127,82 @@ public class VirmanService {
             default -> null;
         };
 
+        boolean bankaBanka = "BANKA_BANKA".equals(tur);
+        List<String> tarafParaBirimleri = new ArrayList<>();
+        boolean herhangiDoviz = false;
+        if ("BANKA".equals(kaynakTur)) {
+            String p = dovizKurYardimcisi.normalizeParaBirimi(bankalar.get(kaynakId).getParaBirimi());
+            tarafParaBirimleri.add(p);
+            if (!"TRY".equals(p)) herhangiDoviz = true;
+        }
+        if ("KASA".equals(kaynakTur)) {
+            String p = dovizKurYardimcisi.normalizeParaBirimi(kasalar.get(kaynakId).getParaBirimi());
+            tarafParaBirimleri.add(p);
+            if (!"TRY".equals(p)) herhangiDoviz = true;
+        }
+        if ("BANKA".equals(hedefTur)) {
+            String p = dovizKurYardimcisi.normalizeParaBirimi(bankalar.get(hedefId).getParaBirimi());
+            tarafParaBirimleri.add(p);
+            if (!"TRY".equals(p)) herhangiDoviz = true;
+        }
+        if ("KASA".equals(hedefTur)) {
+            String p = dovizKurYardimcisi.normalizeParaBirimi(kasalar.get(hedefId).getParaBirimi());
+            tarafParaBirimleri.add(p);
+            if (!"TRY".equals(p)) herhangiDoviz = true;
+        }
+        if (bankaBanka && herhangiDoviz) {
+            throw new BusinessException("Dövizli banka-banka transferi desteklenmiyor; "
+                    + "lütfen manuel hareket veya farklı bir yöntem kullanın.");
+        }
+        if (!"CARI".equals(kaynakTur) && !"CARI".equals(hedefTur)
+                && new HashSet<>(tarafParaBirimleri).size() > 1) {
+            throw new BusinessException("Farklı para birimleri arasındaki transfer desteklenmiyor: "
+                    + tarafParaBirimleri.get(0) + " → " + tarafParaBirimleri.get(1));
+        }
+        String pb = tarafParaBirimleri.stream().filter(x -> !"TRY".equals(x)).findFirst().orElse("TRY");
+        boolean doviz = !"TRY".equals(pb);
+        BigDecimal kur = BigDecimal.ONE;
+        BigDecimal dovizTutar = null;
+        if (doviz) {
+            BigDecimal verilenKur = dovizKurYardimcisi.kurDogrula(istek.getKur());
+            kur = verilenKur != null ? verilenKur : dovizKurYardimcisi.kurGetir(pb, tarih);
+            dovizTutar = dovizKurYardimcisi.dovizKarsilik(tutar, kur);
+            if (dovizTutar.signum() <= 0) {
+                throw new BusinessException("Tutar döviz karşılığı 0 olamaz");
+            }
+        }
+
         // Kaynak banka/kasa bakiyesi yeterli olmali (cari eksiye dusebilir).
         if ("BANKA".equals(kaynakTur)) {
             Banka kb = bankalar.get(kaynakId);
-            if (nz(kb.getBakiye()).compareTo(tutar) < 0) {
+            if (dovizKurYardimcisi.dovizMi(kb.getParaBirimi())) {
+                if (nz(kb.getDovizBakiye()).compareTo(nz(dovizTutar)) < 0) {
+                    throw new BusinessException("Kaynak banka döviz bakiyesi yetersiz. Mevcut: "
+                            + nz(kb.getDovizBakiye()) + " " + pb);
+                }
+            } else if (nz(kb.getBakiye()).compareTo(tutar) < 0) {
                 throw new BusinessException("Kaynak banka bakiyesi yetersiz. Mevcut: " + nz(kb.getBakiye()));
             }
         }
         if ("KASA".equals(kaynakTur)) {
             Kasa kk = kasalar.get(kaynakId);
-            if (nz(kk.getBakiye()).compareTo(tutar) < 0) {
+            if (dovizKurYardimcisi.dovizMi(kk.getParaBirimi())) {
+                if (nz(kk.getDovizBakiye()).compareTo(nz(dovizTutar)) < 0) {
+                    throw new BusinessException("Kaynak kasa döviz bakiyesi yetersiz. Mevcut: "
+                            + nz(kk.getDovizBakiye()) + " " + pb);
+                }
+            } else if (nz(kk.getBakiye()).compareTo(tutar) < 0) {
                 throw new BusinessException("Kaynak kasa bakiyesi yetersiz. Mevcut: " + nz(kk.getBakiye()));
             }
         }
 
-        boolean bankaBanka = "BANKA_BANKA".equals(tur);
         Virman virman = Virman.builder()
                 .sirketId(sirketId)
                 .virmanNo(geciciVirmanNo())
                 .tur(tur)
                 .kaynakTur(kaynakTur).kaynakId(kaynakId).kaynakAd(kaynakAd)
                 .hedefTur(hedefTur).hedefId(hedefId).hedefAd(hedefAd)
-                .tutar(tutar).paraBirimi("TRY")
+                .tutar(tutar).paraBirimi(pb).kur(kur).dovizTutar(dovizTutar)
                 .tarih(tarih).valorTarihi(valorTarihi)
                 .aciklama(aciklama)
                 .durum(bankaBanka ? "ONAY_BEKLIYOR" : "TAMAMLANDI")
@@ -194,10 +249,13 @@ public class VirmanService {
                         tutar, tarih, valorTarihi, desc, "HAVALE", virman.getId(), sirketId));
                 BigDecimal yeniBakiye = nz(hedefBanka.getBakiye()).add(tutar);
                 hedefBanka.setBakiye(yeniBakiye);
+                if (dovizKurYardimcisi.dovizMi(hedefBanka.getParaBirimi())) {
+                    hedefBanka.setDovizBakiye(nz(hedefBanka.getDovizBakiye()).add(nz(dovizTutar)));
+                }
                 bankaRepository.save(hedefBanka);
                 BankaHareketi bh = bankaHareketiRepository.save(bankaHareketi(
                         hedefBanka.getId(), sirketId, tarih, valorTarihi, desc,
-                        BigDecimal.ZERO, tutar, yeniBakiye, virman.getId()));
+                        BigDecimal.ZERO, tutar, yeniBakiye, virman.getId(), pb, kur, dovizTutar));
                 kaynakHareketId = kh.getId();
                 hedefHareketId = bh.getId();
                 cariHesapService.bakiyeGuncelle(kaynakId, tutar);
@@ -208,9 +266,13 @@ public class VirmanService {
                         tutar, tarih, valorTarihi, desc, "NAKIT", virman.getId(), sirketId));
                 BigDecimal yeniBakiye = nz(hedefKasa.getBakiye()).add(tutar);
                 hedefKasa.setBakiye(yeniBakiye);
+                if (dovizKurYardimcisi.dovizMi(hedefKasa.getParaBirimi())) {
+                    hedefKasa.setDovizBakiye(nz(hedefKasa.getDovizBakiye()).add(nz(dovizTutar)));
+                }
                 kasaRepository.save(hedefKasa);
                 KasaHareket khareket = kasaHareketRepository.save(kasaHareket(
-                        hedefKasa, "GELIR", tutar, tarih, valorTarihi, desc, virman.getId()));
+                        hedefKasa, "GELIR", tutar, tarih, valorTarihi, desc, virman.getId(),
+                        pb, kur, dovizTutar));
                 kaynakHareketId = kh.getId();
                 hedefHareketId = khareket.getId();
                 cariHesapService.bakiyeGuncelle(kaynakId, tutar);
@@ -219,10 +281,13 @@ public class VirmanService {
                 Banka kaynakBanka = bankalar.get(kaynakId);
                 BigDecimal yeniBakiye = nz(kaynakBanka.getBakiye()).subtract(tutar);
                 kaynakBanka.setBakiye(yeniBakiye);
+                if (dovizKurYardimcisi.dovizMi(kaynakBanka.getParaBirimi())) {
+                    kaynakBanka.setDovizBakiye(nz(kaynakBanka.getDovizBakiye()).subtract(nz(dovizTutar)));
+                }
                 bankaRepository.save(kaynakBanka);
                 BankaHareketi bh = bankaHareketiRepository.save(bankaHareketi(
                         kaynakBanka.getId(), sirketId, tarih, valorTarihi, desc,
-                        tutar, BigDecimal.ZERO, yeniBakiye, virman.getId()));
+                        tutar, BigDecimal.ZERO, yeniBakiye, virman.getId(), pb, kur, dovizTutar));
                 Hareket hh = hareketRepository.save(cariHareket(hedefCari, Hareket.HareketTuru.ODEME,
                         tutar, tarih, valorTarihi, desc, "HAVALE", virman.getId(), sirketId));
                 kaynakHareketId = bh.getId();
@@ -233,9 +298,13 @@ public class VirmanService {
                 Kasa kaynakKasa = kasalar.get(kaynakId);
                 BigDecimal yeniBakiye = nz(kaynakKasa.getBakiye()).subtract(tutar);
                 kaynakKasa.setBakiye(yeniBakiye);
+                if (dovizKurYardimcisi.dovizMi(kaynakKasa.getParaBirimi())) {
+                    kaynakKasa.setDovizBakiye(nz(kaynakKasa.getDovizBakiye()).subtract(nz(dovizTutar)));
+                }
                 kasaRepository.save(kaynakKasa);
                 KasaHareket khareket = kasaHareketRepository.save(kasaHareket(
-                        kaynakKasa, "GIDER", tutar, tarih, valorTarihi, desc, virman.getId()));
+                        kaynakKasa, "GIDER", tutar, tarih, valorTarihi, desc, virman.getId(),
+                        pb, kur, dovizTutar));
                 Hareket hh = hareketRepository.save(cariHareket(hedefCari, Hareket.HareketTuru.ODEME,
                         tutar, tarih, valorTarihi, desc, "NAKIT", virman.getId(), sirketId));
                 kaynakHareketId = khareket.getId();
@@ -245,16 +314,23 @@ public class VirmanService {
             case "KASA_BANKA" -> {
                 Kasa kaynakKasa = kasalar.get(kaynakId);
                 kaynakKasa.setBakiye(nz(kaynakKasa.getBakiye()).subtract(tutar));
+                if (dovizKurYardimcisi.dovizMi(kaynakKasa.getParaBirimi())) {
+                    kaynakKasa.setDovizBakiye(nz(kaynakKasa.getDovizBakiye()).subtract(nz(dovizTutar)));
+                }
                 kasaRepository.save(kaynakKasa);
                 KasaHareket khareket = kasaHareketRepository.save(kasaHareket(
-                        kaynakKasa, "GIDER", tutar, tarih, valorTarihi, desc, virman.getId()));
+                        kaynakKasa, "GIDER", tutar, tarih, valorTarihi, desc, virman.getId(),
+                        pb, kur, dovizTutar));
                 Banka hedefBanka = bankalar.get(hedefId);
                 BigDecimal yeniBanka = nz(hedefBanka.getBakiye()).add(tutar);
                 hedefBanka.setBakiye(yeniBanka);
+                if (dovizKurYardimcisi.dovizMi(hedefBanka.getParaBirimi())) {
+                    hedefBanka.setDovizBakiye(nz(hedefBanka.getDovizBakiye()).add(nz(dovizTutar)));
+                }
                 bankaRepository.save(hedefBanka);
                 BankaHareketi bh = bankaHareketiRepository.save(bankaHareketi(
                         hedefBanka.getId(), sirketId, tarih, valorTarihi, desc,
-                        BigDecimal.ZERO, tutar, yeniBanka, virman.getId()));
+                        BigDecimal.ZERO, tutar, yeniBanka, virman.getId(), pb, kur, dovizTutar));
                 kaynakHareketId = khareket.getId();
                 hedefHareketId = bh.getId();
             }
@@ -262,29 +338,44 @@ public class VirmanService {
                 Banka kaynakBanka = bankalar.get(kaynakId);
                 BigDecimal yeniBanka = nz(kaynakBanka.getBakiye()).subtract(tutar);
                 kaynakBanka.setBakiye(yeniBanka);
+                if (dovizKurYardimcisi.dovizMi(kaynakBanka.getParaBirimi())) {
+                    kaynakBanka.setDovizBakiye(nz(kaynakBanka.getDovizBakiye()).subtract(nz(dovizTutar)));
+                }
                 bankaRepository.save(kaynakBanka);
                 BankaHareketi bh = bankaHareketiRepository.save(bankaHareketi(
                         kaynakBanka.getId(), sirketId, tarih, valorTarihi, desc,
-                        tutar, BigDecimal.ZERO, yeniBanka, virman.getId()));
+                        tutar, BigDecimal.ZERO, yeniBanka, virman.getId(), pb, kur, dovizTutar));
                 Kasa hedefKasa = kasalar.get(hedefId);
                 hedefKasa.setBakiye(nz(hedefKasa.getBakiye()).add(tutar));
+                if (dovizKurYardimcisi.dovizMi(hedefKasa.getParaBirimi())) {
+                    hedefKasa.setDovizBakiye(nz(hedefKasa.getDovizBakiye()).add(nz(dovizTutar)));
+                }
                 kasaRepository.save(hedefKasa);
                 KasaHareket khareket = kasaHareketRepository.save(kasaHareket(
-                        hedefKasa, "GELIR", tutar, tarih, valorTarihi, desc, virman.getId()));
+                        hedefKasa, "GELIR", tutar, tarih, valorTarihi, desc, virman.getId(),
+                        pb, kur, dovizTutar));
                 kaynakHareketId = bh.getId();
                 hedefHareketId = khareket.getId();
             }
             case "KASA_KASA" -> {
                 Kasa kaynakKasa = kasalar.get(kaynakId);
                 kaynakKasa.setBakiye(nz(kaynakKasa.getBakiye()).subtract(tutar));
+                if (dovizKurYardimcisi.dovizMi(kaynakKasa.getParaBirimi())) {
+                    kaynakKasa.setDovizBakiye(nz(kaynakKasa.getDovizBakiye()).subtract(nz(dovizTutar)));
+                }
                 kasaRepository.save(kaynakKasa);
                 KasaHareket khareket = kasaHareketRepository.save(kasaHareket(
-                        kaynakKasa, "GIDER", tutar, tarih, valorTarihi, desc, virman.getId()));
+                        kaynakKasa, "GIDER", tutar, tarih, valorTarihi, desc, virman.getId(),
+                        pb, kur, dovizTutar));
                 Kasa hedefKasa = kasalar.get(hedefId);
                 hedefKasa.setBakiye(nz(hedefKasa.getBakiye()).add(tutar));
+                if (dovizKurYardimcisi.dovizMi(hedefKasa.getParaBirimi())) {
+                    hedefKasa.setDovizBakiye(nz(hedefKasa.getDovizBakiye()).add(nz(dovizTutar)));
+                }
                 kasaRepository.save(hedefKasa);
                 KasaHareket hedefHareket = kasaHareketRepository.save(kasaHareket(
-                        hedefKasa, "GELIR", tutar, tarih, valorTarihi, desc, virman.getId()));
+                        hedefKasa, "GELIR", tutar, tarih, valorTarihi, desc, virman.getId(),
+                        pb, kur, dovizTutar));
                 kaynakHareketId = khareket.getId();
                 hedefHareketId = hedefHareket.getId();
             }
@@ -444,6 +535,14 @@ public class VirmanService {
                 tenantChecker.check(banka.getSirketId(), "Banka");
                 BigDecimal net = nz(bh.getAlacak()).subtract(nz(bh.getBorc()));
                 banka.setBakiye(nz(banka.getBakiye()).subtract(net));
+                if (dovizKurYardimcisi.dovizMi(banka.getParaBirimi()) && bh.getDovizTutar() != null) {
+                    BigDecimal doviz = nz(bh.getDovizTutar());
+                    if (nz(bh.getAlacak()).signum() > 0) {
+                        banka.setDovizBakiye(nz(banka.getDovizBakiye()).subtract(doviz));
+                    } else if (nz(bh.getBorc()).signum() > 0) {
+                        banka.setDovizBakiye(nz(banka.getDovizBakiye()).add(doviz));
+                    }
+                }
                 bankaRepository.save(banka);
                 bankaHareketiRepository.delete(bh);
             }
@@ -458,6 +557,14 @@ public class VirmanService {
                 BigDecimal tutar = nz(kh.getTutar());
                 BigDecimal mevcut = nz(kasa.getBakiye());
                 kasa.setBakiye("GELIR".equals(kh.getTur()) ? mevcut.subtract(tutar) : mevcut.add(tutar));
+                if (dovizKurYardimcisi.dovizMi(kasa.getParaBirimi()) && kh.getDovizTutar() != null) {
+                    BigDecimal doviz = nz(kh.getDovizTutar());
+                    if ("GELIR".equals(kh.getTur())) {
+                        kasa.setDovizBakiye(nz(kasa.getDovizBakiye()).subtract(doviz));
+                    } else if ("GIDER".equals(kh.getTur())) {
+                        kasa.setDovizBakiye(nz(kasa.getDovizBakiye()).add(doviz));
+                    }
+                }
                 kasaRepository.save(kasa);
                 kasaHareketRepository.delete(kh);
             }
@@ -547,7 +654,7 @@ public class VirmanService {
 
     private BankaHareketi bankaHareketi(Long bankaId, Long sirketId, LocalDate tarih, LocalDate valorTarihi,
                                         String aciklama, BigDecimal borc, BigDecimal alacak, BigDecimal bakiye,
-                                        Long virmanId) {
+                                        Long virmanId, String paraBirimi, BigDecimal kur, BigDecimal dovizTutar) {
         return BankaHareketi.builder()
                 .bankaId(bankaId)
                 .sirketId(sirketId)
@@ -561,16 +668,22 @@ public class VirmanService {
                 .kaynak("DEFTER")
                 .kaynakTip(KAYNAK_VIRMAN)
                 .kaynakId(virmanId)
-                .paraBirimi("TRY")
+                .paraBirimi(paraBirimi)
+                .kur(kur)
+                .dovizTutar(dovizTutar)
                 .build();
     }
 
     private KasaHareket kasaHareket(Kasa kasa, String tur, BigDecimal tutar, LocalDate tarih,
-                                    LocalDate valorTarihi, String aciklama, Long virmanId) {
+                                    LocalDate valorTarihi, String aciklama, Long virmanId,
+                                    String paraBirimi, BigDecimal kur, BigDecimal dovizTutar) {
         return KasaHareket.builder()
                 .kasa(kasa)
                 .tur(tur)
                 .tutar(tutar)
+                .paraBirimi(paraBirimi)
+                .kur(kur)
+                .dovizTutar(dovizTutar)
                 .hareketTarihi(tarih)
                 .valorTarihi(valorTarihi)
                 .aciklama(aciklama)
@@ -596,6 +709,8 @@ public class VirmanService {
                 .hedefAd(v.getHedefAd())
                 .tutar(v.getTutar())
                 .paraBirimi(v.getParaBirimi())
+                .kur(v.getKur())
+                .dovizTutar(v.getDovizTutar())
                 .tarih(v.getTarih())
                 .valorTarihi(v.getValorTarihi())
                 .aciklama(v.getAciklama())

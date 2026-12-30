@@ -2,14 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.31.0 — Faz 9C-2 Masraf merkezi + proje kârlılığı)
+## Güncel Durum (v2.32.0 — Faz 9C-3 Dövizli banka/kasa hesapları)
 
-- Testler: **3151 backend** (JUnit 5, 1 skipped) + **498 dosya / 5059 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V233** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje).
+- Testler: **3170 backend** (JUnit 5, 1 skipped) + **499 dosya / 5098 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V234** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje, `V234` dövizli hesaplar).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **157,5 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **157,8 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Özellik / v2.32.0 — Faz 9C-3 Dövizli banka/kasa hesapları (tamamlandı, v2.32.0)
+
+- **DB/Model:** V234 ile banka/kasa `para_birimi` + `doviz_bakiye`, hareketler/virman `kur` + `doviz_tutar`; hibrit modelde TL karşılığı `bakiye/borc/alacak/tutar` korunur, döviz bakiyesi ayrı tutulur; `DovizKurYardimcisi` (TRY/USD/EUR/GBP, tarih/latest satış kuru, dönüşüm, TL akış guard’ı).
+- **Backend:** dövizli açılış + para birimi kilidi, manuel dövizli banka/kasa hareketi (ekle/sil), dövizli Virman (CARI↔BANKA/KASA, aynı para birimli KASA/BANKA↔BANKA/KASA, kur override, döviz bakiye yeterliliği, iptal ters kaydı); dövizli BANKA_BANKA ve farklı para birimi reddi; TL akışlarında (Tahsilat, Hareket, Masraf, Fatura, İade, Çek/Senet, POS, Bordro, Finans Zekası transferi, Banka Mutabakatı) guard.
+- **UI:** Bankalar/Kasa’da para birimi seçici, döviz + TL bakiye gösterimi, dinamik açılış/tutar etiketleri, döviz hareket satırları; Banka Mutabakatı’nda dövizli uyarı/disabled aksiyonlar; Virman’da döviz etiketleri/kur önizlemesi/engeller; TL akışlarında yalnızca TL hesap filtreleri.
+- **Doğrulama:** Backend 3170 test (19 yeni döviz entegrasyon testi), frontend 499 dosya / 5098 test; lint/i18n:strict/design token/build/bundle temiz.
 
 ### Özellik / v2.31.0 — Faz 9C-2 Masraf merkezi + proje kârlılığı (tamamlandı, v2.31.0)
 

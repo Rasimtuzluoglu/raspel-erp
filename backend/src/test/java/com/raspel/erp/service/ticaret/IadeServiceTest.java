@@ -54,6 +54,7 @@ class IadeServiceTest {
     @Mock private com.raspel.erp.service.envanter.StokSeriService stokSeriService;
     @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
     @Mock private PosKampanyaMotoruService posKampanyaMotoruService;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private IadeService iadeService;
 
     private void hazirla() {

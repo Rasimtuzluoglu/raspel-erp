@@ -469,6 +469,7 @@ import AppSegment from '../components/AppSegment.vue'
 import PosIadeFisiDialog from '../components/PosIadeFisiDialog.vue'
 import PosYoneticiOnayDialog from '../components/PosYoneticiOnayDialog.vue'
 import { formatCurrency } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import { iadeFisHtml } from '../utils/iadeFis.js'
 import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
 import { useMarka } from '../composables/useMarka.js'
@@ -605,8 +606,9 @@ const yardimciVerileriYukle = async () => {
     ])
     stokList.value = unwrapList(stokRes)
     cariList.value = unwrapList(cariRes)
-    kasalar.value = unwrapList(kasaRes)
-    bankalar.value = unwrapList(bankaRes)
+    // Iade odemeleri TL akisidir; dovizli hesaplar listelenmez.
+    kasalar.value = unwrapList(kasaRes).filter(tlHesapMi)
+    bankalar.value = unwrapList(bankaRes).filter(tlHesapMi)
     faturaList.value = unwrapList(fatRes).map((f) => ({
       ...f,
       etiket: `${f.faturaNumarasi} (${f.cariHesapAd || '-'}) - ${formatCurrency(f.genelToplam)}`

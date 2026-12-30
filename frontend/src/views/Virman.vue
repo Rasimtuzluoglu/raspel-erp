@@ -265,6 +265,11 @@
         >
           <template #body="{ data }">
             <strong class="gizli-veri">{{ formatCurrency(data.tutar) }}</strong>
+            <small
+              v-if="virmanDovizMetni(data)"
+              class="doviz-alt"
+              data-test="virman-doviz-alt"
+            >{{ virmanDovizMetni(data) }}</small>
           </template>
         </Column>
 
@@ -372,7 +377,14 @@
           </span>
         </div>
         <div class="mobil-alt">
-          <strong class="gizli-veri">{{ formatCurrency(k.tutar) }}</strong>
+          <span class="mobil-tutar">
+            <strong class="gizli-veri">{{ formatCurrency(k.tutar) }}</strong>
+            <small
+              v-if="virmanDovizMetni(k)"
+              class="doviz-alt"
+              data-test="virman-doviz-alt"
+            >{{ virmanDovizMetni(k) }}</small>
+          </span>
           <div
             class="islem-grup"
             @click.stop
@@ -470,6 +482,15 @@
         <div class="detay-satir">
           <dt>{{ t('virman.paraBirimi') }}</dt>
           <dd>{{ detayKayit.paraBirimi || 'TRY' }}</dd>
+        </div>
+        <div
+          v-if="virmanDovizMetni(detayKayit)"
+          class="detay-satir"
+        >
+          <dt>{{ t('virman.dovizKarsiligi') }}</dt>
+          <dd data-test="virman-detay-doviz">
+            {{ virmanDovizMetni(detayKayit) }}
+          </dd>
         </div>
         <div class="detay-satir">
           <dt>{{ t('virman.aciklama') }}</dt>
@@ -767,6 +788,18 @@
           {{ yonBilgisi }}
         </p>
 
+        <p
+          v-if="dovizliTarafVar"
+          class="virman-yon-notu"
+          data-test="virman-doviz-notu"
+        >
+          <i
+            class="pi pi-info-circle"
+            aria-hidden="true"
+          />
+          {{ t('virman.dovizNotu') }}
+        </p>
+
         <div
           v-if="kaynakHesap || hedefHesap"
           class="virman-onizleme"
@@ -788,6 +821,14 @@
                 data-test="virman-kaynak-sonraki"
               >{{ formatCurrency(kaynakSonrasi) }}</strong>
             </div>
+            <div
+              v-if="kaynakDovizKarsiligi"
+              class="onizleme-satir"
+              data-test="virman-kaynak-doviz"
+            >
+              <span>{{ t('virman.dovizKarsiligi') }}</span>
+              <strong>{{ kaynakDovizKarsiligi }}</strong>
+            </div>
           </div>
           <div
             v-if="hedefHesap"
@@ -805,8 +846,29 @@
                 data-test="virman-hedef-sonraki"
               >{{ formatCurrency(hedefSonrasi) }}</strong>
             </div>
+            <div
+              v-if="hedefDovizKarsiligi"
+              class="onizleme-satir"
+              data-test="virman-hedef-doviz"
+            >
+              <span>{{ t('virman.dovizKarsiligi') }}</span>
+              <strong>{{ hedefDovizKarsiligi }}</strong>
+            </div>
           </div>
         </div>
+
+        <p
+          v-if="dovizEngelMetni"
+          class="virman-uyari"
+          role="alert"
+          data-test="virman-doviz-engel"
+        >
+          <i
+            class="pi pi-exclamation-triangle"
+            aria-hidden="true"
+          />
+          {{ dovizEngelMetni }}
+        </p>
 
         <p
           v-if="yetersizBakiye"
@@ -845,7 +907,7 @@
           :label="t('virman.olustur')"
           icon="pi pi-check"
           :loading="olusturuluyor"
-          :disabled="yetersizBakiye"
+          :disabled="yetersizBakiye || Boolean(dovizEngelMetni)"
           data-test="virman-olustur"
           @click="olustur"
         />
@@ -857,7 +919,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { virmanAPI, cariHesapAPI, bankaAPI, kasaAPI } from '../api/index.js'
+import { virmanAPI, cariHesapAPI, bankaAPI, kasaAPI, dovizAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -865,7 +927,16 @@ import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import FormField from '../components/FormField.vue'
-import { formatCurrency, formatTarih, formatTarihSaat, getLocalDateString } from '../utils/format.js'
+import {
+  formatCurrency,
+  formatDoviz,
+  formatDovizKur,
+  formatKur,
+  formatTarih,
+  formatTarihSaat,
+  getLocalDateString
+} from '../utils/format.js'
+import { dovizliMi, paraBirimiNormalize } from '../utils/paraBirimi.js'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
@@ -1097,6 +1168,51 @@ const hesapBul = (hesapTuru, id) => {
   return hesapListesi(hesapTuru).find((h) => h.id === id) || null
 }
 
+// ---- Dovizli hesap gosterimi ----
+// Dovizli hesapta ana tutar doviz + kod, TL karsiligi da yaninda gosterilir.
+const hesapEtiketi = (h) => {
+  if (!h) return ''
+  const pb = paraBirimiNormalize(h.paraBirimi)
+  if (pb !== 'TRY') {
+    return `${h.ad} (${pb}) — ${formatDoviz(h.dovizBakiye, pb)} / ${formatCurrency(h.bakiye)}`
+  }
+  return `${h.ad} · ${formatCurrency(h.bakiye)}`
+}
+
+// Liste/detay tutar hucresinde doviz karsiligi: "10,00 USD @ 34,50".
+const virmanDovizMetni = (kayit) => {
+  if (!kayit || paraBirimiNormalize(kayit.paraBirimi) === 'TRY') return ''
+  const dovizVar = kayit.dovizTutar !== null && kayit.dovizTutar !== undefined
+  const kurVar = kayit.kur !== null && kayit.kur !== undefined && kayit.kur !== ''
+  if (dovizVar) return formatDovizKur(kayit.dovizTutar, kayit.paraBirimi, kurVar ? kayit.kur : null)
+  if (kurVar) return `@ ${formatKur(kayit.kur)}`
+  return ''
+}
+
+// Guncel satis kurlari (onizleme amacli; alinamazsa yalniz bilgi notu kalir).
+const dovizKurlari = ref([])
+const kurlariYukle = async () => {
+  const istek = dovizAPI?.getKurlar || dovizAPI?.kurlar
+  if (typeof istek !== 'function') return
+  try {
+    const r = await istek()
+    const veri = r?.data
+    if (Array.isArray(veri)) dovizKurlari.value = veri
+    else if (Array.isArray(veri?.content)) dovizKurlari.value = veri.content
+    else dovizKurlari.value = []
+  } catch {
+    dovizKurlari.value = []
+  }
+}
+const satisKuru = (pb) => {
+  const kod = paraBirimiNormalize(pb)
+  const kayit = dovizKurlari.value.find(
+    (k) => String(k?.dovizKodu || k?.kod || '').toUpperCase() === kod
+  )
+  const deger = Number(kayit?.satisKuru ?? kayit?.satis)
+  return Number.isFinite(deger) && deger > 0 ? deger : 0
+}
+
 // ---- Detay ----
 const detayDialog = ref(false)
 const detayKayit = ref(null)
@@ -1200,7 +1316,7 @@ const form = ref(bosForm())
 const kaynakHesapSecenekleri = computed(() =>
   hesapListesi(form.value.kaynakTur).map((h) => ({
     value: h.id,
-    label: `${h.ad} · ${formatCurrency(h.bakiye)}`
+    label: hesapEtiketi(h)
   }))
 )
 
@@ -1210,12 +1326,15 @@ const hedefHesapSecenekleri = computed(() => {
     .filter((h) => !kaynakAyniTurdan || h.id !== form.value.kaynakId)
     .map((h) => ({
       value: h.id,
-      label: `${h.ad} · ${formatCurrency(h.bakiye)}`
+      label: hesapEtiketi(h)
     }))
 })
 
 const kaynakHesap = computed(() => hesapBul(form.value.kaynakTur, form.value.kaynakId))
 const hedefHesap = computed(() => hesapBul(form.value.hedefTur, form.value.hedefId))
+const kaynakDovizli = computed(() => dovizliMi(kaynakHesap.value))
+const hedefDovizli = computed(() => dovizliMi(hedefHesap.value))
+const dovizliTarafVar = computed(() => kaynakDovizli.value || hedefDovizli.value)
 
 const ayniHesap = computed(
   () =>
@@ -1258,8 +1377,38 @@ const yetersizBakiye = computed(() => {
   if (!kaynakHesap.value) return false
   if (form.value.kaynakTur !== 'BANKA' && form.value.kaynakTur !== 'KASA') return false
   if (kaynakYon.value >= 0) return false
+  // Dovizli kaynakta TL bakiye karsilastirmasi yaniltici olur; kontrol backend'e kalir.
+  if (kaynakDovizli.value) return false
   return tutar.value > 0 && Number(kaynakHesap.value.bakiye || 0) < tutar.value
 })
+
+// Dovizli transfer kurallari: BANKA_BANKA dovizli desteklenmez; CARI disi
+// taraflarin para birimleri farkliysa transfer desteklenmez.
+const dovizEngelMetni = computed(() => {
+  const kaynak = kaynakHesap.value
+  const hedef = hedefHesap.value
+  if (!kaynak || !hedef) return ''
+  if (transferTuru.value === 'BANKA_BANKA' && (kaynakDovizli.value || hedefDovizli.value)) {
+    return t('virman.bankaBankaDovizDesteklenmiyor')
+  }
+  if (form.value.kaynakTur !== 'CARI' && form.value.hedefTur !== 'CARI') {
+    if (paraBirimiNormalize(kaynak.paraBirimi) !== paraBirimiNormalize(hedef.paraBirimi)) {
+      return t('virman.farkliParaBirimiDesteklenmiyor')
+    }
+  }
+  return ''
+})
+
+// Onizleme: dovizli tarafta TL tutarin guncel satis kuruyla doviz karsiligi.
+const dovizKarsiligiMetni = (hesap) => {
+  if (!hesap || !dovizliMi(hesap) || tutar.value <= 0) return ''
+  const pb = paraBirimiNormalize(hesap.paraBirimi)
+  const kurDegeri = satisKuru(pb)
+  if (!kurDegeri) return ''
+  return `≈ ${formatDoviz(tutar.value / kurDegeri, pb)}`
+}
+const kaynakDovizKarsiligi = computed(() => dovizKarsiligiMetni(kaynakHesap.value))
+const hedefDovizKarsiligi = computed(() => dovizKarsiligiMetni(hedefHesap.value))
 
 const tutarOndalikFazla = computed(() => {
   const v = form.value.tutar
@@ -1305,7 +1454,8 @@ const formGecerli = computed(
     !ayniHesap.value &&
     !!form.value.tarih &&
     tutarGecerli.value &&
-    !yetersizBakiye.value
+    !yetersizBakiye.value &&
+    !dovizEngelMetni.value
 )
 
 const yonBilgisi = computed(() => {
@@ -1324,7 +1474,15 @@ const yeniAc = () => {
   denendi.value = false
   formGenelHata.value = ''
   yeniDialog.value = true
+  kurlariYukle()
 }
+
+watch(
+  () => [form.value.kaynakId, form.value.hedefId],
+  () => {
+    if (dovizliTarafVar.value && !dovizKurlari.value.length) kurlariYukle()
+  }
+)
 
 watch(
   () => form.value.kaynakTur,
@@ -1360,6 +1518,10 @@ const olustur = async () => {
   if (olusturuluyor.value) return
   denendi.value = true
   formGenelHata.value = ''
+  if (dovizEngelMetni.value) {
+    toastBildirim.uyari(dovizEngelMetni.value)
+    return
+  }
   if (!formGecerli.value) {
     if (yetersizBakiye.value) toastBildirim.uyari(t('virman.yetersizBakiyeUyari'))
     else toastBildirim.uyari(t('virman.formGecersiz'))
@@ -1539,6 +1701,19 @@ onBeforeUnmount(() => {
 .mobil-alt strong {
   font-size: var(--font-lg);
   color: var(--text-primary);
+}
+.mobil-tutar {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.doviz-alt {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .iptal-ipucu {
   display: flex;

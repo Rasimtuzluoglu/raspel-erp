@@ -114,6 +114,7 @@ public class CekSenetService {
     private final BankaHareketiRepository bankaHareketiRepository;
     private final com.raspel.erp.service.sistem.DonemService donemService;
     private final com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     // ------------------------------------------------------------------
     // Okuma
@@ -472,6 +473,7 @@ public class CekSenetService {
         Kasa kasa = kasaRepository.findByIdForUpdate(kasaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "çek/senet tahsili");
         kasa.setBakiye(kasa.getBakiye() != null ? kasa.getBakiye().add(cs.getTutar()) : cs.getTutar());
         kasaRepository.save(kasa);
         return kasaHareketRepository.save(KasaHareket.builder()
@@ -487,6 +489,7 @@ public class CekSenetService {
         Banka banka = bankaRepository.findByIdForUpdate(bankaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
         tenantChecker.check(banka.getSirketId(), "Banka");
+        dovizKurYardimcisi.tryHesapZorunlu(banka, "çek/senet tahsili");
         banka.setBakiye(banka.getBakiye() != null ? banka.getBakiye().add(cs.getTutar()) : cs.getTutar());
         bankaRepository.save(banka);
         return bankaHareketiRepository.save(BankaHareketi.builder()
@@ -574,6 +577,8 @@ public class CekSenetService {
         if (kh.getKasa() == null || kh.getKasa().getId() == null) return;
         Kasa kasa = kasaRepository.findByIdForUpdate(kh.getKasa().getId()).orElse(null);
         if (kasa == null) return;
+        tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "çek/senet tahsil iptali");
         BigDecimal tutar = kh.getTutar() != null ? kh.getTutar() : BigDecimal.ZERO;
         kasa.setBakiye((kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO).subtract(tutar));
         kasaRepository.save(kasa);
@@ -591,6 +596,8 @@ public class CekSenetService {
         if (bh.getBankaId() == null) return;
         Banka banka = bankaRepository.findByIdForUpdate(bh.getBankaId()).orElse(null);
         if (banka == null) return;
+        tenantChecker.check(banka.getSirketId(), "Banka");
+        dovizKurYardimcisi.tryHesapZorunlu(banka, "çek/senet tahsil iptali");
         banka.setBakiye((banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO).subtract(tutar));
         bankaRepository.save(banka);
         bankaHareketiRepository.save(BankaHareketi.builder()

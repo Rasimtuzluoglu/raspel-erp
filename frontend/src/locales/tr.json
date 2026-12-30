@@ -2160,7 +2160,9 @@
     "aciklama": "Açıklama",
     "aciklamaPlaceholder": "Açıklama giriniz",
     "aciklamaCokUzun": "Açıklama en fazla 500 karakter olabilir",
-    "seceneklerYuklenemedi": "Seçenekler yüklenemedi"
+    "seceneklerYuklenemedi": "Seçenekler yüklenemedi",
+    "dovizDesteklenmiyor": "Dövizli banka hesabında hesap özeti yükleme ve satır işleme desteklenmiyor; manuel hareket veya Virman kullanın.",
+    "dovizSatirPasif": "Dövizli hesapta işlem desteklenmiyor"
   },
   "bankalar": {
     "title": "Banka Hesap Yönetimi",
@@ -2230,7 +2232,13 @@
     "hareketSil": "Hareketi sil",
     "hareketSilOnay": "Bu manuel hareketi silmek istediğinizden emin misiniz?",
     "hareketSilindi": "Hareket silindi",
-    "manuel": "Manuel"
+    "manuel": "Manuel",
+    "paraBirimi": "Para Birimi",
+    "paraBirimiDegistirilemez": "Para birimi düzenlendikten sonra değiştirilemez.",
+    "acilisBakiyesiDoviz": "Açılış Bakiyesi ({paraBirimi})",
+    "acilisBakiyesiKurNotu": "Açılış bakiyesi hesap para biriminde girilir; güncel kurla TL karşılığına çevrilir.",
+    "tutarDoviz": "Tutar ({paraBirimi})",
+    "manuelHareketDovizNotu": "Kur işlem tarihine göre otomatik hesaplanır; TL karşılığı banka bakiyesine yansır."
   },
   "belgeler": {
     "title": "Belgeler",
@@ -6850,7 +6858,15 @@
     "bankayaAktarildi": "Kasadan bankaya aktarım yapıldı",
     "aktarimBasarisiz": "Aktarım başarısız",
     "kaynakHedefKasa": "Kaynak ve hedef kasayı seçiniz",
-    "kasaAktarildi": "Kasa aktarımı yapıldı"
+    "kasaAktarildi": "Kasa aktarımı yapıldı",
+    "paraBirimi": "Para Birimi",
+    "paraBirimiDegistirilemez": "Para birimi düzenlendikten sonra değiştirilemez.",
+    "acilisBakiyesiDoviz": "Açılış Bakiyesi ({paraBirimi})",
+    "acilisBakiyesiKurNotu": "Açılış bakiyesi hesap para biriminde girilir; güncel kurla TL karşılığına çevrilir.",
+    "tutarDoviz": "Tutar ({paraBirimi}) *",
+    "hareketDovizNotu": "Kur işlem tarihine göre otomatik hesaplanır; TL karşılığı kasa bakiyesine yansır.",
+    "transferDovizNotu": "Dövizli hesaplar transferlerde kullanılamaz; yalnızca TL hesaplar listelenir.",
+    "dovizliHesapDesteklenmiyor": "Dövizli hesaplar TL transferlerinde kullanılamaz."
   },
   "kategoriler": {
     "title": "Gelir/Gider Kategorileri",
@@ -7222,7 +7238,8 @@
     "raporToplam": "Toplam",
     "raporHata": "Rapor yüklenemedi",
     "raporBos": "Seçilen aralıkta masraf bulunamadı",
-    "raporTarihHatasi": "Başlangıç tarihi bitiş tarihinden sonra olamaz"
+    "raporTarihHatasi": "Başlangıç tarihi bitiş tarihinden sonra olamaz",
+    "sadeceTlHesap": "Yalnızca TL hesaplar listelenir."
   },
   "muhasebe": {
     "title": "Genel Muhasebe",
@@ -7379,7 +7396,8 @@
     "kasaBankaCakismasi": "Kasa ve banka aynı anda seçilemez; tek hesap seçin.",
     "etkiAzalir": "Bu ödeme cari alacağını azaltır",
     "etkiBorcArtar": "Bu ödeme cari borcunu artırır (avans/fazla ödeme)",
-    "zorunlu": "Zorunlu alan"
+    "zorunlu": "Zorunlu alan",
+    "sadeceTlHesap": "Yalnızca TL hesaplar listelenir; dövizli hesaplar bu ödemede kullanılamaz."
   },
   "onayAyarlari": {
     "title": "Onay Ayarları",
@@ -10661,7 +10679,8 @@
     "sonTahsilatlar": "Son Tahsilatlar",
     "sonTahsilatYok": "Henüz tahsilat kaydı yok",
     "epostaGonder": "E-posta Gönder",
-    "detayAc": "Cari detayını aç"
+    "detayAc": "Cari detayını aç",
+    "sadeceTlHesap": "Yalnızca TL hesaplar listelenir; dövizli hesaplar bu tahsilatta kullanılamaz."
   },
   "taksitTakvimi": {
     "baslik": "Taksit Takvimi",
@@ -14823,6 +14842,10 @@
     "iptalGerekceKisa": "Gerekçe en az 3 karakter olmalıdır",
     "iptalEdildi": "Virman iptal edildi",
     "iptalHata": "Virman iptal edilemedi",
-    "iptalBankaBankaIpucu": "Onaylanmış banka transferi için ters transfer oluşturun"
+    "iptalBankaBankaIpucu": "Onaylanmış banka transferi için ters transfer oluşturun",
+    "dovizNotu": "Tutar her zaman TL'dir; dövizli hesaptaki karşılığı işlem günü kuruyla hesaplanır.",
+    "bankaBankaDovizDesteklenmiyor": "Dövizli banka-banka transferi desteklenmiyor.",
+    "farkliParaBirimiDesteklenmiyor": "Farklı para birimleri arasındaki transfer desteklenmiyor.",
+    "dovizKarsiligi": "Döviz karşılığı"
   }
 }

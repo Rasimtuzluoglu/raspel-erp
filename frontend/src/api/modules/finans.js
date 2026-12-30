@@ -20,7 +20,11 @@ export const bankaAPI = {
   delete(id) {
     return apiClient.delete(`/bankalar/${id}`)
   },
-  /** Manuel banka hareketi ekler (borc/alacaktan tam biri > 0). */
+  /**
+   * Manuel banka hareketi ekler (borc/alacaktan tam biri > 0).
+   * Dovizli bankada borc/alacak hesap para birimindedir; opsiyonel `kur`
+   * gonderilmezse islem tarihi kuru kullanilir.
+   */
   addHareket(bankaId, data) {
     return apiClient.post(`/bankalar/${bankaId}/hareketler`, data)
   },
@@ -85,6 +89,7 @@ export const kasaAPI = {
   getHareketler(id) {
     return apiClient.get(`/kasalar/${id}/hareketler`)
   },
+  /** Dovizli kasada `tutar` hesap para birimindedir; opsiyonel `kur` gonderilebilir. */
   addHareket(id, data) {
     return apiClient.post(`/kasalar/${id}/hareketler`, data)
   },
@@ -289,6 +294,10 @@ export const avansAPI = {
 
 export const dovizAPI = {
   getKurlar() {
+    return apiClient.get('/doviz/kurlar')
+  },
+  /** getKurlar icin kisayol ad (sozlesmedeki `kurlar()` kullanimi). */
+  kurlar() {
     return apiClient.get('/doviz/kurlar')
   },
   guncelle() {

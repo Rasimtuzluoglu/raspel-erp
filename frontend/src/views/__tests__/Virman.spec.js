@@ -7,7 +7,7 @@ import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
 import { useAuthStore } from '../../stores/authStore.js'
-import { virmanAPI, cariHesapAPI, bankaAPI, kasaAPI } from '../../api/index.js'
+import { virmanAPI, cariHesapAPI, bankaAPI, kasaAPI, dovizAPI } from '../../api/index.js'
 import { formatCurrency } from '../../utils/format.js'
 import { ortakStublar } from './modulTestYardimci.js'
 
@@ -23,7 +23,8 @@ vi.mock('../../api/index.js', () => ({
   },
   cariHesapAPI: { getAll: vi.fn() },
   bankaAPI: { getAll: vi.fn() },
-  kasaAPI: { getAll: vi.fn() }
+  kasaAPI: { getAll: vi.fn() },
+  dovizAPI: { getKurlar: vi.fn() }
 }))
 
 import Virman from '../Virman.vue'
@@ -151,6 +152,7 @@ const varsayilanMocklar = () => {
   cariHesapAPI.getAll.mockResolvedValue({ data: cariler })
   bankaAPI.getAll.mockResolvedValue({ data: { content: bankalar } })
   kasaAPI.getAll.mockResolvedValue({ data: { content: kasalar } })
+  dovizAPI.getKurlar.mockResolvedValue({ data: [] })
 }
 
 const kur = async ({ admin = true, yetkiler = admin ? [] : ['FINANS_READ'] } = {}) => {
@@ -449,5 +451,141 @@ describe('Virman.vue', () => {
     expect(w.find('[data-test="virman-yeni"]').exists()).toBe(false)
     expect(w.findAll('[data-test="virman-iptal"]')).toHaveLength(0)
     expect(w.findAll('[data-test="virman-mobil-iptal"]')).toHaveLength(0)
+  })
+
+  describe('dovizli hesaplar', () => {
+    const dovizBanka = { id: 12, ad: 'Dolar Banka', bakiye: 3450, paraBirimi: 'USD', dovizBakiye: 100 }
+    const dovizKasa = { id: 21, ad: 'Dolar Kasa', bakiye: 1725, paraBirimi: 'USD', dovizBakiye: 50 }
+
+    const dovizliKur = () => {
+      dovizAPI.getKurlar.mockResolvedValue({
+        data: [{ dovizKodu: 'USD', satisKuru: 34.5 }]
+      })
+    }
+
+    it('dovizli hesap secenek etiketi para birimi, doviz bakiyesi ve TL karsiligi icerir', async () => {
+      const w = await kur()
+      w.vm.bankalar.push(dovizBanka)
+      w.vm.yeniAc()
+      w.vm.form.kaynakTur = 'BANKA'
+      await nextTick()
+
+      const option = w.vm.kaynakHesapSecenekleri.find((o) => o.value === 12)
+      expect(option.label).toContain('Dolar Banka (USD)')
+      expect(option.label).toContain('100,00 USD')
+      expect(option.label).toContain(formatCurrency(3450))
+
+      // TRY hesap etiketi korunur.
+      const tryOption = w.vm.kaynakHesapSecenekleri.find((o) => o.value === 10)
+      expect(tryOption.label).toBe(`Ziraat Vadesiz · ${formatCurrency(5000)}`)
+    })
+
+    it('dovizli tarafta bilgi notu ve kurla doviz karsiligi onizlemesi gosterir', async () => {
+      dovizliKur()
+      const w = await kur()
+      w.vm.bankalar.push(dovizBanka)
+      w.vm.yeniAc()
+      w.vm.form.kaynakTur = 'BANKA'
+      await nextTick()
+      w.vm.form.kaynakId = 12
+      w.vm.form.hedefTur = 'CARI'
+      await nextTick()
+      w.vm.form.hedefId = 1
+      w.vm.form.tutar = 345
+      await flushPromises()
+      await nextTick()
+
+      expect(w.find('[data-test="virman-doviz-notu"]').text()).toContain(
+        i18n.global.t('virman.dovizNotu')
+      )
+      const karsilik = w.find('[data-test="virman-kaynak-doviz"]')
+      expect(karsilik.exists()).toBe(true)
+      expect(karsilik.text()).toContain('≈ 10,00 USD')
+      // Dovizli kaynakta client-side yetersiz bakiye engeli yok.
+      expect(w.vm.yetersizBakiye).toBe(false)
+    })
+
+    it('BANKA_BANKA dovizli transferi engeller ve submit etmez', async () => {
+      const w = await kur()
+      w.vm.bankalar.push(dovizBanka)
+      w.vm.yeniAc()
+      w.vm.form.kaynakTur = 'BANKA'
+      w.vm.form.hedefTur = 'BANKA'
+      await nextTick()
+      w.vm.form.kaynakId = 12
+      w.vm.form.hedefId = 10
+      w.vm.form.tutar = 100
+      await nextTick()
+
+      expect(w.vm.dovizEngelMetni).toBe(i18n.global.t('virman.bankaBankaDovizDesteklenmiyor'))
+      const uyari = w.find('[data-test="virman-doviz-engel"]')
+      expect(uyari.exists()).toBe(true)
+      expect(uyari.text()).toContain(i18n.global.t('virman.bankaBankaDovizDesteklenmiyor'))
+      expect(w.find('[data-test="virman-olustur"]').attributes('disabled')).toBeDefined()
+
+      await w.vm.olustur()
+      expect(virmanAPI.olustur).not.toHaveBeenCalled()
+    })
+
+    it('farkli para birimli iki hesap arasi transferi engeller, ayni para birimine izin verir', async () => {
+      const w = await kur()
+      w.vm.bankalar.push(dovizBanka)
+      w.vm.kasalar.push(dovizKasa)
+      w.vm.yeniAc()
+      w.vm.form.kaynakTur = 'BANKA'
+      w.vm.form.hedefTur = 'KASA'
+      await nextTick()
+      w.vm.form.kaynakId = 12 // USD
+      w.vm.form.hedefId = 20 // TRY kasa
+      w.vm.form.tutar = 100
+      await nextTick()
+
+      expect(w.vm.dovizEngelMetni).toBe(i18n.global.t('virman.farkliParaBirimiDesteklenmiyor'))
+      expect(w.find('[data-test="virman-doviz-engel"]').exists()).toBe(true)
+      await w.vm.olustur()
+      expect(virmanAPI.olustur).not.toHaveBeenCalled()
+
+      // Ayni para birimi (USD banka -> USD kasa) serbest.
+      w.vm.form.hedefId = 21
+      await nextTick()
+      expect(w.vm.dovizEngelMetni).toBe('')
+    })
+
+    it('liste ve detayda doviz karsiligini (dovizTutar @ kur) gosterir', async () => {
+      const w = await kur()
+      const dovizKayit = {
+        id: 9,
+        virmanNo: 'VRM-1009',
+        tur: 'CARI_BANKA',
+        kaynakTur: 'CARI',
+        kaynakId: 1,
+        kaynakAd: 'Acme Ltd.',
+        hedefTur: 'BANKA',
+        hedefId: 12,
+        hedefAd: 'Dolar Banka',
+        tutar: 3450,
+        paraBirimi: 'USD',
+        dovizTutar: 100,
+        kur: 34.5,
+        tarih: '2026-01-15',
+        valorTarihi: '2026-01-15',
+        aciklama: '',
+        durum: 'TAMAMLANDI',
+        olusturanId: 5,
+        olusturmaTarihi: '2026-01-15T10:00:00'
+      }
+      w.vm.list = [...w.vm.list, dovizKayit]
+      await nextTick()
+
+      const altlar = w.findAll('[data-test="virman-doviz-alt"]')
+      expect(altlar.length).toBeGreaterThan(0)
+      expect(altlar.some((a) => a.text().includes('100,00 USD @ 34,50'))).toBe(true)
+
+      w.vm.detayAc(dovizKayit)
+      await nextTick()
+      const detayDoviz = w.find('[data-test="virman-detay-doviz"]')
+      expect(detayDoviz.exists()).toBe(true)
+      expect(detayDoviz.text()).toContain('100,00 USD @ 34,50')
+    })
   })
 })

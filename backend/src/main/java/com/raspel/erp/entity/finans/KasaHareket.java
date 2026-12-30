@@ -29,6 +29,18 @@ public class KasaHareket {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal tutar;
 
+    @Column(name = "para_birimi", length = 3)
+    @Builder.Default
+    private String paraBirimi = "TRY";
+
+    /** 1 doviz = ? TL (satis kuru). */
+    @Column(precision = 19, scale = 6)
+    private BigDecimal kur;
+
+    /** Islemin doviz cinsinden tutari (pozitif); tutar TL karsiligidir. */
+    @Column(name = "doviz_tutar", precision = 19, scale = 2)
+    private BigDecimal dovizTutar;
+
     @Column(name = "hareket_tarihi", nullable = false)
     private LocalDate hareketTarihi;
 
@@ -65,5 +77,6 @@ public class KasaHareket {
     @PrePersist
     protected void onCreate() {
         olusturmaTarihi = LocalDateTime.now();
+        if (paraBirimi == null) paraBirimi = "TRY";
     }
 }

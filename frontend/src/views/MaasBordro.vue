@@ -669,6 +669,7 @@ import AppDialog from '../components/AppDialog.vue'
 import { useConfirm } from 'primevue/useconfirm'
 import { maasBordroAPI, personelAPI, kasaAPI } from '../api/index.js'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
 import { useI18n } from 'vue-i18n'
 
@@ -985,7 +986,8 @@ onMounted(async () => {
       ...p,
       displayName: p.ad && p.soyad ? `${p.ad} ${p.soyad}` : p.ad || p.id
     }))
-    kasaListesi.value = unwrapList(kR)
+    // Bordro odemeleri TL akisidir; dovizli kasalar listelenmez.
+    kasaListesi.value = unwrapList(kR).filter(tlHesapMi)
   } catch (err) {
     toastBildirim.hata(err?.response?.data?.message || t('maasBordro.hataYukleme'))
   } finally {

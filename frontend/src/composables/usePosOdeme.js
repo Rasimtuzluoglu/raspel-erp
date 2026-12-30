@@ -1,6 +1,7 @@
 import { ref, computed, watch } from 'vue'
 import { kasaAPI, bankaAPI, posAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import { useOdemeTenderlari } from './useOdemeTenderlari.js'
 
 /**
@@ -332,7 +333,7 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   const kasalariYukle = async () => {
     try {
       const r = await kasaAPI.getAllKasalar()
-      kasalar.value = unwrapList(r)
+      kasalar.value = unwrapList(r).filter(tlHesapMi)
       const secimGecerli = kasalar.value.some((k) => k.id === seciliKasa.value)
       if (kasalar.value.length > 0 && !secimGecerli) {
         seciliKasa.value = kasalar.value[0].id
@@ -345,7 +346,7 @@ export function usePosOdeme({ t, toplam, tercihler = {}, onizleme = null }) {
   const bankalariYukle = async () => {
     try {
       const r = await bankaAPI.getAll()
-      bankalar.value = unwrapList(r)
+      bankalar.value = unwrapList(r).filter(tlHesapMi)
       // Kayitli banka artik listede yoksa eski kimlikle gonderilmesin.
       if (seciliBanka.value && !bankalar.value.some((b) => b.id === seciliBanka.value)) {
         seciliBanka.value = null

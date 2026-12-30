@@ -253,6 +253,7 @@ import EmptyState from '../components/EmptyState.vue'
 import PosGunSonuRaporDialog from '../components/PosGunSonuRaporDialog.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { formatPara } from '../utils/format.js'
+import { tlHesapMi } from '../utils/paraBirimi.js'
 import { useI18n } from 'vue-i18n'
 
 const toastBildirim = useToastBildirim()
@@ -311,7 +312,7 @@ const yukle = async () => {
 const bankalariYukle = async () => {
   try {
     const r = await bankaAPI.getAll()
-    bankalar.value = unwrapList(r)
+    bankalar.value = unwrapList(r).filter(tlHesapMi)
   } catch {
     bankalar.value = []
   }

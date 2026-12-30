@@ -10,6 +10,17 @@
       </template>
     </PageHeader>
 
+    <Message
+      v-if="dovizliBanka"
+      severity="warn"
+      :closable="false"
+      class="mutabakat-doviz-uyari"
+      role="status"
+      data-test="mutabakat-doviz-uyari"
+    >
+      {{ t('bankaMutabakat.dovizDesteklenmiyor') }}
+    </Message>
+
     <ListeDurumu
       v-if="yardimciHata"
       yuzey
@@ -53,8 +64,9 @@
           v-if="duzenleyebilir"
           :label="t('bankaMutabakat.hesapOzetiYukle')"
           icon="pi pi-upload"
-          :disabled="!seciliBanka"
+          :disabled="!seciliBanka || dovizliBanka"
           :loading="yukleniyor"
+          data-test="mutabakat-yukle"
           @click="dosyaInput.click()"
         />
         <Button
@@ -63,7 +75,8 @@
           icon="pi pi-link"
           severity="secondary"
           outlined
-          :disabled="!seciliBanka"
+          :disabled="!seciliBanka || dovizliBanka"
+          data-test="mutabakat-otomatik-eslestir"
           @click="otomatikEslestir"
         />
       </div>
@@ -190,54 +203,80 @@
         style="width: 280px"
       >
         <template #body="{ data }">
-          <div
-            v-if="islenmemisEkstre(data)"
-            class="eylem-btns"
-          >
+          <span
+            v-if="dovizliBanka"
+            class="doviz-pasif"
+            data-test="mutabakat-doviz-pasif"
+          >{{ t('bankaMutabakat.dovizSatirPasif') }}</span>
+          <template v-else>
+            <div
+              v-if="islenmemisEkstre(data)"
+              class="eylem-btns"
+            >
+              <Button
+                v-if="data.onerilenFaturaId"
+                :label="t('bankaMutabakat.onayla')"
+                icon="pi pi-check"
+                class="p-button-sm p-button-success p-button-outlined"
+                @click="oneriOnayla(data)"
+              />
+              <Select
+                v-model="data.eslesenFaturaId"
+                :options="faturalar"
+                option-label="etiket"
+                option-value="id"
+                :placeholder="t('bankaMutabakat.faturaBagla')"
+                filter
+                class="fatura-bagla"
+                @change="manuelEslestir(data)"
+              />
+              <Button
+                v-if="duzenleyebilir"
+                :label="t('bankaMutabakat.isle')"
+                icon="pi pi-play"
+                size="small"
+                severity="secondary"
+                outlined
+                data-test="mutabakat-isle"
+                @click="islemAc(data)"
+              />
+            </div>
+            <div
+              v-else-if="islenmisTip(data)"
+              class="eylem-btns eylem-btns--dikey"
+            >
+              <Button
+                :label="t('bankaMutabakat.islemGeriAl')"
+                icon="pi pi-undo"
+                size="small"
+                severity="danger"
+                outlined
+                :disabled="!duzenleyebilir"
+                data-test="mutabakat-geri-al"
+                @click="islemGeriAl(data)"
+              />
+              <router-link
+                v-if="kaynakLinki(data)"
+                :to="kaynakLinki(data)"
+                class="kaynak-link"
+                data-test="mutabakat-kaynaga-git"
+              >
+                {{ t('bankaMutabakat.kaynagaGit') }} <i
+                  class="pi pi-external-link"
+                  aria-hidden="true"
+                />
+              </router-link>
+            </div>
             <Button
-              v-if="data.onerilenFaturaId"
-              :label="t('bankaMutabakat.onayla')"
-              icon="pi pi-check"
-              class="p-button-sm p-button-success p-button-outlined"
-              @click="oneriOnayla(data)"
-            />
-            <Select
-              v-model="data.eslesenFaturaId"
-              :options="faturalar"
-              option-label="etiket"
-              option-value="id"
-              :placeholder="t('bankaMutabakat.faturaBagla')"
-              filter
-              class="fatura-bagla"
-              @change="manuelEslestir(data)"
-            />
-            <Button
-              v-if="duzenleyebilir"
-              :label="t('bankaMutabakat.isle')"
-              icon="pi pi-play"
-              size="small"
-              severity="secondary"
-              outlined
-              data-test="mutabakat-isle"
-              @click="islemAc(data)"
-            />
-          </div>
-          <div
-            v-else-if="islenmisTip(data)"
-            class="eylem-btns eylem-btns--dikey"
-          >
-            <Button
-              :label="t('bankaMutabakat.islemGeriAl')"
-              icon="pi pi-undo"
-              size="small"
-              severity="danger"
-              outlined
-              :disabled="!duzenleyebilir"
-              data-test="mutabakat-geri-al"
-              @click="islemGeriAl(data)"
+              v-else-if="eskiEslesme(data)"
+              icon="pi pi-times"
+              class="p-button-rounded p-button-text"
+              :title="t('bankaMutabakat.eslestirmeyiKaldir')"
+              :aria-label="t('bankaMutabakat.eslestirmeyiKaldir')"
+              @click="eslestirmeyiKaldir(data)"
             />
             <router-link
-              v-if="kaynakLinki(data)"
+              v-else-if="kaynakLinki(data)"
               :to="kaynakLinki(data)"
               class="kaynak-link"
               data-test="mutabakat-kaynaga-git"
@@ -247,33 +286,14 @@
                 aria-hidden="true"
               />
             </router-link>
-          </div>
-          <Button
-            v-else-if="eskiEslesme(data)"
-            icon="pi pi-times"
-            class="p-button-rounded p-button-text"
-            :title="t('bankaMutabakat.eslestirmeyiKaldir')"
-            :aria-label="t('bankaMutabakat.eslestirmeyiKaldir')"
-            @click="eslestirmeyiKaldir(data)"
-          />
-          <router-link
-            v-else-if="kaynakLinki(data)"
-            :to="kaynakLinki(data)"
-            class="kaynak-link"
-            data-test="mutabakat-kaynaga-git"
-          >
-            {{ t('bankaMutabakat.kaynagaGit') }} <i
-              class="pi pi-external-link"
-              aria-hidden="true"
-            />
-          </router-link>
+          </template>
         </template>
       </Column>
       <template #empty>
         <EmptyState
           :message="t('bankaMutabakat.empty')"
           icon="pi pi-list"
-          :action-label="duzenleyebilir && seciliBanka ? t('bankaMutabakat.hesapOzetiYukle') : ''"
+          :action-label="duzenleyebilir && seciliBanka && !dovizliBanka ? t('bankaMutabakat.hesapOzetiYukle') : ''"
           action-icon="pi pi-upload"
           @action="dosyaSec"
         />
@@ -303,6 +323,7 @@ import BankaHareketiIslemDialog from '../components/banka/BankaHareketiIslemDial
 import { useAuthStore } from '../stores/authStore.js'
 import { useI18n } from 'vue-i18n'
 import { formatPara, formatTarih as formatDate, formatYuzde } from '../utils/format.js'
+import { dovizliMi } from '../utils/paraBirimi.js'
 const authStore = useAuthStore()
 
 const toast = useToast()
@@ -378,12 +399,16 @@ const seciliBankaObj = computed(() => {
   return bankalar.value.find((b) => b.id === seciliBanka.value) || { id: seciliBanka.value }
 })
 
+// Dovizli banka hesabinda hesap ozeti yukleme/satir isleme desteklenmez.
+// Liste gorunur kalir; mutasyon aksiyonlari kapatilir.
+const dovizliBanka = computed(() => dovizliMi(seciliBankaObj.value))
+
 // Ekstre satiri isleme dialogu
 const islemDialog = ref(false)
 const islemHareket = ref(null)
 
 const islemAc = (hareket) => {
-  if (!duzenleyebilir.value || !seciliBanka.value) return
+  if (!duzenleyebilir.value || !seciliBanka.value || dovizliBanka.value) return
   islemHareket.value = hareket
   islemDialog.value = true
 }
@@ -448,13 +473,13 @@ const yukle = async () => {
 }
 
 const dosyaSec = () => {
-  if (!duzenleyebilir.value || !seciliBanka.value) return
+  if (!duzenleyebilir.value || !seciliBanka.value || dovizliBanka.value) return
   dosyaInput.value?.click()
 }
 
 const dosyaSecildi = async (e) => {
   const file = e.target.files[0]
-  if (!file) return
+  if (!file || dovizliBanka.value) return
   yukleniyor.value = true
   try {
     await bankaMutabakatAPI.yukle(seciliBanka.value, file)
@@ -468,6 +493,7 @@ const dosyaSecildi = async (e) => {
 }
 
 const otomatikEslestir = async () => {
+  if (dovizliBanka.value) return
   yukleniyor.value = true
   try {
     await bankaMutabakatAPI.otomatikEslestir(seciliBanka.value)
@@ -480,7 +506,7 @@ const otomatikEslestir = async () => {
 }
 
 const manuelEslestir = async (hareket) => {
-  if (!hareket.eslesenFaturaId) return
+  if (dovizliBanka.value || !hareket.eslesenFaturaId) return
   try {
     await bankaMutabakatAPI.eslestir(seciliBanka.value, hareket.id, hareket.eslesenFaturaId)
     toast.add({ severity: 'success', summary: t('bankaMutabakat.eslesti'), detail: t('bankaMutabakat.eslestiDetay'), life: 3000 })
@@ -523,7 +549,7 @@ const eslestirmeyiKaldir = (hareket) => {
 }
 
 const islemGeriAl = (hareket) => {
-  if (!duzenleyebilir.value || !seciliBanka.value) return
+  if (!duzenleyebilir.value || !seciliBanka.value || dovizliBanka.value) return
   confirm.require({
     message: t('bankaMutabakat.geriAlOnayMesaj'),
     header: t('common.silmeOnayi'),
@@ -552,6 +578,13 @@ const islemGeriAl = (hareket) => {
 }
 .mutabakat-yardimci-hata {
   margin-bottom: 14px;
+}
+.mutabakat-doviz-uyari {
+  margin-bottom: 14px;
+}
+.doviz-pasif {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
 }
 .mutabakat-ipucu {
   margin: 6px 0 0;

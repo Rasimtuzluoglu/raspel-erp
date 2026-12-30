@@ -30,6 +30,8 @@ class BankaServiceTest {
     @Mock private TenantChecker tenantChecker;
     @Mock private com.raspel.erp.config.CacheYardimci cacheYardimci;
     @Mock private com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    @org.mockito.Spy private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi =
+            new com.raspel.erp.service.finans.DovizKurYardimcisi(null);
     @InjectMocks private BankaService bankaService;
 
     private Banka createBanka(Long id) {

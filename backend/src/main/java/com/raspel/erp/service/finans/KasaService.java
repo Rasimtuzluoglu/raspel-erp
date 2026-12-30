@@ -49,6 +49,7 @@ public class KasaService {
     private final com.raspel.erp.repository.finans.HareketRepository hareketRepository;
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     @Transactional(readOnly = true)
     public Page<KasaDTO> tumKasalarGetir(Long sirketId, Pageable pageable) {
@@ -107,20 +108,35 @@ public class KasaService {
 
     @CacheEvict(value = "lookup", allEntries = true)
     public KasaDTO kasaOlustur(KasaDTO dto, Long sirketId) {
-        BigDecimal acilis = dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO;
-        Kasa kasa = Kasa.builder().ad(dto.getAd()).bakiye(acilis).sirketId(sirketId)
-                .subeId(dto.getSubeId()).build();
+        String pb = dovizKurYardimcisi.normalizeParaBirimi(dto.getParaBirimi());
+        boolean doviz = !"TRY".equals(pb);
+        BigDecimal acilisHam = dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO;
+        BigDecimal kur = BigDecimal.ONE;
+        BigDecimal tlAcilis = acilisHam;
+        BigDecimal dovizBakiye = BigDecimal.ZERO;
+        if (doviz) {
+            kur = dovizKurYardimcisi.kurGetir(pb, java.time.LocalDate.now());
+            tlAcilis = dovizKurYardimcisi.tlKarsilik(acilisHam.abs(), kur);
+            if (acilisHam.signum() < 0) tlAcilis = tlAcilis.negate();
+            dovizBakiye = acilisHam;
+        }
+        Kasa kasa = Kasa.builder().ad(dto.getAd()).bakiye(tlAcilis)
+                .paraBirimi(pb).dovizBakiye(dovizBakiye)
+                .sirketId(sirketId).subeId(dto.getSubeId()).build();
         Kasa kaydedilen = kasaRepository.save(kasa);
         // QA-07: acilis bakiyesi defterde bir hareket olarak yer alir; boylece
         // kasa bakiyesi = acilis + toplam giris - toplam cikis denklemi korunur.
-        if (acilis.signum() != 0) {
+        if (tlAcilis.signum() != 0) {
             kasaHareketRepository.save(KasaHareket.builder()
                     .kasa(kaydedilen)
-                    .tur(acilis.signum() > 0 ? "GELIR" : "GIDER")
-                    .tutar(acilis.abs())
+                    .tur(tlAcilis.signum() > 0 ? "GELIR" : "GIDER")
+                    .tutar(tlAcilis.abs())
                     .hareketTarihi(java.time.LocalDate.now())
                     .aciklama("Açılış bakiyesi")
                     .kaynakTip("ACILIS")
+                    .paraBirimi(pb)
+                    .kur(kur)
+                    .dovizTutar(doviz ? acilisHam.abs() : null)
                     .build());
         }
         cacheYardimci.commitSonrasiTemizle("dashboard");
@@ -132,6 +148,13 @@ public class KasaService {
         Kasa kasa = kasaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", id));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        if (dto.getParaBirimi() != null && !dto.getParaBirimi().isBlank()) {
+            String yeniPb = dovizKurYardimcisi.normalizeParaBirimi(dto.getParaBirimi());
+            String mevcutPb = dovizKurYardimcisi.normalizeParaBirimi(kasa.getParaBirimi());
+            if (!yeniPb.equals(mevcutPb)) {
+                throw new BusinessException("Para birimi değiştirilemez");
+            }
+        }
         kasa.setAd(dto.getAd());
         cacheYardimci.commitSonrasiTemizle("dashboard");
         return entityToDTO(kasaRepository.save(kasa));
@@ -152,6 +175,11 @@ public class KasaService {
         tenantChecker.check(kasa.getSirketId(), "Kasa");
         if (kasa.getBakiye() != null && kasa.getBakiye().compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException("Bakiyesi sıfır olmayan kasa silinemez. Mevcut bakiye: " + kasa.getBakiye() + " ₺");
+        }
+        if (dovizKurYardimcisi.dovizMi(kasa.getParaBirimi())
+                && kasa.getDovizBakiye() != null && kasa.getDovizBakiye().compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException("Döviz bakiyesi sıfır olmayan kasa silinemez. Mevcut döviz bakiye: "
+                    + kasa.getDovizBakiye() + " " + dovizKurYardimcisi.normalizeParaBirimi(kasa.getParaBirimi()));
         }
         if (kasaHareketRepository.countByKasaId(id) > 0)
             throw new BusinessException("Bu kasaya ait hareketler var, önce hareketleri silin");
@@ -308,9 +336,33 @@ public class KasaService {
         donemService.kilitKontrol(kasa.getSirketId(),
                 dto.getHareketTarihi() != null ? dto.getHareketTarihi() : java.time.LocalDate.now(), "kasa hareketi ekleme");
 
-        BigDecimal tutar = dto.getTutar();
-        if ("GIDER".equals(dto.getTur())) tutar = tutar.negate();
-        kasa.setBakiye(kasa.getBakiye().add(tutar));
+        String pb = dovizKurYardimcisi.normalizeParaBirimi(kasa.getParaBirimi());
+        boolean doviz = !"TRY".equals(pb);
+        BigDecimal hamTutar = dto.getTutar();
+        BigDecimal hareketTutariTL;
+        BigDecimal kur = BigDecimal.ONE;
+        BigDecimal dovizTutar = null;
+        BigDecimal mevcutBakiye = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
+        if (doviz) {
+            java.time.LocalDate ht = dto.getHareketTarihi() != null
+                    ? dto.getHareketTarihi() : java.time.LocalDate.now();
+            BigDecimal verilenKur = dovizKurYardimcisi.kurDogrula(dto.getKur());
+            kur = verilenKur != null ? verilenKur : dovizKurYardimcisi.kurGetir(pb, ht);
+            dovizTutar = hamTutar;
+            hareketTutariTL = dovizKurYardimcisi.tlKarsilik(hamTutar, kur);
+            BigDecimal mevcutDoviz = kasa.getDovizBakiye() != null ? kasa.getDovizBakiye() : BigDecimal.ZERO;
+            if ("GIDER".equals(dto.getTur())) {
+                kasa.setBakiye(mevcutBakiye.subtract(hareketTutariTL));
+                kasa.setDovizBakiye(mevcutDoviz.subtract(dovizTutar));
+            } else {
+                kasa.setBakiye(mevcutBakiye.add(hareketTutariTL));
+                kasa.setDovizBakiye(mevcutDoviz.add(dovizTutar));
+            }
+        } else {
+            BigDecimal isaretli = "GIDER".equals(dto.getTur()) ? hamTutar.negate() : hamTutar;
+            kasa.setBakiye(mevcutBakiye.add(isaretli));
+            hareketTutariTL = hamTutar;
+        }
 
         Kategori kategori = null;
         if (dto.getKategoriId() != null) {
@@ -330,7 +382,8 @@ public class KasaService {
         }
 
         KasaHareket hareket = KasaHareket.builder()
-                .kasa(kasa).tur(dto.getTur()).tutar(dto.getTutar())
+                .kasa(kasa).tur(dto.getTur()).tutar(hareketTutariTL)
+                .paraBirimi(pb).kur(kur).dovizTutar(dovizTutar)
                 .hareketTarihi(dto.getHareketTarihi()).aciklama(dto.getAciklama())
                 .kategori(kategori).build();
 
@@ -353,6 +406,15 @@ public class KasaService {
         BigDecimal tutar = hareket.getTutar();
         if ("GIDER".equals(hareket.getTur())) tutar = tutar.negate();
         kasa.setBakiye(kasa.getBakiye().subtract(tutar));
+        if (dovizKurYardimcisi.dovizMi(kasa.getParaBirimi()) && hareket.getDovizTutar() != null) {
+            BigDecimal dovizTutar = hareket.getDovizTutar();
+            BigDecimal mevcutDoviz = kasa.getDovizBakiye() != null ? kasa.getDovizBakiye() : BigDecimal.ZERO;
+            if ("GELIR".equals(hareket.getTur())) {
+                kasa.setDovizBakiye(mevcutDoviz.subtract(dovizTutar));
+            } else if ("GIDER".equals(hareket.getTur())) {
+                kasa.setDovizBakiye(mevcutDoviz.add(dovizTutar));
+            }
+        }
         kasaRepository.save(kasa);
         auditLogService.finansalSilmeLog("KasaHareket", hareketId,
                 "Kasa hareketi silindi: " + hareket.getTur() + " " + hareket.getTutar() + " TL - Kasa: "
@@ -381,6 +443,8 @@ public class KasaService {
         Kasa hedef = kasaRepository.findByIdForUpdate(hedefKasaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", hedefKasaId));
         tenantChecker.check(hedef.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kaynak, "kasa aktarımı");
+        dovizKurYardimcisi.tryHesapZorunlu(hedef, "kasa aktarımı");
 
         if (kaynak.getBakiye().compareTo(tutar) < 0) {
             throw new BusinessException("Kaynak kasada yetersiz bakiye. Mevcut: " + kaynak.getBakiye() + " ₺");
@@ -422,6 +486,8 @@ public class KasaService {
         Banka banka = bankaRepository.findByIdForUpdate(bankaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
         tenantChecker.check(banka.getSirketId(), "Banka");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "kasa-banka aktarımı");
+        dovizKurYardimcisi.tryHesapZorunlu(banka, "kasa-banka aktarımı");
 
         if (kasa.getBakiye().compareTo(tutar) < 0) {
             throw new BusinessException("Kasada yetersiz bakiye. Mevcut: " + kasa.getBakiye() + " ₺");
@@ -471,6 +537,8 @@ public class KasaService {
         Kasa kasa = kasaRepository.findByIdForUpdate(kasaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(banka, "banka-kasa aktarımı");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "banka-kasa aktarımı");
 
         BigDecimal bankaBakiye = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
         if (bankaBakiye.compareTo(tutar) < 0) {
@@ -509,6 +577,7 @@ public class KasaService {
 
     private KasaDTO entityToDTO(Kasa k) {
         return KasaDTO.builder().id(k.getId()).ad(k.getAd()).bakiye(k.getBakiye())
+                .paraBirimi(k.getParaBirimi()).dovizBakiye(k.getDovizBakiye())
                 .subeId(k.getSubeId())
                 .olusturmaTarihi(k.getOlusturmaTarihi()).build();
     }
@@ -517,6 +586,7 @@ public class KasaService {
         return KasaHareketDTO.builder()
                 .id(h.getId()).kasaId(h.getKasa().getId()).kasaAd(h.getKasa().getAd())
                 .tur(h.getTur()).tutar(h.getTutar()).hareketTarihi(h.getHareketTarihi())
+                .paraBirimi(h.getParaBirimi()).kur(h.getKur()).dovizTutar(h.getDovizTutar())
                 .aciklama(h.getAciklama())
                 .kategoriId(h.getKategori() != null ? h.getKategori().getId() : null)
                 .kategoriAd(h.getKategori() != null ? h.getKategori().getAd() : null)

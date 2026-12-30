@@ -165,6 +165,32 @@ describe('OdemeGirDialog', () => {
     )
   })
 
+  it('dovizli kasa ve bankalari seceneklerden filtreler', async () => {
+    kasaAPI.getAll.mockResolvedValue({
+      data: [
+        { id: 3, ad: 'Merkez Kasa', paraBirimi: 'TRY' },
+        { id: 8, ad: 'Dolar Kasa', paraBirimi: 'USD' }
+      ]
+    })
+    bankaAPI.getAll.mockResolvedValue({
+      data: [
+        { id: 7, ad: 'Ziraat TL' },
+        { id: 9, ad: 'Euro Banka', paraBirimi: 'EUR' }
+      ]
+    })
+    const wrapper = await acVeHazirla()
+
+    const kasaOptionlari = [...wrapper.find('[data-test="odeme-kasa"]').element.options].map((o) => o.textContent)
+    expect(kasaOptionlari).toContain('Merkez Kasa')
+    expect(kasaOptionlari).not.toContain('Dolar Kasa')
+    expect(wrapper.text()).toContain(i18n.global.t('odeme.sadeceTlHesap'))
+
+    await wrapper.find('[data-test="odeme-yontem-HAVALE"]').trigger('click')
+    const bankaOptionlari = [...wrapper.find('[data-test="odeme-banka"]').element.options].map((o) => o.textContent)
+    expect(bankaOptionlari).toContain('Ziraat TL')
+    expect(bankaOptionlari).not.toContain('Euro Banka')
+  })
+
   it('tutar ve hesap eksikse kaydetmez, alan hatasi gosterir', async () => {
     const wrapper = await acVeHazirla()
 

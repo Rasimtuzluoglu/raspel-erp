@@ -41,6 +41,7 @@ class MasrafServiceTest {
     @Mock private com.raspel.erp.service.sistem.KategoriService kategoriService;
     @Mock private com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
     @Mock private com.raspel.erp.repository.sistem.ProjeRepository projeRepository;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private MasrafService masrafService;
 
     private Masraf ornekMasraf(Long id) {

@@ -2,6 +2,27 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.32.0] - 2026-12-31 (Faz 9C-3 — Dövizli banka/kasa hesapları)
+
+### Dövizli hesap altyapısı (V234 + backend)
+- **V234 migration:** `banka`/`kasa` tablolarına `para_birimi` (varsayılan TRY) ve `doviz_bakiye`; `banka_hareketi`/`kasa_hareket`/`virman` tablolarına `kur` + `doviz_tutar` (`kasa_hareket` ayrıca `para_birimi`); mevcut TL kayıtları için `kur=1, doviz_tutar=tutar` backfill.
+- **Hibrit model:** `bakiye`, `borc`, `alacak`, `tutar` alanları her zaman TL karşılığı kalır (mevcut TL raporları/agregatları değişmez); dövizli hesapta `dovizBakiye` hesabın kendi para birimindeki bakiyeyi tutar, hareketlerde `dovizTutar` + `kur` (1 döviz = ? TL satış kuru) saklanır.
+- Yeni `DovizKurYardimcisi`: TRY/USD/EUR/GBP doğrulaması, tarihe göre `DovizKuru` satış kuru (tarih yoksa son kayıt; kur yoksa anlamlı hata), TL↔döviz dönüşümü, TL akış guard’ı (`tryHesapZorunlu`).
+- **Banka/Kasa servisleri:** dövizli hesap açılış bakiyesi hesap para biriminde girilir ve güncel kurla TL’ye çevrilir; para birimi sonradan değiştirilemez; manuel banka/kasa hareketi döviz tutarı + kalıcı kur/TL karşılığı ile işlenir ve silmede her iki bakiye ters kaydedilir; kasa/banka aktarımları dövizli hesabı reddeder.
+- **Virman döviz desteği:** CARI↔dövizli BANKA/KASA ve aynı para birimindeki KASA/BANKA↔BANKA/KASA transferleri; `tutar` TL, döviz karşılığı `kur` (opsiyonel override veya tarih kuru) ile hesaplanır; kaynak döviz bakiyesi yeterliliği, iptalde TL + döviz bakiyelerin ters kaydı; dövizli BANKA_BANKA ve farklı para birimleri reddedilir.
+- **TL akış guard’ları:** Tahsilat, cari ödeme (Hareket), Masraf, Fatura peşin/tender, İade, Çek/Senet, POS gün sonu/vardiya, Maas/Bordro, Finans Zekası banka transferi ve banka mutabakatı ekstre yükleme/işleme dövizli hesaplarda anlamlı BusinessException ile engellenir.
+
+### Arayüz
+- **Bankalar / Kasa:** Para Birimi seçici (TRY/USD/EUR/GBP; düzenlemede kilitli), dinamik “Açılış Bakiyesi (USD)” etiketi, dövizli hesapta `100,00 USD` + `≈ 3.450,00 ₺` gösterimi (tablo/kart/drawer, bakiye gizleme uyumlu), manuel hareket dialogunda `Tutar (USD)` + kur notu, hareket listesinde `50,00 USD @ 34,50`; kasa transferlerinde yalnızca TL hesaplar / dövizli engel.
+- **Banka Mutabakatı:** dövizli bankada bilgi uyarısı, Hesap Özeti Yükle/Otomatik Eşleştir ve satır aksiyonları devre dışı.
+- **Virman:** dövizli hesap seçenek etiketinde döviz + TL bakiye, bilgi notu, `dovizAPI` güncel satış kuruyla `≈ 10,00 USD` önizlemesi, dövizli BANKA_BANKA / farklı para birimi engeli (submit disabled), liste/detayda döviz karşılığı.
+- **TL akışları:** Tahsilat, Ödeme, Masraf ve taranan diğer TL ekranlarında (Taksit, Saha Portalı, İadeler, Çek/Senet, Bordro, Satış, POS) kasa/banka seçenekleri yalnızca TL hesaplarla sınırlandı; “yalnızca TL hesaplar” notu.
+- Yeni `utils/paraBirimi.js` + `formatDoviz`/`formatYaklasikTl`/`formatKur`/`formatDovizKur` yardımcıları; tr/en i18n anahtarları.
+
+### Testler
+- Backend: yeni `DovizliHesapH2Test` (19 test: açılış, manuel döviz hareketi, kasa, guard’lar, dövizli virman/iptal, farklı para birimi/BANKA_BANKA reddi, TL agregat) + mevcut servis testlerine mock güncellemeleri; tam paket **3170 test** (0 hata, 1 skipped).
+- Frontend: yeni `doviz-hesaplari-faz9c3.spec.js` + genişletilen Bankalar/Kasa/Mutabakat/Virman/Tahsilat/Odeme/Format testleri; tam paket **499 dosya / 5098 test**; lint, i18n:check/strict, design:check, build ve bundle (157,8 KB JS / 21,8 KB CSS gzip) temiz.
+
 ## [2.31.0] - 2026-12-30 (Faz 9C-2 — Masraf merkezi + proje kârlılığı)
 
 ### Maliyet boyutu (DB + API)

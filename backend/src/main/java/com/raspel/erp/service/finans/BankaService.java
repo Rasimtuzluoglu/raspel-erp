@@ -37,6 +37,7 @@ public class BankaService {
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
     private final DonemService donemService;
     private final AuditLogService auditLogService;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     @Transactional(readOnly = true)
     public Page<BankaDTO> tumBankalariGetir(Long sirketId, Pageable pageable) {
@@ -90,11 +91,25 @@ public class BankaService {
         if (sirketId != null && hesapNo != null && bankaRepository.existsBySirketIdAndHesapNoIgnoreCase(sirketId, hesapNo)) {
             throw new BusinessException("Bu hesap numarası ile kayıtlı bir banka hesabı zaten var.");
         }
+        String pb = dovizKurYardimcisi.normalizeParaBirimi(dto.getParaBirimi());
+        boolean doviz = !"TRY".equals(pb);
+        BigDecimal acilisHam = dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO;
+        BigDecimal kur = BigDecimal.ONE;
+        BigDecimal tlAcilis = acilisHam;
+        BigDecimal dovizAcilis = BigDecimal.ZERO;
+        if (doviz) {
+            kur = dovizKurYardimcisi.kurGetir(pb, LocalDate.now());
+            tlAcilis = dovizKurYardimcisi.tlKarsilik(acilisHam.abs(), kur);
+            if (acilisHam.signum() < 0) tlAcilis = tlAcilis.negate();
+            dovizAcilis = acilisHam;
+        }
         Banka banka = Banka.builder()
                 .ad(dto.getAd())
                 .hesapNo(hesapNo)
                 .iban(iban)
-                .bakiye(dto.getBakiye() != null ? dto.getBakiye() : BigDecimal.ZERO)
+                .bakiye(tlAcilis)
+                .paraBirimi(pb)
+                .dovizBakiye(dovizAcilis)
                 .sirketId(sirketId)
                 .build();
         Banka kaydedilen = bankaRepository.save(banka);
@@ -112,6 +127,9 @@ public class BankaService {
                     .eslestirildi(false)
                     .sirketId(sirketId)
                     .kaynakTip("ACILIS")
+                    .paraBirimi(pb)
+                    .kur(kur)
+                    .dovizTutar(doviz ? acilisHam.abs() : null)
                     .build());
         }
         cacheYardimci.commitSonrasiTemizle("dashboard");
@@ -125,6 +143,13 @@ public class BankaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Banka", id));
         tenantChecker.check(banka.getSirketId(), "Banka");
         Long sirketId = banka.getSirketId();
+        if (dto.getParaBirimi() != null && !dto.getParaBirimi().isBlank()) {
+            String yeniPb = dovizKurYardimcisi.normalizeParaBirimi(dto.getParaBirimi());
+            String mevcutPb = dovizKurYardimcisi.normalizeParaBirimi(banka.getParaBirimi());
+            if (!yeniPb.equals(mevcutPb)) {
+                throw new BusinessException("Para birimi değiştirilemez");
+            }
+        }
         if (dto.getIban() != null) {
             String iban = normalizeIban(dto.getIban());
             if (sirketId != null && iban != null
@@ -157,6 +182,11 @@ public class BankaService {
         if (banka.getBakiye() != null && banka.getBakiye().compareTo(BigDecimal.ZERO) != 0) {
             throw new BusinessException("Bakiyesi sıfır olmayan banka hesabı silinemez. Mevcut bakiye: " + banka.getBakiye() + " ₺");
         }
+        if (dovizKurYardimcisi.dovizMi(banka.getParaBirimi())
+                && banka.getDovizBakiye() != null && banka.getDovizBakiye().compareTo(BigDecimal.ZERO) != 0) {
+            throw new BusinessException("Döviz bakiyesi sıfır olmayan banka hesabı silinemez. Mevcut döviz bakiye: "
+                    + banka.getDovizBakiye() + " " + dovizKurYardimcisi.normalizeParaBirimi(banka.getParaBirimi()));
+        }
         long hareketSayisi = bankaHareketiRepository.countByBankaId(id);
         if (hareketSayisi > 0) {
             throw new BusinessException("Bu banka hesabına ait " + hareketSayisi + " adet hareket kaydı bulunmaktadır. Önce hareketleri temizleyiniz.");
@@ -173,6 +203,8 @@ public class BankaService {
                 .hesapNo(banka.getHesapNo())
                 .iban(banka.getIban())
                 .bakiye(banka.getBakiye())
+                .paraBirimi(banka.getParaBirimi())
+                .dovizBakiye(banka.getDovizBakiye())
                 .olusturmaTarihi(banka.getOlusturmaTarihi())
                 .build();
     }
@@ -211,9 +243,35 @@ public class BankaService {
             throw new ResourceNotFoundException("Banka bu sirkete ait degil");
         }
         Long etkinSirketId = sirketId != null ? sirketId : banka.getSirketId();
+        String pb = dovizKurYardimcisi.normalizeParaBirimi(banka.getParaBirimi());
+        boolean doviz = !"TRY".equals(pb);
         BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+        BigDecimal yeniBakiye;
+        BigDecimal kur = BigDecimal.ONE;
+        BigDecimal dovizTutar = null;
+        BigDecimal kayitBorc;
+        BigDecimal kayitAlacak;
+        if (doviz) {
+            BigDecimal verilenKur = dovizKurYardimcisi.kurDogrula(istek.getKur());
+            kur = verilenKur != null ? verilenKur : dovizKurYardimcisi.kurGetir(pb, tarih);
+            dovizTutar = borcVar ? borc : alacak;
+            BigDecimal tlTutar = dovizKurYardimcisi.tlKarsilik(dovizTutar, kur);
+            BigDecimal mevcutDoviz = banka.getDovizBakiye() != null ? banka.getDovizBakiye() : BigDecimal.ZERO;
+            if (alacakVar) {
+                yeniBakiye = mevcut.add(tlTutar);
+                banka.setDovizBakiye(mevcutDoviz.add(dovizTutar));
+            } else {
+                yeniBakiye = mevcut.subtract(tlTutar);
+                banka.setDovizBakiye(mevcutDoviz.subtract(dovizTutar));
+            }
+            kayitBorc = borcVar ? tlTutar : BigDecimal.ZERO;
+            kayitAlacak = alacakVar ? tlTutar : BigDecimal.ZERO;
+        } else {
+            yeniBakiye = mevcut.add(alacak).subtract(borc);
+            kayitBorc = borc;
+            kayitAlacak = alacak;
+        }
         // Yetersiz bakiye kontrolü yok: banka hesabı kredili mevduat olabilir.
-        BigDecimal yeniBakiye = mevcut.add(alacak).subtract(borc);
         banka.setBakiye(yeniBakiye);
         bankaRepository.save(banka);
 
@@ -223,16 +281,18 @@ public class BankaService {
                 .tarih(tarih)
                 .valorTarihi(valorTarihi)
                 .aciklama(aciklama)
-                .borc(borc)
-                .alacak(alacak)
+                .borc(kayitBorc)
+                .alacak(kayitAlacak)
                 .bakiye(yeniBakiye)
                 .eslestirildi(false)
                 .kaynak("DEFTER")
                 .kaynakTip("MANUEL")
-                .paraBirimi("TRY")
+                .paraBirimi(pb)
+                .kur(kur)
+                .dovizTutar(dovizTutar)
                 .build();
         BankaHareketi kaydedilen = bankaHareketiRepository.save(hareket);
-        String ozet = "Manuel banka hareketi eklendi: " + (borcVar ? "Borç " + borc : "Alacak " + alacak)
+        String ozet = "Manuel banka hareketi eklendi: " + (borcVar ? "Borç " + kayitBorc : "Alacak " + kayitAlacak)
                 + " - " + banka.getAd();
         try {
             auditLogService.logBasit(kullaniciId, etkinSirketId, "EKLE", "BankaHareketi", kaydedilen.getId(),
@@ -275,6 +335,15 @@ public class BankaService {
         BigDecimal alacak = hareket.getAlacak() != null ? hareket.getAlacak() : BigDecimal.ZERO;
         BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
         banka.setBakiye(mevcut.subtract(alacak).add(borc));
+        if (dovizKurYardimcisi.dovizMi(banka.getParaBirimi()) && hareket.getDovizTutar() != null) {
+            BigDecimal doviz = hareket.getDovizTutar();
+            BigDecimal mevcutDoviz = banka.getDovizBakiye() != null ? banka.getDovizBakiye() : BigDecimal.ZERO;
+            if (alacak.signum() > 0) {
+                banka.setDovizBakiye(mevcutDoviz.subtract(doviz));
+            } else if (borc.signum() > 0) {
+                banka.setDovizBakiye(mevcutDoviz.add(doviz));
+            }
+        }
         bankaRepository.save(banka);
 
         String detay = "Manuel banka hareketi silindi: "
@@ -303,6 +372,8 @@ public class BankaService {
                 .kaynakTip(h.getKaynakTip())
                 .kaynakId(h.getKaynakId())
                 .paraBirimi(h.getParaBirimi())
+                .kur(h.getKur())
+                .dovizTutar(h.getDovizTutar())
                 .transferId(h.getTransferId())
                 .sirketId(h.getSirketId())
                 .olusturmaTarihi(h.getOlusturmaTarihi())

@@ -39,5 +39,7 @@ public class BankaHareketiDTO {
     /** CARI_TAHSILAT/CARI_ODEME satırları için kaynak cari hareketin cari hesabı. */
     private Long kaynakCariId;
     private String paraBirimi;
+    private BigDecimal kur;
+    private BigDecimal dovizTutar;
     private Long transferId;
 }

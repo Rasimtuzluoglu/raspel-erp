@@ -34,6 +34,7 @@ class MaasBordroServiceTest {
     @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.config.CacheYardimci cacheYardimci;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private MaasBordroService maasBordroService;
 
     private Personel createPersonel() {

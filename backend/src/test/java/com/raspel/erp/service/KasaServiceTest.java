@@ -44,6 +44,8 @@ class KasaServiceTest {
     @Mock private com.raspel.erp.repository.finans.HareketRepository hareketRepository;
     @Mock private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     @Mock private com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    @org.mockito.Spy private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi =
+            new com.raspel.erp.service.finans.DovizKurYardimcisi(null);
     @InjectMocks private KasaService kasaService;
 
     private Kasa createKasa(Long id) {

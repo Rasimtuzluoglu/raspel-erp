@@ -45,6 +45,8 @@ class BankaMutabakatServiceTest {
     @Mock private BankaRepository bankaRepository;
     @Mock private com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
     @Mock private HareketService hareketService;
+    @org.mockito.Spy private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi =
+            new com.raspel.erp.service.finans.DovizKurYardimcisi(null);
 
     @InjectMocks private BankaMutabakatService bankaMutabakatService;
 

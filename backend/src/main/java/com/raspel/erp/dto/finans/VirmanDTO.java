@@ -23,6 +23,8 @@ public class VirmanDTO {
     private String hedefAd;
     private BigDecimal tutar;
     private String paraBirimi;
+    private BigDecimal kur;
+    private BigDecimal dovizTutar;
     private LocalDate tarih;
     private LocalDate valorTarihi;
     private String aciklama;

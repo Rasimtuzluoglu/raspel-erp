@@ -47,6 +47,7 @@ public class FinansZekasiService {
     private final BankaEkstreSatiriRepository ekstreSatirRepository;
     private final com.raspel.erp.repository.sistem.OnayKararRepository onayKararRepository;
     private final VirmanRepository virmanRepository;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     private static final List<String> EKSTRE_KAYNAK = List.of("EKSTRE");
     private static final List<String> ACIK_CEK_DURUMLARI = List.of("PORTFOY", "TEMINATTA", "PROTESTO");
@@ -493,6 +494,8 @@ public class FinansZekasiService {
         if (!Objects.equals(sirketId, kaynak.getSirketId()) || !Objects.equals(sirketId, hedef.getSirketId())) {
             throw new BusinessException("Banka hesapları bu şirkete ait değil");
         }
+        dovizKurYardimcisi.tryHesapZorunlu(kaynak, "banka transferi");
+        dovizKurYardimcisi.tryHesapZorunlu(hedef, "banka transferi");
         if (nz(kaynak.getBakiye()).compareTo(tutar) < 0) {
             throw new BusinessException("Kaynak banka bakiyesi yetersiz. Bakiye: " + kaynak.getBakiye());
         }
@@ -513,6 +516,8 @@ public class FinansZekasiService {
         if (kullaniciId != null && kullaniciId.equals(t.getTalepEdenId())) throw new BusinessException("Kendi transfer talebinizi onaylayamazsınız");
         Banka kaynak = bankaRepository.findByIdForUpdate(t.getKaynakBankaId()).orElseThrow(() -> new ResourceNotFoundException("Banka", t.getKaynakBankaId()));
         Banka hedef = bankaRepository.findByIdForUpdate(t.getHedefBankaId()).orElseThrow(() -> new ResourceNotFoundException("Banka", t.getHedefBankaId()));
+        dovizKurYardimcisi.tryHesapZorunlu(kaynak, "banka transferi");
+        dovizKurYardimcisi.tryHesapZorunlu(hedef, "banka transferi");
         if (onay) {
             if (nz(kaynak.getBakiye()).compareTo(t.getTutar()) < 0) throw new BusinessException("Kaynak banka bakiyesi yetersiz");
             kaynak.setBakiye(nz(kaynak.getBakiye()).subtract(t.getTutar()));

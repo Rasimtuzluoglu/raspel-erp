@@ -23,6 +23,11 @@ public class KasaHareketDTO {
     @NotNull(message = "Tarih girilmelidir")
     private LocalDate hareketTarihi;
     private String aciklama;
+    private String paraBirimi;
+    @DecimalMin(value = "0.000001", message = "Döviz kuru 0'dan büyük olmalıdır")
+    @Digits(integer = 13, fraction = 6, message = "Döviz kuru en fazla 6 ondalık basamak içerebilir")
+    private BigDecimal kur;
+    private BigDecimal dovizTutar;
     private Long kategoriId;
     private String kategoriAd;
     private LocalDateTime olusturmaTarihi;

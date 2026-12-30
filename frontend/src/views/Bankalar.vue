@@ -133,11 +133,23 @@
           sortable
         >
           <template #body="s">
-            <span
-              v-if="bakiyeGorunur"
-              class="gizli-veri"
-              :class="s.data.bakiye >= 0 ? 'positive' : 'negative'"
-            >{{ formatCurrency(s.data.bakiye) }}</span>
+            <template v-if="bakiyeGorunur">
+              <span
+                v-if="dovizliMi(s.data)"
+                class="gizli-veri bakiye-hucre"
+              >
+                <span :class="bakiyePozitifMi(s.data) ? 'positive' : 'negative'">{{ formatDoviz(s.data.dovizBakiye, s.data.paraBirimi) }}</span>
+                <small
+                  class="tl-karsilik"
+                  data-test="banka-tl-karsilik"
+                >{{ formatYaklasikTl(s.data.bakiye) }}</small>
+              </span>
+              <span
+                v-else
+                class="gizli-veri"
+                :class="s.data.bakiye >= 0 ? 'positive' : 'negative'"
+              >{{ formatCurrency(s.data.bakiye) }}</span>
+            </template>
             <span v-else>••••</span>
           </template>
         </Column>
@@ -219,7 +231,14 @@
         </button>
         <div class="banka-kart-bakiye">
           <span
-            v-if="bakiyeGorunur"
+            v-if="bakiyeGorunur && dovizliMi(b)"
+            class="bakiye-hucre"
+          >
+            <span :class="bakiyePozitifMi(b) ? 'positive' : 'negative'">{{ formatDoviz(b.dovizBakiye, b.paraBirimi) }}</span>
+            <small class="tl-karsilik">{{ formatYaklasikTl(b.bakiye) }}</small>
+          </span>
+          <span
+            v-else-if="bakiyeGorunur"
             :class="b.bakiye >= 0 ? 'positive' : 'negative'"
           >{{ formatCurrency(b.bakiye) }}</span>
           <span v-else>••••</span>
@@ -268,18 +287,43 @@
           class="alan-hata"
         >{{ t('bankalar.ibanGecersiz') }}</small>
       </div>
+      <div class="form-group">
+        <label for="banka-para-birimi">{{ t('bankalar.paraBirimi') }}</label>
+        <Select
+          v-model="form.paraBirimi"
+          input-id="banka-para-birimi"
+          :options="paraBirimiSecenekleri"
+          option-label="label"
+          option-value="value"
+          :disabled="!!editingId"
+          class="w-full"
+          data-test="banka-para-birimi"
+        />
+        <small
+          v-if="editingId"
+          class="alan-not"
+          data-test="banka-para-birimi-not"
+        >{{ t('bankalar.paraBirimiDegistirilemez') }}</small>
+      </div>
       <div
         v-if="!editingId"
         class="form-group"
       >
-        <label>{{ t('bankalar.acilisBakiyesi') }}</label>
+        <label for="banka-acilis-bakiye">{{ acilisBakiyesiEtiketi }}</label>
         <InputNumber
           v-model="form.bakiye"
+          input-id="banka-acilis-bakiye"
           :min="0"
           :min-fraction-digits="2"
           :max-fraction-digits="2"
           class="w-full"
+          data-test="banka-acilis-bakiye"
         />
+        <small
+          v-if="formDovizli"
+          class="alan-not"
+          data-test="banka-acilis-kur-not"
+        >{{ t('bankalar.acilisBakiyesiKurNotu') }}</small>
       </div>
       <template #footer>
         <Button
@@ -312,7 +356,16 @@
         <div class="detay-kutu">
           <span>{{ t('bankalar.colBakiye') }}</span>
           <strong
-            v-if="bakiyeGorunur"
+            v-if="bakiyeGorunur && dovizliMi(detayBanka)"
+            class="bakiye-hucre"
+          >
+            <span :class="bakiyePozitifMi(detayBanka) ? 'positive' : 'negative'">
+              {{ formatDoviz(detayBanka.dovizBakiye, detayBanka.paraBirimi) }}
+            </span>
+            <small class="tl-karsilik">{{ formatYaklasikTl(detayBanka.bakiye) }}</small>
+          </strong>
+          <strong
+            v-else-if="bakiyeGorunur"
             :class="detayBanka.bakiye >= 0 ? 'positive' : 'negative'"
           >
             {{ formatCurrency(detayBanka.bakiye) }}
@@ -423,7 +476,14 @@
           style="width: 110px"
         >
           <template #body="s">
-            <span v-if="bakiyeGorunur && s.data.borc">{{ formatCurrency(s.data.borc) }}</span>
+            <template v-if="bakiyeGorunur && s.data.borc">
+              <span>{{ formatCurrency(s.data.borc) }}</span>
+              <small
+                v-if="dovizHareketMetni(s.data)"
+                class="doviz-alt"
+                data-test="banka-hareket-doviz"
+              >{{ dovizHareketMetni(s.data) }}</small>
+            </template>
           </template>
         </Column>
         <Column
@@ -432,7 +492,14 @@
           style="width: 110px"
         >
           <template #body="s">
-            <span v-if="bakiyeGorunur && s.data.alacak">{{ formatCurrency(s.data.alacak) }}</span>
+            <template v-if="bakiyeGorunur && s.data.alacak">
+              <span>{{ formatCurrency(s.data.alacak) }}</span>
+              <small
+                v-if="dovizHareketMetni(s.data)"
+                class="doviz-alt"
+                data-test="banka-hareket-doviz"
+              >{{ dovizHareketMetni(s.data) }}</small>
+            </template>
           </template>
         </Column>
         <Column
@@ -537,7 +604,7 @@
           </template>
         </FormField>
         <FormField
-          :label="t('bankalar.tutar')"
+          :label="manuelTutarEtiketi"
           required
           :error="manuelHatalar.tutar"
         >
@@ -550,12 +617,20 @@
               :min="0.01"
               :min-fraction-digits="2"
               :max-fraction-digits="2"
-              :placeholder="t('bankalar.tutar')"
+              :placeholder="manuelTutarEtiketi"
               class="w-full"
               data-test="manuel-tutar"
             />
           </template>
         </FormField>
+        <Message
+          v-if="detayDovizli"
+          severity="info"
+          :closable="false"
+          data-test="manuel-doviz-not"
+        >
+          {{ t('bankalar.manuelHareketDovizNotu') }}
+        </Message>
         <div class="form-grid-2">
           <FormField
             :label="t('bankalar.tarih')"
@@ -655,7 +730,14 @@ import EmptyState from '../components/EmptyState.vue'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
 import FormField from '../components/FormField.vue'
-import { formatCurrency, getLocalDateString } from '../utils/format.js'
+import {
+  formatCurrency,
+  formatDoviz,
+  formatDovizKur,
+  formatYaklasikTl,
+  getLocalDateString
+} from '../utils/format.js'
+import { PARA_BIRIMLERI, dovizliMi, paraBirimiNormalize } from '../utils/paraBirimi.js'
 import { useI18n } from 'vue-i18n'
 
 const toastBildirim = useToastBildirim()
@@ -689,6 +771,19 @@ const loading = ref(false)
 const saving = ref(false)
 const editingId = ref(null)
 const excelYukleniyor = ref(false)
+
+// Para birimi secenekleri (hibrit doviz modeli).
+const paraBirimiSecenekleri = PARA_BIRIMLERI.map((kod) => ({ label: kod, value: kod }))
+
+// Dovizli hesapta ana bakiye doviz tutari, altinda TL karsiligi gosterilir.
+const bakiyePozitifMi = (hesap) => Number(hesap?.dovizBakiye ?? hesap?.bakiye ?? 0) >= 0
+
+// Defter satirinda doviz tutari/kur varsa TL tutarin altinda gosterilir.
+const dovizHareketMetni = (hareket) => {
+  if (!hareket || paraBirimiNormalize(hareket.paraBirimi) === 'TRY') return ''
+  if (hareket.dovizTutar === null || hareket.dovizTutar === undefined) return ''
+  return formatDovizKur(hareket.dovizTutar, hareket.paraBirimi, hareket.kur)
+}
 
 // KPI ozeti (hesap/bakiye/eslesmemis hareket).
 const ozet = ref({ toplamBanka: 0, toplamBakiye: 0, pozitifBakiye: 0, eslesmemisHareket: 0 })
@@ -766,6 +861,14 @@ const mutabakataGit = () => {
 // Yalnizca manuel kaynakli defter satirlari silinebilir.
 const manuelSatir = (hareket) =>
   hareket?.kaynak === 'DEFTER' && hareket?.kaynakTip === 'MANUEL'
+
+// Drawer'daki hesap dovizli mi? Manuel hareket tutari hesap para birimindedir.
+const detayDovizli = computed(() => dovizliMi(detayBanka.value))
+const manuelTutarEtiketi = computed(() =>
+  detayDovizli.value
+    ? t('bankalar.tutarDoviz', { paraBirimi: paraBirimiNormalize(detayBanka.value?.paraBirimi) })
+    : t('bankalar.tutar')
+)
 
 // Manuel hareket ekleme dialogu
 const manuelDialog = ref(false)
@@ -880,8 +983,16 @@ const bankaMenuItems = (b) => [
   { etiket: t('bankalar.hareketler'), ikon: 'pi pi-list', islem: () => detayAc(b) }
 ]
 
-const form = ref({ ad: '', hesapNo: '', iban: '', bakiye: 0 })
+const form = ref({ ad: '', hesapNo: '', iban: '', bakiye: 0, paraBirimi: 'TRY' })
 const { temizle: formTemizle } = useFormKorumasi(form)
+
+// Formdaki secili para birimi dovizli mi? Acilis bakiyesi etiketi buna gore degisir.
+const formDovizli = computed(() => paraBirimiNormalize(form.value.paraBirimi) !== 'TRY')
+const acilisBakiyesiEtiketi = computed(() =>
+  formDovizli.value
+    ? t('bankalar.acilisBakiyesiDoviz', { paraBirimi: paraBirimiNormalize(form.value.paraBirimi) })
+    : t('bankalar.acilisBakiyesi')
+)
 
 // TR IBAN: "TR" + 24 rakam (26 karakter). Bos birakilabilir.
 const IBAN_TR_RE = /^TR\d{24}$/
@@ -913,7 +1024,7 @@ onMounted(async () => {
 
 const openDialog = () => {
   editingId.value = null
-  form.value = { ad: '', hesapNo: '', iban: '', bakiye: 0 }
+  form.value = { ad: '', hesapNo: '', iban: '', bakiye: 0, paraBirimi: 'TRY' }
   formTemizle()
   showDialog.value = true
 }
@@ -924,7 +1035,13 @@ const closeDialog = () => {
 
 const editBanka = (banka) => {
   editingId.value = banka.id
-  form.value = { ad: banka.ad, hesapNo: banka.hesapNo || '', iban: banka.iban || '', bakiye: 0 }
+  form.value = {
+    ad: banka.ad,
+    hesapNo: banka.hesapNo || '',
+    iban: banka.iban || '',
+    bakiye: 0,
+    paraBirimi: paraBirimiNormalize(banka.paraBirimi)
+  }
   formTemizle()
   showDialog.value = true
 }
@@ -949,7 +1066,11 @@ const saveBanka = async () => {
       })
       toastBildirim.basarili(t('bankalar.guncellendi'))
     } else {
-      await bankaStore.addBanka({ ...form.value, iban })
+      await bankaStore.addBanka({
+        ...form.value,
+        iban,
+        paraBirimi: paraBirimiNormalize(form.value.paraBirimi)
+      })
       toastBildirim.basarili(t('bankalar.olusturuldu'))
     }
     formTemizle()
@@ -1037,6 +1158,34 @@ const excelIndir = async () => {
 .negative {
   color: var(--danger-text);
   font-weight: var(--weight-semibold);
+}
+.bakiye-hucre {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.25;
+}
+.tl-karsilik {
+  font-size: var(--font-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.alan-not {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+.doviz-alt {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .kopyalanabilir {
   cursor: pointer;

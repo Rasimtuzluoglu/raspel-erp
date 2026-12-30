@@ -132,7 +132,19 @@
           />
         </div>
         <p
-          v-if="bakiyeGorunur"
+          v-if="bakiyeGorunur && dovizliMi(kasa)"
+          class="kasa-bakiye gizli-veri bakiye-hucre"
+        >
+          <span :class="kasaBakiyePozitifMi(kasa) ? 'positive' : 'negative'">
+            {{ formatDoviz(kasa.dovizBakiye, kasa.paraBirimi) }}
+          </span>
+          <small
+            class="tl-karsilik"
+            data-test="kasa-tl-karsilik"
+          >{{ formatYaklasikTl(kasa.bakiye) }}</small>
+        </p>
+        <p
+          v-else-if="bakiyeGorunur"
           class="kasa-bakiye gizli-veri"
           :class="kasa.bakiye >= 0 ? 'positive' : 'negative'"
         >
@@ -181,11 +193,29 @@
           class="w-full"
         />
       </div>
+      <div class="form-group">
+        <label for="kasa-para-birimi">{{ t('kasa.paraBirimi') }}</label>
+        <Select
+          v-model="kasaForm.paraBirimi"
+          input-id="kasa-para-birimi"
+          :options="paraBirimiSecenekleri"
+          option-label="label"
+          option-value="value"
+          :disabled="!!editingKasaId"
+          class="w-full"
+          data-test="kasa-para-birimi"
+        />
+        <small
+          v-if="editingKasaId"
+          class="alan-not"
+          data-test="kasa-para-birimi-not"
+        >{{ t('kasa.paraBirimiDegistirilemez') }}</small>
+      </div>
       <div
         v-if="!editingKasaId"
         class="form-group"
       >
-        <label for="kasa-acilis-bakiye">{{ t('kasa.acilisBakiyesi') }}</label>
+        <label for="kasa-acilis-bakiye">{{ acilisBakiyesiEtiketi }}</label>
         <InputNumber
           v-model="kasaForm.bakiye"
           input-id="kasa-acilis-bakiye"
@@ -193,7 +223,13 @@
           :min-fraction-digits="2"
           :max-fraction-digits="2"
           class="w-full"
+          data-test="kasa-acilis-bakiye"
         />
+        <small
+          v-if="kasaFormDovizli"
+          class="alan-not"
+          data-test="kasa-acilis-kur-not"
+        >{{ t('kasa.acilisBakiyesiKurNotu') }}</small>
       </div>
       <template #footer>
         <Button
@@ -294,13 +330,19 @@
             sortable
           >
             <template #body="s">
-              <span
-                v-if="bakiyeGorunur"
-                class="gizli-veri"
-                :class="s.data.tur === 'GELIR' ? 'positive' : 'negative'"
-              >
-                {{ formatCurrency(s.data.tutar) }}
-              </span>
+              <template v-if="bakiyeGorunur">
+                <span
+                  class="gizli-veri"
+                  :class="s.data.tur === 'GELIR' ? 'positive' : 'negative'"
+                >
+                  {{ formatCurrency(s.data.tutar) }}
+                </span>
+                <small
+                  v-if="dovizHareketMetni(s.data)"
+                  class="doviz-alt"
+                  data-test="kasa-hareket-doviz"
+                >{{ dovizHareketMetni(s.data) }}</small>
+              </template>
               <span v-else>••••</span>
             </template>
           </Column>
@@ -348,7 +390,7 @@
       size="sm"
     >
       <div class="form-group">
-        <label for="kasa-hareket-tutar">{{ t('kasa.tutar') }}</label>
+        <label for="kasa-hareket-tutar">{{ hareketTutarEtiketi }}</label>
         <InputNumber
           v-model="hareketForm.tutar"
           input-id="kasa-hareket-tutar"
@@ -363,6 +405,17 @@
           v-if="hareketHatalar.tutar"
           class="p-error"
         >{{ hareketHatalar.tutar }}</small>
+        <p
+          v-if="seciliKasaDovizli"
+          class="doviz-not"
+          data-test="kasa-hareket-doviz-not"
+        >
+          <i
+            class="pi pi-info-circle"
+            aria-hidden="true"
+          />
+          {{ t('kasa.hareketDovizNotu') }}
+        </p>
       </div>
       <div class="form-group">
         <label for="kasa-hareket-tarih">{{ t('kasa.tarihZorunlu') }}</label>
@@ -424,19 +477,20 @@
         <Dropdown
           v-model="aktarForm.kaynakKasaId"
           input-id="kasa-aktar-kaynak"
-          :options="kasaStore.kasalar"
+          :options="tlKasalar"
           option-label="ad"
           option-value="id"
           :placeholder="t('faturalar.seciniz')"
           class="w-full"
         />
+        <small class="alan-not">{{ t('kasa.transferDovizNotu') }}</small>
       </div>
       <div class="form-group">
         <label for="kasa-aktar-hedef">{{ t('kasa.hedefKasa') }}</label>
         <Dropdown
           v-model="aktarForm.hedefKasaId"
           input-id="kasa-aktar-hedef"
-          :options="kasaStore.kasalar"
+          :options="tlKasalar"
           option-label="ad"
           option-value="id"
           :placeholder="t('faturalar.seciniz')"
@@ -512,19 +566,20 @@
         <Dropdown
           v-model="bankaAktarForm.kasaId"
           input-id="kasa-banka-aktar-kaynak"
-          :options="kasaStore.kasalar"
+          :options="tlKasalar"
           option-label="ad"
           option-value="id"
           :placeholder="t('faturalar.seciniz')"
           class="w-full"
         />
+        <small class="alan-not">{{ t('kasa.transferDovizNotu') }}</small>
       </div>
       <div class="form-group">
         <label for="kasa-banka-aktar-hedef">{{ t('kasa.hedefBanka') }}</label>
         <Dropdown
           v-model="bankaAktarForm.bankaId"
           input-id="kasa-banka-aktar-hedef"
-          :options="bankalar"
+          :options="tlBankalar"
           option-label="ad"
           option-value="id"
           filter
@@ -596,20 +651,21 @@
         <Dropdown
           v-model="bankadanAktarForm.bankaId"
           input-id="kasa-bankadan-kaynak"
-          :options="bankalar"
+          :options="tlBankalar"
           option-label="ad"
           option-value="id"
           filter
           :placeholder="t('faturalar.seciniz')"
           class="w-full"
         />
+        <small class="alan-not">{{ t('kasa.transferDovizNotu') }}</small>
       </div>
       <div class="form-group">
         <label for="kasa-bankadan-hedef">{{ t('kasa.hedefKasa') }}</label>
         <Dropdown
           v-model="bankadanAktarForm.kasaId"
           input-id="kasa-bankadan-hedef"
-          :options="kasaStore.kasalar"
+          :options="tlKasalar"
           option-label="ad"
           option-value="id"
           :placeholder="t('faturalar.seciniz')"
@@ -696,7 +752,15 @@ import SkeletonLoader from '../components/SkeletonLoader.vue'
 import KpiKart from '../components/KpiKart.vue'
 import KasaGunSonuDialog from '../components/KasaGunSonuDialog.vue'
 import PosVardiyaPanel from '../components/PosVardiyaPanel.vue'
-import { formatCurrency, getLocalDateString, formatTarih as formatDate } from '../utils/format.js'
+import {
+  formatCurrency,
+  formatDoviz,
+  formatDovizKur,
+  formatYaklasikTl,
+  getLocalDateString,
+  formatTarih as formatDate
+} from '../utils/format.js'
+import { PARA_BIRIMLERI, dovizliMi, paraBirimiNormalize, tlHesapMi } from '../utils/paraBirimi.js'
 import { useI18n } from 'vue-i18n'
 
 const toastBildirim = useToastBildirim()
@@ -757,7 +821,36 @@ const vardiyaGecmisAc = (kasa) => {
 
 const showKasaDialog = ref(false)
 const editingKasaId = ref(null)
-const kasaForm = ref({ ad: '', bakiye: 0 })
+const kasaForm = ref({ ad: '', bakiye: 0, paraBirimi: 'TRY' })
+
+// Para birimi secenekleri + formul etiketleri (hibrit doviz modeli).
+const paraBirimiSecenekleri = PARA_BIRIMLERI.map((kod) => ({ label: kod, value: kod }))
+const kasaFormDovizli = computed(() => paraBirimiNormalize(kasaForm.value.paraBirimi) !== 'TRY')
+const acilisBakiyesiEtiketi = computed(() =>
+  kasaFormDovizli.value
+    ? t('kasa.acilisBakiyesiDoviz', { paraBirimi: paraBirimiNormalize(kasaForm.value.paraBirimi) })
+    : t('kasa.acilisBakiyesi')
+)
+
+// Dovizli kasada ana bakiye doviz, altinda TL karsiligi; hareket satirinda doviz/kur.
+const kasaBakiyePozitifMi = (kasa) => Number(kasa?.dovizBakiye ?? kasa?.bakiye ?? 0) >= 0
+const dovizHareketMetni = (hareket) => {
+  if (!hareket || paraBirimiNormalize(hareket.paraBirimi) === 'TRY') return ''
+  if (hareket.dovizTutar === null || hareket.dovizTutar === undefined) return ''
+  return formatDovizKur(hareket.dovizTutar, hareket.paraBirimi, hareket.kur)
+}
+
+// TL akislari yalnizca TL hesaplarla calisir (dovizli hesaplar filtrelenir).
+const tlKasalar = computed(() => kasaStore.kasalar.filter(tlHesapMi))
+const tlBankalar = computed(() => bankalar.value.filter(tlHesapMi))
+
+// Secili kasa dovizli ise hareket tutari hesap para birimindedir.
+const seciliKasaDovizli = computed(() => dovizliMi(seciliKasa.value))
+const hareketTutarEtiketi = computed(() =>
+  seciliKasaDovizli.value
+    ? t('kasa.tutarDoviz', { paraBirimi: paraBirimiNormalize(seciliKasa.value?.paraBirimi) })
+    : t('kasa.tutar')
+)
 
 const showHareketDialog = ref(false)
 const hareketTur = ref('GELIR')
@@ -860,20 +953,25 @@ const kategoriSecenekler = computed(() => {
 const kasaAktarKaynakBakiye = computed(() => Number(kasaStore.kasalar.find((k) => k.id === aktarForm.value.kaynakKasaId)?.bakiye) || 0)
 const kasaAktarAyni = computed(() => !!aktarForm.value.kaynakKasaId && aktarForm.value.kaynakKasaId === aktarForm.value.hedefKasaId)
 const kasaAktarSonrasi = computed(() => kasaAktarKaynakBakiye.value - (Number(aktarForm.value.tutar) || 0))
+const tlKasaMi = (id) => tlHesapMi(kasaStore.kasalar.find((k) => k.id === id))
+const tlBankaMi = (id) => tlHesapMi(bankalar.value.find((b) => b.id === id))
 const kasaAktarGecerli = computed(() =>
   !!aktarForm.value.kaynakKasaId && !!aktarForm.value.hedefKasaId && !kasaAktarAyni.value
+  && tlKasaMi(aktarForm.value.kaynakKasaId) && tlKasaMi(aktarForm.value.hedefKasaId)
   && Number(aktarForm.value.tutar) > 0 && Number(aktarForm.value.tutar) <= kasaAktarKaynakBakiye.value)
 
 const bankaAktarKaynakBakiye = computed(() => Number(kasaStore.kasalar.find((k) => k.id === bankaAktarForm.value.kasaId)?.bakiye) || 0)
 const bankaAktarSonrasi = computed(() => bankaAktarKaynakBakiye.value - (Number(bankaAktarForm.value.tutar) || 0))
 const bankaAktarGecerli = computed(() =>
   !!bankaAktarForm.value.kasaId && !!bankaAktarForm.value.bankaId
+  && tlKasaMi(bankaAktarForm.value.kasaId) && tlBankaMi(bankaAktarForm.value.bankaId)
   && Number(bankaAktarForm.value.tutar) > 0 && Number(bankaAktarForm.value.tutar) <= bankaAktarKaynakBakiye.value)
 
 const bankadanAktarKaynakBakiye = computed(() => Number(bankalar.value.find((b) => b.id === bankadanAktarForm.value.bankaId)?.bakiye) || 0)
 const bankadanAktarSonrasi = computed(() => bankadanAktarKaynakBakiye.value - (Number(bankadanAktarForm.value.tutar) || 0))
 const bankadanAktarGecerli = computed(() =>
   !!bankadanAktarForm.value.bankaId && !!bankadanAktarForm.value.kasaId
+  && tlBankaMi(bankadanAktarForm.value.bankaId) && tlKasaMi(bankadanAktarForm.value.kasaId)
   && Number(bankadanAktarForm.value.tutar) > 0 && Number(bankadanAktarForm.value.tutar) <= bankadanAktarKaynakBakiye.value)
 
 onMounted(async () => {
@@ -907,13 +1005,13 @@ const kasaSec = async (kasa) => {
 
 const openKasaDialog = () => {
   editingKasaId.value = null
-  kasaForm.value = { ad: '', bakiye: 0 }
+  kasaForm.value = { ad: '', bakiye: 0, paraBirimi: 'TRY' }
   showKasaDialog.value = true
 }
 
 const editKasa = (kasa) => {
   editingKasaId.value = kasa.id
-  kasaForm.value = { ad: kasa.ad, bakiye: 0 }
+  kasaForm.value = { ad: kasa.ad, bakiye: 0, paraBirimi: paraBirimiNormalize(kasa.paraBirimi) }
   showKasaDialog.value = true
 }
 
@@ -933,10 +1031,14 @@ const saveKasa = async () => {
   saving.value = true
   try {
     if (editingKasaId.value) {
-      await kasaStore.updateKasa(editingKasaId.value, kasaForm.value)
+      // Kasa guncelleme yalnizca ad kabul eder; para birimi degistirilemez.
+      await kasaStore.updateKasa(editingKasaId.value, { ad: kasaForm.value.ad })
       toastBildirim.basarili(t('kasa.kasaGuncellendi'))
     } else {
-      await kasaStore.addKasa(kasaForm.value)
+      await kasaStore.addKasa({
+        ...kasaForm.value,
+        paraBirimi: paraBirimiNormalize(kasaForm.value.paraBirimi)
+      })
       toastBildirim.basarili(t('kasa.kasaOlusturuldu'))
     }
     showKasaDialog.value = false
@@ -1054,6 +1156,10 @@ const saveBankadanAktar = async () => {
     toastBildirim.uyari(t('kasa.kaynakHedefSecin'))
     return
   }
+  if (!tlBankaMi(bankadanAktarForm.value.bankaId) || !tlKasaMi(bankadanAktarForm.value.kasaId)) {
+    toastBildirim.uyari(t('kasa.dovizliHesapDesteklenmiyor'))
+    return
+  }
   if (!bankadanAktarForm.value.tutar || bankadanAktarForm.value.tutar <= 0) {
     toastBildirim.uyari(t('kasa.gecerliTutarGiriniz'))
     return
@@ -1078,6 +1184,10 @@ const saveBankadanAktar = async () => {
 const saveBankaAktar = async () => {
   if (!bankaAktarForm.value.kasaId || !bankaAktarForm.value.bankaId) {
     toastBildirim.uyari(t('kasa.kaynakHedefSecin'))
+    return
+  }
+  if (!tlKasaMi(bankaAktarForm.value.kasaId) || !tlBankaMi(bankaAktarForm.value.bankaId)) {
+    toastBildirim.uyari(t('kasa.dovizliHesapDesteklenmiyor'))
     return
   }
   if (!bankaAktarForm.value.tutar || bankaAktarForm.value.tutar <= 0) {
@@ -1110,6 +1220,10 @@ const saveAktar = async () => {
   }
   if (kasaAktarAyni.value) {
     toastBildirim.uyari(t('kasa.kaynakHedefAyni'))
+    return
+  }
+  if (!tlKasaMi(aktarForm.value.kaynakKasaId) || !tlKasaMi(aktarForm.value.hedefKasaId)) {
+    toastBildirim.uyari(t('kasa.dovizliHesapDesteklenmiyor'))
     return
   }
   if (!aktarForm.value.tutar || aktarForm.value.tutar <= 0) {
@@ -1256,6 +1370,45 @@ h2 {
 }
 .negative {
   color: var(--danger-on-soft);
+}
+.bakiye-hucre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.tl-karsilik {
+  font-size: var(--font-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.doviz-alt {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-xs);
+  font-weight: 400;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.doviz-not {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--info-soft);
+  color: var(--info-text);
+  font-size: var(--font-xs);
+  line-height: 1.45;
+}
+.alan-not {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
 }
 .hareket-bolumu {
   background: var(--bg-card);

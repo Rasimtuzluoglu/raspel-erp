@@ -47,6 +47,7 @@ class HareketServiceTest {
     @Mock private com.raspel.erp.repository.finans.KasaHareketRepository kasaHareketRepository;
     @Mock private com.raspel.erp.repository.finans.BankaRepository bankaRepository;
     @Mock private com.raspel.erp.repository.finans.BankaHareketiRepository bankaHareketiRepository;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private HareketService hareketService;
 
     private CariHesap createCariHesap() {

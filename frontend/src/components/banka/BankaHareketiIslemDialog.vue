@@ -290,6 +290,7 @@ import { bankaAPI, bankaMutabakatAPI, cariHesapAPI, faturaAPI, kasaAPI } from '.
 import { unwrapList } from '../../api/utils/unwrap.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatPara, formatTarih } from '../../utils/format.js'
+import { tlHesapMi } from '../../utils/paraBirimi.js'
 import AppDialog from '../AppDialog.vue'
 import FormField from '../FormField.vue'
 
@@ -446,8 +447,9 @@ const secenekleriYukle = async () => {
   ])
   if (sonuclar[0].status === 'fulfilled') cariler.value = unwrapList(sonuclar[0].value)
   if (sonuclar[1].status === 'fulfilled') faturalar.value = unwrapList(sonuclar[1].value)
-  if (sonuclar[2].status === 'fulfilled') bankalar.value = unwrapList(sonuclar[2].value)
-  if (sonuclar[3].status === 'fulfilled') kasalar.value = unwrapList(sonuclar[3].value)
+  // Mutabakat islemleri TL akisidir; dovizli hesaplar hedef olarak secilemez.
+  if (sonuclar[2].status === 'fulfilled') bankalar.value = unwrapList(sonuclar[2].value).filter(tlHesapMi)
+  if (sonuclar[3].status === 'fulfilled') kasalar.value = unwrapList(sonuclar[3].value).filter(tlHesapMi)
   if (sonuclar.some((s) => s.status === 'rejected')) {
     secenekHatasi.value = t('bankaMutabakat.seceneklerYuklenemedi')
   }

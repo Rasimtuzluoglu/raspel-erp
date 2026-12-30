@@ -127,6 +127,7 @@ public class FaturaService {
     private final com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
     private final com.raspel.erp.repository.finans.PosTerminaliRepository posTerminaliRepository;
+    private final com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     private final com.raspel.erp.service.istisna.IstisnaOlayYayinlayici istisnaOlayYayinlayici;
     private final ProjeRepository projeRepository;
@@ -1182,6 +1183,7 @@ public class FaturaService {
         Kasa kasa = kasaRepository.findByIdForUpdate(kasaId)
                 .orElseThrow(() -> new BusinessException("Kasa bulunamadı: " + kasaId));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "fatura peşin ödeme/tahsilat");
         BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
         kasa.setBakiye(giris ? mevcut.add(tlTutar) : mevcut.subtract(tlTutar));
         kasaRepository.save(kasa);
@@ -1205,6 +1207,7 @@ public class FaturaService {
         com.raspel.erp.entity.finans.Banka banka = bankaRepository.findByIdForUpdate(bankaId)
                 .orElseThrow(() -> new BusinessException("Banka bulunamadı: " + bankaId));
         tenantChecker.check(banka.getSirketId(), "Banka");
+        dovizKurYardimcisi.tryHesapZorunlu(banka, "fatura peşin ödeme/tahsilat");
         BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
         banka.setBakiye(giris ? mevcut.add(tlTutar) : mevcut.subtract(tlTutar));
         bankaRepository.save(banka);

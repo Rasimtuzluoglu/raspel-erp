@@ -66,6 +66,7 @@ public class PosVardiyaService {
     private final DonemService donemService;
     private final CacheYardimci cacheYardimci;
     private final AuditLogService auditLogService;
+    private final DovizKurYardimcisi dovizKurYardimcisi;
 
     @Transactional(readOnly = true)
     public List<PosVardiyaDTO> liste(Long sirketId, Long kasaId) {
@@ -232,6 +233,7 @@ public class PosVardiyaService {
         Kasa kasa = kasaRepository.findByIdForUpdate(vardiya.getKasaId())
                 .orElseThrow(() -> new ResourceNotFoundException("Kasa", vardiya.getKasaId()));
         tenantChecker.check(kasa.getSirketId(), "Kasa");
+        dovizKurYardimcisi.tryHesapZorunlu(kasa, "vardiya nakit hareketi");
         donemService.kilitKontrol(sirketId, LocalDate.now(), "vardiya nakit hareketi");
         BigDecimal mevcut = kasa.getBakiye() != null ? kasa.getBakiye() : BigDecimal.ZERO;
         kasa.setBakiye("GELIR".equals(tur) ? mevcut.add(tutar) : mevcut.subtract(tutar));

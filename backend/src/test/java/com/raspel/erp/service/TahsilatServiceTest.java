@@ -77,6 +77,8 @@ class TahsilatServiceTest {
     private com.raspel.erp.repository.finans.TahsilatHedefRepository tahsilatHedefRepository;
     @Mock
     private com.raspel.erp.config.TenantChecker tenantChecker;
+    @Mock
+    private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks
     private TahsilatService tahsilatService;
 

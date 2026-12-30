@@ -58,6 +58,14 @@ public class Virman {
     @Column(nullable = false, precision = 19, scale = 2)
     private BigDecimal tutar;
 
+    /** 1 doviz = ? TL (satis kuru); TL islemlerde 1. */
+    @Column(precision = 19, scale = 6)
+    private BigDecimal kur;
+
+    /** Islemin doviz cinsinden tutari (pozitif); tutar TL karsiligidir. */
+    @Column(name = "doviz_tutar", precision = 19, scale = 2)
+    private BigDecimal dovizTutar;
+
     @Column(name = "para_birimi", nullable = false, length = 10)
     @Builder.Default
     private String paraBirimi = "TRY";

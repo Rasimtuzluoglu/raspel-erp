@@ -2160,7 +2160,9 @@
     "aciklama": "Description",
     "aciklamaPlaceholder": "Enter description",
     "aciklamaCokUzun": "Description can be at most 500 characters",
-    "seceneklerYuklenemedi": "Options could not be loaded"
+    "seceneklerYuklenemedi": "Options could not be loaded",
+    "dovizDesteklenmiyor": "Statement upload and line processing are not supported for foreign currency bank accounts; use manual transactions or Virman.",
+    "dovizSatirPasif": "Processing is not supported for foreign currency accounts"
   },
   "bankalar": {
     "title": "Bank Account Management",
@@ -2230,7 +2232,13 @@
     "hareketSil": "Delete transaction",
     "hareketSilOnay": "Are you sure you want to delete this manual transaction?",
     "hareketSilindi": "Transaction deleted",
-    "manuel": "Manual"
+    "manuel": "Manual",
+    "paraBirimi": "Currency",
+    "paraBirimiDegistirilemez": "Currency cannot be changed after creation.",
+    "acilisBakiyesiDoviz": "Opening Balance ({paraBirimi})",
+    "acilisBakiyesiKurNotu": "Opening balance is entered in the account currency and converted to TRY at the current rate.",
+    "tutarDoviz": "Amount ({paraBirimi})",
+    "manuelHareketDovizNotu": "The exchange rate is calculated automatically for the transaction date; the TRY equivalent is reflected in the bank balance."
   },
   "belgeler": {
     "title": "Documents",
@@ -6850,7 +6858,15 @@
     "bankayaAktarildi": "Transferred from cash desk to bank",
     "aktarimBasarisiz": "Transfer failed",
     "kaynakHedefKasa": "Select source and target cash desk",
-    "kasaAktarildi": "Cash desk transfer completed"
+    "kasaAktarildi": "Cash desk transfer completed",
+    "paraBirimi": "Currency",
+    "paraBirimiDegistirilemez": "Currency cannot be changed after creation.",
+    "acilisBakiyesiDoviz": "Opening Balance ({paraBirimi})",
+    "acilisBakiyesiKurNotu": "Opening balance is entered in the account currency and converted to TRY at the current rate.",
+    "tutarDoviz": "Amount ({paraBirimi}) *",
+    "hareketDovizNotu": "The exchange rate is calculated automatically for the transaction date; the TRY equivalent is reflected in the cash balance.",
+    "transferDovizNotu": "Foreign currency accounts cannot be used in transfers; only TRY accounts are listed.",
+    "dovizliHesapDesteklenmiyor": "Foreign currency accounts cannot be used in TRY transfers."
   },
   "kategoriler": {
     "title": "Income/Expense Categories",
@@ -7222,7 +7238,8 @@
     "raporToplam": "Total",
     "raporHata": "Report could not be loaded",
     "raporBos": "No expenses found in the selected range",
-    "raporTarihHatasi": "Start date cannot be after end date"
+    "raporTarihHatasi": "Start date cannot be after end date",
+    "sadeceTlHesap": "Only TRY accounts are listed."
   },
   "muhasebe": {
     "title": "General Accounting",
@@ -7379,7 +7396,8 @@
     "kasaBankaCakismasi": "Cash and bank cannot be selected at the same time; choose one account.",
     "etkiAzalir": "This payment reduces the customer's credit",
     "etkiBorcArtar": "This payment increases the customer's debt (advance/overpayment)",
-    "zorunlu": "Required field"
+    "zorunlu": "Required field",
+    "sadeceTlHesap": "Only TRY accounts are listed; foreign currency accounts cannot be used for this payment."
   },
   "onayAyarlari": {
     "title": "Approval Settings",
@@ -10661,7 +10679,8 @@
     "sonTahsilatlar": "Recent Collections",
     "sonTahsilatYok": "No collections recorded yet",
     "epostaGonder": "Send Email",
-    "detayAc": "Open account detail"
+    "detayAc": "Open account detail",
+    "sadeceTlHesap": "Only TRY accounts are listed; foreign currency accounts cannot be used for this collection."
   },
   "taksitTakvimi": {
     "baslik": "Installment Calendar",
@@ -14823,6 +14842,10 @@
     "iptalGerekceKisa": "Reason must be at least 3 characters",
     "iptalEdildi": "Transfer cancelled",
     "iptalHata": "Could not cancel transfer",
-    "iptalBankaBankaIpucu": "Create a reverse transfer for a completed bank transfer"
+    "iptalBankaBankaIpucu": "Create a reverse transfer for a completed bank transfer",
+    "dovizNotu": "The amount is always in TRY; the equivalent in the foreign currency account is calculated at the transaction date rate.",
+    "bankaBankaDovizDesteklenmiyor": "Foreign currency bank-to-bank transfers are not supported.",
+    "farkliParaBirimiDesteklenmiyor": "Transfers between different currencies are not supported.",
+    "dovizKarsiligi": "Foreign currency equivalent"
   }
 }

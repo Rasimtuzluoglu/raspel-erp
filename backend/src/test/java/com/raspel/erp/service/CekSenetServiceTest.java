@@ -61,6 +61,7 @@ class CekSenetServiceTest {
     @Mock private BankaHareketiRepository bankaHareketiRepository;
     @Mock private com.raspel.erp.service.sistem.DonemService donemService;
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
+    @Mock private com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     @InjectMocks private CekSenetService cekSenetService;
 
     // ------------------------------------------------------------------
