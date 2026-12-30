@@ -168,6 +168,10 @@ export const masrafAPI = {
   filtreli(params) {
     return apiClient.get('/masraflar/filtreli', { params })
   },
+  /** Masraf merkezi bazli rapor: baslangic/bitis (YYYY-MM-DD). */
+  masrafMerkeziRaporu(params = {}) {
+    return apiClient.get('/masraflar/masraf-merkezi', { params })
+  },
   getById(id) {
     return apiClient.get(`/masraflar/${id}`)
   },

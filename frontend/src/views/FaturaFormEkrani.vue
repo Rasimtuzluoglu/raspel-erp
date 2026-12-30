@@ -211,6 +211,42 @@
         <div class="form-alan">
           <label
             class="form-etiket"
+            for="faturaProje"
+          >{{ t('faturalar.proje') }}</label>
+          <Select
+            v-model="form.projeId"
+            input-id="faturaProje"
+            :options="projeler"
+            option-label="ad"
+            option-value="id"
+            :placeholder="t('faturalar.projeSecin')"
+            :disabled="!duzenlenebilir"
+            filter
+            show-clear
+            class="w-full"
+            data-test="fatura-proje"
+          />
+        </div>
+
+        <div class="form-alan">
+          <label
+            class="form-etiket"
+            for="faturaMasrafMerkezi"
+          >{{ t('faturalar.masrafMerkezi') }}</label>
+          <InputText
+            id="faturaMasrafMerkezi"
+            v-model="form.masrafMerkezi"
+            :disabled="!duzenlenebilir"
+            maxlength="100"
+            :placeholder="t('faturalar.masrafMerkeziPlaceholder')"
+            class="w-full"
+            data-test="fatura-masraf-merkezi"
+          />
+        </div>
+
+        <div class="form-alan">
+          <label
+            class="form-etiket"
             for="faturaAciklama"
           >{{ t('common.description') }}</label>
           <Textarea
@@ -701,6 +737,7 @@ const {
   kurKilitli,
   personelSecenekleri,
   suruculer,
+  projeler,
   teslimatVar,
   kaynaklar,
   kaynaklarYukleniyor,

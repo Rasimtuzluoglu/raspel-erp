@@ -66,6 +66,8 @@ import com.raspel.erp.service.sistem.PdfRaporService;
 import com.raspel.erp.service.sistem.SeriNoServisi;
 import com.raspel.erp.entity.sistem.Sirket;
 import com.raspel.erp.repository.sistem.SirketRepository;
+import com.raspel.erp.repository.sistem.ProjeRepository;
+import com.raspel.erp.entity.sistem.Proje;
 import com.raspel.erp.entity.envanter.Stok;
 import com.raspel.erp.entity.envanter.StokHareket;
 import com.raspel.erp.repository.envanter.StokHareketRepository;
@@ -127,6 +129,7 @@ public class FaturaService {
     private final com.raspel.erp.repository.finans.PosTerminaliRepository posTerminaliRepository;
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     private final com.raspel.erp.service.istisna.IstisnaOlayYayinlayici istisnaOlayYayinlayici;
+    private final ProjeRepository projeRepository;
 
     /** Toplu islemlerde bellek yukunu sinirlamak icin persistence context temizligi. */
     @jakarta.persistence.PersistenceContext
@@ -504,6 +507,8 @@ public class FaturaService {
         // Kilitli döneme ait tarihli belge oluşturulamaz.
         java.time.LocalDate faturaTarihi = dto.getTarih() != null ? dto.getTarih() : java.time.LocalDate.now();
         donemService.kilitKontrol(sirketId, faturaTarihi, "fatura oluşturma");
+        String faturaMasrafMerkezi = normalizeMasrafMerkezi(dto.getMasrafMerkezi());
+        Long faturaProjeId = projeDogrula(dto.getProjeId(), sirketId);
 
         CariHesap cariHesap = null;
         if (dto.getCariHesapId() != null) {
@@ -845,6 +850,8 @@ public class FaturaService {
                 .odemeDurumu(odemeDurumu)
                 .odenenTutar(odenenTutar)
                 .kalanTutar(kalanTutar)
+                .masrafMerkezi(faturaMasrafMerkezi)
+                .projeId(faturaProjeId)
                 .sirketId(sirketId)
                 .olusturanKullaniciId(kullaniciId)
                 .olusturanKullaniciAdi(displayName)
@@ -1751,6 +1758,9 @@ public class FaturaService {
         Fatura fatura = faturaRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fatura", id));
         tenantChecker.check(fatura.getSirketId(), "Fatura");
+        // PUT (tam güncelleme): masraf merkezi/proje doğrulanır; null temizler.
+        String yeniMasrafMerkezi = normalizeMasrafMerkezi(dto.getMasrafMerkezi());
+        Long yeniProjeId = projeDogrula(dto.getProjeId(), fatura.getSirketId());
         donemService.kilitKontrol(fatura.getSirketId(), fatura.getTarih(), "fatura düzenleme");
         // Yeni tarih de kilitli döneme denk gelmemeli (eski tarih kontrolü tek başına yetmez).
         if (dto.getTarih() != null) {
@@ -1901,6 +1911,8 @@ public class FaturaService {
         fatura.setTarih(dto.getTarih() != null ? dto.getTarih() : fatura.getTarih());
         fatura.setVadeTarihi(vadeTarihiHesapla(dto, cariHesap));
         fatura.setAciklama(dto.getAciklama());
+        fatura.setMasrafMerkezi(yeniMasrafMerkezi);
+        fatura.setProjeId(yeniProjeId);
         if (dto.getTeslimEden() != null) fatura.setTeslimEden(dto.getTeslimEden());
         if (dto.getTeslimDurumu() != null) fatura.setTeslimDurumu(dto.getTeslimDurumu());
         if (dto.getTeslimNotu() != null) fatura.setTeslimNotu(dto.getTeslimNotu());
@@ -2502,6 +2514,27 @@ public class FaturaService {
         return tarih;
     }
 
+    /** Masraf merkezi: null/blank -> null, trim, en fazla 100 karakter. */
+    private String normalizeMasrafMerkezi(String s) {
+        if (s == null || s.isBlank()) return null;
+        String t = s.trim();
+        if (t.length() > 100) {
+            throw new BusinessException("Masraf merkezi en fazla 100 karakter olabilir");
+        }
+        return t;
+    }
+
+    /** Proje varsa varlığını ve şirket uyumunu doğrular; null ise null döner. */
+    private Long projeDogrula(Long projeId, Long sirketId) {
+        if (projeId == null) return null;
+        Proje proje = projeRepository.findById(projeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Proje", projeId));
+        if (sirketId != null && !sirketId.equals(proje.getSirketId())) {
+            throw new BusinessException("Proje bu şirkete ait değil");
+        }
+        return projeId;
+    }
+
     private FaturaDTO entityDTOyeCevir(Fatura fatura) {
         Map<Long, Stok> stokHaritasi = stokRepository.findAllById(
                 fatura.getKalemler().stream()
@@ -2712,6 +2745,8 @@ public class FaturaService {
                         : null)
                 .depoId(fatura.getDepoId())
                 .subeId(fatura.getSubeId())
+                .masrafMerkezi(fatura.getMasrafMerkezi())
+                .projeId(fatura.getProjeId())
                 .depoAd(fatura.getDepoId() != null ? depoHaritasi.get(fatura.getDepoId()) : null)
                 .paraBirimi(fatura.getParaBirimi())
                 .odemeYontemi(fatura.getOdemeYontemi())

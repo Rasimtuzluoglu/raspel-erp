@@ -53,13 +53,17 @@ public interface MasrafRepository extends JpaRepository<Masraf, Long> {
             "AND m.tarih <= COALESCE(:bitis, m.tarih) " +
             "AND (:q IS NULL OR (LOWER(COALESCE(m.kategori,'')) LIKE CAST(:q AS string) ESCAPE '\\' " +
             "     OR LOWER(COALESCE(m.aciklama,'')) LIKE CAST(:q AS string) ESCAPE '\\' " +
-            "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE CAST(:q AS string) ESCAPE '\\'))")
+            "     OR LOWER(COALESCE(m.belgeNo,'')) LIKE CAST(:q AS string) ESCAPE '\\')) " +
+            "AND (:masrafMerkezi IS NULL OR m.masrafMerkezi = :masrafMerkezi) " +
+            "AND (:projeId IS NULL OR m.projeId = :projeId)")
     Page<Masraf> filtrele(
             @Param("sirketId") Long sirketId,
             @Param("kategori") String kategori,
             @Param("baslangic") LocalDate baslangic,
             @Param("bitis") LocalDate bitis,
             @Param("q") String q,
+            @Param("masrafMerkezi") String masrafMerkezi,
+            @Param("projeId") Long projeId,
             Pageable pageable);
 
     // ---------- Kategori registry entegrasyonu ----------

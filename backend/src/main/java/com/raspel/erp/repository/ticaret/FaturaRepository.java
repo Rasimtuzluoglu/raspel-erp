@@ -610,6 +610,15 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
     List<Fatura> vadesiGecenAdaylar(@Param("sirketId") Long sirketId,
                                     @Param("iptal") Fatura.FaturaDurum iptal);
 
+    /** Proje karlilik raporu: tarih araligindaki proje bagli KESILDI faturalari. */
+    @Query("SELECT f FROM Fatura f WHERE f.sirketId = :sirketId " +
+            "AND f.tarih BETWEEN :baslangic AND :bitis " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND f.projeId IS NOT NULL")
+    List<Fatura> projeFaturalari(@Param("sirketId") Long sirketId,
+                                 @Param("baslangic") java.time.LocalDate baslangic,
+                                 @Param("bitis") java.time.LocalDate bitis);
+
     /** 3'lu eslesme: secili satinalma siparislerine bagli, iptal olmayan ALIS faturalari. */
     @Query("SELECT f FROM Fatura f WHERE f.sirketId = :sirketId " +
             "AND f.satinalmaSiparisId IN :siparisIds AND f.tur = :tur AND f.durum <> :durum " +

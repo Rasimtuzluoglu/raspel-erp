@@ -2,6 +2,25 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.31.0] - 2026-12-30 (Faz 9C-2 — Masraf merkezi + proje kârlılığı)
+
+### Maliyet boyutu (DB + API)
+- **V233 migration:** `finans.masraf` ve `fatura.fatura` tablolarına `masraf_merkezi VARCHAR(100)` ve `proje_id BIGINT` kolonları; şirket/proje ve şirket/masraf merkezi indeksleri.
+- `Masraf` / `MasrafDTO` ve `Fatura` / `FaturaDTO` yeni `masrafMerkezi` (trim, max 100, boş→null) ve `projeId` alanları; proje varlığı + şirket uyumu doğrulaması (`ProjeRepository`); masraf olustur/güncelle ve tüm fatura oluşturma yolları (normal, stok işlendi, belgeden) + fatura güncelle alanları kaydeder (PUT’ta null temizler).
+- `GET /api/masraflar/filtreli` yeni opsiyonel `masrafMerkezi` ve `projeId` filtreleri.
+- **Masraf merkezi raporu:** `GET /api/masraflar/masraf-merkezi?baslangic=&bitis=` → `satirlar` (adet, tutar, matrah, kdvTutar) + toplamlar; tanımsız merkezler `ATANMAMIS` altında.
+- **Proje kârlılık raporu:** yeni `ProjeKarlilikService` + `GET /api/projeler/karlilik?baslangic=&bitis=` → proje başına gelir (KESILDI satış faturaları), gider (KESILDI alış faturaları), masraf, net kâr ve kâr marjı + toplamlar; tarih aralığı ve tenant izolasyonu.
+
+### Arayüz
+- **Masraflar:** formda Masraf Merkezi + Proje seçici, tablo/kartlarda yeni kolonlar, filtrede proje/masraf merkezi; yeni **Masraf Merkezi Raporu** bileşeni (tarih aralığı, KPI toplamları, tablo, `ATANMAMIS` çevirisi, hata/retry/boş durum).
+- **Projeler:** Projeler / **Kârlılık** sekmeleri; kârlılıkta tarih aralığı, 4 KPI (Net Kâr renkli), proje bazlı gelir/gider/masraf/net kâr/kâr marjı tablosu + toplam satırı.
+- **Fatura formu:** opsiyonel Proje seçici ve Masraf Merkezi alanı; `useFaturaForm` state/payload/düzenleme yüklemesi güncellendi.
+- tr/en i18n anahtarları eklendi.
+
+### Testler
+- Backend: yeni `MasrafMerkeziProjeH2Test` + güncellenen servis/controller/Excel testleri; tam paket **3151 test** (0 hata, 1 skipped).
+- Frontend: yeni `Projeler.spec.js`, genişletilen `Masraflar.spec.js`, `useFaturaForm`/`FaturaFormEkrani` testleri; tam paket **498 dosya / 5059 test**; lint, i18n:check/strict, design:check, build ve bundle (157,5 KB JS / 21,8 KB CSS gzip) temiz.
+
 ## [2.30.0] - 2026-12-30 (Faz 9C-1 — Cari avans merkezi + manuel mahsup)
 
 ### Avans altyapısı (DB + API)

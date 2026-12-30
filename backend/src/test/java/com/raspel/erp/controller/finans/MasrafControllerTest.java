@@ -70,7 +70,8 @@ class MasrafControllerTest {
     @Test
     void shouldGetFiltreli() throws Exception {
         var list = List.of(MasrafDTO.builder().id(1L).kategori("OFIS").tutar(new BigDecimal("750")).build());
-        when(masrafService.filtreli(eq(1L), eq("OFIS"), any(), any(), eq("kirtasiye"), any(Pageable.class)))
+        when(masrafService.filtreli(eq(1L), eq("OFIS"), any(), any(), eq("kirtasiye"),
+                eq("Merkez"), eq(7L), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(list));
 
         mockMvc.perform(get("/api/masraflar/filtreli")
@@ -78,12 +79,43 @@ class MasrafControllerTest {
                         .param("kategori", "OFIS")
                         .param("baslangic", "2026-01-01")
                         .param("bitis", "2026-12-31")
-                        .param("q", "kirtasiye"))
+                        .param("q", "kirtasiye")
+                        .param("masrafMerkezi", "Merkez")
+                        .param("projeId", "7"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].kategori").value("OFIS"));
 
         verify(masrafService).filtreli(eq(1L), eq("OFIS"),
-                any(java.time.LocalDate.class), any(java.time.LocalDate.class), eq("kirtasiye"), any(Pageable.class));
+                any(java.time.LocalDate.class), any(java.time.LocalDate.class), eq("kirtasiye"),
+                eq("Merkez"), eq(7L), any(Pageable.class));
+    }
+
+    @Test
+    void shouldGetMasrafMerkeziRaporu() throws Exception {
+        when(masrafService.masrafMerkeziRaporu(eq(1L), any(java.time.LocalDate.class), any(java.time.LocalDate.class)))
+                .thenReturn(java.util.Map.of(
+                        "baslangic", LocalDate.of(2026, 1, 1),
+                        "bitis", LocalDate.of(2026, 12, 31),
+                        "satirlar", List.of(java.util.Map.of(
+                                "masrafMerkezi", "Merkez",
+                                "adet", 1L,
+                                "tutar", new BigDecimal("150.00"))),
+                        "toplamAdet", 1L,
+                        "toplamTutar", new BigDecimal("150.00"),
+                        "toplamMatrah", new BigDecimal("150.00"),
+                        "toplamKdv", new BigDecimal("0.00")));
+
+        mockMvc.perform(get("/api/masraflar/masraf-merkezi")
+                        .requestAttr("sirketId", 1L)
+                        .param("baslangic", "2026-01-01")
+                        .param("bitis", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.satirlar[0].masrafMerkezi").value("Merkez"))
+                .andExpect(jsonPath("$.toplamAdet").value(1))
+                .andExpect(jsonPath("$.toplamTutar").value(150.00));
+
+        verify(masrafService).masrafMerkeziRaporu(eq(1L),
+                eq(LocalDate.of(2026, 1, 1)), eq(LocalDate.of(2026, 12, 31)));
     }
 
     @Test

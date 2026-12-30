@@ -64,6 +64,7 @@ class FaturaServiceTest {
     @Mock private EmailService emailService;
     @Mock private PdfRaporService pdfRaporService;
     @Mock private com.raspel.erp.repository.sistem.SirketRepository sirketRepository;
+    @Mock private com.raspel.erp.repository.sistem.ProjeRepository projeRepository;
     @Mock private TenantChecker tenantChecker;
     @Mock private CacheYardimci cacheYardimci;
     @Mock private com.raspel.erp.service.envanter.StokSeriService stokSeriService;

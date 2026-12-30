@@ -16,6 +16,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import com.raspel.erp.entity.finans.Masraf;
+import java.time.LocalDate;
+import java.util.Map;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @Tag(name = "Masraflar", description = "Masraf yönetimi API")
 @RestController
@@ -43,16 +46,30 @@ public class MasrafController {
 
     @GetMapping("/filtreli")
     @Operation(summary = "Masraf ara/filtrele (sayfalı)",
-            description = "Kategori, tarih aralığı ve kategori/açıklama/belge no araması")
+            description = "Kategori, tarih aralığı, masraf merkezi, proje ve kategori/açıklama/belge no araması")
     public ResponseEntity<Page<MasrafDTO>> filtreli(
             HttpServletRequest request,
             @RequestParam(required = false) String kategori,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate baslangic,
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate bitis,
             @RequestParam(required = false) String q,
+            @RequestParam(required = false) String masrafMerkezi,
+            @RequestParam(required = false) Long projeId,
             @PageableDefault(size = 50, sort = "tarih", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
         Long sirketId = (Long) request.getAttribute("sirketId");
-        return ResponseEntity.ok(masrafService.filtreli(sirketId, kategori, baslangic, bitis, q, pageable));
+        return ResponseEntity.ok(masrafService.filtreli(sirketId, kategori, baslangic, bitis, q,
+                masrafMerkezi, projeId, pageable));
+    }
+
+    @GetMapping("/masraf-merkezi")
+    @Operation(summary = "Masraf merkezi raporu",
+            description = "Tarih aralığında masraf merkezi kırılımlı adet/tutar/matrah/KDV toplamları")
+    public ResponseEntity<Map<String, Object>> masrafMerkeziRaporu(
+            HttpServletRequest request,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate baslangic,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bitis) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(masrafService.masrafMerkeziRaporu(sirketId, baslangic, bitis));
     }
 
     @GetMapping("/{id}")

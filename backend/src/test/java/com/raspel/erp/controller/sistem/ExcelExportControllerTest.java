@@ -346,7 +346,7 @@ class ExcelExportControllerTest {
 
     @Test
     void masraflar_excelDoner() throws Exception {
-        when(masrafService.filtreli(any(), any(), any(), any(), any(), any()))
+        when(masrafService.filtreli(any(), any(), any(), any(), any(), any(), any(), any()))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(
                         com.raspel.erp.dto.finans.MasrafDTO.builder()
                                 .id(1L).kategori("OFIS").tutar(new java.math.BigDecimal("750")).build())));

@@ -3,6 +3,7 @@ package com.raspel.erp.controller.sistem;
 import com.raspel.erp.dto.sistem.GorevDTO;
 import com.raspel.erp.dto.sistem.ProjeDTO;
 import com.raspel.erp.service.sistem.ProjeService;
+import com.raspel.erp.service.finans.ProjeKarlilikService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,12 +28,24 @@ import com.raspel.erp.entity.sistem.Proje;
 public class ProjeController {
 
     private final ProjeService projeService;
+    private final ProjeKarlilikService projeKarlilikService;
 
     @GetMapping
     @Operation(summary = "Tüm projeleri getir", description = "Tüm projeleri listeler")
     public ResponseEntity<Page<ProjeDTO>> tumu(jakarta.servlet.http.HttpServletRequest request, @PageableDefault(size = 50) Pageable pageable) {
         Long sirketId = (Long) request.getAttribute("sirketId");
         return ResponseEntity.ok(projeService.tumunuGetir(sirketId, pageable));
+    }
+
+    @GetMapping("/karlilik")
+    @Operation(summary = "Proje kârlılık raporu",
+            description = "Tarih aralığında proje bazında gelir, gider, masraf, net kâr ve kâr marjı")
+    public ResponseEntity<Map<String, Object>> karlilik(
+            jakarta.servlet.http.HttpServletRequest request,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate baslangic,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate bitis) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        return ResponseEntity.ok(projeKarlilikService.karlilik(sirketId, baslangic, bitis));
     }
 
     @GetMapping("/{id}")

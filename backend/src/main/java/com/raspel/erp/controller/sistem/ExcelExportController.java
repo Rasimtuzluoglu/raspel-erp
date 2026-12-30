@@ -357,7 +357,7 @@ public class ExcelExportController {
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate bitis,
             @RequestParam(required = false) String q) {
         Long sirketId = (Long) req.getAttribute("sirketId");
-        var list = masrafService.filtreli(sirketId, kategori, baslangic, bitis, q, MAX_EXPORT_PAGE).getContent();
+        var list = masrafService.filtreli(sirketId, kategori, baslangic, bitis, q, null, null, MAX_EXPORT_PAGE).getContent();
         var rows = list.stream().map(m -> {
             Map<String, Object> satir = new LinkedHashMap<>();
             satir.put("ID", m.getId()); satir.put("Tarih", m.getTarih());

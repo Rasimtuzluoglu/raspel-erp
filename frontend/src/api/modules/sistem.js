@@ -343,6 +343,10 @@ export const projeAPI = {
   getAll(params, config = {}) {
     return apiClient.get('/projeler', { ...config, params })
   },
+  /** Proje karlilik raporu: baslangic/bitis (YYYY-MM-DD). */
+  karlilik(params = {}) {
+    return apiClient.get('/projeler/karlilik', { params })
+  },
   getById(id) {
     return apiClient.get(`/projeler/${id}`)
   },

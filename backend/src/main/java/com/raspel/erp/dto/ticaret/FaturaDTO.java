@@ -85,6 +85,11 @@ public class FaturaDTO {
     private String driverAd;
     private Long depoId;
     private Long subeId;
+    /** Masraf merkezi (opsiyonel, serbest metin). */
+    @Size(max = 100, message = "Masraf merkezi en fazla 100 karakter olabilir")
+    private String masrafMerkezi;
+    /** İlgili proje (opsiyonel; proje kârlılık raporunda kullanılır). */
+    private Long projeId;
     private String depoAd;
     private String paraBirimi;
     /** Dövizli faturada kayıt anındaki kur; verilmezse TCMB satış kuru kullanılır. */

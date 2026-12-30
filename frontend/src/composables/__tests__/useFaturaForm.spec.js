@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { defineComponent, nextTick } from 'vue'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { useRoute, useRouter } from 'vue-router'
 import { useFaturaForm } from '../useFaturaForm.js'
 
@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => {
     siparisAPI: { getAll: vi.fn(), getById: vi.fn() },
     irsaliyeAPI: { filtreli: vi.fn(), getById: vi.fn() },
     teklifAPI: { getAll: vi.fn(), getById: vi.fn() },
+    projeAPI: { getAll: vi.fn() },
     stokAPI: { getById: vi.fn() },
     pdfAPI: { fatura: vi.fn(), faturaOnizleme: vi.fn() },
     eFaturaAPI: {
@@ -145,6 +146,7 @@ beforeEach(() => {
   mocks.api.personelAPI.getAll.mockResolvedValue({ data: [] })
   mocks.api.teslimatAPI.suruculer.mockResolvedValue({ data: [] })
   mocks.api.teslimatAPI.olustur.mockResolvedValue({ data: { id: 1 } })
+  mocks.api.projeAPI.getAll.mockResolvedValue({ data: [] })
   mocks.api.faturaAPI.cariSonFatura.mockResolvedValue({ data: null })
 })
 
@@ -421,5 +423,67 @@ describe('useFaturaForm — taslak otomatik kaydetme ve geri yükleme sorusu', (
     localStorage.setItem(YENI_ANAHTAR, JSON.stringify({ aciklama: 'Vazgecilecek' }))
     api.taslagiBirak()
     expect(localStorage.getItem(YENI_ANAHTAR)).toBeNull()
+  })
+})
+
+describe('useFaturaForm — proje ve masraf merkezi', () => {
+  it('proje listesini yükler ve yeni faturada projeId/masrafMerkezi payloada eklenir', async () => {
+    mocks.api.projeAPI.getAll.mockResolvedValue({
+      data: { content: [{ id: 4, ad: 'Proje Alfa' }] }
+    })
+    mocks.faturaStore.addFatura.mockImplementation(async (data) => dtoUret(61, data))
+    const api = await kur()
+    await api.hazirla()
+    await flushPromises()
+    expect(mocks.api.projeAPI.getAll).toHaveBeenCalledWith({ size: 500 })
+    expect(api.projeler.value).toEqual([{ id: 4, ad: 'Proje Alfa' }])
+    formDoldur(api.form)
+    api.form.value.projeId = 4
+    api.form.value.masrafMerkezi = '  Merkez A  '
+    await api.taslakKaydet()
+    expect(mocks.faturaStore.addFatura).toHaveBeenCalledTimes(1)
+    expect(mocks.faturaStore.addFatura.mock.calls[0][0]).toMatchObject({
+      projeId: 4,
+      masrafMerkezi: 'Merkez A'
+    })
+  })
+
+  it('boş masraf merkezi null, projeId null gider', async () => {
+    mocks.faturaStore.addFatura.mockImplementation(async (data) => dtoUret(62, data))
+    const api = await kur()
+    await api.hazirla()
+    formDoldur(api.form)
+    await api.taslakKaydet()
+    const payload = mocks.faturaStore.addFatura.mock.calls[0][0]
+    expect(payload.projeId).toBeNull()
+    expect(payload.masrafMerkezi).toBeNull()
+  })
+
+  it('düzenlemede mevcut proje/masraf merkezi yüklenir ve güncellemede korunur', async () => {
+    route.params.id = '12'
+    const mevcut = {
+      id: 12,
+      faturaNumarasi: 'FTR-12',
+      durum: 'TASLAK',
+      cariHesapId: 3,
+      cariHesapAd: 'Acme Ltd.',
+      tur: 'SATIS',
+      tarih: '2026-08-20',
+      paraBirimi: 'TRY',
+      projeId: 9,
+      masrafMerkezi: 'Merkez B',
+      kalemler: [{ id: 1, aciklama: 'Eski', adet: 1, birimFiyat: 50, kdvOrani: 20 }]
+    }
+    mocks.faturaStore.getFaturaById.mockResolvedValue(mevcut)
+    mocks.faturaStore.updateFatura.mockResolvedValue({ ...mevcut, kalemler: [] })
+    const api = await kur()
+    await api.hazirla()
+    expect(api.form.value.projeId).toBe(9)
+    expect(api.form.value.masrafMerkezi).toBe('Merkez B')
+    await api.taslakKaydet()
+    expect(mocks.faturaStore.updateFatura).toHaveBeenCalledWith(
+      12,
+      expect.objectContaining({ projeId: 9, masrafMerkezi: 'Merkez B' })
+    )
   })
 })

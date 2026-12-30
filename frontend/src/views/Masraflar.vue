@@ -78,6 +78,36 @@
         class="arac-tarih"
         @update:model-value="filtreDegisti"
       />
+      <label
+        for="masraf-filtre-proje"
+        class="sr-only"
+      >{{ t('masraflar.proje') }}</label>
+      <Select
+        v-model="projeFiltre"
+        input-id="masraf-filtre-proje"
+        :options="projeler"
+        option-label="ad"
+        option-value="id"
+        :placeholder="t('masraflar.proje')"
+        filter
+        show-clear
+        class="arac-secim"
+        data-test="masraf-filtre-proje"
+        @change="filtreDegisti"
+      />
+      <label
+        for="masraf-filtre-merkez"
+        class="sr-only"
+      >{{ t('masraflar.masrafMerkezi') }}</label>
+      <InputText
+        id="masraf-filtre-merkez"
+        v-model="masrafMerkeziFiltre"
+        :placeholder="t('masraflar.masrafMerkezi')"
+        maxlength="100"
+        class="arac-merkez"
+        data-test="masraf-filtre-merkez"
+        @input="aramaGirdi"
+      />
       <span class="arac-bosluk" />
       <Button
         v-if="filtreVar"
@@ -136,6 +166,22 @@
           field="aciklama"
           :header="t('common.description')"
         />
+        <Column
+          field="masrafMerkezi"
+          :header="t('masraflar.masrafMerkezi')"
+        >
+          <template #body="{ data }">
+            {{ data.masrafMerkezi || '-' }}
+          </template>
+        </Column>
+        <Column
+          field="projeId"
+          :header="t('masraflar.proje')"
+        >
+          <template #body="{ data }">
+            {{ projeAdi(data.projeId) }}
+          </template>
+        </Column>
         <Column
           field="tutar"
           :header="t('common.amount')"
@@ -232,6 +278,13 @@
           {{ m.aciklama }}
         </p>
         <div
+          v-if="m.masrafMerkezi || m.projeId"
+          class="mmk-satir mmk-alt"
+        >
+          <span v-if="m.masrafMerkezi"><i class="pi pi-tag" /> {{ m.masrafMerkezi }}</span>
+          <span v-if="m.projeId"><i class="pi pi-folder" /> {{ projeAdi(m.projeId) }}</span>
+        </div>
+        <div
           v-if="m.belgeNo"
           class="mmk-satir mmk-alt"
         >
@@ -239,6 +292,8 @@
         </div>
       </article>
     </div>
+
+    <MasrafMerkeziRaporu />
 
     <AppDialog
       v-model:visible="dialog"
@@ -265,6 +320,32 @@
             option-value="value"
             :placeholder="t('masraflar.kategoriSecin')"
             class="w-full"
+          />
+        </div>
+        <div class="field">
+          <label for="masraf-merkezi">{{ t('masraflar.masrafMerkezi') }}</label>
+          <InputText
+            id="masraf-merkezi"
+            v-model="form.masrafMerkezi"
+            :placeholder="t('masraflar.masrafMerkeziPlaceholder')"
+            maxlength="100"
+            class="w-full"
+            data-test="masraf-merkezi"
+          />
+        </div>
+        <div class="field">
+          <label for="masraf-proje">{{ t('masraflar.proje') }}</label>
+          <Select
+            v-model="form.projeId"
+            input-id="masraf-proje"
+            :options="projeler"
+            option-label="ad"
+            option-value="id"
+            :placeholder="t('masraflar.projeSecin')"
+            filter
+            show-clear
+            class="w-full"
+            data-test="masraf-proje"
           />
         </div>
         <div class="field">
@@ -400,12 +481,13 @@ import { useToast } from 'primevue/usetoast'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useAuthStore } from '../stores/authStore.js'
-import { masrafAPI, kasaAPI, bankaAPI, cariHesapAPI, excelAPI } from '../api/index.js'
+import { masrafAPI, kasaAPI, bankaAPI, cariHesapAPI, projeAPI, excelAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import PageHeader from '../components/PageHeader.vue'
 import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import MasrafDetayDrawer from '../components/MasrafDetayDrawer.vue'
+import MasrafMerkeziRaporu from '../components/MasrafMerkeziRaporu.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import AppDialog from '../components/AppDialog.vue'
 import { formatCurrency } from '../utils/format.js'
@@ -431,12 +513,15 @@ const duzenleme = ref(false)
 const kasalar = ref([])
 const bankalar = ref([])
 const cariHesaplar = ref([])
+const projeler = ref([])
 const ozet = ref({ buAyToplam: 0, buYilToplam: 0, buYilKdv: 0, toplamKayit: 0 })
 const detayDrawer = ref(false)
 const detay = ref(null)
 
 const arama = ref('')
 const kategoriFiltre = ref('TUMU')
+const projeFiltre = ref(null)
+const masrafMerkeziFiltre = ref('')
 const tarihAraligi = ref([new Date(new Date().getFullYear(), new Date().getMonth(), 1), new Date()])
 const toplam = ref(0)
 const sayfa = ref(0)
@@ -484,17 +569,24 @@ const hesapAdi = (m) => {
   if (m.bankaId) return bankalar.value.find((b) => b.id === m.bankaId)?.ad || ''
   return ''
 }
+const projeAdi = (id) => {
+  if (id === null || id === undefined || id === '') return '-'
+  return projeler.value.find((p) => p.id === id)?.ad || '-'
+}
 
 const filtreVar = computed(
   () =>
     !!arama.value.trim() ||
     !!tarihAraligi.value?.[0] ||
-    kategoriFiltre.value !== 'TUMU'
+    kategoriFiltre.value !== 'TUMU' ||
+    (projeFiltre.value !== null && projeFiltre.value !== undefined) ||
+    !!masrafMerkeziFiltre.value.trim()
 )
 
 const bosForm = () => ({
   tarih: new Date(), kategori: '', cariHesapId: null, aciklama: '', tutar: 0, belgeNo: '',
-  kdvOrani: 20, odemeYontemi: null, kasaId: null, bankaId: null
+  kdvOrani: 20, odemeYontemi: null, kasaId: null, bankaId: null,
+  masrafMerkezi: '', projeId: null
 })
 const form = ref(bosForm())
 
@@ -527,6 +619,9 @@ const filtreParams = () => {
   if (arama.value.trim()) p.q = arama.value.trim()
   if (tarihAraligi.value?.[0]) p.baslangic = getLocalDateString(tarihAraligi.value[0])
   if (tarihAraligi.value?.[1]) p.bitis = getLocalDateString(tarihAraligi.value[1])
+  if (projeFiltre.value !== null && projeFiltre.value !== undefined) p.projeId = projeFiltre.value
+  const merkez = (masrafMerkeziFiltre.value || '').trim()
+  if (merkez) p.masrafMerkezi = merkez
   return p
 }
 
@@ -572,6 +667,13 @@ const yukle = async () => {
     bankalar.value = []
     cariHesaplar.value = []
   }
+  // Proje listesi alinamazsa form/filtre secicileri bos kalir; sayfa calismaya devam eder.
+  try {
+    const projeRes = await projeAPI.getAll({ size: 500 })
+    projeler.value = unwrapList(projeRes)
+  } catch {
+    projeler.value = []
+  }
   yukleniyor.value = false
   ozetYukle()
 }
@@ -590,6 +692,8 @@ const filtreTemizle = () => {
   arama.value = ''
   kategoriFiltre.value = 'TUMU'
   tarihAraligi.value = null
+  projeFiltre.value = null
+  masrafMerkeziFiltre.value = ''
   filtreDegisti()
 }
 
@@ -638,7 +742,12 @@ const excelIndir = async () => {
 const dialogAc = (data) => {
   duzenleme.value = !!data
   form.value = data
-    ? { ...data, tarih: data.tarih ? new Date(data.tarih) : new Date() }
+    ? {
+        ...data,
+        tarih: data.tarih ? new Date(data.tarih) : new Date(),
+        masrafMerkezi: data.masrafMerkezi || '',
+        projeId: data.projeId ?? null
+      }
     : bosForm()
   dialog.value = true
 }
@@ -660,9 +769,12 @@ const kaydet = async () => {
   }
   kaydediliyor.value = true
   try {
+    const masrafMerkezi = String(form.value.masrafMerkezi || '').trim()
     const payload = {
       ...form.value,
-      tarih: form.value.tarih ? getLocalDateString(form.value.tarih) : null
+      tarih: form.value.tarih ? getLocalDateString(form.value.tarih) : null,
+      masrafMerkezi: masrafMerkezi || null,
+      projeId: form.value.projeId ?? null
     }
     if (duzenleme.value) {
       await masrafAPI.update(form.value.id, payload)
@@ -775,6 +887,9 @@ const sil = (data) => {
 }
 .arac-tarih {
   min-width: 220px;
+}
+.arac-merkez {
+  min-width: 170px;
 }
 .masraf-mobil {
   display: none;
@@ -912,7 +1027,8 @@ const sil = (data) => {
     max-width: none;
   }
   .arac-secim,
-  .arac-tarih {
+  .arac-tarih,
+  .arac-merkez {
     flex: 1 1 45%;
     min-width: 0;
   }

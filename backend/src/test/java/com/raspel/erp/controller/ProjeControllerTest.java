@@ -45,6 +45,9 @@ class ProjeControllerTest {
     @MockitoBean
     private ProjeService projeService;
 
+    @MockitoBean
+    private com.raspel.erp.service.finans.ProjeKarlilikService projeKarlilikService;
+
     @Test
     void shouldGetAll() throws Exception {
         var list = List.of(ProjeDTO.builder().id(1L).ad("Proje A").durum("DEVAM_EDIYOR").build());
@@ -63,6 +66,27 @@ class ProjeControllerTest {
         mockMvc.perform(get("/api/projeler").param("sirketId", "1").requestAttr("sirketId", 1L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].ad").value("Proje A"));
+    }
+
+    @Test
+    void shouldGetKarlilik() throws Exception {
+        when(projeKarlilikService.karlilik(eq(1L), any(), any()))
+                .thenReturn(Map.of(
+                        "baslangic", LocalDate.of(2026, 1, 1),
+                        "bitis", LocalDate.of(2026, 12, 31),
+                        "projeler", List.of(Map.of("projeId", 5L, "projeAd", "Proje A", "netKar", new java.math.BigDecimal("450.00"))),
+                        "toplamNetKar", new java.math.BigDecimal("450.00")));
+
+        mockMvc.perform(get("/api/projeler/karlilik")
+                        .requestAttr("sirketId", 1L)
+                        .param("baslangic", "2026-01-01")
+                        .param("bitis", "2026-12-31"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projeler[0].projeAd").value("Proje A"))
+                .andExpect(jsonPath("$.toplamNetKar").value(450.00));
+
+        verify(projeKarlilikService).karlilik(eq(1L),
+                eq(LocalDate.of(2026, 1, 1)), eq(LocalDate.of(2026, 12, 31)));
     }
 
     @Test

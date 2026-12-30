@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.30.0 — Faz 9C-1 Cari avans merkezi + manuel mahsup)
+## Güncel Durum (v2.31.0 — Faz 9C-2 Masraf merkezi + proje kârlılığı)
 
-- Testler: **3137 backend** (JUnit 5, 1 skipped) + **497 dosya / 5040 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V232** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu).
+- Testler: **3151 backend** (JUnit 5, 1 skipped) + **498 dosya / 5059 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V233** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,5 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Özellik / v2.31.0 — Faz 9C-2 Masraf merkezi + proje kârlılığı (tamamlandı, v2.31.0)
+
+- **DB/API:** V233 ile masraf ve fatura tablolarına `masraf_merkezi` + `proje_id`; Masraf/Fatura DTO-servis doğrulama ve kayıt akışları; `/api/masraflar/filtreli` yeni filtreler; `GET /api/masraflar/masraf-merkezi` (masraf merkezi kırılımlı rapor, `ATANMAMIS`); `ProjeKarlilikService` + `GET /api/projeler/karlilik` (satış/alış faturaları + masraf → gelir/gider/masraf/net kâr/marj).
+- **UI:** Masraflar formunda masraf merkezi + proje, tablo/kart kolonları, filtreler ve Masraf Merkezi Raporu bileşeni; Projeler sayfasında Kârlılık sekmesi (KPI + tablo + toplam); fatura formunda opsiyonel proje/masraf merkezi.
+- **Doğrulama:** Backend 3151 test, frontend 498 dosya / 5059 test; lint/i18n:strict/design token/build/bundle temiz.
 
 ### Özellik / v2.30.0 — Faz 9C-1 Cari avans merkezi + manuel mahsup (tamamlandı, v2.30.0)
 

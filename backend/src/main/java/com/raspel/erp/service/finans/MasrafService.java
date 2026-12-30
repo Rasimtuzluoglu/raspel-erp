@@ -7,6 +7,7 @@ import com.raspel.erp.entity.finans.BankaHareketi;
 import com.raspel.erp.entity.finans.Kasa;
 import com.raspel.erp.entity.finans.KasaHareket;
 import com.raspel.erp.entity.finans.Masraf;
+import com.raspel.erp.entity.sistem.Proje;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.finans.BankaHareketiRepository;
@@ -14,6 +15,7 @@ import com.raspel.erp.repository.finans.BankaRepository;
 import com.raspel.erp.repository.finans.KasaHareketRepository;
 import com.raspel.erp.repository.finans.KasaRepository;
 import com.raspel.erp.repository.finans.MasrafRepository;
+import com.raspel.erp.repository.sistem.ProjeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -23,8 +25,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -51,6 +59,7 @@ public class MasrafService {
     private final com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
     private final com.raspel.erp.service.sistem.KategoriService kategoriService;
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    private final ProjeRepository projeRepository;
 
     @Transactional(readOnly = true)
     public Page<MasrafDTO> tumunuGetir(Long sirketId, Pageable pageable) {
@@ -91,17 +100,96 @@ public class MasrafService {
      */
     @Transactional(readOnly = true)
     public Page<MasrafDTO> filtreli(Long sirketId, String kategori, LocalDate baslangic,
-                                    LocalDate bitis, String q, Pageable pageable) {
+                                    LocalDate bitis, String q, String masrafMerkezi, Long projeId,
+                                    Pageable pageable) {
         if (sirketId == null) {
             return Page.empty(pageable);
         }
         String kategoriFiltre = (kategori == null || kategori.isBlank() || "TUMU".equalsIgnoreCase(kategori))
                 ? null : kategori.trim().toUpperCase(Locale.ROOT);
+        String merkezFiltre = normalizeMasrafMerkezi(masrafMerkezi);
         // `:q` ham terim değil, joker kaçışlı `%terim%` deseni olmalı
         // (PostgreSQL lower(bytea) hatasını önleyen `LIKE :q ESCAPE '\\'` kalıbı).
         String arama = com.raspel.erp.util.AramaTemizleyici.like(q);
-        return masrafRepository.filtrele(sirketId, kategoriFiltre, baslangic, bitis, arama, pageable)
+        return masrafRepository.filtrele(sirketId, kategoriFiltre, baslangic, bitis, arama,
+                        merkezFiltre, projeId, pageable)
                 .map(this::entityToDTO);
+    }
+
+    /**
+     * Masraf merkezi kırılımlı masraf raporu. Masraf merkezi tanımsız kayıtlar
+     * {@code ATANMAMIS} anahtarı altında toplanır.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> masrafMerkeziRaporu(Long sirketId, LocalDate baslangic, LocalDate bitis) {
+        LocalDate bas = baslangic != null ? baslangic : LocalDate.of(2000, 1, 1);
+        LocalDate bit = bitis != null ? bitis : LocalDate.now();
+        if (bas.isAfter(bit)) {
+            throw new BusinessException("Başlangıç tarihi bitiş tarihinden sonra olamaz");
+        }
+        Map<String, Object> sonuc = new LinkedHashMap<>();
+        sonuc.put("baslangic", bas);
+        sonuc.put("bitis", bit);
+        if (sirketId == null) {
+            sonuc.put("satirlar", List.of());
+            sonuc.put("toplamAdet", 0L);
+            sonuc.put("toplamTutar", para(BigDecimal.ZERO));
+            sonuc.put("toplamMatrah", para(BigDecimal.ZERO));
+            sonuc.put("toplamKdv", para(BigDecimal.ZERO));
+            return sonuc;
+        }
+
+        Map<String, Grup> gruplar = new LinkedHashMap<>();
+        long toplamAdet = 0L;
+        BigDecimal toplamTutar = BigDecimal.ZERO;
+        BigDecimal toplamMatrah = BigDecimal.ZERO;
+        BigDecimal toplamKdv = BigDecimal.ZERO;
+
+        for (Masraf m : masrafRepository.findBySirketIdAndTarihBetween(sirketId, bas, bit)) {
+            String anahtar = (m.getMasrafMerkezi() == null || m.getMasrafMerkezi().isBlank())
+                    ? "ATANMAMIS" : m.getMasrafMerkezi().trim();
+            Grup g = gruplar.computeIfAbsent(anahtar, k -> new Grup());
+            BigDecimal tutar = m.getTutar() != null ? m.getTutar() : BigDecimal.ZERO;
+            BigDecimal matrah = m.getMatrah() != null ? m.getMatrah() : BigDecimal.ZERO;
+            BigDecimal kdv = m.getKdvTutar() != null ? m.getKdvTutar() : BigDecimal.ZERO;
+            g.adet++;
+            g.tutar = g.tutar.add(tutar);
+            g.matrah = g.matrah.add(matrah);
+            g.kdvTutar = g.kdvTutar.add(kdv);
+            toplamAdet++;
+            toplamTutar = toplamTutar.add(tutar);
+            toplamMatrah = toplamMatrah.add(matrah);
+            toplamKdv = toplamKdv.add(kdv);
+        }
+
+        List<Map<String, Object>> satirlar = new ArrayList<>();
+        for (Map.Entry<String, Grup> e : gruplar.entrySet()) {
+            Grup g = e.getValue();
+            Map<String, Object> satir = new LinkedHashMap<>();
+            satir.put("masrafMerkezi", e.getKey());
+            satir.put("adet", g.adet);
+            satir.put("tutar", para(g.tutar));
+            satir.put("matrah", para(g.matrah));
+            satir.put("kdvTutar", para(g.kdvTutar));
+            satirlar.add(satir);
+        }
+        satirlar.sort(Comparator
+                .comparing((Map<String, Object> s) -> (BigDecimal) s.get("tutar"), Comparator.reverseOrder())
+                .thenComparing(s -> (String) s.get("masrafMerkezi")));
+
+        sonuc.put("satirlar", satirlar);
+        sonuc.put("toplamAdet", toplamAdet);
+        sonuc.put("toplamTutar", para(toplamTutar));
+        sonuc.put("toplamMatrah", para(toplamMatrah));
+        sonuc.put("toplamKdv", para(toplamKdv));
+        return sonuc;
+    }
+
+    private static final class Grup {
+        long adet;
+        BigDecimal tutar = BigDecimal.ZERO;
+        BigDecimal matrah = BigDecimal.ZERO;
+        BigDecimal kdvTutar = BigDecimal.ZERO;
     }
 
     @CacheEvict(value = "lookup", allEntries = true)
@@ -113,6 +201,8 @@ public class MasrafService {
             throw new BusinessException("Ödeme hem kasadan hem bankadan yapılamaz; tek hesap seçin");
         }
         masrafDogrula(dto.getKategori(), dto.getOdemeYontemi(), dto.getCariHesapId());
+        String masrafMerkezi = normalizeMasrafMerkezi(dto.getMasrafMerkezi());
+        Long projeId = projeDogrula(dto.getProjeId(), sirketId);
         LocalDate tarih = dto.getTarih() != null ? dto.getTarih() : LocalDate.now();
         donemService.kilitKontrol(sirketId, tarih, "masraf oluşturma");
 
@@ -146,6 +236,8 @@ public class MasrafService {
                 .odemeYontemi(normalizeOdemeYontemi(dto.getOdemeYontemi()))
                 .kasaId(dto.getKasaId())
                 .bankaId(dto.getBankaId())
+                .masrafMerkezi(masrafMerkezi)
+                .projeId(projeId)
                 .sirketId(sirketId)
                 .subeId(subeId)
                 .build();
@@ -175,6 +267,8 @@ public class MasrafService {
         String yeniOdeme = dto.getOdemeYontemi() != null ? dto.getOdemeYontemi() : masraf.getOdemeYontemi();
         Long yeniCari = dto.getCariHesapId() != null ? dto.getCariHesapId() : masraf.getCariHesapId();
         masrafDogrula(yeniKategori, yeniOdeme, yeniCari);
+        String yeniMasrafMerkezi = normalizeMasrafMerkezi(dto.getMasrafMerkezi());
+        Long yeniProjeId = projeDogrula(dto.getProjeId(), masraf.getSirketId());
 
         // Eski ödeme (varsa) geri alınır; kasa/banka eski tutar kadar iade edilir.
         odemeTersineCevir(masraf);
@@ -193,6 +287,9 @@ public class MasrafService {
         // (null = ödeme hesabı yok / kaldırılır). Böylece kasa↔banka geçişi doğru işler.
         masraf.setKasaId(dto.getKasaId());
         masraf.setBankaId(dto.getBankaId());
+        // PUT (tam güncelleme): masraf merkezi/proje null gelirse temizlenir.
+        masraf.setMasrafMerkezi(yeniMasrafMerkezi);
+        masraf.setProjeId(yeniProjeId);
         if (dto.getSubeId() != null) {
             var aktifKapsam = com.raspel.erp.service.sube.SubeKapsamYardimcisi.aktif();
             if (aktifKapsam == null || !aktifKapsam.kisitli()) masraf.setSubeId(dto.getSubeId());
@@ -333,6 +430,31 @@ public class MasrafService {
                 ? null : odemeYontemi.trim().toUpperCase(Locale.ROOT);
     }
 
+    /** Masraf merkezi: null/blank -> null, trim, en fazla 100 karakter. */
+    private String normalizeMasrafMerkezi(String s) {
+        if (s == null || s.isBlank()) return null;
+        String t = s.trim();
+        if (t.length() > 100) {
+            throw new BusinessException("Masraf merkezi en fazla 100 karakter olabilir");
+        }
+        return t;
+    }
+
+    /** Proje varsa varlığını ve şirket uyumunu doğrular; null ise null döner. */
+    private Long projeDogrula(Long projeId, Long sirketId) {
+        if (projeId == null) return null;
+        Proje proje = projeRepository.findById(projeId)
+                .orElseThrow(() -> new ResourceNotFoundException("Proje", projeId));
+        if (sirketId != null && !sirketId.equals(proje.getSirketId())) {
+            throw new BusinessException("Proje bu şirkete ait değil");
+        }
+        return projeId;
+    }
+
+    private static BigDecimal para(BigDecimal v) {
+        return (v != null ? v : BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+    }
+
     private MasrafDTO entityToDTO(Masraf m) {
         return MasrafDTO.builder()
                 .id(m.getId()).tarih(m.getTarih()).tutar(m.getTutar())
@@ -341,6 +463,7 @@ public class MasrafService {
                 .cariHesapId(m.getCariHesapId()).belgeNo(m.getBelgeNo())
                 .kdvOrani(m.getKdvOrani()).kdvTutar(m.getKdvTutar()).matrah(m.getMatrah())
                 .odemeYontemi(m.getOdemeYontemi()).kasaId(m.getKasaId()).bankaId(m.getBankaId())
+                .masrafMerkezi(m.getMasrafMerkezi()).projeId(m.getProjeId())
                 .sirketId(m.getSirketId()).subeId(m.getSubeId()).olusturmaTarihi(m.getOlusturmaTarihi())
                 .build();
     }

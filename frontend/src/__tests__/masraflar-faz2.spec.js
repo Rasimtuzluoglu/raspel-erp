@@ -36,7 +36,7 @@ describe('Masraflar — Faz 2', () => {
 
   it('backend: Excel filtre parametreleri', () => {
     expect(excelController).toMatch(/@GetMapping\("\/masraflar"\)/)
-    expect(excelController).toMatch(/masrafService\.filtreli\(sirketId, kategori, baslangic, bitis, q, MAX_EXPORT_PAGE\)/)
+    expect(excelController).toMatch(/masrafService\.filtreli\(sirketId, kategori, baslangic, bitis, q,[^)]*MAX_EXPORT_PAGE\)/)
   })
 
   it('frontend: lazy tablo + filtre parametreleri', () => {

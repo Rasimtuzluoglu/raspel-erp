@@ -107,6 +107,14 @@ public class Fatura {
     @Builder.Default
     private List<FaturaKalem> kalemler = new ArrayList<>();
 
+    /** Masraf merkezi (opsiyonel, serbest metin). */
+    @Column(name = "masraf_merkezi", length = 100)
+    private String masrafMerkezi;
+
+    /** İlgili proje (opsiyonel; proje kârlılık raporunda kullanılır). */
+    @Column(name = "proje_id")
+    private Long projeId;
+
     @Column(name = "sirket_id")
     private Long sirketId;
 

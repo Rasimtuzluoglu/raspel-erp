@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -41,6 +42,11 @@ public class MasrafDTO {
     private Long kasaId;
     /** Ödeme yapılan banka; seçilirse masraf anında banka çıkışı işlenir. */
     private Long bankaId;
+    /** Masraf merkezi (opsiyonel, serbest metin). */
+    @Size(max = 100, message = "Masraf merkezi en fazla 100 karakter olabilir")
+    private String masrafMerkezi;
+    /** İlgili proje (opsiyonel). */
+    private Long projeId;
     private Long sirketId;
     private Long subeId;
     private LocalDateTime olusturmaTarihi;

@@ -9,7 +9,7 @@ import { useFaturaStore } from '../stores/faturaStore.js'
 import { useCariHesapStore } from '../stores/cariHesapStore.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { idempotencyAnahtari } from '../api/idempotency.js'
-import { faturaAPI, depoAPI, personelAPI, teslimatAPI, siparisAPI, irsaliyeAPI, teklifAPI, stokAPI, pdfAPI, eFaturaAPI } from '../api/index.js'
+import { faturaAPI, depoAPI, personelAPI, teslimatAPI, siparisAPI, irsaliyeAPI, teklifAPI, projeAPI, stokAPI, pdfAPI, eFaturaAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { satisPayloadUret } from '../utils/satisPayload.js'
 import { kalemNetTutar, kalemKdv, kdvOrani } from '../utils/faturaHesapla.js'
@@ -31,6 +31,8 @@ export const bosFaturaFormu = () => ({
   kur: null,
   siparisId: null,
   irsaliyeId: null,
+  projeId: null,
+  masrafMerkezi: '',
   aciklama: '',
   driverId: null,
   beklenenTeslimTarihi: null,
@@ -51,6 +53,8 @@ const faturadanForm = (f) => ({
   kur: f.kur ?? null,
   siparisId: f.siparisId ?? null,
   irsaliyeId: f.irsaliyeId ?? null,
+  projeId: f.projeId ?? null,
+  masrafMerkezi: f.masrafMerkezi || '',
   aciklama: f.aciklama || '',
   driverId: null,
   beklenenTeslimTarihi: null,
@@ -102,6 +106,7 @@ export function useFaturaForm() {
   const depolar = ref([])
   const personelListesi = ref([])
   const suruculer = ref([])
+  const projeler = ref([])
 
   const faturaId = ref(route.params.id ? Number(route.params.id) : null)
   const kopyaId = ref(route.query.kopya ? Number(route.query.kopya) : null)
@@ -250,10 +255,12 @@ export function useFaturaForm() {
   const kurKilitli = computed(() => duzenlemeMi.value || form.value.paraBirimi === 'TRY')
 
   const listeleriYukle = async () => {
-    const [depoSonuc, personelSonuc, soforSonuc] = await Promise.allSettled([
+    const projeCagrisi = projeAPI?.getAll ? projeAPI.getAll({ size: 500 }) : Promise.resolve({ data: [] })
+    const [depoSonuc, personelSonuc, soforSonuc, projeSonuc] = await Promise.allSettled([
       depoAPI.getAll({ size: 500 }),
       personelAPI.getAll({ size: 500 }),
-      teslimatAPI.suruculer()
+      teslimatAPI.suruculer(),
+      projeCagrisi
     ])
     if (depoSonuc.status === 'fulfilled') {
       depolar.value = unwrapList(depoSonuc.value).filter((d) => d?.aktif !== false)
@@ -263,6 +270,9 @@ export function useFaturaForm() {
     }
     if (soforSonuc.status === 'fulfilled') {
       suruculer.value = soforSonuc.value?.data || []
+    }
+    if (projeSonuc.status === 'fulfilled') {
+      projeler.value = unwrapList(projeSonuc.value)
     }
   }
 
@@ -576,6 +586,8 @@ export function useFaturaForm() {
         teslimNotu: form.value.teslimNotu || null,
         depoId: form.value.depoId || null,
         paraBirimi: form.value.paraBirimi || 'TRY',
+        projeId: form.value.projeId ?? null,
+        masrafMerkezi: String(form.value.masrafMerkezi || '').trim() || null,
         krediLimitiGormezdenGel: !!krediOnayli
       }
     })
@@ -846,6 +858,7 @@ export function useFaturaForm() {
     kurKilitli,
     personelSecenekleri,
     suruculer,
+    projeler,
     teslimatVar,
     kaynaklar,
     kaynaklarYukleniyor,

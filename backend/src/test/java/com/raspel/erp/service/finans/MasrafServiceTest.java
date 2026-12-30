@@ -40,6 +40,7 @@ class MasrafServiceTest {
     @Mock private com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
     @Mock private com.raspel.erp.service.sistem.KategoriService kategoriService;
     @Mock private com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    @Mock private com.raspel.erp.repository.sistem.ProjeRepository projeRepository;
     @InjectMocks private MasrafService masrafService;
 
     private Masraf ornekMasraf(Long id) {
@@ -169,44 +170,49 @@ class MasrafServiceTest {
 
     @Test
     void filtreli_sirketYoksaBos() {
-        var sonuc = masrafService.filtreli(null, "OFIS", null, null, "abc", Pageable.unpaged());
+        var sonuc = masrafService.filtreli(null, "OFIS", null, null, "abc", null, null, Pageable.unpaged());
         assertTrue(sonuc.isEmpty());
         verifyNoInteractions(masrafRepository);
     }
 
     @Test
     void filtreli_sayfalar() {
-        when(masrafRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(), any(Pageable.class)))
+        when(masrafRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), isNull(),
+                isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(ornekMasraf(1L))));
 
-        var sonuc = masrafService.filtreli(1L, "TUMU", null, null, "   ", Pageable.unpaged());
+        var sonuc = masrafService.filtreli(1L, "TUMU", null, null, "   ", null, null, Pageable.unpaged());
 
         assertEquals(1, sonuc.getContent().size());
     }
 
     @Test
     void filtreli_kategoriVeAramaNormallestirilir() {
-        when(masrafRepository.filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("%kirtasiye%"), any(Pageable.class)))
+        when(masrafRepository.filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("%kirtasiye%"),
+                isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        masrafService.filtreli(1L, "ofis", null, null, "  KIRTASIYE  ", Pageable.unpaged());
+        masrafService.filtreli(1L, "ofis", null, null, "  KIRTASIYE  ", null, null, Pageable.unpaged());
 
-        verify(masrafRepository).filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("%kirtasiye%"), any(Pageable.class));
+        verify(masrafRepository).filtrele(eq(1L), eq("OFIS"), isNull(), isNull(), eq("%kirtasiye%"),
+                isNull(), isNull(), any(Pageable.class));
     }
 
     @Test
     void filtreli_aramaParametresiLikeDesenineCevrilir() {
-        when(masrafRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), any(), any(Pageable.class)))
+        when(masrafRepository.filtrele(eq(1L), isNull(), isNull(), isNull(), any(),
+                isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        masrafService.filtreli(1L, null, null, null, null, Pageable.unpaged());
-        masrafService.filtreli(1L, null, null, null, "   ", Pageable.unpaged());
-        masrafService.filtreli(1L, null, null, null, "  KIRTASIYE  ", Pageable.unpaged());
-        masrafService.filtreli(1L, null, null, null, "50%", Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, null, null, null, Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, "   ", null, null, Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, "  KIRTASIYE  ", null, null, Pageable.unpaged());
+        masrafService.filtreli(1L, null, null, null, "50%", null, null, Pageable.unpaged());
 
         ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
         verify(masrafRepository, times(4))
-                .filtrele(eq(1L), isNull(), isNull(), isNull(), captor.capture(), any(Pageable.class));
+                .filtrele(eq(1L), isNull(), isNull(), isNull(), captor.capture(),
+                        isNull(), isNull(), any(Pageable.class));
         assertEquals(java.util.Arrays.asList(null, null, "%kirtasiye%", "%50\\%%"), captor.getAllValues());
     }
 

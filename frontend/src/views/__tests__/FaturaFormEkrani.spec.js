@@ -115,6 +115,22 @@ describe('FaturaFormEkrani — Faz B', () => {
     expect(form).toContain('teslimatKaydet')
   })
 
+  it('opsiyonel proje ve masraf merkezi alanlari vardir ve payloada eklenir', () => {
+    expect(ekran).toContain('data-test="fatura-proje"')
+    expect(ekran).toContain('data-test="fatura-masraf-merkezi"')
+    expect(ekran).toContain('form.projeId')
+    expect(ekran).toContain('form.masrafMerkezi')
+    expect(ekran).toContain("t('faturalar.proje')")
+    expect(ekran).toContain("t('faturalar.masrafMerkezi')")
+    expect(ekran).toContain(':options="projeler"')
+    expect(form).toContain('projeAPI.getAll')
+    expect(form).toContain('projeler.value = unwrapList(projeSonuc.value)')
+    expect(form).toContain('projeId: form.value.projeId ?? null')
+    expect(form).toContain("masrafMerkezi: String(form.value.masrafMerkezi || '').trim() || null")
+    expect(form).toContain('projeId: f.projeId ?? null')
+    expect(form).toContain("masrafMerkezi: f.masrafMerkezi || ''")
+  })
+
   it('manuel kur yalnizca yeni kayitta ve TRY disinda gonderilir', () => {
     expect(form).toContain("form.value.paraBirimi !== 'TRY'")
     expect(form).toContain('cekirdek.kur = kur')
