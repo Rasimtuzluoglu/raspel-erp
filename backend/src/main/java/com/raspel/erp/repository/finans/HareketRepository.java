@@ -1,16 +1,20 @@
 package com.raspel.erp.repository.finans;
 
 import com.raspel.erp.entity.finans.Hareket;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.math.BigDecimal;
 
 /**
@@ -167,4 +171,25 @@ public interface HareketRepository extends JpaRepository<Hareket, Long> {
                    "WHERE h.tahsilat_islem_id IN (:islemIds) " +
                    "ORDER BY h.tahsilat_islem_id, h.id", nativeQuery = true)
     List<Object[]> tahsilatDagilimlariniGetir(@Param("islemIds") java.util.Collection<Long> islemIds);
+
+    // ------------------------------------------------------------------
+    // Faz 9C-1: Avans raporu + manuel avans mahsubu
+    // ------------------------------------------------------------------
+
+    /** Kilitli hareket okuması (avans mahsubu yarış koşulu önlemi). */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT h FROM Hareket h WHERE h.id = :id")
+    Optional<Hareket> findByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Faturasız ve otomatik olmayan avans/fazla ödeme adayları. İptal edilmiş
+     * satırlar {@code @SQLRestriction} ile zaten gizlenir; cariId/q filtresi
+     * serviste uygulanır.
+     */
+    @Query("SELECT h FROM Hareket h JOIN FETCH h.cariHesap c " +
+            "WHERE h.sirketId = :sirketId AND h.tur IN :turlar " +
+            "AND h.faturaId IS NULL AND h.kaynakTip IS NULL AND h.acilis = false " +
+            "ORDER BY h.hareketTarihi DESC, h.id DESC")
+    List<Hareket> avansAdaylari(@Param("sirketId") Long sirketId,
+                                @Param("turlar") Collection<Hareket.HareketTuru> turlar);
 }

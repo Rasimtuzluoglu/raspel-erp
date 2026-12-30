@@ -1062,6 +1062,10 @@ public class BankaMutabakatService {
             String satir;
             boolean ilkSatir = true;
             while ((satir = okuyucu.readLine()) != null) {
+                // UTF-8 BOM ilk satırın başında kalırsa tarih ayrıştırma başarısız olur.
+                if (ilkSatir && satir.startsWith("\uFEFF")) {
+                    satir = satir.substring(1);
+                }
                 if (satir.isBlank()) continue;
                 String[] alanlar = satir.split("[;,]");
                 // Başlık satırını atla

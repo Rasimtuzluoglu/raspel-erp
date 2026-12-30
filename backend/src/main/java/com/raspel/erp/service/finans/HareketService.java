@@ -55,6 +55,15 @@ public class HareketService {
     private final com.raspel.erp.repository.finans.BankaRepository bankaRepository;
 
     /**
+     * Faz 9C-1: Avans mahsubu gibi iç akışların fatura ödeme uygulamasını
+     * mevcut kilit/validasyon/kalan-ödenen/ödeme durumu mantığıyla çağırması
+     * için public sarmalayıcı.
+     */
+    public void faturaOdemeUygulaDis(Long faturaId, BigDecimal delta, String aciklama) {
+        faturaOdemeUygula(faturaId, delta, aciklama);
+    }
+
+    /**
      * Faturanın ödenen tutarını ve ödeme durumunu günceller.
      * delta: TAHSILAT/ODEME hareketi için pozitif, silme/güncelleme tersi için negatif.
      */

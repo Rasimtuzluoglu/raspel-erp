@@ -2,6 +2,27 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.30.0] - 2026-12-30 (Faz 9C-1 — Cari avans merkezi + manuel mahsup)
+
+### Avans altyapısı (DB + API)
+- **V232 migration:** `cari.avans_mahsup` tablosu (`avans_hareket_id`, `fatura_id`, `cari_hesap_id`, cari/fatura denormalize adları, tutar, tarih, açıklama, oluşturan, `version`) ve şirket/avans, şirket/fatura, şirket/cari indeksleri + `raspelerp_app` grant bloğu.
+- Yeni `AvansMahsup` entity/repository/DTO'ları, `AvansService` + `AvansController` (`/api/avanslar`):
+  - `GET /api/avanslar` (`cariId`, `q`) → açık avanslar + özet (`toplamAdet`, `toplamKalan`, `musteriAvansi`, `tedarikciAvansi`).
+  - `GET /api/avanslar/mahsuplar` (`cariId`) → mahsup geçmişi.
+  - `POST /api/avanslar/mahsup` → 201; `tutar` opsiyonel (boşsa `min(kalan avans, fatura açık tutarı)` otomatik), tarih/açıklama opsiyonel. Yalnızca `TAHSILAT`/`ODEME`, `faturaId=null`, `kaynakTip=null`, `acilis=false` avans hareketleri; aynı cari, yön uyumu (TAHSILAT→SATIŞ, ODEME→ALIŞ), `KESILDI` ve ödenmemiş fatura; kilitli satırlar + dönem kilidi; cari bakiye değişmez, fatura `odenenTutar/kalanTutar/odemeDurumu` güncellenir.
+  - `DELETE /api/avanslar/mahsup/{id}` → 204; fatura ödemesi ters kaydedilir, mahsup silinir, avans kalanı geri açılır; iptal edilmiş faturada engellenir. Yazma uçları `ADMIN`/`MUHASEBE` veya `FINANS_WRITE`; audit log tutulur.
+- `HareketRepository`: avans adayları sorgusu + `findByIdForUpdate` kilidi; `HareketService.faturaOdemeUygulaDis` public wrapper.
+- **Düzeltme:** Banka mutabakatı CSV yüklemesinde UTF-8 BOM ilk satırın atlanmasına neden oluyordu; `parseCsv` BOM temizliği eklendi ve testlendi.
+
+### Avans Merkezi ekranı (`/avanslar`)
+- Yeni `Avanslar.vue`: 4 KPI (toplam açık avans, müşteri avansları, tedarikçi avansları, toplam kullanılabilir), arama + cari filtresi, **Açık Avanslar** ve **Mahsup Geçmişi** sekmeleri (masaüstü tablo + mobil kart).
+- **Mahsup Et dialog'u:** avans özeti, cari/yöne göre filtrelenmiş açık fatura seçici, otomatik varsayılan tutar + max sınırı, canlı kalan önizlemesi, tarih/açıklama, `role="alert"` hatalar, çift gönderim koruması; **İptal** onayı ve yenileme.
+- Menü (Finans > Avanslar), `/avanslar` rotası (`FINANS_READ`), rota başlığı, QuickSearch, tr/en i18n (`avanslar` bölümü).
+
+### Testler
+- Backend: `AvansEntegrasyonH2Test` (6 test) + `AvansControllerTest` (7 test) + BOM CSV testi; tam paket **3137 test** (0 hata, 1 skipped).
+- Frontend: `Avanslar.spec.js` (11 test) + navigasyon/i18n güncellemeleri; tam paket **497 dosya / 5040 test**; lint, i18n:check/strict, design:check, build ve bundle (157,5 KB JS / 21,8 KB CSS gzip) temiz.
+
 ## [2.29.0] - 2026-12-30 (Faz 9B — Banka mutabakatı işlemleri + manuel banka hareketi)
 
 ### Ekstre satırı işleme ve geri alma (backend)

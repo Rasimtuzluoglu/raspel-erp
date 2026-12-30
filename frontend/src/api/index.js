@@ -9,6 +9,7 @@ export {
   masrafAPI,
   cekSenetAPI,
   virmanAPI,
+  avansAPI,
   dovizAPI,
   tahsilatAPI,
   taksitAPI,

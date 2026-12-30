@@ -32,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -689,5 +690,25 @@ class BankaMutabakatIslemH2Test {
                 bankaService.hareketSilManuel(banka.getId(), baskaSirketHareketi.getId(), S, 1L));
         assertMoney("1000", bankaBakiye(banka.getId()));
         assertTrue(bankaHareketiRepository.findById(baskaSirketHareketi.getId()).isPresent());
+    }
+
+    // ------------------------------------------------------------------ 8) CSV BOM
+
+    @Test
+    void yukleBomluCsvIkiSatiriDaImportEder() {
+        Banka banka = banka("BOM Banka", "0");
+        String csv = "\uFEFF15.01.2026;Havale gelen;0;100.00;100.00\n"
+                + "16.01.2026;Odeme;50.00;0;50.00";
+        MockMultipartFile dosya = new MockMultipartFile("dosya", "ekstre.csv",
+                "text/csv", csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+        int sonuc = bankaMutabakatService.yukle(banka.getId(), dosya, S);
+
+        assertEquals(2, sonuc);
+        List<BankaHareketi> hareketler =
+                bankaHareketiRepository.findByBankaIdOrderByTarihDesc(banka.getId());
+        assertEquals(2, hareketler.size());
+        assertTrue(hareketler.stream().anyMatch(h -> LocalDate.of(2026, 1, 15).equals(h.getTarih())));
+        assertTrue(hareketler.stream().anyMatch(h -> LocalDate.of(2026, 1, 16).equals(h.getTarih())));
     }
 }

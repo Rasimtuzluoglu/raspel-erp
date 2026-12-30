@@ -54,6 +54,7 @@ const MENU_TANIMLARI = [
   { path: '/banka-mutabakat', labelKey: 'nav.bankaMutabakat', icon: 'pi pi-link', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/cek-senet', labelKey: 'nav.ceksenet', icon: 'pi pi-briefcase', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/tahsilat', labelKey: 'nav.tahsilat', icon: 'pi pi-dollar', group: 'finans', permission: 'FINANS_READ' },
+  { path: '/avanslar', labelKey: 'nav.avanslar', icon: 'pi pi-turkish-lira', group: 'finans', permission: 'FINANS_READ' },
   { path: '/taksit-takvimi', labelKey: 'nav.taksitTakvimi', icon: 'pi pi-calendar-clock', group: 'finans', permission: 'FINANS_READ' },
   { path: '/pos-terminalleri', labelKey: 'nav.posTerminalleri', icon: 'pi pi-credit-card', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/butceler', labelKey: 'nav.butce', icon: 'pi pi-list-check', group: 'finans', admin: true, advanced: true },

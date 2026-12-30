@@ -264,6 +264,25 @@ export const virmanAPI = {
   }
 }
 
+export const avansAPI = {
+  /** Avans listesi + KPI ozeti: cariId, q. */
+  ozet(params = {}) {
+    return apiClient.get('/avanslar', { params })
+  },
+  /** Avans mahsup gecmisi (cariId filtreli). */
+  mahsuplar(params = {}) {
+    return apiClient.get('/avanslar/mahsuplar', { params })
+  },
+  /** Manuel avans mahsubu olusturur (201 done). */
+  mahsupEt(data) {
+    return apiClient.post('/avanslar/mahsup', data)
+  },
+  /** Avans mahsubunu iptal eder (204 done). */
+  mahsupIptal(id) {
+    return apiClient.delete(`/avanslar/mahsup/${id}`)
+  }
+}
+
 export const dovizAPI = {
   getKurlar() {
     return apiClient.get('/doviz/kurlar')

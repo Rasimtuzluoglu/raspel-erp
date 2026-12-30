@@ -310,6 +310,13 @@ const routes = [
     meta: { requiresAuth: true, permission: 'FINANS_READ' }
   },
   {
+    // Avans Merkezi: acik avanslar, manuel mahsup ve mahsup gecmisi.
+    path: '/avanslar',
+    name: 'Avanslar',
+    component: () => import('../views/Avanslar.vue'),
+    meta: { requiresAuth: true, permission: 'FINANS_READ' }
+  },
+  {
     path: '/taksit-takvimi',
     name: 'TaksitTakvimi',
     component: () => import('../views/TaksitTakvimi.vue'),

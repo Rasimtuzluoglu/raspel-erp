@@ -406,6 +406,7 @@ const moduller = computed(() =>
     // Subeler, Ayarlar > Yonetim grubundan (SISTEM_READ izniyle) gelir.
     { etiket: t('nav.posTerminalleri'), anahtar: ['pos terminal', 'terminal'], icon: 'pi pi-credit-card', route: '/pos-terminalleri' },
     { etiket: t('nav.tahsilat'), anahtar: ['tahsilat'], icon: 'pi pi-dollar', route: '/tahsilat' },
+    { etiket: t('nav.avanslar'), anahtar: ['avans', 'avanslar', 'mahsup', 'advance'], icon: 'pi pi-turkish-lira', route: '/avanslar' },
     { etiket: t('nav.siparisTakip'), anahtar: ['sipariş takip', 'zincir'], icon: 'pi pi-sitemap', route: '/siparis-takip' }
   ].filter((m) => rotaErisilebilirMi(authStore, m.route))
 )
