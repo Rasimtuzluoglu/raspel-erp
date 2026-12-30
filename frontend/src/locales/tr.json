@@ -2671,9 +2671,9 @@
     "cariAdi": "Cari Adı",
     "adPlaceholder": "Müşteri veya tedarikçi adı",
     "cariTuru": "Cari Türü",
-    "vergiNoPlaceholder": "Vergi veya TC kimlik no",
+    "vergiNoPlaceholder": "10 veya 11 hane",
     "eposta": "E-posta",
-    "vergiDairesiPlaceholder": "Bağlı olunan vergi dairesi",
+    "vergiDairesiPlaceholder": "Vergi dairesi",
     "iban": "IBAN",
     "ibanGecerli": "✓ Gecerli IBAN",
     "ibanGecersiz": "✗ Geçersiz IBAN",
@@ -2805,7 +2805,10 @@
     "kepAdresi": "KEP Adresi",
     "kepAdresiPlaceholder": "Örn: ornek.kep.tr",
     "eFaturaMukellefi": "e-Fatura Mükellefi",
-    "eArsivMukellefi": "e-Arşiv Mükellefi"
+    "eArsivMukellefi": "e-Arşiv Mükellefi",
+    "ilSeciniz": "İl seçiniz",
+    "ilceSeciniz": "İlçe seçiniz",
+    "ilceOnceIl": "Önce il seçiniz"
   },
   "cariKart": {
     "baslik": "Müşteri 360 Kartı",
@@ -5645,7 +5648,7 @@
     "bugunSatisYok": "Bugün henüz satış yapılmadı",
     "anlik": "Anlık",
     "yeniCari": "Yeni Cari Hesap Ekle",
-    "adFirma": "Ad / Firma Adı *",
+    "adFirma": "Ad / Firma Adı",
     "adFirmaPlaceholder": "Örn: Ahmet Yılmaz veya Yılmaz A.Ş.",
     "telefon": "Telefon",
     "eposta": "E-posta",
@@ -5862,7 +5865,15 @@
     "gecersizEposta": "Geçerli bir e-posta adresi giriniz.",
     "gecersizTelefon": "Telefon 10 veya 11 haneli olmalıdır.",
     "ibanGecersiz": "Geçersiz IBAN",
-    "vergiNumarasiKayitli": "Bu vergi numarası zaten kayıtlı."
+    "vergiNumarasiKayitli": "Bu vergi numarası zaten kayıtlı.",
+    "temelBilgiler": "Temel Bilgiler",
+    "adresIletisim": "Adres & İletişim",
+    "ticariFinansal": "Ticari & Finansal",
+    "ticariFinansalAlt": "IBAN, kredi/vade, e-belge ve notlar",
+    "yeniCariAltBaslik": "Satışa eklemek için temel bilgileri doldurun; detaylar isteğe bağlıdır.",
+    "ilSeciniz": "İl seçiniz",
+    "ilceSeciniz": "İlçe seçiniz",
+    "ilceOnceIl": "Önce il seçiniz"
   },
   "iadeler": {
     "title": "İade Yönetimi",

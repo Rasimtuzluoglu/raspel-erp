@@ -39,6 +39,37 @@ const posScript = yorumsuz(posKod)
 const posTemplate = yorumsuz(posKod.slice(0, posKod.indexOf('<script setup>')))
 const bosMusteriBlok = blokBul(posScript, 'const bosYeniMusteri =')
 const musteriKaydetBlok = blokBul(posScript, 'const musteriKaydet =')
+const ticariBas = posTemplate.indexOf('id="ym-ticari-bolum"')
+const ticariBlok = ticariBas === -1
+  ? ''
+  : posTemplate.slice(ticariBas, posTemplate.indexOf('<template #footer>', ticariBas))
+
+const TEST_KANCALARI = [
+  'ym-ad',
+  'ym-telefon',
+  'ym-tur',
+  'ym-vergi',
+  'ym-vergi-dairesi',
+  'ym-detay-toggle',
+  'ym-email',
+  'ym-yetkili',
+  'ym-yetkili-telefon',
+  'ym-il',
+  'ym-ilce',
+  'ym-iban',
+  'ym-para-birimi',
+  'ym-kredi-limiti',
+  'ym-odeme-vadesi',
+  'ym-etiketler',
+  'ym-mersis',
+  'ym-ticaret-sicil',
+  'ym-web-sitesi',
+  'ym-kep',
+  'ym-efatura',
+  'ym-earsiv',
+  'ym-adres',
+  'ym-notlar'
+]
 
 describe('HizliSatis — yeni cari hesap modali', () => {
   it('vergi alanini backend adiyla (vergiNumarasi) baglar, vergiNo kullanmaz', () => {
@@ -48,7 +79,7 @@ describe('HizliSatis — yeni cari hesap modali', () => {
     expect(posScript).not.toContain('vergiNo')
   })
 
-  it('yeni alanlari template icinde bulundurur', () => {
+  it('tum form alanlarini ve test kancalarini korur', () => {
     for (const alan of [
       'vergiDairesi',
       'yetkiliKisi',
@@ -70,19 +101,61 @@ describe('HizliSatis — yeni cari hesap modali', () => {
     ]) {
       expect(posTemplate).toContain(`yeniMusteri.${alan}`)
     }
-    expect(posTemplate).toContain('size="lg"')
+    for (const kanca of TEST_KANCALARI) {
+      expect(posTemplate, kanca).toContain(kanca)
+    }
+    expect(posTemplate).toContain('size="xl"')
     expect(posTemplate).toContain('data-test="ym-mersis"')
     expect(posTemplate).toContain('data-test="ym-efatura"')
     expect(posTemplate).toContain('v-model="yeniMusteri.eFaturaMukellefi"')
     expect(posTemplate).toContain('v-model="yeniMusteri.eArsivMukellefi"')
   })
 
-  it('detay toggle davranisini ve mevcut test kancalarini korur', () => {
-    expect(posTemplate).toContain('data-test="ym-ad"')
-    expect(posTemplate).toContain('data-test="ym-telefon"')
+  it('il/ilce paylasilan IlIlceSecici ile ilk bolumde, detayin disinda durur', () => {
+    expect(posTemplate).toContain('<IlIlceSecici')
+    expect(posTemplate).toContain('v-model:il="yeniMusteri.il"')
+    expect(posTemplate).toContain('v-model:ilce="yeniMusteri.ilce"')
+    expect(posTemplate).toContain('il-data-test="ym-il"')
+    expect(posTemplate).toContain('ilce-data-test="ym-ilce"')
+    expect(posTemplate).toContain("t('hizliSatis.ilSeciniz')")
+    expect(posTemplate).toContain("t('hizliSatis.ilceSeciniz')")
+    expect(posTemplate).toContain("t('hizliSatis.ilceOnceIl')")
+    // Il/Ilce bolumu ticari detaydan ONCE gelir ve detay icinde tekrar etmez.
+    const ilIdx = posTemplate.indexOf('<IlIlceSecici')
+    expect(ilIdx).toBeGreaterThan(-1)
+    expect(ticariBas).toBeGreaterThan(ilIdx)
+    expect(ticariBlok).not.toBe('')
+    expect(ticariBlok).not.toContain('ym-il"')
+    expect(ticariBlok).not.toContain('ym-ilce"')
+    expect(ticariBlok).not.toContain('IlIlceSecici')
+  })
+
+  it('uc kartli bolum yapisi (temel, adres/iletisim, ticari) ve baslik slotu vardir', () => {
+    expect(posTemplate).toContain('<template #header>')
+    expect(posTemplate).toContain('ym-modal-baslik')
+    expect(posTemplate).toContain('ym-modal-alt-baslik')
+    expect(posTemplate).toContain("t('hizliSatis.yeniCariAltBaslik')")
+    expect(posTemplate).toContain("t('hizliSatis.temelBilgiler')")
+    expect(posTemplate).toContain("t('hizliSatis.adresIletisim')")
+    expect(posTemplate).toContain("t('hizliSatis.ticariFinansal')")
+    expect(posTemplate).toContain("t('hizliSatis.ticariFinansalAlt')")
+  })
+
+  it('ticari bolum katlanir: aria-expanded, aria-controls, v-show ve donen ok', () => {
     expect(posTemplate).toContain('data-test="ym-detay-toggle"')
-    expect(posTemplate).toContain("t('hizliSatis.detayliBilgiler')")
+    expect(posTemplate).toContain(':aria-expanded="yeniMusteriDetayAcik"')
+    expect(posTemplate).toContain('aria-controls="ym-ticari-bolum"')
     expect(posTemplate).toContain('v-show="yeniMusteriDetayAcik"')
+    expect(posTemplate).toContain('id="ym-ticari-bolum"')
+    expect(posTemplate).toContain('ym-ticari-ok')
+    expect(posTemplate).toContain("'ym-ticari-ok--acik': yeniMusteriDetayAcik")
+  })
+
+  it('il ve ilce butonlari label/id baglarini dogru kurar', () => {
+    expect(posTemplate).toContain('label-id="ym-tur"')
+    expect(posTemplate).toContain('aria-labelledby="ym-tur-etiket"')
+    expect(posTemplate).toContain('label-id="ym-para-birimi"')
+    expect(posTemplate).toContain('aria-labelledby="ym-para-birimi-etiket"')
   })
 
   it('bosYeniMusteri tum alanlari dogru varsayilanlarla tanimlar', () => {
@@ -135,5 +208,9 @@ describe('HizliSatis — yeni cari hesap modali', () => {
 
   it('ortak dogrulama ve IBAN yardimcisi import edilir', () => {
     expect(posScript).toContain("import { cariFormDogrula, ibanGecerliMi } from '../composables/cariFormDogrulama.js'")
+  })
+
+  it('IlIlceSecici bileseni import edilir', () => {
+    expect(posScript).toContain("import IlIlceSecici from '../components/cari/IlIlceSecici.vue'")
   })
 })

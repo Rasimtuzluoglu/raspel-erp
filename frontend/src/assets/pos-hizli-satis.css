@@ -1029,68 +1029,199 @@
   margin-top: 4px;
 }
 
-.ym-form-grid {
+/* --- Yeni cari hesap modali (HizliSatis) -------------------------------- */
+.ym-modal-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ym-modal-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-lg);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-xl);
+}
+.ym-modal-baslik-metin {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ym-modal-baslik-ust {
+  font-size: var(--font-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+.ym-modal-alt-baslik {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+.ym-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-6);
+  align-items: start;
 }
-.ym-form-grid .full-width {
-  grid-column: span 2;
+.ym-bolum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--bg-secondary);
+}
+.ym-bolum-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--font-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.ym-bolum-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-md);
+}
+.ym-satir {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.ym-alan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ym-alan label {
+  display: block;
+  margin: 0;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-primary);
 }
 .ym-opsiyonel {
   color: var(--text-muted);
   font-weight: var(--weight-medium);
-  text-transform: none;
 }
-.ym-detay-toggle {
-  display: flex;
+.ym-hata {
+  display: block;
+  font-size: var(--font-xs);
+  line-height: 1.4;
+  color: var(--danger-text);
+}
+.ym-alan--switch {
+  flex-direction: row;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--dokunma-hedef);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-muted);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+.ym-alan--switch label {
+  font-weight: var(--weight-medium);
   color: var(--text-secondary);
-  font-size: var(--font-md);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  text-align: left;
 }
-.ym-detay-toggle:hover {
-  border-color: var(--accent-border);
+.ym-bolum--ticari {
+  grid-column: 1 / -1;
+  padding: 0;
+  gap: 0;
+}
+.ym-ticari-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-4) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: transparent;
   color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
 }
-.ym-detay-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
+.ym-ticari-toggle:hover {
+  background: var(--bg-muted);
 }
-.ym-hata {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--font-xs);
-  line-height: 1.4;
-  color: var(--danger-text);
+.ym-ticari-toggle:focus-visible {
+  box-shadow: var(--focus-ring);
+  outline: none;
 }
-.ym-switch-alan {
+.ym-ticari-toggle-sol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ym-ticari-toggle-metin {
   display: flex;
   flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.ym-form-grid .p-inputtext[aria-invalid='true'] {
-  border-color: var(--danger-text);
+.ym-ticari-toggle-baslik {
+  font-size: var(--font-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--accent-text);
 }
-@media (max-width: 640px) {
-  /* Mobil: tek kolon. Iki kolonlu izgaralar 320px'te alanlari sikistiriyordu. */
-  .ym-form-grid,
-  .ym-detay-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ym-form-grid .full-width,
-  .ym-detay-grid .full-width {
-    grid-column: auto;
-  }
+.ym-ticari-toggle-alt {
+  font-size: var(--font-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+}
+.ym-ticari-ok {
+  flex-shrink: 0;
+  font-size: var(--font-sm);
+  color: var(--text-secondary);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.ym-ticari-ok--acik {
+  transform: rotate(180deg);
+}
+.ym-ticari-icerik {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  border-top: 1px solid var(--border);
+}
+.ym-form .p-inputtext[aria-invalid='true'] {
+  border-color: var(--danger-text) !important;
 }
 .dialog-footer-btns {
   display: flex;
@@ -1098,21 +1229,33 @@
   justify-content: flex-end;
   width: 100%;
 }
-
-.field {
-  margin-bottom: 12px;
-}
-.field label {
-  display: block;
-  font-size: var(--font-xs);
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
-}
 .required {
   color: var(--danger-text);
+}
+@media (max-width: 900px) {
+  .ym-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  /* Mobil: tek kolon. Iki kolonlu izgaralar 320px'te alanlari sikistiriyordu. */
+  .ym-satir {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ym-bolum {
+    padding: var(--space-5);
+  }
+  .ym-ticari-toggle {
+    padding: var(--space-4) var(--space-5);
+  }
+  .ym-ticari-icerik {
+    padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ym-ticari-ok {
+    transition: none;
+  }
 }
 
 @media (max-width: 1280px) {

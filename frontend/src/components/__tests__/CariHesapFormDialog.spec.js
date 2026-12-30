@@ -46,6 +46,48 @@ const SwitchStub = {
   template: '<input type="checkbox" :id="inputId" :checked="modelValue" @change="$emit(\'update:modelValue\', $event.target.checked)" />'
 }
 
+// IlIlceSecici icindeki Dropdown dahil tum seciciler icin gercek secim
+// davranisini taklit eden stub (options + v-model).
+const DropdownStub = {
+  name: 'Dropdown',
+  inheritAttrs: false,
+  props: {
+    modelValue: { type: [String, Number, Object], default: null },
+    options: { type: Array, default: () => [] },
+    optionLabel: { type: String, default: 'label' },
+    optionValue: { type: String, default: 'value' },
+    placeholder: { type: String, default: '' },
+    disabled: { type: Boolean, default: false },
+    labelId: { type: String, default: '' },
+    inputId: { type: String, default: '' },
+    ariaLabelledby: { type: String, default: '' }
+  },
+  emits: ['update:modelValue'],
+  computed: {
+    etiketler() {
+      return this.options.map((o) => (o && typeof o === 'object' ? o[this.optionLabel] : o))
+    },
+    degerler() {
+      return this.options.map((o) => (o && typeof o === 'object' ? o[this.optionValue] : o))
+    }
+  },
+  template: `<select
+    :id="labelId || inputId || undefined"
+    :disabled="disabled"
+    :aria-labelledby="ariaLabelledby"
+    v-bind="$attrs"
+    :value="modelValue ?? ''"
+    @change="$emit('update:modelValue', $event.target.value)"
+  >
+    <option value="">{{ placeholder }}</option>
+    <option
+      v-for="(etiket, i) in etiketler"
+      :key="i"
+      :value="degerler[i]"
+    >{{ etiket }}</option>
+  </select>`
+}
+
 const stubs = {
   Dialog: {
     props: ['visible', 'header'],
@@ -54,7 +96,6 @@ const stubs = {
   InputText: InputStub,
   InputNumber: InputStub,
   Textarea: InputStub,
-  Dropdown: true,
   InputSwitch: SwitchStub,
   Button: {
     props: ['label'],
@@ -64,7 +105,11 @@ const stubs = {
 }
 
 const mountDialog = (props = {}) => mount(CariHesapFormDialog, {
-  global: { plugins: [i18n], stubs },
+  global: {
+    plugins: [i18n],
+    stubs,
+    components: { Dropdown: DropdownStub }
+  },
   props: { visible: true, ...props }
 })
 
@@ -232,5 +277,84 @@ describe('CariHesapFormDialog', () => {
     await wrapper.find('.dialog-footer button').trigger('click')
 
     expect(wrapper.emitted('update:visible')[0]).toEqual([false])
+  })
+
+  it('il secilince ilce listesi dolar ve il/ilce payload ile gonderilir', async () => {
+    const wrapper = mountDialog()
+    await flushPromises()
+
+    await wrapper.find('#ad').setValue('Il Ilce Test Cari')
+    await wrapper.find('#cari-il').setValue('İstanbul')
+    await flushPromises()
+
+    const ilceSecenekleri = wrapper.findAll('#cari-ilce option').map((o) => o.element.value)
+    expect(ilceSecenekleri).toContain('Kadıköy')
+    expect(ilceSecenekleri).not.toContain('Çankaya')
+
+    await wrapper.find('#cari-ilce').setValue('Kadıköy')
+    await wrapper.vm.kaydet()
+    await flushPromises()
+
+    expect(ekle).toHaveBeenCalledTimes(1)
+    expect(ekle.mock.calls[0][0]).toMatchObject({ il: 'İstanbul', ilce: 'Kadıköy' })
+  })
+
+  it('il degisince ilce temizlenir, duzenlemede mevcut il/ilce dolu gelir', async () => {
+    const wrapper = mountDialog({
+      cariId: 9,
+      baslangicVerisi: {
+        id: 9,
+        ad: 'Eski Il Cari',
+        il: 'İstanbul',
+        ilce: 'Kadıköy',
+        aktif: true
+      }
+    })
+    await flushPromises()
+
+    expect(wrapper.find('#cari-il').element.value).toBe('İstanbul')
+    expect(wrapper.find('#cari-ilce').element.value).toBe('Kadıköy')
+
+    await wrapper.find('#cari-il').setValue('Ankara')
+    await flushPromises()
+
+    expect(wrapper.find('#cari-ilce').element.value).toBe('')
+    const ilceSecenekleri = wrapper.findAll('#cari-ilce option').map((o) => o.element.value)
+    expect(ilceSecenekleri).toContain('Çankaya')
+    expect(ilceSecenekleri).not.toContain('Kadıköy')
+
+    await wrapper.vm.kaydet()
+    await flushPromises()
+
+    expect(guncelle.mock.calls[0][1]).toMatchObject({ il: 'Ankara', ilce: '' })
+  })
+
+  it('cari turu ve para birimi etiketleri secicilere baglidir', async () => {
+    const wrapper = mountDialog()
+    await flushPromises()
+
+    expect(wrapper.find('label[for="tur"]').exists()).toBe(true)
+    expect(wrapper.find('#tur').exists()).toBe(true)
+    expect(wrapper.find('#tur').attributes('aria-labelledby')).toBe('tur-etiket')
+    expect(wrapper.find('label[for="paraBirimi"]').exists()).toBe(true)
+    expect(wrapper.find('#paraBirimi').exists()).toBe(true)
+  })
+
+  it('adres bolumu IlIlceSecici kullanir ve bolum basliklari ikonludur', async () => {
+    const wrapper = mountDialog()
+    await flushPromises()
+
+    expect(wrapper.find('#cari-il').exists()).toBe(true)
+    expect(wrapper.find('#cari-ilce').exists()).toBe(true)
+    expect(wrapper.find('#il').exists()).toBe(false)
+    expect(wrapper.find('#ilce').exists()).toBe(false)
+
+    const ikonlar = wrapper.findAll('.form-section-title .pi').map((i) => i.classes().join(' '))
+    expect(ikonlar.some((c) => c.includes('pi-id-card'))).toBe(true)
+    expect(ikonlar.some((c) => c.includes('pi-map-marker'))).toBe(true)
+    expect(ikonlar.some((c) => c.includes('pi-user'))).toBe(true)
+    expect(ikonlar.some((c) => c.includes('pi-wallet'))).toBe(true)
+    expect(ikonlar.some((c) => c.includes('pi-list'))).toBe(true)
+    expect(ikonlar.some((c) => c.includes('pi-briefcase'))).toBe(true)
   })
 })

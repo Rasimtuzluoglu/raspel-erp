@@ -50,7 +50,9 @@ export const pvTr = {
   // AutoComplete tabanli aramalarda bos sonuc duyurusu (varsayilani Ingilizce).
   autoComplete: { emptySearchMessage: 'Sonuç bulunamadı' },
   emptySearchMessage: 'Sonuç bulunamadı',
-  searchMessage: '{0} sonuç bulunur'
+  searchMessage: '{0} sonuç bulunur',
+  // Diyalog kapatma dugmesi gibi ikon butonlarin ekran okuyucu adlari.
+  aria: { close: 'Kapat' }
 }
 
 /** Baslangic (login) icin yalniz Turkce PrimeVue dil paketi; EN paketi tembel yuklenir. */

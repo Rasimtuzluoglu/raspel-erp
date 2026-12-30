@@ -54,7 +54,8 @@ export const pvEn = {
   dateFormat: 'dd.mm.yy',
   autoComplete: { emptySearchMessage: 'No results found' },
   emptySearchMessage: 'No results found',
-  searchMessage: '{0} results are available'
+  searchMessage: '{0} results are available',
+  aria: { close: 'Close' }
 }
 
 /**

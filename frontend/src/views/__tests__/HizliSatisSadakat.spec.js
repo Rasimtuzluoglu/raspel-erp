@@ -108,11 +108,11 @@ describe('HizliSatis — veresiye ve sadakat puani baglantisi', () => {
     expect(secBlok).toContain('musteriTazele(secilen?.id)')
   })
 
-  it('hizli musteri diyalogu ad + telefonu onde tutar, detaylari katlar', () => {
+  it('hizli musteri diyalogu ad + telefonu onde tutar, ticari detaylari katlar', () => {
     expect(posTemplate).toContain('data-test="ym-ad"')
     expect(posTemplate).toContain('data-test="ym-telefon"')
     expect(posTemplate).toContain('data-test="ym-detay-toggle"')
-    expect(posTemplate).toContain("t('hizliSatis.detayliBilgiler')")
+    expect(posTemplate).toContain("t('hizliSatis.ticariFinansal')")
     expect(posTemplate).toContain('v-show="yeniMusteriDetayAcik"')
   })
 })

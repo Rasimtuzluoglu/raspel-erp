@@ -3,7 +3,7 @@
     :visible="visible"
     :header="cariId ? t('cariHesaplar.duzenle') : t('cariHesaplar.yeniCariHesap')"
     :modal="true"
-    size="lg"
+    size="xl"
     :draggable="false"
     @update:visible="kapat"
   >
@@ -24,7 +24,11 @@
       <div class="form-kolon">
         <div class="form-section">
           <div class="form-section-title">
-            {{ t('cariHesaplar.genelBilgiler') }}
+            <i
+              class="pi pi-id-card"
+              aria-hidden="true"
+            />
+            <span>{{ t('cariHesaplar.genelBilgiler') }}</span>
           </div>
           <div class="form-group">
             <label for="ad">{{ t('cariHesaplar.cariAdi') }} <span class="required">*</span></label>
@@ -45,17 +49,18 @@
             >{{ alanHatalari.ad }}</small>
           </div>
           <div class="form-group">
-            <label>{{ t('cariHesaplar.fotograf') }}</label>
+            <label for="fotoInput">{{ t('cariHesaplar.fotograf') }}</label>
             <div class="foto-satir">
               <img
                 v-if="form.fotoUrl || form.fotoThumbUrl"
                 :src="form.fotoThumbUrl || form.fotoUrl"
                 class="foto-onizle"
-                alt="foto"
+                :alt="t('cariHesaplar.fotograf')"
                 loading="lazy"
                 decoding="async"
               >
               <input
+                id="fotoInput"
                 ref="fotoInput"
                 type="file"
                 accept="image/*"
@@ -79,9 +84,14 @@
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="tur">{{ t('cariHesaplar.cariTuru') }}</label>
+              <label
+                id="tur-etiket"
+                for="tur"
+              >{{ t('cariHesaplar.cariTuru') }}</label>
               <Dropdown
                 v-model="form.tur"
+                label-id="tur"
+                aria-labelledby="tur-etiket"
                 :options="cariTurSecenekleri"
                 option-label="label"
                 option-value="value"
@@ -193,32 +203,29 @@
         </div>
       </div>
 
-      <!-- Sag kolon: adres, yetkili, kredi/vade -->
+      <!-- Sag kolon: adres, yetkili -->
       <div class="form-kolon">
         <div class="form-section">
           <div class="form-section-title">
-            {{ t('cariHesaplar.adresBilgileri') }}
+            <i
+              class="pi pi-map-marker"
+              aria-hidden="true"
+            />
+            <span>{{ t('cariHesaplar.adresBilgileri') }}</span>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="il">{{ t('cariHesaplar.il') }}</label>
-              <InputText
-                id="il"
-                v-model="form.il"
-                :placeholder="t('cariHesaplar.il')"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label for="ilce">{{ t('cariHesaplar.ilce') }}</label>
-              <InputText
-                id="ilce"
-                v-model="form.ilce"
-                :placeholder="t('cariHesaplar.ilce')"
-                class="w-full"
-              />
-            </div>
-          </div>
+          <IlIlceSecici
+            v-model:il="form.il"
+            v-model:ilce="form.ilce"
+            id-prefix="cari"
+            class="form-il-ilce"
+            il-data-test="cari-il"
+            ilce-data-test="cari-ilce"
+            :il-etiket="t('cariHesaplar.il')"
+            :ilce-etiket="t('cariHesaplar.ilce')"
+            :il-yer-tutucu="t('cariHesaplar.ilSeciniz')"
+            :ilce-yer-tutucu="t('cariHesaplar.ilceSeciniz')"
+            :ilce-once-il-metni="t('cariHesaplar.ilceOnceIl')"
+          />
           <div class="form-group">
             <label for="adres">{{ t('cariHesaplar.adres') }}</label>
             <Textarea
@@ -233,7 +240,11 @@
 
         <div class="form-section">
           <div class="form-section-title">
-            {{ t('cariHesaplar.yetkiliKisi') }}
+            <i
+              class="pi pi-user"
+              aria-hidden="true"
+            />
+            <span>{{ t('cariHesaplar.yetkiliKisi') }}</span>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -256,43 +267,52 @@
             </div>
           </div>
         </div>
+      </div>
 
-        <div class="form-section">
-          <div class="form-section-title">
-            {{ t('cariHesaplar.krediVade') }}
+      <!-- Tam genislik: kredi & vade (tek satirda 3 alan) -->
+      <div class="form-section form-section-genis">
+        <div class="form-section-title">
+          <i
+            class="pi pi-wallet"
+            aria-hidden="true"
+          />
+          <span>{{ t('cariHesaplar.krediVade') }}</span>
+        </div>
+        <div class="form-row form-row--uc">
+          <div class="form-group">
+            <label for="krediLimiti">{{ t('cariHesaplar.krediLimitiTL') }}</label>
+            <InputNumber
+              id="krediLimiti"
+              v-model="form.krediLimiti"
+              :min="0"
+              :min-fraction-digits="2"
+              class="w-full"
+            />
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="krediLimiti">{{ t('cariHesaplar.krediLimitiTL') }}</label>
-              <InputNumber
-                id="krediLimiti"
-                v-model="form.krediLimiti"
-                :min="0"
-                :min-fraction-digits="2"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label for="odemeVadesi">{{ t('cariHesaplar.odemeVadesiGun') }}</label>
-              <InputNumber
-                id="odemeVadesi"
-                v-model="form.odemeVadesi"
-                :min="0"
-                :min-fraction-digits="0"
-                class="w-full"
-              />
-            </div>
-            <div class="form-group">
-              <label for="paraBirimi">{{ t('cariHesaplar.paraBirimi') }}</label>
-              <Dropdown
-                id="paraBirimi"
-                v-model="form.paraBirimi"
-                :options="paraBirimiSecenekleri"
-                option-label="label"
-                option-value="value"
-                class="w-full"
-              />
-            </div>
+          <div class="form-group">
+            <label for="odemeVadesi">{{ t('cariHesaplar.odemeVadesiGun') }}</label>
+            <InputNumber
+              id="odemeVadesi"
+              v-model="form.odemeVadesi"
+              :min="0"
+              :min-fraction-digits="0"
+              class="w-full"
+            />
+          </div>
+          <div class="form-group">
+            <label
+              id="paraBirimi-etiket"
+              for="paraBirimi"
+            >{{ t('cariHesaplar.paraBirimi') }}</label>
+            <Dropdown
+              v-model="form.paraBirimi"
+              label-id="paraBirimi"
+              aria-labelledby="paraBirimi-etiket"
+              :options="paraBirimiSecenekleri"
+              option-label="label"
+              option-value="value"
+              class="w-full"
+            />
           </div>
         </div>
       </div>
@@ -300,17 +320,25 @@
       <!-- Tam genislik: ek bilgiler -->
       <div class="form-section form-section-genis">
         <div class="form-section-title">
-          {{ t('cariHesaplar.ekBilgiler') }}
+          <i
+            class="pi pi-list"
+            aria-hidden="true"
+          />
+          <span>{{ t('cariHesaplar.ekBilgiler') }}</span>
         </div>
         <!-- Satis temsilcisi: temsilci performans raporu bu alana gore gruplar.
              Once yazma yolu yoktu, alan her zaman null kaldi ve rapor tek
              satirda "temsilci atanmamis" donuyordu. -->
         <div class="form-row">
           <div class="form-group">
-            <label for="temsilciId">{{ t('cariHesaplar.satisTemsilcisi') }}</label>
+            <label
+              id="temsilciId-etiket"
+              for="temsilciId"
+            >{{ t('cariHesaplar.satisTemsilcisi') }}</label>
             <Dropdown
-              id="temsilciId"
               v-model="form.temsilciId"
+              label-id="temsilciId"
+              aria-labelledby="temsilciId-etiket"
               :options="temsilciSecenekleri"
               option-label="ad"
               option-value="id"
@@ -344,17 +372,24 @@
         </div>
         <div
           v-if="cariId"
-          class="form-group"
+          class="form-group form-group--switch"
         >
-          <label>{{ t('cariHesaplar.aktif') }}</label>
-          <InputSwitch v-model="form.aktif" />
+          <label for="aktif">{{ t('cariHesaplar.aktif') }}</label>
+          <InputSwitch
+            v-model="form.aktif"
+            input-id="aktif"
+          />
         </div>
       </div>
 
       <!-- Tam genislik: ticari kayitlar / e-belge -->
       <div class="form-section form-section-genis">
         <div class="form-section-title">
-          {{ t('cariHesaplar.ticariKayitlar') }}
+          <i
+            class="pi pi-briefcase"
+            aria-hidden="true"
+          />
+          <span>{{ t('cariHesaplar.ticariKayitlar') }}</span>
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -450,6 +485,7 @@ import { cariFormDogrula, ibanGecerliMi } from '../../composables/cariFormDogrul
 import { cariHesapAPI, kullaniciAPI, uploadAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'
 import AppDialog from '../AppDialog.vue'
+import IlIlceSecici from './IlIlceSecici.vue'
 import { resimDogrula } from '../../utils/dosyaDogrula.js'
 import { resimSikistir } from '../../utils/resimSikistir.js'
 
@@ -696,17 +732,24 @@ defineExpose({ kaydet })
 .dialog-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--space-6);
   align-items: start;
 }
 .form-kolon {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-6);
   min-width: 0;
 }
+/* Form bolumleri flex column + gap: satir ici ve satir arasi bosluk tek
+   kaynaktan gelir. Onceki `margin-bottom: 14px` + `:last-child` yaklasimi
+   mobilde satirlar arasi boslugu 0'a dusuruyordu (etiket input'a yapisiyordu). */
 .form-section {
-  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--bg-secondary);
@@ -715,34 +758,69 @@ defineExpose({ kaydet })
   grid-column: 1 / -1;
 }
 .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
   font-size: var(--font-md);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   color: var(--accent-text);
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  margin-bottom: 14px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
+}
+.form-section-title .pi {
+  font-size: var(--font-lg);
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  align-items: start;
+}
+.form-row--uc {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .form-group {
-  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
-.form-group:last-child {
-  margin-bottom: 0;
+.form-group--switch {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
 }
 .form-group label {
   display: block;
-  margin-bottom: 6px;
-  font-weight: 700;
+  margin: 0;
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
   color: var(--text-primary) !important;
   font-size: var(--font-md);
+}
+.form-group--switch label {
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary) !important;
 }
 .form-group .required {
   color: var(--danger-text);
 }
+/* Paylasilan Il/Ilce secicisinin etiketi diger form etiketleriyle ayni agirlikta. */
+.form-group :deep(.il-ilce-etiket) {
+  font-weight: var(--weight-bold);
+  color: var(--text-primary);
+}
 .alan-hata {
   display: block;
-  margin-top: 4px;
   font-size: var(--font-xs);
   line-height: 1.4;
   color: var(--danger-text);

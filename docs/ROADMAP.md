@@ -2,14 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.26.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + cari hesap detaylandırma)
+## Güncel Durum (v2.27.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + gelişmiş cari ekleme)
 
-- Testler: **3079 backend** (JUnit 5, 1 skipped) + **490 dosya / 4953 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3079 backend** (JUnit 5, 1 skipped) + **492 dosya / 4980 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V230** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Özellik / v2.27.0 — Gelişmiş cari ekleme ekranı (İl/İlçe seçici + görsel yenileme) (tamamlandı, v2.27.0)
+
+- **Ortak altyapı:** `data/ilIlce.js` (81 il + 973 ilçe, statik/çevrimdışı) ve `components/cari/IlIlceSecici.vue` (bağlı İl→İlçe, aranabilir, eski liste dışı değeri korur, erişilebilir label bağları).
+- **POS modalı:** `size="xl"` kartlı düzen; İl/İlçe artık ilk kartta her zaman görünür; Temel Bilgiler / Adres & İletişim / katlanabilir Ticari & Finansal bölümleri; tüm `data-test` kancaları ve doğrulama akışı korundu.
+- **Ana form:** `size="xl"`, ikonlu bölüm başlıkları, `IlIlceSecici`, tek satır Kredi & Vade, mobil boşluk/label düzeltmeleri, kısaltılmış placeholder’lar; diyalog kapatma butonu “Kapat” aria-label’ı.
+- **Doğrulama:** Frontend 492 dosya / 4980 test; lint/i18n:strict/design token/build/bundle temiz; canlıda 81 il, İstanbul→39 ilçe→Kadıköy, POS bölüm toggle’ı ve 390px mobil düzen doğrulandı; Lighthouse `/cari-hesaplar` 100x4; Docker 2.27.0.
 
 ### Özellik / v2.26.0 — Yeni cari hesap ekleme detaylandırma + DB ticari alanları (tamamlandı, v2.26.0)
 

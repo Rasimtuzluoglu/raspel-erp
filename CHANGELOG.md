@@ -2,6 +2,31 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.27.0] - 2026-12-30 (Gelişmiş cari ekleme ekranı — İl/İlçe seçici + görsel yenileme)
+
+### Ortak İl / İlçe altyapısı
+- Yeni `frontend/src/data/ilIlce.js`: 81 il + 973 ilçe statik veri (PTT kaynaklı, dış API/bağımlılık yok; ilk bundle’a girmeyen route chunk’ında).
+- Yeni `frontend/src/components/cari/IlIlceSecici.vue`: bağlı (cascading) İl → İlçe seçimi; aranabilir `Dropdown`’lar, il seçilmeden ilçe pasif (“Önce il seçiniz”), il değişince ilçe temizlenir, eski kayıttaki liste dışı il/ilçe değeri kaybolmaz, `label for`/`aria-labelledby` bağları ve 2 kolon → mobilde tek kolon.
+
+### POS “Yeni Cari Hesap Ekle” modalı — yeni tasarım
+- Modal `size="xl"` (1040px), ikonlu başlık + alt başlık; kartlı bölüm düzeni:
+  - **Temel Bilgiler** (her zaman açık): Ad/Firma, Telefon + Cari Türü, Vergi No + Vergi Dairesi, **İl + İlçe** (artık detay içinde gizli değil, ilk bakışta görünür).
+  - **Adres & İletişim** (her zaman açık): E-posta, Yetkili Kişi + Yetkili Telefon, Adres.
+  - **Ticari & Finansal** (katlanabilir, varsayılan kapalı; `aria-expanded`/`aria-controls`, chevron transform, `prefers-reduced-motion`): IBAN, Para Birimi, Kredi Limiti, Ödeme Vadesi, Etiketler, MERSİS, Ticaret Sicil, Web Sitesi, KEP Adresi, e-Fatura/e-Arşiv Mükellefi, Notlar.
+- Alan çiftleri ayrı satır ızgarasında hizalandı; etiket stili ana formla uyumlu (13px, okunur); “Ad / Firma Adı * *” çift yıldız düzeltildi.
+
+### Ana Cari Hesap formu — görsel yenileme
+- İl/İlçe serbest metin inputları `IlIlceSecici` ile değiştirildi; Adres bölümü ikonlu ve belirgin.
+- Diyalog `size="xl"`; bölüm başlıklarına ikonlar (`id-card`, `map-marker`, `user`, `wallet`, `list`, `briefcase`); Kredi & Vade tek satırda 3 kolon; kolon dengesi iyileştirildi.
+- Mobil boşluk hatası düzeltildi: bölümler flex + `gap` token’larıyla düzenlendi (≤900px’te etiketlerin önceki input’a yapışması / 0px satır arası sorunu bitti).
+- Eksik label bağları düzeltildi (Cari Türü, Para Birimi, Temsilci, fotoğraf, aktif switch); placeholder’lar kısaltıldı.
+- PrimeVue dil paketlerine `aria.close` eklendi → diyalog kapatma butonu artık “Kapat”/“Close” erişilebilir adını kullanıyor.
+
+### Test ve doğrulama
+- Yeni `data/__tests__/ilIlce.spec.js` (81 il / 973 ilçe, sıralama, bilinen eşleşmeler) ve `components/cari/__tests__/IlIlceSecici.spec.js` (13 test: il→ilçe, temizleme, liste dışı değer, label/id).
+- Güncellenen `HizliSatisYeniCari.spec.js`, `HizliSatisSadakat.spec.js`, `CariHesapFormDialog.spec.js`; frontend tam paket **492 dosya / 4980 test** geçti; lint / i18n:strict / design token / build / bundle (157,2 / 21,8 KB gzip) temiz.
+- Canlı doğrulama: ana form 1040px, 81 il listesi, İstanbul → 39 ilçe → Kadıköy seçimi, Ankara→Çankaya; POS modalı 1040px, İl/İlçe ilk kartta yan yana, ticari bölüm `aria-expanded` false→true, 390px mobilde tek kolon + yatay taşma yok. Lighthouse `/cari-hesaplar` 100x4; `/hizli-satis` renk kontrastı geçti, Accessibility 97 (mevcut target-size: özet indirim ₺/% toggle butonları), diğer kategoriler 100. Docker **2.27.0**.
+
 ## [2.26.0] - 2026-12-30 (Yeni cari hesap ekleme detaylandırma + DB ticari alanları)
 
 ### Yeni cari hesap alanları (DB + API)

@@ -2671,9 +2671,9 @@
     "cariAdi": "Account Name",
     "adPlaceholder": "Customer or vendor name",
     "cariTuru": "Account Type",
-    "vergiNoPlaceholder": "Tax or national ID number",
+    "vergiNoPlaceholder": "10 or 11 digits",
     "eposta": "Email",
-    "vergiDairesiPlaceholder": "Registered tax office",
+    "vergiDairesiPlaceholder": "Tax office",
     "iban": "IBAN",
     "ibanGecerli": "✓ Valid IBAN",
     "ibanGecersiz": "✗ Invalid IBAN",
@@ -2805,7 +2805,10 @@
     "kepAdresi": "KEP Address",
     "kepAdresiPlaceholder": "e.g. example.kep.tr",
     "eFaturaMukellefi": "e-Invoice Taxpayer",
-    "eArsivMukellefi": "e-Archive Taxpayer"
+    "eArsivMukellefi": "e-Archive Taxpayer",
+    "ilSeciniz": "Select city",
+    "ilceSeciniz": "Select district",
+    "ilceOnceIl": "Select a city first"
   },
   "cariKart": {
     "baslik": "Customer 360 Card",
@@ -5645,7 +5648,7 @@
     "bugunSatisYok": "No sales made today yet",
     "anlik": "Walk-in",
     "yeniCari": "Add New Account",
-    "adFirma": "Name / Company Name *",
+    "adFirma": "Name / Company Name",
     "adFirmaPlaceholder": "e.g. John Doe or ACME Inc.",
     "telefon": "Phone",
     "eposta": "Email",
@@ -5862,7 +5865,15 @@
     "gecersizEposta": "Enter a valid email address.",
     "gecersizTelefon": "Phone number must have 10 or 11 digits.",
     "ibanGecersiz": "Invalid IBAN",
-    "vergiNumarasiKayitli": "This tax number is already registered."
+    "vergiNumarasiKayitli": "This tax number is already registered.",
+    "temelBilgiler": "Basic Information",
+    "adresIletisim": "Address & Contact",
+    "ticariFinansal": "Commercial & Financial",
+    "ticariFinansalAlt": "IBAN, credit/terms, e-document and notes",
+    "yeniCariAltBaslik": "Fill in the basics to add to the sale; details are optional.",
+    "ilSeciniz": "Select city",
+    "ilceSeciniz": "Select district",
+    "ilceOnceIl": "Select a city first"
   },
   "iadeler": {
     "title": "Returns Management",
