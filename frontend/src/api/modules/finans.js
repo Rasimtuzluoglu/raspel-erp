@@ -229,6 +229,25 @@ export const cekSenetAPI = {
   }
 }
 
+export const virmanAPI = {
+  /** Sunucu taraflı filtreli/sayfalı virman listesi: q, tur, durum, baslangic, bitis, page, size. */
+  liste(params = {}) {
+    return apiClient.get('/virman', { params })
+  },
+  /** Virman KPI özeti (adet + tutar kırılımı). */
+  ozet() {
+    return apiClient.get('/virman/ozet')
+  },
+  /** Yeni virman oluşturur (201 döner). */
+  olustur(data) {
+    return apiClient.post('/virman', data)
+  },
+  /** Virmanı gerekçeyle iptal eder; data: { gerekce }. */
+  iptal(id, data) {
+    return apiClient.post(`/virman/${id}/iptal`, data)
+  }
+}
+
 export const dovizAPI = {
   getKurlar() {
     return apiClient.get('/doviz/kurlar')

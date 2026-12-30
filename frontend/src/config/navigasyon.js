@@ -50,6 +50,7 @@ const MENU_TANIMLARI = [
   { path: '/e-belge', labelKey: 'nav.eBelge', icon: 'pi pi-file-arrow-up', group: 'finans', permission: 'EBELGE_READ' },
   { path: '/bankalar', labelKey: 'nav.banka', icon: 'pi pi-building-columns', group: 'finans', permission: 'FINANS_READ' },
   { path: '/kasa', labelKey: 'nav.kasa', icon: 'pi pi-wallet', group: 'finans', permission: 'FINANS_READ' },
+  { path: '/virman', labelKey: 'nav.virman', icon: 'pi pi-arrow-right-arrow-left', group: 'finans', permission: 'FINANS_READ' },
   { path: '/banka-mutabakat', labelKey: 'nav.bankaMutabakat', icon: 'pi pi-link', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/cek-senet', labelKey: 'nav.ceksenet', icon: 'pi pi-briefcase', group: 'finans', permission: 'FINANS_READ', advanced: true },
   { path: '/tahsilat', labelKey: 'nav.tahsilat', icon: 'pi pi-dollar', group: 'finans', permission: 'FINANS_READ' },

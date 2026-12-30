@@ -22,8 +22,8 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 87
-const GORUNUR_SAYISI = 86
+const SIDEBAR_SAYISI = 88
+const GORUNUR_SAYISI = 87
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
 // Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
 const ADVANCED_SAYISI = 33
@@ -31,9 +31,9 @@ const ADVANCED_SAYISI = 33
 const ADMIN_SAYISI = 2
 // Permission: 53 + 2 (Abonelikler, Pazarlama) + 1 (Dijital Imzalar) + 2 (Teknik Servis, Tedarik Merkezi)
 // + 3 (Kalite, Bakim, PLM) + 4 (Ozluk, Ise Alim, Performans, Filo) + 2 (Ozel Alanlar, Otomasyon)
-// + 2 (e-Belge, VoIP) = 69.
+// + 2 (e-Belge, VoIP) + 1 (Virman) = 70.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 69
+const PERMISSION_SAYISI = 70
 
 describe('Navigasyon registry', () => {
   it('87 kayit / 86 gorunur menu ve bayrak sayilarini korur', () => {
@@ -301,8 +301,8 @@ describe('Navigasyon registry', () => {
       'rapor',
       'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([17, 19, 3, 1, 12, 10, 4, 9, 3])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(78)
+    expect(gruplar.map((g) => g.items.length)).toEqual([18, 19, 3, 1, 12, 10, 4, 9, 3])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(79)
   })
 
   it('e-Belge ve VoIP: grup, izin, benzersiz ikon, sira ve router paritesi', () => {
@@ -551,7 +551,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(99)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(100)
     expect(rotaBasligi('/calisma')).toBe('nav.calisma')
   })
 

@@ -46,6 +46,7 @@ public class FinansZekasiService {
     private final BankaEkstreRepository ekstreRepository;
     private final BankaEkstreSatiriRepository ekstreSatirRepository;
     private final com.raspel.erp.repository.sistem.OnayKararRepository onayKararRepository;
+    private final VirmanRepository virmanRepository;
 
     private static final List<String> EKSTRE_KAYNAK = List.of("EKSTRE");
     private static final List<String> ACIK_CEK_DURUMLARI = List.of("PORTFOY", "TEMINATTA", "PROTESTO");
@@ -534,6 +535,19 @@ public class FinansZekasiService {
         }
         t.setOnaylayanId(kullaniciId); t.setOnayTarihi(LocalDateTime.now());
         bankaTransferiRepository.save(t);
+        Virman senkronize = virmanRepository
+                .findBySirketIdAndReferansTipAndReferansId(sirketId, "BANKA_TRANSFERI", t.getId())
+                .orElse(null);
+        if (senkronize != null) {
+            if (onay) {
+                senkronize.setDurum("TAMAMLANDI");
+                senkronize.setKaynakHareketId(t.getKaynakHareketId());
+                senkronize.setHedefHareketId(t.getHedefHareketId());
+            } else {
+                senkronize.setDurum("REDDEDILDI");
+            }
+            virmanRepository.save(senkronize);
+        }
         onayKaydet(sirketId, "BANKA_TRANSFERI", t.getId(), onay ? "ONAY" : "RED", gerekce, kullaniciId);
         return transferMap(t, Map.of(kaynak.getId(), kaynak.getAd(), hedef.getId(), hedef.getAd()));
     }
@@ -544,6 +558,11 @@ public class FinansZekasiService {
         if (!Objects.equals(sirketId, t.getSirketId())) throw new BusinessException("Bu transfere erişim yetkiniz yok");
         if (!List.of("ONAY_BEKLIYOR", "REDDEDILDI").contains(t.getDurum())) throw new BusinessException("Yalnızca onay bekleyen/reddedilen transfer iptal edilebilir");
         t.setDurum("IPTAL"); bankaTransferiRepository.save(t);
+        virmanRepository.findBySirketIdAndReferansTipAndReferansId(sirketId, "BANKA_TRANSFERI", t.getId())
+                .ifPresent(v -> {
+                    v.setDurum("IPTAL");
+                    virmanRepository.save(v);
+                });
         return transferMap(t, Map.of());
     }
 

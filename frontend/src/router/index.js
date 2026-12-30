@@ -110,6 +110,13 @@ const routes = [
     meta: { requiresAuth: true, permission: 'FINANS_READ' }
   },
   {
+    // Virman Merkezi: hesaplar arasi transfer listesi, olusturma ve iptal.
+    path: '/virman',
+    name: 'Virman',
+    component: () => import('../views/Virman.vue'),
+    meta: { requiresAuth: true, permission: 'FINANS_READ' }
+  },
+  {
     path: '/raporlar',
     name: 'Raporlar',
     component: () => import('../views/Raporlar.vue'),

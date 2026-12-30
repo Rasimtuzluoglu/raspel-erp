@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.27.0 — tüm fazlar tamamlandı + SeaweedFS/S3 altyapısı + sayaç/ikon + içe aktarma/CSRF + gelişmiş cari ekleme)
+## Güncel Durum (v2.28.0 — Faz 9A Virman Merkezi + cari→cari mahsup)
 
-- Testler: **3079 backend** (JUnit 5, 1 skipped) + **492 dosya / 4980 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
-- Migration: **V1..V230** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları).
+- Testler: **3101 backend** (JUnit 5, 1 skipped) + **493 dosya / 4995 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Migration: **V1..V231** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Özellik / v2.28.0 — Faz 9A Virman Merkezi + cari→cari mahsup (tamamlandı, v2.28.0)
+
+- **DB/API:** V231 ile `finans.virman` tablosu; `Virman` entity/repository/DTO ve `VirmanService` + `VirmanController` (`/api/virman`: liste, özet, oluştur, iptal). Dokuz yönlü matris: `CARI_CARI`, `CARI_BANKA`, `CARI_KASA`, `BANKA_CARI`, `KASA_CARI`, `KASA_BANKA`, `BANKA_KASA`, `KASA_KASA`, onaylı `BANKA_BANKA`; tenant/dönem kilidi/yetersiz bakiye/2 hane validasyonu; cari→cari mahsupta çift taraflı `BORC`/`ALACAK` defter satırı ve `kaynakTip="VIRMAN"` izlenebilirliği; iptalde ters kayıt + audit log; Finans Zekası banka transferi onay/red/iptal senkronizasyonu.
+- **UI:** Yeni `/virman` ekranı — 4 KPI, arama/tür/durum/tarih filtreleri, sunucu taraflı sayfalı liste, mobil kart görünümü, yeni virman sihirbazı (kaynak/hedef hesap, canlı bakiye etkisi, yetersiz bakiye uyarısı, banka-banka onay notu), detay ve gerekçeli iptal diyalogları; menü/rota/QuickSearch ve tr/en i18n.
+- **Doğrulama:** Backend 3101 test (22 yeni virman testi), frontend 493 dosya / 4995 test (11 yeni Virman testi); lint/i18n:strict/design token/build temiz.
 
 ### Özellik / v2.27.0 — Gelişmiş cari ekleme ekranı (İl/İlçe seçici + görsel yenileme) (tamamlandı, v2.27.0)
 

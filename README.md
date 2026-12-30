@@ -11,7 +11,7 @@
 İnternet kesilse de satış yapan PWA · Yapay zeka destekli stok tahmini · Çok kiracılı (multi-tenant) veri izolasyonu · Kurumsal düzeyde güvenlik
 
 [![CI](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasimtuzluoglu/raspel-erp/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-2.27.0-6366f1)
+![Version](https://img.shields.io/badge/version-2.28.0-6366f1)
 ![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)
@@ -141,8 +141,8 @@ Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/
 
 | Katman | Kapsam |
 |---|---|
-| Backend | **3.079** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
-| Frontend | **4.980** test (Vitest) + kapsam eşiği |
+| Backend | **3.101** test (JUnit 5 · H2 · Mockito) + JaCoCo kapsam eşiği |
+| Frontend | **4.995** test (Vitest) + kapsam eşiği |
 | Uçtan uca | **45** Cypress spec + axe erişilebilirlik taraması |
 | Kalite | Sıfır ESLint uyarısı · strict i18n · bundle bütçesi · Trivy & Gitleaks güvenlik taraması |
 
@@ -163,11 +163,11 @@ raspel-erp/
 ├── backend/                 # Spring Boot 3.5 REST API (564 Java dosyası, 76 controller)
 │   └── src/main/
 │       ├── java/com/raspel/erp/   # controller · service · repository · entity · dto · config
-│       └── resources/db/migration # Flyway (133 migration)
+│       └── resources/db/migration # Flyway (220 migration)
 │
 ├── frontend/                # Vue 3 SPA + Vite + PrimeVue 4
 │   └── src/
-│       ├── views/           # 114 görünüm (lazy-loaded)
+│       ├── views/           # 115 görünüm (lazy-loaded)
 │       ├── components/      # 138 paylaşılan bileşen
 │       ├── stores/          # 16 Pinia store
 │       ├── composables/     # 52 composable

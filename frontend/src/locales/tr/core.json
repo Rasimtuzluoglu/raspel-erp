@@ -1015,7 +1015,8 @@
     "ozelAlanlar": "Özel Alanlar",
     "otomasyon": "Otomasyon",
     "eBelge": "e-Defter / e-SMM",
-    "voip": "Çağrı Merkezi (VoIP)"
+    "voip": "Çağrı Merkezi (VoIP)",
+    "virman": "Virman"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

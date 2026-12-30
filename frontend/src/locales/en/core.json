@@ -1015,7 +1015,8 @@
     "ozelAlanlar": "Custom Fields",
     "otomasyon": "Automation",
     "eBelge": "e-Ledger / e-SMM",
-    "voip": "Call Center (VoIP)"
+    "voip": "Call Center (VoIP)",
+    "virman": "Transfers"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",

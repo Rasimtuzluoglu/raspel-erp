@@ -395,6 +395,7 @@ const moduller = computed(() =>
     { etiket: t('nav.teslimatlar'), anahtar: ['teslimat', 'şoför', 'sofor'], icon: 'pi pi-truck', route: '/teslimatlar' },
     { etiket: t('nav.uretim'), anahtar: ['üretim', 'uretim'], icon: 'pi pi-cog', route: '/uretim' },
     { etiket: t('nav.kasa'), anahtar: ['kasa', 'kasalar'], icon: 'pi pi-wallet', route: '/kasa' },
+    { etiket: t('nav.virman'), anahtar: ['virman', 'transfer', 'mahsup'], icon: 'pi pi-arrow-right-arrow-left', route: '/virman' },
     { etiket: t('nav.banka'), anahtar: ['banka', 'bankalar'], icon: 'pi pi-building', route: '/bankalar' },
     { etiket: t('nav.personel'), anahtar: ['personel'], icon: 'pi pi-id-card', route: '/personel' },
     { etiket: t('nav.rapor'), anahtar: ['rapor', 'raporlar'], icon: 'pi pi-chart-bar', route: '/raporlar' },

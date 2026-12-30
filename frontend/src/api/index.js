@@ -8,6 +8,7 @@ export {
   butceAPI,
   masrafAPI,
   cekSenetAPI,
+  virmanAPI,
   dovizAPI,
   tahsilatAPI,
   taksitAPI,

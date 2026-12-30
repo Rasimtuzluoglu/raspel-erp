@@ -2,6 +2,29 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.28.0] - 2026-12-30 (Faz 9A — Virman Merkezi + cari→cari mahsup)
+
+### Virman altyapısı (DB + API)
+- **V231 migration:** `finans.virman` tablosu (`virman_no`, `tur`, kaynak/hedef tür-id-ad, tutar, para birimi, tarih, değer tarihi, açıklama, durum, kaynak/hedef hareket id, referans tip/id, oluşturan/iptal alanları, `version`) + `(sirket_id, virman_no)` tekil kısıtı ve şirket/tarih, şirket/durum indeksleri.
+- Yeni `Virman` entity/repository/DTO'ları ve `VirmanService` + `VirmanController` (`/api/virman`):
+  - `GET /api/virman` sayfalı liste (arama `q`, `tur`, `durum`, `baslangic`, `bitis`; varsayılan `tarih desc`), `GET /api/virman/ozet` (toplam/bugün/onay bekleyen/iptal + tür dağılımı), `POST /api/virman` (201), `POST /api/virman/{id}/iptal`.
+  - Yazma uçları `ADMIN`/`MUHASEBE` veya `FINANS_WRITE` yetkisiyle korunuyor; tenant + şirket doğrulaması, dönem kilidi, tutar/2 hane validasyonu uygulanıyor.
+- **Dokuz yönlü virman matrisi:** `CARI_CARI`, `CARI_BANKA`, `CARI_KASA`, `BANKA_CARI`, `KASA_CARI`, `KASA_BANKA`, `BANKA_KASA`, `KASA_KASA` ve onaylı `BANKA_BANKA`.
+  - Cari→cari mahsupta kaynak cari `BORC` (bakiye −), hedef cari `ALACAK` (bakiye +) satırı alır; iki satır da `kaynakTip="VIRMAN"`, `kaynakId=virman.id` taşır ve `cari.bakiye == SUM(hareket.bakiyeEtkisi())` değişmezi korunur.
+  - Banka/kasa taraflarında kilitli bakiye okuması, yetersiz bakiye kontrolü, `BankaHareketi`/`KasaHareket` kaydı (bakiye sonrası değerle) ve `VRM-YYYY-NNNNNN` numaralandırma yapılır.
+  - `BANKA_BANKA` mevcut Finans Zekası onay akışına bağlanır (`referansTip="BANKA_TRANSFERI"`); onay/red/iptal durumları `FinansZekasiService` tarafından virman kaydına yansıtılır. Onaylanmış banka transferi virman ekranından iptal edilemez.
+  - İptalde tek transaction içinde cari satırlar soft-iptal + bakiye ters kaydı; banka/kasa hareketleri kilitli bakiye düzeltmesi + satır temizliği; audit log ve dashboard yayını.
+
+### Virman Merkezi ekranı (`/virman`)
+- Yeni `Virman.vue` sayfası: 4 KPI kartı (bugünkü adet/hacim, onay bekleyen, toplam), arama/tür/durum/tarih aralığı filtreleri, sunucu taraflı sayfalı `AppDataTable` + mobil kart görünümü, boş/hata/iskelet durumları.
+- **Yeni Virman sihirbazı:** kaynak/hedef türü (Cari/Banka/Kasa) ve hesap seçimi, aynı hesap engeli, tutar/tarih/değer tarihi/açıklama, tüm yönler için canlı “önce → sonra bakiye” etki önizlemesi, yetersiz bakiye uyarısı, `BANKA_BANKA` için onay notu, erişilebilir doğrulama ve backend hata gösterimi.
+- **Detay ve iptal:** tüm virman alanları + iptal bilgisi; min. 3 karakter gerekçeli iptal diyaloğu; tamamlanmış banka transferinde iptal devre dışı + ipucu.
+- Menü (Finans > Virman), `/virman` rotası (`FINANS_READ`), rota başlığı, QuickSearch kaydı ve tr/en i18n anahtarları (`virman` bölümü) eklendi.
+
+### Testler
+- Backend: yeni `VirmanEntegrasyonH2Test` (14 test: tüm yönler, bakiye değişmezleri, iptal/ters kayıt, onaylı banka-banka senkronizasyonu, validasyon/tenant) + `VirmanControllerTest` (8 test). Tam paket **3101 test** (0 hata, 1 skipped).
+- Frontend: yeni `Virman.spec.js` (11 test) + navigasyon/i18n kayıt güncellemeleri. Tam paket **493 dosya / 4995 test**; lint, i18n:strict, design:check ve build temiz.
+
 ## [2.27.0] - 2026-12-30 (Gelişmiş cari ekleme ekranı — İl/İlçe seçici + görsel yenileme)
 
 ### Ortak İl / İlçe altyapısı

@@ -104,6 +104,9 @@
       "kategoriler",
       "posVardiya"
     ],
+    "Virman": [
+      "virman"
+    ],
     "Raporlar": [
       "faturalar",
       "raporlar"
@@ -588,6 +591,7 @@
     "ozelAlanlar",
     "otomasyon",
     "eBelge",
-    "voip"
+    "voip",
+    "virman"
   ]
 }
