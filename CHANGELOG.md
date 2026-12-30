@@ -2,6 +2,30 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.29.0] - 2026-12-30 (Faz 9B — Banka mutabakatı işlemleri + manuel banka hareketi)
+
+### Ekstre satırı işleme ve geri alma (backend)
+- `BankaMutabakatService.isle` / `islemGeriAl`: eşleşmemiş ekstre satırları deftere işlenip geri alınabiliyor:
+  - **CARI_TAHSILAT / CARI_ODEME:** cari defter hareketi oluşturur (opsiyonel açık faturaya bağlayarak ödeme durumunu günceller), banka bakiyesini hareket ettirir; satır `DEFTER/CARI_TAHSILAT|CARI_ODEME` olarak işaretlenir. Cari hareket iptal/silme ve mutabakat geri alma banka satırını tekrar `EKSTRE/EKSTRE_IMPORT` haline getirir.
+  - **MASRAF:** banka masraf/ücret kaydı (kategori, KDV oranı, açıklama) oluşturur; geri almada masraf silinir ve banka bakiyesi düzeltilir.
+  - **BANKA_GELIRI:** faiz/diğer banka geliri olarak deftere işlenir.
+  - **VIRMAN (EKSTRE_VIRMAN):** ekstre satırını hedef banka veya kasa ile karşılıklı transfer olarak işler (yetersiz hedef bakiyesi engeli); geri almada karşı hareket ve bakiye düzeltmesi yapılır.
+- Yeni uçlar: `POST /api/bankalar/{bankaId}/mutabakat/{hareketId}/isle`, `POST /api/bankalar/{bankaId}/mutabakat/{hareketId}/islem-geri-al` (`ADMIN`/`MUHASEBE` veya `FINANS_WRITE`). İşlenmiş satırlarda `eslestirmeyi-kaldir` reddedilir; audit log yazılır.
+- `BankaHareketiDTO` zenginleştirildi: `kaynak`, `kaynakTip`, `kaynakId`, `kaynakCariId`, `paraBirimi`, `transferId`, `valorTarihi`.
+- Mutabakattan oluşan cari hareketlerin Hareketler ekranından güncellenmesi engellendi (defter-banka bağını korumak için); iptal/silme banka satırını güvenli şekilde ekstreye döndürür.
+
+### Manuel banka hareketi
+- Yeni uçlar: `GET /api/bankalar/{id}/hareketler`, `POST /api/bankalar/{id}/hareketler` (borç/alacaktan tam biri > 0; tarih/değer tarihi/açıklama), `DELETE /api/bankalar/{id}/hareketler/{hareketId}` (yalnızca `MANUEL` satırlar). Banka `findByIdForUpdate` ile kilitlenir, bakiye ve hareket satırı tek transaction’da yazılır; silmede bakiye ters kaydedilir ve audit log tutulur.
+
+### Arayüz
+- **Banka Mutabakatı:** işlenmemiş ekstre satırlarında “İşle” aksiyonu ve yön bazlı işlem dialogu (`BankaHareketiIslemDialog.vue`: Cari Tahsilatı/Ödemesi + fatura bağlama, Masraf/Banka Ücreti + KDV, Banka Geliri, Virman hedef banka/kasa + yetersiz bakiye uyarısı). İşlenmiş satırlarda kaynak rozeti (Cari Tahsilatı/Cari Ödemesi/Masraf/Banka Geliri/Virman/Manuel), “İşlemi Geri Al” ve kaynağa git bağlantıları (`/hareketler?cariHesapId=...`, `/masraflar`). Eski fatura eşleştirme akışı korunur.
+- **Bankalar:** banka drawer’ında “Hareket Ekle” dialogu (Giriş/Çıkış, tutar, tarih, değer tarihi, açıklama) ve yalnızca manuel satırlarda silme aksiyonu; işlem sonrası banka listesi, KPI özeti ve drawer hareketleri yenilenir.
+- `Hareketler.vue` `cariHesapId` query parametresini okuyup filtre uygular; tr/en i18n anahtarları eklendi.
+
+### Testler
+- Backend: yeni `BankaMutabakatIslemH2Test` (14 test: cari tahsilat/ödeme + fatura, masraf, banka geliri, banka/kasa virmanı, geri alma, validasyon/tenant, manuel hareket ekle/sil) + controller testleri. Tam paket **3123 test** (0 hata, 1 skipped).
+- Frontend: yeni `BankaHareketiIslemDialog.spec.js`, `BankaMutabakat-islem.spec.js`, `bankalar-hareket.spec.js`; tam paket **496 dosya / 5024 test**; lint, i18n:check/strict, design:check, build ve bundle (157,4 KB JS / 21,8 KB CSS gzip) temiz.
+
 ## [2.28.0] - 2026-12-30 (Faz 9A — Virman Merkezi + cari→cari mahsup)
 
 ### Virman altyapısı (DB + API)

@@ -1,11 +1,13 @@
 package com.raspel.erp.controller.finans;
 
 import com.raspel.erp.dto.finans.BankaHareketiDTO;
+import com.raspel.erp.dto.finans.BankaHareketiIslemIstek;
 import com.raspel.erp.service.finans.BankaMutabakatService;
 import com.raspel.erp.util.SayfalamaUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
@@ -25,6 +27,7 @@ import com.raspel.erp.entity.ticaret.Fatura;
 public class BankaMutabakatController {
 
     private final BankaMutabakatService bankaMutabakatService;
+    private final com.raspel.erp.config.security.YetkiKontrol yetkiKontrol;
 
     @GetMapping
     @Operation(summary = "Banka hareketlerini listele",
@@ -79,5 +82,28 @@ public class BankaMutabakatController {
     public ResponseEntity<Void> sil(@PathVariable Long bankaId) {
         bankaMutabakatService.sil(bankaId);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{hareketId}/isle")
+    @Operation(summary = "Ekstre satırını işle",
+            description = "Eşleşmeyen ekstre satırını cari tahsilat/ödeme, masraf, banka geliri veya virman olarak deftere işler (ADMIN/MUHASEBE veya FINANS_WRITE)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE') or @yetkiKontrol.kontrol(authentication, 'FINANS_WRITE')")
+    public ResponseEntity<BankaHareketiDTO> isle(@PathVariable Long bankaId, @PathVariable Long hareketId,
+                                                 @Valid @RequestBody BankaHareketiIslemIstek istek,
+                                                 HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        return ResponseEntity.ok(bankaMutabakatService.isle(bankaId, hareketId, istek, sirketId, kullaniciId));
+    }
+
+    @PostMapping("/{hareketId}/islem-geri-al")
+    @Operation(summary = "İşlenen ekstre satırını geri al",
+            description = "Deftere işlenmiş bir ekstre satırının işlemini geri alır ve satırı yeniden eşleşmemiş hale getirir (ADMIN/MUHASEBE veya FINANS_WRITE)")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MUHASEBE') or @yetkiKontrol.kontrol(authentication, 'FINANS_WRITE')")
+    public ResponseEntity<BankaHareketiDTO> islemGeriAl(@PathVariable Long bankaId, @PathVariable Long hareketId,
+                                                        HttpServletRequest request) {
+        Long sirketId = (Long) request.getAttribute("sirketId");
+        Long kullaniciId = (Long) request.getAttribute("kullaniciId");
+        return ResponseEntity.ok(bankaMutabakatService.islemGeriAl(bankaId, hareketId, sirketId, kullaniciId));
     }
 }

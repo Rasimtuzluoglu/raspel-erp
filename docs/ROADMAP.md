@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.28.0 — Faz 9A Virman Merkezi + cari→cari mahsup)
+## Güncel Durum (v2.29.0 — Faz 9B Banka mutabakatı işlemleri + manuel banka hareketi)
 
-- Testler: **3101 backend** (JUnit 5, 1 skipped) + **493 dosya / 4995 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3123 backend** (JUnit 5, 1 skipped) + **496 dosya / 5024 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V231** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,2 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Özellik / v2.29.0 — Faz 9B Banka mutabakatı işlemleri + manuel banka hareketi (tamamlandı, v2.29.0)
+
+- **Backend:** `isle` / `islemGeriAl` ile eşleşmemiş ekstre satırı; cari tahsilat/ödeme (+ opsiyonel fatura), masraf/banka ücreti, banka geliri ve banka/kasa virmanı olarak deftere işlenir; geri almada cari/fatura/masraf/karşı hareket ve banka bakiyesi düzeltilir, ekstre satırı `EKSTRE/EKSTRE_IMPORT` haline döner. Manuel banka hareketi ekleme/silme uçları (`GET/POST/DELETE /api/bankalar/{id}/hareketler`). Cari hareket iptal/silme ekstre satırını geri yükler; mutabakattan gelen cari hareketlerin güncellenmesi engellenir.
+- **UI:** Banka Mutabakatı’nda yön bazlı “İşle” dialogu (cari+fatura, masraf+KDV, banka geliri, virman hedef hesap), kaynak rozetleri, “İşlemi Geri Al” ve kaynağa git bağlantıları; Bankalar drawer’ında “Hareket Ekle” dialogu ve manuel satır silme; Hareketler `cariHesapId` query filtresi.
+- **Doğrulama:** Backend 3123 test (14 yeni entegrasyon + controller testleri), frontend 496 dosya / 5024 test; lint/i18n:strict/design token/build/bundle temiz.
 
 ### Özellik / v2.28.0 — Faz 9A Virman Merkezi + cari→cari mahsup (tamamlandı, v2.28.0)
 

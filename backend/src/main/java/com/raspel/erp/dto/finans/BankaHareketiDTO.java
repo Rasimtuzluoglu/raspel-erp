@@ -13,6 +13,7 @@ public class BankaHareketiDTO {
     private Long id;
     private Long bankaId;
     private LocalDate tarih;
+    private LocalDate valorTarihi;
     private String aciklama;
     private BigDecimal borc;
     private BigDecimal alacak;
@@ -28,4 +29,15 @@ public class BankaHareketiDTO {
     private Integer guvenSkoru;
     private Long sirketId;
     private LocalDateTime olusturmaTarihi;
+
+    /** DEFTER = operasyonel banka defteri, EKSTRE = dış banka ekstresi satırı. */
+    private String kaynak;
+    /** Kaynak türü (CARI_TAHSILAT, CARI_ODEME, MASRAF, BANKA_GELIRI, EKSTRE_VIRMAN, MANUEL, ...). */
+    private String kaynakTip;
+    /** Kaynak belge/karşı hareket kimliği. */
+    private Long kaynakId;
+    /** CARI_TAHSILAT/CARI_ODEME satırları için kaynak cari hareketin cari hesabı. */
+    private Long kaynakCariId;
+    private String paraBirimi;
+    private Long transferId;
 }

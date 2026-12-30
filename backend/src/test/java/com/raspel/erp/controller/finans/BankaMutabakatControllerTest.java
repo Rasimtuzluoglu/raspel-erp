@@ -1,12 +1,15 @@
 package com.raspel.erp.controller.finans;
 
+import com.raspel.erp.config.security.YetkiKontrol;
 import com.raspel.erp.controller.TestSecurityMocks;
 import com.raspel.erp.dto.finans.BankaHareketiDTO;
+import com.raspel.erp.dto.finans.BankaHareketiIslemIstek;
 import com.raspel.erp.service.finans.BankaMutabakatService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
@@ -18,6 +21,8 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,6 +41,9 @@ class BankaMutabakatControllerTest {
 
     @MockitoBean
     private BankaMutabakatService bankaMutabakatService;
+
+    @MockitoBean
+    private YetkiKontrol yetkiKontrol;
 
     @Test
     void listele_donar() throws Exception {
@@ -71,5 +79,46 @@ class BankaMutabakatControllerTest {
     void sil_temizler() throws Exception {
         mockMvc.perform(delete("/api/bankalar/1/mutabakat"))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void isle_donar() throws Exception {
+        when(bankaMutabakatService.isle(eq(1L), eq(2L), any(BankaHareketiIslemIstek.class), eq(7L), eq(3L)))
+                .thenReturn(BankaHareketiDTO.builder()
+                        .id(2L).kaynak("DEFTER").kaynakTip("BANKA_GELIRI").eslestirildi(true).build());
+
+        mockMvc.perform(post("/api/bankalar/1/mutabakat/2/isle")
+                        .requestAttr("sirketId", 7L)
+                        .requestAttr("kullaniciId", 3L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"islemTipi\":\"BANKA_GELIRI\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kaynak").value("DEFTER"))
+                .andExpect(jsonPath("$.kaynakTip").value("BANKA_GELIRI"))
+                .andExpect(jsonPath("$.eslestirildi").value(true));
+    }
+
+    @Test
+    void isle_islemTipiBos400Doner() throws Exception {
+        mockMvc.perform(post("/api/bankalar/1/mutabakat/2/isle")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verify(bankaMutabakatService, never()).isle(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void islemGeriAl_donar() throws Exception {
+        when(bankaMutabakatService.islemGeriAl(eq(1L), eq(2L), eq(7L), eq(3L)))
+                .thenReturn(BankaHareketiDTO.builder()
+                        .id(2L).kaynak("EKSTRE").kaynakTip("EKSTRE_IMPORT").eslestirildi(false).build());
+
+        mockMvc.perform(post("/api/bankalar/1/mutabakat/2/islem-geri-al")
+                        .requestAttr("sirketId", 7L)
+                        .requestAttr("kullaniciId", 3L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.kaynak").value("EKSTRE"))
+                .andExpect(jsonPath("$.eslestirildi").value(false));
     }
 }

@@ -73,7 +73,7 @@
       <AppDataTable
         v-model:selection="selectedItems"
         selection-mode="multiple"
-        :value="tumHareketler"
+        :value="gorunenHareketler"
         striped-rows
         :rows="10"
         :paginator="true"
@@ -176,7 +176,7 @@
         </template>
         <template #empty>
           <EmptyState
-            v-if="tumHareketler.length === 0"
+            v-if="gorunenHareketler.length === 0"
             :message="t('hareketler.empty')"
             :sub-message="t('hareketler.emptyHint')"
             icon="pi pi-sync"
@@ -317,6 +317,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useConfirm } from 'primevue/useconfirm'
@@ -341,7 +342,15 @@ import { useI18n } from 'vue-i18n'
 const toastBildirim = useToastBildirim()
 const confirm = useConfirm()
 const hareketStore = useHareketStore()
+const route = useRoute()
 const { t } = useI18n()
+
+// Kaynaktan gelen cari filtresi (or. Banka Mutabakati > Kaynaga git).
+const cariHesapIdFiltresi = computed(() => {
+  const ham = route?.query?.cariHesapId
+  const deger = Array.isArray(ham) ? ham[0] : ham
+  return deger != null && deger !== '' ? String(deger) : ''
+})
 
 const showDialog = ref(false)
 const loading = ref(false)
@@ -349,6 +358,11 @@ const saving = ref(false)
 const error = ref(null)
 const editingId = ref(null)
 const tumHareketler = ref([])
+// URL'deki cariHesapId filtresi istemci tarafinda da uygulanir (eski API yanitlari).
+const gorunenHareketler = computed(() => {
+  if (!cariHesapIdFiltresi.value) return tumHareketler.value
+  return tumHareketler.value.filter((h) => String(h.cariHesapId) === cariHesapIdFiltresi.value)
+})
 const filtreBaslangic = ref(null)
 const filtreBitis = ref(null)
 const tarihAraligi = ref(null)
@@ -452,8 +466,11 @@ const loadData = async () => {
   loading.value = true
   try {
     // Dropdown okunmadan once ilk sayfa yuklenmeli, aksi halde aciilis bos gorunur.
-    const [, hareketler] = await Promise.allSettled([cariSecenekleriniYukle(), hareketStore.getAllHareketler()])
-    if (hareketler.status === 'fulfilled') tumHareketler.value = hareketler.value
+    const hareketIstegi = cariHesapIdFiltresi.value
+      ? hareketAPI.filtrele({ cariHesapId: cariHesapIdFiltresi.value, size: 500 }).then((r) => unwrapList(r))
+      : hareketStore.getAllHareketler()
+    const [, hareketler] = await Promise.allSettled([cariSecenekleriniYukle(), hareketIstegi])
+    if (hareketler.status === 'fulfilled') tumHareketler.value = Array.isArray(hareketler.value) ? hareketler.value : []
   } catch (err) {
     error.value = t('hareketler.hataYukleme')
     toastBildirim.hata(t('hareketler.hataYukleme'))

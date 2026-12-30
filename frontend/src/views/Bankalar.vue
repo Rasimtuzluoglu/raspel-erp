@@ -339,12 +339,22 @@
 
       <div class="detay-baslik">
         <span><i class="pi pi-list" /> {{ t('bankalar.hareketler') }}</span>
-        <Button
-          :label="t('bankalar.mutabakataGit')"
-          icon="pi pi-link"
-          class="p-button-sm p-button-outlined"
-          @click="mutabakataGit"
-        />
+        <div class="detay-aksiyonlar">
+          <Button
+            v-if="yazmaYetkisi"
+            :label="t('bankalar.hareketEkle')"
+            icon="pi pi-plus"
+            class="p-button-sm"
+            data-test="banka-hareket-ekle"
+            @click="manuelDialogAc"
+          />
+          <Button
+            :label="t('bankalar.mutabakataGit')"
+            icon="pi pi-link"
+            class="p-button-sm p-button-outlined"
+            @click="mutabakataGit"
+          />
+        </div>
       </div>
 
       <div class="detay-ozet">
@@ -398,7 +408,15 @@
         <Column
           field="aciklama"
           :header="t('common.description')"
-        />
+        >
+          <template #body="s">
+            <span>{{ s.data.aciklama }}</span>
+            <span
+              v-if="manuelSatir(s.data)"
+              class="kaynak-etiket"
+            >{{ t('bankalar.manuel') }}</span>
+          </template>
+        </Column>
         <Column
           field="borc"
           :header="t('bankalar.borc')"
@@ -448,8 +466,177 @@
             />
           </template>
         </Column>
+        <Column
+          :header="t('common.actions')"
+          style="width: 72px"
+        >
+          <template #body="s">
+            <Button
+              v-if="manuelSatir(s.data)"
+              icon="pi pi-trash"
+              class="p-button-rounded p-button-text p-button-danger"
+              :title="t('bankalar.hareketSil')"
+              :aria-label="t('bankalar.hareketSil')"
+              data-test="banka-hareket-sil"
+              @click="hareketSilOnay(s.data)"
+            />
+          </template>
+        </Column>
       </DataTable>
     </Drawer>
+
+    <!-- Manuel banka hareketi ekleme -->
+    <AppDialog
+      v-model:visible="manuelDialog"
+      :header="t('bankalar.manuelHareketBaslik')"
+      modal
+      size="sm"
+      :dismissable-mask="false"
+    >
+      <div class="manuel-form">
+        <FormField
+          :label="t('bankalar.yon')"
+          group
+          required
+        >
+          <template #default="{ etiketId }">
+            <div
+              class="yon-btns"
+              role="group"
+              :aria-labelledby="etiketId"
+            >
+              <button
+                type="button"
+                class="yon-btn"
+                :class="{ aktif: manuelForm.yon === 'GIRIS' }"
+                :aria-pressed="manuelForm.yon === 'GIRIS' ? 'true' : 'false'"
+                data-test="manuel-yon-GIRIS"
+                @click="manuelYonSec('GIRIS')"
+              >
+                <i
+                  class="pi pi-arrow-down-left"
+                  aria-hidden="true"
+                />
+                {{ t('bankalar.giris') }}
+              </button>
+              <button
+                type="button"
+                class="yon-btn"
+                :class="{ aktif: manuelForm.yon === 'CIKIS' }"
+                :aria-pressed="manuelForm.yon === 'CIKIS' ? 'true' : 'false'"
+                data-test="manuel-yon-CIKIS"
+                @click="manuelYonSec('CIKIS')"
+              >
+                <i
+                  class="pi pi-arrow-up-right"
+                  aria-hidden="true"
+                />
+                {{ t('bankalar.cikis') }}
+              </button>
+            </div>
+          </template>
+        </FormField>
+        <FormField
+          :label="t('bankalar.tutar')"
+          required
+          :error="manuelHatalar.tutar"
+        >
+          <template #default="{ id, hataId }">
+            <InputNumber
+              v-model="manuelForm.tutar"
+              :input-id="id"
+              :aria-describedby="manuelHatalar.tutar ? hataId : undefined"
+              :aria-invalid="manuelHatalar.tutar ? 'true' : 'false'"
+              :min="0.01"
+              :min-fraction-digits="2"
+              :max-fraction-digits="2"
+              :placeholder="t('bankalar.tutar')"
+              class="w-full"
+              data-test="manuel-tutar"
+            />
+          </template>
+        </FormField>
+        <div class="form-grid-2">
+          <FormField
+            :label="t('bankalar.tarih')"
+            required
+            :error="manuelHatalar.tarih"
+          >
+            <template #default="{ id, hataId }">
+              <DatePicker
+                v-model="manuelForm.tarih"
+                :input-id="id"
+                :aria-describedby="manuelHatalar.tarih ? hataId : undefined"
+                :aria-invalid="manuelHatalar.tarih ? 'true' : 'false'"
+                show-icon
+                date-format="dd.mm.yy"
+                class="w-full"
+                data-test="manuel-tarih"
+              />
+            </template>
+          </FormField>
+          <FormField :label="t('bankalar.degerTarihiOpsiyonel')">
+            <template #default="{ id }">
+              <DatePicker
+                v-model="manuelForm.valorTarihi"
+                :input-id="id"
+                show-icon
+                show-clear
+                date-format="dd.mm.yy"
+                class="w-full"
+                data-test="manuel-valor"
+              />
+            </template>
+          </FormField>
+        </div>
+        <FormField
+          :label="t('bankalar.aciklama')"
+          required
+          :error="manuelHatalar.aciklama"
+        >
+          <template #default="{ id, hataId }">
+            <Textarea
+              :id="id"
+              v-model="manuelForm.aciklama"
+              rows="2"
+              auto-resize
+              maxlength="500"
+              :aria-describedby="manuelHatalar.aciklama ? hataId : undefined"
+              :aria-invalid="manuelHatalar.aciklama ? 'true' : 'false'"
+              :placeholder="t('bankalar.aciklamaPlaceholder')"
+              class="w-full"
+              data-test="manuel-aciklama"
+            />
+          </template>
+        </FormField>
+        <Message
+          v-if="manuelHata"
+          severity="error"
+          :closable="false"
+          role="alert"
+          data-test="manuel-hata"
+        >
+          {{ manuelHata }}
+        </Message>
+      </div>
+      <template #footer>
+        <Button
+          :label="t('common.vazgec')"
+          icon="pi pi-times"
+          class="p-button-text"
+          :disabled="manuelKaydediliyor"
+          data-test="manuel-vazgec"
+          @click="manuelDialogKapat"
+        />
+        <Button
+          :label="t('common.save')"
+          icon="pi pi-check"
+          :loading="manuelKaydediliyor"
+          data-test="manuel-kaydet"
+          @click="manuelKaydet"
+        />
+      </template>
+    </AppDialog>
   </div>
 </template>
 
@@ -467,6 +654,7 @@ import { excelAPI, bankaMutabakatAPI, bankaAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
+import FormField from '../components/FormField.vue'
 import { formatCurrency, getLocalDateString } from '../utils/format.js'
 import { useI18n } from 'vue-i18n'
 
@@ -477,6 +665,12 @@ const router = useRouter()
 const bankaStore = useBankaStore()
 const authStore = useAuthStore()
 const { kopyala } = usePanoyaKopyala()
+
+// Manuel hareket ekleme/silme: ADMIN, MUHASEBE veya FINANS_WRITE yetkisi.
+const yazmaYetkisi = computed(() =>
+  ['ADMIN', 'MUHASEBE'].includes(authStore?.kullanici?.role) ||
+  (typeof authStore?.hasPermission === 'function' && authStore.hasPermission('FINANS_WRITE'))
+)
 
 // Gorunum: tablo / kart (kucuk ekranda varsayilan kart).
 const GORUNUM_ANAHTAR = 'raspel_banka_gosterim'
@@ -542,13 +736,9 @@ const filtreliHareketler = computed(() =>
 const hareketBorcToplam = computed(() => hareketler.value.reduce((a, h) => a + (Number(h.borc) || 0), 0))
 const hareketAlacakToplam = computed(() => hareketler.value.reduce((a, h) => a + (Number(h.alacak) || 0), 0))
 
-const detayAc = async (banka) => {
-  detayBanka.value = banka
-  detayDialog.value = true
-  hareketDurum.value = null
-  hareketTarih.value = null
+const hareketleriYenile = async (banka) => {
+  if (!banka?.id) return
   hareketYukleniyor.value = true
-  hareketler.value = []
   try {
     const r = await bankaMutabakatAPI.listele(banka.id)
     hareketler.value = Array.isArray(r.data) ? r.data : []
@@ -559,9 +749,130 @@ const detayAc = async (banka) => {
   }
 }
 
+const detayAc = async (banka) => {
+  detayBanka.value = banka
+  detayDialog.value = true
+  hareketDurum.value = null
+  hareketTarih.value = null
+  hareketler.value = []
+  await hareketleriYenile(banka)
+}
+
 const mutabakataGit = () => {
   detayDialog.value = false
   router.push({ name: 'BankaMutabakat' })
+}
+
+// Yalnizca manuel kaynakli defter satirlari silinebilir.
+const manuelSatir = (hareket) =>
+  hareket?.kaynak === 'DEFTER' && hareket?.kaynakTip === 'MANUEL'
+
+// Manuel hareket ekleme dialogu
+const manuelDialog = ref(false)
+const manuelKaydediliyor = ref(false)
+const manuelHata = ref('')
+const manuelHatalar = ref({})
+const bosManuelForm = () => ({
+  yon: 'GIRIS',
+  tutar: null,
+  tarih: new Date(),
+  valorTarihi: null,
+  aciklama: ''
+})
+const manuelForm = ref(bosManuelForm())
+
+const manuelDialogAc = () => {
+  if (!yazmaYetkisi.value || !detayBanka.value?.id) return
+  manuelForm.value = bosManuelForm()
+  manuelHatalar.value = {}
+  manuelHata.value = ''
+  manuelDialog.value = true
+}
+
+const manuelDialogKapat = () => {
+  if (manuelKaydediliyor.value) return
+  manuelDialog.value = false
+}
+
+const manuelYonSec = (yon) => {
+  manuelForm.value.yon = yon
+  manuelHatalar.value = { ...manuelHatalar.value, tutar: '' }
+}
+
+const manuelDogrula = () => {
+  const h = {}
+  const tutar = Number(manuelForm.value.tutar)
+  if (!Number.isFinite(tutar) || tutar <= 0) h.tutar = t('bankalar.tutarZorunlu')
+  if (!manuelForm.value.tarih) h.tarih = t('bankalar.tarihZorunlu')
+  if (!(manuelForm.value.aciklama || '').trim()) h.aciklama = t('bankalar.aciklamaZorunlu')
+  manuelHatalar.value = h
+  return Object.keys(h).length === 0
+}
+
+// Ekstre listesi + banka ozeti/bakiyesini tazeler.
+const manuelSonrasiYenile = async () => {
+  try {
+    await bankaStore.getAllBankalar()
+  } catch {
+    // Liste yenilenemezse mevcut veriler korunur.
+  }
+  ozetYukle()
+  if (detayBanka.value?.id) {
+    const guncel = bankaStore.bankalar.find((b) => b.id === detayBanka.value.id)
+    if (guncel) detayBanka.value = guncel
+    await hareketleriYenile(detayBanka.value)
+  }
+}
+
+const manuelKaydet = async () => {
+  // Cift tiklama / Enter korumasi.
+  if (manuelKaydediliyor.value) return
+  if (!detayBanka.value?.id) return
+  if (!manuelDogrula()) return
+  manuelKaydediliyor.value = true
+  manuelHata.value = ''
+  try {
+    const tutar = Number(manuelForm.value.tutar)
+    const govde = {
+      tarih: getLocalDateString(manuelForm.value.tarih),
+      aciklama: manuelForm.value.aciklama.trim(),
+      borc: manuelForm.value.yon === 'CIKIS' ? tutar : 0,
+      alacak: manuelForm.value.yon === 'GIRIS' ? tutar : 0
+    }
+    if (manuelForm.value.valorTarihi) {
+      govde.valorTarihi = getLocalDateString(manuelForm.value.valorTarihi)
+    }
+    await bankaAPI.addHareket(detayBanka.value.id, govde)
+    toastBildirim.basarili(t('bankalar.hareketEklendi'))
+    manuelDialog.value = false
+    await manuelSonrasiYenile()
+  } catch (err) {
+    const mesaj = err?.response?.data?.message || t('bankalar.islemBasarisiz')
+    manuelHata.value = mesaj
+    toastBildirim.hata(mesaj)
+  } finally {
+    manuelKaydediliyor.value = false
+  }
+}
+
+const hareketSilOnay = (hareket) => {
+  if (!manuelSatir(hareket) || !detayBanka.value?.id) return
+  confirm.require({
+    message: t('bankalar.hareketSilOnay'),
+    header: t('common.silmeOnayi'),
+    icon: 'pi pi-exclamation-triangle',
+    rejectProps: { label: t('common.vazgec'), severity: 'secondary', outlined: true, size: 'small' },
+    acceptProps: { label: t('common.evetSil'), severity: 'danger', size: 'small' },
+    accept: async () => {
+      try {
+        await bankaAPI.deleteHareket(detayBanka.value.id, hareket.id)
+        toastBildirim.basarili(t('bankalar.hareketSilindi'))
+        await manuelSonrasiYenile()
+      } catch (err) {
+        toastBildirim.hata(err?.response?.data?.message || t('bankalar.silmeBasarisiz'))
+      }
+    }
+  })
 }
 
 // Satir ⋮ menusu: hareketler (detay); duzenle/sil yerlesik gelir.
@@ -875,6 +1186,68 @@ const excelIndir = async () => {
   color: var(--danger-text, var(--red-500));
   font-size: var(--font-xs);
 }
+.detay-aksiyonlar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.kaynak-etiket {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--space-2);
+  padding: 1px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+}
+.manuel-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.yon-btns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.yon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--dokunma-hedef);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+}
+.yon-btn:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.yon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.yon-btn.aktif {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
 
 /* Mobil: detay ozeti ve filtreler tek kolona iner. */
 @media (max-width: 560px) {
@@ -883,6 +1256,14 @@ const excelIndir = async () => {
   }
   .detay-filtre-alan {
     flex: 1 1 100%;
+  }
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yon-btn {
+    transition: none;
   }
 }
 </style>

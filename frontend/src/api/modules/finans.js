@@ -19,6 +19,14 @@ export const bankaAPI = {
   },
   delete(id) {
     return apiClient.delete(`/bankalar/${id}`)
+  },
+  /** Manuel banka hareketi ekler (borc/alacaktan tam biri > 0). */
+  addHareket(bankaId, data) {
+    return apiClient.post(`/bankalar/${bankaId}/hareketler`, data)
+  },
+  /** Yalnizca manuel banka hareketini siler. */
+  deleteHareket(bankaId, hareketId) {
+    return apiClient.delete(`/bankalar/${bankaId}/hareketler/${hareketId}`)
   }
 }
 
@@ -41,6 +49,14 @@ export const bankaMutabakatAPI = {
   },
   eslestirmeyiKaldir(bankaId, hareketId) {
     return apiClient.post(`/bankalar/${bankaId}/mutabakat/${hareketId}/eslestirmeyi-kaldir`)
+  },
+  /** Islenmemis ekstre satirini cari/masraf/gelir/virman olarak isler. */
+  isle(bankaId, hareketId, data) {
+    return apiClient.post(`/bankalar/${bankaId}/mutabakat/${hareketId}/isle`, data)
+  },
+  /** Islenmis ekstre satirinin islemini geri alir. */
+  islemGeriAl(bankaId, hareketId) {
+    return apiClient.post(`/bankalar/${bankaId}/mutabakat/${hareketId}/islem-geri-al`)
   },
   sil(bankaId) {
     return apiClient.delete(`/bankalar/${bankaId}/mutabakat`)

@@ -160,6 +160,13 @@
             :severity="data.eslestirildi ? 'success' : 'danger'"
           />
           <div
+            v-if="kaynakRozeti(data)"
+            class="kaynak-rozet"
+            :data-kaynak="data.kaynakTip"
+          >
+            {{ kaynakRozeti(data) }}
+          </div>
+          <div
             v-if="data.eslesenFaturaNo"
             class="eslesen-fatura"
           >
@@ -180,11 +187,11 @@
       </Column>
       <Column
         :header="t('bankaMutabakat.islem')"
-        style="width: 200px"
+        style="width: 280px"
       >
         <template #body="{ data }">
           <div
-            v-if="!data.eslestirildi"
+            v-if="islenmemisEkstre(data)"
             class="eylem-btns"
           >
             <Button
@@ -204,14 +211,62 @@
               class="fatura-bagla"
               @change="manuelEslestir(data)"
             />
+            <Button
+              v-if="duzenleyebilir"
+              :label="t('bankaMutabakat.isle')"
+              icon="pi pi-play"
+              size="small"
+              severity="secondary"
+              outlined
+              data-test="mutabakat-isle"
+              @click="islemAc(data)"
+            />
+          </div>
+          <div
+            v-else-if="islenmisTip(data)"
+            class="eylem-btns eylem-btns--dikey"
+          >
+            <Button
+              :label="t('bankaMutabakat.islemGeriAl')"
+              icon="pi pi-undo"
+              size="small"
+              severity="danger"
+              outlined
+              :disabled="!duzenleyebilir"
+              data-test="mutabakat-geri-al"
+              @click="islemGeriAl(data)"
+            />
+            <router-link
+              v-if="kaynakLinki(data)"
+              :to="kaynakLinki(data)"
+              class="kaynak-link"
+              data-test="mutabakat-kaynaga-git"
+            >
+              {{ t('bankaMutabakat.kaynagaGit') }} <i
+                class="pi pi-external-link"
+                aria-hidden="true"
+              />
+            </router-link>
           </div>
           <Button
-            v-else
+            v-else-if="eskiEslesme(data)"
             icon="pi pi-times"
             class="p-button-rounded p-button-text"
             :title="t('bankaMutabakat.eslestirmeyiKaldir')"
+            :aria-label="t('bankaMutabakat.eslestirmeyiKaldir')"
             @click="eslestirmeyiKaldir(data)"
           />
+          <router-link
+            v-else-if="kaynakLinki(data)"
+            :to="kaynakLinki(data)"
+            class="kaynak-link"
+            data-test="mutabakat-kaynaga-git"
+          >
+            {{ t('bankaMutabakat.kaynagaGit') }} <i
+              class="pi pi-external-link"
+              aria-hidden="true"
+            />
+          </router-link>
         </template>
       </Column>
       <template #empty>
@@ -224,6 +279,13 @@
         />
       </template>
     </AppDataTable>
+
+    <BankaHareketiIslemDialog
+      v-model:visible="islemDialog"
+      :banka="seciliBankaObj"
+      :hareket="islemHareket"
+      @isledi="islemTamamlandi"
+    />
   </div>
 </template>
 
@@ -237,6 +299,7 @@ import { bankaAPI, bankaMutabakatAPI, faturaAPI } from '../api/index.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
 import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
+import BankaHareketiIslemDialog from '../components/banka/BankaHareketiIslemDialog.vue'
 import { useAuthStore } from '../stores/authStore.js'
 import { useI18n } from 'vue-i18n'
 import { formatPara, formatTarih as formatDate, formatYuzde } from '../utils/format.js'
@@ -272,6 +335,62 @@ const eslesmeOrani = computed(() => {
 })
 
 const formatCurrency = (v) => formatPara(v ?? 0, 'TRY')
+
+// Islenmis ekstre satiri kaynak tipleri (geri alma + kaynaga git aksiyonlari).
+const ISLENMIS_TIPLER = ['CARI_TAHSILAT', 'CARI_ODEME', 'MASRAF', 'BANKA_GELIRI', 'EKSTRE_VIRMAN']
+// Eski mutabakat (fatura eslestirme) satirlari farkli kaldirma akisini korur.
+const islenmisTip = (data) =>
+  !!data?.eslestirildi && ISLENMIS_TIPLER.includes(data?.kaynakTip)
+
+// Kaynagi defter olan satirlar (manuel/otomatik) eski fatura eslestirmesi degildir.
+const eskiEslesme = (data) =>
+  !!data?.eslestirildi && !islenmisTip(data) && data?.kaynak !== 'DEFTER'
+
+// Islenmemis ekstre satirlari: onayla/fatura secimi + Islem aksiyonu gosterilir.
+const islenmemisEkstre = (data) =>
+  !data?.eslestirildi && data?.kaynak !== 'DEFTER'
+
+const KAYNAK_ROZET_ANAHTARLARI = {
+  CARI_TAHSILAT: 'kaynakCariTahsilat',
+  CARI_ODEME: 'kaynakCariOdeme',
+  MASRAF: 'kaynakMasraf',
+  BANKA_GELIRI: 'kaynakBankaGeliri',
+  EKSTRE_VIRMAN: 'kaynakVirman',
+  MANUEL: 'kaynakManuel'
+}
+
+const kaynakRozeti = (data) => {
+  const anahtar = KAYNAK_ROZET_ANAHTARLARI[data?.kaynakTip]
+  return anahtar ? t(`bankaMutabakat.${anahtar}`) : ''
+}
+
+const kaynakLinki = (data) => {
+  if (!data) return null
+  if (['CARI_TAHSILAT', 'CARI_ODEME'].includes(data.kaynakTip) && data.kaynakCariId) {
+    return { path: '/hareketler', query: { cariHesapId: String(data.kaynakCariId) } }
+  }
+  if (data.kaynakTip === 'MASRAF') return { path: '/masraflar' }
+  return null
+}
+
+const seciliBankaObj = computed(() => {
+  if (!seciliBanka.value) return null
+  return bankalar.value.find((b) => b.id === seciliBanka.value) || { id: seciliBanka.value }
+})
+
+// Ekstre satiri isleme dialogu
+const islemDialog = ref(false)
+const islemHareket = ref(null)
+
+const islemAc = (hareket) => {
+  if (!duzenleyebilir.value || !seciliBanka.value) return
+  islemHareket.value = hareket
+  islemDialog.value = true
+}
+
+const islemTamamlandi = async () => {
+  await yukle()
+}
 
 const bankalarYukle = async () => {
   bankaHata.value = null
@@ -402,6 +521,26 @@ const eslestirmeyiKaldir = (hareket) => {
     }
   })
 }
+
+const islemGeriAl = (hareket) => {
+  if (!duzenleyebilir.value || !seciliBanka.value) return
+  confirm.require({
+    message: t('bankaMutabakat.geriAlOnayMesaj'),
+    header: t('common.silmeOnayi'),
+    icon: 'pi pi-exclamation-triangle',
+    acceptLabel: t('bankaMutabakat.islemGeriAl'),
+    rejectLabel: t('common.vazgec'),
+    accept: async () => {
+      try {
+        await bankaMutabakatAPI.islemGeriAl(seciliBanka.value, hareket.id)
+        toast.add({ severity: 'success', summary: t('bankaMutabakat.geriAlindi'), detail: t('bankaMutabakat.geriAlindiDetay'), life: 3000 })
+        await yukle()
+      } catch (err) {
+        toastBildirim.hata(err?.response?.data?.message || t('bankaMutabakat.islemBasarisiz'))
+      }
+    }
+  })
+}
 </script>
 
 <style scoped>
@@ -519,6 +658,41 @@ const eslestirmeyiKaldir = (hareket) => {
 .eylem-btns {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.eylem-btns--dikey {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.kaynak-rozet {
+  display: inline-flex;
+  align-items: center;
+  margin-top: var(--space-2);
+  padding: 2px var(--space-3);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+}
+.kaynak-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+.kaynak-link:hover {
+  text-decoration: underline;
+}
+.kaynak-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
 }
 .w-full {
   width: 100%;

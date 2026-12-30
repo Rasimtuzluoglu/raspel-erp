@@ -2,12 +2,24 @@ package com.raspel.erp.service.finans;
 
 import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.dto.finans.BankaHareketiDTO;
+import com.raspel.erp.dto.finans.BankaHareketiIslemIstek;
+import com.raspel.erp.dto.finans.HareketDTO;
+import com.raspel.erp.dto.finans.MasrafDTO;
+import com.raspel.erp.entity.finans.CariHesap;
+import com.raspel.erp.entity.finans.Hareket;
+import com.raspel.erp.entity.finans.Kasa;
+import com.raspel.erp.entity.finans.KasaHareket;
 import com.raspel.erp.entity.ticaret.Fatura;
 import com.raspel.erp.entity.finans.BankaHareketi;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
 import com.raspel.erp.repository.finans.BankaHareketiRepository;
+import com.raspel.erp.repository.finans.HareketRepository;
+import com.raspel.erp.repository.finans.KasaHareketRepository;
+import com.raspel.erp.repository.finans.KasaRepository;
+import com.raspel.erp.service.sistem.AuditLogService;
+import com.raspel.erp.service.sistem.DonemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.*;
@@ -30,6 +42,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -50,6 +63,18 @@ public class BankaMutabakatService {
     private final com.raspel.erp.repository.finans.BankaRepository bankaRepository;
     private final com.raspel.erp.service.finans.HareketService hareketService;
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    private final HareketRepository hareketRepository;
+    private final com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
+    private final MasrafService masrafService;
+    private final KasaRepository kasaRepository;
+    private final KasaHareketRepository kasaHareketRepository;
+    private final AuditLogService auditLogService;
+    private final DonemService donemService;
+
+    private static final Set<String> ISLENMIS_KAYNAK_TIPLERI = Set.of(
+            "CARI_TAHSILAT", "CARI_ODEME", "MASRAF", "BANKA_GELIRI", "EKSTRE_VIRMAN", "MANUEL");
+    private static final Set<String> GERI_ALINABILIR_KAYNAK_TIPLERI = Set.of(
+            "CARI_TAHSILAT", "CARI_ODEME", "MASRAF", "BANKA_GELIRI", "EKSTRE_VIRMAN");
 
     private static final DateTimeFormatter[] TARIH_FORMATLARI = {
             DateTimeFormatter.ofPattern("dd.MM.yyyy"),
@@ -87,6 +112,20 @@ public class BankaMutabakatService {
                         .filter(f -> sirketId == null || sirketId.equals(f.getSirketId()))
                         .collect(Collectors.toMap(Fatura::getId, Fatura::getFaturaNumarasi));
 
+        // N+1 önlemi: CARI_TAHSILAT/CARI_ODEME satırlarının kaynak cari hareketlerini
+        // tek sorguda (cariHesap EntityGraph ile) çöz.
+        Set<Long> kaynakHareketIds = hareketler.stream()
+                .filter(h -> "CARI_TAHSILAT".equalsIgnoreCase(h.getKaynakTip())
+                        || "CARI_ODEME".equalsIgnoreCase(h.getKaynakTip()))
+                .map(BankaHareketi::getKaynakId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<Long, Long> kaynakCariMap = kaynakHareketIds.isEmpty() ? Map.of()
+                : hareketRepository.findAllById(kaynakHareketIds).stream()
+                        .filter(hk -> hk.getCariHesap() != null && hk.getCariHesap().getId() != null)
+                        .filter(hk -> sirketId == null || hk.getSirketId() == null || sirketId.equals(hk.getSirketId()))
+                        .collect(Collectors.toMap(Hareket::getId, hk -> hk.getCariHesap().getId()));
+
         // Eşleşmemiş hareketler için öneri skorları hesapla (yalnızca isteğin şirketi).
         // Satış (tahsilat) ve alış (ödeme) faturaları birlikte önerilir.
         List<Fatura> acikFaturalar = hareketler.stream().anyMatch(h -> !Boolean.TRUE.equals(h.getEslestirildi()))
@@ -98,7 +137,7 @@ public class BankaMutabakatService {
                 : List.of();
 
         return hareketler.stream()
-                .map(h -> entityToDTO(h, faturaNoMap, acikFaturalar))
+                .map(h -> entityToDTO(h, faturaNoMap, acikFaturalar, kaynakCariMap))
                 .collect(Collectors.toList());
     }
 
@@ -300,6 +339,10 @@ public class BankaMutabakatService {
         BankaHareketi h = bankaHareketiRepository.findById(hareketId)
                 .orElseThrow(() -> new ResourceNotFoundException("Banka hareketi", hareketId));
         tenantChecker.check(h.getSirketId(), "Banka hareketi");
+        if (h.getKaynakTip() != null
+                && ISLENMIS_KAYNAK_TIPLERI.contains(h.getKaynakTip().toUpperCase(Locale.ROOT))) {
+            throw new BusinessException("Bu hareket deftere işlenmiş; önce işlemi geri alın");
+        }
         // Eşleştirme sırasında oluşturulan cari hareket varsa geri alınır (cari + fatura senkronu).
         if ("MUTABAKAT".equals(h.getKaynakTip()) && h.getKaynakId() != null) {
             try {
@@ -314,6 +357,562 @@ public class BankaMutabakatService {
         h.setKaynakTip(null);
         h.setKaynakId(null);
         return entityToDTO(bankaHareketiRepository.save(h));
+    }
+
+    /**
+     * Eşleşmemiş bir ekstre satırını seçilen işlem tipiyle deftere işler.
+     * Banka bakiyesi ve (varsa) cari hareket/fatura/masraf/karşı hesap hareketi
+     * aynı transaction içinde oluşturulur; ekstre satırı DEFTER olarak işaretlenir.
+     */
+    @Transactional
+    public BankaHareketiDTO isle(Long bankaId, Long hareketId, BankaHareketiIslemIstek istek,
+                                 Long sirketId, Long kullaniciId) {
+        Banka banka = bankaDogrula(bankaId);
+        sirketDogrula(banka.getSirketId(), sirketId, "Banka");
+        BankaHareketi h = bankaHareketiRepository.findById(hareketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka hareketi", hareketId));
+        tenantChecker.check(h.getSirketId(), "Banka hareketi");
+        sirketDogrula(h.getSirketId(), sirketId, "Banka hareketi");
+        if (h.getBankaId() == null || !h.getBankaId().equals(bankaId)) {
+            throw new BusinessException("Banka hareketi bu banka hesabına ait değil");
+        }
+        if (!"EKSTRE".equalsIgnoreCase(h.getKaynak())
+                || Boolean.TRUE.equals(h.getEslestirildi())
+                || (h.getKaynakTip() != null && !"EKSTRE_IMPORT".equalsIgnoreCase(h.getKaynakTip()))) {
+            throw new BusinessException("Bu hareket zaten işlenmiş veya eşleştirilmiş");
+        }
+        if (istek == null || istek.getIslemTipi() == null || istek.getIslemTipi().isBlank()) {
+            throw new BusinessException("İşlem tipi zorunludur");
+        }
+        BigDecimal borc = nz(h.getBorc());
+        BigDecimal alacak = nz(h.getAlacak());
+        if (borc.signum() < 0 || alacak.signum() < 0) {
+            throw new BusinessException("Banka hareketinde borç ve alacak negatif olamaz");
+        }
+        if (borc.signum() > 0 && alacak.signum() > 0) {
+            throw new BusinessException("Banka hareketinde borç ve alacak aynı anda dolu olamaz");
+        }
+        if (borc.signum() == 0 && alacak.signum() == 0) {
+            throw new BusinessException("İşlem için sıfırdan büyük borç veya alacak tutarı gerekli");
+        }
+        String islemTipi = istek.getIslemTipi().trim().toUpperCase(Locale.ROOT);
+        LocalDate tarih = h.getTarih() != null ? h.getTarih() : LocalDate.now();
+        Long etkinSirketId = h.getSirketId() != null ? h.getSirketId()
+                : (sirketId != null ? sirketId : banka.getSirketId());
+        donemService.kilitKontrol(etkinSirketId, tarih, "banka mutabakat işlemi");
+
+        switch (islemTipi) {
+            case "CARI_TAHSILAT": {
+                if (alacak.signum() <= 0) {
+                    throw new BusinessException("CARI_TAHSILAT için banka hareketinde alacak tutarı bulunmalıdır");
+                }
+                Long cariId = istek.getCariId();
+                if (cariId == null) throw new BusinessException("Cari hesap seçilmelidir");
+                CariHesap cari = cariHesapRepository.findById(cariId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", cariId));
+                tenantChecker.check(cari.getSirketId(), "Cari Hesap");
+                sirketDogrula(cari.getSirketId(), etkinSirketId, "Cari Hesap");
+                if (istek.getFaturaId() != null) {
+                    faturaIslemDogrula(istek.getFaturaId(), cariId, Fatura.FaturaTur.SATIS, etkinSirketId);
+                }
+                String aciklama = cariAciklama(istek.getAciklama(), h.getAciklama());
+                HareketDTO cariHareket = hareketService.hareketOlustur(HareketDTO.builder()
+                        .cariHesapId(cariId)
+                        .tur("TAHSILAT")
+                        .tutar(alacak)
+                        .hareketTarihi(tarih)
+                        .aciklama(aciklama)
+                        .odemeYontemi("HAVALE")
+                        .faturaId(istek.getFaturaId())
+                        .build(), etkinSirketId);
+                if (cariHareket == null || cariHareket.getId() == null) {
+                    throw new BusinessException("Cari hareketi oluşturulamadı");
+                }
+                Banka kilitli = bankaKilitle(bankaId);
+                BigDecimal yeniBakiye = bakiye(kilitli).add(alacak);
+                kilitli.setBakiye(yeniBakiye);
+                bankaRepository.save(kilitli);
+                BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+                guncel.setEslestirildi(true);
+                guncel.setKaynak("DEFTER");
+                guncel.setKaynakTip("CARI_TAHSILAT");
+                guncel.setKaynakId(cariHareket.getId());
+                guncel.setBakiye(yeniBakiye);
+                if (istek.getFaturaId() != null) guncel.setEslesenFaturaId(istek.getFaturaId());
+                bankaHareketiRepository.save(guncel);
+                return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+            }
+            case "CARI_ODEME": {
+                if (borc.signum() <= 0) {
+                    throw new BusinessException("CARI_ODEME için banka hareketinde borç tutarı bulunmalıdır");
+                }
+                Long cariId = istek.getCariId();
+                if (cariId == null) throw new BusinessException("Cari hesap seçilmelidir");
+                CariHesap cari = cariHesapRepository.findById(cariId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", cariId));
+                tenantChecker.check(cari.getSirketId(), "Cari Hesap");
+                sirketDogrula(cari.getSirketId(), etkinSirketId, "Cari Hesap");
+                if (istek.getFaturaId() != null) {
+                    faturaIslemDogrula(istek.getFaturaId(), cariId, Fatura.FaturaTur.ALIS, etkinSirketId);
+                }
+                String aciklama = cariAciklama(istek.getAciklama(), h.getAciklama());
+                // Banka çıkışı bu metotta yazıldığı için hareketOlustur'a kasaId/bankaId gönderilmez.
+                HareketDTO cariHareket = hareketService.hareketOlustur(HareketDTO.builder()
+                        .cariHesapId(cariId)
+                        .tur("ODEME")
+                        .tutar(borc)
+                        .hareketTarihi(tarih)
+                        .aciklama(aciklama)
+                        .odemeYontemi("HAVALE")
+                        .faturaId(istek.getFaturaId())
+                        .build(), etkinSirketId);
+                if (cariHareket == null || cariHareket.getId() == null) {
+                    throw new BusinessException("Cari hareketi oluşturulamadı");
+                }
+                Banka kilitli = bankaKilitle(bankaId);
+                BigDecimal yeniBakiye = bakiye(kilitli).subtract(borc);
+                kilitli.setBakiye(yeniBakiye);
+                bankaRepository.save(kilitli);
+                BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+                guncel.setEslestirildi(true);
+                guncel.setKaynak("DEFTER");
+                guncel.setKaynakTip("CARI_ODEME");
+                guncel.setKaynakId(cariHareket.getId());
+                guncel.setBakiye(yeniBakiye);
+                if (istek.getFaturaId() != null) guncel.setEslesenFaturaId(istek.getFaturaId());
+                bankaHareketiRepository.save(guncel);
+                return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+            }
+            case "MASRAF": {
+                if (borc.signum() <= 0) {
+                    throw new BusinessException("MASRAF için banka hareketinde borç tutarı bulunmalıdır");
+                }
+                String kategori = istek.getKategori() != null && !istek.getKategori().isBlank()
+                        ? istek.getKategori().trim().toUpperCase(Locale.ROOT) : "BANKA_GIDERI";
+                String aciklama = masrafAciklama(istek.getAciklama(), h.getAciklama());
+                MasrafDTO masraf = masrafService.olustur(MasrafDTO.builder()
+                        .tarih(tarih)
+                        .tutar(borc)
+                        .aciklama(aciklama)
+                        .kategori(kategori)
+                        .kdvOrani(istek.getKdvOrani() != null ? istek.getKdvOrani() : BigDecimal.ZERO)
+                        .odemeYontemi("HAVALE")
+                        .sirketId(etkinSirketId)
+                        .build(), etkinSirketId);
+                if (masraf == null || masraf.getId() == null) {
+                    throw new BusinessException("Masraf kaydı oluşturulamadı");
+                }
+                Banka kilitli = bankaKilitle(bankaId);
+                BigDecimal yeniBakiye = bakiye(kilitli).subtract(borc);
+                kilitli.setBakiye(yeniBakiye);
+                bankaRepository.save(kilitli);
+                BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+                guncel.setEslestirildi(true);
+                guncel.setKaynak("DEFTER");
+                guncel.setKaynakTip("MASRAF");
+                guncel.setKaynakId(masraf.getId());
+                guncel.setEslesenFaturaId(null);
+                guncel.setBakiye(yeniBakiye);
+                bankaHareketiRepository.save(guncel);
+                return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+            }
+            case "BANKA_GELIRI": {
+                if (alacak.signum() <= 0) {
+                    throw new BusinessException("BANKA_GELIRI için banka hareketinde alacak tutarı bulunmalıdır");
+                }
+                Banka kilitli = bankaKilitle(bankaId);
+                BigDecimal yeniBakiye = bakiye(kilitli).add(alacak);
+                kilitli.setBakiye(yeniBakiye);
+                bankaRepository.save(kilitli);
+                BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+                guncel.setEslestirildi(true);
+                guncel.setKaynak("DEFTER");
+                guncel.setKaynakTip("BANKA_GELIRI");
+                guncel.setKaynakId(null);
+                guncel.setBakiye(yeniBakiye);
+                bankaHareketiRepository.save(guncel);
+                return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+            }
+            case "VIRMAN": {
+                return virmanIsle(bankaId, banka, h, istek, borc, alacak, tarih, etkinSirketId);
+            }
+            default:
+                throw new BusinessException("Bilinmeyen işlem tipi: " + istek.getIslemTipi());
+        }
+    }
+
+    private BankaHareketiDTO virmanIsle(Long bankaId, Banka banka, BankaHareketi h,
+                                        BankaHareketiIslemIstek istek, BigDecimal borc, BigDecimal alacak,
+                                        LocalDate tarih, Long etkinSirketId) {
+        String hedefTur = istek.getHedefTur() != null ? istek.getHedefTur().trim().toUpperCase(Locale.ROOT) : null;
+        if (!"BANKA".equals(hedefTur) && !"KASA".equals(hedefTur)) {
+            throw new BusinessException("Virman hedef türü BANKA veya KASA olmalıdır");
+        }
+        Long hedefId = istek.getHedefId();
+        if (hedefId == null) throw new BusinessException("Virman hedef hesabı seçilmelidir");
+        if ("BANKA".equals(hedefTur) && hedefId.equals(bankaId)) {
+            throw new BusinessException("Kaynak ve hedef banka aynı olamaz");
+        }
+        // Hedef hesabın varlığı ve tenant/şirket uyumu önce doğrulanır.
+        Banka hedefBanka = null;
+        Kasa hedefKasa = null;
+        if ("BANKA".equals(hedefTur)) {
+            hedefBanka = bankaRepository.findById(hedefId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Banka", hedefId));
+            tenantChecker.check(hedefBanka.getSirketId(), "Banka");
+            sirketDogrula(hedefBanka.getSirketId(), etkinSirketId, "Banka");
+        } else {
+            hedefKasa = kasaRepository.findById(hedefId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Kasa", hedefId));
+            tenantChecker.check(hedefKasa.getSirketId(), "Kasa");
+            sirketDogrula(hedefKasa.getSirketId(), etkinSirketId, "Kasa");
+        }
+
+        String kaynakAd = banka.getAd() != null ? banka.getAd() : "Banka";
+        String hedefAd = "BANKA".equals(hedefTur)
+                ? (hedefBanka.getAd() != null ? hedefBanka.getAd() : "Banka")
+                : (hedefKasa.getAd() != null ? hedefKasa.getAd() : "Kasa");
+        String virmanAciklama = kirp("Virman: " + kaynakAd + " → " + hedefAd, 500);
+
+        if (borc.signum() > 0) {
+            // Bu banka çıkış yapar, hedef hesap tutarı alır.
+            Banka kilitliKaynak;
+            if ("BANKA".equals(hedefTur)) {
+                // Deadlock önlemi: iki banka id sırasına göre kilitlenir.
+                if (bankaId < hedefId) {
+                    kilitliKaynak = bankaKilitle(bankaId);
+                    hedefBanka = bankaKilitle(hedefId);
+                } else {
+                    hedefBanka = bankaKilitle(hedefId);
+                    kilitliKaynak = bankaKilitle(bankaId);
+                }
+                BigDecimal hedefYeni = bakiye(hedefBanka).add(borc);
+                hedefBanka.setBakiye(hedefYeni);
+                bankaRepository.save(hedefBanka);
+                BankaHareketi counter = bankaHareketiRepository.save(BankaHareketi.builder()
+                        .bankaId(hedefId)
+                        .tarih(tarih)
+                        .valorTarihi(h.getValorTarihi())
+                        .aciklama(virmanAciklama)
+                        .borc(BigDecimal.ZERO)
+                        .alacak(borc)
+                        .bakiye(hedefYeni)
+                        .eslestirildi(false)
+                        .kaynak("DEFTER")
+                        .kaynakTip("EKSTRE_VIRMAN")
+                        .kaynakId(h.getId())
+                        .sirketId(etkinSirketId)
+                        .build());
+                BigDecimal kaynakYeni = bakiye(kilitliKaynak).subtract(borc);
+                kilitliKaynak.setBakiye(kaynakYeni);
+                bankaRepository.save(kilitliKaynak);
+                h.setEslestirildi(true);
+                h.setKaynak("DEFTER");
+                h.setKaynakTip("EKSTRE_VIRMAN");
+                h.setKaynakId(counter.getId());
+                h.setBakiye(kaynakYeni);
+                bankaHareketiRepository.save(h);
+            } else {
+                kilitliKaynak = bankaKilitle(bankaId);
+                hedefKasa = kasaKilitle(hedefId);
+                BigDecimal kasaYeni = nz(hedefKasa.getBakiye()).add(borc);
+                hedefKasa.setBakiye(kasaYeni);
+                kasaRepository.save(hedefKasa);
+                KasaHareket counter = kasaHareketRepository.save(KasaHareket.builder()
+                        .kasa(hedefKasa)
+                        .tur("GELIR")
+                        .tutar(borc)
+                        .hareketTarihi(tarih)
+                        .valorTarihi(h.getValorTarihi())
+                        .aciklama(virmanAciklama)
+                        .kaynakTip("EKSTRE_VIRMAN")
+                        .kaynakId(h.getId())
+                        .build());
+                BigDecimal kaynakYeni = bakiye(kilitliKaynak).subtract(borc);
+                kilitliKaynak.setBakiye(kaynakYeni);
+                bankaRepository.save(kilitliKaynak);
+                h.setEslestirildi(true);
+                h.setKaynak("DEFTER");
+                h.setKaynakTip("EKSTRE_VIRMAN");
+                h.setKaynakId(counter.getId());
+                h.setBakiye(kaynakYeni);
+                bankaHareketiRepository.save(h);
+            }
+        } else {
+            // Bu banka giriş alır, hedef hesap öder.
+            if ("BANKA".equals(hedefTur)) {
+                Banka kilitliKaynak;
+                if (bankaId < hedefId) {
+                    kilitliKaynak = bankaKilitle(bankaId);
+                    hedefBanka = bankaKilitle(hedefId);
+                } else {
+                    hedefBanka = bankaKilitle(hedefId);
+                    kilitliKaynak = bankaKilitle(bankaId);
+                }
+                if (bakiye(hedefBanka).compareTo(alacak) < 0) {
+                    throw new BusinessException("Hedef banka bakiyesi yetersiz. Mevcut: " + bakiye(hedefBanka) + " ₺");
+                }
+                BigDecimal hedefYeni = bakiye(hedefBanka).subtract(alacak);
+                hedefBanka.setBakiye(hedefYeni);
+                bankaRepository.save(hedefBanka);
+                BankaHareketi counter = bankaHareketiRepository.save(BankaHareketi.builder()
+                        .bankaId(hedefId)
+                        .tarih(tarih)
+                        .valorTarihi(h.getValorTarihi())
+                        .aciklama(virmanAciklama)
+                        .borc(alacak)
+                        .alacak(BigDecimal.ZERO)
+                        .bakiye(hedefYeni)
+                        .eslestirildi(false)
+                        .kaynak("DEFTER")
+                        .kaynakTip("EKSTRE_VIRMAN")
+                        .kaynakId(h.getId())
+                        .sirketId(etkinSirketId)
+                        .build());
+                BigDecimal kaynakYeni = bakiye(kilitliKaynak).add(alacak);
+                kilitliKaynak.setBakiye(kaynakYeni);
+                bankaRepository.save(kilitliKaynak);
+                h.setEslestirildi(true);
+                h.setKaynak("DEFTER");
+                h.setKaynakTip("EKSTRE_VIRMAN");
+                h.setKaynakId(counter.getId());
+                h.setBakiye(kaynakYeni);
+                bankaHareketiRepository.save(h);
+            } else {
+                Banka kilitliKaynak = bankaKilitle(bankaId);
+                hedefKasa = kasaKilitle(hedefId);
+                if (nz(hedefKasa.getBakiye()).compareTo(alacak) < 0) {
+                    throw new BusinessException("Hedef kasa bakiyesi yetersiz. Mevcut: " + nz(hedefKasa.getBakiye()) + " ₺");
+                }
+                BigDecimal kasaYeni = nz(hedefKasa.getBakiye()).subtract(alacak);
+                hedefKasa.setBakiye(kasaYeni);
+                kasaRepository.save(hedefKasa);
+                KasaHareket counter = kasaHareketRepository.save(KasaHareket.builder()
+                        .kasa(hedefKasa)
+                        .tur("GIDER")
+                        .tutar(alacak)
+                        .hareketTarihi(tarih)
+                        .valorTarihi(h.getValorTarihi())
+                        .aciklama(virmanAciklama)
+                        .kaynakTip("EKSTRE_VIRMAN")
+                        .kaynakId(h.getId())
+                        .build());
+                BigDecimal kaynakYeni = bakiye(kilitliKaynak).add(alacak);
+                kilitliKaynak.setBakiye(kaynakYeni);
+                bankaRepository.save(kilitliKaynak);
+                h.setEslestirildi(true);
+                h.setKaynak("DEFTER");
+                h.setKaynakTip("EKSTRE_VIRMAN");
+                h.setKaynakId(counter.getId());
+                h.setBakiye(kaynakYeni);
+                bankaHareketiRepository.save(h);
+            }
+        }
+        return zenginlestir(List.of(h), etkinSirketId).get(0);
+    }
+
+    /**
+     * Deftere işlenmiş bir banka hareketinin işlemini geri alır; ekstre satırını
+     * yeniden işlenmemiş hale getirir ve bakiyeleri düzeltir.
+     */
+    @Transactional
+    public BankaHareketiDTO islemGeriAl(Long bankaId, Long hareketId, Long sirketId, Long kullaniciId) {
+        Banka banka = bankaDogrula(bankaId);
+        sirketDogrula(banka.getSirketId(), sirketId, "Banka");
+        BankaHareketi h = bankaHareketiRepository.findById(hareketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka hareketi", hareketId));
+        tenantChecker.check(h.getSirketId(), "Banka hareketi");
+        sirketDogrula(h.getSirketId(), sirketId, "Banka hareketi");
+        if (h.getBankaId() == null || !h.getBankaId().equals(bankaId)) {
+            throw new BusinessException("Banka hareketi bu banka hesabına ait değil");
+        }
+        String kaynakTip = h.getKaynakTip() != null ? h.getKaynakTip().toUpperCase(Locale.ROOT) : null;
+        if (!"DEFTER".equalsIgnoreCase(h.getKaynak())
+                || kaynakTip == null
+                || !GERI_ALINABILIR_KAYNAK_TIPLERI.contains(kaynakTip)) {
+            throw new BusinessException("Bu hareket için geri alma desteklenmiyor");
+        }
+        LocalDate tarih = h.getTarih() != null ? h.getTarih() : LocalDate.now();
+        Long etkinSirketId = h.getSirketId() != null ? h.getSirketId()
+                : (sirketId != null ? sirketId : banka.getSirketId());
+        donemService.kilitKontrol(etkinSirketId, tarih, "banka mutabakat işlemi geri alma");
+
+        if ("CARI_TAHSILAT".equals(kaynakTip) || "CARI_ODEME".equals(kaynakTip)) {
+            if (h.getKaynakId() == null) {
+                throw new BusinessException("Bu hareket için geri alma desteklenmiyor");
+            }
+            // Hareket iptali cari/fatura bakiyelerini geri alır; kasaBankaTersKaydet
+            // banka bakiyesini düzeltir ve ekstre satırını EKSTRE haline getirir.
+            hareketService.hareketIptal(h.getKaynakId());
+            BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+            auditLogService.finansalSilmeLog("BankaHareketi", guncel.getId(),
+                    "Banka mutabakat işlemi geri alındı: " + kaynakTip + " #" + guncel.getId());
+            return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+        }
+
+        if ("MASRAF".equals(kaynakTip)) {
+            if (h.getKaynakId() == null) {
+                throw new BusinessException("Bu hareket için geri alma desteklenmiyor");
+            }
+            masrafService.sil(h.getKaynakId());
+            BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+            Banka kilitli = bankaKilitle(bankaId);
+            kilitli.setBakiye(bakiye(kilitli).add(nz(guncel.getBorc())));
+            bankaRepository.save(kilitli);
+            guncel.setKaynak("EKSTRE");
+            guncel.setKaynakTip("EKSTRE_IMPORT");
+            guncel.setKaynakId(null);
+            guncel.setEslesenFaturaId(null);
+            guncel.setEslestirildi(false);
+            guncel.setBakiye(null);
+            bankaHareketiRepository.save(guncel);
+            auditLogService.finansalSilmeLog("BankaHareketi", guncel.getId(),
+                    "Banka mutabakat işlemi geri alındı: " + kaynakTip + " #" + guncel.getId());
+            return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+        }
+
+        if ("BANKA_GELIRI".equals(kaynakTip)) {
+            BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+            Banka kilitli = bankaKilitle(bankaId);
+            kilitli.setBakiye(bakiye(kilitli).subtract(nz(guncel.getAlacak())));
+            bankaRepository.save(kilitli);
+            guncel.setKaynak("EKSTRE");
+            guncel.setKaynakTip("EKSTRE_IMPORT");
+            guncel.setKaynakId(null);
+            guncel.setEslesenFaturaId(null);
+            guncel.setEslestirildi(false);
+            guncel.setBakiye(null);
+            bankaHareketiRepository.save(guncel);
+            auditLogService.finansalSilmeLog("BankaHareketi", guncel.getId(),
+                    "Banka mutabakat işlemi geri alındı: " + kaynakTip + " #" + guncel.getId());
+            return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+        }
+
+        // EKSTRE_VIRMAN: karşı hareket (banka veya kasa) bulunur, bakiyesi düzeltilir ve silinir.
+        // Kaynak satırın kendi kaynakId'si karşı hareketin id'sidir; farklı tablolarda
+        // id'lerin sayısal olarak çakışabileceği durumda kendisini counter sanmamak için
+        // h.getId() ile eşleşen satır hariç tutulur.
+        List<BankaHareketi> counterBankaList = bankaHareketiRepository
+                .findByKaynakTipAndKaynakId("EKSTRE_VIRMAN", h.getId()).stream()
+                .filter(x -> !Objects.equals(x.getId(), h.getId()))
+                .collect(Collectors.toList());
+        List<KasaHareket> counterKasaList =
+                kasaHareketRepository.findByKaynakTipAndKaynakId("EKSTRE_VIRMAN", h.getId());
+        if (!counterBankaList.isEmpty()) {
+            BankaHareketi counter = counterBankaList.get(0);
+            if (counter.getBankaId() != null) {
+                Banka karsiBanka = bankaRepository.findByIdForUpdate(counter.getBankaId()).orElse(null);
+                if (karsiBanka != null) {
+                    BigDecimal fark = nz(counter.getAlacak()).subtract(nz(counter.getBorc()));
+                    karsiBanka.setBakiye(bakiye(karsiBanka).subtract(fark));
+                    bankaRepository.save(karsiBanka);
+                }
+            }
+            bankaHareketiRepository.delete(counter);
+        } else if (!counterKasaList.isEmpty()) {
+            KasaHareket counter = counterKasaList.get(0);
+            Long kasaId = counter.getKasa() != null ? counter.getKasa().getId() : null;
+            Kasa karsiKasa = kasaId != null ? kasaRepository.findByIdForUpdate(kasaId).orElse(null) : null;
+            if (karsiKasa != null) {
+                BigDecimal tutar = nz(counter.getTutar());
+                if ("GELIR".equalsIgnoreCase(counter.getTur())) {
+                    karsiKasa.setBakiye(nz(karsiKasa.getBakiye()).subtract(tutar));
+                } else if ("GIDER".equalsIgnoreCase(counter.getTur())) {
+                    karsiKasa.setBakiye(nz(karsiKasa.getBakiye()).add(tutar));
+                } else {
+                    throw new BusinessException("Virman karşı kasa hareketi türü tanınmadı");
+                }
+                kasaRepository.save(karsiKasa);
+            }
+            kasaHareketRepository.delete(counter);
+        } else {
+            throw new BusinessException("Virman karşı hareketi bulunamadı");
+        }
+
+        BankaHareketi guncel = bankaHareketiYenidenOku(hareketId);
+        Banka kilitli = bankaKilitle(bankaId);
+        kilitli.setBakiye(bakiye(kilitli).subtract(nz(guncel.getAlacak()).subtract(nz(guncel.getBorc()))));
+        bankaRepository.save(kilitli);
+        guncel.setKaynak("EKSTRE");
+        guncel.setKaynakTip("EKSTRE_IMPORT");
+        guncel.setKaynakId(null);
+        guncel.setEslesenFaturaId(null);
+        guncel.setEslestirildi(false);
+        guncel.setBakiye(null);
+        bankaHareketiRepository.save(guncel);
+        auditLogService.finansalSilmeLog("BankaHareketi", guncel.getId(),
+                "Banka mutabakat işlemi geri alındı: " + kaynakTip + " #" + guncel.getId());
+        return zenginlestir(List.of(guncel), etkinSirketId).get(0);
+    }
+
+    private void faturaIslemDogrula(Long faturaId, Long cariId, Fatura.FaturaTur beklenenTur, Long sirketId) {
+        Fatura fatura = faturaRepository.findById(faturaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Fatura", faturaId));
+        tenantChecker.check(fatura.getSirketId(), "Fatura");
+        sirketDogrula(fatura.getSirketId(), sirketId, "Fatura");
+        if (fatura.getCariHesap() == null || fatura.getCariHesap().getId() == null
+                || !fatura.getCariHesap().getId().equals(cariId)) {
+            throw new BusinessException("Fatura bu cari hesaba ait değil");
+        }
+        if (fatura.getTur() != beklenenTur) {
+            throw new BusinessException("Fatura türü işlem yönüyle uyumsuz");
+        }
+        if (fatura.getDurum() != Fatura.FaturaDurum.KESILDI) {
+            throw new BusinessException("Yalnızca kesilmiş faturalar işleme alınabilir");
+        }
+        if (faturaAcikTutar(fatura).signum() <= 0) {
+            throw new BusinessException("Faturanın kalan tutarı bulunmuyor");
+        }
+    }
+
+    private BankaHareketi bankaHareketiYenidenOku(Long hareketId) {
+        return bankaHareketiRepository.findById(hareketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka hareketi", hareketId));
+    }
+
+    private Banka bankaKilitle(Long bankaId) {
+        return bankaRepository.findByIdForUpdate(bankaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
+    }
+
+    private Kasa kasaKilitle(Long kasaId) {
+        return kasaRepository.findByIdForUpdate(kasaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kasa", kasaId));
+    }
+
+    private void sirketDogrula(Long entitySirketId, Long sirketId, String entityName) {
+        if (sirketId != null && entitySirketId != null && !sirketId.equals(entitySirketId)) {
+            throw new ResourceNotFoundException(entityName + " bu sirkete ait degil");
+        }
+    }
+
+    private static BigDecimal nz(BigDecimal v) {
+        return v != null ? v : BigDecimal.ZERO;
+    }
+
+    private static BigDecimal bakiye(Banka b) {
+        return nz(b.getBakiye());
+    }
+
+    private static String kirp(String s, int max) {
+        if (s == null) return null;
+        return s.length() <= max ? s : s.substring(0, max);
+    }
+
+    private static String cariAciklama(String istekAciklama, String hareketAciklama) {
+        if (istekAciklama != null && !istekAciklama.isBlank()) {
+            return kirp(istekAciklama.trim(), 500);
+        }
+        String temel = hareketAciklama != null && !hareketAciklama.isBlank() ? hareketAciklama : "Banka hareketi";
+        return kirp("Banka mutabakatı: " + temel, 500);
+    }
+
+    private static String masrafAciklama(String istekAciklama, String hareketAciklama) {
+        if (istekAciklama != null && !istekAciklama.isBlank()) {
+            return kirp(istekAciklama.trim(), 500);
+        }
+        String temel = hareketAciklama != null && !hareketAciklama.isBlank() ? hareketAciklama : "Banka gideri";
+        return kirp(temel, 500);
     }
 
     public void sil(Long bankaId) {
@@ -602,14 +1201,19 @@ public class BankaMutabakatService {
     }
 
     private BankaHareketiDTO entityToDTO(BankaHareketi h) {
-        return entityToDTO(h, Map.of(), List.of());
+        return entityToDTO(h, Map.of(), List.of(), Map.of());
     }
 
     private BankaHareketiDTO entityToDTO(BankaHareketi h, Map<Long, String> faturaNoMap) {
-        return entityToDTO(h, faturaNoMap, List.of());
+        return entityToDTO(h, faturaNoMap, List.of(), Map.of());
     }
 
     private BankaHareketiDTO entityToDTO(BankaHareketi h, Map<Long, String> faturaNoMap, List<Fatura> acikFaturalar) {
+        return entityToDTO(h, faturaNoMap, acikFaturalar, Map.of());
+    }
+
+    private BankaHareketiDTO entityToDTO(BankaHareketi h, Map<Long, String> faturaNoMap,
+                                         List<Fatura> acikFaturalar, Map<Long, Long> kaynakCariMap) {
         String faturaNo = null;
         if (h.getEslesenFaturaId() != null) {
             if (faturaNoMap.containsKey(h.getEslesenFaturaId())) {
@@ -639,13 +1243,18 @@ public class BankaMutabakatService {
             }
         }
 
+        Long kaynakCariId = h.getKaynakId() != null ? kaynakCariMap.get(h.getKaynakId()) : null;
+
         return BankaHareketiDTO.builder()
                 .id(h.getId()).bankaId(h.getBankaId()).tarih(h.getTarih())
+                .valorTarihi(h.getValorTarihi())
                 .aciklama(h.getAciklama()).borc(h.getBorc()).alacak(h.getAlacak())
                 .bakiye(h.getBakiye()).eslesenFaturaId(h.getEslesenFaturaId())
                 .eslesenFaturaNo(faturaNo).eslestirildi(h.getEslestirildi())
                 .onerilenFaturaId(onerilenId).onerilenFaturaNo(onerilenNo).guvenSkoru(skor)
                 .sirketId(h.getSirketId()).olusturmaTarihi(h.getOlusturmaTarihi())
+                .kaynak(h.getKaynak()).kaynakTip(h.getKaynakTip()).kaynakId(h.getKaynakId())
+                .kaynakCariId(kaynakCariId).paraBirimi(h.getParaBirimi()).transferId(h.getTransferId())
                 .build();
     }
 

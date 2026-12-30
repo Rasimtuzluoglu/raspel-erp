@@ -2,11 +2,16 @@ package com.raspel.erp.service.finans;
 
 import com.raspel.erp.config.TenantChecker;
 import com.raspel.erp.dto.finans.BankaDTO;
+import com.raspel.erp.dto.finans.BankaHareketiDTO;
+import com.raspel.erp.dto.finans.BankaManuelHareketIstek;
 import com.raspel.erp.entity.finans.Banka;
+import com.raspel.erp.entity.finans.BankaHareketi;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.exception.BusinessException;
 import com.raspel.erp.repository.finans.BankaHareketiRepository;
 import com.raspel.erp.repository.finans.BankaRepository;
+import com.raspel.erp.service.sistem.AuditLogService;
+import com.raspel.erp.service.sistem.DonemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.CacheEvict;
@@ -17,6 +22,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Service
 @Transactional
@@ -29,6 +35,8 @@ public class BankaService {
     private final TenantChecker tenantChecker;
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
     private final com.raspel.erp.service.sistem.DashboardYayinService dashboardYayinService;
+    private final DonemService donemService;
+    private final AuditLogService auditLogService;
 
     @Transactional(readOnly = true)
     public Page<BankaDTO> tumBankalariGetir(Long sirketId, Pageable pageable) {
@@ -166,6 +174,138 @@ public class BankaService {
                 .iban(banka.getIban())
                 .bakiye(banka.getBakiye())
                 .olusturmaTarihi(banka.getOlusturmaTarihi())
+                .build();
+    }
+
+    // ---------- Manuel banka hareketi (Faz 9B) ----------
+
+    @Transactional
+    public BankaHareketiDTO hareketEkle(Long bankaId, BankaManuelHareketIstek istek, Long sirketId, Long kullaniciId) {
+        if (istek == null) {
+            throw new BusinessException("İstek boş olamaz");
+        }
+        BigDecimal borc = istek.getBorc() != null ? istek.getBorc() : BigDecimal.ZERO;
+        BigDecimal alacak = istek.getAlacak() != null ? istek.getAlacak() : BigDecimal.ZERO;
+        if (borc.signum() < 0 || alacak.signum() < 0) {
+            throw new BusinessException("Borç ve alacak negatif olamaz");
+        }
+        if (borc.stripTrailingZeros().scale() > 2 || alacak.stripTrailingZeros().scale() > 2) {
+            throw new BusinessException("Tutar en fazla 2 ondalık basamak olabilir");
+        }
+        boolean borcVar = borc.signum() > 0;
+        boolean alacakVar = alacak.signum() > 0;
+        if (borcVar == alacakVar) {
+            throw new BusinessException("Borç ve alacaktan yalnızca biri sıfırdan büyük olmalıdır");
+        }
+        LocalDate tarih = istek.getTarih() != null ? istek.getTarih() : LocalDate.now();
+        LocalDate valorTarihi = istek.getValorTarihi() != null ? istek.getValorTarihi() : tarih;
+        String aciklama = istek.getAciklama() != null && !istek.getAciklama().isBlank()
+                ? istek.getAciklama().trim() : "Manuel banka hareketi";
+        if (aciklama.length() > 500) aciklama = aciklama.substring(0, 500);
+
+        donemService.kilitKontrol(sirketId, tarih, "banka hareketi ekleme");
+        Banka banka = bankaRepository.findByIdForUpdate(bankaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
+        tenantChecker.check(banka.getSirketId(), "Banka");
+        if (sirketId != null && banka.getSirketId() != null && !sirketId.equals(banka.getSirketId())) {
+            throw new ResourceNotFoundException("Banka bu sirkete ait degil");
+        }
+        Long etkinSirketId = sirketId != null ? sirketId : banka.getSirketId();
+        BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+        // Yetersiz bakiye kontrolü yok: banka hesabı kredili mevduat olabilir.
+        BigDecimal yeniBakiye = mevcut.add(alacak).subtract(borc);
+        banka.setBakiye(yeniBakiye);
+        bankaRepository.save(banka);
+
+        BankaHareketi hareket = BankaHareketi.builder()
+                .bankaId(bankaId)
+                .sirketId(etkinSirketId)
+                .tarih(tarih)
+                .valorTarihi(valorTarihi)
+                .aciklama(aciklama)
+                .borc(borc)
+                .alacak(alacak)
+                .bakiye(yeniBakiye)
+                .eslestirildi(false)
+                .kaynak("DEFTER")
+                .kaynakTip("MANUEL")
+                .paraBirimi("TRY")
+                .build();
+        BankaHareketi kaydedilen = bankaHareketiRepository.save(hareket);
+        String ozet = "Manuel banka hareketi eklendi: " + (borcVar ? "Borç " + borc : "Alacak " + alacak)
+                + " - " + banka.getAd();
+        try {
+            auditLogService.logBasit(kullaniciId, etkinSirketId, "EKLE", "BankaHareketi", kaydedilen.getId(),
+                    ozet, aciklama, null, null, null, "Finans", 10);
+        } catch (Exception e) {
+            log.warn("Manuel banka hareketi denetim kaydı yazılamadı: {}", e.getMessage());
+        }
+        cacheYardimci.commitSonrasiTemizle("dashboard");
+        dashboardYayinService.yayinla(etkinSirketId, "BANKA", ozet);
+        return hareketToDTO(kaydedilen);
+    }
+
+    @Transactional
+    public void hareketSilManuel(Long bankaId, Long hareketId, Long sirketId, Long kullaniciId) {
+        BankaHareketi hareket = bankaHareketiRepository.findById(hareketId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka hareketi", hareketId));
+        tenantChecker.check(hareket.getSirketId(), "Banka hareketi");
+        if (hareket.getBankaId() == null || !hareket.getBankaId().equals(bankaId)) {
+            throw new BusinessException("Banka hareketi bu banka hesabına ait değil");
+        }
+        if (sirketId != null && hareket.getSirketId() != null && !sirketId.equals(hareket.getSirketId())) {
+            throw new ResourceNotFoundException("Banka hareketi bu sirkete ait degil");
+        }
+        if (!"DEFTER".equalsIgnoreCase(hareket.getKaynak())
+                || hareket.getKaynakTip() == null
+                || !"MANUEL".equalsIgnoreCase(hareket.getKaynakTip())) {
+            throw new BusinessException("Yalnızca manuel banka hareketleri silinebilir");
+        }
+        LocalDate tarih = hareket.getTarih() != null ? hareket.getTarih() : LocalDate.now();
+        Long etkinSirketId = sirketId != null ? sirketId : hareket.getSirketId();
+        donemService.kilitKontrol(etkinSirketId, tarih, "banka hareketi silme");
+
+        Banka banka = bankaRepository.findByIdForUpdate(bankaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Banka", bankaId));
+        tenantChecker.check(banka.getSirketId(), "Banka");
+        if (sirketId != null && banka.getSirketId() != null && !sirketId.equals(banka.getSirketId())) {
+            throw new ResourceNotFoundException("Banka bu sirkete ait degil");
+        }
+        BigDecimal borc = hareket.getBorc() != null ? hareket.getBorc() : BigDecimal.ZERO;
+        BigDecimal alacak = hareket.getAlacak() != null ? hareket.getAlacak() : BigDecimal.ZERO;
+        BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+        banka.setBakiye(mevcut.subtract(alacak).add(borc));
+        bankaRepository.save(banka);
+
+        String detay = "Manuel banka hareketi silindi: "
+                + (borc.signum() > 0 ? "Borç " + borc : "Alacak " + alacak)
+                + (hareket.getAciklama() != null ? " - " + hareket.getAciklama() : "");
+        auditLogService.finansalSilmeLog("BankaHareketi", hareketId, detay.length() > 500 ? detay.substring(0, 500) : detay);
+        bankaHareketiRepository.deleteById(hareketId);
+        cacheYardimci.commitSonrasiTemizle("dashboard");
+        dashboardYayinService.yayinla(hareket.getSirketId() != null ? hareket.getSirketId() : etkinSirketId,
+                "BANKA", "Manuel banka hareketi silindi: " + (hareket.getAciklama() != null ? hareket.getAciklama() : ""));
+    }
+
+    private BankaHareketiDTO hareketToDTO(BankaHareketi h) {
+        return BankaHareketiDTO.builder()
+                .id(h.getId())
+                .bankaId(h.getBankaId())
+                .tarih(h.getTarih())
+                .valorTarihi(h.getValorTarihi())
+                .aciklama(h.getAciklama())
+                .borc(h.getBorc())
+                .alacak(h.getAlacak())
+                .bakiye(h.getBakiye())
+                .eslesenFaturaId(h.getEslesenFaturaId())
+                .eslestirildi(h.getEslestirildi())
+                .kaynak(h.getKaynak())
+                .kaynakTip(h.getKaynakTip())
+                .kaynakId(h.getKaynakId())
+                .paraBirimi(h.getParaBirimi())
+                .transferId(h.getTransferId())
+                .sirketId(h.getSirketId())
+                .olusturmaTarihi(h.getOlusturmaTarihi())
                 .build();
     }
 }

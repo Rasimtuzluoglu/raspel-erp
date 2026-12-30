@@ -304,6 +304,7 @@ public class HareketService {
                 .orElseThrow(() -> new ResourceNotFoundException("Hareket", id));
         tenantChecker.check(hareket.getSirketId(), "Hareket");
         otomatikHareketKorumasi(hareket);
+        bankaMutabakatBaglantisiKontrolEt(hareket.getId());
 
         CariHesap cariHesap = cariHesapRepository.findById(dto.getCariHesapId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cari Hesap", dto.getCariHesapId()));
@@ -510,6 +511,25 @@ public class HareketService {
     }
 
     /**
+     * Faz 9B: Banka mutabakatından deftere işlenmiş cari hareketlerin tutarı/türü
+     * Hareketler ekranından güncellenirse banka tarafı ile cari defter arasındaki
+     * bağ kopar. Bu yüzden güncelleme engellenir; düzeltme mutabakat işlemini
+     * geri alıp yeniden işlemekle yapılır (iptal/silme desteklenir ve banka
+     * satırını ekstre haline geri döndürür).
+     */
+    private void bankaMutabakatBaglantisiKontrolEt(Long hareketId) {
+        if (hareketId == null) return;
+        boolean bagli = !bankaHareketiRepository
+                .findByKaynakTipAndKaynakId("CARI_TAHSILAT", hareketId).isEmpty()
+                || !bankaHareketiRepository
+                .findByKaynakTipAndKaynakId("CARI_ODEME", hareketId).isEmpty();
+        if (bagli) {
+            throw new BusinessException("Bu hareket banka mutabakatından oluşturulmuştur; "
+                    + "düzeltme için mutabakat işlemini geri alıp yeniden işleyin.");
+        }
+    }
+
+    /**
      * Cari harekete bağlı kasa/banka hareketlerini siler ve bakiyeleri düzeltir.
      * Bağlantı: kaynakTip='TAHSILAT' (tahsilat) veya 'ODEME' (tedarikçi ödemesi),
      * kaynakId=&lt;cari hareket id&gt;. Yön hareketin GELIR/GIDER (kasa) ve
@@ -542,6 +562,29 @@ public class HareketService {
                         bankaRepository.save(banka);
                     }
                     bankaHareketiRepository.delete(bh);
+                    sayi++;
+                }
+            }
+            // Faz 9B: banka mutabakatından deftere işlenmiş cari hareket satırları.
+            // Satır silinmez; banka bakiyesi düzeltilir ve ekstre hali geri yüklenir.
+            for (String kaynak : java.util.List.of("CARI_TAHSILAT", "CARI_ODEME")) {
+                for (var bh : bankaHareketiRepository.findByKaynakTipAndKaynakId(kaynak, hareket.getId())) {
+                    var banka = bh.getBankaId() != null
+                            ? bankaRepository.findByIdForUpdate(bh.getBankaId()).orElse(null) : null;
+                    if (banka != null) {
+                        BigDecimal borc = bh.getBorc() != null ? bh.getBorc() : BigDecimal.ZERO;
+                        BigDecimal alacak = bh.getAlacak() != null ? bh.getAlacak() : BigDecimal.ZERO;
+                        BigDecimal mevcut = banka.getBakiye() != null ? banka.getBakiye() : BigDecimal.ZERO;
+                        banka.setBakiye(mevcut.subtract(alacak).add(borc));
+                        bankaRepository.save(banka);
+                    }
+                    bh.setKaynak("EKSTRE");
+                    bh.setKaynakTip("EKSTRE_IMPORT");
+                    bh.setKaynakId(null);
+                    bh.setEslesenFaturaId(null);
+                    bh.setEslestirildi(false);
+                    bh.setBakiye(null);
+                    bankaHareketiRepository.save(bh);
                     sayi++;
                 }
             }
