@@ -65,6 +65,36 @@ describe('AjandaGorevDetayDrawer', () => {
     expect(w.text()).toContain('09:30')
   })
 
+  it('kaynak türü doluysa Kaynak alanını ve eşlenen etiketi gösterir', () => {
+    const w = kur({
+      kayitTuru: 'gorev',
+      kayit: { id: 6, baslik: 'Risk', durum: 'BEKLIYOR', oncelik: 'ORTA', kaynakTur: 'CRM_RISK' }
+    })
+    const alan = w.find('[data-test="gorev-kaynak"]')
+    expect(alan.exists()).toBe(true)
+    expect(alan.text()).toContain('Kaynak')
+    expect(alan.text()).toContain('CRM risk uyarısı')
+
+    const bilinmeyenCrm = kur({
+      kayitTuru: 'gorev',
+      kayit: { id: 7, baslik: 'Özel', durum: 'BEKLIYOR', oncelik: 'ORTA', kaynakTur: 'CRM_BASKA' }
+    })
+    expect(bilinmeyenCrm.find('[data-test="gorev-kaynak"]').text()).toContain('CRM')
+
+    const otomatik = kur({
+      kayitTuru: 'gorev',
+      kayit: { id: 8, baslik: 'Otomatik', durum: 'BEKLIYOR', oncelik: 'ORTA', kaynakTur: 'SISTEM' }
+    })
+    expect(otomatik.find('[data-test="gorev-kaynak"]').text()).toContain('Otomatik')
+
+    const manuel = kur({
+      kayitTuru: 'gorev',
+      kayit: { id: 9, baslik: 'Manuel', durum: 'BEKLIYOR', oncelik: 'ORTA', kaynakTur: null }
+    })
+    expect(manuel.find('[data-test="gorev-kaynak"]').exists()).toBe(false)
+    expect(manuel.text()).not.toContain('Kaynak')
+  })
+
   it('düzenle ve sil olaylarını yayar', async () => {
     const w = kur({
       kayitTuru: 'gorev',

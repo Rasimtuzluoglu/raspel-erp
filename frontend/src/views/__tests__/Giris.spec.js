@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import i18n from '../../i18n.js'
 import { useTheme } from '../../composables/useTheme.js'
 
@@ -54,6 +56,9 @@ vi.mock('../../api/index.js', () => ({
     baslat: vi.fn().mockResolvedValue({ data: {} }),
     durum: vi.fn().mockResolvedValue({ data: {} }),
     tamamla: vi.fn().mockResolvedValue({ data: {} })
+  },
+  subeAPI: {
+    getAktif: vi.fn().mockResolvedValue({ data: [] })
   }
 }))
 
@@ -316,5 +321,33 @@ describe('Giris.vue', () => {
     await flushPromises()
 
     expect(w.find('[data-test="giris-durum"]').exists()).toBe(false)
+  })
+
+  it('yönlendirme başarısız olursa giriş butonu tekrar etkinleşir', async () => {
+    girisMock.mockResolvedValue({
+      data: { girisToken: 't1', sirketler: [{ id: 7, ad: 'Tek Şirket' }] }
+    })
+    girisSirketMock.mockResolvedValue(oturumYaniti(7))
+    pushMock.mockRejectedValueOnce(new Error('yönlendirilemedi'))
+
+    const w = await mountGiris()
+    await acilisiAtla(w)
+    await doldurVeGonder(w)
+    await flushPromises()
+
+    expect(w.find('[data-test="giris-buton"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('boşta kabuk ve Dashboard chunklarını ön yüklemek üzere planlama yapar', async () => {
+    const idle = vi.fn()
+    window.requestIdleCallback = idle
+    await mountGiris()
+    expect(idle).toHaveBeenCalledTimes(1)
+    expect(typeof idle.mock.calls[0][0]).toBe('function')
+    expect(idle.mock.calls[0][1]).toEqual({ timeout: 3000 })
+
+    const kaynak = readFileSync(join(process.cwd(), 'src', 'views', 'Giris.vue'), 'utf8')
+    expect(kaynak).toContain("import('../components/AppKabuk.vue')")
+    expect(kaynak).toContain("import('./Dashboard.vue')")
   })
 })

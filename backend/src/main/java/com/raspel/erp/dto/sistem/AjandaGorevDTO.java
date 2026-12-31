@@ -20,5 +20,8 @@ public class AjandaGorevDTO {
     private LocalDate bitisTarihi;
     private String oncelik; // DUSUK | ORTA | YUKSEK
     private String durum;   // BEKLIYOR | TAMAMLANDI | IPTAL
+    /** Görevin kaynağı (ör. CRM_RISK, CRM_DOGUM_GUNU); manuel görevlerde null. */
+    private String kaynakTur;
+    private Long kaynakId;
     private LocalDateTime olusturmaTarihi;
 }

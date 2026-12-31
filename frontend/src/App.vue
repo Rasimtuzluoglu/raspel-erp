@@ -6,8 +6,11 @@
     >{{ $t('common.skipToContent') }}</a>
 
     <!-- Oturum acikken agir kabuk (sidebar, arama, araclar) tembel yuklenir.
-         Basit duzenli public sayfalar (or. anket) oturum acik olsa bile kabuksuz kalir. -->
-    <AppKabuk v-if="authStore.isLoggedIn && !basitDuzen" />
+         Basit duzenli public sayfalar (or. anket) oturum acik olsa bile kabuksuz kalir.
+         Giris rotasinda oturum henuz kurulsa bile router.push tamamlanana kadar
+         giris duzeni korunur; aksi halde kabuk icindeki router-view giris
+         formunu tekrar render ederdi. -->
+    <AppKabuk v-if="authStore.isLoggedIn && !basitDuzen && !girisRotasinda" />
 
     <main
       v-else
@@ -58,15 +61,41 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, getCurrentInstance, ref, onMounted, onUnmounted } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  defineComponent,
+  getCurrentInstance,
+  h,
+  ref,
+  onMounted,
+  onUnmounted
+} from 'vue'
 import { useAuthStore } from './stores/authStore.js'
 import { networkStatus } from './api/client.js'
 import { useI18n } from 'vue-i18n'
 
-const AppKabuk = defineAsyncComponent(() => import('./components/AppKabuk.vue'))
-
 const authStore = useAuthStore()
 const { t } = useI18n()
+
+// Kabuk chunk'i indirilirken bos ekran yerine hafif bir durum gosterilir;
+// normalde giris ekraninda onden yuklendigi icin bu an neredeyse gorunmez.
+const KabukYukleniyor = defineComponent({
+  name: 'KabukYukleniyor',
+  setup() {
+    return () =>
+      h('div', { class: 'kabuk-yukleniyor', role: 'status', 'aria-live': 'polite' }, [
+        h('i', { class: 'pi pi-spin pi-spinner', 'aria-hidden': 'true' }),
+        h('span', { class: 'kabuk-yukleniyor-metin' }, t('common.loading'))
+      ])
+  }
+})
+
+const AppKabuk = defineAsyncComponent({
+  loader: () => import('./components/AppKabuk.vue'),
+  loadingComponent: KabukYukleniyor,
+  delay: 0
+})
 
 // Template'te `window` Vue 3 global izin listesinde degildir; baglanti
 // kurtarma dugmesi script fonksiyonu uzerinden yeniler.
@@ -74,7 +103,16 @@ const sayfayiYenile = () => window.location.reload()
 
 // Router disi (izole test) mount'larda $route tanimsiz olabilir.
 const globalProps = getCurrentInstance()?.appContext?.config?.globalProperties
-const basitDuzen = computed(() => globalProps?.$route?.meta?.basitDuzen === true)
+const mevcutRota = computed(() => globalProps?.$route)
+const basitDuzen = computed(() => mevcutRota.value?.meta?.basitDuzen === true)
+// Giris rota adi/path'i: oturum kurulsa bile hedefe gecis tamamlanmadan
+// giris duzeni ekranda kalmali.
+const girisRotasinda = computed(() => {
+  const r = mevcutRota.value
+  if (!r) return false
+  if (r.name === 'Giris') return true
+  return typeof r.path === 'string' && r.path.startsWith('/giris')
+})
 
 // Tarayici cevrimici durumu; ortak composable yerine kucuk yerel dinleyici
 // entry chunk'ini hafif tutar (oturum acikken AppKabuk zaten ayni sinyali kullanir).
@@ -231,6 +269,18 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
 .sayfa-gecis-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+.kabuk-yukleniyor {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100vh;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+}
+.kabuk-yukleniyor i {
+  font-size: var(--font-xl);
 }
 .oturum-uyari {
   text-align: center;

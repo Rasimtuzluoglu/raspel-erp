@@ -2,6 +2,7 @@
   <section
     class="giris-kart"
     :class="{ 'giris-kart--kurulum': kurulumAdimi }"
+    :aria-busy="yukleniyor ? 'true' : 'false'"
   >
     <header
       v-if="!kurulumAdimi"
@@ -99,7 +100,7 @@
       v-model:admin-username="kurulumForm.adminUsername"
       v-model:admin-display-name="kurulumForm.adminDisplayName"
       v-model:admin-password="kurulumForm.adminPassword"
-      :yukleniyor="kurulumYukleniyor"
+      :yukleniyor="kurulumYukleniyor || girisSuruyor"
       @baslat="kurulumBaslat"
     />
 
@@ -139,6 +140,7 @@
               :data-test="i === 0 ? 'iki-faktor-kod' : `iki-faktor-kod-${i}`"
               :value="hane"
               :aria-label="`${t('giris.dogrulamaKodu')} ${i + 1}`"
+              :disabled="yukleniyor"
               type="text"
               inputmode="numeric"
               autocomplete="one-time-code"
@@ -194,6 +196,7 @@
         v-if="!qrPanelAcik"
         type="button"
         class="gk-baglanti"
+        :disabled="yukleniyor"
         @click="geriDon"
       >
         &larr; {{ t('giris.back') }}
@@ -227,6 +230,7 @@
             type="button"
             class="sirket-kart"
             :class="{ 'son-secilen': s.id === sonSecilenSirketId }"
+            :disabled="yukleniyor"
             @click="sirketSecVeGirisYap(s)"
           >
             <span class="sirket-kart-avatar">
@@ -275,6 +279,7 @@
       <button
         type="button"
         class="gk-baglanti"
+        :disabled="yukleniyor"
         @click="tumAdimlariSifirla"
       >
         &larr; {{ t('giris.loginAgain') }}
@@ -303,6 +308,7 @@
           data-test="sirket-kodu-ac"
           :aria-expanded="sirketKoduAcik ? 'true' : 'false'"
           aria-controls="sirket-kodu-alan"
+          :disabled="yukleniyor"
           @click="sirketKoduDegistir"
         >
           <span
@@ -359,6 +365,7 @@
                 class="gk-input gk-input--kod"
                 :aria-label="t('giris.sirketKodu')"
                 :placeholder="t('giris.sirketKoduPlaceholder')"
+                :disabled="yukleniyor"
                 aria-describedby="sirket-kodu-ipucu"
                 @keydown.enter.prevent="kullaniciyaOdaklan"
               >
@@ -368,6 +375,7 @@
                 class="gk-kod-temizle"
                 data-test="sirket-kodu-temizle"
                 :aria-label="t('giris.sirketKoduTemizle')"
+                :disabled="yukleniyor"
                 @click="sirketKoduTemizle"
               >
                 <i
@@ -405,6 +413,7 @@
             type="text"
             autocomplete="username"
             class="gk-input"
+            :disabled="yukleniyor"
             :aria-invalid="alanHatasi.username ? 'true' : 'false'"
             :aria-describedby="alanHatasi.username ? 'giris-hata' : undefined"
             @keydown="klavyeKontrol"
@@ -442,6 +451,7 @@
             :type="sifreGorunur ? 'text' : 'password'"
             autocomplete="current-password"
             class="gk-input gk-input--sifre"
+            :disabled="yukleniyor"
             :aria-invalid="alanHatasi.password ? 'true' : 'false'"
             :aria-describedby="passwordDescribedby"
             @keydown="klavyeKontrol"
@@ -452,6 +462,7 @@
             class="gk-goz"
             :aria-label="sifreGorunur ? t('giris.sifreyiGizle') : t('giris.sifreyiGoster')"
             :aria-pressed="sifreGorunur ? 'true' : 'false'"
+            :disabled="yukleniyor"
             @click="sifreGorunur = !sifreGorunur"
           >
             <i
@@ -467,6 +478,7 @@
           v-model="beniHatirla"
           type="checkbox"
           class="gk-checkbox"
+          :disabled="yukleniyor"
         >
         <span>{{ t('giris.rememberMe') }}</span>
       </label>
@@ -482,7 +494,7 @@
           class="pi pi-spin pi-spinner"
           aria-hidden="true"
         />
-        <span>{{ yukleniyor ? t('giris.girisYapiliyor') : t('auth.login') }}</span>
+        <span>{{ yukleniyor ? (yonlendiriliyor ? t('giris.yonlendiriliyor') : t('giris.girisYapiliyor')) : t('auth.login') }}</span>
       </button>
 
       <button
@@ -507,6 +519,7 @@
           data-test="sifremi-unuttum"
           :aria-expanded="sifremiUnuttumAdimi ? 'true' : 'false'"
           aria-controls="sifremi-unuttum-panel"
+          :disabled="yukleniyor"
           @click="sifremiUnuttumAdimi = !sifremiUnuttumAdimi"
         >
           {{ t('giris.forgotPassword') }}
@@ -572,6 +585,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTheme } from '../composables/useTheme.js'
 import { useAuthStore } from '../stores/authStore.js'
+import { useSubeStore } from '../stores/subeStore.js'
 import { kurulumAPI, kullaniciAPI, passkeyAPI } from '../api/index.js'
 import { passkeyDestekleniyor, passkeyIleGiris } from '../utils/webauthn.js'
 import KurulumAdimi from './KurulumAdimi.vue'
@@ -645,8 +659,21 @@ const sifirlaHata = ref('')
 
 const sonSecilenSirketId = ref(Number(localStorage.getItem('raspel_erp_son_sirket')) || null)
 
-const yukleniyor = computed(() => authStore.loading === true)
+// Yerel giriş akışı kilidi: authStore.loading iki API çağrısı arasında kısa
+// süre false olsa bile buton/alanlar akış boyunca (yönlendirmeye kadar) kilitli
+// kalır. Hata durumunda açıkça sıfırlanır; başarılı girişte bileşen unmount
+// olduğu için ayrıca temizlik gerekmez.
+const girisSuruyor = ref(false)
+const yonlendiriliyor = ref(false)
+const yukleniyor = computed(() => authStore.loading === true || girisSuruyor.value)
 const passkeyVar = passkeyDestekleniyor()
+
+const girisDurumunuSifirla = () => {
+  girisSuruyor.value = false
+  yonlendiriliyor.value = false
+}
+
+defineExpose({ girisDurumunuSifirla })
 
 const logoGoster = computed(() => secilenLogo.value || props.sirketLogo || '/logo-icon.png')
 
@@ -820,6 +847,8 @@ const kurulumBaslat = async () => {
     return
   }
   kurulumYukleniyor.value = true
+  girisSuruyor.value = true
+  yonlendiriliyor.value = false
   try {
     const sonuc = await kurulumAPI.baslat({ ...f })
     girisToken.value = sonuc.data?.girisToken
@@ -828,10 +857,12 @@ const kurulumBaslat = async () => {
       await sirketSecVeGirisYap(sirketler.value[0])
       return
     }
+    girisSuruyor.value = false
     kurulumAdimi.value = false
     sirketSecimAdimi.value = true
   } catch (err) {
     hata.value = err.response?.data?.message || t('kurulum.failed')
+    girisSuruyor.value = false
   } finally {
     kurulumYukleniyor.value = false
   }
@@ -845,6 +876,8 @@ const girisYap = async () => {
     hata.value = t('giris.emptyCredentials')
     return
   }
+  girisSuruyor.value = true
+  yonlendiriliyor.value = false
   try {
     localStorage.setItem('raspel_erp_beni_hatirla', beniHatirla.value ? 'true' : 'false')
     const sonuc = await authStore.girisYap(
@@ -857,6 +890,7 @@ const girisYap = async () => {
       girisToken.value = sonuc.girisToken
       qrPanelAcik.value = false
       ikiFaktorAdimi.value = true
+      girisSuruyor.value = false
       return
     }
     girisToken.value = sonuc.girisToken
@@ -865,18 +899,25 @@ const girisYap = async () => {
       await sirketSecVeGirisYap(sirketler.value[0])
       return
     }
+    girisSuruyor.value = false
     sirketSecimAdimi.value = true
   } catch (err) {
     hata.value = err.response?.data?.message || t('giris.loginFailed')
+    girisSuruyor.value = false
   }
 }
 
 const passkeyGirisYap = async () => {
   hata.value = ''
+  girisSuruyor.value = true
+  yonlendiriliyor.value = false
   try {
     const secenek = await passkeyAPI.girisSecenekleri()
     const credential = await passkeyIleGiris(secenek.data?.publicKey)
-    if (!credential) return
+    if (!credential) {
+      girisSuruyor.value = false
+      return
+    }
     const sonuc = await passkeyAPI.giris({
       challengeId: secenek.data.challengeId,
       credential,
@@ -889,8 +930,10 @@ const passkeyGirisYap = async () => {
       await sirketSecVeGirisYap(sirketler.value[0])
       return
     }
+    girisSuruyor.value = false
     sirketSecimAdimi.value = true
   } catch (err) {
+    girisSuruyor.value = false
     if (err?.name === 'NotAllowedError' || err?.name === 'AbortError') return
     hata.value = err.response?.data?.message || t('giris.passkeyHata')
   }
@@ -898,6 +941,8 @@ const passkeyGirisYap = async () => {
 
 const sirketSecVeGirisYap = async (sirket) => {
   hata.value = ''
+  girisSuruyor.value = true
+  yonlendiriliyor.value = false
   secilenLogo.value = sirket.logoUrl || ''
   authStore.sirketLogosunuAyarla(sirket.logoUrl || '')
   try {
@@ -905,9 +950,18 @@ const sirketSecVeGirisYap = async (sirket) => {
     localStorage.setItem('raspel_erp_son_sirket', sirket.id)
     if (sirket.ad) localStorage.setItem('raspel_erp_son_sirket_ad', sirket.ad)
     localStorage.setItem('raspel_erp_son_sirket_logo', sirket.logoUrl || '')
+    // Yonlendirme sirasinda router guard'in subeYukle() cagrisi ayni ucus
+    // sozunu beklesin; sube listesini await etmeden hemen baslat.
+    try {
+      useSubeStore().subeYukle().catch(() => {})
+    } catch {
+      /* sube bilgisi alinamazsa akis bozulmasin */
+    }
+    yonlendiriliyor.value = true
     emit('giris-basarili')
   } catch (err) {
     hata.value = err.response?.data?.message || t('giris.companySelectFailed')
+    girisDurumunuSifirla()
   }
 }
 
@@ -918,18 +972,22 @@ const ikiFaktorDogrula = async () => {
     hata.value = t('giris.invalidCode')
     return
   }
+  girisSuruyor.value = true
+  yonlendiriliyor.value = false
   try {
     const sonuc = await authStore.giris2fa(girisToken.value, ikiFaktorKod.value, beniHatirla.value)
     girisToken.value = sonuc.girisToken
     sirketler.value = sonuc.sirketler || []
-    ikiFaktorAdimi.value = false
     if (sirketler.value.length === 1) {
       await sirketSecVeGirisYap(sirketler.value[0])
       return
     }
+    ikiFaktorAdimi.value = false
+    girisSuruyor.value = false
     sirketSecimAdimi.value = true
   } catch (err) {
     hata.value = err.response?.data?.message || t('giris.verifyFailed')
+    girisSuruyor.value = false
   }
 }
 
@@ -938,6 +996,7 @@ const geriDon = () => {
   qrPanelAcik.value = false
   kodTemizle()
   girisToken.value = ''
+  girisDurumunuSifirla()
 }
 
 const qrGirisBasarili = async (sonuc) => {
@@ -945,10 +1004,13 @@ const qrGirisBasarili = async (sonuc) => {
   qrPanelAcik.value = false
   girisToken.value = sonuc?.girisToken
   sirketler.value = sonuc?.sirketler || []
+  girisSuruyor.value = true
+  yonlendiriliyor.value = false
   if (sirketler.value.length === 1) {
     await sirketSecVeGirisYap(sirketler.value[0])
     return
   }
+  girisSuruyor.value = false
   sirketSecimAdimi.value = true
 }
 
@@ -959,6 +1021,7 @@ const tumAdimlariSifirla = () => {
   kodTemizle()
   girisToken.value = ''
   sirketler.value = []
+  girisDurumunuSifirla()
 }
 </script>
 

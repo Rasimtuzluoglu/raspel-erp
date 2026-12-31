@@ -44,6 +44,7 @@
         </div>
 
         <GirisFormKarti
+          ref="formKarti"
           :sirket-logo="sirketLogo"
           :son-sirket-ad="sonSirketAd"
           @giris-basarili="girisBasarili"
@@ -100,6 +101,7 @@ const pwaModu = ref(false)
 const sirketLogo = ref('')
 const sonSirketAd = ref('')
 const markaLogo = '/logo-icon.png'
+const formKarti = ref(null)
 
 const acilisBitti = async () => {
   acilisAktif.value = false
@@ -121,7 +123,32 @@ const hedefYol = () => {
 }
 
 const girisBasarili = async () => {
-  await router.push(hedefYol())
+  try {
+    const sonuc = await router.push(hedefYol())
+    // Yonlendirme tamamlanmadiysa (iptal/hata) form butonu kilitli kalmasin;
+    // hedefe gidildiginde bilesen zaten unmount olur.
+    if (sonuc && typeof sonuc === 'object' && 'type' in sonuc) {
+      formKarti.value?.girisDurumunuSifirla?.()
+    }
+  } catch {
+    formKarti.value?.girisDurumunuSifirla?.()
+  }
+}
+
+// Giris ekranindayken oturum sonrasi acilacak kabuk ve Dashboard chunk'larini
+// bos zamanda onden indir; boylece ilk yonlendirme chunk beklemez.
+const sonrakiEkranlariOnYukle = () => {
+  import('../components/AppKabuk.vue').catch(() => {})
+  import('./Dashboard.vue').catch(() => {})
+}
+
+const bosaZamandaOnYukle = () => {
+  if (typeof window === 'undefined') return
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => sonrakiEkranlariOnYukle(), { timeout: 3000 })
+  } else {
+    setTimeout(sonrakiEkranlariOnYukle, 800)
+  }
 }
 
 onMounted(() => {
@@ -143,8 +170,7 @@ onMounted(() => {
     return
   }
 
-  // Giris ekraninda route chunk'indaki Dashboard onden yuklenmez; Dashboard
-  // oturum sonrasi router'in idle prefetch'i tarafindan istenirse gelir.
+  bosaZamandaOnYukle()
 })
 </script>
 

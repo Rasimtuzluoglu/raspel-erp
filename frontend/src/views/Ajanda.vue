@@ -379,6 +379,17 @@
                   v-if="g.aciklama"
                   class="gorev-aciklama"
                 >{{ g.aciklama }}</span>
+                <span
+                  v-if="kaynakEtiketi(g.kaynakTur)"
+                  class="gorev-kaynak"
+                  data-test="gorev-kaynak"
+                >
+                  <i
+                    class="pi pi-link"
+                    aria-hidden="true"
+                  />
+                  {{ kaynakEtiketi(g.kaynakTur) }}
+                </span>
               </button>
               <Tag
                 class="gorev-rozet"
@@ -574,6 +585,7 @@ import EmptyState from '../components/EmptyState.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatGunAy as formatTarih, getLocalDateString } from '../utils/format.js'
+import { ajandaKaynakEtiketi } from '../utils/ajandaKaynak.js'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -771,6 +783,14 @@ const seciliGunOzeti = computed(() => {
 
 const oncelikAdi = (o) => oncelikSecenekleri.value.find((x) => x.value === o)?.label || t('ajanda.orta')
 const oncelikSeverity = (o) => (o === 'YUKSEK' ? 'danger' : o === 'DUSUK' ? 'secondary' : 'warn')
+
+// Otomatik olusturulan gorevlerin kaynagini (or. CRM risk uyarisi) gosterir.
+const kaynakEtiketi = (tur) => ajandaKaynakEtiketi(tur, t)
+
+// Sidebar'daki ajanda rozetini aninda tazelemek icin pencere olayi yay.
+const ajandaGuncelleBildir = () => {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('raspel:ajanda-guncelle'))
+}
 
 const olayIkon = (tip) => {
   const map = { VADE: 'pi pi-money-bill vade-ikon', GOREV: 'pi pi-check-square gorev-ikon', KISISEL_GOREV: 'pi pi-check-square gorev-ikon', HATIRLATICI: 'pi pi-bell hatirlatici-ikon' }
@@ -973,6 +993,7 @@ const gorevKaydet = async () => {
       await ajandaAPI.gorevOlustur(govde)
       toastBildirim.basarili(t('ajanda.gorevOlusturuldu'))
     }
+    ajandaGuncelleBildir()
     gorevDialogAc.value = false
     gorevDialogSifirla()
     gorevleriYukle()
@@ -1034,6 +1055,7 @@ const gorevDurumDegistir = async (g) => {
     if (detayKayitTuru.value === 'gorev' && detayKayit.value?.id === g.id) {
       detayKayit.value = { ...detayKayit.value, durum: yeniDurum }
     }
+    ajandaGuncelleBildir()
     gorevleriYukle()
     yukle()
     yaklasanYukle()
@@ -1045,6 +1067,7 @@ const gorevDurumDegistir = async (g) => {
 const gorevSil = async (g) => {
   try {
     await ajandaAPI.gorevSil(g.id)
+    ajandaGuncelleBildir()
     gorevleriYukle()
     yukle()
     yaklasanYukle()
@@ -1435,6 +1458,27 @@ onMounted(() => {
 }
 .gorev-icerik .gorev-aciklama {
   max-width: 100%;
+}
+.gorev-kaynak {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--space-1);
+  max-width: 100%;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--font-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gorev-kaynak i {
+  flex-shrink: 0;
+  font-size: var(--font-xs);
 }
 .gorev-tarih {
   font-size: var(--font-xs);

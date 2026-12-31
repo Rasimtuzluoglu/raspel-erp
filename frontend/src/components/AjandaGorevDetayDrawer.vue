@@ -58,6 +58,14 @@
           <span class="detay-etiket">{{ t('ajanda.aciklama') }}</span>
           <span>{{ kayit.aciklama || '-' }}</span>
         </div>
+        <div
+          v-if="kayitTuru === 'gorev' && kaynakEtiketi(kayit.kaynakTur)"
+          class="detay-alan"
+          data-test="gorev-kaynak"
+        >
+          <span class="detay-etiket">{{ t('ajanda.kaynak') }}</span>
+          <span>{{ kaynakEtiketi(kayit.kaynakTur) }}</span>
+        </div>
       </div>
     </div>
 
@@ -93,6 +101,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatTarih, formatTarihSaat } from '../utils/format.js'
+import { ajandaKaynakEtiketi } from '../utils/ajandaKaynak.js'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -114,6 +123,7 @@ const oncelikAdi = (o) => {
   return map[o] || t('ajanda.orta')
 }
 const oncelikSeverity = (o) => (o === 'YUKSEK' ? 'danger' : o === 'DUSUK' ? 'secondary' : 'warn')
+const kaynakEtiketi = (tur) => ajandaKaynakEtiketi(tur, t)
 
 const gecikmis = computed(() => {
   if (props.kayitTuru !== 'gorev' || !props.kayit?.bitisTarihi) return false

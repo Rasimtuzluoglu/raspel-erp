@@ -66,6 +66,22 @@ class AjandaServiceTest {
     }
 
     @Test
+    void gorevler_kaynakBilgisiniDToyaTasir() {
+        com.raspel.erp.entity.sistem.AjandaGorev g = com.raspel.erp.entity.sistem.AjandaGorev.builder()
+                .id(6L).kullaniciId(1L).sirketId(1L)
+                .baslik("Kayip riski sinyali").durum("TAMAMLANDI").oncelik("YUKSEK")
+                .kaynakTur("CRM_RISK").kaynakId(42L).build();
+        when(ajandaGorevRepository.findByKullaniciIdOrderByBitisTarihiAsc(1L)).thenReturn(List.of(g));
+
+        List<com.raspel.erp.dto.sistem.AjandaGorevDTO> liste = ajandaService.gorevler(1L);
+
+        assertEquals(1, liste.size());
+        assertEquals("CRM_RISK", liste.get(0).getKaynakTur());
+        assertEquals(42L, liste.get(0).getKaynakId());
+        assertEquals("TAMAMLANDI", liste.get(0).getDurum());
+    }
+
+    @Test
     void yaklasan_bugundenItibarenOlaylariDoner() {
         LocalDate bugun = LocalDate.now();
         when(gorevRepository.sirketGorevleri(1L, bugun, bugun.plusDays(10))).thenReturn(List.of());

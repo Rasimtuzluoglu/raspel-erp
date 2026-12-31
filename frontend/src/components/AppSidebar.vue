@@ -624,6 +624,8 @@ onMounted(() => {
   // + sohbet sayfasının gönderdiği olay). Böylece menüde bayat sayı kalmaz.
   rozetZamanlayici = setInterval(rozetleriYukle, 30000)
   window.addEventListener('raspel:sohbet-guncelle', rozetleriYukle)
+  // Ajanda'da görev eklenip/güncellenip/silindiğinde rozet anında tazelensin.
+  window.addEventListener('raspel:ajanda-guncelle', rozetleriYukle)
   // Mobil alt menüdeki "Daha fazla" öğesi menü çekmecesini bu olayla açar.
   window.addEventListener('raspel:menu-ac', menuCekmecesiniAc)
 })
@@ -631,6 +633,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('raspel:menu-ac', menuCekmecesiniAc)
   window.removeEventListener('raspel:sohbet-guncelle', rozetleriYukle)
+  window.removeEventListener('raspel:ajanda-guncelle', rozetleriYukle)
   if (rozetZamanlayici) {
     clearInterval(rozetZamanlayici)
     rozetZamanlayici = null
@@ -762,7 +765,11 @@ const rozetleriYukle = async () => {
     sohbetOkunmamis.value = odaOkunmamis + genelOkunmamis
     if (ajandaSonuc.status === 'fulfilled') {
       const gorevler = veriDizisiAl(ajandaSonuc.value?.data)
-      ajandaGorevSayisi.value = gorevler.filter((g) => g?.tamamlandi !== true).length
+      // Backend `durum` alanini dondurur (BEKLIYOR | TAMAMLANDI | IPTAL);
+      // `tamamlandi` yoktur. Yalnizca acik gorevler rozete sayilir.
+      ajandaGorevSayisi.value = gorevler.filter((g) =>
+        g?.durum ? g.durum === 'BEKLIYOR' : g?.tamamlandi !== true
+      ).length
     } else {
       ajandaGorevSayisi.value = 0
     }

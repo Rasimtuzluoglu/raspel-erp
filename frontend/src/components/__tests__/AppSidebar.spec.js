@@ -1,6 +1,51 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import i18n from '../../i18n.js'
+
+const { ajandaGorevlerMock } = vi.hoisted(() => ({ ajandaGorevlerMock: vi.fn() }))
+
+vi.mock('../../api/index.js', () => ({
+  apiClient: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn(), put: vi.fn() },
+  sirketAPI: { getById: vi.fn().mockResolvedValue({ data: {} }) },
+  kullaniciAPI: {
+    giris: vi.fn(),
+    girisSirket: vi.fn(),
+    giris2fa: vi.fn(),
+    ben: vi.fn().mockResolvedValue({ data: {} }),
+    sirketlerim: vi.fn().mockResolvedValue({ data: [] }),
+    sirketDegistir: vi.fn(),
+    cikis: vi.fn().mockResolvedValue({}),
+    oturumUzat: vi.fn()
+  },
+  onaySayilariAPI: { get: vi.fn().mockResolvedValue({ data: {} }) },
+  sohbetAPI: { okunmamis: vi.fn().mockResolvedValue({ data: { okunmamis: 0 } }) },
+  sohbetOdaAPI: { odalar: vi.fn().mockResolvedValue({ data: [] }) },
+  ajandaAPI: { gorevler: ajandaGorevlerMock },
+  sifreKasaAPI: { ozet: vi.fn().mockResolvedValue({ data: { uyari: 0 } }) }
+}))
+
+vi.mock('vue-router', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    useRoute: () => ({ path: '/', meta: {} }),
+    useRouter: () => ({ currentRoute: { value: { path: '/' } }, push: vi.fn() })
+  }
+})
+
+vi.mock('../../composables/useToastBildirim.js', () => ({
+  useToastBildirim: () => ({ hata: vi.fn(), basarili: vi.fn(), uyari: vi.fn(), bilgi: vi.fn() })
+}))
+
+vi.mock('../AppDialog.vue', () => ({ default: { name: 'AppDialog', template: '<div><slot /></div>' } }))
+vi.mock('../SubeSecici.vue', () => ({ default: { name: 'SubeSecici', template: '<div />' } }))
+vi.mock('../BildirimZili.vue', () => ({ default: { name: 'BildirimZili', template: '<div />' } }))
+vi.mock('../ThemeSwitcher.vue', () => ({ default: { name: 'ThemeSwitcher', template: '<div />' } }))
+
+import AppSidebar from '../AppSidebar.vue'
 
 const kaynak = readFileSync(join(process.cwd(), 'src', 'components', 'AppSidebar.vue'), 'utf8')
 
@@ -107,5 +152,73 @@ describe('AppSidebar erisilebilirlik', () => {
     expect(blok).toMatch(/\.sidebar-menu \.pi-star\s*\{[\s\S]*?height:\s*var\(--dokunma-hedef\)/)
     expect(blok).toMatch(/\.sidebar-menu \.pi-star\s*\{[\s\S]*?width:\s*var\(--dokunma-hedef\) !important/)
     expect(blok).toMatch(/\.sidebar-menu \.pi-star\s*\{[\s\S]*?opacity:\s*1/)
+  })
+
+  it('ajanda rozeti yalnizca durum=BEKLIYOR gorevleri sayar (TAMAMLANDI/IPTAL sayilmaz)', () => {
+    expect(kaynak).toContain("g?.durum ? g.durum === 'BEKLIYOR' : g?.tamamlandi !== true")
+    expect(kaynak).not.toContain('gorevler.filter((g) => g?.tamamlandi !== true)')
+  })
+
+  it('raspel:ajanda-guncelle olayi dinlenir ve unmountta kaldirilir', () => {
+    expect(kaynak).toContain("window.addEventListener('raspel:ajanda-guncelle', rozetleriYukle)")
+    expect(kaynak).toContain("window.removeEventListener('raspel:ajanda-guncelle', rozetleriYukle)")
+  })
+})
+
+describe('AppSidebar ajanda rozeti davranisi', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    ajandaGorevlerMock.mockReset()
+  })
+
+  const kur = async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const w = mount(AppSidebar, {
+      global: {
+        plugins: [pinia, i18n],
+        stubs: {
+          'router-link': {
+            props: ['to'],
+            template: '<a :href="typeof to === \'string\' ? to : to.path"><slot /></a>'
+          }
+        }
+      }
+    })
+    await flushPromises()
+    return w
+  }
+
+  it('BEKLIYOR gorevleri sayar, TAMAMLANDI ve IPTAL gorevleri saymaz', async () => {
+    ajandaGorevlerMock.mockResolvedValue({
+      data: [
+        { id: 1, durum: 'BEKLIYOR' },
+        { id: 2, durum: 'TAMAMLANDI' },
+        { id: 3, durum: 'IPTAL' },
+        { id: 4, durum: 'BEKLIYOR' }
+      ]
+    })
+    const w = await kur()
+    const link = w.find('a[href="/ajanda"]')
+    expect(link.exists()).toBe(true)
+    expect(link.find('.menu-sayac').text()).toBe('2')
+    w.unmount()
+  })
+
+  it('raspel:ajanda-guncelle olayi rozeti aninda tazeler; unmount sonrasi dinlemez', async () => {
+    ajandaGorevlerMock.mockResolvedValue({ data: [{ id: 1, durum: 'BEKLIYOR' }] })
+    const w = await kur()
+    expect(w.find('a[href="/ajanda"] .menu-sayac').text()).toBe('1')
+
+    ajandaGorevlerMock.mockResolvedValue({ data: [{ id: 1, durum: 'TAMAMLANDI' }] })
+    window.dispatchEvent(new Event('raspel:ajanda-guncelle'))
+    await flushPromises()
+    expect(w.find('a[href="/ajanda"] .menu-sayac').exists()).toBe(false)
+
+    w.unmount()
+    ajandaGorevlerMock.mockClear()
+    window.dispatchEvent(new Event('raspel:ajanda-guncelle'))
+    await flushPromises()
+    expect(ajandaGorevlerMock).not.toHaveBeenCalled()
   })
 })

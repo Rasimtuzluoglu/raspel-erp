@@ -21,6 +21,23 @@ describe('i18n paket bolumu', () => {
     expect(birlestik).toEqual(kok)
   })
 
+  it.each(['tr', 'en'])('%s: ajanda kaynak ve giris yonlendirme anahtarlari tanimli', (dil) => {
+    const kok = dil === 'tr' ? trKok : enKok
+    for (const anahtar of [
+      'kaynak',
+      'kaynakCrmRisk',
+      'kaynakCrmDogumGunu',
+      'kaynakCrmOzelGun',
+      'kaynakCrm',
+      'kaynakOtomatik'
+    ]) {
+      expect(typeof kok.ajanda?.[anahtar], `${dil}.ajanda.${anahtar}`).toBe('string')
+      expect(kok.ajanda[anahtar].length).toBeGreaterThan(0)
+    }
+    expect(typeof kok.giris?.yonlendiriliyor, `${dil}.giris.yonlendiriliyor`).toBe('string')
+    expect(kok.giris.yonlendiriliyor.length).toBeGreaterThan(0)
+  })
+
   it('route haritasindaki tum paketler mevcut ve core ile cakismiyor', () => {
     const core = new Set(routeNamespaces.core)
     for (const adlar of Object.values(routeNamespaces.routes)) {

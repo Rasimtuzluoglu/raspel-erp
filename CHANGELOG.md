@@ -2,6 +2,24 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.32.1] - 2026-12-31 (Ajanda rozeti/kaynağı + giriş akışı düzeltmeleri)
+
+### Ajanda rozeti ve görev kaynağı
+- **Rozet hatası:** `AppSidebar.vue` açık görev sayımını `tamamlandi` alanına göre yapıyordu; backend DTO’sunda bu alan yok (`durum` dönüyor). Bu nedenle tamamlanmış CRM görevi yüzünden kenar çubuğunda sürekli “Ajanda 1” görünüyordu. Sayım artık yalnızca `durum === 'BEKLIYOR'` görevleri kapsıyor; `TAMAMLANDI`/`IPTAL` sayılmıyor.
+- **Anlık tazeleme:** Ajanda’da görev ekleme/güncelleme/tamamlama/silme sonrası `raspel:ajanda-guncelle` olayı yayınlanıyor; `AppSidebar` bu olayla rozeti anında yeniliyor (30 sn’lik periyodu beklemiyor).
+- **Görev kaynağı görünürlüğü:** `AjandaGorevDTO` + `gorevToDTO` artık `kaynakTur`/`kaynakId` döndürüyor. Ajanda satırlarında ve detay çekmecesinde kaynak etiketi gösteriliyor (`CRM_RISK` → “CRM Risk Sinyali”, `CRM_DOGUM_GUNU`, `CRM_OZEL_GUN`, diğer CRM/otomatik kaynaklar); yeni `utils/ajandaKaynak.js` + tr/en i18n anahtarları.
+- **Veri temizliği:** Ajanda’daki kaynağı belirsiz, 27.09.2026 tarihli stray “ğ” hatırlatıcısı (`sistem.ajanda_hatirlatici id=1`) silindi.
+
+### Giriş gecikmesi ve giriş ekranının tekrar görünmesi
+- **Kök neden:** `oturumKur` `isLoggedIn` değerini hemen true yapıyor; `router.push('/')` tamamlanmadan `App.vue` `<AppKabuk>`’a geçiyor ve route hâlâ `/giris` olduğu için kabuk içindeki `<router-view>` giriş formunu tekrar render ediyordu.
+- `App.vue`: `AppKabuk` yalnızca `isLoggedIn && !basitDuzen && !girisRotasinda` iken render ediliyor; giriş rotasında yönlendirme tamamlanana kadar giriş düzeni korunuyor. `AppKabuk` async yüklenirken hafif `KabukYukleniyor` fallback’i eklendi.
+- `GirisFormKarti.vue`: tüm giriş akışını (iki adımlı giriş, 2FA/QR/passkey/kurulum, şirket otomatik seçimi ve emit) kapsayan `girisSuruyor`/`yonlendiriliyor` durumu eklendi; buton/alanlar süreç boyunca kilitli ve `Giriş yapılıyor…` → `Yönlendiriliyor…` metni gösteriliyor. Hata/yönlendirme iptalinde durum sıfırlanıyor.
+- **Hızlandırma:** giriş ekranı boşta iken `AppKabuk` + `Dashboard` chunk’ları önceden yükleniyor; `/giris-sirket` başarısından sonra `subeYukle()` router guard beklemeden paralel başlatılıyor (guard aynı in-flight isteği bekliyor).
+
+### Testler
+- Backend: `AjandaServiceTest` kaynak alanlarının DTO’ya taşındığını doğrulayan testle **7 test**; tam paket **3171 test** (0 hata, 1 skipped).
+- Frontend: `AppSidebar`, `Ajanda`, `AjandaGorevDetayDrawer`, `App`, `GirisFormKarti`, `Giris` ve i18n split testleri güncellendi; tam paket **499 dosya / 5114 test**; lint, i18n:check/strict, design:check, build ve bundle (157,9 KB JS / 21,9 KB CSS gzip) temiz.
+
 ## [2.32.0] - 2026-12-31 (Faz 9C-3 — Dövizli banka/kasa hesapları)
 
 ### Dövizli hesap altyapısı (V234 + backend)

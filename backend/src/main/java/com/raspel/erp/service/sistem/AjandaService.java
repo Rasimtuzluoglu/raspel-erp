@@ -271,6 +271,7 @@ public class AjandaService {
         return AjandaGorevDTO.builder()
                 .id(g.getId()).baslik(g.getBaslik()).aciklama(g.getAciklama())
                 .bitisTarihi(g.getBitisTarihi()).oncelik(g.getOncelik()).durum(g.getDurum())
+                .kaynakTur(g.getKaynakTur()).kaynakId(g.getKaynakId())
                 .olusturmaTarihi(g.getOlusturmaTarihi()).build();
     }
 

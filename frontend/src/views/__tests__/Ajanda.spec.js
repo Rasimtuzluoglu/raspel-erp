@@ -292,4 +292,48 @@ describe('Ajanda.vue', () => {
     expect(w.findAll('[role="row"]').length).toBeGreaterThan(0)
     expect(w.findAll('[role="columnheader"]').length).toBe(7)
   })
+
+  it('otomatik görev kaynağını etiketle gösterir, manuel görevde göstermez', async () => {
+    ajandaAPI.gorevler.mockResolvedValueOnce({
+      data: [
+        { id: 11, baslik: 'Risk görevi', durum: 'BEKLIYOR', oncelik: 'ORTA', kaynakTur: 'CRM_RISK' },
+        { id: 12, baslik: 'Manuel görev', durum: 'BEKLIYOR', oncelik: 'ORTA', kaynakTur: null }
+      ]
+    })
+    const w = kur()
+    await flushPromises()
+
+    const etiketler = w.findAll('[data-test="gorev-kaynak"]')
+    expect(etiketler).toHaveLength(1)
+    expect(etiketler[0].text()).toContain(i18n.global.t('ajanda.kaynakCrmRisk'))
+
+    expect(w.vm.kaynakEtiketi('CRM_DOGUM_GUNU')).toBe(i18n.global.t('ajanda.kaynakCrmDogumGunu'))
+    expect(w.vm.kaynakEtiketi('CRM_OZEL_GUN')).toBe(i18n.global.t('ajanda.kaynakCrmOzelGun'))
+    expect(w.vm.kaynakEtiketi('CRM_BASKA')).toBe(i18n.global.t('ajanda.kaynakCrm'))
+    expect(w.vm.kaynakEtiketi('SISTEM')).toBe(i18n.global.t('ajanda.kaynakOtomatik'))
+    expect(w.vm.kaynakEtiketi('')).toBeNull()
+    expect(w.vm.kaynakEtiketi(null)).toBeNull()
+  })
+
+  it('görev ekleme, tamamlama ve silme sonrası raspel:ajanda-guncelle olayı yayar', async () => {
+    ajandaAPI.gorevOlustur.mockResolvedValue({ data: { id: 99 } })
+    ajandaAPI.gorevSil.mockResolvedValue({ data: {} })
+    const dispatchSpy = vi.spyOn(window, 'dispatchEvent')
+    const w = kur()
+    await flushPromises()
+    dispatchSpy.mockClear()
+
+    w.vm.gorevForm.baslik = 'Yeni görev'
+    await w.vm.gorevKaydet()
+    expect(dispatchSpy.mock.calls.some(([olay]) => olay?.type === 'raspel:ajanda-guncelle')).toBe(true)
+
+    dispatchSpy.mockClear()
+    await w.vm.gorevDurumDegistir(w.vm.gorevler[1])
+    expect(dispatchSpy.mock.calls.some(([olay]) => olay?.type === 'raspel:ajanda-guncelle')).toBe(true)
+
+    dispatchSpy.mockClear()
+    await w.vm.gorevSil(w.vm.gorevler[0])
+    expect(dispatchSpy.mock.calls.some(([olay]) => olay?.type === 'raspel:ajanda-guncelle')).toBe(true)
+    dispatchSpy.mockRestore()
+  })
 })

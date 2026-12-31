@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
+import { createRouter, createMemoryHistory } from 'vue-router'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ToastService from 'primevue/toastservice'
@@ -85,6 +86,48 @@ describe('App.vue', () => {
     expect(wrapper.find('[data-test="cevrimdisi-serit"]').exists()).toBe(false)
     wrapper.unmount()
     if (onceki) Object.defineProperty(navigator, 'onLine', onceki)
+  })
+
+  it('oturum açıksa bile /giris rotasında kabuk render edilmez, hedefe geçince gelir', async () => {
+    const App = (await import('../App.vue')).default
+    const { useAuthStore } = await import('../stores/authStore.js')
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/giris', name: 'Giris', component: { template: '<div class="giris-sahte" />' } },
+        { path: '/', name: 'Dashboard', component: { template: '<div class="dashboard-sahte" />' } }
+      ]
+    })
+    await router.push('/giris')
+    await router.isReady()
+
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const auth = useAuthStore()
+    auth.kullanici = { id: 1, username: 'admin', role: 'ADMIN' }
+
+    const wrapper = mount(App, {
+      global: {
+        stubs: {
+          ...commonStubs,
+          AppKabuk: { template: '<aside class="sidebar" />' },
+          AsyncComponentWrapper: { template: '<aside class="sidebar" />' }
+        },
+        plugins: [pinia, router, ToastService, i18n]
+      }
+    })
+    await flushPromises()
+
+    // Giriş tamamlanıp router.push bitene kadar giriş düzeni ekranda kalmalı.
+    expect(wrapper.find('.sidebar').exists()).toBe(false)
+    expect(wrapper.find('.giris-sayfasi').exists()).toBe(true)
+
+    await router.push('/')
+    await flushPromises()
+
+    expect(wrapper.find('.sidebar').exists()).toBe(true)
+    expect(wrapper.find('.giris-sayfasi').exists()).toBe(false)
+    wrapper.unmount()
   })
 
   it('çevrimdışı banner yenileme düğmesi şablon yerine script fonksiyonunu kullanır', () => {

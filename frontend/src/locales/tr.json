@@ -414,7 +414,8 @@
     "previewTabProduction": "Üretim",
     "previewTabProfit": "Kârlılık",
     "previewCapProduction": "Reçete, üretim emri ve mamul maliyeti tek akışta.",
-    "previewCapProfit": "Aylık marj trendi ve ürün/cari kârlılık kırılımı."
+    "previewCapProfit": "Aylık marj trendi ve ürün/cari kârlılık kırılımı.",
+    "yonlendiriliyor": "Yönlendiriliyor…"
   },
   "gizlilikPolitikasi": {
     "title": "Gizlilik Politikası (KVKK Aydınlatma Metni)",
@@ -1460,7 +1461,13 @@
     "hatirlaticiOlusturuldu": "Hatırlatıcı oluşturuldu",
     "hatirlaticiOlusturulamadi": "Hatırlatıcı oluşturulamadı",
     "islemBasarisiz": "İşlem başarısız",
-    "silinemedi": "Silinemedi"
+    "silinemedi": "Silinemedi",
+    "kaynak": "Kaynak",
+    "kaynakCrmRisk": "CRM risk uyarısı",
+    "kaynakCrmDogumGunu": "CRM doğum günü",
+    "kaynakCrmOzelGun": "CRM özel gün",
+    "kaynakCrm": "CRM",
+    "kaynakOtomatik": "Otomatik"
   },
   "anomaliler": {
     "title": "Finansal Anomaliler",

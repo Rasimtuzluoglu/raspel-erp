@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.32.0 — Faz 9C-3 Dövizli banka/kasa hesapları)
+## Güncel Durum (v2.32.1 — Ajanda rozeti/kaynağı + giriş akışı düzeltmeleri)
 
-- Testler: **3170 backend** (JUnit 5, 1 skipped) + **499 dosya / 5098 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3171 backend** (JUnit 5, 1 skipped) + **499 dosya / 5114 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V234** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje, `V234` dövizli hesaplar).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
-- İlk yük bundle: **157,8 KB JS / 21,8 KB CSS gzip** (bütçe 220/30 içinde).
+- İlk yük bundle: **157,9 KB JS / 21,9 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.32.1 — Ajanda rozeti/kaynağı + giriş akışı (tamamlandı, v2.32.1)
+
+- **Ajanda:** kenar çubuğu rozeti artık yalnızca `durum=BEKLIYOR` görevleri sayıyor (`tamamlandi` alanı hatası giderildi); Ajanda işlemlerinden sonra `raspel:ajanda-guncelle` olayıyla anında tazeleniyor. `AjandaGorevDTO` + UI’da `kaynakTur/kaynakId` ile kaynak etiketi (CRM Risk Sinyali, Doğum Günü, Özel Gün, Otomatik); stray “ğ” hatırlatıcısı silindi.
+- **Giriş:** `App.vue` `/giris` rotasında oturum açılmış olsa bile yönlendirme tamamlanana kadar kabuğa geçmiyor (giriş formunun kabuk içinde tekrar render edilmesi bitti); `GirisFormKarti` tüm iki adımlı giriş + yönlendirme boyunca loading/disabled kalıyor (`Giriş yapılıyor…` → `Yönlendiriliyor…`); kabuk/Dashboard chunk ön yüklemesi ve `subeYukle()` paralel başlatma ile ilk yönlendirme hızlandırıldı.
+- **Doğrulama:** Backend 3171 test, frontend 499 dosya / 5114 test; lint/i18n:strict/design token/build/bundle temiz; canlıda izole tarayıcı ölçümüyle giriş formunun bir daha görünmediği, Ajanda rozetinin 0’a düştüğü ve CRM kaynak etiketinin göründüğü doğrulandı.
 
 ### Özellik / v2.32.0 — Faz 9C-3 Dövizli banka/kasa hesapları (tamamlandı, v2.32.0)
 
