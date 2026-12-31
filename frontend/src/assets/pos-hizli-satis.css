@@ -1519,6 +1519,19 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* Sabit yukseklikli bloklar: `.product-section` flex column icinde default
+   `flex: 0 1 auto` ile kuculuyor ve otomatik min-height 0'a dusuyordu; 1920px'te
+   `.kategori-cipler` 17px'e (scrollHeight 30) kirpiliyor, cipler gorunmuyordu.
+   Bunlar kuculmez, kalan alani yalnizca `.product-grid` kullanir. */
+.product-header,
+.kategori-cipler,
+.daha-fazla,
+.pos-left :deep(.favori-section) {
+  flex: 0 0 auto;
+}
+.kategori-cipler {
+  min-height: fit-content;
+}
 .product-grid {
   flex: 1 1 auto;
   min-height: 0;

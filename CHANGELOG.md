@@ -2,6 +2,15 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.32.4] - 2026-12-31 (Hızlı Satış tam ekran kategori satırı düzeltmesi)
+
+### Hızlı Satış tam ekran (>1280px) düzeni
+- **Sorun:** `>1280px` genişlikte POS viewport kilidi devreye giriyor; `.product-section` dikey flex kolonunda `.kategori-cipler` varsayılan `flex: 0 1 auto` + `overflow-x: auto` nedeniyle büzülüyordu. Canlı ölçüm: 1920px’te satır yüksekliği **17px** (scrollHeight 30), 1366x768’de **11px**; 36px’lik kategori çipleri klipslendiği için “Mevcut Ürünler” altındaki kategori satırı tam ekranda görünmüyordu.
+- **Çözüm:** `pos-hizli-satis.css` C1 viewport kilidi bölümünde `.product-header`, `.kategori-cipler`, `.daha-fazla` ve `.pos-left :deep(.favori-section)` için `flex: 0 0 auto`; `.kategori-cipler` için `min-height: fit-content` eklendi. Kalan alanda yalnızca `.product-grid` kendi içinde kaydırılıyor.
+
+### Testler
+- Yeni `hizli-satis-kategori-stil.spec.js`: C1 bloğunda sabit blokların küçülmediğini, kategori satırının yüksekliğini koruduğunu ve kaydırmanın yalnızca `.product-grid`’de kaldığını doğrulayan 3 test. Tam paket **502 dosya / 5132 test**; lint, design:check, build ve bundle (157,9 KB JS / 21,9 KB CSS gzip) temiz.
+
 ## [2.32.3] - 2026-12-31 (Arama kutusu ikonu, boş panel ve POS kategori çipleri)
 
 ### Arama kutusu ikonu çakışması

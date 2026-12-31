@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.32.3 — Arama kutusu ikonu, boş panel ve POS kategori çipleri)
+## Güncel Durum (v2.32.4 — Hızlı Satış tam ekran kategori satırı düzeltmesi)
 
-- Testler: **3171 backend** (JUnit 5, 1 skipped) + **501 dosya / 5129 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3171 backend** (JUnit 5, 1 skipped) + **502 dosya / 5132 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V234** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje, `V234` dövizli hesaplar).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,9 KB JS / 21,9 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.32.4 — Hızlı Satış tam ekran kategori satırı (tamamlandı, v2.32.4)
+
+- **Sorun:** `>1280px` viewport kilidinde `.kategori-cipler` flex küçülmeye uğruyordu (1920px’te 17px, 1366x768’de 11px); 36px’lik çipler klipslenip “Mevcut Ürünler” altında görünmüyordu.
+- **Çözüm:** `pos-hizli-satis.css` C1 bloğunda `.product-header`, `.kategori-cipler`, `.daha-fazla`, `.pos-left :deep(.favori-section)` için `flex: 0 0 auto`; `.kategori-cipler` için `min-height: fit-content`. Kaydırma yalnızca `.product-grid`’de.
+- **Doğrulama:** Frontend 502 dosya / 5132 test; lint/design:check/build/bundle temiz; canlıda 1920px ve 1366x768’de kategori satırı tam yükseklikte görünüyor; Lighthouse `/hizli-satis` Best Practices/SEO/Agentic 100, Accessibility 97 (mevcut `özet-indirim` ₺/% toggle target-size uyarısı).
 
 ### Düzeltme / v2.32.3 — Arama kutusu ikonu, boş panel ve POS kategori çipleri (tamamlandı, v2.32.3)
 
