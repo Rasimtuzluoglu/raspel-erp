@@ -1,6 +1,6 @@
 {
   "name": "raspel-erp",
-  "version": "2.32.4",
+  "version": "2.32.5",
   "description": "RasPel ERP - Kurumsal Kaynak Planlama Sistemi Vue 3 Frontend",
   "type": "module",
   "scripts": {

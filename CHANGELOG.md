@@ -2,6 +2,16 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.32.5] - 2026-12-31 (Oturum sayacı – sağ üst aksiyon çakışması düzeltmesi)
+
+### Oturum sayacı rezerv alanı
+- **Sorun:** Sabit `OturumSayaci` (`top: 12px; right: 16px`) Hızlı Satış’ta `.pos-header-sag` içindeki **Tercihler** / **Klavye kısayolları** butonlarının, Ana Sayfa’da `.kokpit-filtre` içindeki **Düzenle** / **Yenile** butonlarının üzerine biniyordu.
+- **Kök neden:** `app.css`, `main.css` içinde `@layer(app)` altında yükleniyor; `KokpitGlobalFiltre.vue` scoped `.kokpit-filtre { padding: 0 }` kuralı katmansız olduğu için mevcut `padding-right: 112px/184px` rezervini eziyordu.
+- **Çözüm:** `.page-header-actions`, `.kokpit-filtre`, `.hesap-ayarlari .bolum-ust-sag` rezervlerine `!important` eklendi; Hızlı Satış için `.pos-header-sag` `112px` (normal) / `184px` (kritik) kuralları eklendi. `<=900px`’te sayaç alta taşındığı için rezerv uygulanmıyor.
+
+### Testler
+- Yeni `oturum-sayaci-yerlesim.spec.js` (10 test): dört konteyner için normal/kritik rezervleri, `@media (min-width: 901px)` kapsamını ve `@layer(app)` durumunu doğruluyor; `HesapAyarlari.spec.js` regexleri güncellendi. Tam paket **503 dosya / 5142 test**; lint, i18n:strict ve design:check temiz.
+
 ## [2.32.4] - 2026-12-31 (Hızlı Satış tam ekran kategori satırı düzeltmesi)
 
 ### Hızlı Satış tam ekran (>1280px) düzeni

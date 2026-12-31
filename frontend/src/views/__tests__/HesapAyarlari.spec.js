@@ -1324,10 +1324,10 @@ describe('P1 — kaydetme modeli, Genel Bakis dengesi ve cila', () => {
   it('oturum sayaci cakismasi: ayarlar ust cubugu icin app.css rezerv kurali vardir', () => {
     const appCss = dosyaOku('src/assets/app.css')
     expect(appCss).toMatch(
-      /\.app-container:has\(> \.oturum-sayaci-sabit:not\(\.kritik\)\) \.hesap-ayarlari \.bolum-ust-sag\s*\{\s*padding-right:\s*112px;/
+      /\.app-container:has\(> \.oturum-sayaci-sabit:not\(\.kritik\)\) \.hesap-ayarlari \.bolum-ust-sag\s*\{\s*padding-right:\s*112px !important;/
     )
     expect(appCss).toMatch(
-      /\.app-container:has\(> \.oturum-sayaci-sabit\.kritik\) \.hesap-ayarlari \.bolum-ust-sag\s*\{\s*padding-right:\s*184px;/
+      /\.app-container:has\(> \.oturum-sayaci-sabit\.kritik\) \.hesap-ayarlari \.bolum-ust-sag\s*\{\s*padding-right:\s*184px !important;/
     )
   })
 

@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.32.4 — Hızlı Satış tam ekran kategori satırı düzeltmesi)
+## Güncel Durum (v2.32.5 — Oturum sayacı – sağ üst aksiyon çakışması düzeltmesi)
 
-- Testler: **3171 backend** (JUnit 5, 1 skipped) + **502 dosya / 5132 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3171 backend** (JUnit 5, 1 skipped) + **503 dosya / 5142 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V234** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje, `V234` dövizli hesaplar).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,9 KB JS / 21,9 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.32.5 — Oturum sayacı – sağ üst aksiyon çakışması (tamamlandı, v2.32.5)
+
+- **Sorun:** Sabit oturum sayacı Hızlı Satış’ta `.pos-header-sag` (Tercihler / Klavye kısayolları) ve Ana Sayfa’da `.kokpit-filtre` (Düzenle / Yenile) butonlarının üzerine biniyordu; `app.css` `@layer(app)` altında olduğu için katmansız scoped `padding: 0` mevcut rezerv kuralını eziyordu.
+- **Çözüm:** `page-header-actions`, `kokpit-filtre`, `hesap-ayarlari .bolum-ust-sag` rezervlerine `!important`; `.pos-header-sag` için `112px !important` / kritik `184px !important` eklendi.
+- **Doğrulama:** Frontend 503 dosya / 5142 test; lint/i18n:strict/design:check/build/bundle temiz; canlıda 1366px ve 1920px’te `/` ve `/hizli-satis` üzerinde sayaçla çakışan kontrol kalmadığı, kritik sayaçta 184px rezervin uygulandığı doğrulandı; Lighthouse `/` kategori skorları 100x4 (agentic-browsing CLS 0.059 notu), `/hizli-satis` Best Practices/SEO/Agentic 100, Accessibility 97 (mevcut `özet-indirim` target-size uyarısı).
 
 ### Düzeltme / v2.32.4 — Hızlı Satış tam ekran kategori satırı (tamamlandı, v2.32.4)
 

@@ -2145,30 +2145,47 @@ button.menu-grup:first-of-type {
    ("Yeni Fatura", "Disa Aktar") ayni bantta cakisiyordu. Aksiyon satirina
    sagdan sayac genisligi kadar bosluk rezerve edilir; boylece butonlar
    sayacin altina girmeden sola kayar. Kritik durumda "+30 dk" butonu
-   gorunur ve kapsul genisler. */
+   gorunur ve kapsul genisler.
+
+   Bu dosya `main.css` icinde `@layer(app)` altinda yuklenir; katmansiz
+   (unlayered) scoped kurallar -or. KokpitGlobalFiltre.vue icindeki
+   `.kokpit-filtre { padding: 0 }`- layerali kurali ezer. Rezervlerin
+   gercekten uygulanmasi icin `!important` gerekir: `!important` her zaman
+   normal (katmansiz) bildirimi yener. `<=900px`'te sayac alta tasindigi
+   (ve normal modda gizlendigi) icin bu rezervler uygulanmaz. */
 @media (min-width: 901px) {
   .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .page-header-actions {
-    padding-right: 112px;
+    padding-right: 112px !important;
   }
   .app-container:has(> .oturum-sayaci-sabit.kritik) .page-header-actions {
-    padding-right: 184px;
+    padding-right: 184px !important;
   }
   /* Anasayfa kendi filtre/aksiyon seridini kullanir (PageHeader degil); sabit
      oturum sayaci sag ustteki ikon butonlarinin (yenile, tam ekran, menus)
      uzerine biniyordu. Ayni sekilde sagdan yer rezerve edilir. */
   .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .kokpit-filtre {
-    padding-right: 112px;
+    padding-right: 112px !important;
   }
   .app-container:has(> .oturum-sayaci-sabit.kritik) .kokpit-filtre {
-    padding-right: 184px;
+    padding-right: 184px !important;
   }
   /* Ayarlar yapiskan bolum cubugu: sagdaki durum/kaydet aksiyonu oturum
      sayacinin altina girmesin; PageHeader ile ayni rezerv uygulanir. */
   .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .hesap-ayarlari .bolum-ust-sag {
-    padding-right: 112px;
+    padding-right: 112px !important;
   }
   .app-container:has(> .oturum-sayaci-sabit.kritik) .hesap-ayarlari .bolum-ust-sag {
-    padding-right: 184px;
+    padding-right: 184px !important;
+  }
+  /* Hizli Satis (/hizli-satis) POS header: sagdaki Tercihler / Klavye
+     kisayollari butonlari sayacin altinda kaliyordu. Global kural POS'un
+     kendi stil dosyasindaki `.pos-header-sag` flex item'ina padding verir;
+     POS scoped CSS'inde ek kural gerekmez. */
+  .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .pos-header-sag {
+    padding-right: 112px !important;
+  }
+  .app-container:has(> .oturum-sayaci-sabit.kritik) .pos-header-sag {
+    padding-right: 184px !important;
   }
 }
 @media (max-width: 900px) {
