@@ -97,8 +97,10 @@
           <span>{{ t('cariKart.bakiye') }}</span>
           <strong
             class="gizli-veri"
-            :class="{ 'bakiye-alacak': Number(kart.kredi?.bakiye) < 0, 'bakiye-odenecek': Number(kart.kredi?.bakiye) > 0 }"
-          >{{ formatCurrency(kart.kredi?.bakiye) }}</strong>
+            :class="bakiyeSinifi(kart.kredi?.bakiye)"
+            :title="cariBakiyeEtiketi(kart.kredi?.bakiye, t)"
+            :aria-label="cariBakiyeEtiketi(kart.kredi?.bakiye, t)"
+          >{{ formatCariBakiye(kart.kredi?.bakiye) }}</strong>
         </div>
         <div class="kpi-hucre">
           <span>{{ t('cariKart.kullanilabilirKredi') }}</span>
@@ -564,6 +566,12 @@ import CariBelgelerSekmesi from './arsiv/CariBelgelerSekmesi.vue'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatCurrency, formatTarih as formatDate, formatTarihSaat as formatDateTime } from '../utils/format.js'
 import {
+  cariAksiyonYonu,
+  cariBakiyeEtiketi,
+  cariBakiyeYonu,
+  formatCariBakiye
+} from '../utils/cariBakiye.js'
+import {
   CARI_TUR_ANAHTARLARI,
   cariAlacakYonlu,
   cariRozetSinifi,
@@ -666,13 +674,20 @@ const basHarfler = (ad) => {
 
 /** Bakiye yonune gore birincil aksiyon: < 0 cari bize borclu -> tahsilat;
  *  > 0 biz cariye borcluyuz -> odeme; = 0 ise cari turu varsayilani. */
-const aksiyonYonu = computed(() => {
-  const bakiye = Number(kart.value?.kredi?.bakiye || 0)
-  const tur = kart.value?.tur || props.cari?.tur
-  if (bakiye < 0) return 'tahsil'
-  if (bakiye > 0) return 'odeme'
-  return tur === 'Tedarikci' ? 'odeme' : 'tahsil'
-})
+const aksiyonYonu = computed(() =>
+  cariAksiyonYonu({
+    bakiye: kart.value?.kredi?.bakiye,
+    tur: kart.value?.tur || props.cari?.tur
+  })
+)
+
+/** Bakiye hucresi rengi: negatif (cari bize borclu) kirmizi, pozitif yesil. */
+const bakiyeSinifi = (bakiye) => {
+  const yon = cariBakiyeYonu(bakiye)
+  if (yon === 'negatif') return 'bakiye-negatif'
+  if (yon === 'pozitif') return 'bakiye-pozitif'
+  return null
+}
 
 /** Cari turu -> Tag rengi (liste ekraniyla ayni kural). */
 const turSeverity = (tur) =>
@@ -860,11 +875,11 @@ watch(
 .limit-asimi {
   color: var(--danger-text);
 }
-.kpi-hucre strong.bakiye-alacak {
-  color: var(--success-text);
-}
-.kpi-hucre strong.bakiye-odenecek {
+.kpi-hucre strong.bakiye-negatif {
   color: var(--danger-text);
+}
+.kpi-hucre strong.bakiye-pozitif {
+  color: var(--success-text);
 }
 .kart-ozet {
   display: grid;

@@ -2,14 +2,20 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.32.1 — Ajanda rozeti/kaynağı + giriş akışı düzeltmeleri)
+## Güncel Durum (v2.32.2 — Cari bakiye gösterimi + açılış fişi işareti)
 
-- Testler: **3171 backend** (JUnit 5, 1 skipped) + **499 dosya / 5114 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3171 backend** (JUnit 5, 1 skipped) + **500 dosya / 5124 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V234** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje, `V234` dövizli hesaplar).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,9 KB JS / 21,9 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.32.2 — Cari bakiye gösterimi + açılış fişi işareti (tamamlandı, v2.32.2)
+
+- **Cari bakiye:** Tek işaret kuralı — negatif = cari bize borçlu (kırmızı, `-1.250,00 ₺`), pozitif = biz cariye borçluyuz (yeşil, `+1.250,00 ₺`), sıfır nötr. Satır/kartlarda görünür etiket yok; ortak `utils/cariBakiye.js` ile liste (masaüstü + mobil), KPI bandı (`Bize Borçlu` / `Biz Borçluyuz`), filtreler, 360 kartı, hareket başlığı/tablosu, tahsilat/ödeme önizlemeleri ve ekstre (`Borç (−)` / `Alacak (+)`) aynı kurala getirildi; listede mutlak değer ve ters renkler kaldırıldı.
+- **Açılış Fişi:** `HareketService.acilisKaydet` işareti ekrandaki bakiyeyle eşitlendi (pozitif → TAHSILAT/+bakiye, negatif → BORC/−bakiye); yardım metni `Negatif: bize borçlu, Pozitif: biz borçluyuz`.
+- **Doğrulama:** Backend 3171 test, frontend 500 dosya / 5124 test; lint/i18n:strict/design token/build/bundle temiz; canlıda işaretli bakiye/renkler, KPI ve açılış fişi metni doğrulandı; Lighthouse `/cari-hesaplar` 100x4.
 
 ### Düzeltme / v2.32.1 — Ajanda rozeti/kaynağı + giriş akışı (tamamlandı, v2.32.1)
 

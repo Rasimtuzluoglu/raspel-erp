@@ -124,6 +124,34 @@ describe('CariKart360Dialog — Faz3', () => {
     expect(w.findAll('.kart-kpi .kpi-hucre')).toHaveLength(5)
   })
 
+  it('bakiye hucresi isaretli tutar, yon rengi ve tooltip gosterir', async () => {
+    const w = await kur()
+    const bakiyeHucre = w.findAll('.kart-kpi .kpi-hucre')[1]
+    const deger = bakiyeHucre.find('strong')
+    expect(deger.text()).toBe('+2.500,00 ₺')
+    expect(deger.classes()).toContain('bakiye-pozitif')
+    expect(deger.classes()).not.toContain('bakiye-negatif')
+    expect(deger.attributes('title')).toBe(i18n.global.t('cariHesaplar.bizBorcluyuz'))
+    expect(deger.attributes('aria-label')).toBe(i18n.global.t('cariHesaplar.bizBorcluyuz'))
+
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(-500, 'Musteri'))
+    const neg = await kur()
+    const negDeger = neg.findAll('.kart-kpi .kpi-hucre')[1].find('strong')
+    expect(negDeger.text()).toBe('-500,00 ₺')
+    expect(negDeger.classes()).toContain('bakiye-negatif')
+    expect(negDeger.classes()).not.toContain('bakiye-pozitif')
+    expect(negDeger.attributes('title')).toBe(i18n.global.t('cariHesaplar.bizeBorclu'))
+    expect(negDeger.attributes('aria-label')).toBe(i18n.global.t('cariHesaplar.bizeBorclu'))
+
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(0, 'Musteri'))
+    const sifir = await kur()
+    const sifirDeger = sifir.findAll('.kart-kpi .kpi-hucre')[1].find('strong')
+    expect(sifirDeger.text()).toBe('0,00 ₺')
+    expect(sifirDeger.classes()).not.toContain('bakiye-negatif')
+    expect(sifirDeger.classes()).not.toContain('bakiye-pozitif')
+    expect(sifirDeger.attributes('title')).toBe(i18n.global.t('cariHesaplar.bakiyeNotr'))
+  })
+
   it('pozitif bakiyede Odeme Yap butonu odeme olayi yayar', async () => {
     const w = await kur()
     const btn = w.find('[data-test="cari-360-odeme"]')

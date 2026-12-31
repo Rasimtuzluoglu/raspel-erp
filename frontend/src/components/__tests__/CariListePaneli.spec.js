@@ -106,10 +106,17 @@ describe('CariListePaneli', () => {
     expect(wrapper.findAll('.cari-kart')).toHaveLength(2)
     expect(wrapper.findAll('.bakiye-rozet')).toHaveLength(2)
     const rozetler = wrapper.findAll('.bakiye-rozet')
-    expect(rozetler[0].classes()).toContain('bakiye-rozet--odenecek')
-    expect(rozetler[0].attributes('title')).toBe('Ödenecek')
-    expect(rozetler[1].classes()).toContain('bakiye-rozet--tahsil')
-    expect(rozetler[1].attributes('title')).toBe('Tahsil Edilecek')
+    expect(rozetler[0].classes()).toContain('bakiye-rozet--pozitif')
+    expect(rozetler[0].attributes('title')).toBe('Biz Borçluyuz')
+    expect(rozetler[0].attributes('aria-label')).toBe('Biz Borçluyuz')
+    expect(rozetler[0].text()).toContain('+1.000,00 ₺')
+    expect(rozetler[0].find('i').exists()).toBe(false)
+    expect(rozetler[1].classes()).toContain('bakiye-rozet--negatif')
+    expect(rozetler[1].attributes('title')).toBe('Bize Borçlu')
+    expect(rozetler[1].attributes('aria-label')).toBe('Bize Borçlu')
+    expect(rozetler[1].text()).toContain('-500,00 ₺')
+    expect(rozetler[1].find('i').exists()).toBe(false)
+    expect(rozetler[1].text()).not.toContain('Bize Borçlu')
     expect(wrapper.text()).toContain('Pozitif Cari')
   })
 
@@ -130,21 +137,26 @@ describe('CariListePaneli', () => {
     expect(rozetler).toHaveLength(3)
 
     const pozitif = rozetler[0]
-    expect(pozitif.classes()).toContain('bakiye-rozet--odenecek')
-    expect(pozitif.find('i').classes()).toContain('pi-arrow-up-right')
-    expect(pozitif.attributes('title')).toBe('Ödenecek')
+    expect(pozitif.classes()).toContain('bakiye-rozet--pozitif')
+    expect(pozitif.find('i').exists()).toBe(false)
+    expect(pozitif.attributes('title')).toBe('Biz Borçluyuz')
+    expect(pozitif.attributes('aria-label')).toBe('Biz Borçluyuz')
+    expect(pozitif.text()).toContain('+1.000,00 ₺')
 
     const negatif = rozetler[1]
-    expect(negatif.classes()).toContain('bakiye-rozet--tahsil')
-    expect(negatif.find('i').classes()).toContain('pi-arrow-down-left')
-    expect(negatif.attributes('title')).toBe('Tahsil Edilecek')
+    expect(negatif.classes()).toContain('bakiye-rozet--negatif')
+    expect(negatif.find('i').exists()).toBe(false)
+    expect(negatif.attributes('title')).toBe('Bize Borçlu')
+    expect(negatif.attributes('aria-label')).toBe('Bize Borçlu')
+    expect(negatif.text()).toContain('-500,00 ₺')
 
     const notr = rozetler[2]
     expect(notr.classes()).toContain('bakiye-rozet--notr')
     expect(notr.find('i').exists()).toBe(false)
     expect(notr.attributes('title')).toBe('Bakiye yok')
-    expect(notr.text()).toContain('0')
+    expect(notr.text()).toContain('0,00 ₺')
     expect(notr.text()).not.toContain('-')
+    expect(notr.text()).not.toContain('+')
   })
 
   it('masaustu tablo sutununda uc bakiye durumunu ayni kuralla rozetler', () => {
@@ -165,19 +177,24 @@ describe('CariListePaneli', () => {
 
     const pozitif = satirlar[0].find('.bakiye-rozet')
     expect(pozitif.classes()).toContain('gizli-veri')
-    expect(pozitif.classes()).toContain('bakiye-rozet--odenecek')
-    expect(pozitif.find('i').classes()).toContain('pi-arrow-up-right')
-    expect(pozitif.attributes('title')).toBe('Ödenecek')
+    expect(pozitif.classes()).toContain('bakiye-rozet--pozitif')
+    expect(pozitif.find('i').exists()).toBe(false)
+    expect(pozitif.attributes('title')).toBe('Biz Borçluyuz')
+    expect(pozitif.attributes('aria-label')).toBe('Biz Borçluyuz')
+    expect(pozitif.text()).toContain('+1.000,00 ₺')
 
     const negatif = satirlar[1].find('.bakiye-rozet')
-    expect(negatif.classes()).toContain('bakiye-rozet--tahsil')
-    expect(negatif.find('i').classes()).toContain('pi-arrow-down-left')
-    expect(negatif.attributes('title')).toBe('Tahsil Edilecek')
+    expect(negatif.classes()).toContain('bakiye-rozet--negatif')
+    expect(negatif.find('i').exists()).toBe(false)
+    expect(negatif.attributes('title')).toBe('Bize Borçlu')
+    expect(negatif.attributes('aria-label')).toBe('Bize Borçlu')
+    expect(negatif.text()).toContain('-500,00 ₺')
 
     const notr = satirlar[2].find('.bakiye-rozet')
     expect(notr.classes()).toContain('bakiye-rozet--notr')
     expect(notr.find('i').exists()).toBe(false)
     expect(notr.attributes('title')).toBe('Bakiye yok')
+    expect(notr.text()).toContain('0,00 ₺')
   })
 
   it('telefon kopyalama ve mobil kartta bakiye yonune gore aksiyon olaylarini yayar', async () => {
@@ -328,8 +345,8 @@ describe('CariListePaneli', () => {
     expect(ozet.exists()).toBe(true)
     expect(ozet.text()).toContain(i18n.global.t('cariHesaplar.nSecili', { n: 2 }))
     expect(ozet.text()).toContain('Net bakiye:')
-    // 1000 + (-500) = 500 isaretli toplam.
-    expect(ozet.text()).toContain('500,00')
+    // 1000 + (-500) = 500 isaretli toplam (pozitif = biz borcluyuz).
+    expect(ozet.text()).toContain('+500,00')
     expect(secili.vm.seciliNetBakiye).toBe(500)
   })
 

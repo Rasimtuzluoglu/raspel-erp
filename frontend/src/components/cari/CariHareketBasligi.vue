@@ -24,7 +24,10 @@
       </div>
       <div class="ozet-satir ozet-bakiye">
         <span class="ozet-etiket">{{ t('cariHesaplar.guncelBakiye') }}</span>
-        <strong :class="ozet.bakiye >= 0 ? 'positive' : 'negative'">{{ formatCurrency(ozet.bakiye) }}</strong>
+        <strong
+          :class="bakiyeSinifi(ozet.bakiye)"
+          :title="cariBakiyeEtiketi(ozet.bakiye, t)"
+        >{{ formatCariBakiye(ozet.bakiye) }}</strong>
       </div>
     </div>
   </div>
@@ -83,6 +86,11 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../../utils/format.js'
+import {
+  cariBakiyeEtiketi,
+  cariBakiyeYonu,
+  formatCariBakiye
+} from '../../utils/cariBakiye.js'
 
 /**
  * Cari 360 kartı başlığı: cari adı, bakiye özeti ve ekstre tarih aralığı.
@@ -101,6 +109,14 @@ const { t } = useI18n()
 
 const ekstreBaslangic = ref(null)
 const ekstreBitis = ref(null)
+
+/** Bakiye rengi: negatif kirmizi, pozitif yesil, sifir notr. */
+const bakiyeSinifi = (bakiye) => {
+  const yon = cariBakiyeYonu(bakiye)
+  if (yon === 'negatif') return 'negative'
+  if (yon === 'pozitif') return 'positive'
+  return 'notr'
+}
 
 const hizliAralik = (tip) => {
   const b = new Date()
@@ -191,6 +207,11 @@ const ekstreYazdir = () => {
 
 .negative {
   color: var(--danger-text);
+  font-weight: bold;
+}
+
+.notr {
+  color: var(--text-muted);
   font-weight: bold;
 }
 </style>

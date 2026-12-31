@@ -231,6 +231,7 @@ import PageHeader from '../components/PageHeader.vue'
 import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import Menu from 'primevue/menu'
 import { formatCurrency } from '../utils/format.js'
+import { cariAksiyonYonu, formatCariBakiye } from '../utils/cariBakiye.js'
 import { telefonNormalle, whatsappUrl } from '../utils/whatsapp.js'
 import { CARI_TUR_ANAHTARLARI, cariAlacakYonlu, cariTurKodu } from '../utils/cariDefter.js'
 import { escapeHtml } from '../utils/escapeHtml.js'
@@ -352,8 +353,8 @@ const cariTurSecenekleri = computed(() => [
   { label: t('cariTur.herIkisi'), value: 'Her Ikisi' }
 ])
 const bakiyeFiltreleri = computed(() => [
-  { label: t('cariHesaplar.tahsilEdilecek'), value: 'alacak' },
-  { label: t('cariHesaplar.odenecek'), value: 'borc' }
+  { label: t('cariHesaplar.bizeBorclu'), value: 'alacak' },
+  { label: t('cariHesaplar.bizBorcluyuz'), value: 'borc' }
 ])
 const aktifFiltreler = computed(() => {
   const liste = []
@@ -553,7 +554,7 @@ const cariEkstreYazdir = async () => {
             <td>${escapeHtml(hareketTuruEtiketi(h.tur))}</td>
             <td class="sag">${h.borc ? formatCurrency(h.borc) : ''}</td>
             <td class="sag">${h.alacak ? formatCurrency(h.alacak) : ''}</td>
-            <td class="sag ${(h.yuruyenBakiye || 0) >= 0 ? 'poz' : 'neg'}">${h.yuruyenBakiye != null ? formatCurrency(h.yuruyenBakiye) : ''}</td>
+            <td class="sag ${(h.yuruyenBakiye || 0) >= 0 ? 'poz' : 'neg'}">${h.yuruyenBakiye != null ? formatCariBakiye(h.yuruyenBakiye) : ''}</td>
             <td>${escapeHtml(h.aciklama || '')}</td>
           </tr>`
         )
@@ -568,7 +569,7 @@ const cariEkstreYazdir = async () => {
             <td>${escapeHtml(hareketTuruEtiketi(h.tur))}</td>
             <td class="sag">${alacakYonlu ? '' : formatCurrency(h.tutar)}</td>
             <td class="sag">${alacakYonlu ? formatCurrency(h.tutar) : ''}</td>
-            <td class="sag ${h.bakiye >= 0 ? 'poz' : 'neg'}">${formatCurrency(h.bakiye)}</td>
+            <td class="sag ${h.bakiye >= 0 ? 'poz' : 'neg'}">${formatCariBakiye(h.bakiye)}</td>
             <td>${escapeHtml(h.aciklama || '')}</td>
           </tr>`
           }
@@ -584,7 +585,7 @@ const cariEkstreYazdir = async () => {
     : ''
   const basSatiri =
     basBakiye != null
-      ? `<div class="ozet">${escapeHtml(t('cariHesaplar.ekstreDevir'))}: ${formatCurrency(basBakiye)}</div>`
+      ? `<div class="ozet">${escapeHtml(t('cariHesaplar.ekstreDevir'))}: ${formatCariBakiye(basBakiye)}</div>`
       : ''
   const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
     <title>${escapeHtml(t('cariHesaplar.ekstreBaslik'))}</title>
@@ -605,13 +606,13 @@ const cariEkstreYazdir = async () => {
       <table><thead><tr>
         <th>${escapeHtml(t('common.date'))}</th>
         <th>${escapeHtml(t('cariHesaplar.tur'))}</th>
-        <th class="sag">${escapeHtml(t('cariHesaplar.borc'))}</th>
-        <th class="sag">${escapeHtml(t('cariHesaplar.alacak'))}</th>
+        <th class="sag">${escapeHtml(t('cariHesaplar.borc'))} (−)</th>
+        <th class="sag">${escapeHtml(t('cariHesaplar.alacak'))} (+)</th>
         <th class="sag">${escapeHtml(t('cariHesaplar.bakiye'))}</th>
         <th>${escapeHtml(t('common.description'))}</th>
       </tr></thead><tbody>${satirlar}</tbody></table>
       ${basSatiri}
-      <div class="ozet"><strong>${escapeHtml(t('cariHesaplar.guncelBakiye'))}: ${formatCurrency(sonBakiye)}</strong></div>
+      <div class="ozet"><strong>${escapeHtml(t('cariHesaplar.guncelBakiye'))}: ${formatCariBakiye(sonBakiye)}</strong></div>
     </body></html>`
   const pencere = fisPenceresiAcVeYazdir(html)
   if (!pencere) toastBildirim.hata(t('common.popupEngellendi'))
@@ -693,12 +694,7 @@ const formKaydedildi = async () => {
 }
 
 /** Bakiye yonune gore onerilen finans aksiyonu (satir butonuyla ayni kural). */
-const aksiyonYonu = (c) => {
-  const bakiye = Number(c?.bakiye || 0)
-  if (bakiye < 0) return 'tahsil'
-  if (bakiye > 0) return 'odeme'
-  return c?.tur === 'Tedarikci' ? 'odeme' : 'tahsil'
-}
+const aksiyonYonu = (c) => cariAksiyonYonu(c)
 
 const cariEylemleri = (c) => {
   // Iki finans aksiyonu da menude erisilebilir kalir; onerilen aksiyon uste gelir.

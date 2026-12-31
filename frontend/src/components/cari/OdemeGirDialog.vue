@@ -23,12 +23,12 @@
             v-if="bakiyeOnizleme"
             class="etki-bakiye"
           >
-            <span>{{ formatCurrency(mevcutBakiye) }}</span>
+            <span>{{ formatCariBakiye(mevcutBakiye) }}</span>
             <i
               class="pi pi-arrow-right"
               aria-hidden="true"
             />
-            <strong>{{ formatCurrency(sonrakiBakiye) }}</strong>
+            <strong>{{ formatCariBakiye(sonrakiBakiye) }}</strong>
             <span
               v-if="sonucDurumu"
               class="etki-durum"
@@ -226,6 +226,11 @@ import { bankaAPI, faturaAPI, hareketAPI, kasaAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatCurrency, getLocalDateString } from '../../utils/format.js'
+import {
+  cariBakiyeEtiketi,
+  cariBakiyeYonu,
+  formatCariBakiye
+} from '../../utils/cariBakiye.js'
 import { tlHesapMi } from '../../utils/paraBirimi.js'
 import AppDialog from '../AppDialog.vue'
 import FormField from '../FormField.vue'
@@ -295,15 +300,11 @@ const etkiMetni = computed(() =>
 )
 const sonucDurumu = computed(() => {
   if (sonrakiBakiye.value == null) return null
-  if (sonrakiBakiye.value > 0) return 'odenecek'
-  if (sonrakiBakiye.value < 0) return 'tahsil'
-  return 'notr'
+  return cariBakiyeYonu(sonrakiBakiye.value)
 })
 const sonucDurumEtiketi = computed(() => {
-  if (sonucDurumu.value === 'odenecek') return t('cariHesaplar.odenecek')
-  if (sonucDurumu.value === 'tahsil') return t('cariHesaplar.tahsilEdilecek')
-  if (sonucDurumu.value === 'notr') return t('cariHesaplar.bakiyeNotr')
-  return ''
+  if (sonucDurumu.value == null) return ''
+  return cariBakiyeEtiketi(sonrakiBakiye.value, t)
 })
 
 /** Kasa ve banka ayni odemede kullanilamaz: yontem degisince digeri temizlenir. */
@@ -465,11 +466,11 @@ const kaydet = async () => {
   font-size: var(--font-xs);
   font-weight: var(--weight-bold);
 }
-.etki-durum--odenecek {
+.etki-durum--negatif {
   background: var(--danger-soft);
   color: var(--danger-on-soft);
 }
-.etki-durum--tahsil {
+.etki-durum--pozitif {
   background: var(--success-soft);
   color: var(--success-on-soft);
 }

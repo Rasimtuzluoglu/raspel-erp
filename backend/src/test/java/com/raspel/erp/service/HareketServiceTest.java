@@ -110,7 +110,7 @@ class HareketServiceTest {
     }
 
     @Test
-    void acilisKaydet_pozitifTutarBorcOlarakIslenir() {
+    void acilisKaydet_pozitifTutarTahsilatOlarakIslenir() {
         Hareket h = createHareket(1L);
         h.getCariHesap().setId(7L);
         when(cariHesapRepository.findById(7L)).thenReturn(Optional.of(h.getCariHesap()));
@@ -123,14 +123,14 @@ class HareketServiceTest {
 
         var dto = hareketService.acilisKaydet(7L, BigDecimal.valueOf(1000), LocalDate.now(), "Devir", 1L);
 
-        assertEquals("BORC", dto.getTur());
+        assertEquals("TAHSILAT", dto.getTur());
         assertTrue(Boolean.TRUE.equals(dto.getAcilis()));
-        // BORC: bakiye -tutar (cari bize borçlu).
-        verify(cariHesapService).bakiyeGuncelle(eq(7L), eq(BigDecimal.valueOf(-1000)));
+        // TAHSILAT: bakiye +tutar (biz cariye borçluyuz).
+        verify(cariHesapService).bakiyeGuncelle(eq(7L), eq(BigDecimal.valueOf(1000)));
     }
 
     @Test
-    void acilisKaydet_negatifTutarTahsilatOlarakIslenir() {
+    void acilisKaydet_negatifTutarBorcOlarakIslenir() {
         Hareket h = createHareket(1L);
         h.getCariHesap().setId(7L);
         when(cariHesapRepository.findById(7L)).thenReturn(Optional.of(h.getCariHesap()));
@@ -143,8 +143,8 @@ class HareketServiceTest {
 
         var dto = hareketService.acilisKaydet(7L, BigDecimal.valueOf(-500), LocalDate.now(), null, 1L);
 
-        assertEquals("TAHSILAT", dto.getTur());
-        verify(cariHesapService).bakiyeGuncelle(eq(7L), eq(BigDecimal.valueOf(500)));
+        assertEquals("BORC", dto.getTur());
+        verify(cariHesapService).bakiyeGuncelle(eq(7L), eq(BigDecimal.valueOf(-500)));
     }
 
     @Test

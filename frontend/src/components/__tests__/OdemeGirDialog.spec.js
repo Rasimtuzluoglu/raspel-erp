@@ -213,26 +213,40 @@ describe('OdemeGirDialog', () => {
     expect(sifir.find('.etki-bandi').text()).toContain(i18n.global.t('odeme.etkiBorcArtar'))
   })
 
-  it('onizlemede sonuc bakiye yonune gore durum etiketi gosterir', async () => {
+  it('onizlemede sonuc bakiye yonune gore durum etiketi ve isaretli tutar gosterir', async () => {
     const alacakli = await acVeHazirla({ id: 6, ad: 'Musteri A', tur: 'Musteri', bakiye: 1000 })
     await alacakli.find('[data-test="odeme-tutar"]').setValue('250')
     const odenecek = alacakli.find('[data-test="etki-durum"]')
     expect(odenecek.exists()).toBe(true)
-    expect(odenecek.text()).toBe(i18n.global.t('cariHesaplar.odenecek'))
-    expect(odenecek.classes()).toContain('etki-durum--odenecek')
+    expect(odenecek.text()).toBe(i18n.global.t('cariHesaplar.bizBorcluyuz'))
+    expect(odenecek.classes()).toContain('etki-durum--pozitif')
+    expect(alacakli.find('.etki-bakiye').text()).toContain('+1.000,00 ₺')
+    expect(alacakli.find('.etki-bakiye').text()).toContain('+750,00 ₺')
 
     const borclu = await acVeHazirla()
     await borclu.find('[data-test="odeme-tutar"]').setValue('250')
     const tahsil = borclu.find('[data-test="etki-durum"]')
     expect(tahsil.exists()).toBe(true)
-    expect(tahsil.text()).toBe(i18n.global.t('cariHesaplar.tahsilEdilecek'))
-    expect(tahsil.classes()).toContain('etki-durum--tahsil')
+    expect(tahsil.text()).toBe(i18n.global.t('cariHesaplar.bizeBorclu'))
+    expect(tahsil.classes()).toContain('etki-durum--negatif')
+    expect(borclu.find('.etki-bakiye').text()).toContain('-1.000,00 ₺')
+    expect(borclu.find('.etki-bakiye').text()).toContain('-1.250,00 ₺')
 
     const sifir = await acVeHazirla({ id: 7, ad: 'Sifir Cari', tur: 'Musteri', bakiye: 0 })
     await sifir.find('[data-test="odeme-tutar"]').setValue('100')
     const sifirSonuc = sifir.find('[data-test="etki-durum"]')
     expect(sifirSonuc.exists()).toBe(true)
-    expect(sifirSonuc.text()).toBe(i18n.global.t('cariHesaplar.tahsilEdilecek'))
+    expect(sifirSonuc.text()).toBe(i18n.global.t('cariHesaplar.bizeBorclu'))
+    expect(sifirSonuc.classes()).toContain('etki-durum--negatif')
+
+    // Tam kapanis: sonraki bakiye 0 -> notr etiket.
+    const kapanan = await acVeHazirla({ id: 8, ad: 'Kapanan Cari', tur: 'Musteri', bakiye: 1000 })
+    await kapanan.find('[data-test="odeme-tutar"]').setValue('1000')
+    const notrSonuc = kapanan.find('[data-test="etki-durum"]')
+    expect(notrSonuc.exists()).toBe(true)
+    expect(notrSonuc.text()).toBe(i18n.global.t('cariHesaplar.bakiyeNotr'))
+    expect(notrSonuc.classes()).toContain('etki-durum--notr')
+    expect(kapanan.find('.etki-bakiye').text()).toContain('0,00 ₺')
   })
 
   it('acik ALIS faturasini secerek faturaya baglar', async () => {

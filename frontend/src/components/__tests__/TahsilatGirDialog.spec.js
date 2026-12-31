@@ -138,6 +138,34 @@ describe('TahsilatGirDialog.vue', () => {
     expect(sifir.find('.etki-bandi').text()).toContain(i18n.global.t('tahsilat.etkiAlacagiArtirir'))
   })
 
+  it('bakiye onizlemesi isaretli tutar ve yeni durum etiketlerini gosterir', async () => {
+    const borclu = await acVeDegerGoster({ id: 1, ad: 'Borclu Cari', bakiye: -1000 })
+    borclu.vm.form.tutar = 250
+    await borclu.vm.$nextTick()
+    expect(borclu.find('.etki-bakiye').text()).toContain('-1.000,00 ₺')
+    expect(borclu.find('.etki-bakiye').text()).toContain('-750,00 ₺')
+    const negatif = borclu.find('[data-test="etki-durum"]')
+    expect(negatif.text()).toBe(i18n.global.t('cariHesaplar.bizeBorclu'))
+    expect(negatif.classes()).toContain('etki-durum--negatif')
+
+    const alacakli = await acVeDegerGoster({ id: 1, ad: 'Alacakli Cari', bakiye: 500 })
+    alacakli.vm.form.tutar = 250
+    await alacakli.vm.$nextTick()
+    expect(alacakli.find('.etki-bakiye').text()).toContain('+500,00 ₺')
+    expect(alacakli.find('.etki-bakiye').text()).toContain('+750,00 ₺')
+    const pozitif = alacakli.find('[data-test="etki-durum"]')
+    expect(pozitif.text()).toBe(i18n.global.t('cariHesaplar.bizBorcluyuz'))
+    expect(pozitif.classes()).toContain('etki-durum--pozitif')
+
+    const kapanan = await acVeDegerGoster({ id: 1, ad: 'Kapanan Cari', bakiye: -500 })
+    kapanan.vm.form.tutar = 500
+    await kapanan.vm.$nextTick()
+    const notr = kapanan.find('[data-test="etki-durum"]')
+    expect(notr.text()).toBe(i18n.global.t('cariHesaplar.bakiyeNotr'))
+    expect(notr.classes()).toContain('etki-durum--notr')
+    expect(kapanan.find('.etki-bakiye').text()).toContain('0,00 ₺')
+  })
+
   it('tutar on doldurma: pozitif/sifir bakiyede bos, negatifte |bakiye|', async () => {
     const pozitif = await acVeDegerGoster({ id: 1, ad: 'Alacakli Cari', bakiye: 500 })
     expect(pozitif.find('.tutar-degeri').element.value).toBe('')

@@ -41,7 +41,7 @@ vi.mock('../../api/index.js', () => ({
 
 const stubs = {
   PageHeader: { props: ['title'], template: '<header class="ph">{{ title }}<slot name="actions" /></header>' },
-  KpiKart: { props: ['baslik', 'deger'], template: '<div class="kpi">{{ baslik }}:{{ deger }}</div>' },
+  KpiKart: { props: ['baslik', 'deger'], template: '<div class="kpi">{{ baslik }}:<slot name="deger">{{ deger }}</slot></div>' },
   Menu: { template: '<div class="islem-menu" />' },
   Paginator: true,
   IlkZiyaretIpuclari: true,
@@ -105,7 +105,7 @@ describe('CariHesaplar — Faz0 doğruluk', () => {
     }))
   })
 
-  it('pozitif bakiye ödenecek (kırmızı), negatif bakiye tahsil edilecek (yeşil) gösterilir', async () => {
+  it('negatif bakiye bize borçlu (kırmızı), pozitif bakiye biz borçluyuz (yeşil) gösterilir', async () => {
     const w = kur()
     await new Promise((r) => setTimeout(r, 80))
 
@@ -113,14 +113,18 @@ describe('CariHesaplar — Faz0 doğruluk', () => {
     expect(kartlar).toHaveLength(2)
 
     const pozitif = kartlar[0].find('.bakiye-rozet')
-    expect(pozitif.classes()).toContain('bakiye-rozet--odenecek')
-    expect(pozitif.attributes('title')).toBe('Ödenecek')
-    expect(pozitif.find('i').classes()).toContain('pi-arrow-up-right')
+    expect(pozitif.classes()).toContain('bakiye-rozet--pozitif')
+    expect(pozitif.attributes('title')).toBe('Biz Borçluyuz')
+    expect(pozitif.attributes('aria-label')).toBe('Biz Borçluyuz')
+    expect(pozitif.find('i').exists()).toBe(false)
+    expect(pozitif.text()).toContain('+939.737,50 ₺')
 
     const negatif = kartlar[1].find('.bakiye-rozet')
-    expect(negatif.classes()).toContain('bakiye-rozet--tahsil')
-    expect(negatif.attributes('title')).toBe('Tahsil Edilecek')
-    expect(negatif.find('i').classes()).toContain('pi-arrow-down-left')
+    expect(negatif.classes()).toContain('bakiye-rozet--negatif')
+    expect(negatif.attributes('title')).toBe('Bize Borçlu')
+    expect(negatif.attributes('aria-label')).toBe('Bize Borçlu')
+    expect(negatif.find('i').exists()).toBe(false)
+    expect(negatif.text()).toContain('-3.280,00 ₺')
   })
 
   it('sıfır bakiye nötr "Bakiye yok" rozeti gösterir, ikon taşımaz', async () => {
@@ -144,18 +148,31 @@ describe('CariHesaplar — Faz0 doğruluk', () => {
     expect(notr.classes()).toContain('bakiye-rozet--notr')
     expect(notr.find('i').exists()).toBe(false)
     expect(notr.attributes('title')).toBe('Bakiye yok')
-    expect(notr.text()).toContain('0')
+    expect(notr.text()).toContain('0,00 ₺')
+    expect(notr.text()).not.toContain('+')
+    expect(notr.text()).not.toContain('-')
   })
 
-  it('KPI ve filtre etiketleri belirsiz "bize alacaklı/borçlu" ifadelerini kullanmaz', async () => {
+  it('KPI ve filtreler yön etiketlerini kullanır; satır rozetlerinde görünür etiket yoktur', async () => {
     const w = kur()
     await new Promise((r) => setTimeout(r, 80))
 
     const metin = w.text()
-    expect(metin).toContain('Tahsil Edilecek')
-    expect(metin).toContain('Ödenecek')
+    expect(metin).toContain('Bize Borçlu')
+    expect(metin).toContain('Biz Borçluyuz')
+    expect(metin).toContain('-1.800,00 ₺')
+    expect(metin).toContain('+939.737,50 ₺')
+    expect(metin).not.toContain('Tahsil Edilecek')
+    expect(metin).not.toContain('Ödenecek')
     expect(metin).not.toContain('Bize Alacaklı')
-    expect(metin).not.toContain('Bize Borçlu')
+
+    const rozetler = w.findAll('.cari-kart .bakiye-rozet')
+    expect(rozetler).toHaveLength(2)
+    expect(rozetler[0].text()).not.toContain('Biz Borçluyuz')
+    expect(rozetler[1].text()).not.toContain('Bize Borçlu')
+    // Erişilebilirlik için yön bilgisi title/aria-label ile korunur.
+    expect(rozetler[0].attributes('title')).toBe('Biz Borçluyuz')
+    expect(rozetler[1].attributes('title')).toBe('Bize Borçlu')
   })
 
   it('form etiketleri anahtar adı yerine okunabilir Türkçe metin gösterir', () => {
@@ -175,7 +192,7 @@ describe('CariHesaplar — Faz0 doğruluk', () => {
       bakiyeYonu: 'alacak',
       page: 0
     }))
-    expect(w.get('[data-test="cari-aktif-filtreler"]').text()).toContain('Tahsil Edilecek')
+    expect(w.get('[data-test="cari-aktif-filtreler"]').text()).toContain('Bize Borçlu')
 
     await w.get('.cari-filtre-cip').trigger('click')
     await new Promise((r) => setTimeout(r, 40))

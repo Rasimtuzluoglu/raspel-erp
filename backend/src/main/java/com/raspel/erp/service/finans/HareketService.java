@@ -714,9 +714,9 @@ public class HareketService {
     }
 
     /**
-     * Faz 2.8: Açılış fişi/devir kaydı oluşturur. İşaret kuralı: {@code tutar > 0}
-     * ise cari bize borçludur (BORC hareketi, bakiye negatife çekilir);
-     * {@code tutar < 0} ise biz cariye borçluyuz (TAHSILAT hareketi, bakiye pozitif).
+     * Faz 2.8: Açılış fişi/devir kaydı oluşturur. İşaret kuralı gösterimle aynıdır:
+     * {@code tutar > 0} ise biz cariye borçluyuz (TAHSILAT hareketi, bakiye pozitif);
+     * {@code tutar < 0} ise cari bize borçludur (BORC hareketi, bakiye negatif).
      */
     @Transactional
     public HareketDTO acilisKaydet(Long cariHesapId, BigDecimal tutar, LocalDate tarih,
@@ -724,7 +724,7 @@ public class HareketService {
         if (tutar == null || tutar.signum() == 0) {
             throw new BusinessException("Açılış/devir tutarı sıfır olamaz");
         }
-        String tur = tutar.signum() > 0 ? "BORC" : "TAHSILAT";
+        String tur = tutar.signum() > 0 ? "TAHSILAT" : "BORC";
         HareketDTO dto = HareketDTO.builder()
                 .cariHesapId(cariHesapId)
                 .tur(tur)

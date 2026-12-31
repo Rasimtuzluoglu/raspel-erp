@@ -38,6 +38,14 @@ describe('i18n paket bolumu', () => {
     expect(kok.giris.yonlendiriliyor.length).toBeGreaterThan(0)
   })
 
+  it.each(['tr', 'en'])('%s: cari bakiye yon anahtarlari tanimli', (dil) => {
+    const kok = dil === 'tr' ? trKok : enKok
+    for (const anahtar of ['bizeBorclu', 'bizBorcluyuz', 'bakiyeNotr', 'acilisTutarYardim']) {
+      expect(typeof kok.cariHesaplar?.[anahtar], `${dil}.cariHesaplar.${anahtar}`).toBe('string')
+      expect(kok.cariHesaplar[anahtar].length, `${dil}.cariHesaplar.${anahtar}`).toBeGreaterThan(0)
+    }
+  })
+
   it('route haritasindaki tum paketler mevcut ve core ile cakismiyor', () => {
     const core = new Set(routeNamespaces.core)
     for (const adlar of Object.values(routeNamespaces.routes)) {

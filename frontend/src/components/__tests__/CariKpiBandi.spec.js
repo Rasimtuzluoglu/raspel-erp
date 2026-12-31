@@ -8,7 +8,7 @@ import CariKpiBandi from '../cari/CariKpiBandi.vue'
 const stubs = {
   KpiKart: {
     props: ['baslik', 'deger', 'compact', 'ton'],
-    template: '<div class="kpi" :data-compact="compact ? \'true\' : \'false\'" :data-ton="ton">{{ baslik }}:{{ deger }}</div>'
+    template: '<div class="kpi" :data-compact="compact ? \'true\' : \'false\'" :data-ton="ton" :data-deger="deger">{{ baslik }}:<slot name="deger">{{ deger }}</slot></div>'
   }
 }
 
@@ -30,12 +30,16 @@ describe('CariKpiBandi', () => {
 
     expect(wrapper.findAll('.cari-kpi-tikla')).toHaveLength(3)
     expect(wrapper.get('[data-test="kpi-toplam"]').text()).toContain('2')
-    expect(wrapper.get('[data-test="kpi-alacak"]').text()).toContain('Tahsil Edilecek')
-    expect(wrapper.get('[data-test="kpi-alacak"]').text()).toContain('1800')
-    expect(wrapper.get('[data-test="kpi-alacak"]').attributes('title')).toBe('Tahsil Edilecek')
-    expect(wrapper.get('[data-test="kpi-borc"]').text()).toContain('Ödenecek')
-    expect(wrapper.get('[data-test="kpi-borc"]').text()).toContain('939737.5')
-    expect(wrapper.get('[data-test="kpi-borc"]').attributes('title')).toBe('Ödenecek')
+    expect(wrapper.get('[data-test="kpi-alacak"]').text()).toContain('Bize Borçlu')
+    expect(wrapper.get('[data-test="kpi-alacak"]').text()).toContain('-1.800,00 ₺')
+    expect(wrapper.get('[data-test="kpi-alacak"]').attributes('title')).toBe('Bize Borçlu')
+    expect(wrapper.get('[data-test="kpi-alacak"] .kpi').attributes('data-deger')).toBe('1800')
+    expect(wrapper.get('[data-test="kpi-alacak"] .kpi').attributes('data-ton')).toBe('tehlike')
+    expect(wrapper.get('[data-test="kpi-borc"]').text()).toContain('Biz Borçluyuz')
+    expect(wrapper.get('[data-test="kpi-borc"]').text()).toContain('+939.737,50 ₺')
+    expect(wrapper.get('[data-test="kpi-borc"]').attributes('title')).toBe('Biz Borçluyuz')
+    expect(wrapper.get('[data-test="kpi-borc"] .kpi').attributes('data-deger')).toBe('939737.5')
+    expect(wrapper.get('[data-test="kpi-borc"] .kpi').attributes('data-ton')).toBe('basari')
   })
 
   it('toplam kayit yoksa store toplamini kullanir', () => {
@@ -78,7 +82,7 @@ describe('CariKpiBandi', () => {
 
   it('semantik tonlari kullanir; 768px altinda 3 kart compact kalir', async () => {
     const masaustu = mountBandi()
-    expect(masaustu.findAll('.kpi').map((k) => k.attributes('data-ton'))).toEqual(['bilgi', 'basari', 'tehlike'])
+    expect(masaustu.findAll('.kpi').map((k) => k.attributes('data-ton'))).toEqual(['bilgi', 'tehlike', 'basari'])
     expect(masaustu.findAll('.kpi').every((k) => k.attributes('data-compact') === 'false')).toBe(true)
 
     const orijinal = window.matchMedia

@@ -154,20 +154,16 @@
         style="width: 140px"
       >
         <template #body="slotProps">
-          <!-- Bakiye iÅŸareti kuralÄ±: negatif = cari bize borÃ§lu (ALACAK).
-                 Ã–nceden `>= 0` kontrolÃ¼ borÃ§lu mÃ¼ÅŸteriyi kÄ±rmÄ±zÄ± "alacak"
-                 rozetiyle gÃ¶steriyordu. -->
+          <!-- Bakiye isareti kurali: negatif = cari bize borclu (kirmizi),
+               pozitif = biz cariye borcluyuz (yesil). Yon yalnizca isaretli
+               tutar ve renkle gosterilir; tooltip/aria etiketi aciklar. -->
           <span
             class="bakiye-rozet gizli-veri"
-            :class="`bakiye-rozet--${bakiyeDurumu(slotProps.data.bakiye)}`"
-            :title="bakiyeBasligi(slotProps.data.bakiye)"
+            :class="`bakiye-rozet--${cariBakiyeYonu(slotProps.data.bakiye)}`"
+            :title="cariBakiyeEtiketi(slotProps.data.bakiye, t)"
+            :aria-label="cariBakiyeEtiketi(slotProps.data.bakiye, t)"
           >
-            <i
-              v-if="bakiyeIkonu(slotProps.data.bakiye)"
-              :class="bakiyeIkonu(slotProps.data.bakiye)"
-              aria-hidden="true"
-            />
-            {{ formatCurrency(Math.abs(slotProps.data.bakiye || 0)) }}
+            {{ formatCariBakiye(slotProps.data.bakiye) }}
           </span>
         </template>
       </Column>
@@ -275,7 +271,7 @@
     >
       <span>{{ t('cariHesaplar.nSecili', { n: secili.length }) }}</span>
       <span aria-hidden="true">·</span>
-      <span>{{ t('cariHesaplar.seciliNetBakiye', { tutar: formatCurrency(seciliNetBakiye) }) }}</span>
+      <span>{{ t('cariHesaplar.seciliNetBakiye', { tutar: formatCariBakiye(seciliNetBakiye) }) }}</span>
     </div>
   </div>
 
@@ -324,15 +320,11 @@
         </div>
         <span
           class="bakiye-rozet"
-          :class="`bakiye-rozet--${bakiyeDurumu(c.bakiye)}`"
-          :title="bakiyeBasligi(c.bakiye)"
+          :class="`bakiye-rozet--${cariBakiyeYonu(c.bakiye)}`"
+          :title="cariBakiyeEtiketi(c.bakiye, t)"
+          :aria-label="cariBakiyeEtiketi(c.bakiye, t)"
         >
-          <i
-            v-if="bakiyeIkonu(c.bakiye)"
-            :class="bakiyeIkonu(c.bakiye)"
-            aria-hidden="true"
-          />
-          {{ formatCurrency(Math.abs(c.bakiye || 0)) }}
+          {{ formatCariBakiye(c.bakiye) }}
         </span>
       </div>
       <!-- Tek bilgi satiri: telefon + risk (+ varsa temsilci). -->
@@ -431,6 +423,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../../utils/format.js'
+import {
+  cariAksiyonYonu,
+  cariBakiyeEtiketi,
+  cariBakiyeYonu,
+  formatCariBakiye
+} from '../../utils/cariBakiye.js'
 
 const props = defineProps({
   cariHesaplar: { type: Array, default: () => [] },
@@ -493,36 +491,10 @@ const vadeEtiketi = (vade) => {
   return Number(vade) === 0 ? t('cariHesaplar.pesin') : vade
 }
 
-/** Bakiye isareti firma merkezli okunur:
- *  > 0: biz cariye borcluyuz -> odenecek; < 0: cari bize borclu -> tahsil;
- *  = 0: bakiye yok -> notr. */
-const bakiyeDurumu = (bakiye) => {
-  const deger = Number(bakiye || 0)
-  if (deger > 0) return 'odenecek'
-  if (deger < 0) return 'tahsil'
-  return 'notr'
-}
-const bakiyeBasligi = (bakiye) => {
-  const durum = bakiyeDurumu(bakiye)
-  if (durum === 'odenecek') return t('cariHesaplar.odenecek')
-  if (durum === 'tahsil') return t('cariHesaplar.tahsilEdilecek')
-  return t('cariHesaplar.bakiyeNotr')
-}
-const bakiyeIkonu = (bakiye) => {
-  const durum = bakiyeDurumu(bakiye)
-  if (durum === 'odenecek') return 'pi pi-arrow-up-right'
-  if (durum === 'tahsil') return 'pi pi-arrow-down-left'
-  return null
-}
-/** Bakiye yonune gore birincil satir aksiyonu:
+/** Bakiye yonune gore birincil satir aksiyonu ortak yardimcidan gelir:
  *  < 0 cari bize borclu -> tahsilat; > 0 biz cariye borcluyuz -> odeme.
  *  = 0 / null ise cari turu varsayilan: Tedarikci -> odeme, digerleri -> tahsilat. */
-const aksiyonYonu = (cari) => {
-  const bakiye = Number(cari?.bakiye || 0)
-  if (bakiye < 0) return 'tahsil'
-  if (bakiye > 0) return 'odeme'
-  return cari?.tur === 'Tedarikci' ? 'odeme' : 'tahsil'
-}
+const aksiyonYonu = (cari) => cariAksiyonYonu(cari)
 const seciliGuncelle = (deger) => emit('update:secili', deger)
 const sayfaDegistiEmit = (olay) => emit('sayfa-degisti', olay)
 const siralaEmit = (olay) => emit('sirala', olay)
@@ -595,15 +567,15 @@ const yeniEmit = () => emit('yeni')
   font-size: var(--font-xs);
   font-weight: var(--weight-bold);
 }
-.bakiye-rozet--tahsil {
-  background: var(--success-soft);
-  border-color: var(--success-border);
-  color: var(--success-on-soft);
-}
-.bakiye-rozet--odenecek {
+.bakiye-rozet--negatif {
   background: var(--danger-soft);
   border-color: var(--danger-border);
   color: var(--danger-on-soft);
+}
+.bakiye-rozet--pozitif {
+  background: var(--success-soft);
+  border-color: var(--success-border);
+  color: var(--success-on-soft);
 }
 .bakiye-rozet--notr {
   background: var(--bg-muted);

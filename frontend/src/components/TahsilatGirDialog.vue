@@ -19,9 +19,9 @@
             v-if="bakiyeOnizleme"
             class="etki-bakiye"
           >
-            <span>{{ formatCurrency(mevcutBakiye) }}</span>
+            <span>{{ formatCariBakiye(mevcutBakiye) }}</span>
             <i class="pi pi-arrow-right" />
-            <strong>{{ formatCurrency(sonrakiBakiye) }}</strong>
+            <strong>{{ formatCariBakiye(sonrakiBakiye) }}</strong>
             <span
               v-if="sonucDurumu"
               class="etki-durum"
@@ -319,6 +319,11 @@ import { idempotencyAnahtari as yeniIdempotencyAnahtari } from '../api/idempoten
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCariOnerileri } from '../composables/useCariOnerileri.js'
 import { formatCurrency, formatDate } from '../utils/format.js'
+import {
+  cariBakiyeEtiketi,
+  cariBakiyeYonu,
+  formatCariBakiye
+} from '../utils/cariBakiye.js'
 import { tlHesapMi } from '../utils/paraBirimi.js'
 import FormField from './FormField.vue'
 import AppDialog from './AppDialog.vue'
@@ -456,15 +461,11 @@ const etkiMetni = computed(() =>
 )
 const sonucDurumu = computed(() => {
   if (sonrakiBakiye.value == null) return null
-  if (sonrakiBakiye.value > 0) return 'odenecek'
-  if (sonrakiBakiye.value < 0) return 'tahsil'
-  return 'notr'
+  return cariBakiyeYonu(sonrakiBakiye.value)
 })
 const sonucDurumEtiketi = computed(() => {
-  if (sonucDurumu.value === 'odenecek') return t('cariHesaplar.odenecek')
-  if (sonucDurumu.value === 'tahsil') return t('cariHesaplar.tahsilEdilecek')
-  if (sonucDurumu.value === 'notr') return t('cariHesaplar.bakiyeNotr')
-  return ''
+  if (sonucDurumu.value == null) return ''
+  return cariBakiyeEtiketi(sonrakiBakiye.value, t)
 })
 
 const gecerli = computed(() => {
@@ -670,11 +671,11 @@ const kaydet = async () => {
   font-size: var(--font-xs);
   font-weight: var(--weight-bold);
 }
-.etki-durum--odenecek {
+.etki-durum--negatif {
   background: var(--danger-soft);
   color: var(--danger-on-soft);
 }
-.etki-durum--tahsil {
+.etki-durum--pozitif {
   background: var(--success-soft);
   color: var(--success-on-soft);
 }

@@ -25,16 +25,20 @@
       :class="{ 'cari-kpi-tikla--aktif': filtreBakiye === 'alacak' }"
       data-test="kpi-alacak"
       :aria-pressed="filtreBakiye === 'alacak' ? 'true' : 'false'"
-      :title="t('cariHesaplar.tahsilEdilecek')"
+      :title="t('cariHesaplar.bizeBorclu')"
       @click="bakiyeSec('alacak')"
     >
       <KpiKart
-        :baslik="t('cariHesaplar.tahsilEdilecek')"
+        :baslik="t('cariHesaplar.bizeBorclu')"
         :deger="cariOzet.alacakli ?? 0"
         ikon="pi pi-arrow-down-left"
-        ton="basari"
+        ton="tehlike"
         :compact="mobil"
-      />
+      >
+        <template #deger>
+          {{ formatCariBakiye(-Math.abs(Number(cariOzet.alacakli || 0))) }}
+        </template>
+      </KpiKart>
     </button>
     <button
       type="button"
@@ -42,16 +46,20 @@
       :class="{ 'cari-kpi-tikla--aktif': filtreBakiye === 'borc' }"
       data-test="kpi-borc"
       :aria-pressed="filtreBakiye === 'borc' ? 'true' : 'false'"
-      :title="t('cariHesaplar.odenecek')"
+      :title="t('cariHesaplar.bizBorcluyuz')"
       @click="bakiyeSec('borc')"
     >
       <KpiKart
-        :baslik="t('cariHesaplar.odenecek')"
+        :baslik="t('cariHesaplar.bizBorcluyuz')"
         :deger="cariOzet.borclu ?? 0"
         ikon="pi pi-arrow-up-right"
-        ton="tehlike"
+        ton="basari"
         :compact="mobil"
-      />
+      >
+        <template #deger>
+          {{ formatCariBakiye(Number(cariOzet.borclu || 0)) }}
+        </template>
+      </KpiKart>
     </button>
   </div>
 
@@ -68,6 +76,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import KpiKart from '../KpiKart.vue'
 import { useMobilEkran } from '../../composables/useMobilEkran.js'
+import { formatCariBakiye } from '../../utils/cariBakiye.js'
 
 const props = defineProps({
   cariOzet: { type: Object, default: () => ({}) },

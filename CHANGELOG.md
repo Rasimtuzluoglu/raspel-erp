@@ -2,6 +2,20 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.32.2] - 2026-12-31 (Cari bakiye gösterimi + açılış fişi işareti)
+
+### Cari bakiye gösterimi
+- **Tek kural:** negatif bakiye = cari bize borçlu (bizden mal aldı, tahsil edilecek) → kırmızı ve işaretli (`-1.250,00 ₺`); pozitif bakiye = biz cariye borçluyuz (mal almadan para verdi / avans) → yeşil ve işaretli (`+1.250,00 ₺`); sıfır nötr. Satır/kartlarda görünür etiket yok; yön yalnızca işaret, renk ve erişilebilir `title`/`aria-label` ile gösteriliyor.
+- **Ortak util:** `utils/cariBakiye.js` (`cariBakiyeYonu`, `formatCariBakiye`, `cariBakiyeEtiketi`, `cariAksiyonYonu`).
+- **Tutarlı hale getirilen ekranlar:** cari listesi (masaüstü + mobil), KPI bandı (`Bize Borçlu` / `Biz Borçluyuz` + işaretli toplamlar, filtre etiketleri), 360 kartı (ters renk sırası düzeltildi), hareket başlığı/tablosu, tahsilat/ödeme önizlemeleri, ekstre çıktısı (`Borç (−)` / `Alacak (+)`, işaretli bakiye). Listede mutlak değer gösterimi ve ters renkler kaldırıldı; satır bakiye ikonları kaldırıldı.
+
+### Açılış Fişi işareti
+- `HareketService.acilisKaydet` artık ekrandaki bakiye işaretiyle aynı yönde çalışıyor: pozitif tutar → `TAHSILAT` (bakiye +), negatif tutar → `BORC` (bakiye −). Yardım metni buna göre güncellendi (`Negatif: bize borçlu, Pozitif: biz borçluyuz`).
+
+### Testler
+- Backend: `HareketServiceTest` açılış işaret testleri güncellendi; tam paket **3171 test** (0 hata, 1 skipped).
+- Frontend: yeni `cariBakiye.spec.js` + güncellenen `CariListePaneli`, `CariKpiBandi`, `CariHesaplar-faz0`, `CariKart360Dialog`, `OdemeGirDialog`, `TahsilatGirDialog`, `i18n-split` testleri; tam paket **500 dosya / 5124 test**; lint, i18n:check/strict, design:check, build ve bundle (157,9 KB JS / 21,9 KB CSS gzip) temiz.
+
 ## [2.32.1] - 2026-12-31 (Ajanda rozeti/kaynağı + giriş akışı düzeltmeleri)
 
 ### Ajanda rozeti ve görev kaynağı

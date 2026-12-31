@@ -58,8 +58,8 @@
         style="width: 130px"
       >
         <template #body="slotProps">
-          <span :class="slotProps.data.bakiye >= 0 ? 'positive' : 'negative'">
-            {{ formatCurrency(slotProps.data.bakiye) }}
+          <span :class="bakiyeSinifi(slotProps.data.bakiye)">
+            {{ formatCariBakiye(slotProps.data.bakiye) }}
           </span>
         </template>
       </Column>
@@ -80,6 +80,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
 import { formatCurrency, formatDate } from '../../utils/format.js'
+import { cariBakiyeYonu, formatCariBakiye } from '../../utils/cariBakiye.js'
 import {
   CARI_TUR_ANAHTARLARI,
   cariRozetSinifi,
@@ -99,6 +100,14 @@ defineProps({
 })
 
 const { t } = useI18n()
+
+/** Bakiye rengi: negatif kirmizi, pozitif yesil, sifir notr. */
+const bakiyeSinifi = (bakiye) => {
+  const yon = cariBakiyeYonu(bakiye)
+  if (yon === 'negatif') return 'negative'
+  if (yon === 'pozitif') return 'positive'
+  return 'notr'
+}
 
 // Etiket/yön eşlemesi ortak yardımcıdan gelir: ALACAK, SATIS_FATURA, ALIS_IADE
 // gibi defter türleri de doğru yönde gösterilir.
@@ -138,6 +147,11 @@ const hareketTuruEtiketi = (tur) => {
 
 .negative {
   color: var(--danger-text);
+  font-weight: bold;
+}
+
+.notr {
+  color: var(--text-muted);
   font-weight: bold;
 }
 </style>
