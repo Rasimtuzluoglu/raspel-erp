@@ -88,3 +88,7 @@ frontend/cypress-results-*.json
 
 # Playwright MCP oturum kayitlari (yerel ajan calistirmalari)
 .playwright-mcp/
+
+# Google Drive gecici yukleme klasorleri
+.tmp.driveupload/
+.tmp.drivdownload/

@@ -88,9 +88,12 @@ calistirilamadi`).
 
 ### 4a. PITR (Point-in-Time Recovery / WAL arşivleme)
 
-PostgreSQL artık `archive_mode=on` ile çalışır; WAL dosyaları `./backups/wal-archive`
-(container içinde `/wal-archive`) altına arşivlenir. Böylece bir felakette en son
-base backup'tan sonra **istenen ana** kadar geri dönülebilir.
+PostgreSQL artık `archive_mode=on` ile çalışır; WAL dosyaları varsayılan olarak
+`./backups/wal-archive` (container içinde `/wal-archive`) altına arşivlenir.
+`WAL_ARCHIVE_PATH` ile host yolu değiştirilebilir; bulut senkronlu klasörler
+yerine yerel disk yolu kullanılması önerilir. Böylece bir felakette en son
+base backup'tan sonra **istenen ana** kadar geri dönülebilir. `archive_timeout`
+15 dakikadır; yoğun yazma olmadığında WAL arşivi gereksiz büyümez.
 
 **Atomik ve idempotent arşiv komutu (`docker-compose.yml`):**
 
@@ -103,10 +106,10 @@ sh -c 'if [ -f /wal-archive/%f ]; then cmp -s %p /wal-archive/%f; else cp %p /wa
 - `pg_stat_archiver.failed_count` artarsa `PostgresWalArchiveFailed` (critical), 30 dk yeni arşiv yoksa `PostgresWalArchiveStale`, WAL boyutu 2 GB'ı aşarsa `PostgresWalSizeHigh` alarmı çalışır.
 - **Arşiv takılmışsa kurtarma:** `SELECT * FROM pg_stat_archiver;` ile `last_failed_wal`'i bulun; `/wal-archive` altındaki bozuk/yarım hedef dosyaları (top-level `0000*` segmentleri; `base/` klasörüne dokunmayın) kaldırıp PostgreSQL'i yeniden başlatın; arşivleme geriye dönük `.ready` WAL'leri sırayla tamamlar. Örnek onarımda 1099 WAL arşivlendi, `.ready` 0'a düştü, `pg_wal` 16,7 GB → 112 MB indi.
 
-- **Base backup** al (öneri: haftada bir, Retention 14 gün):
+- **Base backup** al (öneri: günde bir, Retention 3 gün):
 
   ```powershell
-  powershell -File scripts/pitr-basebackup.ps1 -KeepDays 14
+  powershell -File scripts/pitr-basebackup.ps1 -KeepDays 3
   ```
 
   Çıktı: `backups/wal-archive/base/<YYYYMMDD_HHmmss>/` (tar.gz + pg_wal).
@@ -126,7 +129,7 @@ sh -c 'if [ -f /wal-archive/%f ]; then cmp -s %p /wal-archive/%f; else cp %p /wa
   2. Mevcut veriyi koruma altına alın (üzerine yazmadan önce):
      `docker run --rm -v raspel-erp_postgres_data:/data -v "%CD%/backups:/backup" alpine sh -c "cd /data && tar czf /backup/pre-restore-$(date +%s).tar.gz ."`
   3. Data dizinini boşaltıp base backup'ı açın:
-     `docker run --rm -v raspel-erp_postgres_data:/var/lib/postgresql/data -v "%CD%/backups/wal-archive:/wal-archive" alpine sh -c "rm -rf /var/lib/postgresql/data/* && tar xzf /wal-archive/base/<STAMP>/base.tar.gz -C /var/lib/postgresql/data && mkdir -p /var/lib/postgresql/data/pg_wal && tar xzf /wal-archive/base/<STAMP>/pg_wal.tar.gz -C /var/lib/postgresql/data/pg_wal"`
+     `docker run --rm -v raspel-erp_postgres_data:/var/lib/postgresql/data -v "%CD%/backups/wal-archive:/wal-archive" alpine sh -c "rm -rf /var/lib/postgresql/data/* && tar xzf /wal-archive/base/<STAMP>/base.tar.gz -C /var/lib/postgresql/data"`
   4. Kurtarma hedefini yazın (`/var/lib/postgresql/data/postgresql.auto.conf`):
      ```
      restore_command = 'cp /wal-archive/%f %p'

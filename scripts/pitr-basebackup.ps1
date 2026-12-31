@@ -1,13 +1,13 @@
 # RasPel ERP - PITR Base Backup
 # WAL arsivleme (PITR) icin periyodik base backup alir ve eski yedekleri temizler.
-# Kullanim: powershell -File scripts/pitr-basebackup.ps1 [-KeepDays 14]
+# Kullanim: powershell -File scripts/pitr-basebackup.ps1 [-KeepDays 3]
 #
 # Onkosul: docker-compose.yml'de postgres `archive_mode=on` ve /wal-archive mount'u aktif olmalidir.
 
 param(
     [string]$ContainerName = "raspel-postgres",
     [string]$DbUser = "postgres",
-    [int]$KeepDays = 14
+    [int]$KeepDays = 3
 )
 
 $ErrorActionPreference = "Stop"

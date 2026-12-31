@@ -89,7 +89,7 @@ services:
       - "-c"
       - "archive_mode=on"
       - "-c"
-      - "archive_timeout=60"
+      - "archive_timeout=900"
       # DB varsayilanlari (now()/CURRENT_TIMESTAMP) JVM ile ayni yerel saati yazsin
       # (sutunlar timestamp without time zone; aksi halde UTC/+03 karisikligi olur).
       - "-c"
@@ -115,7 +115,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./backups/wal-archive:/wal-archive
+      - ${WAL_ARCHIVE_PATH:-./backups/wal-archive}:/wal-archive
     restart: unless-stopped
     networks:
       - db-net
