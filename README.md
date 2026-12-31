@@ -26,6 +26,18 @@
 
 ---
 
+## 🆕 Son Sürüm — v2.32.5
+
+- **Dövizli banka/kasa hesapları** — USD/EUR/GBP hesaplar, kur takibi ve dövizli virman.
+- **Cari avans merkezi** — müşteri/tedarikçi avansları ve manuel avans mahsubu.
+- **Masraf merkezi & proje kârlılığı** — masraf merkezi kırılımı ve proje bazlı net kâr raporu.
+- **Banka mutabakatı & Virman Merkezi** — manuel banka hareketleri, cari-cari mahsup ve hesap transferleri.
+- **Arayüz iyileştirmeleri** — oturum sayacı yerleşimi, POS kategori satırı, arama kutusu ve giriş akışı düzeltmeleri.
+
+> [Sürüm geçmişi](CHANGELOG.md)
+
+---
+
 ## 🎯 Neden RasPel ERP?
 
 Çoğu ERP ya çok karmaşık, ya çok pahalı, ya da Türkiye gerçeklerine uzak. **RasPel**, gerçek bir KOBİ'nin gününü düşünerek tasarlandı: sabah açtığınızda **ne yapmanız gerektiğini** söyler, satışı **saniyeler içinde** tamamlatır ve tüm finansal tabloyu **tek doğru kaynaktan** gösterir.
@@ -60,6 +72,7 @@
 - **Çok Kiracılı (Multi-Tenant) İzolasyon** — Servis katmanında şirket sahiplik doğrulaması, fail-closed; cache dahi şirket bazında izole.
 - **Dönem Kilidi & Yıl Sonu Kapanışı** — Kilitli dönemlerde belgeler değiştirilemez; mali dönem bütünlüğü garanti.
 - **Denetim İzi & Anomali Tespiti** — Alan bazlı önce/sonra değişiklik geçmişi; mükerrer/yüksek tutar anomalilerinde otomatik bildirim.
+- **PITR Yedekleme** — PostgreSQL WAL arşivleme ve base backup ile istenen ana geri dönüş; yedek yolu ortam değişkeniyle bulut dışı diskte tutulabilir.
 
 ### 📊 İşletmeyi bir arada tutanlar
 - **Dashboard** — Kişiselleştirilebilir widget'lar: istatistikler, kritik stok, grafikler, son hareketler, ödeme vadeleri.
@@ -75,10 +88,10 @@
 ## 🏗️ Modül Mimarisi
 
 ### 💰 Finans & Muhasebe
-- **Cari Hesaplar** — Müşteri/tedarikçi, bakiye, kredi limiti, vade takibi, IBAN doğrulama, toplu Excel aktarımı, ekstre.
-- **Fatura Yönetimi** — Alış/Satış, otomatik seri no (`FTR-1-2026-000001`), iskonto, KDV, PDF, e-posta, çoğaltma; işlem geçmişi ve yazdırma izi.
-- **Kasa & Banka** — Bakiye, para giriş/çıkış, CSV/Excel/OFX özet yükleme, otomatik mutabakat, kasalar arası aktarım.
-- **Çek/Senet, Bütçe & Masraf** — Portföy takibi, departman bütçeleri, masraf fişleri, nakit akışı projeksiyonu.
+- **Cari Hesaplar** — Müşteri/tedarikçi, bakiye, kredi limiti, vade takibi, IBAN doğrulama, toplu Excel aktarımı, ekstre, avans merkezi ve manuel avans mahsubu.
+- **Fatura Yönetimi** — Alış/Satış, otomatik seri no (`FTR-1-2026-000001`), iskonto, KDV, PDF, e-posta, çoğaltma; işlem geçmişi, yazdırma izi, masraf merkezi ve proje bağlantısı.
+- **Kasa & Banka** — TL ve dövizli hesaplar (TRY/USD/EUR/GBP), kur takibi, manuel hareket, CSV/Excel/OFX özet yükleme, otomatik mutabakat, kasalar arası aktarım, Virman Merkezi ve cari-cari mahsup.
+- **Çek/Senet, Bütçe & Masraf** — Portföy takibi, departman bütçeleri, masraf fişleri, masraf merkezi, proje kârlılık raporları, nakit akışı projeksiyonu.
 - **Genel Muhasebe & Döviz** — Yevmiye, mizan, bilanço, kâr/zarar; canlı döviz/altın/BTC kurları.
 
 ### 🛒 Ticaret & Satış
@@ -90,7 +103,7 @@
 - **Üretim** — Reçete, üretim emri, otomatik hammadde düşümü ve mamul girişi.
 
 ### 📊 Raporlama & İK
-- **Rapor Merkezi** — Grafikli sekmeler, PDF/Excel, e-posta paylaşımı, merkezi rapor arama ve favoriler.
+- **Rapor Merkezi** — Grafikli sekmeler, cari ekstre, KDV, yaşlandırma, kârlılık, masraf merkezi ve proje kârlılığı; PDF/Excel, e-posta paylaşımı, merkezi rapor arama ve favoriler.
 - **İK** — Personel kartları, izin/vardiya/puantaj, otomatik bordro.
 
 ---
@@ -121,7 +134,7 @@ npm run dev
 
 ```bash
 cp .env.example .env      # JWT, DB, Redis şifrelerini düzenleyin
-docker-compose up -d      # Traefik + SSL + Prometheus + Grafana dahil 11 servis
+docker-compose up -d      # Traefik + SSL + Prometheus + Grafana dahil 12 servis
 ```
 
 | Servis | Görev |
@@ -131,9 +144,11 @@ docker-compose up -d      # Traefik + SSL + Prometheus + Grafana dahil 11 servis
 | `postgres` / `redis` / `rabbitmq` | Veri, cache, kuyruk |
 | `seaweedfs` | S3 uyumlu nesne depolama (dosya + yedek) |
 | `prometheus` / `grafana` / `alertmanager` | İzleme & alarm |
-| `adminer` | Veritabanı yönetimi |
+| `node-exporter` / `postgres-exporter` | Sistem ve veritabanı metrikleri |
 
-Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/yedekleme için [`docs/OPERASYON.md`](docs/OPERASYON.md), arayüz kuralları için [`docs/TASARIM-SISTEMI.md`](docs/TASARIM-SISTEMI.md).
+> İsteğe bağlı profiller: `adminer` (`debug`) ve `k6` (`loadtest`).
+>
+> Canlıya geçiş için [`docs/GO-LIVE.md`](docs/GO-LIVE.md), günlük operasyon/yedekleme ve PITR WAL arşivi için [`docs/OPERASYON.md`](docs/OPERASYON.md), arayüz kuralları için [`docs/TASARIM-SISTEMI.md`](docs/TASARIM-SISTEMI.md).
 
 ---
 
@@ -160,7 +175,7 @@ Her `push` ve `PR`'da GitHub Actions ile backend, frontend, e2e, docs ve güvenl
 
 ```
 raspel-erp/
-├── backend/                 # Spring Boot 3.5 REST API (564 Java dosyası, 76 controller)
+├── backend/                 # Spring Boot 3.5 REST API (1.318 Java dosyası, 135 controller)
 │   └── src/main/
 │       ├── java/com/raspel/erp/   # controller · service · repository · entity · dto · config
 │       └── resources/db/migration # Flyway (223 migration)
@@ -168,9 +183,9 @@ raspel-erp/
 ├── frontend/                # Vue 3 SPA + Vite + PrimeVue 4
 │   └── src/
 │       ├── views/           # 116 görünüm (lazy-loaded)
-│       ├── components/      # 139 paylaşılan bileşen
+│       ├── components/      # 267 paylaşılan bileşen
 │       ├── stores/          # 16 Pinia store
-│       ├── composables/     # 52 composable
+│       ├── composables/     # 91 composable
 │       └── locales/         # tr.json / en.json
 │
 ├── config/                  # Traefik · Prometheus · Grafana
