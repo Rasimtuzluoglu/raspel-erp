@@ -946,9 +946,6 @@ onUnmounted(() => {
   color: var(--text-muted);
   pointer-events: none;
 }
-.bilgi-ara :deep(input) {
-  padding-left: calc(var(--space-6) + var(--space-1));
-}
 .bilgi-etiket {
   font-size: var(--font-xs);
   font-weight: var(--weight-semibold);

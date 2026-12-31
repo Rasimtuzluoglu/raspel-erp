@@ -1710,6 +1710,19 @@ button.menu-grup:first-of-type {
   background: var(--accent-soft-strong) !important;
   color: var(--accent-text) !important;
 }
+/* Bos sonuc paneli: Select / MultiSelect / AutoComplete secenek yokken
+   `emptyMessage` / `emptyFilterMessage` metnini gosterir. Bu satir dolu
+   secenek satiri kadar yer kaplamali ki panel ince bir seride dusmesin. */
+.p-select-empty-message,
+.p-multiselect-empty-message,
+.p-autocomplete-empty-message {
+  display: flex !important;
+  align-items: center;
+  min-height: 44px;
+  padding: 12px 14px !important;
+  color: var(--text-muted) !important;
+  font-size: var(--font-md) !important;
+}
 
 .p-inputtext {
   background: var(--bg-card) !important;
@@ -3585,6 +3598,16 @@ body {
 .p-iconfield .p-inputicon {
   color: var(--text-muted) !important;
   font-size: 0.875rem !important;
+}
+/* `.filtre-girdi` / `.bilgi-ara`: ikon sarmalayicinin solunda absolute durur,
+   input'un sol dolgusu ikonun altina metin kaymasin diye ayrilir. Bu dolgu
+   scoped `:deep(input)` ile yaziliyordu ve global `.p-inputtext { padding ...
+   !important }` kurali tarafindan eziliyordu (ikon placeholder'in uzerine
+   biniyordu). Tek kaynak olarak burada `!important` ile garanti edilir;
+   boylece 18 ekrandaki kopyalar gerekmez. */
+:is(.filtre-girdi, .bilgi-ara) > .p-inputtext,
+:is(.filtre-girdi, .bilgi-ara) > input {
+  padding-left: calc(var(--space-6) + var(--space-3) + var(--space-1)) !important;
 }
 
 /* Hareket azaltma tercihi: tum gecis ve animasyonlar kapanir (erisilebilirlik).

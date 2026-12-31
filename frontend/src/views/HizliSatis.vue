@@ -4215,7 +4215,7 @@ usePosKisayollar(
     scrollbar-width: thin;
   }
   .kategori-cip {
-    min-height: 44px;
+    min-height: var(--dokunma-hedef);
     padding-inline: var(--space-5);
     scroll-snap-align: start;
   }

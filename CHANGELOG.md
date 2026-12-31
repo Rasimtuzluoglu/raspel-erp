@@ -2,6 +2,22 @@
 
 Tüm önemli değişiklikler ve sürüm notları bu dosyada takip edilir.
 
+## [2.32.3] - 2026-12-31 (Arama kutusu ikonu, boş panel ve POS kategori çipleri)
+
+### Arama kutusu ikonu çakışması
+- `app.css` içindeki global `.p-inputtext` dolgusu, `.filtre-girdi` / `.bilgi-ara` sarmalayıcılarının scoped sol dolgusunu eziyordu; “Makale ara…” gibi 18 ekranda büyüteç ikonu placeholder metnine biniyordu.
+- `:is(.filtre-girdi, .bilgi-ara) > .p-inputtext, :is(.filtre-girdi, .bilgi-ara) > input { padding-left: calc(var(--space-6) + var(--space-1)) !important }` ortak kuralı eklendi; 17 ekrandaki `.filtre-girdi :deep(input)` ve Bilgi Bankası’ndaki `.bilgi-ara :deep(input)` kopyaları kaldırıldı. Kapsanan ekranlar: Bilgi Bankası, Bakım, Abonelikler, Destek, EBelge, Filo, Imzalar, İşe Alım, Kalite, Otomasyon, Özlük, Özel Alanlar, Pazarlama, Performans, PLM, Servis, Tedarik, Voip.
+
+### Boş açılır panel
+- PrimeVue dil paketlerine `emptyMessage` / `emptyFilterMessage` / `emptySelectionMessage` eklendi (`Kayıt bulunamadı` / `Sonuç bulunamadı` / `Seçim yok`; EN karşılıkları). Seçenek yokken boş satıra düşüp ince şerit gibi kalan Select/MultiSelect/AutoComplete panelleri artık okunur.
+- `app.css` içinde `.p-select-empty-message`, `.p-multiselect-empty-message`, `.p-autocomplete-empty-message` için min 44px yükseklik, rahat padding ve muted renk tanımlandı.
+
+### Hızlı Satış kategori çipleri
+- “Mevcut Ürünler” altındaki `.kategori-cip` çipleri 12.5px / 26px’ten 14px / 600, min 36px yükseklik, güçlü kenarlık ve tam kontrastlı sayaç (13px, opacity 1) ile okunur hale getirildi; yinelenen `.kategori-cip` tanımı temizlendi. `.pos-buyuk` modunda 16px / 44px, dokunmatikte 44px hedef.
+
+### Testler
+- Frontend: `arama-kutusu-stil.spec.js` ortak dolgu kuralı + eski scoped kopya taraması; `useLocale.spec.js` boş panel mesajları; yeni `primevueBosPanel.spec.js` boş Select mesajı (tr/en). Tam paket **501 dosya / 5129 test**; lint, i18n:check/strict, design:check, build ve bundle (157,9 KB JS / 21,9 KB CSS gzip) temiz.
+
 ## [2.32.2] - 2026-12-31 (Cari bakiye gösterimi + açılış fişi işareti)
 
 ### Cari bakiye gösterimi

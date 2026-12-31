@@ -787,32 +787,66 @@
 }
 .kategori-cipler {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: var(--space-2);
   overflow-x: auto;
-  padding-bottom: 6px;
-  margin-bottom: 8px;
+  padding: 2px 2px 6px;
+  margin-bottom: var(--space-2);
   scrollbar-width: thin;
 }
+/* Kategori cipleri: okunur (14px, 600) ve rahat tiklanir (min 36px, dokunmatikte
+   44px) olmali. Tek tanim burada; asagidaki eski kopya kaldirildi (HizliSatis.vue
+   scoped dosyasinda yalnizca dokunmatik medya kurali kalir). */
 .kategori-cip {
   flex: 0 0 auto;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--cip-yukseklik-md);
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  padding: 5px 13px;
-  font-size: var(--font-12-5);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: var(--font-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all var(--dur-fast, 0.15s) var(--ease-standard, ease);
+  transition: background var(--dur-fast, 0.15s) var(--ease-standard, ease),
+    border-color var(--dur-fast, 0.15s) var(--ease-standard, ease),
+    color var(--dur-fast, 0.15s) var(--ease-standard, ease);
 }
 .kategori-cip:hover {
   border-color: var(--accent-border);
-  color: var(--text-primary);
+  background: var(--accent-soft);
+}
+.kategori-cip:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
 }
 .kategori-cip.aktif {
-  background: var(--accent-soft-strong);
-  border-color: var(--accent-border);
-  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
   font-weight: 700;
+}
+.kategori-cip.aktif:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+/* Buyuk yazi modu: cip ve sayac daha da buyur. */
+.pos-buyuk .kategori-cip {
+  min-height: var(--dokunma-hedef);
+  padding: 8px 18px;
+  font-size: var(--font-16);
+}
+.pos-buyuk .kategori-cip-adet {
+  min-width: 26px;
+  padding: 2px 8px;
+  font-size: var(--font-lg);
 }
 .product-grid {
   display: grid;
@@ -1419,16 +1453,7 @@
   justify-content: center;
 }
 
-/* Kategori + cok satan cipleri */
-.kategori-cip {
-  border-radius: var(--radius-pill);
-  transition: all var(--dur-fast, 0.15s) ease;
-}
-.kategori-cip.aktif {
-  background: var(--accent);
-  color: var(--accent-contrast, var(--teal-975));
-  border-color: var(--accent);
-}
+/* Cok satan cipleri (kategori cipleri yukarida tek yerde tanimli). */
 .cok-satan-chip {
   border-radius: var(--radius-xl);
   transition: transform var(--dur-fast, 0.15s) ease, border-color var(--dur-fast, 0.15s) ease;
@@ -1605,16 +1630,23 @@
 /* Kategori cipindeki gercek urun sayisi. TUM katalogdan gelir; once
    yalnizca yuklenen sayfadan turetiyordu ve yanlis gosteriyordu. */
 .kategori-cip-adet {
-  margin-left: 5px;
-  padding: 1px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 7px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
-  font-size: var(--font-xs);
+  background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  color: var(--text-primary);
+  font-size: var(--font-md);
+  font-weight: 700;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
-  opacity: 0.75;
+  opacity: 1;
 }
 .kategori-cip.aktif .kategori-cip-adet {
-  background: color-mix(in srgb, var(--accent-contrast) 25%, transparent);
+  background: color-mix(in srgb, var(--accent-contrast) 24%, transparent);
+  color: var(--accent-contrast);
   opacity: 1;
 }
 

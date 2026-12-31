@@ -50,6 +50,11 @@ export const pvTr = {
   // AutoComplete tabanli aramalarda bos sonuc duyurusu (varsayilani Ingilizce).
   autoComplete: { emptySearchMessage: 'Sonuç bulunamadı' },
   emptySearchMessage: 'Sonuç bulunamadı',
+  // Select / MultiSelect / AutoComplete bos panel mesajlari (varsayilani bos
+  // oldugu icin panel ince bir seride dusuyordu).
+  emptyMessage: 'Kayıt bulunamadı',
+  emptyFilterMessage: 'Sonuç bulunamadı',
+  emptySelectionMessage: 'Seçim yok',
   searchMessage: '{0} sonuç bulunur',
   // Diyalog kapatma dugmesi gibi ikon butonlarin ekran okuyucu adlari.
   aria: { close: 'Kapat' }

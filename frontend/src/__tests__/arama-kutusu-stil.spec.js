@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 /**
@@ -49,5 +49,24 @@ describe('arama kutusu ortak stili', () => {
   it('IconField icindeki ikon icin sol dolguyu korur', () => {
     expect(ARAMA_BLOGU).toMatch(/\.p-iconfield \.p-inputtext \{[\s\S]*padding-inline-start: 2\.5rem !important/)
     expect(ARAMA_BLOGU).toMatch(/\.p-iconfield \.p-inputicon \{[\s\S]*var\(--text-muted\) !important/)
+  })
+
+  it('filtre-girdi/bilgi-ara icin sol dolguyu !important ile garanti eder', () => {
+    expect(ARAMA_BLOGU).toContain(':is(.filtre-girdi, .bilgi-ara) > .p-inputtext')
+    expect(ARAMA_BLOGU).toContain(':is(.filtre-girdi, .bilgi-ara) > input')
+    expect(ARAMA_BLOGU).toMatch(
+      /:is\(\.filtre-girdi, \.bilgi-ara\) > input \{[\s\S]*padding-left: calc\(var\(--space-6\) \+ var\(--space-3\) \+ var\(--space-1\)\) !important/
+    )
+  })
+
+  it('ekranlarda ezilen scoped :deep(input) padding-left kopyasi kalmaz', () => {
+    const viewsDir = join(process.cwd(), 'src', 'views')
+    const ihlallar = readdirSync(viewsDir)
+      .filter((ad) => ad.endsWith('.vue'))
+      .filter((ad) => {
+        const kaynak = readFileSync(join(viewsDir, ad), 'utf8')
+        return /:(filtre-girdi|bilgi-ara)\s+:deep\(input\)\s*\{[^}]*padding-left/.test(kaynak)
+      })
+    expect(ihlallar).toEqual([])
   })
 })

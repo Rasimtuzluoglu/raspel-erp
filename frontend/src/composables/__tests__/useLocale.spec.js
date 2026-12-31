@@ -57,6 +57,20 @@ describe('useLocale', () => {
     expect(primeVueLocale('bilinmeyen').dayNames[0]).toBe('Pazar')
   })
 
+  it('bos panel mesajlari tr/en paketlerinde tanimlidir', () => {
+    const tr = primeVueLocale('tr')
+    expect(tr.emptyMessage).toBe('Kayıt bulunamadı')
+    expect(tr.emptyFilterMessage).toBe('Sonuç bulunamadı')
+    expect(tr.emptySelectionMessage).toBe('Seçim yok')
+    expect(tr.autoComplete.emptySearchMessage).toBe('Sonuç bulunamadı')
+
+    const en = primeVueLocale('en')
+    expect(en.emptyMessage).toBe('No records found')
+    expect(en.emptyFilterMessage).toBe('No results found')
+    expect(en.emptySelectionMessage).toBe('No selection')
+    expect(en.autoComplete.emptySearchMessage).toBe('No results found')
+  })
+
   it('main.js baslangic PrimeVue locale paketini kayitli dile gore secer', () => {
     const main = readFileSync(join(process.cwd(), 'src', 'main.js'), 'utf8')
     expect(main).toContain('primeVueLocale(kayitliDil)')

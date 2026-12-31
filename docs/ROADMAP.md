@@ -2,14 +2,21 @@
 
 > Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın. Bu belge planlanan çalışmaları takip eder.
 
-## Güncel Durum (v2.32.2 — Cari bakiye gösterimi + açılış fişi işareti)
+## Güncel Durum (v2.32.3 — Arama kutusu ikonu, boş panel ve POS kategori çipleri)
 
-- Testler: **3171 backend** (JUnit 5, 1 skipped) + **500 dosya / 5124 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
+- Testler: **3171 backend** (JUnit 5, 1 skipped) + **501 dosya / 5129 frontend** (Vitest) + **45 Cypress spec** — tümü yeşil; JaCoCo/Vitest coverage gate aktif.
 - Migration: **V1..V234** uygulanıyor (`V221` destek/bilgi/canlı destek, `V222` abonelik/pazarlama, `V223` dijital imza/OCR, `V224` teknik servis/tedarik, `V225` kalite/bakım/PLM, `V226` işe alım/performans/özlük/filo, `V227` özel alan/otomasyon, `V228` e-Defter/e-SMM + VoIP, `V229` S3 geçişi, `V230` cari hesap ticari alanları, `V231` virman merkezi, `V232` avans mahsubu, `V233` masraf merkezi/proje, `V234` dövizli hesaplar).
 - Nesne depolama: **SeaweedFS 4.59** (S3 uyumlu, AWS SDK v2 istemcisi, path-style, `S3_PUBLIC_ENDPOINT` ile imzalı URL); MinIO kaldırıldı. Mimari: `NesneDeposu` → `S3NesneDeposu` / `YerelNesneDeposu`.
 - E2E: **45 Cypress spec** CI'da (üretim çıktısı üzerinde); 27 ana ekranda axe WCAG 2.1 A/AA taraması.
 - Kalite kapıları: lint · `i18n:strict` · test · build · bundle bütçesi · axe · Trivy/Gitleaks.
 - İlk yük bundle: **157,9 KB JS / 21,9 KB CSS gzip** (bütçe 220/30 içinde).
+
+### Düzeltme / v2.32.3 — Arama kutusu ikonu, boş panel ve POS kategori çipleri (tamamlandı, v2.32.3)
+
+- **Arama kutuları:** Global `.p-inputtext` dolgusu, `.filtre-girdi` / `.bilgi-ara` sarmalayıcılarının sol dolgusunu eziyordu; “Makale ara…” ve 17 ekranda büyüteç ikonu metne biniyordu. `app.css` içinde ortak `:is(.filtre-girdi, .bilgi-ara) > input` `!important` dolgusu eklendi; 18 ekrandaki ezilen scoped kopyalar kaldırıldı.
+- **Boş açılır paneller:** PrimeVue tr/en dil paketlerine `emptyMessage` / `emptyFilterMessage` / `emptySelectionMessage` eklendi; `.p-select-empty-message`, `.p-multiselect-empty-message`, `.p-autocomplete-empty-message` için min 44px yükseklik + rahat padding tanımlandı.
+- **Hızlı Satış:** “Mevcut Ürünler” altındaki kategori çipleri 12.5px/26px’ten 14px/600, min 36px, okunur sayaç (13px, opacity 1) yapıldı; yinelenen stil temizlendi; `.pos-buyuk` 16px/44px, dokunmatik 44px.
+- **Doğrulama:** Frontend 501 dosya / 5129 test; lint/i18n:strict/design token/build/bundle temiz; canlıda ikon-metin ayrımı (5px boşluk), boş Select mesajı (44px satır) ve kategori çip ölçüleri (14px/600, 36px) doğrulandı; Lighthouse `/bilgi-bankasi` 100x4, `/hizli-satis` Accessibility 97 (mevcut `özet-indirim` ₺/% toggle target-size uyarısı; değişiklikle ilgisiz) + diğer kategoriler 100.
 
 ### Düzeltme / v2.32.2 — Cari bakiye gösterimi + açılış fişi işareti (tamamlandı, v2.32.2)
 

@@ -1845,9 +1845,6 @@ onMounted(() => {
   color: var(--text-muted);
   pointer-events: none;
 }
-.filtre-girdi :deep(input) {
-  padding-left: calc(var(--space-6) + var(--space-1));
-}
 .oa-hata {
   display: flex;
   align-items: center;
