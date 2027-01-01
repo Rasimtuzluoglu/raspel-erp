@@ -75,6 +75,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/kullanicilar/giris",
+                        "/api/kullanicilar/giris/sirket-profili",
                         "/api/kullanicilar/giris-2fa",
                         "/api/kullanicilar/giris-sirket",
                         "/api/kullanicilar/sifre-sifirlama-talebi",

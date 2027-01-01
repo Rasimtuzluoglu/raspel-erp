@@ -619,6 +619,56 @@ public interface FaturaRepository extends JpaRepository<Fatura, Long> {
                                  @Param("baslangic") java.time.LocalDate baslangic,
                                  @Param("bitis") java.time.LocalDate bitis);
 
+    /**
+     * Yonetici kokpiti: donemdeki SATIS + KESILDI fatura adedi (tum fatura
+     * satirlarini bellege almadan COUNT).
+     */
+    @Query("SELECT COUNT(f) FROM Fatura f WHERE f.sirketId = :sirketId " +
+            "AND f.tur = :tur AND f.durum = :durum AND f.tarih BETWEEN :baslangic AND :bitis")
+    long countSatisFaturalari(@Param("sirketId") Long sirketId,
+                              @Param("tur") Fatura.FaturaTur tur,
+                              @Param("durum") Fatura.FaturaDurum durum,
+                              @Param("baslangic") java.time.LocalDate baslangic,
+                              @Param("bitis") java.time.LocalDate bitis);
+
+    /** Yonetici kokpiti: en cok ciro yapan musteriler (SQL GROUP BY + LIMIT). */
+    @Query("SELECT f.cariHesap.id AS cariId, f.cariHesap.ad AS unvan, " +
+            "COALESCE(SUM(f.genelToplam), 0) AS toplamCiro, COUNT(f) AS faturaSayisi " +
+            "FROM Fatura f WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+            "AND f.tarih BETWEEN :baslangic AND :bitis AND f.cariHesap IS NOT NULL " +
+            "GROUP BY f.cariHesap.id, f.cariHesap.ad " +
+            "ORDER BY COALESCE(SUM(f.genelToplam), 0) DESC, f.cariHesap.id ASC")
+    List<TopMusteriSatisProjeksiyon> topMusteriler(@Param("sirketId") Long sirketId,
+                                                   @Param("tur") Fatura.FaturaTur tur,
+                                                   @Param("durum") Fatura.FaturaDurum durum,
+                                                   @Param("baslangic") java.time.LocalDate baslangic,
+                                                   @Param("bitis") java.time.LocalDate bitis,
+                                                   Pageable pageable);
+
+    /** Yonetici kokpiti: gun bazinda satis cirosu (SQL GROUP BY). */
+    @Query("SELECT DAY(f.tarih) AS gun, COALESCE(SUM(f.genelToplam), 0) AS ciro " +
+            "FROM Fatura f WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+            "AND f.tarih BETWEEN :baslangic AND :bitis GROUP BY DAY(f.tarih)")
+    List<GunlukSatisProjeksiyon> gunlukSatisCirosu(@Param("sirketId") Long sirketId,
+                                                   @Param("tur") Fatura.FaturaTur tur,
+                                                   @Param("durum") Fatura.FaturaDurum durum,
+                                                   @Param("baslangic") java.time.LocalDate baslangic,
+                                                   @Param("bitis") java.time.LocalDate bitis);
+
+    /**
+     * Nakit akisi projeksiyonu: yalnizca kalan tutari olan SATIS/ALIS faturalari
+     * ve projeksiyon penceresine giren (vadesi bitisten once olan) satirlar.
+     * Tum fatura basliklarini bellege yuklemek yerine DB tarafinda suzulur.
+     */
+    @Query("SELECT f.tur AS tur, f.vadeTarihi AS vadeTarihi, f.tarih AS tarih, f.kalanTutar AS kalanTutar " +
+            "FROM Fatura f WHERE f.sirketId = :sirketId " +
+            "AND f.durum = com.raspel.erp.entity.ticaret.Fatura.FaturaDurum.KESILDI " +
+            "AND f.tur IN :turler AND f.kalanTutar > 0 " +
+            "AND COALESCE(f.vadeTarihi, f.tarih) <= :bitis")
+    List<NakitAkisSatirProjeksiyon> nakitAkisAdaylari(@Param("sirketId") Long sirketId,
+                                                      @Param("turler") List<Fatura.FaturaTur> turler,
+                                                      @Param("bitis") java.time.LocalDate bitis);
+
     /** 3'lu eslesme: secili satinalma siparislerine bagli, iptal olmayan ALIS faturalari. */
     @Query("SELECT f FROM Fatura f WHERE f.sirketId = :sirketId " +
             "AND f.satinalmaSiparisId IN :siparisIds AND f.tur = :tur AND f.durum <> :durum " +

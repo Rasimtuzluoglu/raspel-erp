@@ -128,6 +128,36 @@ class SistemMerkeziH2EntegrasyonTest {
     }
 
     @Test
+    void auditZinciri_bastanSilinenKayitlardanSonraDaDogrulanir() {
+        long s = 99771L;
+        auditLogService.logBasit(1L, s, "OLUSTUR", "Fatura", 1L, "kayit 1", null, null, null, null, "Test", 10);
+        auditLogService.logBasit(1L, s, "OLUSTUR", "Fatura", 2L, "kayit 2", null, null, null, null, "Test", 10);
+        auditLogService.logBasit(1L, s, "OLUSTUR", "Fatura", 3L, "kayit 3", null, null, null, null, "Test", 10);
+        List<AuditLog> liste = auditLogRepository
+                .findBySirketIdAndKayitHashIsNotNullOrderByZincirSiraAscIdAsc(s);
+        assertEquals(3, liste.size());
+
+        // Saklama suresi dolan eski kayitlar zincirin basindan silinir.
+        auditLogRepository.delete(liste.get(0));
+        auditLogRepository.flush();
+        Map<String, Object> kirpik = auditExplorerService.zincirDogrula(s);
+        assertEquals(Boolean.TRUE, kirpik.get("gecerli"), "Basdan silinen kayitlar sonrasi zincir gecerli olmali: " + kirpik.get("neden"));
+        assertEquals(2L, kirpik.get("baslangicSira"));
+
+        // Aradaki bir kaydin silinmesi hala tespit edilir (ilk kayit yerinde kalir).
+        long s2 = 99772L;
+        auditLogService.logBasit(1L, s2, "OLUSTUR", "Fatura", 1L, "kayit 1", null, null, null, null, "Test", 10);
+        auditLogService.logBasit(1L, s2, "OLUSTUR", "Fatura", 2L, "kayit 2", null, null, null, null, "Test", 10);
+        auditLogService.logBasit(1L, s2, "OLUSTUR", "Fatura", 3L, "kayit 3", null, null, null, null, "Test", 10);
+        List<AuditLog> liste2 = auditLogRepository
+                .findBySirketIdAndKayitHashIsNotNullOrderByZincirSiraAscIdAsc(s2);
+        auditLogRepository.delete(liste2.get(1));
+        auditLogRepository.flush();
+        Map<String, Object> kopuk = auditExplorerService.zincirDogrula(s2);
+        assertEquals(Boolean.FALSE, kopuk.get("gecerli"));
+    }
+
+    @Test
     void oturumCihazEngellemeVeYetkiSimulasyonu() {
         Kullanici u = kullanici("Cihaz Kullanici", "USER");
         MockHttpServletRequest req = new MockHttpServletRequest();

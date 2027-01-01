@@ -1242,10 +1242,9 @@
                 </FormField>
                 <FormField :label="t('otomasyon.aksiyonBitis')">
                   <template #default="{ id }">
-                    <InputText
+                    <AppDatePicker
                       :id="id"
                       v-model="aksiyon.bitis"
-                      type="date"
                       class="w-full"
                       :data-test="`aksiyon-bitis-${index}`"
                     />
@@ -2416,6 +2415,7 @@ import AppDialog from '../components/AppDialog.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import FormField from '../components/FormField.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import InputText from 'primevue/inputtext'

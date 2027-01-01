@@ -5,6 +5,7 @@ import {
   useTheme,
   aksanMetinRengi,
   kontrastOrani,
+  sirketPaletIndeksi,
   SIRKET_PALETLERI,
   TEMA_PALETLERI
 } from '../useTheme.js'
@@ -186,6 +187,77 @@ describe('sirket paletleri', () => {
     initTheme()
     expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#ec4899')
     expect(localStorage.getItem('raspel_primary_color')).toBeNull()
+  })
+})
+
+describe('sirket paleti uygulama yardimcilari', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useTheme().applyMode('dark')
+  })
+
+  it('sirketPaletIndeksi id -> indeks eslemesini deterministik yapar', () => {
+    expect(sirketPaletIndeksi(0)).toBe(0)
+    expect(sirketPaletIndeksi(4)).toBe(4)
+    expect(sirketPaletIndeksi(6)).toBe(0)
+    expect(sirketPaletIndeksi(7)).toBe(1)
+    expect(sirketPaletIndeksi('13')).toBe(1)
+    expect(sirketPaletIndeksi(3)).toBe(3)
+    expect(sirketPaletIndeksi(-3)).toBe(3)
+    expect(sirketPaletIndeksi('abc')).toBe(0)
+    expect(sirketPaletIndeksi(null)).toBe(0)
+  })
+
+  it('sirketPaletiUygula id paletini kalici olmadan uygular', () => {
+    const { sirketPaletiUygula } = useTheme()
+    const uygulandi = sirketPaletiUygula(7)
+    expect(uygulandi).toBe(true)
+    const stil = document.documentElement.style
+    expect(stil.getPropertyValue('--accent')).toBe(SIRKET_PALETLERI[1].accent)
+    expect(stil.getPropertyValue('--accent-hover')).toBe(SIRKET_PALETLERI[1].accentHover)
+    expect(localStorage.getItem('raspel_primary_color')).toBeNull()
+    expect(localStorage.getItem('raspel_primary_color_user')).toBeNull()
+  })
+
+  it('sirketPaletiUygula explicit kullanici rengini ezmez', () => {
+    const { applyColor, sirketPaletiUygula } = useTheme()
+    applyColor('#175cd3')
+    expect(sirketPaletiUygula(2)).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#175cd3')
+    expect(localStorage.getItem('raspel_primary_color')).toBe('#175cd3')
+  })
+
+  it('paletIndeksiUygula verilen indeksi uygular; gecersiz indeks yok sayilir', () => {
+    const { paletIndeksiUygula } = useTheme()
+    expect(paletIndeksiUygula(2)).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[2].accent
+    )
+    expect(paletIndeksiUygula(9)).toBe(false)
+    expect(paletIndeksiUygula(-1)).toBe(false)
+    expect(paletIndeksiUygula(null)).toBe(false)
+    expect(paletIndeksiUygula(undefined)).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[2].accent
+    )
+  })
+
+  it('paletIndeksiUygula explicit kullanici rengini ezmez', () => {
+    const { applyColor, paletIndeksiUygula } = useTheme()
+    applyColor('#175cd3')
+    expect(paletIndeksiUygula(3)).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#175cd3')
+  })
+
+  it('varsayilanPaletUygula petrol paletine doner; explicit rengi ezmez', () => {
+    const { paletIndeksiUygula, varsayilanPaletUygula, applyColor } = useTheme()
+    paletIndeksiUygula(1)
+    expect(varsayilanPaletUygula()).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#0f766e')
+
+    applyColor('#175cd3')
+    expect(varsayilanPaletUygula()).toBe(false)
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#175cd3')
   })
 })
 

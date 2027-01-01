@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('maasBordro.title')"
       :subtitle="t('maasBordro.subtitle')"
+      icon="pi pi-money-bill"
     >
       <template #actions>
         <Button

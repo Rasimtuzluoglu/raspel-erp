@@ -641,13 +641,13 @@
 
         <div class="form-alan">
           <label for="zarf-son-tarih">{{ t('imza.formSonTarih') }}</label>
-          <input
+          <AppDatePicker
             id="zarf-son-tarih"
             v-model="zarfForm.sonTarih"
-            type="datetime-local"
-            class="tarih-girdi"
+            mode="datetime"
+            class="w-full"
             data-test="zarf-son-tarih"
-          >
+          />
           <small class="alan-ipucu">{{ t('imza.formSonTarihYardim') }}</small>
           <p
             v-if="zarfFormHata.sonTarih"
@@ -824,6 +824,7 @@ import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import KpiKart from '../components/KpiKart.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import Button from 'primevue/button'

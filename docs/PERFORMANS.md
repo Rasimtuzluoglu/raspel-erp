@@ -138,3 +138,41 @@ curl http://localhost/api/durum
 - **Cache/pool:** Hikari `maximum-pool-size=15`, Redis global TTL 300 sn (prod 600 sn), Hibernate batch 50, `open-in-view=false`; `CacheYardimci` commit sonrası anahtar bazlı temizleme kullanıyor.
 
 > Bu bölüm Faz 2 kapanışında frontend entegrasyonu ve doğrulama çıktılarıyla güncellenecektir.
+
+## 2027-01-01 Bağımlılık ve Performans Turu
+
+### Docker bağımlılık ve imaj düzeni
+
+- **Varsayılan servis sayısı 12 → 7:** Prometheus, Grafana, Alertmanager, node-exporter, postgres-exporter `monitoring` profiline alındı (`docker compose --profile monitoring up -d`). `adminer` (`debug`) ve `k6` (`loadtest`) profilli kaldı.
+- **Backend Dockerfile:** `chown -R /app` sonrası JAR kopyalama kaldırıldı; `COPY --chown` ile mükerrer ~144 MB katman önlendi. `curl` yerine busybox `wget` healthcheck'i; Maven/npm bağımlılıkları için BuildKit cache mount eklendi. Backend yeniden derleme süresi cache ile **~28 sn**.
+- **Sürüm pinleri:** `postgres:16.12-alpine`, `redis:7.4.4-alpine`, `rabbitmq:4.1.4-management-alpine`, `node:24.12.0-alpine`, `nginx:1.28.1-alpine`, `traefik:v3.6`, `grafana/grafana:12.0.6`, `prom/prometheus:v3.5.0`, `prom/alertmanager:v0.28.1`, `prom/node-exporter:v1.9.1`, `prometheuscommunity/postgres-exporter:v0.17.1`; Maven/Temurin 21 güncel imajları. RabbitMQ 4.1.4 mevcut 3.13 veri hacmiyle feature flag'ler etkin olarak sorunsuz başladı.
+- Grafana ve Alertmanager'a healthcheck eklendi; Traefik ping endpoint'i olmadığından healthcheck eklenmedi.
+
+### Backend ölçümleri (100.000 fatura / 300.000 kalem test verisi)
+
+| Ölçüm | Önce | Sonra |
+|---|---:|---:|
+| `/api/yonetici-kokpit?yil=2026&ay=8` soğuk | 849 ms | **169 ms** (~%80 azalma) |
+| `/api/dashboard/kokpit` tam cache soğuk | ~1.617 ms | **~896 ms** (~%45 azalma) |
+| `/api/dashboard/kokpit` sıcak | ~60 ms | ~54 ms |
+
+- `YoneticiKokpitService`: dönem faturalarının tamamını ve `getKalemler()` ile kalemleri yükleyen akış; `COUNT`, en çok ciro yapan müşteri, en çok satan ürün ve günlük ciro SQL agregasyonlarına taşındı (yeni projeksiyonlar + H2 testi).
+- `DashboardService.kokpitGrafikOzeti`: kokpit yanıtı için yalnız gerekli grafik alt kümesi hesaplanıyor; kategori kârlılığı, en çok satanlar, hedef, bütçe gibi tam grafik sorguları kokpit açılışından çıkarıldı.
+- `RaporService.nakitAkisiProjeksiyonu`: tüm fatura başlıklarını yüklemek yerine açık faturaları DB'de süzüyor (`nakitAkisAdaylari`) ve sonuç `dashboard` cache'inde tutuluyor; yaşlandırma kovaları için hafif `yaslandirmaKovalari` eklendi ve kokpit yalnız kovaları kullanıyor.
+- `TenantCacheManager` / `CacheYardimci`: tenant bağlamı olmayan scheduler çağrıları artık `dashboard:t*` gibi tüm tenant kopyalarını temizliyor (stale dashboard TTL sorunu giderildi).
+- k6 test istemcisi güncel CSRF + httpOnly JWT cookie akışına uygun hale getirildi; smoke testi **%100 check, %0 hata**.
+
+### Frontend ilk yükleme (Dashboard grafik bölgesi)
+
+| Chunk | Önce | Sonra |
+|---|---:|---:|
+| `Dashboard-*.js` | 206,12 kB (gzip 56,85) | **174,16 kB (gzip 50,12)** |
+| `KokpitGrafikler-*.js` | Dashboard içinde | 33,67 kB (gzip 8,51) — talep üzerine |
+| `KokpitGrafikler-*.css` | Dashboard içinde | 14,86 kB (gzip 2,74) — talep üzerine |
+| İlk yük (`bundle:check`) | 158,6 KB gzip JS / 22,2 KB CSS | 158,6 KB gzip JS / 22,2 KB CSS (bütçe 220/30) |
+
+- `KokpitGrafikler` `defineAsyncComponent` ile tembel yüklendi; görünürlük `IntersectionObserver` ile izleniyor, öncesinde token-only iskelet (4 kart + `role=status`) gösteriliyor. Bölge görünür olunca chunk, CSS ve `/api/dashboard/grafikler` isteği geliyor.
+- `chart.js` içeren `chart-vendor` chunk'ı zaten Dashboard'da değildi; kazanç grafik bileşenleri + CSS'in Dashboard paketinden çıkmasından geliyor.
+- Playwright ile fixture API üzerinde doğrulandı: ilk yükte grafik chunk/CSS/API isteği yok; kaydırınca render; CLS 1440px'te 628→627px, 390px'te 1196→1200px; yatay taşma yok.
+- Canlı Docker doğrulaması (gerçek backend, 1440×900): ilk yükte `KokpitGrafikler` chunk/CSS ve `/api/dashboard/grafikler` istenmedi; Analiz bölgesine kaydırınca üçü de geldi ve 4 kart render edildi; yatay taşma yok, konsol hatası yok. Chrome performans izi: **LCP 896 ms, CLS 0,00**; Lighthouse (snapshot): **Accessibility 100, Best Practices 100, SEO 100, Agentic Browsing 100**.
+- `npm run lint`, `i18n:strict`, `design:check`, `build`, `build:analyze`, `bundle:check` temiz; tam Vitest **513 dosya / 5257 test**.

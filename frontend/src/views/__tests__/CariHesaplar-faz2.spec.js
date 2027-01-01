@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
@@ -8,11 +10,13 @@ import i18n from '../../i18n.js'
 import CariHesaplar from '../CariHesaplar.vue'
 
 /**
- * FAZ 2 — Yeni/Duzenle cari formu: iki kolon + bolum kartlari.
+ * FAZ 2 — Yeni/Duzenle cari formu: 3 sekmeli sadelesmis duzen.
  *
- * Sozlesme: form govdesi iki kolona bolunur (`.form-kolon`), her bolum bir
- * karttir (`.form-section`) ve "Ek Bilgiler" tam genislik alir
- * (`.form-section-genis`). Alan adlari ve davranis degismedi.
+ * Sozlesme: form govdesi PrimeVue TabView ile uc sekmeye ayrilir
+ * (Temel Bilgiler / Adres & Finans / Ticari & Ek); bes mantiksal bolum
+ * (`.form-section` + `--temel/--adres/--finans/--ticari/--ek`) sekmeler
+ * altinda gruplanir, panel alani sabit yukseklikte kendi icinde kayar.
+ * Alan adlari, id'ler ve davranis degismedi.
  */
 
 vi.mock('../../api/index.js', () => ({
@@ -68,8 +72,10 @@ const stubs = {
   SelectButton: true,
   Tag: true,
   Skeleton: true,
-  TabView: { template: '<div><slot /></div>' },
-  TabPanel: { template: '<div><slot /></div>' }
+  // TabView/TabPanel stub'i iki slota da yer verir: testte tum sekmelerin
+  // icerigi DOM'a basilir (gercek TabView da pasif paneli DOM'da tutar).
+  TabView: { template: '<div class="p-tabview"><slot /></div>' },
+  TabPanel: { template: '<div class="p-tabview-panel"><slot name="header" /><slot /></div>' }
 }
 
 const kur = () =>
@@ -80,21 +86,47 @@ const kur = () =>
     }
   })
 
+const formKaynagi = () => readFileSync(
+  join(process.cwd(), 'src/components/cari/CariHesapFormDialog.vue'),
+  'utf8'
+)
+
 describe('CariHesaplar — Faz2 form duzeni', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('form iki kolona bolunur', async () => {
+  it('form uc sekmeli TabView duzenine sahiptir', async () => {
     const w = kur()
     await new Promise((r) => setTimeout(r, 60))
-    expect(w.findAll('.dialog-form .form-kolon')).toHaveLength(2)
+
+    expect(w.findAll('.dialog-form .p-tabview-panel')).toHaveLength(3)
+    const kaynak = formKaynagi()
+    expect(kaynak).toMatch(/<TabView[\s\S]*?class="form-sekmeler"/)
+    expect(kaynak.match(/<TabPanel/g) || []).toHaveLength(3)
+    expect(kaynak).toContain('v-model:active-index="aktifSekme"')
   })
 
-  it('her bolum bir karttir ve Ek Bilgiler tam genislik alir', async () => {
+  it('bes mantiksal bolum sekmeler altinda gruplanir (5 bolum, 3 sekme)', async () => {
     const w = kur()
     await new Promise((r) => setTimeout(r, 60))
     const bolumler = w.findAll('.dialog-form .form-section')
-    expect(bolumler.length).toBeGreaterThanOrEqual(5)
-    expect(w.find('.dialog-form .form-section-genis').exists()).toBe(true)
+    expect(bolumler).toHaveLength(5)
+    for (const sinif of ['temel', 'adres', 'finans', 'ticari', 'ek']) {
+      expect(w.find(`.dialog-form .form-section--${sinif}`).exists(), sinif).toBe(true)
+    }
+    // Sekme ici iki kolon grid (eski tek-ekran grid-template-areas kaldirildi).
+    const kaynak = formKaynagi()
+    expect(kaynak).toMatch(
+      /\.form-sekme-kolonlar\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/
+    )
+    expect(kaynak).not.toMatch(/grid-template-areas/)
+  })
+
+  it('panel alani sabit yukseklikte ve kendi icinde kayar (sekmeler arasi ziplama yok)', () => {
+    const kaynak = formKaynagi()
+    const panelKurali = kaynak.match(/\.form-sekmeler :deep\(\.p-tabview-panels\)\s*\{([^}]*)\}/)
+    expect(panelKurali).toBeTruthy()
+    expect(panelKurali[1]).toMatch(/height:\s*clamp\(/)
+    expect(panelKurali[1]).toMatch(/overflow-y:\s*auto/)
   })
 
   it('temel alanlar korunur (ad, iban, kredi, temsilci)', async () => {
@@ -103,7 +135,7 @@ describe('CariHesaplar — Faz2 form duzeni', () => {
     const html = w.find('.dialog-form').html()
     expect(html).toContain('id="ad"')
     expect(html).toContain('id="iban"')
-    expect(html).toContain('id="krediLimiti"')
+    expect(html).toContain('input-id="krediLimiti"')
     expect(html).toContain('id="temsilciId"')
   })
 })

@@ -33,6 +33,11 @@ public interface SohbetMesajRepository extends JpaRepository<SohbetMesaj, Long> 
 
     long countBySirketIdAndOdaIdIsNullAndIdGreaterThan(Long sirketId, Long id);
 
+    /** Saklama suresi dolan sohbet mesajlari (retention job). */
+    List<SohbetMesaj> findTop500ByOlusturmaTarihiBeforeAndIdGreaterThanOrderByIdAsc(Instant tarih, Long id);
+
+    long countByOlusturmaTarihiBefore(Instant tarih);
+
     /**
      * Oda silinirken mesajlari da temizler. Onceden oda silinse bile mesajlar
      * `oda_id` ile oksuz kaliyordu (FK yok), zamanla cop veri birikiyordu.

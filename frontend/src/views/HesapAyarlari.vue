@@ -110,30 +110,14 @@
             class="bolum-secici-etiket"
             for="bolum-secici"
           >{{ t('hesapAyarlari.bolumSec') }}</label>
-          <select
+          <AppSelect
             id="bolum-secici"
             v-model="bolumSecim"
             class="bolum-secici-input"
+            :options="bolumSecenekleri"
+            :aria-label="t('hesapAyarlari.bolumSec')"
             data-test="bolum-secici"
-          >
-            <option value="genelBakis">
-              {{ t('hesapAyarlari.genelBakis') }}
-            </option>
-            <option
-              v-if="bolumYetkisiz"
-              :value="aktifAnahtar"
-              disabled
-            >
-              {{ aktifBolumBilgi.label }}
-            </option>
-            <option
-              v-for="b in gorunurBolumler"
-              :key="b.key"
-              :value="b.key"
-            >
-              {{ b.label }}
-            </option>
-          </select>
+          />
         </div>
 
         <nav
@@ -1491,6 +1475,7 @@ import {
   yonetimGruplari
 } from '../config/ayarlar.js'
 import IlkZiyaretIpuclari from '../components/IlkZiyaretIpuclari.vue'
+import AppSelect from '../components/form/AppSelect.vue'
 import BildirimTercihListesi from '../components/BildirimTercihListesi.vue'
 import BildirimKanallari from '../components/BildirimKanallari.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
@@ -1718,6 +1703,20 @@ const bolumSecim = computed({
     }
     bolumSec(deger)
   }
+})
+
+const bolumSecenekleri = computed(() => {
+  const secenekler = [{ label: t('hesapAyarlari.genelBakis'), value: 'genelBakis' }]
+  if (bolumYetkisiz.value) {
+    secenekler.push({
+      label: aktifBolumBilgi.value.label,
+      value: aktifAnahtar.value,
+      disabled: true
+    })
+  }
+  return secenekler.concat(
+    gorunurBolumler.value.map((bolum) => ({ label: bolum.label, value: bolum.key }))
+  )
 })
 
 // Sekme basligi mevcut rota desenini korur: "<Bolum> · RasPel ERP";

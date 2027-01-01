@@ -17,6 +17,7 @@ vi.mock('vue-router', async (importOriginal) => {
 })
 
 import TedarikTeklif from '../TedarikTeklif.vue'
+import AppDatePicker from '../../components/form/AppDatePicker.vue'
 
 const ButtonStub = {
   props: ['label', 'disabled', 'loading', 'type'],
@@ -118,7 +119,9 @@ describe('TedarikTeklif (public tedarikci teklif sayfasi)', () => {
     await w.get('[data-test="tt-fiyat-11"]').setValue('120')
     await w.get('[data-test="tt-kdv-11"]').setValue('20')
     await w.get('[data-test="tt-marka-11"]').setValue('Marka X')
-    await w.get('[data-test="tt-gecerlilik"]').setValue('2099-02-01')
+    const gecerlilik = w.getComponent(AppDatePicker)
+    gecerlilik.vm.$emit('update:modelValue', '2099-02-01')
+    await w.vm.$nextTick()
     await w.get('[data-test="tt-teslim-gun"]').setValue('5')
     await w.get('[data-test="tt-notlar"]').setValue('Sevkiyat dahil')
     await flushPromises()
@@ -184,7 +187,7 @@ describe('TedarikTeklif (public tedarikci teklif sayfasi)', () => {
     expect(w.get('[data-test="tt-kdv-11"]').element.value).toBe('10')
     expect(w.get('[data-test="tt-marka-11"]').element.value).toBe('M1')
     expect(w.get('[data-test="tt-kalem-teslim-11"]').element.value).toBe('3')
-    expect(w.get('[data-test="tt-gecerlilik"]').element.value).toBe('2099-03-01')
+    expect(w.getComponent(AppDatePicker).props('modelValue')).toBe('2099-03-01')
     expect(w.get('[data-test="tt-teslim-gun"]').element.value).toBe('4')
     expect(w.get('[data-test="tt-notlar"]').element.value).toBe('Mevcut not')
     expect(w.get('[data-test="tt-genel-toplam"]').text()).toContain('220,00')

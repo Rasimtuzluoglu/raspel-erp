@@ -4,7 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
 import i18n from '../../i18n.js'
 import Dashboard from '../Dashboard.vue'
-import { dashboardAPI, excelAPI, dovizAPI } from '../../api/index.js'
+import AppSelect from '../../components/form/AppSelect.vue'
+import { dashboardAPI, excelAPI, dovizAPI, ajandaAPI } from '../../api/index.js'
 import { __sonOlay, __bagli, __aktif } from '../../composables/useDashboardCanli.js'
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }))
@@ -35,6 +36,9 @@ vi.mock('../../api/index.js', () => ({
   cariHesapAPI: {
     filtreli: vi.fn().mockResolvedValue({ data: [] }),
     getById: vi.fn().mockResolvedValue({ data: null })
+  },
+  ajandaAPI: {
+    yaklasan: vi.fn()
   }
 }))
 
@@ -265,6 +269,7 @@ describe('Dashboard kokpiti', () => {
       }
     })
     excelAPI.dashboard.mockResolvedValue({ data: new Blob(['x']) })
+    ajandaAPI.yaklasan.mockResolvedValue({ data: [] })
   })
 
   afterEach(() => {
@@ -354,24 +359,17 @@ describe('Dashboard kokpiti', () => {
     expect(routerPush).toHaveBeenCalledWith({ path: '/onaylar', query: { tur: 'IZIN' } })
   })
 
-  it('yogunlukTercihiDegisirVeSaklanir', async () => {
-    const wrapper = mountDashboard()
-    await flushPromises()
-
-    expect(wrapper.find('[data-test="dashboard-kokpit"]').classes()).toContain('kokpit-sayfa--kompakt')
-
-    await wrapper.find('[data-test="kokpit-yogunluk"]').trigger('click')
-
-    expect(wrapper.find('[data-test="dashboard-kokpit"]').classes()).toContain('kokpit-sayfa--ferah')
-    expect(localStorage.getItem('raspel_dashboard_yogunluk')).toBe('ferah')
-  })
-
-  it('kayitliYogunlukAcilistaUygulanir', async () => {
+  it('yogunluk dugmesi kaldirildi ve kok sayfa sinifi notr kalir', async () => {
+    // Eski tercih localStorage'da duruyorsa bile gorunumu etkilememeli.
     localStorage.setItem('raspel_dashboard_yogunluk', 'ferah')
     const wrapper = mountDashboard()
     await flushPromises()
 
-    expect(wrapper.find('[data-test="dashboard-kokpit"]').classes()).toContain('kokpit-sayfa--ferah')
+    expect(wrapper.find('[data-test="kokpit-yogunluk"]').exists()).toBe(false)
+    const siniflar = wrapper.find('[data-test="dashboard-kokpit"]').classes()
+    expect(siniflar).toContain('kokpit-sayfa')
+    expect(siniflar.filter((s) => s.startsWith('kokpit-sayfa--'))).toEqual([])
+    expect(localStorage.getItem('raspel_dashboard_yogunluk')).toBe('ferah')
   })
 
   it('nakitTakvimiTiklayincaAcilir', async () => {
@@ -518,7 +516,7 @@ describe('Dashboard kokpiti', () => {
     const wrapper = mountDashboard()
     await flushPromises()
 
-    await wrapper.find('[data-test="kokpit-ozellestir"]').trigger('click')
+    await wrapper.find('[data-test="kokpit-duzenle"]').trigger('click')
     await asyncBekle()
     expect(wrapper.find('[data-test="kokpit-ozellestirme"]').exists()).toBe(true)
 
@@ -542,6 +540,26 @@ describe('Dashboard kokpiti', () => {
     await dugme.trigger('click')
     await asyncBekle()
 
+    expect(wrapper.find('[data-test="kokpit-ozellestirme"]').exists()).toBe(true)
+  })
+
+  it('ozellestirmenin tek giris noktasi gorunur Duzenle dugmesidir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    // Üç nokta menüsünde özelleştirme öğesi yok; menüde yalnız dışa aktarma kalır.
+    expect(wrapper.find('[data-test="kokpit-ozellestir"]').exists()).toBe(false)
+    expect(wrapper.findAll('.kokpit-menu-oge')).toHaveLength(2)
+    expect(wrapper.find('[data-test="kokpit-excel"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="kokpit-pdf"]').exists()).toBe(true)
+
+    // Menü açıldığında da özelleştirme öğesi eklenmez.
+    await wrapper.find('[data-test="kokpit-menu"]').trigger('click')
+    expect(wrapper.find('[data-test="kokpit-ozellestir"]').exists()).toBe(false)
+
+    // Görünür Düzenle düğmesi paneli açar; kapatıldığında tekrar açılabilir.
+    await wrapper.find('[data-test="kokpit-duzenle"]').trigger('click')
+    await asyncBekle()
     expect(wrapper.find('[data-test="kokpit-ozellestirme"]').exists()).toBe(true)
   })
 
@@ -593,7 +611,10 @@ describe('Dashboard kokpiti', () => {
     const wrapper = mountDashboard()
     await flushPromises()
 
-    await wrapper.find('[data-test="para-birimi"]').setValue('USD')
+    const paraSec = wrapper
+      .findAllComponents(AppSelect)
+      .find((c) => c.element.getAttribute('data-test') === 'para-birimi')
+    paraSec.vm.$emit('change', 'USD')
     await nextTick()
 
     expect(localStorage.getItem('raspel_dashboard_para_birimi')).toBe('USD')
@@ -787,7 +808,10 @@ describe('Dashboard kokpiti', () => {
     const wrapper = mountDashboard()
     await flushPromises()
 
-    await wrapper.find('[data-test="para-birimi"]').setValue('USD')
+    const paraSec2 = wrapper
+      .findAllComponents(AppSelect)
+      .find((c) => c.element.getAttribute('data-test') === 'para-birimi')
+    paraSec2.vm.$emit('change', 'USD')
     await nextTick()
     await wrapper.find('[data-test="kokpit-tum-grafikler"]').trigger('click')
 
@@ -843,6 +867,95 @@ describe('Dashboard kokpiti', () => {
     coz({ data: kokpitVerisi() })
     await flushPromises()
     expect(wrapper.find('[data-test="finans-ozet-bandi"]').exists()).toBe(true)
+  })
+
+  it('grafik bolgesi gorunur olmadan KokpitGrafikler yuklenmez; yerinde iskelet durur', async () => {
+    /** Bolgeyi viewport disinda gosteren gozlemci: callback testte tetiklenir. */
+    const gozlemciler = []
+    class SahteIntersectionObserver {
+      constructor(callback, secenekler) {
+        this.callback = callback
+        this.secenekler = secenekler
+        this.gozlenenler = []
+        this.birakildi = false
+        gozlemciler.push(this)
+      }
+      observe(eleman) { this.gozlenenler.push(eleman) }
+      unobserve() {}
+      disconnect() { this.birakildi = true }
+    }
+    const oncekiGozlemci = globalThis.IntersectionObserver
+    globalThis.IntersectionObserver = SahteIntersectionObserver
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      height: 400,
+      top: 5000,
+      bottom: 5400,
+      left: 0,
+      right: 0,
+      width: 0,
+      x: 0,
+      y: 5000,
+      toJSON: () => ({})
+    })
+
+    try {
+      const wrapper = mountDashboard()
+      await flushPromises()
+
+      // Bolge gorunur degil: ne istek ne async bilesen; yerinde hafif iskelet.
+      expect(gozlemciler).toHaveLength(1)
+      expect(dashboardAPI.grafikler).not.toHaveBeenCalled()
+      expect(wrapper.find('[data-test="kokpit-grafikler"]').exists()).toBe(false)
+      expect(wrapper.findComponent({ name: 'KokpitGrafikler' }).exists()).toBe(false)
+      const iskelet = wrapper.find('[data-test="kokpit-grafikler-iskelet"]')
+      expect(iskelet.exists()).toBe(true)
+      expect(iskelet.attributes('role')).toBe('status')
+      expect(iskelet.findAll('.kokpit-grafik-iskelet-kart')).toHaveLength(4)
+      expect(iskelet.text()).toContain(i18n.global.t('dashboard.kokpitYukleniyor'))
+
+      // Bolge gorunur olunca istek atilir, iskelet grafige doner.
+      gozlemciler[0].callback([{ isIntersecting: true }])
+      await nextTick()
+      await asyncBekle()
+
+      expect(dashboardAPI.grafikler).toHaveBeenCalledWith({ donem: 'BU_AY' })
+      expect(gozlemciler[0].birakildi).toBe(true)
+      expect(wrapper.find('[data-test="kokpit-grafikler-iskelet"]').exists()).toBe(false)
+      expect(wrapper.find('[data-test="kokpit-grafikler"]').exists()).toBe(true)
+      expect(wrapper.findComponent({ name: 'KokpitGrafikler' }).exists()).toBe(true)
+      expect(wrapper.find('[data-test="satis-kategorileri-donut"]').exists()).toBe(true)
+    } finally {
+      globalThis.IntersectionObserver = oncekiGozlemci
+    }
+  })
+
+  it('IntersectionObserver yoksa grafik bileseni hemen yuklenir, iskelet gorunmez', async () => {
+    const oncekiGozlemci = globalThis.IntersectionObserver
+    globalThis.IntersectionObserver = undefined
+    try {
+      const wrapper = mountDashboard()
+      await asyncBekle()
+
+      expect(dashboardAPI.grafikler).toHaveBeenCalledWith({ donem: 'BU_AY' })
+      expect(wrapper.find('[data-test="kokpit-grafikler-iskelet"]').exists()).toBe(false)
+      expect(wrapper.find('[data-test="kokpit-grafikler"]').exists()).toBe(true)
+    } finally {
+      globalThis.IntersectionObserver = oncekiGozlemci
+    }
+  })
+
+  it('grafik istegi basladiginda bolge gorunmese de grafik bileseni render edilir', async () => {
+    // Donem degisimi gibi bir tetikleyici grafik istegini baslattiysa iskelet
+    // kalici olmaz: bileşen gorunur kabul edilir.
+    const wrapper = mountDashboard()
+    await flushPromises()
+    expect(wrapper.find('[data-test="kokpit-grafikler"]').exists()).toBe(true)
+    // Yeniden dene dugmesi de ayni yolu kullanir (grafikleriYukle).
+    dashboardAPI.grafikler.mockRejectedValueOnce(new Error('grafik yok'))
+    await wrapper.find('[data-test="donem-GECEN_AY"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-test="grafik-kategori-hata"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="kokpit-grafikler-iskelet"]').exists()).toBe(false)
   })
 
   it('canli dugmesi uc durumludur: acik+bekliyor ve kapali', async () => {
@@ -990,5 +1103,75 @@ describe('Dashboard kokpiti', () => {
     await wrapper.find('[data-test="kokpit-yenile"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="son-guncelleme"]').classes()).not.toContain('kokpit-guncelleme--bayat')
+  })
+
+  it('karsilama seridi sayfanin en ustunde selam, tarih ve gunun ozetini gosterir', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2027, 0, 1, 9, 0))
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const serit = wrapper.find('[data-test="dashboard-karsilama"]')
+    expect(serit.exists()).toBe(true)
+    // Onboarding ve filtre cubugunun onunde gelir.
+    const html = wrapper.html()
+    expect(html.indexOf('data-test="dashboard-karsilama"'))
+      .toBeLessThan(html.indexOf('data-test="kokpit-global-filtre"'))
+
+    const selam = wrapper.find('[data-test="dashboard-selam"]')
+    expect(selam.text()).toContain(i18n.global.t('dashboard.gunaydin'))
+    expect(selam.text()).toContain('Test Kullanıcı')
+
+    const tarih = wrapper.find('[data-test="dashboard-tarih"]')
+    expect(tarih.text()).toContain(i18n.global.t('dashboard.karsilamaSayfa'))
+    expect(tarih.text()).toContain('Ocak')
+    expect(tarih.text()).toContain('2027')
+
+    const ozet = wrapper.find('[data-test="dashboard-gun-ozeti"]')
+    expect(ozet.text()).toContain(i18n.global.t('dashboard.karsilamaKalemVadesiGecen', { sayi: 3 }))
+  })
+
+  it('gunun ozeti adedi sifirdan buyuk kritik kalemleri sayar, digerlerini disarir', async () => {
+    const veri = kokpitVerisi()
+    veri.kritikDurum = [
+      { anahtar: 'vadesiGecen', etiket: 'Vadesi Geçen', seviye: 'KRITIK', tutar: 15000, adet: 3 },
+      { anahtar: 'bekleyenOnay', etiket: 'Bekleyen Onay', seviye: 'WARN', tutar: null, adet: 2 },
+      { anahtar: 'kritikStok', etiket: 'Kritik Stok', seviye: 'BILGI', tutar: null, adet: 0 },
+      { anahtar: 'likiditeTrendi', etiket: 'Likidite Trendi', seviye: 'WARN', tutar: -4.2, adet: null }
+    ]
+    dashboardAPI.kokpit.mockResolvedValue({ data: veri })
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const metin = wrapper.find('[data-test="dashboard-gun-ozeti"]').text()
+    expect(metin).toContain(i18n.global.t('dashboard.karsilamaKalemVadesiGecen', { sayi: 3 }))
+    expect(metin).toContain(i18n.global.t('dashboard.karsilamaKalemBekleyenOnay', { sayi: 2 }))
+    expect(metin).toContain(i18n.global.t('dashboard.karsilamaOzetVe'))
+    expect(metin).not.toContain(i18n.global.t('dashboard.karsilamaKalemKritikStok', { sayi: 0 }))
+    expect(metin).not.toContain('Likidite')
+  })
+
+  it('kritik kalem yoksa gunun ozeti sakin mesaj verir', async () => {
+    dashboardAPI.kokpit.mockResolvedValue({ data: bosKokpitVerisi() })
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const metin = wrapper.find('[data-test="dashboard-gun-ozeti"]').text()
+    expect(metin).toContain(i18n.global.t('dashboard.karsilamaOzetTemiz'))
+  })
+
+  it('yaklasanlar karti hero sag rayinda hizli islemlerin altindadir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const sagRay = wrapper.find('.kokpit-hero-sag')
+    expect(sagRay.exists()).toBe(true)
+    const hizli = sagRay.find('[data-test="kokpit-hizli-islemler"]')
+    const yaklasan = sagRay.find('[data-test="kokpit-yaklasanlar"]')
+    expect(hizli.exists()).toBe(true)
+    expect(yaklasan.exists()).toBe(true)
+    const html = sagRay.html()
+    expect(html.indexOf('data-test="kokpit-hizli-islemler"'))
+      .toBeLessThan(html.indexOf('data-test="kokpit-yaklasanlar"'))
   })
 })

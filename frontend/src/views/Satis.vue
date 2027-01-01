@@ -1,6 +1,9 @@
 <template>
   <div class="satis-container">
-    <PageHeader :title="t('satis.title')">
+    <PageHeader
+      :title="t('satis.title')"
+      icon="pi pi-shopping-cart"
+    >
       <template #actions>
         <Button
           :label="t('satis.yeniSatis')"

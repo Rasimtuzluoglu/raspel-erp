@@ -11,6 +11,7 @@
     <PageHeader
       :title="t('yasal.title')"
       :subtitle="t('yasal.subtitle')"
+      icon="pi pi-file-edit"
     >
       <template #actions>
         <Button

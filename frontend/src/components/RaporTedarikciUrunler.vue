@@ -37,8 +37,11 @@
           :sub-message="t('raporlar.filtreIpucu')"
         />
       </template>
-      <template #groupheader="{ group }">
-        <span class="tedarikci-grup"><i class="pi pi-building" /> {{ group.value }} ({{ t('raporlar.tedarikci') }})</span>
+      <template #groupheader="slotProps">
+        <span class="tedarikci-grup">
+          <i class="pi pi-building" />
+          {{ slotProps.data.cariHesapAd || '-' }} ({{ t('raporlar.tedarikci') }})
+        </span>
       </template>
       <Column
         field="stokKodu"
@@ -66,8 +69,9 @@
     <Message
       v-if="!tuData || !tuData.length"
       severity="info"
-      :text="t('raporlar.henuzAlisFaturasiYok')"
-    />
+    >
+      {{ t('raporlar.henuzAlisFaturasiYok') }}
+    </Message>
   </div>
 </template>
 

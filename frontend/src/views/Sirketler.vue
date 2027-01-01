@@ -1,6 +1,9 @@
 <template>
   <div class="sirketler-sayfasi">
-    <PageHeader :title="t('sirketler.title')">
+    <PageHeader
+      :title="t('sirketler.title')"
+      icon="pi pi-building"
+    >
       <template #actions>
         <Button
           :label="t('sirketler.yeniSirket')"

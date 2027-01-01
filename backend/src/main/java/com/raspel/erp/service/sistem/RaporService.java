@@ -21,6 +21,7 @@ import com.raspel.erp.entity.sistem.Donem;
 import com.raspel.erp.entity.ticaret.FaturaKalem;
 import com.raspel.erp.repository.ticaret.FaturaKalemRepository;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
+import com.raspel.erp.repository.ticaret.NakitAkisSatirProjeksiyon;
 import com.raspel.erp.dto.finans.HareketDTO;
 import com.raspel.erp.repository.finans.HareketRepository;
 import com.raspel.erp.service.finans.HareketService;
@@ -358,6 +359,34 @@ public class RaporService {
      *
      * @param referansTarih gecikme günlerinin hesaplanacağı tarih; {@code null} ise bugün
      */
+    /**
+     * Yalnizca vade yaslandirma kova toplamlari (kokpit ozeti icin). Tum cari
+     * satirlarini isleyen {@link #yaslandirmaRaporu} yerine ayni acik fatura
+     * satirlarini toplayip kovalara indirger; cari adi/siralama maliyeti yoktur.
+     */
+    @org.springframework.cache.annotation.Cacheable(
+            value = "dashboard",
+            key = "'yaslandirmaKovalari:' + #sirketId + ':' + (#referansTarih == null ? 'bugun' : #referansTarih)")
+    public Map<String, BigDecimal> yaslandirmaKovalari(Long sirketId, LocalDate referansTarih) {
+        LocalDate bugun = referansTarih != null ? referansTarih : LocalDate.now();
+        Fatura.FaturaTur tur = Fatura.FaturaTur.SATIS;
+        Fatura.FaturaDurum durum = Fatura.FaturaDurum.KESILDI;
+        List<String> kapaliOdeme = List.of("ODENDI", "IPTAL");
+        Map<String, BigDecimal> toplamKovalar = new LinkedHashMap<>();
+        for (String kova : YASLANDIRMA_KOVALARI) toplamKovalar.put(kova, BigDecimal.ZERO);
+        List<Object[]> acikFaturaSatirlari = kapsamli()
+                ? kapsamliAcikFaturaSatirlari(sirketId, tur, durum, kapaliOdeme)
+                : faturaRepository.acikFaturalarVadeIcin(sirketId, tur, durum, kapaliOdeme);
+        for (Object[] row : acikFaturaSatirlari) {
+            if (row[0] == null) continue;
+            LocalDate vade = row[1] instanceof LocalDate ld ? ld : null;
+            BigDecimal kalan = bigDecimalDeger(row[2]);
+            int gecikmeGun = vade == null ? 0 : (int) ChronoUnit.DAYS.between(vade, bugun);
+            toplamKovalar.merge(yaslandirmaKovasi(gecikmeGun), kalan, BigDecimal::add);
+        }
+        return toplamKovalar;
+    }
+
     public RaporDTO.YaslandirmaRaporDTO yaslandirmaRaporu(Long sirketId, LocalDate referansTarih) {
         LocalDate bugun = referansTarih != null ? referansTarih : LocalDate.now();
         Fatura.FaturaTur tur = Fatura.FaturaTur.SATIS;
@@ -828,6 +857,8 @@ public class RaporService {
     /**
      * 30/60/90 Günlük Nakit Akışı Projeksiyonu
      */
+    @org.springframework.cache.annotation.Cacheable(
+            value = "dashboard", key = "'nakitProjeksiyon:' + #gunSayisi + ':' + #sirketId")
     public com.raspel.erp.dto.sistem.NakitAkisiProjeksiyonDTO nakitAkisiProjeksiyonu(int gunSayisi, Long sirketId) {
         if (gunSayisi <= 0) gunSayisi = 30;
 
@@ -850,28 +881,25 @@ public class RaporService {
         LocalDate bugun = LocalDate.now();
         LocalDate bitis = bugun.plusDays(gunSayisi);
 
-        // Gelecek vadeli Satış ve Alış faturaları (yalnızca başlıklar; kalemler gerekmez)
-        List<Fatura> faturalar = kapsamFaturaFiltre(faturaRepository.basliklariGetir(sirketId).stream()
-                .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList()));
-
         Map<LocalDate, BigDecimal> gunlukGiris = new HashMap<>();
         Map<LocalDate, BigDecimal> gunlukCikis = new HashMap<>();
 
-        for (Fatura f : faturalar) {
-            // Yalnızca ödenmemiş bakiye projeksiyona girer; tam ödenmiş fatura dahil edilmez.
-            BigDecimal kalan = f.getKalanTutar() != null ? f.getKalanTutar() : BigDecimal.ZERO;
-            if (kalan.signum() <= 0) continue;
-            LocalDate vade = f.getVadeTarihi() != null ? f.getVadeTarihi() : f.getTarih();
-            if (vade == null) continue;
-            // Vadesi geçmiş alacaklar da bugüne (ilk gün) yansıtılır.
-            LocalDate projeksiyonGun = vade.isBefore(bugun) ? bugun : vade;
-            if (!projeksiyonGun.isBefore(bugun) && !projeksiyonGun.isAfter(bitis)) {
-                if (f.getTur() == Fatura.FaturaTur.SATIS) {
-                    gunlukGiris.merge(projeksiyonGun, kalan, BigDecimal::add);
-                } else if (f.getTur() == Fatura.FaturaTur.ALIS) {
-                    gunlukCikis.merge(projeksiyonGun, kalan, BigDecimal::add);
-                }
+        if (kapsamli()) {
+            // Sube kapsamli kullanici: sube filtresi Java tarafinda uygulanir.
+            List<Fatura> faturalar = kapsamFaturaFiltre(faturaRepository.basliklariGetir(sirketId).stream()
+                    .filter(f -> f.getDurum() == Fatura.FaturaDurum.KESILDI)
+                    .collect(Collectors.toList()));
+            for (Fatura f : faturalar) {
+                ekleNakitAkis(gunlukGiris, gunlukCikis, f.getTur(), f.getKalanTutar(),
+                        f.getVadeTarihi() != null ? f.getVadeTarihi() : f.getTarih(), bugun, bitis);
+            }
+        } else {
+            // Yalnizca acik ve pencereye giren satirlar DB'de suzulur; tum fatura
+            // basliklari bellege yuklenmez.
+            for (NakitAkisSatirProjeksiyon f : faturaRepository.nakitAkisAdaylari(
+                    sirketId, List.of(Fatura.FaturaTur.SATIS, Fatura.FaturaTur.ALIS), bitis)) {
+                ekleNakitAkis(gunlukGiris, gunlukCikis, f.getTur(), f.getKalanTutar(),
+                        f.getVadeTarihi() != null ? f.getVadeTarihi() : f.getTarih(), bugun, bitis);
             }
         }
 
@@ -908,6 +936,23 @@ public class RaporService {
                 .projeksiyonGunu(gunSayisi)
                 .gunlukAkis(gunlukList)
                 .build();
+    }
+
+    /** Nakit akisi projeksiyonuna tek fatura satirini ekler (ortak yardimci). */
+    private void ekleNakitAkis(Map<LocalDate, BigDecimal> gunlukGiris,
+                               Map<LocalDate, BigDecimal> gunlukCikis,
+                               Fatura.FaturaTur tur, BigDecimal kalanTutar,
+                               LocalDate hamVade, LocalDate bugun, LocalDate bitis) {
+        BigDecimal kalan = kalanTutar != null ? kalanTutar : BigDecimal.ZERO;
+        if (kalan.signum() <= 0 || hamVade == null) return;
+        // Vadesi gecmis alacaklar da bugune (ilk gun) yansitilir.
+        LocalDate projeksiyonGun = hamVade.isBefore(bugun) ? bugun : hamVade;
+        if (projeksiyonGun.isBefore(bugun) || projeksiyonGun.isAfter(bitis)) return;
+        if (tur == Fatura.FaturaTur.SATIS) {
+            gunlukGiris.merge(projeksiyonGun, kalan, BigDecimal::add);
+        } else if (tur == Fatura.FaturaTur.ALIS) {
+            gunlukCikis.merge(projeksiyonGun, kalan, BigDecimal::add);
+        }
     }
 
     /**

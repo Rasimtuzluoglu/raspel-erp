@@ -27,7 +27,7 @@ npm run i18n:strict         # i18n + bağlanmamış Türkçe metin (CI gate)
 npm run cypress:run         # E2E tests (45 spec, dev server :5173 üzerinde)
 
 # Full stack with Docker
-docker-compose up -d        # Full production setup (11 containers)
+docker-compose up -d        # Core production setup (7 services; monitoring/debug/loadtest profilli)
 docker-compose up -d postgres redis rabbitmq  # Dev minimum
 ```
 
@@ -42,7 +42,7 @@ docker-compose up -d postgres redis rabbitmq  # Dev minimum
 | Object Storage | SeaweedFS 4.59 (S3 uyumlu, AWS SDK v2; `local` fallback) |
 | Frontend | Vue 3, Vite 5, PrimeVue 4, Pinia |
 | Auth | JWT + BCrypt + TOTP 2FA |
-| Container | Docker Compose (11 services; adminer/k6 profilli) |
+| Container | Docker Compose (7 çekirdek servis; monitoring/debug/loadtest profilli) |
 | CI/CD | GitHub Actions |
 | Tests | JUnit 5 (3171) + Vitest (5142) + Cypress (45 spec) |
 

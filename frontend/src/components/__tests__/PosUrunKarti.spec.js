@@ -205,3 +205,71 @@ describe('PosUrunKarti — klavye odagi', () => {
     expect(w.find('.product-card').attributes('id')).toBe('pos-urun-kart-3')
   })
 })
+
+describe('PosUrunKarti — favori yildizi konumu', () => {
+  const kaynak = () => readFileSync(join(process.cwd(), 'src/components/PosUrunKarti.vue'), 'utf8')
+
+  it('yildiz body\'ye teleport edilmez; kart sarmalayicisinin icinde kalir', () => {
+    const kod = kaynak()
+    expect(kod).not.toMatch(/<Teleport/)
+    expect(kod).not.toMatch(/position:\s*fixed/)
+    expect(kod).not.toMatch(/favoriStil|sarmalEl|ResizeObserver|getBoundingClientRect/)
+  })
+
+  it('sarmalayici relative, yildiz absolute konumlanir', () => {
+    const kod = kaynak()
+    expect(kod).toMatch(/\.product-kart-sarmal\s*\{[^}]*position:\s*relative/)
+    const yildiz = kod.match(/\.favori-yildiz\s*\{[^}]*\}/)
+    expect(yildiz).toBeTruthy()
+    expect(yildiz[0]).toMatch(/position:\s*absolute/)
+    expect(yildiz[0]).toMatch(/top:\s*var\(--favori-konum\)/)
+    expect(yildiz[0]).toMatch(/right:\s*var\(--favori-konum\)/)
+  })
+
+  it('uzun urun adi yildizin altina girmeden sag bosluk birakir', () => {
+    const adKurali = kaynak().match(/\n\.product-name\s*\{[^}]*\}/)
+    expect(adKurali).toBeTruthy()
+    expect(adKurali[0]).toMatch(/padding-right:\s*24px/)
+  })
+
+  it('sepette rozeti yildizla cakismamasi icin sol uste alinir', () => {
+    const rozet = kaynak().match(/\.sepette-rozet\s*\{[^}]*\}/)
+    expect(rozet).toBeTruthy()
+    expect(rozet[0]).toMatch(/left:\s*8px/)
+    expect(rozet[0]).not.toMatch(/right:\s*8px/)
+  })
+
+  it('yildiz kartin kardesi olarak render edilir, role=option icine gomulmez', () => {
+    const w = kur()
+    const sarmal = w.find('.product-kart-sarmal')
+    expect(sarmal.exists()).toBe(true)
+    expect(sarmal.find('.product-card').exists()).toBe(true)
+    expect(sarmal.find('[data-test="favori-yildiz"]').exists()).toBe(true)
+    expect(w.find('.product-card [data-test="favori-yildiz"]').exists()).toBe(false)
+  })
+
+  it('yildiza tiklamak favori-toggle yayar, sec tetiklemez', async () => {
+    const w = kur({ favori: false })
+    const yildiz = w.find('[data-test="favori-yildiz"]')
+    expect(yildiz.attributes('aria-pressed')).toBe('false')
+    expect(yildiz.attributes('title')).toBeTruthy()
+    expect(yildiz.attributes('aria-label')).toBeTruthy()
+    await yildiz.trigger('click')
+    expect(w.emitted('favori-toggle')).toHaveLength(1)
+    expect(w.emitted('sec')).toBeFalsy()
+  })
+
+  it('favori durumu aria-pressed ve dolu yildiz simgesiyle yansir; hover gorunur kilar', async () => {
+    const w = kur({ favori: true })
+    const yildiz = w.find('[data-test="favori-yildiz"]')
+    expect(yildiz.attributes('aria-pressed')).toBe('true')
+    expect(yildiz.classes()).toContain('aktif')
+    expect(yildiz.find('.pi-star-fill').exists()).toBe(true)
+
+    const pasif = kur({ favori: false })
+    const pasifYildiz = pasif.find('[data-test="favori-yildiz"]')
+    expect(pasifYildiz.classes()).not.toContain('gorunur')
+    await pasif.find('.product-card').trigger('mouseenter')
+    expect(pasifYildiz.classes()).toContain('gorunur')
+  })
+})

@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('yetkiYonetimi.title')"
       :subtitle="t('yetkiYonetimi.subtitle')"
+      icon="pi pi-key"
     >
       <template #actions>
         <div class="flex items-center gap-2">

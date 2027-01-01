@@ -17,6 +17,7 @@ import {
 import i18n from '../../i18n.js'
 import Card from 'primevue/card'
 import ToggleSwitch from 'primevue/toggleswitch'
+import AppSelect from '../../components/form/AppSelect.vue'
 
 vi.mock('axios', () => ({
   default: {
@@ -214,7 +215,7 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.sistem'))
     expect(etiketler).toContain(i18n.global.t('hesapAyarlari.marka'))
 
-    const degerler = wrapper.findAll('[data-test="bolum-secici"] option').map((o) => o.attributes('value'))
+    const degerler = wrapper.findComponent(AppSelect).props('options').map((o) => o.value)
     expect(degerler).toEqual([
       'genelBakis',
       'profil',
@@ -233,7 +234,7 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.yazdirma'))
     expect(wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(false)
     expect(wrapper.findAll('.ozet-kart')).toHaveLength(3)
-    expect(wrapper.findAll('[data-test="bolum-secici"] option').map((o) => o.attributes('value')))
+    expect(wrapper.findComponent(AppSelect).props('options').map((o) => o.value))
       .not.toContain('yazdirma')
   })
 
@@ -326,8 +327,8 @@ describe('Genel Bakış ve URL senkronu', () => {
 
   it('mobil secici bolum degisimini URL e yazar ve genel bakisa donebilir', async () => {
     const { wrapper, router } = await gorunumKur('USER', '/hesap-ayarlari?bolum=profil')
-    const secici = wrapper.find('[data-test="bolum-secici"]')
-    const degerler = secici.findAll('option').map((o) => o.attributes('value'))
+    const secici = wrapper.findComponent(AppSelect)
+    const degerler = secici.props('options').map((o) => o.value)
     expect(degerler).toEqual([
       'genelBakis',
       'profil',
@@ -338,13 +339,13 @@ describe('Genel Bakış ve URL senkronu', () => {
       'marka'
     ])
 
-    await secici.setValue('yazdirma')
+    secici.vm.$emit('update:modelValue', 'yazdirma')
     await flushPromises()
     await wrapper.vm.$nextTick()
     expect(router.currentRoute.value.query.bolum).toBe('yazdirma')
     expect(wrapper.find('.bolum-baslik').text()).toBe(i18n.global.t('hesapAyarlari.yazdirma'))
 
-    await secici.setValue('genelBakis')
+    secici.vm.$emit('update:modelValue', 'genelBakis')
     await flushPromises()
     await wrapper.vm.$nextTick()
     expect(router.currentRoute.value.query.bolum).toBeUndefined()
@@ -1355,17 +1356,15 @@ describe('P1 — kaydetme modeli, Genel Bakis dengesi ve cila', () => {
     tokenSpy.mockRestore()
   })
 
-  it('Fis segmentleri yalniz FisYazdirmaAyarlari icinde dolgu ve ayirici alir', () => {
+  it('Fis segmentleri global ray gorunumuyle uyumlu: yalniz dolgu ve min genislik, ayirici yok', () => {
     const fis = dosyaOku('src/components/FisYazdirmaAyarlari.vue')
     expect(fis).toMatch(
       /\.fis-ayar-satir :deep\(\.app-segment \.p-togglebutton\)\s*\{[^}]*padding:\s*var\(--space-2\) var\(--space-5\)/
     )
-    expect(fis).toMatch(
-      /\.fis-ayar-satir :deep\(\.app-segment \.p-togglebutton\)\s*\{[^}]*border-left:\s*1px solid var\(--border\)/
-    )
-    expect(fis).toMatch(/\.fis-ayar-satir :deep\(\.app-segment \.p-togglebutton:first-child\)/)
     expect(fis).toContain('min-width: calc(var(--dokunma-hedef) * 2)')
-    // Global AppSegment degismedi: ayirici/dolgu oraya tasinmadi.
+    // Yerel ayirici yamasi kaldirildi; secili hap zaten ray icinde ayrilir.
+    expect(fis).not.toMatch(/border-left/)
+    expect(fis).not.toMatch(/p-togglebutton:first-child/)
     expect(dosyaOku('src/components/AppSegment.vue')).not.toContain('fis-ayar-satir')
   })
 

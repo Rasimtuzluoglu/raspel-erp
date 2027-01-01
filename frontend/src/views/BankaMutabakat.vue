@@ -1,6 +1,9 @@
 <template>
   <div class="mutabakat-container">
-    <PageHeader :title="t('bankaMutabakat.title')">
+    <PageHeader
+      :title="t('bankaMutabakat.title')"
+      icon="pi pi-link"
+    >
       <template #actions>
         <IlkZiyaretIpuclari
           anahtar="banka-mutabakat"

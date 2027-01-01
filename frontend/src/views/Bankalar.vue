@@ -1,6 +1,9 @@
 <template>
   <div class="bankalar-container">
-    <PageHeader :title="t('bankalar.title')">
+    <PageHeader
+      :title="t('bankalar.title')"
+      icon="pi pi-building-columns"
+    >
       <template #actions>
         <Button
           :icon="bakiyeGorunur ? 'pi pi-eye-slash' : 'pi pi-eye'"

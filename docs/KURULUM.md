@@ -24,9 +24,13 @@ docker-compose up -d --build
 | Backend API | http://localhost:8081 |
 | Swagger UI | http://localhost:8081/swagger-ui.html |
 | Traefik Dashboard | http://localhost:8080/dashboard |
-| Adminer (DB) | http://localhost:8082 |
-| Grafana | http://localhost:3000 (admin/admin) |
-| Prometheus | http://localhost:9090 |
+| Adminer (DB) | http://localhost:8082 (yalnız `--profile debug`) |
+| Grafana | http://localhost:3000 (yalnız `--profile monitoring`) |
+| Prometheus | http://localhost:9090 (yalnız `--profile monitoring`) |
+
+> İzleme yığını (Prometheus, Grafana, Alertmanager, node-exporter, postgres-exporter)
+> varsayılan olarak başlamaz. Gerekli olduğunda `docker compose --profile monitoring up -d`
+> ile açılır; normal çalıştırmada 7 çekirdek servis çalışır.
 
 ### Erişim nasıl çalışır (yerel)
 

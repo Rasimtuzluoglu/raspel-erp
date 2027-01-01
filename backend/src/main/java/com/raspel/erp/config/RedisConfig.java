@@ -101,8 +101,9 @@ public class RedisConfig implements org.springframework.cache.annotation.Caching
             return new TenantCacheManager(tenantChecker,
                     new org.springframework.cache.concurrent.ConcurrentMapCacheManager());
         }
+        ScanRedisCacheWriter tarayiciWriter = new ScanRedisCacheWriter(cf);
         RedisCacheManager temel = RedisCacheManager.builder(cf)
-                .cacheWriter(new ScanRedisCacheWriter(cf))
+                .cacheWriter(tarayiciWriter)
                 .cacheDefaults(defaultCacheConfig)
                 // Statik TTL'ler cacheManagerCustomizer ile ayni degerleri kullanir.
                 .withCacheConfiguration("dashboard", defaultCacheConfig.entryTtl(Duration.ofMinutes(2)))
@@ -114,7 +115,7 @@ public class RedisConfig implements org.springframework.cache.annotation.Caching
                 .withCacheConfiguration("lookup", defaultCacheConfig.entryTtl(Duration.ofMinutes(30)))
                 .transactionAware()
                 .build();
-        return new TenantCacheManager(tenantChecker, temel);
+        return new TenantCacheManager(tenantChecker, temel, tarayiciWriter);
     }
 
     /**

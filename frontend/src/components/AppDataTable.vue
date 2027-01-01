@@ -192,7 +192,9 @@ watch(
 .tablo-arama {
   display: flex;
   align-items: center;
-  gap: 4px;
+  /* Ortak pill dili (app.css): ikon ile metin arasi 8px. Input'un kendi sol
+     dolgusu sifirlandigi icin bu bosluk tek kaynak. */
+  gap: 8px;
   max-width: 320px;
   width: 100%;
   margin-bottom: 12px;

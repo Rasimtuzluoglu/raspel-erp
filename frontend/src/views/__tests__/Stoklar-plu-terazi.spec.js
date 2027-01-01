@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import PrimeVue from 'primevue/config'
+import TabView from 'primevue/tabview'
+import TabPanel from 'primevue/tabpanel'
 import i18n from '../../i18n.js'
 import { stokAPI } from '../../api/index.js'
 import Stoklar from '../Stoklar.vue'
@@ -106,7 +108,10 @@ const kur = async () => {
   const wrapper = mount(Stoklar, {
     global: {
       plugins: [createPinia(), PrimeVue, ToastService, ConfirmationService, i18n],
-      stubs
+      stubs,
+      // Sekmeler gercek PrimeVue TabView/TabPanel ile render edilir: PLU alani
+      // Ek / Perakende sekmesinde yer alir ve hata olusunca o sekmeye gecilir.
+      components: { TabView, TabPanel }
     }
   })
   await flushPromises()
@@ -144,6 +149,8 @@ describe('Stoklar formu - PLU ve terazi alanlari', () => {
     await kaydetTikla(wrapper)
     expect(stokAPI.create).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain(i18n.global.t('stoklar.pluGecersiz'))
+    // Hata Ek / Perakende sekmesindeki PLU alaninda: form o sekmeye gecer.
+    expect(wrapper.vm.aktifSekme).toBe(3)
   })
 
   it('terazi tipi seciliyken PLU bos ise kaydi engeller', async () => {
@@ -154,6 +161,7 @@ describe('Stoklar formu - PLU ve terazi alanlari', () => {
     await kaydetTikla(wrapper)
     expect(stokAPI.create).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain(i18n.global.t('stoklar.teraziPluZorunlu'))
+    expect(wrapper.vm.aktifSekme).toBe(3)
   })
 
   it('gecerli PLU ve terazi tipi payload icine yazilir', async () => {

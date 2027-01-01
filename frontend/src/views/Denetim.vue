@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('denetim.title')"
       :subtitle="t('denetim.subtitle')"
+      icon="pi pi-history"
     >
       <template #actions>
         <Button

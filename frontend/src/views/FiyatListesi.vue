@@ -1,6 +1,9 @@
 <template>
   <div class="fiyat-container">
-    <PageHeader :title="t('fiyatListesi.title')">
+    <PageHeader
+      :title="t('fiyatListesi.title')"
+      icon="pi pi-tag"
+    >
       <template #actions>
         <Button
           :label="t('fiyatListesi.yeniFiyat')"

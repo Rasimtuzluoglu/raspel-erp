@@ -28,24 +28,20 @@
         for="pr-baslangic"
       >
         <span>{{ t('perakendeRapor.baslangic') }}</span>
-        <input
+        <AppDatePicker
           id="pr-baslangic"
           v-model="baslangic"
-          type="date"
-          class="pr-tarih"
-        >
+        />
       </label>
       <label
         class="pr-alan"
         for="pr-bitis"
       >
         <span>{{ t('perakendeRapor.bitis') }}</span>
-        <input
+        <AppDatePicker
           id="pr-bitis"
           v-model="bitis"
-          type="date"
-          class="pr-tarih"
-        >
+        />
       </label>
       <Button
         :label="t('perakendeRapor.uygula')"
@@ -459,6 +455,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import { perakendeRaporAPI } from '../api/index.js'
 import { formatCurrency, formatTarihSaat, getLocalDateString } from '../utils/format.js'
 

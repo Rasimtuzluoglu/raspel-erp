@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('iletisim.title')"
       :subtitle="t('iletisim.subtitle')"
+      icon="pi pi-envelope"
     />
 
     <div class="masa">

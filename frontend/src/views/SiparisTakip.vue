@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('siparisTakip.title')"
       :subtitle="t('siparisTakip.subtitle')"
+      icon="pi pi-sitemap"
     >
       <template #actions>
         <Button

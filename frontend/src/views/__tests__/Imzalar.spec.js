@@ -33,6 +33,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import Imzalar from '../Imzalar.vue'
+import AppDatePicker from '../../components/form/AppDatePicker.vue'
 
 const ButtonStub = {
   props: ['label', 'disabled', 'loading'],
@@ -247,7 +248,10 @@ describe('Dijital Imzalar sayfasi', () => {
     await w.get('[data-test="zarf-baslik"]').setValue('Hizmet Sozlesmesi')
     await w.get('[data-test="zarf-aciklama"]').setValue('2026 sozlesmesi')
     await w.get('[data-test="zarf-belge-sec"]').setValue('5')
-    await w.get('[data-test="zarf-son-tarih"]').setValue('2099-01-01T10:00')
+    const sonTarih = w.findComponent(AppDatePicker)
+    expect(sonTarih.props('mode')).toBe('datetime')
+    sonTarih.vm.$emit('update:modelValue', '2099-01-01T10:00')
+    await w.vm.$nextTick()
     await w.get('[data-test="zarf-katilimci-ad-0"]').setValue('Ali Veli')
     await w.get('[data-test="zarf-katilimci-eposta-0"]').setValue('ali@ornek.com')
     await w.get('[data-test="zarf-katilimci-telefon-0"]').setValue('0555 111 22 33')

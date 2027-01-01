@@ -24,6 +24,12 @@ public class CacheYardimci {
     public void temizle(String... cacheAdlari) {
         for (String ad : cacheAdlari) {
             try {
+                if (cacheManager instanceof TenantCacheManager tenantCacheManager) {
+                    // Tenant kapsamli cache'lerde fiziksel ad tenant'a gore degisir;
+                    // tenant baglami yoksa (scheduler) tum tenant kopyalari temizlenir.
+                    tenantCacheManager.cacheTemizle(ad);
+                    continue;
+                }
                 Cache cache = hedefCache(cacheManager.getCache(ad));
                 if (cache != null) {
                     cache.clear();

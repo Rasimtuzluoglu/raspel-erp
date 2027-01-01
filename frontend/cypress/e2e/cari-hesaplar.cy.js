@@ -170,17 +170,18 @@ describe('Cari hesaplar', () => {
     cariAc()
 
     cy.contains('h1', 'Cari Hesaplar Yönetimi').should('be.visible')
-    cy.contains('Tahsil Edilecek').should('be.visible')
-    cy.contains('Ödenecek').should('be.visible')
+    cy.contains('Bize Borçlu').should('be.visible')
+    cy.contains('Biz Borçluyuz').should('be.visible')
 
-    cy.get('.bakiye-rozet--odenecek').first().should('contain', '939.737,50').and('have.attr', 'title', 'Ödenecek')
-    cy.get('.bakiye-rozet--tahsil').first().should('contain', '3.280,00').and('have.attr', 'title', 'Tahsil Edilecek')
+    cy.get('.bakiye-rozet--pozitif').first().should('contain', '939.737,50').and('have.attr', 'title', 'Biz Borçluyuz')
+    cy.get('.bakiye-rozet--negatif').first().should('contain', '3.280,00').and('have.attr', 'title', 'Bize Borçlu')
 
-    // Satir aksiyonu bakiye yonune gore tek birincil buton:
-    // pozitif Musteri -> Ödeme Yap, negatif -> Tahsilat Al.
-    cy.get('.table-container tbody tr').eq(0).find('[data-test="cari-odeme"]')
-      .should('be.visible').and('have.attr', 'title', 'Ödeme Yap')
-    cy.get('.table-container tbody tr').eq(0).find('[data-test="cari-tahsilat"]').should('not.exist')
+    // Satir aksiyonu bakiye yonune gore tek birincil buton; Ödeme Yap ise
+    // yalnızca tedarikçi carilerde görünür. Musteri carilerde (pozitif de
+    // olsa) Tahsilat Al gorunur, Ödeme Yap hicbir zaman gorunmez.
+    cy.get('.table-container tbody tr').eq(0).find('[data-test="cari-tahsilat"]')
+      .should('be.visible').and('have.attr', 'title', 'Tahsilat Al')
+    cy.get('.table-container tbody tr').eq(0).find('[data-test="cari-odeme"]').should('not.exist')
     cy.get('.table-container tbody tr').eq(1).find('[data-test="cari-tahsilat"]')
       .should('be.visible').and('have.attr', 'title', 'Tahsilat Al')
     cy.get('.table-container tbody tr').eq(1).find('[data-test="cari-odeme"]').should('not.exist')
@@ -193,7 +194,7 @@ describe('Cari hesaplar', () => {
 
     cy.get('[data-test="kpi-alacak"]').click()
     cy.wait('@filtreli').its('request.query.bakiyeYonu').should('eq', 'alacak')
-    cy.get('[data-test="cari-aktif-filtreler"]').should('contain', 'Tahsil Edilecek')
+    cy.get('[data-test="cari-aktif-filtreler"]').should('contain', 'Bize Borçlu')
     cy.get('[data-test="kpi-alacak"]').should('have.attr', 'aria-pressed', 'true')
   })
 
@@ -206,9 +207,10 @@ describe('Cari hesaplar', () => {
     cy.wait('@kart')
     cy.get('.kart-kimlik-kart').should('contain', 'Pozitif Cari')
     cy.get('.kart-ozet').should('be.visible')
-    // Pozitif bakiyeli Musteri: tek birincil aksiyon Ödeme Yap.
-    cy.get('[data-test="cari-360-odeme"]').should('be.visible').and('contain', 'Ödeme Yap')
-    cy.get('[data-test="cari-360-tahsilat"]').should('not.exist')
+    // Pozitif bakiyeli Musteri: Ödeme Yap tedarikçi olmadığı için gizli,
+    // birincil finans aksiyonu olarak Tahsilat Al görünür.
+    cy.get('[data-test="cari-360-odeme"]').should('not.exist')
+    cy.get('[data-test="cari-360-tahsilat"]').should('be.visible')
     cy.get('[data-test="cari-360-fatura"]').should('be.visible')
     cy.get('.p-dialog').contains('Faturalar').should('be.visible')
     cy.get('.p-dialog .p-tabview-tab-header').contains('Notlar').click()

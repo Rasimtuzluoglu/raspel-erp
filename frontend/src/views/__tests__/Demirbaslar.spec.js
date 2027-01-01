@@ -22,6 +22,7 @@ const toast = vi.hoisted(() => ({ basarili: vi.fn(), hata: vi.fn(), uyari: vi.fn
 vi.mock('../../composables/useToastBildirim.js', () => ({ useToastBildirim: () => toast }))
 
 import Demirbaslar from '../Demirbaslar.vue'
+import AppDatePicker from '../../components/form/AppDatePicker.vue'
 
 const stubs = {
   PageHeader: { props: ['title'], template: '<header><h1>{{ title }}</h1><slot name="actions" /></header>' },
@@ -81,7 +82,10 @@ describe('Demirbaslar', () => {
     await flushPromises()
     await w.find('[data-test="dm-form-kod"]').setValue('DM-002')
     await w.find('[data-test="dm-form-ad"]').setValue('Kompresor')
-    await w.find('[data-test="dm-form-alis"]').setValue('2026-02-01')
+    const alisTarihi = w.findAllComponents(AppDatePicker).find((c) => c.props('id') === 'dm-alis')
+    expect(alisTarihi).toBeTruthy()
+    alisTarihi.vm.$emit('update:modelValue', '2026-02-01')
+    await w.vm.$nextTick()
     await w.find('[data-test="dm-form-maliyet"]').setValue('50000')
     await w.find('[data-test="dm-form-omur"]').setValue('5')
     await w.find('[data-test="dm-form-kaydet"]').trigger('click')
@@ -89,6 +93,7 @@ describe('Demirbaslar', () => {
     expect(api.demirbasAPI.olustur).toHaveBeenCalledWith(expect.objectContaining({
       demirbasKodu: 'DM-002',
       ad: 'Kompresor',
+      alisTarihi: '2026-02-01',
       maliyetBedeli: 50000,
       faydaliOmurYil: 5
     }))

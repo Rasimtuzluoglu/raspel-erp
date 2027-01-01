@@ -1,6 +1,9 @@
 <template>
   <div class="karlilik-container">
-    <PageHeader :title="t('karlilik.title')">
+    <PageHeader
+      :title="t('karlilik.title')"
+      icon="pi pi-chart-pie"
+    >
       <template #actions>
         <div class="filtreler">
           <AppSegment

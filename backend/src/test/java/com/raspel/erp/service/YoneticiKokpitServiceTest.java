@@ -56,8 +56,6 @@ class YoneticiKokpitServiceTest {
 
         when(sirketHedefRepository.findBySirketIdAndYilAndAy(eq(1L), eq(2026), eq(8)))
                 .thenReturn(Optional.of(hedef));
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(Collections.emptyList());
         when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(Collections.emptyList());
         when(kasaRepository.findBySirketIdOrderByAd(1L)).thenReturn(List.of(
@@ -91,14 +89,6 @@ class YoneticiKokpitServiceTest {
         // Anasayfa (DashboardService) ile aynı kaynak: kalem cirosu − kalem maliyeti − masraf.
         // Eski hatalı formül ALIS faturalarını gider sayıyordu; bu test onu engeller.
         when(sirketHedefRepository.findBySirketIdAndYilAndAy(1L, 2026, 8)).thenReturn(Optional.empty());
-        when(faturaRepository.findBySirketIdAndTarihBetween(eq(1L), any(LocalDate.class), any(LocalDate.class)))
-                .thenReturn(List.of(
-                        Fatura.builder().tur(Fatura.FaturaTur.SATIS).durum(Fatura.FaturaDurum.KESILDI)
-                                .tarih(LocalDate.of(2026, 8, 10))
-                                .genelToplam(new BigDecimal("10000")).build(),
-                        Fatura.builder().tur(Fatura.FaturaTur.ALIS).durum(Fatura.FaturaDurum.KESILDI)
-                                .tarih(LocalDate.of(2026, 8, 12))
-                                .genelToplam(new BigDecimal("99999")).build()));
         when(faturaKalemRepository.karAnaliziOzet(eq(1L), eq(Fatura.FaturaTur.SATIS),
                 eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(karOzeti(new BigDecimal("10000"), new BigDecimal("6000")));
@@ -117,6 +107,61 @@ class YoneticiKokpitServiceTest {
         assertEquals(0, sonuc.getToplamAlisMaliyeti().compareTo(new BigDecimal("6000")));
         assertEquals(0, sonuc.getGerceklesenKar().compareTo(new BigDecimal("3000")));
         assertEquals(0, sonuc.getNetKarMarji().compareTo(new BigDecimal("30.0")));
+    }
+
+    @Test
+    void topluMusteriUrunVeGunlukCiroProjeksiyonlariKullanilir() {
+        when(sirketHedefRepository.findBySirketIdAndYilAndAy(1L, 2026, 8)).thenReturn(Optional.empty());
+        when(faturaKalemRepository.karAnaliziOzet(eq(1L), any(), any(), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(karOzeti(new BigDecimal("5000"), new BigDecimal("3000")));
+        when(faturaRepository.countSatisFaturalari(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(7L);
+        when(faturaRepository.topMusteriler(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class), any()))
+                .thenReturn(List.of(new com.raspel.erp.repository.ticaret.TopMusteriSatisProjeksiyon() {
+                    @Override public Long getCariId() { return 11L; }
+                    @Override public String getUnvan() { return "Musteri A"; }
+                    @Override public BigDecimal getToplamCiro() { return new BigDecimal("4200"); }
+                    @Override public Long getFaturaSayisi() { return 3L; }
+                }));
+        when(faturaKalemRepository.topSatilanUrunler(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class), any()))
+                .thenReturn(List.of(new com.raspel.erp.repository.ticaret.TopUrunSatisProjeksiyon() {
+                    @Override public Long getStokId() { return 21L; }
+                    @Override public String getStokKodu() { return "STK-21"; }
+                    @Override public String getStokAdi() { return "Urun X"; }
+                    @Override public String getAciklama() { return "aciklama"; }
+                    @Override public BigDecimal getSatisMiktari() { return BigDecimal.valueOf(4); }
+                    @Override public BigDecimal getToplamCiro() { return new BigDecimal("1200"); }
+                }));
+        when(faturaRepository.gunlukSatisCirosu(eq(1L), eq(Fatura.FaturaTur.SATIS),
+                eq(Fatura.FaturaDurum.KESILDI), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(List.of(new com.raspel.erp.repository.ticaret.GunlukSatisProjeksiyon() {
+                    @Override public Integer getGun() { return 10; }
+                    @Override public BigDecimal getCiro() { return new BigDecimal("900"); }
+                }));
+        when(masrafRepository.findBySirketIdAndTarihBetween(eq(1L), any(LocalDate.class), any(LocalDate.class)))
+                .thenReturn(Collections.emptyList());
+        when(kasaRepository.findBySirketIdOrderByAd(1L)).thenReturn(Collections.emptyList());
+        when(bankaRepository.findBySirketIdOrderByAd(1L)).thenReturn(Collections.emptyList());
+        when(cariHesapRepository.toplamPozitifBakiyeBySirketId(1L)).thenReturn(BigDecimal.ZERO);
+        when(cariHesapRepository.toplamNegatifBakiyeBySirketId(1L)).thenReturn(BigDecimal.ZERO);
+        when(faturaRepository.findVadesiGecen(eq(1L), any(), any(), any(), any()))
+                .thenReturn(Collections.emptyList());
+
+        YoneticiKokpitDTO sonuc = kokpitService.getKokpitVerileri(1L, 2026, 8);
+
+        assertEquals(7, sonuc.getToplamSatisAdedi());
+        assertEquals(1, sonuc.getTopMusteriler().size());
+        assertEquals("Musteri A", sonuc.getTopMusteriler().get(0).getUnvan());
+        assertEquals(3, sonuc.getTopMusteriler().get(0).getFaturaSayisi());
+        assertEquals(1, sonuc.getTopUrunler().size());
+        assertEquals("STK-21", sonuc.getTopUrunler().get(0).getStokKodu());
+        assertEquals(0, sonuc.getTopUrunler().get(0).getSatisMiktari().compareTo(BigDecimal.valueOf(4)));
+        assertEquals(0, sonuc.getGunlukCiroTrendi().get(9).getCiro().compareTo(new BigDecimal("900")),
+                "10. gun (index 9) 900 olmali");
+        assertEquals(BigDecimal.ZERO, sonuc.getGunlukCiroTrendi().get(0).getCiro());
     }
 
     private KarAnalizOzetProjeksiyon karOzeti(BigDecimal ciro, BigDecimal maliyet) {

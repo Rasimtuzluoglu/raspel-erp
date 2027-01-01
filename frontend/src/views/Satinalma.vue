@@ -1,6 +1,9 @@
 ﻿<template>
   <div class="satinalma-sayfasi">
-    <PageHeader :title="t('satinalma.title')" />
+    <PageHeader
+      :title="t('satinalma.title')"
+      icon="pi pi-shopping-bag"
+    />
 
     <TabView>
       <TabPanel :header="t('satinalma.talepler')">

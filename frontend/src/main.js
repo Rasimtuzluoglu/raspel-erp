@@ -3,10 +3,15 @@ import { createPinia } from 'pinia'
 import PrimeVue from 'primevue/config'
 import Lara from './primevuePreset.js'
 import { definePreset } from '@primevue/themes'
+import { semantikRenkSemasi, yuklemeBilesenSemasi } from './primevueTemaSemasi.js'
 
 // Faz 4.4 / Sakin Kurumsal: tek petrol aksan paleti. `app.css` icindeki
 // `--accent` (#0f766e) ve `tailwind.config.cjs` `brand` token'lariyla AYNI
 // degerler; 500 = ana aksan, 400 = acik ton, 600+ = koyu tonlar.
+//
+// `semantikRenkSemasi` PrimeVue'nun light/dark yuzey, metin, icerik ve
+// overlay token'larini app.css paletine baglar; `yuklemeBilesenSemasi`
+// iskelet gibi yukleme yuzeylerini koyu temada acik renk birakmaz.
 const RaspelPreset = definePreset(Lara, {
   semantic: {
     primary: {
@@ -21,8 +26,10 @@ const RaspelPreset = definePreset(Lara, {
       800: '#0e4d48',
       900: '#103f3b',
       950: '#042f2e'
-    }
-  }
+    },
+    colorScheme: semantikRenkSemasi
+  },
+  components: yuklemeBilesenSemasi
 })
 import App from './App.vue'
 import router from './router/index.js'
@@ -112,7 +119,12 @@ app.use(createPinia())
 app.use(PrimeVue, {
     theme: {
       preset: RaspelPreset,
-      options: { darkModeSelector: false }
+      // `useTheme` ve `public/tema-erken.js` koyu temada <html>'e `.p-dark`
+      // ekler; PrimeVue koyu semasi (semantic.colorScheme.dark) bu sinif
+      // altinda uretilir. Onceden `false` idi ve PrimeVue yalnizca acik
+      // token'larla calisiyordu (iskelet/overlay/maske yuzeyleri koyu
+      // temada acik kaliyordu).
+      options: { darkModeSelector: '.p-dark' }
     },
     // Kayitli dil EN ise PrimeVue yerlesik metinleri de ilk render'dan itibaren EN olur.
     locale: primeVueLocale(kayitliDil),

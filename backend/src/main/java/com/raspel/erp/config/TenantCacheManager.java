@@ -42,13 +42,20 @@ public class TenantCacheManager implements CacheManager {
 
     private final TenantChecker tenantChecker;
     private final CacheManager delegate;
+    private final ScanRedisCacheWriter redisWriter;
 
     /** tenantId -> fiziksel ad -> Cache */
     private final Map<Long, Map<String, Cache>> tenantCache = new ConcurrentHashMap<>();
 
     public TenantCacheManager(TenantChecker tenantChecker, CacheManager delegate) {
+        this(tenantChecker, delegate, null);
+    }
+
+    public TenantCacheManager(TenantChecker tenantChecker, CacheManager delegate,
+                              ScanRedisCacheWriter redisWriter) {
         this.tenantChecker = tenantChecker;
         this.delegate = delegate;
+        this.redisWriter = redisWriter;
     }
 
     @Override
@@ -85,5 +92,40 @@ public class TenantCacheManager implements CacheManager {
         TENANT_KAPSAMLI.forEach(ad -> tenantCache.values()
                 .forEach(m -> m.values().forEach(Cache::clear)));
         tenantCache.clear();
+    }
+
+    /**
+     * Tenant kapsamli bir cache'i temizler. Aktif HTTP/tenant baglami varsa
+     * yalnizca o sirketin cache'i; yoksa (scheduler, startup, unit test) tum
+     * tenant'larin ilgili cache'i temizlenir.
+     *
+     * <p><b>Neden:</b> zamanlanmis isler tenant baglami olmadan calisir;
+     * {@link CacheYardimci} eski davranista {@code dashboard} gibi taban adi
+     * temizliyor, ancak gercek girdiler {@code dashboard:t<sirketId>}
+     * altinda tutuldugu icin hicbiri dusmuyordu. Scheduler kaynakli veri
+     * degisiklikleri dashboard'da TTL boyunca bayat kaliyordu.
+     */
+    public void cacheTemizle(String ad) {
+        if (ad == null) return;
+        if (!TENANT_KAPSAMLI.contains(ad)) {
+            Cache cache = delegate.getCache(ad);
+            if (cache != null) cache.clear();
+            return;
+        }
+        Long sirketId = tenantChecker.getCurrentSirketId();
+        if (sirketId != null) {
+            Cache cache = getCache(ad);
+            if (cache != null) cache.clear();
+            return;
+        }
+        for (Map<String, Cache> tenantinCacheleri : tenantCache.values()) {
+            Cache cache = tenantinCacheleri.get(ad);
+            if (cache != null) cache.clear();
+        }
+        Cache paylasilan = delegate.getCache(ad);
+        if (paylasilan != null) paylasilan.clear();
+        if (redisWriter != null) {
+            redisWriter.desenTemizle(ad + ":t*::*");
+        }
     }
 }

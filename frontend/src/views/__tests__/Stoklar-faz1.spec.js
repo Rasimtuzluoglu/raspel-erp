@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import PrimeVue from 'primevue/config'
+import TabView from 'primevue/tabview'
+import TabPanel from 'primevue/tabpanel'
 import i18n from '../../i18n.js'
 import Stoklar from '../Stoklar.vue'
 import { readFileSync } from 'node:fs'
@@ -75,7 +77,8 @@ const kur = () =>
   mount(Stoklar, {
     global: {
       plugins: [createPinia(), PrimeVue, ToastService, ConfirmationService, i18n],
-      stubs
+      stubs,
+      components: { TabView, TabPanel }
     }
   })
 
@@ -129,26 +132,40 @@ describe('Stoklar — Faz1 liste ekrani', () => {
   })
 })
 
-describe('Stoklar — Faz2 form duzeni', () => {
+describe('Stoklar — Faz2 form duzeni (sekmeli dialog)', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('form dialogu iki kolon bolum kartlari kullanir', async () => {
+  it('form dialogu AppDialog icinde dort sekmeli yapi kullanir', async () => {
     const w = kur()
     await new Promise((r) => setTimeout(r, 60))
     expect(w.find('.stok-form-dialog').exists()).toBe(true)
-    expect(w.findAll('.stok-form-dialog .form-section').length).toBeGreaterThanOrEqual(4)
+    expect(w.findAll('.stok-form-dialog .p-tabview-tab-header')).toHaveLength(4)
+    // Eski tek ekranlik bolum kartlari (column-count: 2 masonry) kaldirildi.
+    expect(w.find('.stok-form-dialog .p-tabview-panels').exists()).toBe(true)
   })
 
-  it('2 kolon kurali GLOBAL yazilir (teleport edilen .p-dialog scope kimligi tasimaz)', () => {
-    // `stoklar.css` scoped `@import` ile yukleniyordu; kural `[data-v-*]` ile
-    // derlendigi icin teleport edilen `.p-dialog-content` ile HIC eslesmiyordu
-    // (olcum: column-count: auto). Kural Stoklar.vue icindeki global blokta olmali.
+  it('sekme paneli sabit yukseklikte ve kendi icinde kayar (scoped :deep kurali)', () => {
+    // TabView ic DOM'u bu bilesenin scope kimligini tasimaz; panel kabi kurali
+    // `:deep()` ile yazilmali. Yukseklik clamp ile viewport'a baglanir, boylece
+    // sekmeler arasi geciste dialog yuksekligi ziplamaz ve dis dialog kendi
+    // icinde ikinci bir kaydirma uretmez.
     const kaynak = readFileSync(join(process.cwd(), 'src/views/Stoklar.vue'), 'utf8')
-    const globalBlok = kaynak.split('<style>').pop().split('</style>')[0]
-    expect(globalBlok).toMatch(/\.stok-form-dialog \.p-dialog-content\s*\{[^}]*column-count:\s*2/)
-    expect(globalBlok).toMatch(/\.stok-form-dialog \.form-section\s*\{[^}]*break-inside:\s*avoid/)
-    expect(globalBlok).toMatch(/@media \(max-width: 900px\)[\s\S]*?column-count:\s*1/)
-    // scoped dosyada ayni kural kalmamali (olu kural)
+    const scopedBlok = kaynak.split('<style scoped>').pop().split('</style>')[0]
+    const panelKurali = scopedBlok.match(/\.form-sekmeler :deep\(\.p-tabview-panels\)\s*\{([^}]*)\}/)
+    expect(panelKurali).toBeTruthy()
+    expect(panelKurali[1]).toMatch(/height:\s*clamp\(/)
+    expect(panelKurali[1]).toMatch(/overflow-y:\s*auto/)
+    expect(panelKurali[1]).toMatch(/overscroll-behavior:\s*contain/)
+    expect(panelKurali[1]).toMatch(/scrollbar-gutter:\s*stable/)
+    expect(panelKurali[1]).not.toMatch(/^\s*max-height:/m)
+    // Dar ekranda viewport'un yarisina bagli kompakt sabit yukseklik.
+    expect(scopedBlok).toMatch(
+      /@media \(max-width: 700px\)\s*\{[\s\S]*?\.form-sekmeler :deep\(\.p-tabview-panels\)\s*\{[^}]*height:\s*clamp\(/
+    )
+    // Masonry iki kolon kurali (dialog icinde ikinci akis) artik yok.
+    expect(kaynak).not.toMatch(/column-count:\s*2/)
+    // Eski global blok tamamen kaldirildi; scoped dosyaya sizmis kopya yok.
+    expect(kaynak).not.toMatch(/<style>\s*\n/)
     const scopedCss = readFileSync(join(process.cwd(), 'src/assets/stoklar.css'), 'utf8')
     expect(scopedCss).not.toMatch(/\.stok-form-dialog \.p-dialog-content\s*\{/)
   })

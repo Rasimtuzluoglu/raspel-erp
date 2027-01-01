@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import PosSepetPaneli from '../PosSepetPaneli.vue'
+import AppSelect from '../form/AppSelect.vue'
 import i18n from '../../i18n.js'
 
 /**
@@ -228,9 +229,12 @@ describe('PosSepetPaneli — adet ve fiyat girdileri', () => {
   it('fiyat tipi secilince fiyat-tipi-degisti yayar', async () => {
     const w = kur({ sepet: [urun()] })
     const select = w.find('.fiyat-tip-select')
-    const optionlar = select.findAll('option')
-    expect(optionlar.map((o) => o.element.value)).toEqual(['Perakende', 'Toptan'])
-    await select.setValue('Toptan')
+    expect(select.exists()).toBe(true)
+    const appSelect = w.findComponent(AppSelect)
+    expect(appSelect.props('options').map((o) => o.ad)).toEqual(['Perakende', 'Toptan'])
+    appSelect.vm.$emit('update:modelValue', 'Toptan')
+    appSelect.vm.$emit('change', 'Toptan')
+    await w.vm.$nextTick()
     expect(w.emitted('fiyat-tipi-degisti')).toBeTruthy()
   })
 

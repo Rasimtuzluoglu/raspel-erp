@@ -347,7 +347,7 @@ class KokpitServiceTest {
                                 .bitis(LocalDate.of(2026, 11, 30)).build())
                         .build());
 
-        when(dashboardService.grafiklerGetir(1L)).thenReturn(DashboardGrafikDTO.builder()
+        when(dashboardService.kokpitGrafikOzeti(1L)).thenReturn(DashboardGrafikDTO.builder()
                 .kasaBanka(DashboardGrafikDTO.KasaBankaDTO.builder()
                         .kasa(new BigDecimal("1000")).banka(new BigDecimal("11000")).build())
                 .aylikGelirGider(List.of(
@@ -377,16 +377,12 @@ class KokpitServiceTest {
                 .thenReturn(List.of(CariHesap.builder().id(20L).ad("Tedarikçi A")
                         .bakiye(new BigDecimal("20000")).build()));
 
-        when(raporService.yaslandirmaRaporu(eq(1L), any())).thenReturn(RaporDTO.YaslandirmaRaporDTO.builder()
-                .ozet(RaporDTO.YaslandirmaOzetDTO.builder()
-                        .kovalar(Map.of(
-                                RaporService.KOVA_VADEDI_GELMEMIS, new BigDecimal("10000"),
-                                "GUN_0_30", new BigDecimal("5000"),
-                                "GUN_31_60", BigDecimal.ZERO,
-                                "GUN_61_90", new BigDecimal("1000"),
-                                "GUN_90_PLUS", new BigDecimal("500")))
-                        .build())
-                .build());
+        when(raporService.yaslandirmaKovalari(eq(1L), any())).thenReturn(Map.of(
+                RaporService.KOVA_VADEDI_GELMEMIS, new BigDecimal("10000"),
+                "GUN_0_30", new BigDecimal("5000"),
+                "GUN_31_60", BigDecimal.ZERO,
+                "GUN_61_90", new BigDecimal("1000"),
+                "GUN_90_PLUS", new BigDecimal("500")));
 
         when(raporService.nakitAkisiProjeksiyonu(eq(30), eq(1L)))
                 .thenReturn(NakitAkisiProjeksiyonDTO.builder()

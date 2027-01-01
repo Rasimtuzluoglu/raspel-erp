@@ -28,7 +28,6 @@ const kritik = (secici) =>
 describe('Oturum sayaci yerlesim rezervleri', () => {
   const hedefler = [
     ['PageHeader aksiyonlari', '\\.page-header-actions'],
-    ['Kokpit filtre seridi', '\\.kokpit-filtre'],
     ['POS header sag aksiyonlari', '\\.pos-header-sag'],
     ['Ayarlar bolum ust sag aksiyonu', '\\.hesap-ayarlari \\.bolum-ust-sag']
   ]
@@ -48,10 +47,30 @@ describe('Oturum sayaci yerlesim rezervleri', () => {
       /@media \(min-width: 901px\) \{([\s\S]*?)\r?\n\}\r?\n@media \(max-width: 900px\) \{/
     )?.[1]
     expect(rezervBlok).toBeTruthy()
-    // Dort bilesen x iki durum (normal 112px / kritik 184px) = 8 rezerv.
-    expect(rezervBlok.match(/padding-right:\s*(112|184)px !important;/g)?.length).toBe(8)
+    // Uc bilesen x iki durum (normal 112px / kritik 184px) = 6 rezerv.
+    expect(rezervBlok.match(/padding-right:\s*(112|184)px !important;/g)?.length).toBe(6)
     expect(rezervBlok).toMatch(/\.pos-header-sag\s*\{\s*padding-right:\s*112px !important;/)
     expect(rezervBlok).not.toMatch(/@media/)
+  })
+
+  it('kokpit filtre seridi icin oturum sayaci rezervi yoktur (kontroller kart hizasinda biter)', () => {
+    // Yeni ust karsilama seridi sayesinde filtre satiri sabit sayacin altinda
+    // baslar; padding-right rezervi grubu 112/184px iceri itip sagda bosluk
+    // acardigi icin kaldirildi.
+    expect(appCss).not.toMatch(/\.kokpit-filtre\s*\{\s*padding-right:/)
+    expect(appCss).not.toMatch(/\.oturum-sayaci-sabit[^}]*\)\s*\.kokpit-filtre/)
+  })
+
+  it('kokpit kontrol grubu sag kenara dayanir (margin-left: auto + flex-end)', () => {
+    const filtre = readFileSync(
+      join(SRC, 'components/dashboard/kokpit/KokpitGlobalFiltre.vue'),
+      'utf8'
+    )
+    expect(filtre).toMatch(
+      /\.kokpit-kontroller\s*\{[^}]*justify-content:\s*flex-end[^}]*margin-left:\s*auto/
+    )
+    // Filtre seridinin kendisi de bosluk/çerçeve eklemeden sade kalir.
+    expect(filtre).toMatch(/\.kokpit-filtre\s*\{[^}]*padding:\s*0;/)
   })
 
   it('app.css uygulamada @layer(app) icinde yuklenir (nedeniyle !important gerekir)', () => {

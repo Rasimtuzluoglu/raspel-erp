@@ -290,4 +290,61 @@ assertEquals(1, stoklar().clearSayisi.get());
 assertNull(s4.get("a", String.class), "Kendi cache'i temizlenmeli");
         assertEquals("s9-veri", s9.get("a", String.class), "Baske sirketin verisi KORUNMALI");
     }
+
+    /**
+     * Scheduler gibi tenant baglami olmayan cagrida CacheYardimci tum tenant
+     * kopyalarini temizler; aksi halde dashboard verisi TTL boyunca bayat kalir.
+     */
+    @Test
+    void schedulerTenantBaglamiYokkenTumTenantCacheleriniTemizler() {
+        TenantChecker tc = mock(TenantChecker.class);
+        TenantCacheManager tcm = new TenantCacheManager(tc, temelYonlendirici);
+        when(tc.getCurrentSirketId()).thenReturn(4L);
+        Cache s4 = tcm.getCache("dashboard");
+        s4.put("ozet", "s4-veri");
+        when(tc.getCurrentSirketId()).thenReturn(9L);
+        Cache s9 = tcm.getCache("dashboard");
+        s9.put("ozet", "s9-veri");
+
+        when(tc.getCurrentSirketId()).thenReturn(null);
+        CacheYardimci yardimci = new CacheYardimci(tcm);
+        yardimci.temizle("dashboard");
+
+        assertNull(s4.get("ozet", String.class), "S4 cache temizlenmeli");
+        assertNull(s9.get("ozet", String.class), "S9 cache temizlenmeli");
+    }
+
+    /** Aktif tenant varken yalnizca o tenant'in cache'i temizlenir. */
+    @Test
+    void aktifTenantVarkenSadeceKendiCacheTemizlenir() {
+        TenantChecker tc = mock(TenantChecker.class);
+        TenantCacheManager tcm = new TenantCacheManager(tc, temelYonlendirici);
+        when(tc.getCurrentSirketId()).thenReturn(4L);
+        Cache s4 = tcm.getCache("dashboard");
+        s4.put("ozet", "s4-veri");
+        when(tc.getCurrentSirketId()).thenReturn(9L);
+        Cache s9 = tcm.getCache("dashboard");
+        s9.put("ozet", "s9-veri");
+
+        when(tc.getCurrentSirketId()).thenReturn(4L);
+        new CacheYardimci(tcm).temizle("dashboard");
+
+        assertNull(s4.get("ozet", String.class), "Aktif tenant cache'i temizlenmeli");
+        assertEquals("s9-veri", s9.get("ozet", String.class), "Diger tenant korunmali");
+    }
+
+    /** Tenant kapsamli olmayan cache'ler eski davranisi korur. */
+    @Test
+    void tenantKapsamsizCacheTenantBaglamiYokkenDeTemizlenir() {
+        TenantChecker tc = mock(TenantChecker.class);
+        TenantCacheManager tcm = new TenantCacheManager(tc, temelYonlendirici);
+        when(tc.getCurrentSirketId()).thenReturn(4L);
+        Cache kurlar = tcm.getCache("dovizKurlari");
+        kurlar.put("USD", "42");
+        when(tc.getCurrentSirketId()).thenReturn(null);
+
+        new CacheYardimci(tcm).temizle("dovizKurlari");
+
+        assertNull(kurlar.get("USD", String.class));
+    }
 }

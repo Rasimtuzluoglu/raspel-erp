@@ -84,7 +84,7 @@ public class KokpitService {
         String rolDegeri = rol != null ? rol.trim().toUpperCase(Locale.ROOT) : "USER";
 
         DashboardOzetDTO ozet = dashboardService.ozetGetir(sirketId, null, null, rolDegeri, cozulenDonem);
-        DashboardGrafikDTO grafikler = dashboardService.grafiklerGetir(sirketId);
+        DashboardGrafikDTO grafikler = dashboardService.kokpitGrafikOzeti(sirketId);
         List<DashboardGorevDTO> gorevler = guvenliListe(
                 () -> dashboardService.gorevlerGetir(sirketId, rolDegeri));
 
@@ -435,15 +435,14 @@ public class KokpitService {
     }
 
     private List<KokpitDTO.KovaDTO> yaslanmaKovalari(Long sirketId) {
-        RaporDTO.YaslandirmaRaporDTO rapor;
+        Map<String, BigDecimal> kovalar;
         try {
-            rapor = raporService.yaslandirmaRaporu(sirketId, LocalDate.now());
+            kovalar = raporService.yaslandirmaKovalari(sirketId, LocalDate.now());
+            if (kovalar == null) kovalar = Collections.emptyMap();
         } catch (RuntimeException e) {
-            log.warn("Yaşlandırma raporu alınamadı: {}", e.getMessage());
-            rapor = null;
+            log.warn("Yaşlandırma kovaları alınamadı: {}", e.getMessage());
+            kovalar = Collections.emptyMap();
         }
-        Map<String, BigDecimal> kovalar = rapor != null && rapor.getOzet() != null && rapor.getOzet().getKovalar() != null
-                ? rapor.getOzet().getKovalar() : Collections.emptyMap();
         Map<String, String> etiketler = new LinkedHashMap<>();
         etiketler.put(RaporService.KOVA_VADEDI_GELMEMIS, "Vadesi Gelmemiş");
         etiketler.put("GUN_0_30", "0-30 Gün");

@@ -1,11 +1,12 @@
-FROM node:20.19.4-alpine AS builder
+# syntax=docker/dockerfile:1
+FROM node:24.12.0-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27.4-alpine
+FROM nginx:1.28.1-alpine
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf

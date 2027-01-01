@@ -31,9 +31,9 @@ describe('Fatura formu — Faz3 (tek ekran)', () => {
     expect(ekran).toMatch(/\.form-panel\s*\{[^}]*padding/)
   })
 
-  it('responsive: 3 panel 2 kolona ve tek kolona iner', () => {
-    // 1800px altinda kalem paneli tam genislikli ikinci satira iner (1440/1280 tasmasiz).
-    expect(ekran).toMatch(/@media \(max-width: 1799px\)\s*\{[\s\S]*?fatura-form-grid/)
+  it('responsive: bilgi karti tam genislik, calisma alani 2 kolondan tek kolona iner', () => {
+    // 1024px ve altinda calisma alani tek kolon akar (bilgi -> kalemler -> ozet).
+    expect(ekran).toMatch(/@media \(max-width: 1024px\)\s*\{[\s\S]*?fatura-form-grid/)
     expect(ekran).toMatch(/@media \(max-width: 767px\)\s*\{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/)
   })
 })

@@ -1,6 +1,9 @@
 <template>
   <div class="kasa-container">
-    <PageHeader :title="t('kasa.title')">
+    <PageHeader
+      :title="t('kasa.title')"
+      icon="pi pi-wallet"
+    >
       <template #actions>
         <Button
           v-if="yazabilir"

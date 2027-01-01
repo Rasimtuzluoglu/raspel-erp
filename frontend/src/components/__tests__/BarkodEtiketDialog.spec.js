@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import i18n from '../../i18n.js'
 import { stokAPI } from '../../api/index.js'
+import AppSelect from '../form/AppSelect.vue'
 
 vi.mock('../../api/index.js', () => ({
   stokAPI: {
@@ -108,9 +109,11 @@ describe('BarkodEtiketDialog.vue', () => {
     const secim = wrapper.find('.etiket-barkod-select')
     expect(secim.exists()).toBe(true)
     // Birincil barkodla ayni olan ek kayit listelenmez; birincil + 8690009 kalir.
-    expect(secim.findAll('option')).toHaveLength(2)
+    const secici = wrapper.findComponent(AppSelect)
+    expect(secici.props('options')).toHaveLength(2)
 
-    await secim.setValue('8690009')
+    secici.vm.$emit('update:modelValue', '8690009')
+    secici.vm.$emit('change', '8690009')
     await flushPromises()
     expect(wrapper.find('svg.etiket-barkod').attributes('data-icerik')).toBe('8690009')
 
@@ -121,7 +124,7 @@ describe('BarkodEtiketDialog.vue', () => {
     await wrapper.setProps({ visible: false })
     await wrapper.setProps({ visible: true })
     await flushPromises()
-    expect(wrapper.find('.etiket-barkod-select').element.value).toBe('')
+    expect(wrapper.findComponent(AppSelect).props('modelValue')).toBe('')
   })
 
   it('ek barkod yoksa seçim gösterilmez ve birincil barkod kullanılır', async () => {

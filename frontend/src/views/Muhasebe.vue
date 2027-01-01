@@ -1,6 +1,9 @@
 <template>
   <div class="muhasebe-container">
-    <PageHeader :title="t('muhasebe.title')">
+    <PageHeader
+      :title="t('muhasebe.title')"
+      icon="pi pi-book"
+    >
       <template #actions>
         <Button
           v-if="aktifSekme === 0"

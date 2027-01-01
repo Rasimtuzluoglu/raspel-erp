@@ -191,9 +191,11 @@
       >
         <template #body="slotProps">
           <div class="satir-islemler">
-            <!-- Satir aksiyonu bakiye yonune gore secilir: bakiye < 0 cari bize
-                 borclu -> tahsilat; bakiye > 0 biz cariye borcluyuz -> odeme.
-                 Sifirda cari turu varsayilani belirler. Ikisi ayri akis (TAHSILAT / ODEME). -->
+            <!-- Satir aksiyonu tek kuraldan gelir (cariAksiyonYonu):
+                 bakiye < 0 -> tahsil; tedarikci + bakiye >= 0 -> odeme;
+                 diger tum turler (Musteri, Her Ikisi, bos) -> tahsil.
+                 Iki dal birbirini dislar ve bosluk birakmaz: her caride tek
+                 birincil finans butonu gorunur. -->
             <Button
               v-if="aksiyonYonu(slotProps.data) === 'tahsil'"
               icon="pi pi-money-bill"
@@ -491,9 +493,10 @@ const vadeEtiketi = (vade) => {
   return Number(vade) === 0 ? t('cariHesaplar.pesin') : vade
 }
 
-/** Bakiye yonune gore birincil satir aksiyonu ortak yardimcidan gelir:
- *  < 0 cari bize borclu -> tahsilat; > 0 biz cariye borcluyuz -> odeme.
- *  = 0 / null ise cari turu varsayilan: Tedarikci -> odeme, digerleri -> tahsilat. */
+/** Birincil satir aksiyonu tek kuraldan gelir (bkz. cariAksiyonYonu):
+ *  bakiye < 0 -> tahsil; Tedarikci + bakiye >= 0 -> odeme; diger tum
+ *  turler (Musteri, Her Ikisi, bos) -> tahsil. Sablonda tahsil dalinin
+ *  else'i odeme oldugu icin her caride tek bir buton gorunur. */
 const aksiyonYonu = (cari) => cariAksiyonYonu(cari)
 const seciliGuncelle = (deger) => emit('update:secili', deger)
 const sayfaDegistiEmit = (olay) => emit('sayfa-degisti', olay)

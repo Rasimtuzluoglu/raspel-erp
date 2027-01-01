@@ -124,23 +124,21 @@
           class="cg-alan"
         >
           <label :for="alanId('baslangic')">{{ t('calisma.baslangicTarihi') }}</label>
-          <input
+          <AppDatePicker
             :id="alanId('baslangic')"
             v-model="form.baslangicTarihi"
-            type="date"
-            class="cg-girdi"
+            class="w-full"
             :disabled="kaydediliyor"
-          >
+          />
         </div>
         <div class="cg-alan">
           <label :for="alanId('teslim')">{{ t('calisma.sonTeslimTarihi') }}</label>
-          <input
+          <AppDatePicker
             :id="alanId('teslim')"
             v-model="form.sonTeslimTarihi"
-            type="date"
-            class="cg-girdi"
+            class="w-full"
             :disabled="kaydediliyor"
-          >
+          />
         </div>
       </div>
 
@@ -206,13 +204,12 @@
             class="cg-alan"
           >
             <label :for="alanId('tekrarBitis')">{{ t('calisma.tekrarBitisTarihi') }}</label>
-            <input
+            <AppDatePicker
               :id="alanId('tekrarBitis')"
               v-model="form.tekrarBitisTarihi"
-              type="date"
-              class="cg-girdi"
+              class="w-full"
               :disabled="kaydediliyor"
-            >
+            />
           </div>
         </div>
 
@@ -322,13 +319,12 @@
                 class="cg-alt-sorumlu"
                 :disabled="kaydediliyor"
               />
-              <input
+              <AppDatePicker
                 v-model="satir.sonTeslimTarihi"
-                type="date"
-                class="cg-girdi cg-alt-tarih"
+                class="w-full cg-alt-tarih"
                 :aria-label="t('calisma.sonTeslimTarihi')"
                 :disabled="kaydediliyor"
-              >
+              />
               <Button
                 type="button"
                 icon="pi pi-times"
@@ -390,6 +386,7 @@ import Textarea from 'primevue/textarea'
 import MultiSelect from 'primevue/multiselect'
 import ToggleSwitch from 'primevue/toggleswitch'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import {
   HAFTA_GUNLERI,
   ONCELIKLER,

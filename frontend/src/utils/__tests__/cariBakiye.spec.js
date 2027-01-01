@@ -4,7 +4,8 @@ import {
   cariBakiyeYonu,
   formatCariBakiye,
   cariBakiyeEtiketi,
-  cariAksiyonYonu
+  cariAksiyonYonu,
+  cariOdemeYapilabilir
 } from '../cariBakiye.js'
 
 const t = (anahtar) => i18n.global.t(anahtar)
@@ -60,12 +61,38 @@ describe('cariBakiye.js', () => {
     expect(cariBakiyeEtiketi(5, t)).toBe('We Owe')
   })
 
-  it('cariAksiyonYonu bakiye yonune ve sifirda cari turune gore secilir', () => {
+  it('cariAksiyonYonu: tedarikci pozitif/sifir odeme, kalan tum durumlar tahsil', () => {
+    // Musteri: pozitif de olsa tahsilat (odeme akisi musteri icin acilmaz).
+    expect(cariAksiyonYonu({ bakiye: 500, tur: 'Musteri' })).toBe('tahsil')
     expect(cariAksiyonYonu({ bakiye: -500, tur: 'Musteri' })).toBe('tahsil')
+    // Her Ikisi: her bakiyede tahsilat.
+    expect(cariAksiyonYonu({ bakiye: 500, tur: 'Her Ikisi' })).toBe('tahsil')
+    expect(cariAksiyonYonu({ bakiye: -500, tur: 'Her Ikisi' })).toBe('tahsil')
+    // Tedarikci: bakiye >= 0 odeme, negatif tahsilat.
     expect(cariAksiyonYonu({ bakiye: 500, tur: 'Tedarikci' })).toBe('odeme')
     expect(cariAksiyonYonu({ bakiye: 0, tur: 'Tedarikci' })).toBe('odeme')
-    expect(cariAksiyonYonu({ bakiye: 0, tur: 'Musteri' })).toBe('tahsil')
-    expect(cariAksiyonYonu({ bakiye: 0, tur: 'Her Ikisi' })).toBe('tahsil')
+    expect(cariAksiyonYonu({ bakiye: -500, tur: 'Tedarikci' })).toBe('tahsil')
+    // Bos / bilinmeyen tur: pozitif bakiyede bile tahsilat (butonsuz kalmaz).
+    expect(cariAksiyonYonu({ bakiye: 500, tur: '' })).toBe('tahsil')
+    expect(cariAksiyonYonu({ bakiye: 500, tur: null })).toBe('tahsil')
+    expect(cariAksiyonYonu({ bakiye: 500, tur: 'Bilinmeyen' })).toBe('tahsil')
+    expect(cariAksiyonYonu({ bakiye: 500 })).toBe('tahsil')
     expect(cariAksiyonYonu({})).toBe('tahsil')
+    expect(cariAksiyonYonu(null)).toBe('tahsil')
+    expect(cariAksiyonYonu(undefined)).toBe('tahsil')
+  })
+
+  it('cariOdemeYapilabilir yalnizca tedarikci carilerde true doner', () => {
+    expect(cariOdemeYapilabilir({ tur: 'Tedarikci', bakiye: 1000 })).toBe(true)
+    expect(cariOdemeYapilabilir({ tur: 'Tedarikci', bakiye: -500 })).toBe(true)
+    expect(cariOdemeYapilabilir({ tur: 'Tedarikci', bakiye: 0 })).toBe(true)
+    expect(cariOdemeYapilabilir({ tur: 'Musteri', bakiye: 1000 })).toBe(false)
+    expect(cariOdemeYapilabilir({ tur: 'Musteri', bakiye: -500 })).toBe(false)
+    expect(cariOdemeYapilabilir({ tur: 'Her Ikisi', bakiye: 1000 })).toBe(false)
+    expect(cariOdemeYapilabilir({ tur: 'Her Ikisi', bakiye: 0 })).toBe(false)
+    expect(cariOdemeYapilabilir({ tur: null })).toBe(false)
+    expect(cariOdemeYapilabilir({})).toBe(false)
+    expect(cariOdemeYapilabilir(null)).toBe(false)
+    expect(cariOdemeYapilabilir(undefined)).toBe(false)
   })
 })

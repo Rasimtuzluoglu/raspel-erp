@@ -1,6 +1,5 @@
 ﻿<template>
   <div
-    ref="sarmalEl"
     class="product-kart-sarmal"
     role="presentation"
   >
@@ -66,35 +65,33 @@
         class="sepette-rozet"
       >{{ sepetteAdet }}</span>
     </div>
-    <!-- Favori dugmesi listbox'in disinda (body'ye teleport) durur: role=option
-         icinde ic ice etkilesimli kontrol olmaz (axe nested-interactive /
-         aria-required-children). Konum kartin sag ust kosesine sabitlenir. -->
-    <Teleport to="body">
-      <button
-        type="button"
-        class="favori-yildiz"
-        :class="{ aktif: favori, gorunur: goster || favori }"
-        :style="favoriStil"
-        :aria-pressed="favori ? 'true' : 'false'"
-        :aria-label="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
-        :title="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
-        data-test="favori-yildiz"
-        @click.stop="emit('favori-toggle')"
-        @mouseenter="goster = true"
-        @mouseleave="goster = false"
-        @focus="goster = true"
-        @blur="goster = false"
-        @keydown.enter.stop
-        @keydown.space.stop
-      >
-        <i :class="favori ? 'pi pi-star-fill' : 'pi pi-star'" />
-      </button>
-    </Teleport>
+    <!-- Favori dugmesi role=option kartin icinde degil, sarmalayicinin kardes
+         cocugu olarak durur (axe nested-interactive / aria-required-children).
+         Sarmalayici position: relative oldugu icin kartin sag ust kosesine
+         absolute konumlanir ve kartla birlikte kayar. -->
+    <button
+      type="button"
+      class="favori-yildiz"
+      :class="{ aktif: favori, gorunur: goster || favori }"
+      :aria-pressed="favori ? 'true' : 'false'"
+      :aria-label="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
+      :title="favori ? t('hizliSatis.favoriCikar', { ad: urun.ad }) : t('hizliSatis.favoriEkle', { ad: urun.ad })"
+      data-test="favori-yildiz"
+      @click.stop="emit('favori-toggle')"
+      @mouseenter="goster = true"
+      @mouseleave="goster = false"
+      @focus="goster = true"
+      @blur="goster = false"
+      @keydown.enter.stop
+      @keydown.space.stop
+    >
+      <i :class="favori ? 'pi pi-star-fill' : 'pi pi-star'" />
+    </button>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatCurrency } from '../utils/format.js'
 
@@ -114,47 +111,8 @@ const props = defineProps({
 const emit = defineEmits(['sec', 'adet-ist', 'favori-toggle'])
 const { t } = useI18n()
 
-// Teleport edilen favori dugmesinin kart koselerine sabit konumu.
-const sarmalEl = ref(null)
+// Favori dugmesi hover/focus ile gorunur olur; konum CSS'tedir (absolute).
 const goster = ref(false)
-const favoriStil = ref({ position: 'fixed', left: '-9999px', top: '0', visibility: 'hidden' })
-let konumGozlemci = null
-
-const favoriKonumla = () => {
-  const kart = sarmalEl.value?.getBoundingClientRect?.()
-  if (!kart || !kart.width) return
-  const kap = sarmalEl.value?.closest?.('.product-grid')?.getBoundingClientRect?.()
-  if (kap && (kart.bottom <= kap.top || kart.top >= kap.bottom)) {
-    favoriStil.value = { ...favoriStil.value, visibility: 'hidden' }
-    return
-  }
-  const top = kap ? Math.max(kart.top + 6, kap.top + 6) : kart.top + 6
-  favoriStil.value = {
-    position: 'fixed',
-    left: `${Math.round(kart.right - 6 - 30)}px`,
-    top: `${Math.round(top)}px`,
-    visibility: 'visible'
-  }
-}
-
-const konumDinle = () => favoriKonumla()
-
-onMounted(() => {
-  nextTick(favoriKonumla)
-  window.addEventListener('scroll', konumDinle, true)
-  window.addEventListener('resize', konumDinle)
-  if (typeof ResizeObserver === 'function' && sarmalEl.value) {
-    konumGozlemci = new ResizeObserver(favoriKonumla)
-    konumGozlemci.observe(sarmalEl.value)
-  }
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', konumDinle, true)
-  window.removeEventListener('resize', konumDinle)
-  konumGozlemci?.disconnect()
-  konumGozlemci = null
-})
 
 const satisFiyati = (u) => Number(u?.satisFiyati || u?.fiyat || 0)
 const stokYokMu = (u) => Number(u?.miktar || 0) <= 0
@@ -188,17 +146,21 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 /* Birincil/ikincil bilgi: ad + stok durumu + fiyat. Görsel yoksa bas harf
    yer tutucu ayni aksan yuzeyini kullanir. */
 .product-kart-sarmal {
+  --favori-boyut: 30px;
+  --favori-konum: 6px;
   position: relative;
   height: 100%;
   min-width: 0;
 }
 .favori-yildiz {
-  position: fixed;
+  position: absolute;
+  top: var(--favori-konum);
+  right: var(--favori-konum);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: var(--favori-boyut);
+  height: var(--favori-boyut);
   border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--bg-card);
@@ -325,7 +287,8 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
 .sepette-rozet {
   position: absolute;
   top: 8px;
-  right: 8px;
+  left: 8px;
+  z-index: 2;
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
@@ -356,11 +319,9 @@ const stokRenkSinifi = (u) => (stokYokMu(u) ? 'yok' : (kritikStokMu(u) ? 'kritik
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-/* Sepette rozeti (sag ust) uzun urun adinin son harflerinin uzerine
-   biniyordu; rozet varken ada sagdan yer birakilir. */
-.product-card.sepette .product-name {
-  padding-right: var(--space-6);
+  /* Sag ustteki favori yildizi (ve sepette rozeti) uzun adin uzerine
+     binmesin: yildiz alani kadar sag bosluk birakilir. */
+  padding-right: 24px;
 }
 .product-stok-satir {
   display: flex;

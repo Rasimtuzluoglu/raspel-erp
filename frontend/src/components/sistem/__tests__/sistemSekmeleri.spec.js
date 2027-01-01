@@ -57,7 +57,13 @@ const api = vi.hoisted(() => ({
     cloudConfigKaydet: vi.fn(),
     cloudSync: vi.fn()
   },
-  sistemGuncellemeAPI: { surumGecmisi: vi.fn(), guncelleme: vi.fn() }
+  sistemGuncellemeAPI: { surumGecmisi: vi.fn(), guncelleme: vi.fn() },
+  dosyaYedekAPI: {
+    durum: vi.fn(),
+    kaydet: vi.fn(),
+    testEt: vi.fn(),
+    calistir: vi.fn()
+  }
 }))
 
 vi.mock('../../../api/index.js', () => api)
@@ -359,6 +365,30 @@ describe('SistemMerkezi sekmeleri', () => {
     })
     api.sistemYedeklemeAPI.cloudConfig.mockResolvedValue({ data: {} })
     api.sistemYedeklemeAPI.manuel.mockResolvedValue({ data: {} })
+    api.dosyaYedekAPI.durum.mockResolvedValue({
+      data: {
+        aktif: false,
+        remote: '',
+        hedefKlasor: 'RasPel/Yedek',
+        gunlukSaat: '03:10',
+        sonDurum: 'HIC',
+        calisiyor: false,
+        sonBaslama: null,
+        sonBitis: null,
+        sonBasari: null,
+        sonHata: null,
+        sonNesneSayisi: 0,
+        sonBoyut: 0,
+        surumSaklamaGun: 30,
+        remotes: [],
+        rcloneHata: null,
+        rcloneSurum: null,
+        sonOtomatikTarih: null
+      }
+    })
+    api.dosyaYedekAPI.kaydet.mockResolvedValue({ data: {} })
+    api.dosyaYedekAPI.testEt.mockResolvedValue({ data: { basarili: true, mesaj: 'ok' } })
+    api.dosyaYedekAPI.calistir.mockResolvedValue({ data: { baslatildi: true, mesaj: 'ok' } })
 
     api.sistemGuvenlikAPI.yetkiSimulasyonu.mockResolvedValue({
       data: {

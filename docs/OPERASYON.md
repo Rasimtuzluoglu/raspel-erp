@@ -161,9 +161,63 @@ $env:OFFSITE_DIR="E:\RasPelBackups"; powershell -File scripts/offsite-replicate.
 
 Bu komutu günlük yedek sonrasına zamanlayın (Windows Task Scheduler veya cron).
 
+### 4c. Bulut dosya yedeği (rclone)
+
+Dosya deposunun (SeaweedFS/S3 veya yerel `uploads`) günlük olarak müşterinin
+seçtiği buluta (Google Drive, OneDrive, Yandex Disk, Dropbox, S3 uyumlu servisler,
+WebDAV vb.) yedeklenmesi için backend imajında rclone bulunur.
+
+1. Sunucuda bir kez admin olarak rclone remote tanımlayın:
+
+   ```bash
+   docker compose exec backend rclone config
+   ```
+
+   İstenirse şifreli hedef için rclone `crypt` remote da tanımlanabilir
+   (ör. `gdrive-crypt:`).
+2. RasPel'de **Sistem Merkezi > Yedekleme > Bulut Dosya Yedeği** bölümünü açın.
+3. Remote adını, hedef klasörü ve günlük saati girip **Bağlantıyı Test Et** ve
+   **Kaydet** butonlarını kullanın. Yalnızca platform yöneticisi olan ADMIN
+   kullanıcıları bu bölümü görebilir.
+4. İlk yedek için **Şimdi Yedekle** butonunu kullanabilirsiniz. Günlük otomatik
+   çalışma açıksa ayarlanan saatten sonra günde bir kez arka planda çalışır.
+
+Notlar:
+
+- Kimlik bilgileri uygulama veritabanına yazılmaz; `rclone.conf` backend
+  konteynerinin `rclone_config` hacminde (`/app/rclone/rclone.conf`) tutulur.
+- Yedek hedefi `remote:klasör/dosyalar` altında tutulur; silinen veya değişen
+  dosyalar `remote:klasör/.surumler/YYYYMMDD` altına taşınır ve varsayılan
+  30 gün sonra temizlenir.
+- `--max-delete 100` güvenlik sınırı ile tek çalıştırmada aşırı silme engellenir.
+- Ayar ve durum bilgisi `sistem.dosya_yedek_ayar` tablosundadır.
+- Çalışma durumu, hata ve buluttaki nesne sayısı/boyut aynı ekranda görünür.
+
+### 4d. Saklama süreleri
+
+| Veri | Varsayılan | Ayar |
+|---|---|---|
+| Hata logları | 30 gün | `APP_HATA_LOG_RETENTION_DAYS` |
+| Denetim (audit) kayıtları | 730 gün (2 yıl) | `APP_AUDIT_RETENTION_DAYS` |
+| Sohbet mesajları ve ekleri | 24 ay | `APP_SAKLAMA_SOHBET_AY` |
+| Tamamlanmış/iptal görevler ve ekleri | 36 ay | `APP_SAKLAMA_GOREV_AY` |
+
+Günlük temizlik 04:15'te denetim/hata kayıtlarını, 04:45'te sohbet ve kapanmış
+görevleri fiziksel dosyalarıyla birlikte temizler. Arşiv, mali belgeler ve İK
+belgeleri otomatik silinmez; kalıcı silme yönetici tarafından elle yapılır.
+Alt görevi olan, tekrar eden veya başka görevin tekrar kökü olan görevler
+temizlikte atlanır. Denetim zinciri, saklama süresi dolan baştaki kayıtlar
+silindikten sonra ilk kalan kayıttan itibaren doğrulanır.
+
 ## 5. Sağlık İzleme ve Uyarılar
 
-- `GET /actuator/health` (kimliksiz) — container healthcheck.
+> İzleme yığını (Prometheus, Grafana, Alertmanager, node-exporter, postgres-exporter)
+> varsayılan olarak kapalıdır; `docker compose --profile monitoring up -d` ile açılır.
+> Normal `docker compose up -d` yalnız 7 çekirdek servisi başlatır. Grafana/Prometheus
+> hacimleri korunur; monitörü kapatmak için `docker compose stop prometheus grafana
+> alertmanager node-exporter postgres-exporter` yeterlidir.
+
+- `GET /actuator/health` (kimliksiz) - container healthcheck.
 - `GET /actuator/prometheus` — **kimliksiz değil**: ya `ROLE_ADMIN` JWT ya da paylaşılan
   scrape token'ı (`APP_METRICS_SCRAPE_TOKEN`, `X-Metrics-Token` başlığı veya `Authorization: Bearer`)
   gerekir. Prometheus bu token'ı `docker secret` üzerinden okur; token boşsa scrape devre dışıdır.

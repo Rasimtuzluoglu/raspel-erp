@@ -1,6 +1,9 @@
 <template>
   <div class="raporlar-container">
-    <PageHeader :title="genelBakis ? t('raporlar.raporMerkezi') : t('raporlar.title')">
+    <PageHeader
+      :title="genelBakis ? t('raporlar.raporMerkezi') : t('raporlar.title')"
+      icon="pi pi-chart-bar"
+    >
       <template #actions>
         <TarihHizliSecim v-model="tarihAraligi" />
         <div class="rapor-doviz-secim">
@@ -77,7 +80,7 @@
             <InputText
               v-model="raporArama"
               type="search"
-              class="rapor-arama-girdi"
+              class="arama-input rapor-arama-girdi"
               :placeholder="t('raporlar.raporAra')"
               :aria-label="t('raporlar.raporAra')"
             />
@@ -204,7 +207,7 @@
               <InputText
                 v-model="raporArama"
                 type="search"
-                class="rapor-arama-girdi"
+                class="arama-input rapor-arama-girdi"
                 :placeholder="t('raporlar.raporAra')"
                 :aria-label="t('raporlar.raporAra')"
               />
@@ -2055,30 +2058,21 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* Arama kutusu: buyuteci/gecis cizgisi/odak halkasi/temizleme dugmesi
+   app.css'teki "Arama kutulari - tek gorsel dil" blogunda ortak `.arama-kutu`
+   diliyle tanimli (ikon solda ayri oge, input cercevesiz). Dolgu kurallari
+   `layer(app)` icindeki `.p-inputtext { padding ... !important }` karsisinda
+   yalniz orada gecerli; burada `!important` tekrar etmek calismaz. */
 .rapor-arama {
-  position: relative;
-  display: flex;
-  align-items: center;
   margin-bottom: var(--space-3);
 }
-.rapor-arama > i {
-  position: absolute;
-  left: var(--space-4);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-.rapor-arama-girdi {
-  width: 100%;
-  /* Global `.p-inputtext { padding: 8px 12px !important }` ikon alanını eziyor. */
-  padding-left: 38px !important;
-  padding-right: 38px !important;
-}
+/* Temizleme dugmesi akista durur (absolute degil): input metninin uzerine
+   binmez ve native arama `x`'i app.css'te gizlendigi icin tek ikon kalir. */
 .rapor-arama-temizle {
-  position: absolute;
-  right: var(--space-1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 32px;
   height: 32px;
   border: none;
@@ -2482,10 +2476,6 @@ import { formatTarih as formatDate, formatAyKisa, formatCompactPara, formatPara,
 /* Genel bakış araması: nav mobilde gizlendiği için arama kartların üstünde. */
 .rapor-arama--merkez {
   display: none;
-}
-.rapor-arama--merkez > i {
-  top: 50%;
-  transform: translateY(-50%);
 }
 .rapor-mobil-secim {
   display: none;

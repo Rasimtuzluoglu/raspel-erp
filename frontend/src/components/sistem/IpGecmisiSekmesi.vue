@@ -49,19 +49,17 @@
         </div>
         <div class="sm-alan">
           <label for="ip-baslangic">{{ t('sistem.sistem__ipGecmisi.sistem__ipGecmisi__baslangic') }}</label>
-          <InputText
+          <AppDatePicker
             id="ip-baslangic"
             v-model="filtre.baslangic"
-            type="date"
             :aria-label="t('sistem.sistem__ipGecmisi.sistem__ipGecmisi__baslangic')"
           />
         </div>
         <div class="sm-alan">
           <label for="ip-bitis">{{ t('sistem.sistem__ipGecmisi.sistem__ipGecmisi__bitis') }}</label>
-          <InputText
+          <AppDatePicker
             id="ip-bitis"
             v-model="filtre.bitis"
-            type="date"
             :aria-label="t('sistem.sistem__ipGecmisi.sistem__ipGecmisi__bitis')"
           />
         </div>
@@ -191,6 +189,7 @@ import { sistemAuditAPI, sistemGuvenlikAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatTarihSaat } from '../../utils/format.js'
 import { hataMesajiAl } from './sistemYardimci.js'
+import AppDatePicker from '../form/AppDatePicker.vue'
 
 const emit = defineEmits(['iz-ac'])
 const { t } = useI18n()

@@ -1,13 +1,22 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import i18n from '../../i18n.js'
+import { useTheme, SIRKET_PALETLERI } from '../../composables/useTheme.js'
 import GirisFormKarti from '../GirisFormKarti.vue'
 
-const { girisMock, sirketMock, passkeyMock, passkeyIleGirisMock, subeGetAktifMock } = vi.hoisted(() => ({
+const {
+  girisMock,
+  sirketMock,
+  sirketProfilMock,
+  passkeyMock,
+  passkeyIleGirisMock,
+  subeGetAktifMock
+} = vi.hoisted(() => ({
   girisMock: vi.fn(),
   sirketMock: vi.fn(),
+  sirketProfilMock: vi.fn(),
   passkeyMock: {
     girisSecenekleri: vi.fn(),
     giris: vi.fn()
@@ -20,6 +29,7 @@ vi.mock('../../api/index.js', () => ({
   kullaniciAPI: {
     giris: girisMock,
     girisSirket: sirketMock,
+    girisSirketProfili: sirketProfilMock,
     giris2fa: vi.fn(),
     yetkilerim: vi.fn().mockResolvedValue({ data: [] }),
     sifreSifirlamaTalebi: vi.fn(),
@@ -48,6 +58,8 @@ describe('GirisFormKarti — passkey ve QR', () => {
     vi.clearAllMocks()
     girisMock.mockReset()
     sirketMock.mockReset()
+    sirketProfilMock.mockReset()
+    sirketProfilMock.mockResolvedValue({ data: {} })
     passkeyMock.girisSecenekleri.mockReset()
     passkeyMock.giris.mockReset()
     sirketMock.mockResolvedValue({ data: { token: 'jwt' } })
@@ -232,6 +244,127 @@ describe('GirisFormKarti — passkey ve QR', () => {
     const kartlar = w.findAll('.sirket-kart')
     expect(kartlar.length).toBe(2)
     expect(kartlar[0].attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+})
+
+describe('GirisFormKarti - giris oncesi sirket paleti profili', () => {
+  const bekle = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  beforeEach(() => {
+    localStorage.clear()
+    sirketProfilMock.mockReset()
+    sirketProfilMock.mockResolvedValue({ data: {} })
+    useTheme().applyMode('dark')
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+  })
+
+  it('sirket kodu degisince profil cagrilir ve donen palet indeksi uygulanir', async () => {
+    sirketProfilMock.mockResolvedValue({ data: { paletIndeksi: 2 } })
+    const w = mountEt()
+    await flushPromises()
+
+    await w.find('[data-test="sirket-kodu-ac"]').trigger('click')
+    await w.find('[data-test="sirket-kodu"]').setValue('raspel')
+    await bekle(420)
+    await flushPromises()
+
+    expect(sirketProfilMock).toHaveBeenCalledWith('raspel')
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[2].accent
+    )
+    w.unmount()
+  })
+
+  it('kod bosalinca son sirketin paletine doner', async () => {
+    localStorage.setItem('raspel_erp_son_sirket', '7')
+    sirketProfilMock.mockResolvedValue({ data: { paletIndeksi: 2 } })
+    const w = mountEt()
+    await flushPromises()
+
+    await w.find('[data-test="sirket-kodu-ac"]').trigger('click')
+    const alan = w.find('[data-test="sirket-kodu"]')
+    await alan.setValue('raspel')
+    await bekle(420)
+    await flushPromises()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[2].accent
+    )
+
+    await alan.setValue('')
+    await flushPromises()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[1].accent
+    )
+    w.unmount()
+  })
+
+  it('eski istek gec donerse yeni paleti ezmez', async () => {
+    let ilkCoz
+    const ilk = new Promise((resolve) => {
+      ilkCoz = resolve
+    })
+    sirketProfilMock.mockImplementation((kod) =>
+      kod === 'ra' ? ilk : Promise.resolve({ data: { paletIndeksi: 3 } })
+    )
+    const w = mountEt()
+    await flushPromises()
+    await w.find('[data-test="sirket-kodu-ac"]').trigger('click')
+    const alan = w.find('[data-test="sirket-kodu"]')
+
+    await alan.setValue('ra')
+    await bekle(400)
+    await alan.setValue('raspel')
+    await bekle(400)
+    await flushPromises()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[3].accent
+    )
+
+    ilkCoz({ data: { paletIndeksi: 1 } })
+    await flushPromises()
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[3].accent
+    )
+    w.unmount()
+  })
+
+  it('explicit kullanici rengi varken kod profili temayi degistirmez', async () => {
+    useTheme().applyColor('#175cd3')
+    sirketProfilMock.mockResolvedValue({ data: { paletIndeksi: 2 } })
+    const w = mountEt()
+    await flushPromises()
+
+    await w.find('[data-test="sirket-kodu-ac"]').trigger('click')
+    await w.find('[data-test="sirket-kodu"]').setValue('raspel')
+    await bekle(420)
+    await flushPromises()
+
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe('#175cd3')
+    w.unmount()
+  })
+
+  it('sirket secilip giris yapilirken sirket paleti hemen uygulanir', async () => {
+    girisMock.mockResolvedValue({
+      data: { girisToken: 'g1', sirketler: [{ id: 7, ad: 'Tek' }] }
+    })
+    sirketMock.mockResolvedValue({
+      data: { id: 1, username: 'admin', sirketId: 7, role: 'ADMIN' }
+    })
+    const w = mountEt()
+    await flushPromises()
+
+    await w.find('[data-test="giris-username"]').setValue('admin')
+    await w.find('[data-test="giris-password"]').setValue('pass')
+    await w.find('[data-test="giris-form"]').trigger('submit')
+    await flushPromises()
+
+    expect(document.documentElement.style.getPropertyValue('--accent')).toBe(
+      SIRKET_PALETLERI[1].accent
+    )
     w.unmount()
   })
 })

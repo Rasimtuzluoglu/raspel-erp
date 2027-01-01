@@ -855,19 +855,17 @@
         <div class="saha-satir-2">
           <div class="saha-alan">
             <label>{{ t('sahaPortali.baslangic') }}</label>
-            <InputText
+            <AppDatePicker
               v-model="izinForm.baslangic"
               data-test="saha-izin-baslangic"
-              type="date"
               class="w-full"
             />
           </div>
           <div class="saha-alan">
             <label>{{ t('sahaPortali.bitis') }}</label>
-            <InputText
+            <AppDatePicker
               v-model="izinForm.bitis"
               data-test="saha-izin-bitis"
-              type="date"
               class="w-full"
             />
           </div>
@@ -1020,6 +1018,7 @@ import PageHeader from '../components/PageHeader.vue'
 import GorevNotPaneli from '../components/GorevNotPaneli.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import { formatTarih, getLocalDateString } from '../utils/format.js'
 import { tlHesapMi } from '../utils/paraBirimi.js'
 

@@ -10,7 +10,7 @@ const cariler = [
   {
     id: 1,
     ad: 'Pozitif Cari',
-    tur: 'Musteri',
+    tur: 'Tedarikci',
     telefon: '0555 111 22 33',
     yetkiliKisi: 'Ali',
     temsilciAd: 'Temsilci A',
@@ -204,7 +204,7 @@ describe('CariListePaneli', () => {
     await wrapper.find('.cari-kart-alt .kopyalanabilir').trigger('click')
     expect(kopyala).toHaveBeenCalledWith('0555 111 22 33', expect.any(String))
 
-    // Pozitif bakiye (Musteri): biz cariye borcluyuz -> Odeme Yap.
+    // Pozitif bakiye (Tedarikci): biz cariye borcluyuz -> Odeme Yap.
     const pozitifKart = wrapper.findAll('.cari-kart')[0]
     const odeme = pozitifKart.find('[data-test="cari-odeme"]')
     expect(odeme.exists()).toBe(true)
@@ -268,6 +268,58 @@ describe('CariListePaneli', () => {
     expect(kartlar[0].find('[data-test="cari-odeme"]').exists()).toBe(false)
     expect(kartlar[1].find('[data-test="cari-odeme"]').attributes('title')).toBe('Ödeme Yap')
     expect(kartlar[1].find('[data-test="cari-tahsilat"]').exists()).toBe(false)
+  })
+
+  it('tur/bakiye kombinasyonlarinda her caride tek aksiyon butonu gorunur (musteri/her ikisi/bos -> tahsilat)', () => {
+    const kayitlar = [
+      { id: 10, ad: 'Pozitif Musteri', tur: 'Musteri', bakiye: 1000, etiketler: '' },
+      { id: 11, ad: 'Pozitif Her Ikisi', tur: 'Her Ikisi', bakiye: 1000, etiketler: '' },
+      { id: 12, ad: 'Negatif Musteri', tur: 'Musteri', bakiye: -500, etiketler: '' },
+      { id: 13, ad: 'Pozitif Tedarikci', tur: 'Tedarikci', bakiye: 1000, etiketler: '' },
+      { id: 14, ad: 'Sifir Tedarikci', tur: 'Tedarikci', bakiye: 0, etiketler: '' },
+      { id: 15, ad: 'Negatif Tedarikci', tur: 'Tedarikci', bakiye: -500, etiketler: '' },
+      { id: 16, ad: 'Turu Bos Pozitif', tur: '', bakiye: 1000, etiketler: '' }
+    ]
+    const wrapper = mountPanel({ cariHesaplar: kayitlar, toplamKayit: 7 }, tabloStubs())
+
+    // Beklenen birincil aksiyon: 'tahsil' | 'odeme'.
+    const beklenen = ['tahsil', 'tahsil', 'tahsil', 'odeme', 'odeme', 'tahsil', 'tahsil']
+
+    // Masaustu tablo.
+    const satirlar = wrapper.findAll('.test-tablo-satir')
+    expect(satirlar).toHaveLength(7)
+    satirlar.forEach((satir, i) => {
+      const tur = beklenen[i]
+      expect(satir.find('[data-test="cari-odeme"]').exists(), `satir ${i} odeme`).toBe(tur === 'odeme')
+      expect(satir.find('[data-test="cari-tahsilat"]').exists(), `satir ${i} tahsilat`).toBe(tur === 'tahsil')
+    })
+
+    // Mobil kart ayni kurali uygular.
+    const kartlar = wrapper.findAll('.cari-kart')
+    expect(kartlar).toHaveLength(7)
+    kartlar.forEach((kart, i) => {
+      const tur = beklenen[i]
+      expect(kart.find('[data-test="cari-odeme"]').exists(), `kart ${i} odeme`).toBe(tur === 'odeme')
+      expect(kart.find('[data-test="cari-tahsilat"]').exists(), `kart ${i} tahsilat`).toBe(tur === 'tahsil')
+    })
+  })
+
+  it('musteri pozitif bakiyede Tahsilat Al butonu odeme yerine gorunur ve tahsilat olayi yayar', async () => {
+    const kayitlar = [
+      { id: 20, ad: 'Pozitif Musteri', tur: 'Musteri', bakiye: 1000, etiketler: '' },
+      { id: 21, ad: 'Pozitif Her Ikisi', tur: 'Her Ikisi', bakiye: 1000, etiketler: '' }
+    ]
+    const wrapper = mountPanel({ cariHesaplar: kayitlar, toplamKayit: 2 }, tabloStubs())
+
+    const satirlar = wrapper.findAll('.test-tablo-satir')
+    for (const satir of satirlar) {
+      const tahsilat = satir.find('[data-test="cari-tahsilat"]')
+      expect(tahsilat.exists()).toBe(true)
+      expect(tahsilat.attributes('title')).toBe('Tahsilat Al')
+      expect(satir.find('[data-test="cari-odeme"]').exists()).toBe(false)
+    }
+    await satirlar[0].find('[data-test="cari-tahsilat"]').trigger('click')
+    expect(wrapper.emitted('tahsilat')[0][0].id).toBe(20)
   })
 
   it('batch aksiyonlarini yukari iletir', async () => {

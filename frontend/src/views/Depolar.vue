@@ -1,6 +1,9 @@
 <template>
   <div class="depolar-container">
-    <PageHeader :title="t('depolar.title')">
+    <PageHeader
+      :title="t('depolar.title')"
+      icon="pi pi-warehouse"
+    >
       <template #actions>
         <Button
           v-if="authStore.isAdmin"

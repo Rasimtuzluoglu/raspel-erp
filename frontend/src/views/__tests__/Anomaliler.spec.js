@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import i18n from '../../i18n.js'
 import { useAuthStore } from '../../stores/authStore.js'
+import AppSelect from '../../components/form/AppSelect.vue'
 import {
   apiSayfaParametreleri,
   gorunurFiltre,
@@ -655,7 +656,11 @@ describe('Anomaliler gelen kutusu', () => {
     await kutular[1].setValue(true)
 
     await wrapper.get('[data-test="anomali-toplu-ata"]').trigger('click')
-    await wrapper.get('[data-test="anomali-ata-sec"]').setValue('5')
+    const ataSec = wrapper
+      .findAllComponents(AppSelect)
+      .find((c) => c.element.getAttribute('data-test') === 'anomali-ata-sec')
+    ataSec.vm.$emit('change', '5')
+    await wrapper.vm.$nextTick()
     await wrapper.get('[data-test="anomali-toplu-ata-onay"]').trigger('click')
     await flushPromises()
 

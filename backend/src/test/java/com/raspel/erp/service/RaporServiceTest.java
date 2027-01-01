@@ -497,21 +497,25 @@ class RaporServiceTest {
         b.setBakiye(BigDecimal.valueOf(40000));
         when(bankaRepository.findBySirketIdOrderByAd(1L)).thenReturn(List.of(b));
 
-        Fatura fSatis = new Fatura();
-        fSatis.setTur(Fatura.FaturaTur.SATIS);
-        fSatis.setDurum(Fatura.FaturaDurum.KESILDI);
-        fSatis.setGenelToplam(BigDecimal.valueOf(15000));
-        fSatis.setKalanTutar(BigDecimal.valueOf(15000));
-        fSatis.setVadeTarihi(LocalDate.now().plusDays(5));
+        com.raspel.erp.repository.ticaret.NakitAkisSatirProjeksiyon fSatis =
+                new com.raspel.erp.repository.ticaret.NakitAkisSatirProjeksiyon() {
+                    @Override public Fatura.FaturaTur getTur() { return Fatura.FaturaTur.SATIS; }
+                    @Override public LocalDate getVadeTarihi() { return LocalDate.now().plusDays(5); }
+                    @Override public LocalDate getTarih() { return LocalDate.now(); }
+                    @Override public BigDecimal getKalanTutar() { return BigDecimal.valueOf(15000); }
+                };
 
-        Fatura fAlis = new Fatura();
-        fAlis.setTur(Fatura.FaturaTur.ALIS);
-        fAlis.setDurum(Fatura.FaturaDurum.KESILDI);
-        fAlis.setGenelToplam(BigDecimal.valueOf(5000));
-        fAlis.setKalanTutar(BigDecimal.valueOf(5000));
-        fAlis.setVadeTarihi(LocalDate.now().plusDays(10));
+        com.raspel.erp.repository.ticaret.NakitAkisSatirProjeksiyon fAlis =
+                new com.raspel.erp.repository.ticaret.NakitAkisSatirProjeksiyon() {
+                    @Override public Fatura.FaturaTur getTur() { return Fatura.FaturaTur.ALIS; }
+                    @Override public LocalDate getVadeTarihi() { return LocalDate.now().plusDays(10); }
+                    @Override public LocalDate getTarih() { return LocalDate.now(); }
+                    @Override public BigDecimal getKalanTutar() { return BigDecimal.valueOf(5000); }
+                };
 
-        when(faturaRepository.basliklariGetir(1L)).thenReturn(List.of(fSatis, fAlis));
+        when(faturaRepository.nakitAkisAdaylari(eq(1L),
+                eq(List.of(Fatura.FaturaTur.SATIS, Fatura.FaturaTur.ALIS)), any(LocalDate.class)))
+                .thenReturn(List.of(fSatis, fAlis));
 
         var result = raporService.nakitAkisiProjeksiyonu(30, 1L);
 

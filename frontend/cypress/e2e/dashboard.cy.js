@@ -443,16 +443,11 @@ describe('Anasayfa finans kokpiti', () => {
     cy.url().should('include', 'tur=IZIN')
   })
 
-  it('kokpit-yogunluk: kompakt/ferah gecisi kalici', () => {
+  it('kokpit-yogunluk dugmesi artik yok', () => {
     cy.viewport(1440, 900)
     anasayfaAc()
 
-    cy.get('[data-test="dashboard-kokpit"]').should('have.class', 'kokpit-sayfa--kompakt')
-    cy.get('[data-test="kokpit-yogunluk"]').click()
-    cy.get('[data-test="dashboard-kokpit"]').should('have.class', 'kokpit-sayfa--ferah')
-    cy.window().then((win) => {
-      expect(win.localStorage.getItem('raspel_dashboard_yogunluk')).to.eq('ferah')
-    })
+    cy.get('[data-test="kokpit-yogunluk"]').should('not.exist')
   })
 
   it('kokpit-takvim: varsayilan kapali, acilinca takvim gorunur', () => {
@@ -505,8 +500,7 @@ describe('Anasayfa finans kokpiti', () => {
     cy.viewport(1440, 900)
     anasayfaAc()
 
-    cy.get('[data-test="kokpit-menu"]').click()
-    cy.get('[data-test="kokpit-ozellestir"]').click()
+    cy.get('[data-test="kokpit-duzenle"]').should('be.visible').click()
     cy.get('[data-test="kokpit-ozellestirme"]').should('be.visible')
 
     cy.get('[data-test="ozellestirme-gorunurluk-karMarj"]').uncheck({ force: true })

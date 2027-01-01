@@ -1,7 +1,10 @@
 <template>
   <Toast />
   <div class="proje-sayfasi">
-    <PageHeader :title="t('projeler.title')">
+    <PageHeader
+      :title="t('projeler.title')"
+      icon="pi pi-folder"
+    >
       <template #actions>
         <Button
           :label="t('projeler.yeniProje')"

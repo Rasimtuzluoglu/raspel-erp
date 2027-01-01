@@ -61,6 +61,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/authStore.js'
+import { useTheme } from '../composables/useTheme.js'
 import GirisAcilis from '../components/GirisAcilis.vue'
 import GirisMarkaPaneli from '../components/GirisMarkaPaneli.vue'
 import GirisFormKarti from '../components/GirisFormKarti.vue'
@@ -69,6 +70,7 @@ import GirisAltBilgi from '../components/GirisAltBilgi.vue'
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const { sirketPaletiUygula } = useTheme()
 const { t } = useI18n()
 
 const SW_YENILEME_ANAHTARI = 'raspel_sw_yenileme'
@@ -164,6 +166,13 @@ onMounted(() => {
   sonSirketAd.value = localStorage.getItem('raspel_erp_son_sirket_ad') || ''
   sirketLogo.value = localStorage.getItem('raspel_erp_son_sirket_logo') || ''
 
+  // Son girilen sirketin paletini hemen uygula; kullanici acikca renk
+  // sectiyse sirketPaletiUygula ona dokunmaz.
+  const sonSirketId = localStorage.getItem('raspel_erp_son_sirket')
+  if (sonSirketId != null && sonSirketId !== '') {
+    sirketPaletiUygula(sonSirketId)
+  }
+
   if (authStore.isLoggedIn) {
     acilisAktif.value = false
     router.push(hedefYol())
@@ -177,17 +186,28 @@ onMounted(() => {
 <style scoped>
 .giris-sayfasi {
   /* Giriş ekranı görsel dil tokenları — koyu ve açık tema buradan beslenir. */
+  /* Aksan tokenlari runtime'daki --accent ailesine baglanir: kullanici rengi
+     veya sirket paleti giris ekraninda da ayni sekilde gorunur. */
   --giris-aksan: var(--accent, var(--teal-700));
-  --giris-aksan-parlak: var(--teal-300);
-  --giris-aksan-koyu: var(--teal-750);
-  --giris-aksan-yumusak: color-mix(in srgb, var(--teal-700) 18%, transparent);
-  --giris-aksan-yumusak-2: color-mix(in srgb, var(--teal-700) 28%, transparent);
-  --giris-aksan-kenar: color-mix(in srgb, var(--teal-500) 40%, transparent);
-  --giris-aksan-kenar-2: color-mix(in srgb, var(--teal-500) 55%, transparent);
-  --giris-aksan-halka: color-mix(in srgb, var(--teal-500) 25%, transparent);
-  --giris-buton-1: var(--teal-700);
-  --giris-buton-2: var(--teal-750);
-  --giris-buton-metin: var(--white);
+  --giris-aksan-parlak: var(--accent-text, var(--teal-300));
+  --giris-aksan-koyu: var(--accent-hover, var(--teal-750));
+  --giris-aksan-yumusak: var(--accent-soft, color-mix(in srgb, var(--accent, var(--teal-700)) 18%, transparent));
+  --giris-aksan-yumusak-2: var(--accent-soft-strong, color-mix(in srgb, var(--accent, var(--teal-700)) 28%, transparent));
+  --giris-aksan-kenar: var(--accent-border, color-mix(in srgb, var(--accent, var(--teal-700)) 40%, transparent));
+  --giris-aksan-kenar-2: color-mix(in srgb, var(--accent, var(--teal-700)) 55%, transparent);
+  --giris-aksan-halka: color-mix(in srgb, var(--accent, var(--teal-700)) 25%, transparent);
+  --giris-buton-1: var(--accent, var(--teal-700));
+  --giris-buton-2: var(--accent-hover, var(--teal-750));
+  --giris-buton-metin: var(--accent-contrast, var(--white));
+  --giris-tint-14: color-mix(in srgb, var(--accent) 14%, transparent);
+  --giris-tint-16: color-mix(in srgb, var(--accent) 16%, transparent);
+  --giris-tint-18: color-mix(in srgb, var(--accent) 18%, transparent);
+  --giris-tint-25: color-mix(in srgb, var(--accent) 25%, transparent);
+  --giris-tint-28: color-mix(in srgb, var(--accent) 28%, transparent);
+  --giris-tint-30: color-mix(in srgb, var(--accent) 30%, transparent);
+  --giris-tint-40: color-mix(in srgb, var(--accent) 40%, transparent);
+  --giris-tint-50: color-mix(in srgb, var(--accent) 50%, transparent);
+  --giris-tint-55: color-mix(in srgb, var(--accent) 55%, transparent);
   --giris-zemin-1: var(--ink-875);
   --giris-zemin-2: var(--slate-900);
   --giris-yuzey: color-mix(in srgb, var(--navy-900) 88%, transparent);
@@ -244,17 +264,8 @@ onMounted(() => {
 }
 
 [data-theme='light'] .giris-sayfasi {
-  --giris-aksan: var(--teal-700);
-  --giris-aksan-parlak: var(--teal-700);
-  --giris-aksan-koyu: var(--teal-750);
-  --giris-aksan-yumusak: color-mix(in srgb, var(--teal-700) 8%, transparent);
-  --giris-aksan-yumusak-2: color-mix(in srgb, var(--teal-700) 12%, transparent);
-  --giris-aksan-kenar: color-mix(in srgb, var(--teal-700) 25%, transparent);
-  --giris-aksan-kenar-2: color-mix(in srgb, var(--teal-700) 40%, transparent);
-  --giris-aksan-halka: color-mix(in srgb, var(--teal-700) 18%, transparent);
-  --giris-buton-1: var(--teal-700);
-  --giris-buton-2: var(--teal-750);
-  --giris-buton-metin: var(--white);
+  /* Aksan/buton tokenlari tabandan (--accent) miras alinir; yalnizca
+     yuzey/metin renkleri acik temaya uyarlanir. */
   --giris-zemin-1: var(--slate-25);
   --giris-zemin-2: var(--slate-60);
   --giris-yuzey: var(--white);
@@ -291,7 +302,7 @@ onMounted(() => {
 
 [data-theme='light'] .giris-mesh {
   background:
-    radial-gradient(38% 44% at 20% 18%, color-mix(in srgb, var(--teal-700) 6%, transparent), transparent 70%),
+    radial-gradient(38% 44% at 20% 18%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%),
     radial-gradient(42% 46% at 82% 24%, color-mix(in srgb, var(--gray-925) 3%, transparent), transparent 72%);
 }
 
@@ -313,7 +324,7 @@ onMounted(() => {
   position: absolute;
   inset: -18%;
   background:
-    radial-gradient(38% 44% at 20% 18%, color-mix(in srgb, var(--teal-700) 12%, transparent), transparent 70%),
+    radial-gradient(38% 44% at 20% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
     radial-gradient(42% 46% at 82% 24%, color-mix(in srgb, var(--slate-400) 5%, transparent), transparent 72%);
 }
 

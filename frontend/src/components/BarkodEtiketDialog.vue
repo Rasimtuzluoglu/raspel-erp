@@ -16,23 +16,14 @@
         class="etiket-barkod-secim"
       >
         <label for="etiket-barkod-sec">{{ t('stoklar.etiketBarkodSec') }}</label>
-        <select
+        <AppSelect
           id="etiket-barkod-sec"
           v-model="seciliBarkod"
           class="etiket-barkod-select"
+          :options="barkodSelectSecenekleri"
+          :aria-label="t('stoklar.etiketBarkodSec')"
           @change="barkodSecildi"
-        >
-          <option value="">
-            {{ t('stoklar.etiketBarkodBirincil') }}
-          </option>
-          <option
-            v-for="b in ekBarkodlar"
-            :key="b.id || b.barkod"
-            :value="b.barkod"
-          >
-            {{ b.barkod }}
-          </option>
-        </select>
+        />
       </div>
       <div class="etiket-tip-secim">
         <button
@@ -125,6 +116,7 @@ import { barkodIcerik } from '../utils/barkodIcerik.js'
 import { stokAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import AppDialog from './AppDialog.vue'
+import AppSelect from './form/AppSelect.vue'
 
 const { t } = useI18n()
 
@@ -146,6 +138,11 @@ const seciliBarkod = ref('')
 const barkodSecenekleri = computed(() => [
   { deger: '', etiket: props.stok?.barkod || props.stok?.stokKodu || '' },
   ...ekBarkodlar.value.map((b) => ({ deger: b.barkod, etiket: b.barkod }))
+])
+// AppSelect secenekleri: birincil (bos deger) + ek barkodlar.
+const barkodSelectSecenekleri = computed(() => [
+  { value: '', label: t('stoklar.etiketBarkodBirincil') },
+  ...ekBarkodlar.value.map((b) => ({ value: b.barkod, label: b.barkod }))
 ])
 const etkinBarkod = computed(() => seciliBarkod.value || props.stok?.barkod || '')
 

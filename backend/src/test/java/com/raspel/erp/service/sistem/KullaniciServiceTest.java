@@ -26,6 +26,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -1170,5 +1171,32 @@ Kullanici pasif = createKullanici(2L);
     @Test
     void bekleyenKullaniciId_gecersizTokenReddeder() {
         assertThrows(BusinessException.class, () -> kullaniciService.bekleyenKullaniciId("yok"));
+    }
+
+    @Test
+    void girisSirketProfili_yalnizcaPaletIndeksiDoner() {
+        Sirket s = new Sirket();
+        s.setId(7L);
+        s.setAd("Gizli Sirket Adi");
+        s.setKod("ornek");
+        s.setAktif(true);
+        when(sirketRepository.findByKodIgnoreCase("ornek")).thenReturn(Optional.of(s));
+
+        Map<String, Object> profil = kullaniciService.girisSirketProfili(" ORNEK ");
+
+        assertEquals(Map.of("paletIndeksi", 1), profil);
+    }
+
+    @Test
+    void girisSirketProfili_pasifVeBulunamayanKodBosDoner() {
+        Sirket pasif = new Sirket();
+        pasif.setId(4L);
+        pasif.setAktif(false);
+        when(sirketRepository.findByKodIgnoreCase("pasif")).thenReturn(Optional.of(pasif));
+        when(sirketRepository.findByKodIgnoreCase("yok")).thenReturn(Optional.empty());
+
+        assertTrue(kullaniciService.girisSirketProfili("pasif").isEmpty());
+        assertTrue(kullaniciService.girisSirketProfili("yok").isEmpty());
+        assertTrue(kullaniciService.girisSirketProfili("  ").isEmpty());
     }
 }

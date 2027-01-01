@@ -218,6 +218,13 @@ public class KullaniciController {
         return ResponseEntity.ok(loginResponse);
     }
 
+    @GetMapping("/giris/sirket-profili")
+    @Operation(summary = "Giris oncesi sirket marka profili",
+            description = "Sirket koduna gore yalnizca giris ekraninda kullanilacak renk paleti indeksini dondurur")
+    public ResponseEntity<java.util.Map<String, Object>> girisSirketProfili(@RequestParam String kod) {
+        return ResponseEntity.ok(kullaniciService.girisSirketProfili(kod));
+    }
+
     @PostMapping("/giris")
     @Operation(summary = "Kullanıcı girişi", description = "Kullanıcı adı ve şifre ile giriş yapar, JWT token döndürür")
     public ResponseEntity<LoginResponse> giris(@RequestBody @jakarta.validation.Valid LoginRequest req,

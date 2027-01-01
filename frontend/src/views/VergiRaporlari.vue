@@ -1,6 +1,9 @@
 <template>
   <div class="vergi-container">
-    <PageHeader :title="t('vergiRaporlari.title')">
+    <PageHeader
+      :title="t('vergiRaporlari.title')"
+      icon="pi pi-file-check"
+    >
       <template #actions>
         <IlkZiyaretIpuclari
           anahtar="vergi-raporlari"

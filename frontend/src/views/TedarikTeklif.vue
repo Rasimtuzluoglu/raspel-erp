@@ -289,14 +289,13 @@
                 class="tt-etiket"
                 for="tt-gecerlilik"
               >{{ t('tedarik.teklif.gecerlilik') }}</label>
-              <input
+              <AppDatePicker
                 id="tt-gecerlilik"
                 v-model="form.gecerlilikTarihi"
-                type="date"
-                class="tt-girdi"
+                class="w-full"
                 :aria-label="t('tedarik.teklif.gecerlilik')"
                 data-test="tt-gecerlilik"
-              >
+              />
             </div>
             <div class="tt-alan">
               <label
@@ -432,6 +431,7 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import { tedarikAPI } from '../api/index.js'
 import { formatPara, formatSayi, formatTarih, formatTarihSaat } from '../utils/format.js'
 

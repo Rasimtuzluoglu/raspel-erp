@@ -82,31 +82,15 @@
         <h3 class="anomali-detay-bolum-baslik">
           {{ t('anomaliler.sorumlu') }}
         </h3>
-        <select
+        <AppSelect
           class="anomali-sorumlu-sec"
-          :value="anomalie.sorumluId ?? ''"
+          :model-value="anomalie.sorumluId ?? ''"
+          :options="sorumluSecenekleri"
           :disabled="atamaIslemde"
           :aria-label="t('anomaliler.sorumluSec')"
           data-test="anomali-sorumlu-sec"
           @change="sorumluSec"
-        >
-          <option value="">
-            {{ t('anomaliler.atanmamis') }}
-          </option>
-          <option
-            v-if="anomalie.sorumluId && !sorumlular.some((s) => String(s.id) === String(anomalie.sorumluId))"
-            :value="anomalie.sorumluId"
-          >
-            {{ anomalie.sorumluAd || t('anomaliler.sorumlu') }}
-          </option>
-          <option
-            v-for="s in sorumlular"
-            :key="s.id"
-            :value="s.id"
-          >
-            {{ s.ad }}
-          </option>
-        </select>
+        />
         <p
           v-if="!sorumlular.length"
           class="anomali-detay-metin anomali-detay-metin--muted"
@@ -241,6 +225,7 @@ import { useI18n } from 'vue-i18n'
 import { formatTarihSaat } from '../../utils/format.js'
 import { snoozeAktifMi } from '../../utils/anomaliGelenKutusu.js'
 import { useMobilEkran } from '../../composables/useMobilEkran.js'
+import AppSelect from '../form/AppSelect.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -299,8 +284,20 @@ const tarihMetni = computed(() => formatTarihSaat(props.anomalie?.tespitTarihi))
 const ertelendi = computed(() => snoozeAktifMi(props.anomalie))
 const ertelemeTarihi = computed(() => formatTarihSaat(props.anomalie?.snoozeUntil))
 
-const sorumluSec = (event) => {
-  const ham = event?.target?.value
+const sorumluSecenekleri = computed(() => {
+  const secenekler = [{ label: t('anomaliler.atanmamis'), value: '' }]
+  const mevcut = props.anomalie?.sorumluId
+  if (mevcut && !props.sorumlular.some((s) => String(s.id) === String(mevcut))) {
+    secenekler.push({
+      label: props.anomalie.sorumluAd || t('anomaliler.sorumlu'),
+      value: mevcut
+    })
+  }
+  return secenekler.concat(props.sorumlular.map((s) => ({ label: s.ad, value: s.id })))
+})
+
+const sorumluSec = (deger) => {
+  const ham = deger
   const sorumluId = ham === '' || ham == null ? null : Number(ham)
   emit('sorumlu-sec', {
     anomalie: props.anomalie,

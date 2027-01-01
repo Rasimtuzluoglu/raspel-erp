@@ -207,6 +207,25 @@ public interface FaturaKalemRepository extends JpaRepository<FaturaKalem, Long> 
                                                        @Param("bitis") java.time.LocalDate bitis);
 
     /**
+     * Yonetici kokpiti: en cok ciro yapan urunler (SQL GROUP BY + LIMIT).
+     * Fatura kalemlerini tek tek yuklemekten (N+1) kacinir.
+     */
+    @Query("SELECT k.stokId AS stokId, s.stokKodu AS stokKodu, s.ad AS stokAdi, " +
+           "MAX(k.aciklama) AS aciklama, COALESCE(SUM(k.adet), 0) AS satisMiktari, " +
+           "COALESCE(SUM(k.tutar), 0) AS toplamCiro " +
+           "FROM FaturaKalem k JOIN k.fatura f LEFT JOIN Stok s ON s.id = k.stokId " +
+           "WHERE f.sirketId = :sirketId AND f.tur = :tur AND f.durum = :durum " +
+           "AND f.tarih BETWEEN :baslangic AND :bitis AND k.stokId IS NOT NULL " +
+           "GROUP BY k.stokId, s.stokKodu, s.ad " +
+           "ORDER BY COALESCE(SUM(k.tutar), 0) DESC, k.stokId ASC")
+    List<TopUrunSatisProjeksiyon> topSatilanUrunler(@Param("sirketId") Long sirketId,
+                                                    @Param("tur") com.raspel.erp.entity.ticaret.Fatura.FaturaTur tur,
+                                                    @Param("durum") com.raspel.erp.entity.ticaret.Fatura.FaturaDurum durum,
+                                                    @Param("baslangic") java.time.LocalDate baslangic,
+                                                    @Param("bitis") java.time.LocalDate bitis,
+                                                    org.springframework.data.domain.Pageable pageable);
+
+    /**
      * Kâr analizi dönem özeti. Ciro kalem tutarı, maliyet ise kalemin maliyet
      * anlık görüntüsüdür ({@code maliyetTutar}; yoksa {@code birimMaliyet × adet}).
      * Maliyeti olmayan kalemlerin maliyeti 0 kabul edilir (ciroya dahil edilir,

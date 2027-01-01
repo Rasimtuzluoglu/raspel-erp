@@ -31,19 +31,17 @@
           <div class="sm-filtre-grid">
             <div class="sm-alan">
               <label for="audit-baslangic">{{ t('sistem.audit.baslangic') }}</label>
-              <InputText
+              <AppDatePicker
                 id="audit-baslangic"
                 v-model="filtre.baslangic"
-                type="date"
                 :aria-label="t('sistem.audit.baslangic')"
               />
             </div>
             <div class="sm-alan">
               <label for="audit-bitis">{{ t('sistem.audit.bitis') }}</label>
-              <InputText
+              <AppDatePicker
                 id="audit-bitis"
                 v-model="filtre.bitis"
-                type="date"
                 :aria-label="t('sistem.audit.bitis')"
               />
             </div>
@@ -814,6 +812,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import JsonDiff from './JsonDiff.vue'
 import { sistemAuditAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'

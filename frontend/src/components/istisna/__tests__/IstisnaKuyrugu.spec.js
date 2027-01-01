@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../../../api/index.js', () => api)
 
 import IstisnaKuyrugu from '../IstisnaKuyrugu.vue'
+import AppDatePicker from '../../form/AppDatePicker.vue'
 
 const kur = (ek = {}) =>
   mount(IstisnaKuyrugu, {
@@ -137,8 +138,10 @@ describe('IstisnaKuyrugu', () => {
     await w.find('#istisna-filtre-sorumlu').setValue('5')
     await w.find('#istisna-filtre-rol').setValue('FINANS')
     await w.find('#istisna-filtre-kaynak').setValue('OTOMATIK')
-    await w.find('#istisna-filtre-baslangic').setValue('2026-12-01')
-    await w.find('#istisna-filtre-bitis').setValue('2026-12-31')
+    const tarihSeciciler = w.findAllComponents(AppDatePicker)
+    tarihSeciciler.find((c) => c.props('id') === 'istisna-filtre-baslangic').vm.$emit('update:modelValue', '2026-12-01')
+    tarihSeciciler.find((c) => c.props('id') === 'istisna-filtre-bitis').vm.$emit('update:modelValue', '2026-12-31')
+    await w.vm.$nextTick()
     await w.find('#istisna-filtre-arama').setValue('stok')
     await w.find('#istisna-filtre-siralama').setValue('TEKRAR')
     await w.find('[data-test="istisna-filtre-uygula"]').trigger('click')

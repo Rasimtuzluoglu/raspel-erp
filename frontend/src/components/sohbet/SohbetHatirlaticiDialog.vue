@@ -28,14 +28,13 @@
       <div class="sohbet-form-alan">
         <label for="hatirlatici-tarih">{{ t('sohbet.hatirlaticiZaman') }}</label>
         <div class="sohbet-form-satir">
-          <input
+          <AppDatePicker
             id="hatirlatici-tarih"
             v-model="form.tarih"
-            type="date"
-            class="sohbet-tarih"
+            class="w-full"
             :aria-label="t('sohbet.hatirlaticiTarih')"
             :disabled="kaydediliyor"
-          >
+          />
           <input
             v-model="form.saat"
             type="time"
@@ -67,6 +66,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

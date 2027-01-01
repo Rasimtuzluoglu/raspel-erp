@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('notlar.title')"
       :subtitle="t('notlar.subtitle')"
+      icon="pi pi-pen-to-square"
     >
       <template #actions>
         <Button

@@ -259,8 +259,8 @@ const cevrimdisiMesaji = computed(() => networkStatus.sunucuyaUlasilamiyor && ne
 .sayfa-gecis-enter-active,
 .sayfa-gecis-leave-active {
   transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
+    opacity var(--dur-gecis, 0.12s) var(--ease-out, ease),
+    transform var(--dur-gecis, 0.12s) var(--ease-out, ease);
 }
 .sayfa-gecis-enter-from {
   opacity: 0;

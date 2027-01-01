@@ -9,6 +9,8 @@
     <div class="gun-sonu-filtre">
       <DatePicker
         v-model="gunSonuTarih"
+        input-id="kasaGunSonuTarih"
+        :aria-label="t('common.date')"
         date-format="dd.mm.yy"
         show-icon
         :manual-input="false"

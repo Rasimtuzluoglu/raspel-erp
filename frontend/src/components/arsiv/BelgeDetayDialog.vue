@@ -268,6 +268,7 @@
                   :options="klasorSecenekleri"
                   option-label="label"
                   option-value="value"
+                  :placeholder="t('arsiv.seciniz')"
                   :disabled="!yazma"
                   class="w-full"
                 />
@@ -344,33 +345,30 @@
               </div>
               <div class="form-alan">
                 <label for="detay-son-kullanma">{{ t('arsiv.detay_sonKullanma') }}</label>
-                <input
+                <AppDatePicker
                   id="detay-son-kullanma"
                   v-model="metaForm.sonKullanmaTarihi"
-                  type="date"
-                  class="tarih-girdi"
+                  class="w-full"
                   :disabled="!yazma"
-                >
+                />
               </div>
               <div class="form-alan">
                 <label for="detay-sozlesme-baslangic">{{ t('arsiv.detay_sozlesmeBaslangic') }}</label>
-                <input
+                <AppDatePicker
                   id="detay-sozlesme-baslangic"
                   v-model="metaForm.sozlesmeBaslangic"
-                  type="date"
-                  class="tarih-girdi"
+                  class="w-full"
                   :disabled="!yazma"
-                >
+                />
               </div>
               <div class="form-alan">
                 <label for="detay-sozlesme-bitis">{{ t('arsiv.detay_sozlesmeBitis') }}</label>
-                <input
+                <AppDatePicker
                   id="detay-sozlesme-bitis"
                   v-model="metaForm.sozlesmeBitis"
-                  type="date"
-                  class="tarih-girdi"
+                  class="w-full"
                   :disabled="!yazma"
-                >
+                />
               </div>
               <div class="form-alan">
                 <label for="detay-hatirlatma">{{ t('arsiv.detay_hatirlatmaGunleri') }}</label>
@@ -1420,6 +1418,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import BelgeYetkiDialog from './BelgeYetkiDialog.vue'
 import { arsivAPI, cariHesapAPI } from '../../api/index.js'
 import { unwrapList } from '../../api/utils/unwrap.js'

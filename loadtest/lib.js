@@ -16,18 +16,32 @@ export function girisYap() {
   const pass = __ENV.TEST_PASSWORD || 'Test1234!'
   const sirketId = Number(__ENV.TEST_SIRKET_ID || 5)
 
+  // CSRF korumasi acikken cerez tabanli POST istekleri X-XSRF-TOKEN ister.
+  // Public uc uzerinden token cerezini al; k6 cookie jar cerezi sonraki
+  // istekte otomatik gonderir.
+  const csrfYanit = http.get(`${BASE}/api/kullanicilar/giris/sirket-profili?kod=yuktesti`)
+  const xsrfCerez = csrfYanit.cookies && csrfYanit.cookies['XSRF-TOKEN']
+  const xsrf = xsrfCerez && xsrfCerez.length ? xsrfCerez[0].value : ''
+
   const r = http.post(`${BASE}/api/kullanicilar/giris`,
     JSON.stringify({ username: user, password: pass }),
-    { headers: { 'Content-Type': 'application/json' } })
+    { headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf } })
   if (r.status !== 200) throw new Error(`Giris basarisiz: ${r.status} ${r.body}`)
   const j = r.json()
   if (j.token) return j.token
 
   const r2 = http.post(`${BASE}/api/kullanicilar/giris-sirket`,
     JSON.stringify({ girisToken: j.girisToken, sirketId }),
-    { headers: { 'Content-Type': 'application/json' } })
+    { headers: { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': xsrf } })
   if (r2.status !== 200) throw new Error(`Sirket secimi basarisiz: ${r2.status} ${r2.body}`)
-  return r2.json().token
+  // JWT artik httpOnly cookie ile donuyor (govdede token alani yok). k6 setup
+  // VU'sunun cerezleri default VU'lara tasinmadigi icin cookie degerini
+  // cikarip Authorization: Bearer basligiyla kullaniyoruz.
+  const jwtCerez = r2.cookies && r2.cookies.jwt
+  if (jwtCerez && jwtCerez.length) return jwtCerez[0].value
+  const govde = r2.json()
+  if (govde.token) return govde.token
+  throw new Error(`Giris tokeni bulunamadi: ${r2.status}`)
 }
 
 /** Test sirketinde ornek cari + stok id'lerini bulur (yazma senaryolari icin). */

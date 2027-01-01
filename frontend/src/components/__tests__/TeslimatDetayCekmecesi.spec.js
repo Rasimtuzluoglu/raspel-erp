@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import TeslimatDetayCekmecesi from '../teslimat/TeslimatDetayCekmecesi.vue'
+import AppSelect from '../form/AppSelect.vue'
 
 const t = (anahtar) => i18n.global.t(anahtar)
 
@@ -132,7 +133,10 @@ describe('TeslimatDetayCekmecesi', () => {
   it('durum secimi degistiginde durum-sec yayar', async () => {
     const wrapper = kur()
 
-    await wrapper.get('[data-test="teslimat-durum"]').setValue('YOLDA')
+    const secim = wrapper.findComponent(AppSelect)
+    expect(secim.props('modelValue')).toBe('BEKLEMEDE')
+    secim.vm.$emit('change', 'YOLDA')
+    await wrapper.vm.$nextTick()
 
     expect(wrapper.emitted('durum-sec')[0]).toEqual(['YOLDA'])
   })

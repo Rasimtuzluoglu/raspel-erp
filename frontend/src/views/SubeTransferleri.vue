@@ -275,11 +275,10 @@
           </label>
           <label class="st-alan">
             <span>{{ t('subeTransfer.skt') }}</span>
-            <input
+            <AppDatePicker
               v-model="k.skt"
-              type="date"
-              class="st-tarih"
-            >
+              class="w-full"
+            />
           </label>
           <Button
             icon="pi pi-trash"
@@ -550,6 +549,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageHeader from '../components/PageHeader.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import EmptyState from '../components/EmptyState.vue'
 import { subeTransferAPI, depoAPI } from '../api/index.js'

@@ -280,6 +280,8 @@
         </div>
       </div>
 
+      <DosyaYedekBolumu />
+
       <div class="sm-kart">
         <h2 class="sm-kart-baslik">
           {{ t('sistem.sistem__yedekleme.sistem__yedekleme__gecmis') }}
@@ -453,6 +455,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import DosyaYedekBolumu from './DosyaYedekBolumu.vue'
 import { sistemYedeklemeAPI } from '../../api/index.js'
 import { useYedekKlasoru } from '../../composables/useYedekKlasoru.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'

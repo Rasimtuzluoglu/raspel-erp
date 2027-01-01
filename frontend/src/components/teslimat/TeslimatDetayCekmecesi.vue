@@ -273,21 +273,16 @@
       >
         <label class="detay-durum">
           <span class="detay-durum-etiket">{{ t('teslimatlar.boardDurum') }}</span>
-          <select
+          <AppSelect
             class="detay-durum-sec"
-            :value="teslimat.durum"
+            compact
+            :model-value="teslimat.durum"
+            :options="durumSecenekleri"
+            :aria-label="t('teslimatlar.boardDurum')"
             data-test="teslimat-durum"
             :disabled="islemde"
-            @change="emit('durum-sec', $event.target.value)"
-          >
-            <option
-              v-for="secenek in durumSecenekleri"
-              :key="secenek.value"
-              :value="secenek.value"
-            >
-              {{ secenek.label }}
-            </option>
-          </select>
+            @change="emit('durum-sec', $event)"
+          />
         </label>
 
         <div class="detay-butonlar">
@@ -358,6 +353,7 @@ import { useI18n } from 'vue-i18n'
 import { formatDateTime, formatTarih } from '../../utils/format.js'
 import { telUrl, whatsappUrl } from '../../utils/sahaBaglantilar.js'
 import { useMobilEkran } from '../../composables/useMobilEkran.js'
+import AppSelect from '../form/AppSelect.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -621,6 +617,20 @@ function durumAdi(durum) {
   color: var(--text-primary);
   font-size: var(--font-xs);
   font-family: inherit;
+}
+@layer app {
+  .detay-durum-sec.p-select {
+    flex: 1;
+    font-size: var(--font-xs) !important;
+  }
+  .detay-durum-sec .p-select-label {
+    padding: 0 var(--space-3) !important;
+    font-size: var(--font-xs) !important;
+  }
+  .detay-durum-sec .p-select-dropdown {
+    width: 28px !important;
+    min-width: 28px !important;
+  }
 }
 .detay-butonlar {
   display: flex;

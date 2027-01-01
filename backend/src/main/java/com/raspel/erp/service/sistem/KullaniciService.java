@@ -32,6 +32,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.util.UUID;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.concurrent.ConcurrentHashMap;
@@ -802,6 +803,25 @@ public class KullaniciService {
                 .girisToken(girisToken)
                 .sirketler(twoFactorAktif ? null : sirketler)
                 .build();
+    }
+
+    /**
+     * Giris oncesi sirket kodu icin yalnizca marka paleti indeksini dondurur.
+     *
+     * <p>Kullanici adi/sifre dogrulamasi yapilmadan once giris ekraninin sirket
+     * rengini gosterebilmesi icin kullanilir. Guvenlik nedeniyle sirket id'si,
+     * adi, uyeler veya baska veri dondurulmez; kod bulunamazsa/pasifse bos map.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> girisSirketProfili(String kod) {
+        if (kod == null || kod.isBlank() || kod.length() > 80) return Map.of();
+        return sirketRepository.findByKodIgnoreCase(kod.trim().toLowerCase(java.util.Locale.ROOT))
+                .filter(s -> !Boolean.FALSE.equals(s.getAktif()))
+                .map(s -> {
+                    long id = s.getId() == null ? 0L : s.getId();
+                    return Map.<String, Object>of("paletIndeksi", (int) Math.floorMod(id, 6));
+                })
+                .orElse(Map.of());
     }
 
     /**

@@ -581,7 +581,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTheme } from '../composables/useTheme.js'
 import { useAuthStore } from '../stores/authStore.js'
@@ -599,7 +599,7 @@ const props = defineProps({
 const emit = defineEmits(['giris-basarili'])
 
 const { t } = useI18n()
-const { isDark, applyMode } = useTheme()
+const { isDark, applyMode, paletIndeksiUygula, sirketPaletiUygula, varsayilanPaletUygula } = useTheme()
 const authStore = useAuthStore()
 
 const kullaniciInput = ref(null)
@@ -632,6 +632,58 @@ const sirketKoduTemizle = () => {
   sirketKodu.value = ''
   sirketKoduInput.value?.focus()
 }
+
+// Sirket kodu -> giris oncesi marka profili (renk paleti). Istenen kod icin
+// backend yalnizca palet indeksi doner; bilinmeyen/bos kodda son sirketin
+// paletine (yoksa varsayilana) donulur. Explicit kullanici rengi varsa
+// useTheme yardimcilari dokunmaz.
+const PROFIL_GECIKME_MS = 350
+let profilZamanlayici = null
+let profilSirayi = 0
+
+const sonSirketPaletineDon = () => {
+  const sonId = localStorage.getItem('raspel_erp_son_sirket')
+  if (sonId != null && sonId !== '') sirketPaletiUygula(sonId)
+  else varsayilanPaletUygula()
+}
+
+const profilIstekleriniGecersizKil = () => {
+  if (profilZamanlayici != null) {
+    clearTimeout(profilZamanlayici)
+    profilZamanlayici = null
+  }
+  profilSirayi += 1
+}
+
+const sirketProfiliniYukle = async (kod) => {
+  const sira = ++profilSirayi
+  try {
+    const res = await kullaniciAPI.girisSirketProfili?.(kod)
+    if (sira !== profilSirayi) return
+    const indeks = res?.data?.paletIndeksi
+    if (Number.isInteger(indeks)) paletIndeksiUygula(indeks)
+    else sonSirketPaletineDon()
+  } catch {
+    /* ag/sunucu hatasinda mevcut palet korunur */
+  }
+}
+
+watch(sirketKodu, (yeni) => {
+  profilIstekleriniGecersizKil()
+  const kod = String(yeni || '').trim()
+  if (!kod) {
+    sonSirketPaletineDon()
+    return
+  }
+  profilZamanlayici = setTimeout(() => {
+    profilZamanlayici = null
+    sirketProfiliniYukle(kod)
+  }, PROFIL_GECIKME_MS)
+})
+
+onUnmounted(() => {
+  profilIstekleriniGecersizKil()
+})
 
 const kullaniciyaOdaklan = () => {
   kullaniciInput.value?.focus()
@@ -945,6 +997,9 @@ const sirketSecVeGirisYap = async (sirket) => {
   yonlendiriliyor.value = false
   secilenLogo.value = sirket.logoUrl || ''
   authStore.sirketLogosunuAyarla(sirket.logoUrl || '')
+  // Giris sonrasi kabuk ayni paleti uygular; simdi uygulamak gecis sirasinda
+  // renk sicramasini onler. Explicit kullanici rengi varsa dokunulmaz.
+  if (sirket?.id != null) sirketPaletiUygula(sirket.id)
   try {
     await authStore.girisSirket(girisToken.value, sirket.id, beniHatirla.value)
     localStorage.setItem('raspel_erp_son_sirket', sirket.id)

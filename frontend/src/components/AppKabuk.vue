@@ -184,7 +184,7 @@ import { useOfflineSatisKuyrugu } from '../composables/useOfflineSatisKuyrugu.js
 import { useSunumModu } from '../composables/useSunumModu.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { useCevrimici } from '../composables/useCevrimici.js'
-import { useTheme, SIRKET_PALETLERI } from '../composables/useTheme.js'
+import { useTheme } from '../composables/useTheme.js'
 import { useI18n } from 'vue-i18n'
 import { useMagicKeys } from '@vueuse/core'
 
@@ -220,7 +220,7 @@ const toastBildirim = useToastBildirim()
 const { t } = useI18n()
 const { aktif: sunumAktif, maske: sunumMaske, degistir: sunumDegistir, maskeAyarla: sunumMaskeAyarla } = useSunumModu()
 const { cevrimici } = useCevrimici()
-const { applySirketPaleti } = useTheme()
+const { sirketPaletiUygula } = useTheme()
 // Ctrl+K sahipligi QuickSearch'dedir (ac/kapat toggle); burada yalniz Esc dinlenir.
 const { escape } = useMagicKeys()
 
@@ -294,11 +294,12 @@ const hizliAraDinleyici = () => {
   quickSearchVisible.value = true
 }
 
-// Esc tusu ile acik olan tum araclari kapatir
+// Esc tusu ile acik olan tum araclari kapatir.
+// Hesap makinesi non-modal yuzduzendir; Esc yalnizca panel odakliyken panelin
+// kendi keydown handler'inda kapatilir (arka plandaki Escape kullanimi bozulmaz).
 watch(escape, (v) => {
   if (v) {
     quickSearchVisible.value = false
-    hesapMakinesiAcik.value = false
     dovizCeviriciAcik.value = false
     kdvAcik.value = false
     taksitAcik.value = false
@@ -365,14 +366,7 @@ onUnmounted(() => {
 })
 
 const sirketTemasiniUygula = (sirketId) => {
-  if (sirketId == null) return
-  if (localStorage.getItem('raspel_primary_color_user') === '1') return
-  const sayi = Number(sirketId)
-  const indeks = Number.isFinite(sayi)
-    ? Math.abs(Math.trunc(sayi)) % SIRKET_PALETLERI.length
-    : 0
-  const palet = SIRKET_PALETLERI[indeks]
-  applySirketPaleti(palet.accent, palet.accentHover)
+  sirketPaletiUygula(sirketId)
 }
 
 watch(

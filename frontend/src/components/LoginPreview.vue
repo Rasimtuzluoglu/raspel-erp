@@ -67,12 +67,12 @@
                   >
                     <stop
                       offset="0%"
-                      stop-color="var(--giris-aksan, var(--teal-500))"
+                      stop-color="var(--giris-aksan, var(--accent))"
                       stop-opacity="0.35"
                     />
                     <stop
                       offset="100%"
-                      stop-color="var(--giris-aksan, var(--teal-500))"
+                      stop-color="var(--giris-aksan, var(--accent))"
                       stop-opacity="0"
                     />
                   </linearGradient>
@@ -85,7 +85,7 @@
                   class="mock-chart-line"
                   d="M0,72 C40,52 62,60 92,40 C122,20 152,46 182,30 C212,14 244,36 300,12"
                   fill="none"
-                  stroke="var(--giris-aksan, var(--teal-500))"
+                  stroke="var(--giris-aksan, var(--accent))"
                   stroke-width="2.5"
                   stroke-linecap="round"
                 />
@@ -439,8 +439,8 @@ const sec = (id) => {
   background: color-mix(in srgb, var(--slate-400) 8%, transparent);
 }
 .side-item.aktif {
-  background: var(--giris-tint-18, color-mix(in srgb, var(--emerald-500) 18%, transparent));
-  color: var(--giris-aksan-parlak, var(--emerald-400));
+  background: var(--giris-tint-18, color-mix(in srgb, var(--accent) 18%, transparent));
+  color: var(--giris-aksan-parlak, var(--accent-text, var(--accent)));
 }
 
 .preview-main {
@@ -482,7 +482,7 @@ const sec = (id) => {
 .w65 { width: 65%; }
 .w70 { width: 70%; }
 .w85 { width: 85%; }
-.accent { background: var(--giris-tint-55, color-mix(in srgb, var(--emerald-500) 55%, transparent)); }
+.accent { background: var(--giris-tint-55, color-mix(in srgb, var(--accent) 55%, transparent)); }
 /* NOT: `.low` bir uyari semantigi tasir, aksan degil. Kapsam `.mock-bar > i` ile
    sinirlandirilir; boylece sinif sayinin kendisine tasmaz ve `.mock-qty.low`
    sifirlamasi (background:none) calisir. Onceki tek kural `!important` ile yesil
@@ -507,7 +507,7 @@ const sec = (id) => {
   gap: 6px;
 }
 .kpi-label { width: 60%; background: color-mix(in srgb, var(--slate-400) 18%, transparent); }
-.kpi-value { width: 85%; height: 11px; background: var(--giris-tint-50, color-mix(in srgb, var(--emerald-500) 50%, transparent)); }
+.kpi-value { width: 85%; height: 11px; background: var(--giris-tint-50, color-mix(in srgb, var(--accent) 50%, transparent)); }
 .mock-chart {
   width: 100%;
   height: 46px;
@@ -537,7 +537,7 @@ const sec = (id) => {
   width: 34px;
   height: 12px;
   border-radius: var(--radius-md);
-  background: var(--giris-tint-30, color-mix(in srgb, var(--emerald-500) 30%, transparent));
+  background: var(--giris-tint-30, color-mix(in srgb, var(--accent) 30%, transparent));
   margin-left: auto;
 }
 
@@ -553,7 +553,7 @@ const sec = (id) => {
   width: 46px;
   height: 14px;
   border-radius: var(--radius-md);
-  background: var(--giris-tint-28, color-mix(in srgb, var(--emerald-500) 28%, transparent));
+  background: var(--giris-tint-28, color-mix(in srgb, var(--accent) 28%, transparent));
 }
 .mock-inv-rows {
   display: flex;
@@ -604,7 +604,7 @@ const sec = (id) => {
   display: block;
   height: 100%;
   border-radius: var(--radius-xs);
-  background: linear-gradient(90deg, var(--giris-aksan, var(--teal-500)), var(--giris-aksan-parlak, var(--emerald-400)));
+  background: linear-gradient(90deg, var(--giris-aksan, var(--accent)), var(--giris-aksan-parlak, var(--accent-text, var(--accent))));
 }
 .mock-qty {
   font-size: var(--font-11);
@@ -647,8 +647,8 @@ const sec = (id) => {
 .mock-bubble.user {
   align-self: flex-end;
   width: 72%;
-  background: var(--giris-tint-16, color-mix(in srgb, var(--emerald-500) 16%, transparent));
-  border: 1px solid var(--giris-tint-25, color-mix(in srgb, var(--emerald-500) 25%, transparent));
+  background: var(--giris-tint-16, color-mix(in srgb, var(--accent) 16%, transparent));
+  border: 1px solid var(--giris-tint-25, color-mix(in srgb, var(--accent) 25%, transparent));
 }
 .mock-bubble.bot {
   align-self: flex-start;
@@ -662,11 +662,11 @@ const sec = (id) => {
   gap: 8px;
   padding: 9px 11px;
   border-radius: var(--radius-11);
-  background: var(--giris-tint-14, color-mix(in srgb, var(--emerald-500) 14%, transparent));
-  border: 1px solid var(--giris-tint-28, color-mix(in srgb, var(--emerald-500) 28%, transparent));
+  background: var(--giris-tint-14, color-mix(in srgb, var(--accent) 14%, transparent));
+  border: 1px solid var(--giris-tint-28, color-mix(in srgb, var(--accent) 28%, transparent));
 }
 .mock-insight i {
-  color: var(--giris-aksan-parlak, var(--emerald-400));
+  color: var(--giris-aksan-parlak, var(--accent-text, var(--accent)));
   font-size: var(--font-md);
 }
 .mock-insight .mock-line {
@@ -681,8 +681,12 @@ const sec = (id) => {
   flex-wrap: wrap;
 }
 .preview-tab {
-  flex: 1;
-  min-width: 0;
+  /* Sekme etiketleri ("AI Asistan" gibi) kisalamaz; flex:1 + min-width:0 ile
+     taban genisligin altina sikisip komsu sekmeye tasiyordu. Icerik kadar
+     yer kapla, sigmayanlari alt satira al. */
+  flex: 1 1 auto;
+  min-width: max-content;
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -704,13 +708,13 @@ const sec = (id) => {
   font-size: var(--font-11);
 }
 .preview-tab:hover {
-  border-color: var(--giris-tint-40, color-mix(in srgb, var(--emerald-500) 40%, transparent));
+  border-color: var(--giris-tint-40, color-mix(in srgb, var(--accent) 40%, transparent));
   color: var(--text-primary, var(--slate-100));
 }
 .preview-tab.aktif {
-  background: var(--giris-tint-16, color-mix(in srgb, var(--emerald-500) 16%, transparent));
-  border-color: var(--giris-tint-50, color-mix(in srgb, var(--emerald-500) 50%, transparent));
-  color: var(--giris-aksan-parlak, var(--emerald-400));
+  background: var(--giris-tint-16, color-mix(in srgb, var(--accent) 16%, transparent));
+  border-color: var(--giris-tint-50, color-mix(in srgb, var(--accent) 50%, transparent));
+  color: var(--giris-aksan-parlak, var(--accent-text, var(--accent)));
 }
 
 .preview-caption {
@@ -755,8 +759,8 @@ const sec = (id) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--giris-tint-16, color-mix(in srgb, var(--emerald-500) 16%, transparent));
-  color: var(--giris-aksan-parlak, var(--emerald-400));
+  background: var(--giris-tint-16, color-mix(in srgb, var(--accent) 16%, transparent));
+  color: var(--giris-aksan-parlak, var(--accent-text, var(--accent)));
   font-size: var(--font-xs);
 }
 .mock-prod-info {
@@ -785,7 +789,7 @@ const sec = (id) => {
   flex: 1;
   min-height: 10px;
   border-radius: var(--radius-sm) 6px 0 0;
-  background: linear-gradient(180deg, var(--giris-aksan-parlak, var(--emerald-400)), var(--giris-tint-25, color-mix(in srgb, var(--emerald-500) 25%, transparent)));
+  background: linear-gradient(180deg, var(--giris-aksan-parlak, var(--accent-text, var(--accent))), var(--giris-tint-25, color-mix(in srgb, var(--accent) 25%, transparent)));
 }
 
 @media (max-width: 520px) {

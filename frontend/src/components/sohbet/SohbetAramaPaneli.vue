@@ -72,21 +72,19 @@
       <div class="arama-satir">
         <div class="arama-alan">
           <label for="sohbet-arama-baslangic">{{ t('sohbet.aramaBaslangic') }}</label>
-          <input
+          <AppDatePicker
             id="sohbet-arama-baslangic"
             v-model="filtre.baslangic"
-            type="date"
-            class="arama-tarih"
-          >
+            class="w-full"
+          />
         </div>
         <div class="arama-alan">
           <label for="sohbet-arama-bitis">{{ t('sohbet.aramaBitis') }}</label>
-          <input
+          <AppDatePicker
             id="sohbet-arama-bitis"
             v-model="filtre.bitis"
-            type="date"
-            class="arama-tarih"
-          >
+            class="w-full"
+          />
         </div>
         <div class="arama-gonder">
           <Button
@@ -184,6 +182,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import EmptyState from '../EmptyState.vue'
 import { sohbetEkAPI } from '../../api/index.js'
 

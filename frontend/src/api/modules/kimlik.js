@@ -29,6 +29,9 @@ export const kullaniciAPI = {
   giris(data) {
     return apiClient.post('/kullanicilar/giris', data)
   },
+  girisSirketProfili(kod) {
+    return apiClient.get('/kullanicilar/giris/sirket-profili', { params: { kod } })
+  },
   girisSirket(data) {
     return apiClient.post('/kullanicilar/giris-sirket', data)
   },

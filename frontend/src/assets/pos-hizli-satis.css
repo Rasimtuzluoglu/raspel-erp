@@ -382,18 +382,86 @@
   background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
 }
 
-/* Yogun kart modu: daha fazla urun, daha az gorsel alan. */
-.pos-kart-yogun .product-grid {
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+/* Yogun (liste) modu: tek kolonlu tam genislik liste gorunumu.
+   `vitrin` = cok kolonlu izgara (varsayilan .product-grid), `yogun` = liste.
+   `!important` + `.pos-container` oneki app.css'teki mobil
+   `.pos-container .product-grid { grid-template-columns: ... !important }`
+   kuralini ozgullukte gecer (0,3,0 > 0,2,0). */
+.pos-container.pos-kart-yogun .product-grid {
+  grid-template-columns: 1fr !important;
+  gap: 8px;
 }
-.pos-kart-yogun .product-gorsel {
+.pos-container.pos-kart-yogun :deep(.product-gorsel) {
   display: none;
 }
-.pos-kart-yogun .product-name {
+.pos-container.pos-kart-yogun :deep(.product-card) {
+  align-items: center;
+  gap: 10px;
+  padding: 10px 44px 10px 12px;
+}
+.pos-container.pos-kart-yogun :deep(.product-icerik) {
+  flex-direction: row;
+  align-items: center;
+  align-self: center;
+  gap: 12px;
+  min-width: 0;
+}
+.pos-container.pos-kart-yogun :deep(.product-name) {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 0;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pos-container.pos-kart-yogun :deep(.product-stok-satir) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.pos-container.pos-kart-yogun :deep(.product-fiyat-satir) {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  margin-top: 0;
+}
+.pos-container.pos-kart-yogun :deep(.product-cari-fiyat) {
+  flex: 0 0 auto;
+  align-self: center;
+}
+/* Listede sepette rozeti akis icinde, fiyattan sonra ve yildizin solunda. */
+.pos-container.pos-kart-yogun :deep(.sepette-rozet) {
+  position: static;
+  flex: 0 0 auto;
+  transform: none;
+}
+/* Yildiz liste satirinda dikey ortalanir; kart sag dolgusu onun alanini tutar. */
+.pos-container.pos-kart-yogun :deep(.favori-yildiz) {
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+}
+.pos-kart-yogun :deep(.product-name) {
   font-size: var(--font-md);
 }
-.pos-kart-yogun .product-price {
+.pos-kart-yogun :deep(.product-price) {
   font-size: var(--font-lg);
+}
+@media (max-width: 640px) {
+  /* Dar ekranda liste satiri iki satira kirilir: ad ustte, stok + fiyat altta. */
+  .pos-container.pos-kart-yogun :deep(.product-icerik) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .pos-container.pos-kart-yogun :deep(.product-name) {
+    flex: 1 1 100%;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+  .pos-container.pos-kart-yogun :deep(.product-fiyat-satir) {
+    margin-left: auto;
+  }
 }
 
 /* Erisilebilirlik: hareket azaltma tercihinde animasyonlar kapatilir. */

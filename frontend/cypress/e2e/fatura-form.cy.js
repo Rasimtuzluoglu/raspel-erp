@@ -67,9 +67,9 @@ describe('Fatura form ekranı', () => {
     })
   })
 
-  it('yeni faturada 3 panel, sifir toplam ve zorunlu alan dogrulamasi', () => {
+  it('yeni faturada bilgi karti + kalem + ozet paneli, sifir toplam ve zorunlu alan dogrulamasi', () => {
     cy.visit('/faturalar/yeni')
-    cy.get('.form-panel-sol').should('be.visible')
+    cy.get('.fatura-bilgi-karti').should('be.visible')
     cy.get('.form-panel-orta').should('be.visible')
     cy.get('.form-panel-sag').should('be.visible')
     cy.get('[data-test="fatura-kaynaktan-doldur"]').should('be.visible')
@@ -153,7 +153,7 @@ describe('Fatura form ekranı', () => {
     cy.visit('/faturalar/2/duzenle')
     cy.wait('@faturaDetay')
     cy.get('.fatura-form-mobil-bar').should('be.visible')
-    cy.get('.form-panel-sol').should('be.visible')
+    cy.get('.fatura-bilgi-karti').should('be.visible')
     cy.get('.form-panel-sag').should('be.visible')
     cy.screenshot('fatura-form-mobil', { capture: 'viewport' })
     cy.window().then((win) => {

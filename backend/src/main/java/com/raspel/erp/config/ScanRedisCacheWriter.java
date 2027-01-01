@@ -92,6 +92,15 @@ public class ScanRedisCacheWriter implements RedisCacheWriter {
         return delegate.getCacheStatistics(cacheName);
     }
 
+    /**
+     * Verilen Redis glob desenine uyan tum cache anahtarlarini SCAN + DEL ile siler.
+     * Tenant kapsamli cache'lerde tenant baglami olmayan (zamanlanmis is / scheduler)
+     * cagrilar icin {@code <ad>:t*::*} gibi desenlerle kullanilir.
+     */
+    public void desenTemizle(String match) {
+        tarayarakSil(match);
+    }
+
     private void tarayarakSil(String match) {
         try (RedisConnection connection = connectionFactory.getConnection()) {
             ScanOptions options = ScanOptions.scanOptions().match(match).count(TARAMA_ADIMI).build();

@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('veriImport.title')"
       :subtitle="t('veriImport.subtitle')"
+      icon="pi pi-file-import"
     />
 
     <div class="import-grid">

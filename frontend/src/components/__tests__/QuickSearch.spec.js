@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
@@ -444,5 +446,112 @@ describe('QuickSearch — Ayarlar ve yönetim keşfi', () => {
     await nextTick()
     expect(wrapper.find('.qs-son-arama').exists()).toBe(false)
     expect(JSON.parse(localStorage.getItem('raspel_son_aramalar') || '[]')).not.toContain('stok')
+  })
+})
+
+const qsKaynak = readFileSync(join(process.cwd(), 'src', 'components', 'QuickSearch.vue'), 'utf8')
+const qsStil = qsKaynak.slice(qsKaynak.indexOf('<style'))
+
+describe('QuickSearch — bos durum duzeni (komutlar ustte, son kullanimlar kompakt)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    i18n.global.locale.value = 'tr'
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+  })
+
+  const doldur = () => {
+    localStorage.setItem(
+      'raspel_erp_son_sayfalar',
+      JSON.stringify(['/faturalar', '/stoklar', '/cari-hesaplar', '/personel', '/projeler'])
+    )
+    localStorage.setItem(
+      'raspel_son_aramalar',
+      JSON.stringify(['vida', 'cari', 'stok', 'fatura', 'filtre', 'rapor', 'kasa', 'banka'])
+    )
+  }
+
+  it('DOM sirasinda komutlar son sayfalar ve son aramalardan once gelir', async () => {
+    doldur()
+    await kur('ADMIN', [])
+
+    const ogeler = Array.from(
+      wrapper.element.querySelectorAll('.qs-komutlar, .qs-son-sayfalar, .qs-son-aramalar')
+    )
+    expect(ogeler).toHaveLength(3)
+    expect(ogeler[0].classList.contains('qs-komutlar')).toBe(true)
+    expect(ogeler[1].classList.contains('qs-son-sayfalar')).toBe(true)
+    expect(ogeler[2].classList.contains('qs-son-aramalar')).toBe(true)
+
+    // Hatirlatma: kisa yol ipuclari en altta kalir.
+    const ipucu = wrapper.element.querySelector('.qs-hint-items')
+    expect(
+      ogeler[2].compareDocumentPosition(ipucu) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('maksimum veri (5 son sayfa + 8 son arama) ile komutlar render edilmeye devam eder', async () => {
+    doldur()
+    await kur('ADMIN', [])
+
+    expect(wrapper.findAll('.qs-komut').length).toBeGreaterThan(0)
+    expect(wrapper.findAll('[data-test="qs-son-sayfa"]')).toHaveLength(5)
+    expect(wrapper.findAll('.qs-son-arama')).toHaveLength(8)
+    // Komutlar liste iceriginden bagimsiz olarak DOM'da ve ustte kalir.
+    const komutlar = wrapper.find('.qs-komutlar')
+    expect(komutlar.exists()).toBe(true)
+    expect(komutlar.text()).toContain(i18n.global.t('quickSearch.hizliKomutlar'))
+    expect(
+      wrapper.element.querySelector('.qs-son-kullanim').contains(komutlar.element)
+    ).toBe(false)
+  })
+
+  it('son kullanim listeleri sabit maksimum yukseklikte kendi icinde kayar', () => {
+    const blok = qsStil.match(/\.qs-son-sayfalar,\s*\.qs-son-aramalar\s*\{[^}]*\}/)?.[0]
+    expect(blok).toBeTruthy()
+    expect(blok).toMatch(/max-height:\s*168px/)
+    expect(blok).toMatch(/overflow-y:\s*auto/)
+    expect(blok).toMatch(/overscroll-behavior:\s*contain/)
+    expect(blok).toMatch(/scrollbar-gutter:\s*stable/)
+
+    const grid = qsStil.match(/\.qs-son-kullanim\s*\{[^}]*\}/)?.[0]
+    expect(grid).toBeTruthy()
+    expect(grid).toMatch(/display:\s*grid/)
+    expect(grid).toMatch(/grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/)
+  })
+
+  it('dar ekranda son kullanim alani tek kolona duser', () => {
+    const mobilIdx = qsStil.indexOf('@media (max-width: 640px)')
+    expect(mobilIdx).toBeGreaterThan(-1)
+    const mobil = qsStil.slice(mobilIdx)
+    expect(mobil).toMatch(/\.qs-son-kullanim\s*\{[^}]*grid-template-columns:\s*1fr/)
+  })
+
+  it('modal viewport yuksekligine gore sinirlanir; komutlar kucultulmez, sonuclar 360px sinirini korur', () => {
+    const modal = qsStil.match(/\.qs-modal\s*\{[^}]*\}/)?.[0]
+    expect(modal).toBeTruthy()
+    expect(modal).toMatch(/max-height:\s*calc\(100vh - 24vh\)/)
+    expect(modal).toMatch(/display:\s*flex/)
+    expect(modal).toMatch(/flex-direction:\s*column/)
+
+    const komutlar = qsStil.match(/\.qs-komutlar\s*\{[^}]*\}/)?.[0]
+    expect(komutlar).toBeTruthy()
+    expect(komutlar).toMatch(/flex:\s*0 0 auto/)
+
+    const hint = qsStil.match(/\.qs-hint\s*\{[^}]*\}/)?.[0]
+    expect(hint).toBeTruthy()
+    expect(hint).toMatch(/overflow-y:\s*auto/)
+
+    expect(qsStil).toMatch(/\.qs-results\s*\{[^}]*max-height:\s*360px/)
+  })
+
+  it('uzun sayfa ve arama metinleri ellipsis ile kisalir', () => {
+    expect(qsStil).toMatch(/\.qs-son-sayfa-etiket\s*\{[^}]*text-overflow:\s*ellipsis/)
+    expect(qsStil).toMatch(/\.qs-son-arama-metin\s*\{[^}]*text-overflow:\s*ellipsis/)
   })
 })

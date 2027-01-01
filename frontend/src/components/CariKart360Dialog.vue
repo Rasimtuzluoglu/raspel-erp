@@ -127,6 +127,7 @@
 
       <TabView
         v-model:active-index="aktifSekme"
+        class="kart-sekmeler"
         scrollable
       >
         <TabPanel :header="t('cariKart.ozet')">
@@ -672,12 +673,15 @@ const basHarfler = (ad) => {
   return temiz.slice(0, 2).toLocaleUpperCase('tr-TR')
 }
 
-/** Bakiye yonune gore birincil aksiyon: < 0 cari bize borclu -> tahsilat;
- *  > 0 biz cariye borcluyuz -> odeme; = 0 ise cari turu varsayilani. */
+/** Bakiye yonune gore birincil aksiyon (liste satirlariyla ayni kural):
+ *  < 0 -> tahsil; Tedarikci + bakiye >= 0 -> odeme; diger tum turler -> tahsil.
+ *  Sablonda tahsil dalinin else'i odeme; boylece her caride tek buton gorunur. */
+/** Cari turu: kart yanitindan, bossa liste satirindan gelir. */
+const cariTuru = computed(() => kart.value?.tur || props.cari?.tur)
 const aksiyonYonu = computed(() =>
   cariAksiyonYonu({
     bakiye: kart.value?.kredi?.bakiye,
-    tur: kart.value?.tur || props.cari?.tur
+    tur: cariTuru.value
   })
 )
 
@@ -985,7 +989,25 @@ watch(
   font-size: var(--font-xs);
   color: var(--text-muted);
 }
+/* Sekmeler arasi geciste dialog yuksekligi ziplamasin: panel alani her
+   sekmede sabit yukseklikte kalir, yalnizca aktif sekme icerigi kendi
+   icinde kayar. Kimlik karti, aksiyon cubugu, KPI'lar ve sekme basliklari
+   sabit kalir. PrimeVue TabView ic DOM'u bu bilesenin scope kimligini
+   tasimadigi icin :deep() gerekir. Ust sinir viewport'a gore hesaplanir:
+   panel yuksekligi dialog govdesine (header + kimlik + KPI + sekmeler)
+   sigacak sekilde kuculur, boylece dis dialog kendi icinde kaydirma
+   uretmez; tek kaydirma alani panel olur. */
+.kart-sekmeler :deep(.p-tabview-panels) {
+  height: clamp(240px, calc(100vh - 540px), 500px);
+  height: clamp(240px, calc(100dvh - 540px), 500px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 @media (max-width: 700px) {
+  .kart-sekmeler :deep(.p-tabview-panels) {
+    height: clamp(240px, 40vh, 360px);
+  }
   .kart-kimlik-kart {
     flex-direction: column;
   }

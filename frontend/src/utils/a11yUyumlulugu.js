@@ -23,8 +23,66 @@
 const TABVIEW_KOK = '.p-tabview'
 const TABLIST = '.p-tabview-tablist'
 const TABLIST_OGESI = '.p-tabview-tablist-item'
+const TARIH_PANELI = '.app-datepicker-panel'
+const TARIH_GUN_HUCRESI = 'td.p-datepicker-day-cell'
+const DIYALOG = '.p-dialog[role="dialog"]'
 
 let baslatildi = false
+
+/**
+ * PrimeVue 4 DatePicker gun hucreleri: `aria-selected` ozelligi `td` yerine
+ * icindeki rolsuz `span.p-datepicker-day` uzerine yaziliyor. Bu, `aria-selected`
+ * ozelliginin izin verilmedigi bir ogede kullanilmasi anlamina gelir
+ * (axe-core `aria-allowed-attr`). Hucreye `role="gridcell"` verilip secim
+ * durumu `td`ye tasinir; gorunum ve PrimeVue davranisi degismez.
+ */
+export function datePickerRolleriniDuzelt(kok = document) {
+  if (!kok || typeof kok.querySelectorAll !== 'function') return
+  const kapsamlar = []
+  if (typeof kok.matches === 'function' && kok.matches(TARIH_PANELI)) kapsamlar.push(kok)
+  kok.querySelectorAll(TARIH_PANELI).forEach((el) => kapsamlar.push(el))
+
+  for (const panel of kapsamlar) {
+    panel.querySelectorAll(TARIH_GUN_HUCRESI).forEach((hucre) => {
+      if (hucre.getAttribute('role') !== 'gridcell') hucre.setAttribute('role', 'gridcell')
+      const gun = hucre.querySelector('.p-datepicker-day')
+      if (gun && gun.hasAttribute('aria-selected')) {
+        hucre.setAttribute('aria-selected', gun.getAttribute('aria-selected'))
+        gun.removeAttribute('aria-selected')
+      }
+    })
+    // Ay/yil secim dugmeleri: PrimeVue varsayilan `aria-label`i ("Choose Month")
+    // gorunen metni ("Ocak") icermedigi icin erisilebilir ad ile gorunen etiket
+    // uyusmaz (WCAG 2.5.3). Etiket kaldirilir; ad gorunen metinden gelir.
+    panel.querySelectorAll('.p-datepicker-select-month, .p-datepicker-select-year').forEach((dugme) => {
+      dugme.removeAttribute('aria-label')
+    })
+  }
+}
+
+/**
+ * Baslik icerigi `#header` slotuyla verilen ve `header` prop'u bos kalan
+ * diyaloglarda PrimeVue `aria-labelledby` bos bir id'ye isaret eder
+ * (axe-core `aria-dialog-name`). Mevcut baslik ogesine bu id verilir.
+ */
+export function dialogBasliklariniDuzelt(kok = document) {
+  if (!kok || typeof kok.querySelectorAll !== 'function') return
+  const kapsamlar = []
+  if (typeof kok.matches === 'function' && kok.matches(DIYALOG)) kapsamlar.push(kok)
+  kok.querySelectorAll(DIYALOG).forEach((el) => kapsamlar.push(el))
+
+  for (const dialog of kapsamlar) {
+    const id = dialog.getAttribute('aria-labelledby')
+    if (!id) continue
+    if (dialog.ownerDocument?.getElementById(id)) continue
+    const baslik = dialog.querySelector(
+      '.p-dialog-header strong, .p-dialog-header h1, .p-dialog-header h2, .p-dialog-header h3'
+    )
+    if (!baslik) continue
+    if (baslik.id) dialog.setAttribute('aria-labelledby', baslik.id)
+    else baslik.id = id
+  }
+}
 
 /** TabView kok/UL/LI rollerini duzeltir. Verilen kokun kendisi ve alti taranir. */
 export function tabViewRolleriniDuzelt(kok = document) {
@@ -86,6 +144,8 @@ export function initA11yUyumlulugu() {
   baslatildi = true
 
   tabViewRolleriniDuzelt(document)
+  datePickerRolleriniDuzelt(document)
+  dialogBasliklariniDuzelt(document)
   inputNumberPasteEngeliniKaldir(document)
 
   const isle = (dugumler) => {
@@ -93,6 +153,16 @@ export function initA11yUyumlulugu() {
       if (!dugum || dugum.nodeType !== 1) continue
       const kendi = typeof dugum.matches === 'function' && dugum.matches(TABVIEW_KOK)
       if (kendi || dugum.querySelector?.(TABVIEW_KOK)) tabViewRolleriniDuzelt(dugum)
+      const tarihPaneli =
+        (typeof dugum.matches === 'function' && dugum.matches(TARIH_PANELI) ? dugum : null) ||
+        dugum.closest?.(TARIH_PANELI) ||
+        dugum.querySelector?.(TARIH_PANELI)
+      if (tarihPaneli) datePickerRolleriniDuzelt(tarihPaneli)
+      const diyalog =
+        (typeof dugum.matches === 'function' && dugum.matches(DIYALOG) ? dugum : null) ||
+        dugum.closest?.(DIYALOG) ||
+        dugum.querySelector?.(DIYALOG)
+      if (diyalog) dialogBasliklariniDuzelt(diyalog)
     }
   }
 
@@ -119,8 +189,13 @@ export function initA11yUyumlulugu() {
     for (const kayit of kayitlar) {
       kayit.addedNodes.forEach((n) => {
         if (n.nodeType !== 1) return
-        // Yalnizca TabView tasiyabilecek dugumleri kuyruga al.
-        if (n.matches?.(TABVIEW_KOK) || n.querySelector?.(TABVIEW_KOK)) {
+        // Yalnizca TabView / DatePicker paneli tasiyabilecek dugumleri kuyruga al.
+        const tarihParcasi =
+          n.matches?.(TARIH_PANELI) ||
+          n.closest?.(TARIH_PANELI) ||
+          n.querySelector?.(TARIH_PANELI)
+        const diyalogParcasi = n.matches?.(DIYALOG) || n.closest?.(DIYALOG) || n.querySelector?.(DIYALOG)
+        if (n.matches?.(TABVIEW_KOK) || n.querySelector?.(TABVIEW_KOK) || tarihParcasi || diyalogParcasi) {
           kuyruk.push(n)
           eklendi = true
         }

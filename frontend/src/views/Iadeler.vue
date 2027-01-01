@@ -1,6 +1,9 @@
 <template>
   <div class="iade-container">
-    <PageHeader :title="t('iadeler.title')">
+    <PageHeader
+      :title="t('iadeler.title')"
+      icon="pi pi-replay"
+    >
       <template #actions>
         <Button
           :label="t('iadeler.yeniIade')"

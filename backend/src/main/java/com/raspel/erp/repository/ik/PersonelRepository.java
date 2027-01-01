@@ -19,6 +19,7 @@ public interface PersonelRepository extends JpaRepository<Personel, Long>, JpaSp
     List<Personel> findBySirketIdAndRolOrderByAdAsc(Long sirketId, String rol);
     List<Personel> findBySirketIdAndRolAndAktifTrue(Long sirketId, String rol);
     List<Personel> findBySirketIdAndAktifTrue(Long sirketId);
+    List<Personel> findByRolIgnoreCaseAndKullaniciIdIsNull(String rol);
     Optional<Personel> findByKullaniciId(Long kullaniciId);
     long countByAktifTrueAndSirketId(Long sirketId);
     long countBySirketId(Long sirketId);

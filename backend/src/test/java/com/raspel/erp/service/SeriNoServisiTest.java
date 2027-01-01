@@ -29,6 +29,8 @@ class SeriNoServisiTest {
     @Mock private JdbcTemplate jdbcTemplate;
     @InjectMocks private SeriNoServisi seriNoServisi;
 
+    private static final String YIL = String.valueOf(java.time.Year.now().getValue());
+
     @BeforeEach
     void setUp() {
         // Sayac satiri yok -> tohum degeri mevcut belgelerden hesaplanir.
@@ -49,35 +51,40 @@ class SeriNoServisiTest {
 
     @Test
     void faturaNoUret_boskenIlkSeri() {
-        when(faturaRepository.findFaturaNumarasiByPrefix("FTR-1-2026-", 1L)).thenReturn(List.of());
-        assertEquals("FTR-1-2026-000001", seriNoServisi.faturaNoUret(1L));
+        String onek = "FTR-1-" + YIL + "-";
+        when(faturaRepository.findFaturaNumarasiByPrefix(onek, 1L)).thenReturn(List.of());
+        assertEquals(onek + "000001", seriNoServisi.faturaNoUret(1L));
     }
 
     @Test
     void faturaNoUret_mevcutSeridenSonraki() {
-        when(faturaRepository.findFaturaNumarasiByPrefix("FTR-1-2026-", 1L))
-                .thenReturn(List.of("FTR-1-2026-000001", "FTR-1-2026-000003", "FTR-1-2026-000002"));
-        assertEquals("FTR-1-2026-000004", seriNoServisi.faturaNoUret(1L));
+        String onek = "FTR-1-" + YIL + "-";
+        when(faturaRepository.findFaturaNumarasiByPrefix(onek, 1L))
+                .thenReturn(List.of(onek + "000001", onek + "000003", onek + "000002"));
+        assertEquals(onek + "000004", seriNoServisi.faturaNoUret(1L));
     }
 
     @Test
     void faturaNoUret_bozukFormatliKayitlariGormezdenGelir() {
-        when(faturaRepository.findFaturaNumarasiByPrefix("FTR-1-2026-", 1L))
-                .thenReturn(List.of("FTR-1-2026-000001", "eski-format"));
-        assertEquals("FTR-1-2026-000002", seriNoServisi.faturaNoUret(1L));
+        String onek = "FTR-1-" + YIL + "-";
+        when(faturaRepository.findFaturaNumarasiByPrefix(onek, 1L))
+                .thenReturn(List.of(onek + "000001", "eski-format"));
+        assertEquals(onek + "000002", seriNoServisi.faturaNoUret(1L));
     }
 
     @Test
     void siparisNoUret_boskenIlkSeri() {
-        when(siparisRepository.findSiparisNoByPrefix("SIP-1-2026-", 1L)).thenReturn(List.of());
-        assertEquals("SIP-1-2026-000001", seriNoServisi.siparisNoUret(1L));
+        String onek = "SIP-1-" + YIL + "-";
+        when(siparisRepository.findSiparisNoByPrefix(onek, 1L)).thenReturn(List.of());
+        assertEquals(onek + "000001", seriNoServisi.siparisNoUret(1L));
     }
 
     @Test
     void siparisNoUret_mevcutSeridenSonraki() {
-        when(siparisRepository.findSiparisNoByPrefix("SIP-1-2026-", 1L))
-                .thenReturn(List.of("SIP-1-2026-000007"));
-        assertEquals("SIP-1-2026-000008", seriNoServisi.siparisNoUret(1L));
+        String onek = "SIP-1-" + YIL + "-";
+        when(siparisRepository.findSiparisNoByPrefix(onek, 1L))
+                .thenReturn(List.of(onek + "000007"));
+        assertEquals(onek + "000008", seriNoServisi.siparisNoUret(1L));
     }
 
     @Test

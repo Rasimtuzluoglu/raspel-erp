@@ -39,13 +39,12 @@
       <div class="sohbet-form-satir">
         <div class="sohbet-form-alan">
           <label for="gorev-tarih">{{ t('sohbet.gorevSonTarih') }}</label>
-          <input
+          <AppDatePicker
             id="gorev-tarih"
             v-model="form.bitisTarihi"
-            type="date"
-            class="sohbet-tarih"
+            class="w-full"
             :disabled="kaydediliyor"
-          >
+          />
         </div>
         <div class="sohbet-form-alan">
           <label for="gorev-oncelik">{{ t('sohbet.gorevOncelik') }}</label>
@@ -96,6 +95,7 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

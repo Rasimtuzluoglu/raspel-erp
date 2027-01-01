@@ -1,12 +1,16 @@
 <template>
   <div class="kalem-bilesen">
-    <!-- Tek ekleme yolu: hizli kalem ekleme satiri.
+    <!-- Tek ekleme yolu: hizli kalem ekleme satiri (komut cubugu).
          LISTENIN USTUNDE: once tablonun altindaydi ve kalem sayisi arttikca
          ekran disina kasiyordu; her kalem eklemeden sonra asagi kaydirmak
          gerekiyordu. -->
     <div class="hizli-kalem">
       <div class="hizli-kalem-baslik">
-        <i class="pi pi-plus-circle" /> {{ $t('faturaKalemleri.hizliEkle') }}
+        <i
+          class="pi pi-plus-circle"
+          aria-hidden="true"
+        />
+        {{ $t('faturaKalemleri.hizliEkle') }}
       </div>
       <div class="hizli-kalem-grid">
         <!-- Her alan etiketli bir sarmalayicida: etiket satiri sayesinde
@@ -26,7 +30,7 @@
           </IconField>
         </div>
         <div class="hizli-alan">
-          <label>{{ $t('faturaKalemleri.etiketStok') }}</label>
+          <label for="hizli-stok-input">{{ $t('faturaKalemleri.etiketStok') }}</label>
           <!-- MODEL = ONERI NESNESI (`{ etiket, stok }`), HAM STOK DEGIL.
                `option-label="etiket"` etiketi modelden okur; model ham `Stok`
                nesnesi olunca PrimeVue `etiket` alanini bulamayip input'a
@@ -34,6 +38,7 @@
                kalem ekleme ve barkod yolu onu kullanir. -->
           <AutoComplete
             ref="hizliStokAuto"
+            input-id="hizli-stok-input"
             :model-value="yeni.stokSecim"
             :suggestions="oneriler"
             option-label="etiket"
@@ -62,9 +67,10 @@
           </AutoComplete>
         </div>
         <div class="hizli-alan">
-          <label>{{ $t('faturaKalemleri.etiketAdet') }}</label>
+          <label for="hizli-adet-input">{{ $t('faturaKalemleri.etiketAdet') }}</label>
           <InputNumber
             v-model="yeni.adet"
+            input-id="hizli-adet-input"
             :min="1"
             :placeholder="$t('faturaKalemleri.adetZorunlu')"
             class="hizli-adet sayi-girdi"
@@ -73,9 +79,10 @@
           />
         </div>
         <div class="hizli-alan">
-          <label>{{ $t('faturaKalemleri.etiketFiyat') }}</label>
+          <label for="hizli-fiyat-input">{{ $t('faturaKalemleri.etiketFiyat') }}</label>
           <InputNumber
             v-model="yeni.fiyat"
+            input-id="hizli-fiyat-input"
             :min="0"
             :min-fraction-digits="2"
             :max-fraction-digits="2"
@@ -86,9 +93,10 @@
           />
         </div>
         <div class="hizli-alan">
-          <label>{{ $t('faturaKalemleri.etiketKdv') }}</label>
+          <label for="hizli-kdv-select">{{ $t('faturaKalemleri.etiketKdv') }}</label>
           <Dropdown
             v-model="yeni.kdv"
+            input-id="hizli-kdv-select"
             :options="kdvSecenekleri"
             class="hizli-kdv"
           />
@@ -115,7 +123,10 @@
         class="hizli-barkod-mesaj"
         role="alert"
       >
-        <i class="pi pi-exclamation-triangle" /> {{ barkodMesaj }}
+        <i
+          class="pi pi-exclamation-triangle"
+          aria-hidden="true"
+        /> {{ barkodMesaj }}
       </small>
     </div>
 
@@ -131,16 +142,21 @@
         @row-click="satirSecildiRow"
       >
         <template #empty>
-          <!-- KOMPAKT bos durum: global `EmptyState` (88px daire + 48px dolgu)
-               bu diyalogda gereksiz yer kapliyordu. -->
+          <!-- Bos durum: global `EmptyState` yerine kompakt ama yonlendirici
+               ikonlu blok (tablo ici). -->
           <div class="kalem-yok-tablo">
-            <i class="pi pi-inbox" />
-            <span>{{ $t('faturaKalemleri.bosKalem') }}</span>
+            <span
+              class="kalem-yok-ikon"
+              aria-hidden="true"
+            >
+              <i class="pi pi-inbox" />
+            </span>
+            <span class="kalem-yok-metin">{{ $t('faturaKalemleri.bosKalem') }}</span>
           </div>
         </template>
         <Column
           header="#"
-          style="width: 40px"
+          style="width: 32px"
         >
           <template #body="s">
             {{ s.index + 1 }}
@@ -156,16 +172,19 @@
                  aciklama alani hem serbest metin hem stok seciciydi. Kalem
                  ekleme tek yoldan yapilir: hizli ekleme satiri + barkod.
                  Aciklama artik serbest metindir. -->
-            <InputText
-              v-model="s.data.aciklama"
-              :placeholder="$t('faturaKalemleri.aciklamaPlaceholder')"
-              class="w-full"
-            />
+            <div class="hucre-sarici">
+              <span class="hucre-etiket">{{ $t('faturaKalemleri.aciklamaZorunlu') }}</span>
+              <InputText
+                v-model="s.data.aciklama"
+                :placeholder="$t('faturaKalemleri.aciklamaPlaceholder')"
+                class="w-full"
+              />
+            </div>
           </template>
         </Column>
         <Column
           :header="$t('faturaKalemleri.adetZorunlu')"
-          style="width: 110px"
+          style="width: 80px"
         >
           <template #body="s">
             <!-- Adet alani stokta kac adet oldugunu gosterir. Adet stoktan
@@ -175,6 +194,7 @@
               class="adet-sarici"
               :class="{ 'stok-yetersiz': stokYetersizMu(s.data) }"
             >
+              <span class="hucre-etiket">{{ $t('faturaKalemleri.etiketAdet') }}</span>
               <InputNumber
                 v-model="s.data.adet"
                 :min="1"
@@ -192,64 +212,76 @@
         </Column>
         <Column
           :header="$t('faturaKalemleri.birimFiyatZorunlu')"
-          style="width: 150px"
+          style="width: 108px"
         >
           <template #body="s">
-            <InputNumber
-              v-model="s.data.birimFiyat"
-              :min="0"
-              :min-fraction-digits="2"
-              :max-fraction-digits="2"
-              :aria-label="$t('faturaKalemleri.birimFiyatZorunlu')"
-              class="w-full sayi-girdi"
-              @focus="sec($event)"
-            />
+            <div class="hucre-sarici">
+              <span class="hucre-etiket">{{ $t('faturaKalemleri.etiketFiyat') }}</span>
+              <InputNumber
+                v-model="s.data.birimFiyat"
+                :min="0"
+                :min-fraction-digits="2"
+                :max-fraction-digits="2"
+                :aria-label="$t('faturaKalemleri.birimFiyatZorunlu')"
+                class="w-full sayi-girdi"
+                @focus="sec($event)"
+              />
+            </div>
           </template>
         </Column>
         <Column
           :header="$t('faturaKalemleri.iskonto')"
-          style="width: 100px"
+          style="width: 88px"
         >
           <template #body="s">
             <!-- Bos birakilirsa: sunucudaki kademeli indirim kurallari uygulanir.
                  Deger yazilirsa elle indirim yapilmis olur ve kurallar devreye girmez.
                  Yuzde degil, tutar yazilmadi; bosluk anlamlidir. -->
-            <InputNumber
-              v-model="s.data.iskontoOrani"
-              :min="0"
-              :max="100"
-              :min-fraction-digits="0"
-              :aria-label="$t('faturaKalemleri.iskonto')"
-              :placeholder="$t('faturaKalemleri.iskontoKural')"
-              class="w-full sayi-girdi"
-              @focus="sec($event)"
-            />
+            <div class="hucre-sarici">
+              <span class="hucre-etiket">{{ $t('faturaKalemleri.iskonto') }}</span>
+              <InputNumber
+                v-model="s.data.iskontoOrani"
+                :min="0"
+                :max="100"
+                :min-fraction-digits="0"
+                :aria-label="$t('faturaKalemleri.iskonto')"
+                :placeholder="$t('faturaKalemleri.iskontoKural')"
+                class="w-full sayi-girdi"
+                @focus="sec($event)"
+              />
+            </div>
           </template>
         </Column>
         <Column
           :header="$t('faturaKalemleri.kdv')"
-          style="width: 90px"
+          style="width: 100px"
         >
           <template #body="s">
-            <Dropdown
-              v-model="s.data.kdvOrani"
-              :options="kdvSecenekleri"
-              class="w-full"
-            />
+            <div class="hucre-sarici">
+              <span class="hucre-etiket">{{ $t('faturaKalemleri.etiketKdv') }}</span>
+              <Dropdown
+                v-model="s.data.kdvOrani"
+                :options="kdvSecenekleri"
+                class="w-full"
+              />
+            </div>
           </template>
         </Column>
         <Column
           :header="$t('faturaKalemleri.tutar')"
-          style="width: 140px"
+          style="width: 112px"
           body-class="tutar-hucre"
         >
           <template #body="s">
-            {{ formatCurrency(kalemTutar(s.data)) }}
+            <div class="hucre-sarici tutar-hucre-ic">
+              <span class="hucre-etiket">{{ $t('faturaKalemleri.tutar') }}</span>
+              <strong class="tutar-deger">{{ formatCurrency(kalemTutar(s.data)) }}</strong>
+            </div>
           </template>
         </Column>
         <Column
-          header=""
-          style="width: 96px"
+          :header="$t('faturalar.aksiyonlar')"
+          style="width: 84px"
         >
           <template #body="s">
             <div class="satir-aksiyon">
@@ -282,8 +314,13 @@
         v-if="!kalemler.length"
         class="kalem-yok"
       >
-        <i class="pi pi-inbox" />
-        <span>{{ $t('faturaKalemleri.bosKalem') }}</span>
+        <span
+          class="kalem-yok-ikon"
+          aria-hidden="true"
+        >
+          <i class="pi pi-inbox" />
+        </span>
+        <span class="kalem-yok-metin">{{ $t('faturaKalemleri.bosKalem') }}</span>
       </div>
       <div
         v-for="(k, idx) in kalemler"
@@ -303,12 +340,14 @@
             <Button
               icon="pi pi-copy"
               class="p-button-rounded p-button-text p-button-sm"
+              :aria-label="$t('faturaKalemleri.cogalt')"
               :title="$t('faturaKalemleri.cogalt')"
               @click="cogalt(k)"
             />
             <Button
               icon="pi pi-trash"
               class="p-button-rounded p-button-danger p-button-sm"
+              :aria-label="$t('common.delete')"
               :title="$t('common.delete')"
               @click="silOnayla(idx)"
             />
@@ -369,12 +408,18 @@
       v-if="sonSilinen"
       class="geri-al-bar"
     >
-      <span><i class="pi pi-trash" /> {{ $t('faturaKalemleri.kalemSilindi', { ad: sonSilinen.kalem.aciklama || $t('faturaKalemleri.urun') }) }}</span>
+      <span><i
+        class="pi pi-trash"
+        aria-hidden="true"
+      /> {{ $t('faturaKalemleri.kalemSilindi', { ad: sonSilinen.kalem.aciklama || $t('faturaKalemleri.urun') }) }}</span>
       <button
         type="button"
         @click="silmeyiGeriAl"
       >
-        <i class="pi pi-undo" /> {{ $t('hizliSatis.geriAl') }}
+        <i
+          class="pi pi-undo"
+          aria-hidden="true"
+        /> {{ $t('hizliSatis.geriAl') }}
       </button>
     </div>
 
@@ -384,11 +429,19 @@
       v-if="stokSecsizKalemler.length"
       class="stok-secsi-uyari"
     >
-      <i class="pi pi-exclamation-triangle" />
+      <i
+        class="pi pi-exclamation-triangle"
+        aria-hidden="true"
+      />
       <span>{{ $t('faturaKalemleri.stokSecsizKalemUyarisi', { adet: stokSecsizKalemler.length }) }}</span>
     </div>
 
-    <div class="summary-box">
+    <!-- Toplamlar fatura formunda sagdaki sticky ozet kartinda gosterilir;
+         bu blok yalniz `ozetGoster` acik oldugunda (orn. Satis diyalogu) cizilir. -->
+    <div
+      v-if="ozetGoster"
+      class="summary-box"
+    >
       <div class="summary-row">
         <span>{{ $t('faturaKalemleri.araToplam') }}</span><span>{{ formatCurrency(araToplam) }}</span>
       </div>
@@ -429,7 +482,13 @@ const props = defineProps({
    * Mount'ta barkod alanina odaklan. Ust ekranda kendi global barkod/arama
    * alani olan sayfalar (orn. Satis) bunu kapatarak odak savasini onler.
    */
-  otoOdak: { type: Boolean, default: true }
+  otoOdak: { type: Boolean, default: true },
+  /**
+   * Bilesen altinda ara toplam / KDV / genel toplam kutusunu goster.
+   * Fatura formu toplamlari sagdaki ozet kartinda gosterdigi icin kapatir;
+   * Satis diyalogunda varsayilan (acik) kalir.
+   */
+  ozetGoster: { type: Boolean, default: true }
 })
 
 // REDTEAM/Faz9: `stok-sec` KALDIRILDI. Satir ici stok aramasi yerine kalem
@@ -441,7 +500,7 @@ const emit = defineEmits(['add', 'remove', 'geri-al'])
 // (overlay.style.minWidth = getOuterWidth(target)). Tablodaki aciklama kolonu
 // daraldiginda panel de daralir ve urun adi kesisir. Panel icin taban bir
 // genislik veriyoruz; ekranda yer varsa ozellikle genisler.
-const ACIKLAMA_MIN_GENISLIK = '260px'
+const ACIKLAMA_MIN_GENISLIK = '124px'
 const PANEL_STILI = { minWidth: '340px' }
 const PANEL_YUKSEKLIGI = '320px'
 
@@ -735,12 +794,17 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 </script>
 
 <style scoped>
+.kalem-bilesen {
+  container: kalem-bilesen / inline-size;
+}
+
 .kalem-tablo-kapsam {
-  overflow-x: auto;
+  min-width: 0;
+  container: kalem-tablo / inline-size;
 }
 .satir-aksiyon {
   display: flex;
-  gap: 2px;
+  gap: var(--space-1);
   justify-content: flex-end;
 }
 :deep(.sayi-girdi .p-inputnumber-input) {
@@ -751,40 +815,48 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   font-variant-numeric: tabular-nums;
 }
 :deep(.p-autocomplete),
-:deep(.p-dropdown) {
+:deep(.p-dropdown),
+:deep(.p-select) {
   width: 100%;
 }
 
-/* Hizli kalem ekleme */
+/* ---------- Hizli kalem ekleme: komut cubugu ---------- */
 .hizli-kalem {
-  margin-top: 12px;
-  padding: 12px;
+  margin-top: 0;
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+.hizli-kalem:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: var(--focus-ring);
 }
 .hizli-kalem-baslik {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
   font-size: var(--font-md);
   font-weight: 700;
-  color: var(--text-secondary);
-  margin-bottom: 10px;
+  color: var(--text-primary);
+  margin-bottom: var(--space-5);
 }
 .hizli-kalem-baslik i {
   color: var(--accent-text);
 }
 .hizli-kalem-grid {
   display: grid;
-  /* Form 3 sutunlu; orta panel genisligi viewport'tan bagimsiz daralir.
-     Varsayilan 2 kolon ile alanlar sikismaz; cok genis ekranda tek sira. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
+  gap: var(--space-4) var(--space-5);
   align-items: end;
 }
 .hizli-alan-btn {
-  grid-column: 1 / -1;
+  grid-column: auto;
+  justify-content: flex-end;
 }
 @media (min-width: 1900px) {
   .hizli-kalem-grid {
@@ -794,11 +866,24 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
     grid-column: auto;
   }
 }
+/* Genis kapsayicida (masaustu kalem alani) tek satir arac cubugu. */
+@container kalem-bilesen (min-width: 620px) {
+  .hizli-kalem-grid {
+    grid-template-columns: minmax(120px, 1.2fr) minmax(130px, 1.3fr) 68px 92px 76px auto;
+    gap: var(--space-2);
+  }
+  .hizli-alan-btn {
+    grid-column: auto;
+  }
+}
 .hizli-alan {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
+}
+.hizli-alan:focus-within > label {
+  color: var(--text-primary);
 }
 /* PrimeVue alanlari varsayilan olarak icerik genisligi alabiliyor; dar
    panelde tasmayi engelle. */
@@ -829,12 +914,14 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 }
 .hizli-ekle-btn {
   white-space: nowrap;
+  min-height: var(--dokunma-hedef);
 }
 .hizli-kalem-ipucu {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--space-3);
   color: var(--text-muted);
   font-size: var(--font-xs);
+  line-height: 1.4;
 }
 /* NOT: `.stok-opsiyon*` kurallari BURADA degil, `assets/app.css` icinde
    tanimlidir. AutoComplete paneli body'ye teleport edilir; scoped CSS
@@ -843,9 +930,9 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 .stok-secsi-uyari {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 9px 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-lg);
   font-size: var(--font-12-5);
   font-weight: 600;
@@ -857,62 +944,249 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   color: var(--warning-text);
 }
 
-/* Dar ekran kart duzeni */
+/* ---------- Kalem tablosu ---------- */
+.kalem-tablo-kapsam :deep(.p-datatable-table) {
+  width: 100%;
+  min-width: 100%;
+  table-layout: fixed;
+}
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-thead > tr > th) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg-card);
+  color: var(--text-muted) !important;
+  font-size: var(--font-xs) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+  padding: var(--space-3) var(--space-2) !important;
+  border-bottom: 1px solid var(--border-strong) !important;
+  white-space: nowrap;
+  text-align: left;
+}
+/* Sayisal kolon basliklari (adet, fiyat, iskonto, kdv, tutar) saga hizali. */
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-thead > tr > th:nth-child(n + 3):nth-child(-n + 7)) {
+  text-align: right;
+}
+/* Islem kolonu basligi ekran okuyucu icin metin tasir ama gorsel olarak
+   gizlenir (ikon butonlari sutunu dar kalir). */
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-thead > tr > th:last-child) {
+  text-indent: -9999px;
+  overflow: hidden;
+}
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-tbody > tr > td) {
+  padding: var(--space-3) var(--space-2) !important;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border) !important;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-tbody > tr:hover > td) {
+  background: var(--surface-row-hover) !important;
+}
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-tbody > tr:focus-within > td) {
+  background: color-mix(in srgb, var(--accent) 8%, transparent) !important;
+}
+.kalem-tablo-kapsam :deep(.p-datatable .p-datatable-tbody > tr:last-child > td) {
+  border-bottom: 0 !important;
+}
+.kalem-tablo-kapsam :deep(.tutar-hucre) {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.hucre-sarici {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+/* Hucre ici etiketler yalnizca kompakt (dar kapsayici) gorunumde acilir. */
+.hucre-etiket {
+  display: none;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.tutar-deger {
+  font-size: var(--font-md);
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1.4;
+  padding: var(--space-2) 0;
+  overflow-wrap: anywhere;
+}
+.tutar-hucre-ic {
+  align-items: flex-end;
+  text-align: right;
+}
+
+/* Gercekten dar kapsayici: tablo satirlarini 2 satirlik kompakt kart
+   duzenine cevir. DOM tablo/DataTable olarak kalir; genis kapsayicida
+   (masaustu kalem alani) normal 8 kolonlu tablo gorunur. */
+@container kalem-tablo (max-width: 719px) {
+  .kalem-tablo-kapsam :deep(.p-datatable-table) {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-thead) {
+    display: none !important;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: var(--space-4);
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message)) {
+    display: grid !important;
+    grid-template-columns: minmax(56px, 0.65fr) minmax(84px, 1fr) minmax(72px, 0.9fr) minmax(100px, 1.1fr) auto !important;
+    grid-template-areas:
+      'aciklama aciklama aciklama aciklama aksiyon'
+      'adet fiyat iskonto kdv tutar';
+    gap: var(--space-4) var(--space-3);
+    align-items: end;
+    padding: var(--space-4);
+    margin: 0 !important;
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-lg) !important;
+    background: var(--bg-muted) !important;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td) {
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    text-align: left;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(1)) {
+    display: none !important;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(2)) {
+    grid-area: aciklama;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(3)) {
+    grid-area: adet;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(4)) {
+    grid-area: fiyat;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(5)) {
+    grid-area: iskonto;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(6)) {
+    grid-area: kdv;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(7)) {
+    grid-area: tutar;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr:not(.p-datatable-empty-message) > td:nth-child(8)) {
+    grid-area: aksiyon;
+    align-self: center;
+    justify-self: end;
+  }
+  .kalem-tablo-kapsam .hucre-etiket {
+    display: block;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr.p-datatable-empty-message) {
+    display: block !important;
+  }
+  .kalem-tablo-kapsam :deep(.p-datatable-tbody > tr.p-datatable-empty-message > td) {
+    display: block !important;
+    width: auto !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+  .kalem-tablo-kapsam :deep(.aktif-kalem) {
+    border-color: var(--accent) !important;
+  }
+  .kalem-tablo-kapsam :deep(.satir-aksiyon) {
+    padding-top: 0;
+    align-self: end;
+  }
+}
+
+/* Bos durum (tablo ici): ortalanmis, ikonlu, yonlendirici. */
+.kalem-yok-tablo,
+.kalem-yok {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  line-height: 1.5;
+  text-align: center;
+}
+.kalem-yok-tablo {
+  min-height: 180px;
+}
+.kalem-yok-ikon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+.kalem-yok-ikon .pi {
+  font-size: var(--font-21);
+}
+.kalem-yok-metin {
+  max-width: 42ch;
+}
+
+/* ---------- Dar ekran kart duzeni ---------- */
 .kalem-kartlar {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-4);
 }
 .kalem-yok {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 18px;
-  color: var(--text-muted);
-  font-size: var(--font-md);
   border: 1px dashed var(--border);
-  border-radius: var(--radius-xl);
-}
-/* Tablo ici KOMPAKT bos durum (bkz. DataTable #empty). */
-.kalem-yok-tablo {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 22px 16px;
-  color: var(--text-muted);
-  font-size: var(--font-md);
-}
-.kalem-yok-tablo i {
-  font-size: var(--font-16);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
 }
 .kalem-kart {
   border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  padding: 10px;
-  background: var(--bg-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  background: var(--bg-muted);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.kalem-kart:focus-within {
+  border-color: var(--accent-border);
 }
 .kalem-kart-ust {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-3);
 }
 .kalem-kart-aksiyon {
   display: flex;
-  gap: 2px;
+  gap: var(--space-1);
   flex-shrink: 0;
 }
 .kalem-kart-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 .kalem-kart-grid label {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--space-1);
 }
 .kalem-kart-grid small {
   color: var(--text-muted);
@@ -922,14 +1196,16 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
   border-top: 1px solid var(--border);
   font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .kalem-kart-tutar strong {
   color: var(--text-primary);
+  font-size: var(--font-16);
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
@@ -937,7 +1213,8 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 .adet-sarici {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
+  min-width: 0;
 }
 .stok-notu {
   font-size: var(--font-xs);
@@ -956,37 +1233,43 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
 
 @media (max-width: 720px) {
   .hizli-kalem-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* Barkod ve stok arama tam satir; adet/fiyat ve KDV/Ekle ikili satir. */
+  .hizli-alan:nth-child(1),
+  .hizli-alan:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .hizli-alan-btn {
+    align-self: end;
   }
 }
 
 .summary-box {
-  background: var(--border);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 12px 16px;
-  margin-top: 12px;
-  /* OZET SAGDA ve KOMPAKT: once tam genislikteydi ve ilgi dagitiyordu. */
   margin-left: auto;
   width: fit-content;
-  /* Dar panelde 300px sabit alt sinir tasiriyordu; panel genisligine uy. */
   min-width: min(300px, 100%);
   max-width: 100%;
+  margin-top: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  background: var(--bg-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 .summary-row {
   display: flex;
   justify-content: space-between;
-  gap: 32px;
-  padding: 5px 0;
-  font-size: var(--font-lg);
+  gap: var(--space-8);
+  padding: var(--space-2) 0;
+  font-size: var(--font-md);
   color: var(--text-secondary);
 }
 .summary-row.total {
   font-weight: 700;
   font-size: var(--font-18);
   border-top: 2px solid var(--accent);
-  margin-top: 5px;
-  padding-top: 10px;
+  margin-top: var(--space-2);
+  padding-top: var(--space-4);
   color: var(--text-primary);
 }
 
@@ -1001,7 +1284,7 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-top: 8px;
+  margin-top: var(--space-3);
   color: var(--danger, var(--red-600));
 }
 /* NOT: `.stok-opsiyon-stok` (onerideki stok adedi rozeti) BURADA DEGIL,
@@ -1020,9 +1303,9 @@ defineExpose({ barkodOdakla, stokAramaOdakla })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 8px 12px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--danger, var(--red-600)) 8%, var(--bg-primary));

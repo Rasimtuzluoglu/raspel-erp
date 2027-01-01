@@ -3,15 +3,11 @@ package com.raspel.erp.service.sistem;
 import com.raspel.erp.dto.sistem.SirketHedefDTO;
 import com.raspel.erp.dto.sistem.YoneticiKokpitDTO;
 import com.raspel.erp.dto.sistem.YoneticiKokpitDTO.*;
-import com.raspel.erp.entity.envanter.Stok;
 import com.raspel.erp.entity.finans.Banka;
-import com.raspel.erp.entity.finans.CariHesap;
 import com.raspel.erp.entity.finans.Kasa;
 import com.raspel.erp.entity.finans.Masraf;
 import com.raspel.erp.entity.sistem.SirketHedef;
 import com.raspel.erp.entity.ticaret.Fatura;
-import com.raspel.erp.entity.ticaret.FaturaKalem;
-import com.raspel.erp.repository.envanter.StokRepository;
 import com.raspel.erp.repository.finans.BankaRepository;
 import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.repository.finans.KasaRepository;
@@ -19,7 +15,10 @@ import com.raspel.erp.repository.finans.MasrafRepository;
 import com.raspel.erp.repository.sistem.SirketHedefRepository;
 import com.raspel.erp.repository.ticaret.FaturaKalemRepository;
 import com.raspel.erp.repository.ticaret.FaturaRepository;
+import com.raspel.erp.repository.ticaret.GunlukSatisProjeksiyon;
 import com.raspel.erp.repository.ticaret.KarAnalizOzetProjeksiyon;
+import com.raspel.erp.repository.ticaret.TopMusteriSatisProjeksiyon;
+import com.raspel.erp.repository.ticaret.TopUrunSatisProjeksiyon;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.cache.annotation.Cacheable;
@@ -46,7 +45,6 @@ public class YoneticiKokpitService {
     private final CariHesapRepository cariHesapRepository;
     private final KasaRepository kasaRepository;
     private final BankaRepository bankaRepository;
-    private final StokRepository stokRepository;
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
 
     @Transactional(readOnly = true)
@@ -69,14 +67,12 @@ public class YoneticiKokpitService {
         int hedefYeniMusteri = hedefOpt.map(SirketHedef::getHedefYeniMusteri).orElse(0);
         int hedefSatisAdedi = hedefOpt.map(SirketHedef::getHedefSatisAdedi).orElse(0);
 
-        // 2. Faturaları Getir ve Hesapla
-        List<Fatura> donemFaturalari = (sirketId != null)
-                ? faturaRepository.findBySirketIdAndTarihBetween(sirketId, baslangic, bitis)
-                : Collections.emptyList();
-
-        List<Fatura> satisFaturalari = donemFaturalari.stream()
-                .filter(f -> f.getTur() == Fatura.FaturaTur.SATIS && f.getDurum() == Fatura.FaturaDurum.KESILDI)
-                .collect(Collectors.toList());
+        // 2. Fatura özetleri SQL agregasyonuyla hesaplanır; dönem faturalarının
+        // tamamı ve kalemleri belleğe yüklenmez (N+1 ve büyük bellek maliyeti yok).
+        long toplamSatisAdedi = (sirketId != null)
+                ? safeGet(() -> faturaRepository.countSatisFaturalari(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, baslangic, bitis), 0L)
+                : 0L;
 
         // Tek doğru kâr kaynağı: DashboardService ile aynı kalem maliyeti
         // (COGS) özeti. Eski hesap ALIS faturalarını gider sayıp satılan malın
@@ -148,64 +144,42 @@ public class YoneticiKokpitService {
                 ? safeNull(cariHesapRepository.toplamPozitifBakiyeBySirketId(sirketId))
                 : BigDecimal.ZERO;
 
-        // 6. Top 5 Müşteri
-        Map<CariHesap, List<Fatura>> cariGrup = satisFaturalari.stream()
-                .filter(f -> f.getCariHesap() != null)
-                .collect(Collectors.groupingBy(Fatura::getCariHesap));
-
-        List<TopMusteriDTO> topMusteriler = cariGrup.entrySet().stream()
-                .map(e -> {
-                    BigDecimal cariCiro = e.getValue().stream()
-                            .map(f -> f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    return TopMusteriDTO.builder()
-                            .cariId(e.getKey().getId())
-                            .unvan(e.getKey().getAd())
-                            .toplamCiro(cariCiro)
-                            .faturaSayisi(e.getValue().size())
-                            .build();
-                })
-                .sorted((a, b) -> b.getToplamCiro().compareTo(a.getToplamCiro()))
-                .limit(5)
+        // 6. Top 5 Müşteri (SQL GROUP BY + LIMIT)
+        List<TopMusteriSatisProjeksiyon> musteriSatirlari = (sirketId != null)
+                ? safeGet(() -> faturaRepository.topMusteriler(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, baslangic, bitis,
+                        org.springframework.data.domain.PageRequest.of(0, 5)), Collections.emptyList())
+                : Collections.emptyList();
+        List<TopMusteriDTO> topMusteriler = musteriSatirlari.stream()
+                .map(s -> TopMusteriDTO.builder()
+                        .cariId(s.getCariId())
+                        .unvan(s.getUnvan())
+                        .toplamCiro(s.getToplamCiro() != null ? s.getToplamCiro() : BigDecimal.ZERO)
+                        .faturaSayisi(s.getFaturaSayisi() != null ? s.getFaturaSayisi().intValue() : 0)
+                        .build())
                 .collect(Collectors.toList());
 
-        // 7. Top 5 Karlı / Satan Ürün
-        Map<Long, List<FaturaKalem>> stokGrup = satisFaturalari.stream()
-                .filter(f -> f.getKalemler() != null)
-                .flatMap(f -> f.getKalemler().stream())
-                .filter(k -> k.getStokId() != null)
-                .collect(Collectors.groupingBy(FaturaKalem::getStokId));
-
-        // N+1 önlemi: tüm stokları tek sorguda çek
-        Map<Long, Stok> stokHaritasi = stokGrup.isEmpty() ? Map.of()
-                : stokRepository.findAllById(stokGrup.keySet()).stream()
-                        .collect(Collectors.toMap(Stok::getId, s -> s));
-
-        List<TopUrunDTO> topUrunler = stokGrup.entrySet().stream()
-                .map(e -> {
-                    Long stokId = e.getKey();
-                    List<FaturaKalem> kalemler = e.getValue();
-                    Stok stok = stokHaritasi.get(stokId);
-                    String stokKodu = stok != null && stok.getStokKodu() != null ? stok.getStokKodu() : "STK-" + stokId;
-                    String stokAdi = stok != null && stok.getAd() != null ? stok.getAd() : kalemler.get(0).getAciklama();
-
-                    BigDecimal toplamMiktar = kalemler.stream()
-                            .map(k -> k.getAdet() != null ? k.getAdet() : BigDecimal.ZERO)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    BigDecimal toplamTutar = kalemler.stream()
-                            .map(k -> k.getTutar() != null ? k.getTutar() : BigDecimal.ZERO)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
+        // 7. Top 5 Karlı / Satan Ürün (SQL GROUP BY + LIMIT; fatura kalemleri
+        // tek tek yüklenmez, stok adı/kodu JOIN ile gelir)
+        List<TopUrunSatisProjeksiyon> urunSatirlari = (sirketId != null)
+                ? safeGet(() -> faturaKalemRepository.topSatilanUrunler(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, baslangic, bitis,
+                        org.springframework.data.domain.PageRequest.of(0, 5)), Collections.emptyList())
+                : Collections.emptyList();
+        List<TopUrunDTO> topUrunler = urunSatirlari.stream()
+                .map(s -> {
+                    Long stokId = s.getStokId();
+                    String stokKodu = s.getStokKodu() != null ? s.getStokKodu() : "STK-" + stokId;
+                    String stokAdi = s.getStokAdi() != null ? s.getStokAdi()
+                            : (s.getAciklama() != null ? s.getAciklama() : "");
                     return TopUrunDTO.builder()
                             .stokId(stokId)
                             .stokKodu(stokKodu)
                             .stokAdi(stokAdi)
-                            .satisMiktari(toplamMiktar)
-                            .toplamCiro(toplamTutar)
+                            .satisMiktari(s.getSatisMiktari() != null ? s.getSatisMiktari() : BigDecimal.ZERO)
+                            .toplamCiro(s.getToplamCiro() != null ? s.getToplamCiro() : BigDecimal.ZERO)
                             .build();
                 })
-                .sorted((a, b) -> b.getToplamCiro().compareTo(a.getToplamCiro()))
-                .limit(5)
                 .collect(Collectors.toList());
 
         // 8. Kritik Vadesi Geçen Alacaklar (gecikme gunu en yuksek 10 kayit gosterilir;
@@ -237,12 +211,18 @@ public class YoneticiKokpitService {
                 .limit(10)
                 .collect(Collectors.toList());
 
-        // 9. Günlük Ciro Trendi (1. günden son güne)
-        Map<Integer, BigDecimal> gunlukCiroMap = satisFaturalari.stream()
-                .collect(Collectors.groupingBy(
-                        f -> f.getTarih().getDayOfMonth(),
-                        Collectors.reducing(BigDecimal.ZERO, f -> f.getGenelToplam() != null ? f.getGenelToplam() : BigDecimal.ZERO, BigDecimal::add)
-                ));
+        // 9. Günlük Ciro Trendi (1. günden son güne; SQL GROUP BY gun)
+        List<GunlukSatisProjeksiyon> gunlukSatirlar = (sirketId != null)
+                ? safeGet(() -> faturaRepository.gunlukSatisCirosu(sirketId, Fatura.FaturaTur.SATIS,
+                        Fatura.FaturaDurum.KESILDI, baslangic, bitis), Collections.emptyList())
+                : Collections.emptyList();
+        Map<Integer, BigDecimal> gunlukCiroMap = new HashMap<>();
+        for (GunlukSatisProjeksiyon satir : gunlukSatirlar) {
+            if (satir.getGun() != null) {
+                gunlukCiroMap.merge(satir.getGun(),
+                        satir.getCiro() != null ? satir.getCiro() : BigDecimal.ZERO, BigDecimal::add);
+            }
+        }
 
         List<GunlukCiroDTO> gunlukTrend = new ArrayList<>();
         for (int gun = 1; gun <= toplamGun; gun++) {
@@ -277,7 +257,7 @@ public class YoneticiKokpitService {
                 .hedefKar(hedefKar)
                 .karIlerlemeYuzdesi(karIlerlemeYuzdesi)
                 .netKarMarji(netKarMarji)
-                .toplamSatisAdedi(satisFaturalari.size())
+                .toplamSatisAdedi((int) toplamSatisAdedi)
                 .hedefSatisAdedi(hedefSatisAdedi)
                 .yeniMusteriSayisi((int) yeniMusteriSayisi)
                 .hedefYeniMusteri(hedefYeniMusteri)

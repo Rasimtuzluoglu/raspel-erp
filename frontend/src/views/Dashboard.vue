@@ -1,9 +1,41 @@
 <template>
   <div
     class="kokpit-sayfa"
-    :class="`kokpit-sayfa--${yogunluk}`"
     data-test="dashboard-kokpit"
   >
+    <div
+      class="kokpit-karsilama"
+      data-test="dashboard-karsilama"
+    >
+      <div class="kokpit-karsilama-sol">
+        <p
+          class="kokpit-karsilama-selam"
+          data-test="dashboard-selam"
+        >
+          {{ selam }}
+          <strong
+            v-if="kullaniciAdi"
+            class="kokpit-karsilama-ad"
+          >{{ kullaniciAdi }}</strong>
+        </p>
+        <p
+          class="kokpit-karsilama-alt"
+          data-test="dashboard-tarih"
+        >
+          <span>{{ t('dashboard.karsilamaSayfa') }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ uzunTarih }}</span>
+        </p>
+      </div>
+      <p
+        class="kokpit-karsilama-ozet"
+        :class="{ 'kokpit-karsilama-ozet--sakin': !kritikVar }"
+        data-test="dashboard-gun-ozeti"
+      >
+        {{ gunOzeti }}
+      </p>
+    </div>
+
     <div
       v-if="subeKapsamBilgisi"
       class="kokpit-sube-kapsam"
@@ -27,13 +59,11 @@
       :para-birimi="kokpitStore.paraBirimi"
       :canli="canliAktif"
       :bagli="canliBagli"
-      :yogunluk="yogunluk"
       :son-guncelleme="kokpitStore.sonGuncelleme"
       :yukleniyor="kokpitStore.yukleniyor"
       :bayat="yenilemeHatasi"
       @update:donem="donemDegistir"
       @update:para-birimi="paraBirimiDegistir"
-      @update:yogunluk="yogunlukDegistir"
       @canli-degistir="canliDegistir"
       @yenile="yenile"
       @excel="excelIndir"
@@ -88,14 +118,17 @@
         </div>
       </div>
 
-      <KokpitHizliIslemler
-        class="kokpit-hero-sag no-print"
-        :bekleyen-onay="bekleyenOnaySayisi"
-        :onay-gorebilir="onayGorebilir"
-        @tahsilat="hizliTahsilatAc('TAHSILAT')"
-        @odeme="hizliTahsilatAc('ODEME')"
-        @onaylar="onayDialogAcik = true"
-      />
+      <div class="kokpit-hero-sag no-print">
+        <KokpitHizliIslemler
+          class="kokpit-hero-hizli"
+          :bekleyen-onay="bekleyenOnaySayisi"
+          :onay-gorebilir="onayGorebilir"
+          @tahsilat="hizliTahsilatAc('TAHSILAT')"
+          @odeme="hizliTahsilatAc('ODEME')"
+          @onaylar="onayDialogAcik = true"
+        />
+        <KokpitYaklasanlar class="kokpit-hero-yaklasan" />
+      </div>
     </div>
 
     <!-- Finans bandı: 30 günlük nakit projeksiyonu + döviz kurları aynı
@@ -166,6 +199,7 @@
         class="kokpit-grafikler-bolge"
       >
         <KokpitGrafikler
+          v-if="grafikGorunur"
           :grafikler="gosterilenGrafikler"
           :yukleniyor="grafikBekliyor"
           :hata="kokpitStore.grafiklerHata"
@@ -175,6 +209,34 @@
           :donem-etiketi="donemEtiketi"
           @yenile="grafikleriYukle"
         />
+
+        <!-- Bölge görünür olana kadar KokpitGrafikler (ve içindeki grafik
+             bileşenleri) indirilmez. İskelet, gerçek ızgaranın dört kartını aynı
+             kolon ve yükseklikle rezerve eder; geçiş anında sayfa kaymaz. -->
+        <div
+          v-else
+          class="kokpit-grafik-iskelet"
+          data-test="kokpit-grafikler-iskelet"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="sr-only">{{ t('dashboard.kokpitYukleniyor') }}</span>
+          <div
+            v-for="kart in GRAFIK_ISKELET_KARTLARI"
+            :key="kart.anahtar"
+            class="kokpit-grafik-iskelet-kart"
+            :class="`kokpit-grafik-iskelet-kart--${kart.kolon}`"
+            aria-hidden="true"
+          >
+            <span class="kokpit-grafik-iskelet-baslik" />
+            <span class="kokpit-grafik-iskelet-govde" />
+          </div>
+          <!-- "Tüm grafikler" düğmesinin kapladığı satır: yükseklik kayması olmasın. -->
+          <span
+            class="kokpit-grafik-iskelet-tumu"
+            aria-hidden="true"
+          />
+        </div>
       </div>
     </section>
 
@@ -332,9 +394,9 @@ import KarMarjBolumu from '../components/dashboard/kokpit/KarMarjBolumu.vue'
 import FaturaSiparisBolumu from '../components/dashboard/kokpit/FaturaSiparisBolumu.vue'
 import KokpitNakitSerit from '../components/dashboard/kokpit/KokpitNakitSerit.vue'
 import KokpitDovizKurlari from '../components/dashboard/kokpit/KokpitDovizKurlari.vue'
-import KokpitGrafikler from '../components/dashboard/kokpit/KokpitGrafikler.vue'
 import KokpitAkis from '../components/dashboard/kokpit/KokpitAkis.vue'
 import KokpitBekleyenIsler from '../components/dashboard/kokpit/KokpitBekleyenIsler.vue'
+import KokpitYaklasanlar from '../components/dashboard/kokpit/KokpitYaklasanlar.vue'
 
 // Yalnız koşullu/gecikmeli görünen parçalar tembel yüklenir; anasayfa ilk
 // paketinde yer almaz (diyalog, çekmece, takvim, onboarding, döviz çevirici).
@@ -344,8 +406,11 @@ const KokpitOzellestirme = defineAsyncComponent(() => import('../components/dash
 const KokpitTahsilatDialog = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitTahsilatDialog.vue'))
 const KokpitOnayDialog = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitOnayDialog.vue'))
 const KokpitNakitTakvimi = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitNakitTakvimi.vue'))
+// Grafik bölgesi (KokpitGrafikler + içindeki grafik bileşenleri) de tembel
+// yüklenir; anasayfa ilk paketinde yer almaz, bölge görünür olunca indirilir.
+const KokpitGrafikler = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitGrafikler.vue'))
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const subeStore = useSubeStore()
@@ -370,28 +435,24 @@ const hizliTahsilatCariId = ref(null)
 const onayDialogAcik = ref(false)
 const ceviriciAcik = ref(false)
 
-// Görünüm yoğunluğu: kompakt (varsayılan) / ferah; tercih kalıcı.
-const YOGUNLUK_ANAHTAR = 'raspel_dashboard_yogunluk'
-const YOGUNLUKLAR = ['kompakt', 'ferah']
-const yogunluk = ref('kompakt')
-
-const yogunlukDegistir = (deger) => {
-  if (!YOGUNLUKLAR.includes(deger)) return
-  yogunluk.value = deger
-  try {
-    localStorage.setItem(YOGUNLUK_ANAHTAR, deger)
-  } catch {
-    /* depolama kapalıysa oturum boyunca bellekte kalır */
-  }
-}
-
 // Nakit takvimi, Nakit sekmesi içinde isteğe bağlı açılır.
 const nakitTakvimiAcik = ref(false)
 
 // Grafikler bölgesi (`/api/dashboard/grafikler`) görünür olunca lazy yüklenir.
 const grafikBolge = ref(null)
+// `false` iken KokpitGrafikler mount edilmez: async chunk indirilmez, yerinde
+// hafif iskelet durur. Bölge görünür olunca (veya grafik isteği başlayınca) açılır.
+const grafikGorunur = ref(false)
 let grafikGozlemci = null
 let grafikYuklendi = false
+
+// İskelet, KokpitGrafikler'in varsayılan 4 kartını (4/8 + 8/4 kolon) taklit eder.
+const GRAFIK_ISKELET_KARTLARI = [
+  { anahtar: 'kategori', kolon: 4 },
+  { anahtar: 'gelirGider', kolon: 8 },
+  { anahtar: 'trend', kolon: 8 },
+  { anahtar: 'karlilik', kolon: 4 }
+]
 
 const kokpit = computed(() => kokpitStore.kokpit)
 const gosterilenKokpit = computed(() =>
@@ -477,6 +538,9 @@ const grafikBekliyor = computed(() =>
 
 const grafikleriYukle = () => {
   grafikYuklendi = true
+  // İstek başladıysa bölge görünür kabul edilir: bileşen iskeleti bırakıp
+  // kendi veri/skeleton durumuna geçer (yeniden dene, dönem değişimi dahil).
+  grafikGorunur.value = true
   return kokpitStore.grafiklerYukle(kokpitStore.donem)
 }
 const ilkYukleme = computed(() => kokpitStore.yukleniyor && !kokpit.value)
@@ -497,6 +561,70 @@ const bekleyenOnaySayisi = computed(() => {
     (kritik) => kritik.anahtar === 'bekleyenOnay'
   )
   return Number(oge?.adet) || 0
+})
+
+// --- Karsilama + gunun ozeti seridi ----------------------------------------
+// Kullanici adi + zamana gore selam; altinda tarih; saginda kritik durumdan
+// turetilen tek cumlelik ozet. Yeni backend ucu yok; mevcut kokpit verisi.
+const kullaniciAdi = computed(() => {
+  const kullanici = authStore.kullanici || {}
+  return kullanici.displayName || kullanici.username || ''
+})
+
+const selam = computed(() => {
+  const saat = new Date().getHours()
+  if (saat < 12) return t('dashboard.gunaydin')
+  if (saat < 18) return t('dashboard.iyiGunler')
+  return t('dashboard.iyiAksamlar')
+})
+
+const uzunTarih = computed(() => {
+  const dil = locale.value === 'en' ? 'en-US' : 'tr-TR'
+  return new Intl.DateTimeFormat(dil, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date())
+})
+
+const KRITIK_OZET_ANAHTARLARI = {
+  vadesiGecen: 'dashboard.karsilamaKalemVadesiGecen',
+  kritikStok: 'dashboard.karsilamaKalemKritikStok',
+  bekleyenOnay: 'dashboard.karsilamaKalemBekleyenOnay'
+}
+
+// Yalnizca adedi > 0 olan kritik kalemler cumleye girer; tutar-only satirlar
+// (or. likidite trendi) gurultu olmamasi icin sayilmaz.
+const kritikKalemler = computed(() =>
+  (Array.isArray(kritikDurum.value) ? kritikDurum.value : [])
+    .map((oge) => ({
+      anahtar: oge?.anahtar,
+      adet: Number(oge?.adet) || 0,
+      etiket: oge?.etiket || ''
+    }))
+    .filter((oge) => oge.adet > 0)
+)
+
+const kritikVar = computed(() => kritikKalemler.value.length > 0)
+
+const gunOzeti = computed(() => {
+  if (!gosterilenKokpit.value) {
+    return kokpitStore.hata
+      ? t('dashboard.karsilamaOzetYuklenemedi')
+      : t('dashboard.karsilamaOzetYukleniyor')
+  }
+  const kalemler = kritikKalemler.value
+  if (kalemler.length === 0) return t('dashboard.karsilamaOzetTemiz')
+  const parcalar = kalemler.map((kalem) => {
+    const anahtar = KRITIK_OZET_ANAHTARLARI[kalem.anahtar]
+    if (anahtar) return t(anahtar, { sayi: kalem.adet })
+    return t('dashboard.karsilamaKalemGenel', { sayi: kalem.adet, etiket: kalem.etiket })
+  })
+  const ozet = parcalar.length === 1
+    ? parcalar[0]
+    : `${parcalar.slice(0, -1).join(', ')} ${t('dashboard.karsilamaOzetVe')} ${parcalar[parcalar.length - 1]}`
+  return t('dashboard.karsilamaOzetCumle', { ozet })
 })
 
 // --- Ilk kullanim onboarding checklist'i -------------------------------------
@@ -891,7 +1019,6 @@ const arkaPlanYukle = (islev) => Promise.resolve().then(islev).catch(() => {})
 
 onMounted(async () => {
   kokpitStore.donem = kayitliDeger(DONEM_ANAHTAR, DONEMLER, 'BU_AY')
-  yogunluk.value = kayitliDeger(YOGUNLUK_ANAHTAR, YOGUNLUKLAR, 'kompakt')
   const baslangicPara = kayitliDeger(PARA_ANAHTAR, PARALAR, 'TRY')
   kokpitStore.paraBirimiDegistir(baslangicPara)
   dovizStore.aktifParaBirimi = baslangicPara
@@ -974,6 +1101,94 @@ onBeforeUnmount(() => {
 .kokpit-grafikler-bolge {
   min-width: 0;
 }
+/* Bolge gorunur olunca iskeletin yerine gelen grafik bileseni kisaca belirir;
+   iskelet -> grafik gecisi keskin olmaz (transform/opacity, 180ms). */
+.kokpit-grafikler-bolge > .kokpit-grafikler {
+  animation: kokpit-giris 180ms var(--ease-out) both;
+}
+/* Grafik iskeleti: KokpitGrafikler'in 12 kolonlu izgarasini ve kart
+   yuksekligini onceden rezerve eder (CLS yok, token-only renk/bosluk). */
+.kokpit-grafik-iskelet {
+  /* Gercek grafik karti yuksekligi (PanelKart basligi + 160px grafik govdesi +
+     dolgular). Genis ekranda 12 kolon / iki satir, dar ekranda tek kolon. */
+  --kokpit-grafik-iskelet-yukseklik: 284px;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5);
+  min-width: 0;
+}
+.kokpit-grafik-iskelet-kart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: var(--kokpit-grafik-iskelet-yukseklik);
+  padding: var(--space-6);
+  border: 1px solid var(--surface-border, var(--line));
+  border-radius: var(--radius-panel);
+  background: var(--surface-bg, var(--bg-card));
+}
+.kokpit-grafik-iskelet-kart--4 {
+  grid-column: span 4;
+}
+.kokpit-grafik-iskelet-kart--8 {
+  grid-column: span 8;
+}
+.kokpit-grafik-iskelet-baslik {
+  width: 45%;
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+}
+.kokpit-grafik-iskelet-govde {
+  flex: 1 1 auto;
+  min-height: 160px;
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.kokpit-grafik-iskelet-tumu {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(var(--space-8) * 6);
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+}
+.kokpit-grafik-iskelet-baslik,
+.kokpit-grafik-iskelet-govde,
+.kokpit-grafik-iskelet-tumu {
+  animation: kokpit-iskelet-nabiz 1.4s ease-in-out infinite;
+}
+@keyframes kokpit-iskelet-nabiz {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+/* Dar ekran: KokpitGrafikler gibi tek kolona iner. */
+@media (max-width: 1100px) {
+  .kokpit-grafik-iskelet {
+    /* Tek kolonda kartlar bir kademe kisa cizilir. */
+    --kokpit-grafik-iskelet-yukseklik: 278px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kokpit-grafik-iskelet-kart--4,
+  .kokpit-grafik-iskelet-kart--8 {
+    grid-column: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kokpit-grafikler-bolge > .kokpit-grafikler {
+    animation: none;
+  }
+  .kokpit-grafik-iskelet-baslik,
+  .kokpit-grafik-iskelet-govde,
+  .kokpit-grafik-iskelet-tumu {
+    animation: none;
+  }
+}
 /* Nakit projeksiyonu + doviz kurlari: tek yatay finans bandi. Dar ekranda
    tek kolona iner; iki kart ayni satirda esit yukseklige uzar. */
 .kokpit-finans-satir {
@@ -1008,30 +1223,80 @@ onBeforeUnmount(() => {
     --dashboard-icerik-max: 2800px;
   }
 }
-/* Kullanıcı tercihi: ferah görünüm. */
-.kokpit-sayfa--ferah {
-  --dashboard-bosluk: calc(var(--space-8) + var(--space-3));
-}
-.kokpit-sayfa--ferah :deep(.akis-satir),
-.kokpit-sayfa--ferah :deep(.bekleyen-satir) {
-  padding-top: 11px;
-  padding-bottom: 11px;
-}
-.kokpit-sayfa--ferah :deep(.hizli-islem) {
-  min-height: 48px;
-}
-/* Birincil karo ferah modda da destek karolardan belirgin yüksek kalır. */
-.kokpit-sayfa--ferah :deep(.hizli-islem--birincil) {
-  min-height: 58px;
-}
 /* Kokpit kart dolgusu: PanelKart kompakt dolgusu (20/24) kokpiti sisiriyordu;
-   masaustunde 16px'e iner. Ferah mod genis, mobil (<=900px) dokunulmaz kalir. */
+   masaustunde 16px'e iner. Mobil (<=900px) dokunulmaz kalir. */
 @media (min-width: 901px) {
-  .kokpit-sayfa:not(.kokpit-sayfa--ferah) :deep(.panel-kart--kompakt) {
+  .kokpit-sayfa :deep(.panel-kart--kompakt) {
     padding: var(--space-6);
   }
 }
-/* Hero: sol (KPI + kritik), sağ (hızlı işlemler). */
+/* Karsilama seridi: ince, sayfayi itmeyen ~60px ust bilgi; koyu/acik temada
+   yalniz token. Mobilde tek kolona iner ve dogal sarar. */
+.kokpit-karsilama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+  min-width: 0;
+  padding: var(--space-4) 0 var(--space-5);
+  border-bottom: 1px solid var(--line-hairline, var(--border));
+}
+.kokpit-karsilama-sol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kokpit-karsilama-selam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-lg);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.kokpit-karsilama-ad {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title, -0.02em);
+}
+.kokpit-karsilama-alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  line-height: 1.4;
+}
+.kokpit-karsilama-ozet {
+  flex: 1 1 260px;
+  min-width: 0;
+  max-width: 560px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-md);
+  line-height: 1.45;
+  text-align: right;
+}
+.kokpit-karsilama-ozet--sakin {
+  color: var(--text-muted);
+}
+@media (max-width: 700px) {
+  .kokpit-karsilama {
+    padding-bottom: var(--space-4);
+  }
+  .kokpit-karsilama-ozet {
+    flex-basis: 100%;
+    text-align: left;
+  }
+}
+/* Hero: sol (KPI + kritik), sağ (hızlı işlemler + yaklaşanlar). */
 .kokpit-sube-kapsam {
   display: inline-flex;
   align-items: center;
@@ -1049,7 +1314,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(0, 2.05fr) minmax(260px, 1fr);
   gap: var(--space-gutter, var(--dashboard-bosluk));
-  align-items: start;
+  align-items: stretch;
   min-width: 0;
 }
 .kokpit-hero-sol {
@@ -1058,13 +1323,27 @@ onBeforeUnmount(() => {
   gap: var(--space-4);
   min-width: 0;
 }
+/* Sag ray: hizli islemler + yaklasanlar dikey yigin; ikinci kart kalan
+   yuksekligi flex ile doldurur, boylece sayfada bosluk kalmaz. */
 .kokpit-hero-sag {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   min-width: 0;
+  min-height: 0;
+}
+.kokpit-hero-hizli {
+  flex: 0 0 auto;
+}
+.kokpit-hero-yaklasan {
+  flex: 1 1 auto;
+  min-height: 0;
 }
 /* Tek "Finansal Nabiz" yuzeyi: metrik hucreleri + kritik durum satirlari
    ayni kartta, sac teli ayiricilarla. */
 .kokpit-nabiz {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
@@ -1229,6 +1508,13 @@ onBeforeUnmount(() => {
   .kokpit-hero,
   .kokpit-orta {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Tek kolonda sag ray dogal yukseklikte kalir; kart gerilmaz. */
+  .kokpit-hero {
+    align-items: start;
+  }
+  .kokpit-hero-yaklasan {
+    flex: 0 0 auto;
   }
 }
 /* 320-380 px: iki kolonlu KPI'da para degerleri kirpilmasin. */

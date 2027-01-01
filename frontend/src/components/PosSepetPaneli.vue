@@ -223,21 +223,16 @@
               @commit="$emit('miktar-degistir', { idx, miktar: $event })"
             />
           </div>
-          <select
+          <AppSelect
             v-model="item.fiyatTipi"
             class="fiyat-tip-select"
+            :options="item.fiyatlar"
+            option-label="ad"
+            option-value="ad"
             :disabled="item.terazi?.fiyatKilitli"
             :title="item.terazi?.fiyatKilitli ? t('hizliSatis.teraziKilidi') : undefined"
             @change="$emit('fiyat-tipi-degisti', item)"
-          >
-            <option
-              v-for="f in item.fiyatlar"
-              :key="f.ad"
-              :value="f.ad"
-            >
-              {{ f.ad }}
-            </option>
-          </select>
+          />
           <span
             v-if="item.fiyatManuel"
             class="sepet-manuel-rozet"
@@ -415,6 +410,7 @@ import SatirEylemleri from './SatirEylemleri.vue'
 import PosAdetGirisi from './PosAdetGirisi.vue'
 import PosKampanyaBolumu from './PosKampanyaBolumu.vue'
 import AppSegment from './AppSegment.vue'
+import AppSelect from './form/AppSelect.vue'
 
 // REDTEAM/Faz2.2: SABIT referans; her render'da yeni obje olusturmak panelin
 // genisliginin ilk tuşta ziplamasına yol açıyordu (bkz. HizliSatis.vue).
@@ -622,6 +618,24 @@ onMounted(() => nextTick(() => {}))
 .sepet-kontroller .fiyat-tip-select {
   flex: 0 0 92px;
   min-width: 92px;
+}
+/* AppSelect 44px hedefi korur; dar 92px kolonda etiket icin alan acilir. */
+@layer app {
+  .sepet-kontroller .fiyat-tip-select.p-select {
+    flex: 0 0 92px;
+    min-width: 92px;
+    background: var(--bg-secondary) !important;
+  }
+  .sepet-kontroller .fiyat-tip-select .p-select-label {
+    padding: 0 var(--space-2) !important;
+    font-size: var(--font-sm) !important;
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+  }
+  .sepet-kontroller .fiyat-tip-select .p-select-dropdown {
+    width: 24px !important;
+    min-width: 24px !important;
+  }
 }
 
 /* Birim fiyat kutusu: 76px'lik eski genislikte 4 haneli + ondalikli fiyat

@@ -35,13 +35,24 @@ export const cariBakiyeEtiketi = (bakiye, t) => {
 }
 
 /**
- * Bakiye yonune gore birincil finans aksiyonu:
- *  < 0 cari bize borclu -> tahsilat; > 0 biz cariye borcluyuz -> odeme.
- *  = 0 / null ise cari turu varsayilani: Tedarikci -> odeme, digerleri -> tahsilat.
+ * Birincil finans aksiyonu (tek kural, liste satiri + 360 kart ayni kaynagi kullanir):
+ *  - bakiye < 0                  -> tahsil (cari bize borclu, her turde)
+ *  - Tedarikci ve bakiye >= 0    -> odeme  (biz tedarikciye borcluyuz / notr)
+ *  - diger tum turler (Musteri, Her Ikisi, bos/bilinmeyen) -> tahsil
+ *
+ * Negatif bakiyede tur ayirt edilmez: cari bize borcluysa tahsilat akisi acilir.
+ * Musteri/Her Ikisi/bilinmeyen turlerde odeme akisi hicbir bakiyede acilmaz;
+ * boylece her caride en az bir birincil aksiyon gorunur kalir.
  */
 export const cariAksiyonYonu = (cari) => {
   const bakiye = Number(cari?.bakiye || 0)
-  if (bakiye < 0) return 'tahsil'
-  if (bakiye > 0) return 'odeme'
+  if (Number.isFinite(bakiye) && bakiye < 0) return 'tahsil'
   return cari?.tur === 'Tedarikci' ? 'odeme' : 'tahsil'
 }
+
+/**
+ * "Ödeme Yap" aksiyonu yalnızca tedarikçi carilerde anlamlıdır: biz cariye
+ * ödeme yaparız (kasa/bankadan çıkış). Müşteri ve 'Her Ikisi' carilerde
+ * ödeme akışı açılmaz; onlar için tahsilat akışı kullanılır.
+ */
+export const cariOdemeYapilabilir = (cari) => cari?.tur === 'Tedarikci'

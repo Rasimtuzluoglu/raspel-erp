@@ -1,6 +1,9 @@
 <template>
   <div class="hareketler-container">
-    <PageHeader :title="t('hareketler.title')" />
+    <PageHeader
+      :title="t('hareketler.title')"
+      icon="pi pi-chart-line"
+    />
 
     <Toolbar class="toolbar">
       <template #start>

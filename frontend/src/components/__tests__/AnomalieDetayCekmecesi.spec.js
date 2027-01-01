@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import AnomalieDetayCekmecesi from '../anomali/AnomalieDetayCekmecesi.vue'
+import AppSelect from '../form/AppSelect.vue'
 
 const t = (anahtar) => i18n.global.t(anahtar)
 
@@ -134,16 +135,19 @@ describe('AnomalieDetayCekmecesi', () => {
     const wrapper = kur()
     const secim = wrapper.get('[data-test="anomali-sorumlu-sec"]')
 
-    expect(secim.element.value).toBe('5')
     expect(secim.text()).toContain('Ayşe Yönetici')
+    const appSelect = wrapper.findComponent(AppSelect)
+    expect(appSelect.props('modelValue')).toBe(5)
 
-    await secim.setValue('6')
+    appSelect.vm.$emit('change', 6)
+    await wrapper.vm.$nextTick()
     expect(wrapper.emitted('sorumlu-sec')[0][0]).toMatchObject({
       anomalie: expect.objectContaining({ id: 'a1' }),
       sorumluId: 6
     })
 
-    await secim.setValue('')
+    appSelect.vm.$emit('change', '')
+    await wrapper.vm.$nextTick()
     expect(wrapper.emitted('sorumlu-sec')[1][0].sorumluId).toBeNull()
   })
 

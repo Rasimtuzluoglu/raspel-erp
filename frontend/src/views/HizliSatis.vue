@@ -1520,6 +1520,7 @@ import { usePosOdeme } from '../composables/usePosOdeme.js'
 import { usePosKampanya } from '../composables/usePosKampanya.js'
 import { usePosSatisGecmisi } from '../composables/usePosSatisGecmisi.js'
 import { formatCurrency, formatDateTime, getLocalDateString } from '../utils/format.js'
+import { gridKolonSayisi } from '../utils/gridKolon.js'
 import { escPosFisiUret, escPosYazdir } from '../utils/escpos.js'
 import { fisPenceresiAcVeYazdir } from '../utils/fisYazdir.js'
 import { satisPayloadUret } from '../utils/satisPayload.js'
@@ -2813,10 +2814,11 @@ const urunIzgaradanCik = () => {
 const urunIzgaraHareket = (dx, dy) => {
   const liste = gorunenUrunler.value
   if (!liste.length) return
-  // Kac sütun var? Izgaranin gercek genisligini olcup en kucuk kart genisligiyle
-  // sutun sayisi hesaplanir (CSS `minmax(178px, 1fr)` + 12px gap).
+  // Liste modu (`yogun`) her zaman tek sutundur; izgara (`vitrin`) modunda
+  // gercek grid kolon sayisi kullanilir. Sabit piksel hesabi mobil/dar
+  // kartlarda yanlis satir atlamaya yol aciyordu.
   const gridEl = document.querySelector('.product-grid')
-  const sutun = Math.max(1, Math.floor(((gridEl?.clientWidth || 178) + 12) / 190))
+  const sutun = kartModu.value === 'yogun' ? 1 : gridKolonSayisi(gridEl)
   let i = urunIzgaraIndeks.value
   if (dx) i += dx
   if (dy) i += dy * sutun

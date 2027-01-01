@@ -312,13 +312,12 @@
             for="dm-alis"
           >
             <span>{{ t('demirbas.alisTarihi') }} *</span>
-            <input
+            <AppDatePicker
               id="dm-alis"
               v-model="form.alisTarihi"
-              class="dm-girdi"
-              type="date"
+              class="w-full"
               data-test="dm-form-alis"
-            >
+            />
           </label>
           <label
             class="dm-alan"
@@ -355,22 +354,14 @@
             for="dm-yontem"
           >
             <span>{{ t('demirbas.yontem') }}</span>
-            <select
+            <AppSelect
               id="dm-yontem"
               v-model="form.amortismanYontemi"
               class="dm-girdi"
+              :options="amortismanYontemSecenekleri"
+              :aria-label="t('demirbas.yontem')"
               data-test="dm-form-yontem"
-            >
-              <option value="NORMAL">
-                {{ t('demirbas.yontemNormal') }}
-              </option>
-              <option value="AZALAN_BAKIYELER">
-                {{ t('demirbas.yontemAzalan') }}
-              </option>
-              <option value="KIST">
-                {{ t('demirbas.yontemKist') }}
-              </option>
-            </select>
+            />
           </label>
           <label
             class="dm-alan"
@@ -588,12 +579,11 @@
             for="dm-cikis-tarih"
           >
             <span>{{ t('demirbas.cikisTarihi') }}</span>
-            <input
+            <AppDatePicker
               id="dm-cikis-tarih"
               v-model="cikisForm.tarih"
-              class="dm-girdi"
-              type="date"
-            >
+              class="w-full"
+            />
           </label>
           <label
             class="dm-alan"
@@ -687,20 +677,14 @@
             for="dm-donem-ay"
           >
             <span>{{ t('demirbas.ay') }}</span>
-            <select
+            <AppSelect
               id="dm-donem-ay"
               v-model.number="donemForm.ay"
               class="dm-girdi"
+              :options="aySecenekleri"
+              :aria-label="t('demirbas.ay')"
               data-test="dm-donem-ay"
-            >
-              <option
-                v-for="ay in 12"
-                :key="ay"
-                :value="ay"
-              >
-                {{ ay }}
-              </option>
-            </select>
+            />
           </label>
         </div>
         <p class="dm-ipucu">
@@ -752,12 +736,21 @@ import PageHeader from '../components/PageHeader.vue'
 import AppDialog from '../components/AppDialog.vue'
 import ListeDurumu from '../components/ListeDurumu.vue'
 import EmptyState from '../components/EmptyState.vue'
+import AppSelect from '../components/form/AppSelect.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import { demirbasAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
 import { formatCurrency, formatDate as formatTarih } from '../utils/format.js'
 
 const { t } = useI18n()
 const toast = useToastBildirim()
+
+const amortismanYontemSecenekleri = computed(() => [
+  { value: 'NORMAL', label: t('demirbas.yontemNormal') },
+  { value: 'AZALAN_BAKIYELER', label: t('demirbas.yontemAzalan') },
+  { value: 'KIST', label: t('demirbas.yontemKist') }
+])
+const aySecenekleri = Array.from({ length: 12 }, (_, i) => i + 1)
 
 const yukleniyor = ref(false)
 const hata = ref('')

@@ -37,6 +37,7 @@ public class SohbetDosyaService {
     private final SohbetOdaRepository odaRepository;
     private final KullaniciRepository kullaniciRepository;
     private final SohbetErisimService erisimService;
+    private final DosyaDepolamaService dosyaDepolama;
 
     private static final Set<String> GORSEL_UZANTILAR = Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp");
     private static final Set<String> SES_UZANTILAR = Set.of(".webm", ".ogg", ".mp3", ".m4a", ".wav", ".aac", ".mp4");
@@ -104,12 +105,52 @@ public class SohbetDosyaService {
 
     @Transactional
     public void mesajTemizle(Long mesajId) {
-        if (mesajId != null) dosyaRepository.deleteByMesajId(mesajId);
+        if (mesajId == null) return;
+        for (SohbetDosya d : dosyaRepository.findByMesajId(mesajId)) {
+            dosyaFizikselSil(d);
+        }
+        dosyaRepository.deleteByMesajId(mesajId);
     }
 
     @Transactional
     public void odaTemizle(Long odaId) {
-        if (odaId != null) dosyaRepository.deleteByOdaId(odaId);
+        if (odaId == null) return;
+        for (SohbetDosya d : dosyaRepository.findByOdaId(odaId)) {
+            dosyaFizikselSil(d);
+        }
+        dosyaRepository.deleteByOdaId(odaId);
+    }
+
+    /**
+     * Sohbet dosyasinin fiziksel nesnesini siler. Dosya URL'i
+     * /api/uploads/sohbet/<ad> bicimindedir; tenant klasoru sirket bazlidir.
+     * Eski kayitlar duz sohbet/ klasorunde olabilecegi icin iki yol da denenir.
+     */
+    public void dosyaFizikselSil(SohbetDosya dosya) {
+        if (dosya == null) return;
+        urlFizikselSil(dosya.getSirketId(), dosya.getDosyaUrl());
+    }
+
+    public void urlFizikselSil(Long sirketId, String url) {
+        String ad = urlDosyaAdi(url);
+        if (ad == null || ad.isBlank() || ad.contains("..") || ad.contains("/") || ad.contains("\\")) return;
+        if (sirketId != null) {
+            try { dosyaDepolama.sil("sohbet/s" + sirketId, ad); } catch (Exception ignored) { }
+        }
+        try { dosyaDepolama.sil("sohbet", ad); } catch (Exception ignored) { }
+    }
+
+    /** Test ve saklama servisi icin URL'den dosya adi (alt klasorsuz). */
+    public static String urlDosyaAdi(String url) {
+        if (url == null || url.isBlank()) return null;
+        String temiz = url.trim();
+        int soru = temiz.indexOf('?');
+        if (soru >= 0) temiz = temiz.substring(0, soru);
+        int hash = temiz.indexOf('#');
+        if (hash >= 0) temiz = temiz.substring(0, hash);
+        int i = temiz.lastIndexOf('/');
+        String ad = i >= 0 ? temiz.substring(i + 1) : temiz;
+        return ad.isBlank() ? null : ad;
     }
 
     @Transactional(readOnly = true)

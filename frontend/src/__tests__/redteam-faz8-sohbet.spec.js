@@ -145,7 +145,12 @@ describe('Faz8.4 - okunmamis rozeti ve sayfalama', () => {
   it('eski mesaj yuklerken kaydirma konumu korunur', () => {
     expect(sohbetScript).toContain('oncekiYukseklik')
     expect(sohbetScript).toContain('el.scrollTop = oncekiUst + (el.scrollHeight - oncekiYukseklik)')
-    expect(sohbetScript).toContain('const dipteMi = el.scrollHeight - el.scrollTop - el.clientHeight < 80')
+    // Dipte olma karari esik uzerinden hesaplanir; kaydirma karari DOM
+    // guncellenmeden once dibeYapisik uzerinden verilir.
+    expect(sohbetScript).toContain('const DIPTE_ESIK = 56')
+    expect(sohbetScript).toContain('const dipteMiHesapla = (el) =>')
+    expect(sohbetScript).toContain('el.scrollHeight - el.scrollTop - el.clientHeight <= DIPTE_ESIK')
+    expect(sohbetScript).toContain('if (!zorla && !dibeYapisik.value) return')
   })
 })
 
@@ -207,7 +212,7 @@ describe('Faz8.7 - erisilebilirlik, dil ve birim', () => {
   })
 
   it('yeni sohbet anahtarlari iki dilde de var', () => {
-    const anahtarlar = ['ayrilOnay', 'ayrilKurucuOnay', 'odaSil', 'odaSilOnay', 'odaDuzenle', 'odaDuzenlendi', 'ozelKanal', 'ozelKanalAciklama', 'uyelerSec', 'odaMesajlari']
+    const anahtarlar = ['ayrilOnay', 'ayrilKurucuOnay', 'odaSil', 'odaSilOnay', 'odaDuzenle', 'odaDuzenlendi', 'ozelKanal', 'ozelKanalAciklama', 'uyelerSec', 'odaMesajlari', 'enAltaIn']
     for (const k of anahtarlar) {
       expect(tr.sohbet[k], `tr.sohbet.${k}`).toBeTruthy()
       expect(en.sohbet[k], `en.sohbet.${k}`).toBeTruthy()

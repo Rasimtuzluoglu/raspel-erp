@@ -689,19 +689,13 @@
           <div class="anomali-sayfa-kontroller">
             <label class="anomali-sayfa-boyut">
               <span>{{ t('anomaliler.sayfaBoyut') }}</span>
-              <select
+              <AppSelect
                 v-model.number="sayfaBoyut"
+                :options="[20, 50]"
                 :aria-label="t('anomaliler.sayfaBoyut')"
                 :disabled="yukleniyor"
                 data-test="anomali-sayfa-boyut"
-              >
-                <option :value="20">
-                  20
-                </option>
-                <option :value="50">
-                  50
-                </option>
-              </select>
+              />
             </label>
             <Button
               :label="t('anomaliler.oncekiSayfa')"
@@ -837,25 +831,16 @@
         >
           {{ t('anomaliler.sorumlu') }}
         </label>
-        <select
+        <AppSelect
           id="anomali-ata-sec"
           class="anomali-sorumlu-sec"
-          :value="ataSorumluId ?? ''"
+          :model-value="ataSorumluId ?? ''"
+          :options="ataSorumluSecenekleri"
+          :aria-label="t('anomaliler.sorumlu')"
           :disabled="sorumlularYukleniyor"
           data-test="anomali-ata-sec"
           @change="ataSorumluSec"
-        >
-          <option value="">
-            {{ t('anomaliler.atanmamis') }}
-          </option>
-          <option
-            v-for="s in sorumlular"
-            :key="s.id"
-            :value="s.id"
-          >
-            {{ s.ad }}
-          </option>
-        </select>
+        />
         <p
           v-if="sorumlularHata"
           class="anomali-sebep-hata"
@@ -976,6 +961,7 @@ import SkeletonLoader from '../components/SkeletonLoader.vue'
 import EmptyState from '../components/EmptyState.vue'
 import AnomalieDetayCekmecesi from '../components/anomali/AnomalieDetayCekmecesi.vue'
 import AnomalieKuralAyarlariDialog from '../components/anomali/AnomalieKuralAyarlariDialog.vue'
+import AppSelect from '../components/form/AppSelect.vue'
 import { formatPara, formatTarih, formatTarihSaat } from '../utils/format.js'
 import {
   apiSayfaParametreleri,
@@ -1518,8 +1504,13 @@ const ataDialogAc = () => {
   ataDialogAcik.value = true
 }
 
-const ataSorumluSec = (event) => {
-  const ham = event?.target?.value
+const ataSorumluSecenekleri = computed(() => [
+  { label: t('anomaliler.atanmamis'), value: '' },
+  ...sorumlular.value.map((s) => ({ label: s.ad, value: s.id }))
+])
+
+const ataSorumluSec = (deger) => {
+  const ham = deger
   ataSorumluId.value = ham === '' || ham == null ? null : Number(ham)
 }
 
@@ -1970,19 +1961,20 @@ onMounted(() => {
   font-size: var(--font-sm);
   color: var(--text-muted);
 }
-.anomali-sayfa-boyut select {
-  min-height: var(--anomali-dokunma);
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font: inherit;
-  font-size: var(--font-sm);
-}
-.anomali-sayfa-boyut select:focus-visible {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 1px;
+@layer app {
+  .anomali-sayfa-boyut :deep(.app-select.p-select) {
+    min-height: var(--anomali-dokunma) !important;
+    font-size: var(--font-sm) !important;
+  }
+  .anomali-sayfa-boyut :deep(.app-select .p-select-label) {
+    min-height: calc(var(--anomali-dokunma) - 2px);
+    padding: 0 var(--space-3) !important;
+    font-size: var(--font-sm) !important;
+  }
+  .anomali-sayfa-boyut :deep(.app-select .p-select-dropdown) {
+    width: 32px !important;
+    min-width: 32px !important;
+  }
 }
 .anomali-sayfa-kontroller :deep(.p-button) {
   min-height: var(--anomali-dokunma);

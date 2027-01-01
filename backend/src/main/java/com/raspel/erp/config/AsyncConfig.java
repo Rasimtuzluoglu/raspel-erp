@@ -32,6 +32,17 @@ public class AsyncConfig {
         return executor("raspel-sse-", 4, 16, 64);
     }
 
+    /**
+     * Bulut dosya yedegi tek seferde bir kopyalama calistirir; uzun sureli
+     * (dakikalar/saatler) bir is oldugu icin HTTP isteğini bloklamaz. Kuyruk
+     * kapasitesi 1'dir; ikinci is servis tarafindaki kilit tarafindan zaten
+     * reddedilir.
+     */
+    @Bean(name = "dosyaYedekExecutor")
+    public ThreadPoolTaskExecutor dosyaYedekExecutor() {
+        return executor("raspel-dosya-yedek-", 1, 1, 1);
+    }
+
     private ThreadPoolTaskExecutor executor(String onek, int cekirdek, int maksimum, int kuyruk) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(cekirdek);

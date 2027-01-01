@@ -164,6 +164,9 @@
      Hover/active geri bildirimi yalniz bu token'lari kullanir. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-press: 0.12s;
+  /* Sayfa gecisi (router-view out-in): hizli; gecis sirasinda zemin tema
+     arka plani oldugu icin bos kare beyaz/acik gorunmez. */
+  --dur-gecis: 0.12s;
 
   /* Olcek: tipografi */
   /* Kompakt taban: 14 px / 1.5. Alt bilesenler kendi olceklerini kullanir. */
@@ -1297,6 +1300,9 @@ button.menu-grup:first-of-type {
   width: 100%;
   max-width: 100%;
   overflow-x: clip;
+  /* Sayfa gecisinde (out-in) iki gorunum arasinda zemin her zaman tema
+     arka plani kalir; tarayici varsayilani/beyaz kare olusmaz. */
+  background: var(--bg-primary);
 }
 .main-content.giris-sayfasi {
   max-width: 100%;
@@ -1785,54 +1791,82 @@ button.menu-grup:first-of-type {
 .p-inputnumber .p-inputnumber-input {
   width: 100% !important;
 }
-.p-selectbutton .p-button {
+/* ===== AppSegment (SelectButton): dis ray + ic hap =====
+   Yapisik PrimeVue butonlari yerine tek bir ray (kenarlik + 2px ic dolgu +
+   2px bosluk) ve icinde secili hap. Renkler tema tokenlarindan gelir;
+   acik/koyu tema kendiliginden uyum saglar. Kontrast: secili hap
+   `--accent-soft` zemin + `--accent-text` metin (runtime'da >=5:1). */
+.p-selectbutton {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap;
+  gap: 2px !important;
+  padding: 2px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-pill) !important;
   background: var(--bg-muted) !important;
-  border-color: var(--border) !important;
-  color: var(--text-secondary) !important;
-}
-.p-selectbutton .p-button.p-highlight {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: var(--accent-contrast) !important;
+  max-width: 100%;
+  min-width: 0;
 }
 .p-togglebutton {
-  background: var(--bg-muted) !important;
-  border-color: var(--border) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: var(--space-2);
+  min-height: var(--cip-yukseklik-sm);
+  padding: var(--space-1) var(--space-4) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--radius-pill) !important;
+  background: transparent !important;
   color: var(--text-secondary) !important;
+  font-family: inherit;
+  font-size: var(--font-md) !important;
+  font-weight: var(--weight-semibold) !important;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out) !important;
 }
-.p-togglebutton.p-highlight {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: var(--accent-contrast) !important;
+.p-togglebutton .p-togglebutton-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
-/* PrimeVue 4 secili segmenti `p-togglebutton-checked` ile isaretler; yukaridaki
-   `p-highlight` kurali (geriye uyum icin korunuyor) PrimeVue 4'te hic
-   eslesmiyordu, bu yuzden secili segment vurgusuz kaliyordu.
-   Kapsam yalniz `.p-selectbutton`: tekil ToggleButton kullanimi yok, ileride
-   eklenirse kendi gorunumunu korusun.
-   Kontrast (canli olcum, pembe palet): metin/zemin koyu 6.62:1, acik 5.25:1
-   -> AA. `--accent-text` runtime'da secili palet + temaya gore >=5:1 uretilir. */
-.p-selectbutton .p-togglebutton.p-togglebutton-checked {
+.p-togglebutton:hover:not(:disabled):not([data-p-disabled='true']) {
   background: var(--accent-soft) !important;
-  border-color: var(--accent) !important;
   color: var(--accent-text) !important;
 }
-/* Hover: metin/zemin kontrasti bozulmadan kenar kalinlasir (odakta degil). */
-.p-selectbutton .p-togglebutton.p-togglebutton-checked:hover:not(:focus-visible):not(:disabled) {
+.p-togglebutton.p-togglebutton-checked,
+.p-togglebutton[data-p-checked='true'] {
   background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-text) !important;
+}
+.p-togglebutton.p-togglebutton-checked:hover:not(:disabled):not([data-p-disabled='true']) {
+  background: var(--accent-soft-strong) !important;
   border-color: var(--accent) !important;
-  box-shadow: inset 0 0 0 1px var(--accent);
 }
-/* Klavye odagi: tema halkasi (#99f6e4 sabit) yerine token halkasi + segment
-   icinde accent cizgisi. */
-.p-selectbutton .p-togglebutton:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-  box-shadow: var(--focus-ring);
+/* Klavye odagi: tema halkasi yerine token halkasi. */
+.p-togglebutton:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px !important;
+  box-shadow: var(--focus-ring) !important;
 }
-/* Secili ama pasif: vurgu kalmasin, notr soluk yuzey. */
-.p-selectbutton .p-togglebutton.p-togglebutton-checked:disabled,
-.p-selectbutton .p-togglebutton.p-togglebutton-checked[data-p-disabled='true'] {
+/* Pasif: vurgu kalmasin, notr soluk yuzey. */
+.p-togglebutton:disabled,
+.p-togglebutton[data-p-disabled='true'] {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--text-muted) !important;
+  cursor: not-allowed;
+}
+.p-togglebutton.p-togglebutton-checked:disabled,
+.p-togglebutton.p-togglebutton-checked[data-p-disabled='true'] {
   background: var(--bg-muted) !important;
   border-color: var(--border) !important;
   color: var(--text-muted) !important;
@@ -2160,15 +2194,10 @@ button.menu-grup:first-of-type {
   .app-container:has(> .oturum-sayaci-sabit.kritik) .page-header-actions {
     padding-right: 184px !important;
   }
-  /* Anasayfa kendi filtre/aksiyon seridini kullanir (PageHeader degil); sabit
-     oturum sayaci sag ustteki ikon butonlarinin (yenile, tam ekran, menus)
-     uzerine biniyordu. Ayni sekilde sagdan yer rezerve edilir. */
-  .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .kokpit-filtre {
-    padding-right: 112px !important;
-  }
-  .app-container:has(> .oturum-sayaci-sabit.kritik) .kokpit-filtre {
-    padding-right: 184px !important;
-  }
+  /* Anasayfa filtre/aksiyon seridi icin rezerv YOK: yeni ust karsilama seridi
+     sayesinde kokpit filtresi sayac kapsulunun (top 12px) altinda basliyor ve
+     serit kartlarin sag kenariyla ayni hizada bitiyor. Rezerv birakilirsa
+     kontroller kart hizasindan 112/184px iceride kalip sagda bosluk aciliyor. */
   /* Ayarlar yapiskan bolum cubugu: sagdaki durum/kaydet aksiyonu oturum
      sayacinin altina girmesin; PageHeader ile ayni rezerv uygulanir. */
   .app-container:has(> .oturum-sayaci-sabit:not(.kritik)) .hesap-ayarlari .bolum-ust-sag {
@@ -2393,26 +2422,6 @@ button.menu-grup:first-of-type {
 [data-theme='light'] .p-select-option,
 [data-theme='light'] .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
   color: var(--text-primary) !important;
-}
-[data-theme='light'] .p-selectbutton .p-button {
-  background: var(--bg-muted) !important;
-  border-color: var(--border) !important;
-  color: var(--text-secondary) !important;
-}
-[data-theme='light'] .p-selectbutton .p-button.p-highlight {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: var(--accent-contrast) !important;
-}
-[data-theme='light'] .p-togglebutton {
-  background: var(--bg-muted) !important;
-  border-color: var(--border) !important;
-  color: var(--text-secondary) !important;
-}
-[data-theme='light'] .p-togglebutton.p-highlight {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: var(--accent-contrast) !important;
 }
 [data-theme='light'] .p-autocomplete {
   background: var(--bg-card) !important;
@@ -2663,6 +2672,7 @@ button.menu-grup:first-of-type {
 @media (max-width: 600px) {
   .p-selectbutton {
     flex-wrap: wrap !important;
+    row-gap: 2px !important;
   }
   .p-datatable .p-datatable-thead {
     display: none !important;
@@ -3562,8 +3572,15 @@ body {
    ekranlar ise ikonu kutunun icinde ayri oge olarak kullaniyordu. Dordu de
    artik ayni "pill" gorunumunde: ikon solda ayri oge, input cercevesiz,
    metin ikonla cakismaz.
+   NOT (katman kurali): `app.css` main.css'te `layer(app)` icinde yuklenir.
+   CSS'te ONEMLI (`!important`) bildirimlerde katman sirasi TERSINE isler:
+   katmanli bir `!important` bildirimi, katmansiz (scoped bilesen) bir
+   `!important` bildirimini her zaman ezer. Bu yuzden `.p-inputtext`
+   dolgusunu ezen kurallar BURADA (ayni katmanda) yazilir; bilesenin
+   `<style scoped>` blogunda `padding-left: 38px !important` gibi bir kopya
+   calismaz (Rapor Merkezi aramasinda buyuteci metnin uzerine biniyordu).
    ========================================================================== */
-:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama) {
+:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -3575,11 +3592,11 @@ body {
   border-radius: var(--radius-md, 10px);
   background: var(--bg-card);
 }
-:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama):focus-within {
+:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama):focus-within {
   border-color: var(--accent-border);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
-:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama) > i.pi-search {
+:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama) > i.pi-search {
   position: static !important;
   left: auto !important;
   top: auto !important;
@@ -3596,7 +3613,7 @@ body {
   font-size: 13px !important;
   pointer-events: none;
 }
-:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama) .arama-input {
+:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama) .arama-input {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
@@ -3604,6 +3621,24 @@ body {
   background: transparent !important;
   box-shadow: none !important;
   padding-left: 0 !important;
+}
+/* Odak halkasi sarmalayicida (:focus-within) verilir. Input'un kendi
+   `:enabled:focus` halkasi (ayni katmanda (0,3,0) ozgulluk) pill'in icinde
+   ikinci bir cerceve ciziyordu; input'ta kapatilir. */
+:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama) .arama-input:enabled:focus,
+:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama) .arama-input:focus {
+  box-shadow: none !important;
+  outline: none !important;
+}
+/* Kendi temizleme dugmesini tasiyan arama alanlari: WebKit'in yerlesik
+   `x` dugmesi (::-webkit-search-cancel-button) ozel dugmenin uzerine binip
+   ikinci bir ikon gibi gorunuyordu. Kapatilir; native temizleme sunulmayan
+   alanlarda (or. Teslimatlar panosu) dokunulmaz. */
+:where(.rapor-arama, .tablo-arama) input[type='search']::-webkit-search-cancel-button,
+:where(.rapor-arama, .tablo-arama) input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
 }
 /* IconField (PrimeVue) icindeki arama ikonu: genel `.p-inputtext` kurali
    `padding: 8px 12px !important` ile PrimeVue'nun hesapladigi sol dolguyu
@@ -3615,6 +3650,13 @@ body {
 .p-iconfield .p-inputicon {
   color: var(--text-muted) !important;
   font-size: 0.875rem !important;
+}
+/* IconField ayni zamanda pill arama kutusuysa (or. Faturalar, Satis, Kitaplik):
+   sarmalayici zaten 10px sol dolgu + 12px'te absolute ikon veriyor. PrimeVue
+   icin hesaplanan 2.5rem dolgu ustune binince ikon ile metin arasi ~25px
+   oluyordu (diger arama kutulari 8px). 1.5rem: ikon 12px, metin 8px saginda. */
+.p-iconfield:where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama) .p-inputtext {
+  padding-inline-start: 1.5rem !important;
 }
 /* `.filtre-girdi` / `.bilgi-ara`: ikon sarmalayicinin solunda absolute durur,
    input'un sol dolgusu ikonun altina metin kaymasin diye ayrilir. Bu dolgu
@@ -3654,6 +3696,14 @@ body {
   }
   .p-inputtext {
     padding: 6px 10px !important;
+  }
+  /* Yukaridaki genel dolgu, pill arama kutularinin input'una da 10px sol
+     bosluk ekliyordu (ikon ile metin arasi masaustunde 18px'e cikiyordu).
+     Ayni katmanda ve daha yuksek ozgullukle sifirlanir. IconField (<IconField
+     class="arama-kutu">) ikonunu absolute tuttugu icin kendi 2.5rem dolgusunu
+     korur; bu yuzden haric tutulur. */
+  :where(.arama-kutu, .arac-arama, .tablo-arama, .surucu-arama, .rapor-arama):not(.p-iconfield) .arama-input {
+    padding-left: 0 !important;
   }
   .p-textarea {
     padding: 7px 10px !important;
@@ -3733,3 +3783,519 @@ body {
   }
 }
 
+
+/* ==========================================================================
+   Ortak form kontrolleri: AppSelect / AppDatePicker + PrimeVue panelleri
+   --------------------------------------------------------------------------
+   Tum Select/Dropdown/AutoComplete/MultiSelect/DatePicker panelleri ayni
+   yuzey, cizgi, golge ve aksan token'larini kullanir. Bu blok `@layer app`
+   icinde (app.css layer(app) ile yuklenir) ve PrimeVue'nun calisma aninda
+   enjekte ettigi temayi ezmek icin `!important` tasir. Bilesenler kendi
+   kapsamli ozel stillerini `@layer app` + daha yuksek ozgullukle yazar.
+   ========================================================================== */
+
+/* --- Panel / overlay ortak yuzeyi --- */
+.p-select-overlay,
+.p-dropdown-panel,
+.p-multiselect-panel,
+.p-autocomplete-overlay,
+.p-datepicker-panel {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--elev-2) !important;
+}
+
+/* --- Select tetikleyicisi (AppSelect + sinif verilen tum Select'ler) --- */
+.app-select.p-select,
+.app-select.p-dropdown {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: var(--dokunma-hedef) !important;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  font-size: var(--font-lg) !important;
+  box-shadow: none !important;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+.app-select.p-select:hover:not(.p-disabled),
+.app-select.p-dropdown:hover:not(.p-disabled) {
+  border-color: var(--accent-border) !important;
+}
+.app-select.p-select.p-focus,
+.app-select.p-dropdown.p-focus,
+.app-select.p-select:focus-within,
+.app-select.p-dropdown:focus-within {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft-strong) !important;
+}
+.app-select.p-select:focus-visible,
+.app-select.p-dropdown:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+}
+.app-select.p-select .p-select-label,
+.app-select.p-dropdown .p-dropdown-label {
+  display: flex !important;
+  align-items: center;
+  min-height: calc(var(--dokunma-hedef) - 2px);
+  padding: 0 var(--space-5) !important;
+  color: var(--text-primary) !important;
+  font-size: var(--font-lg);
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-select.p-select .p-select-label.p-placeholder,
+.app-select.p-dropdown .p-dropdown-label.p-placeholder {
+  color: var(--text-muted) !important;
+}
+.app-select.p-select .p-select-dropdown,
+.app-select.p-dropdown .p-dropdown-trigger {
+  width: var(--dokunma-hedef) !important;
+  min-width: var(--dokunma-hedef) !important;
+  color: var(--text-muted) !important;
+  background: transparent !important;
+}
+.app-select.p-select .p-select-dropdown:hover,
+.app-select.p-dropdown .p-dropdown-trigger:hover {
+  color: var(--text-primary) !important;
+}
+.app-select.p-select .p-select-clear-icon {
+  color: var(--text-muted) !important;
+  margin-inline-end: var(--space-3) !important;
+}
+.app-select.p-select.p-invalid,
+.app-select.p-dropdown.p-invalid,
+.app-select.p-select[aria-invalid='true'] {
+  border-color: var(--danger) !important;
+}
+.app-select.p-select.p-invalid.p-focus,
+.app-select.p-dropdown.p-invalid.p-focus {
+  box-shadow: 0 0 0 3px var(--danger-soft) !important;
+}
+.app-select.p-select.p-disabled,
+.app-select.p-dropdown.p-disabled {
+  background: var(--bg-muted) !important;
+  border-color: var(--border) !important;
+  color: var(--text-muted) !important;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.app-select.p-select.p-disabled .p-select-label,
+.app-select.p-dropdown.p-disabled .p-dropdown-label {
+  color: var(--text-muted) !important;
+}
+
+/* Kompakt (32px) tetikleyici: yogun araç cubuklari (orn. kokpit para birimi). */
+.app-select--kompakt.p-select,
+.app-select--kompakt.p-dropdown {
+  min-height: 32px !important;
+  font-size: var(--font-sm) !important;
+  border-color: var(--line-hairline, var(--border)) !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+}
+.app-select--kompakt.p-select .p-select-label,
+.app-select--kompakt.p-dropdown .p-dropdown-label {
+  min-height: 30px;
+  padding: 0 var(--space-3) !important;
+  font-size: var(--font-sm) !important;
+  font-weight: var(--weight-semibold);
+  color: inherit !important;
+}
+.app-select--kompakt.p-select .p-select-dropdown,
+.app-select--kompakt.p-dropdown .p-dropdown-trigger {
+  width: 28px !important;
+  min-width: 28px !important;
+}
+.app-select--kompakt.p-select:hover:not(.p-disabled),
+.app-select--kompakt.p-dropdown:hover:not(.p-disabled) {
+  border-color: var(--line-strong, var(--border-strong)) !important;
+  color: var(--text-primary) !important;
+}
+@media (hover: none) and (pointer: coarse) {
+  .app-select--kompakt.p-select,
+  .app-select--kompakt.p-dropdown {
+    min-height: var(--dokunma-hedef) !important;
+  }
+  .app-select--kompakt.p-select .p-select-label,
+  .app-select--kompakt.p-dropdown .p-dropdown-label {
+    min-height: calc(var(--dokunma-hedef) - 2px);
+  }
+  .app-select--kompakt.p-select .p-select-dropdown,
+  .app-select--kompakt.p-dropdown .p-dropdown-trigger {
+    width: var(--dokunma-hedef) !important;
+    min-width: var(--dokunma-hedef) !important;
+  }
+}
+
+/* --- Select paneli icerigi --- */
+.app-select-panel.p-select-overlay {
+  padding: var(--space-1) !important;
+  overflow: hidden;
+}
+/* Panel genisligi tetikleyicinin altinda kalmasin: PrimeVue overlay'e inline
+   `min-width: <tetikleyici>` yazar; liste kapsayicisina sabit genislik
+   verilirse panel o genislige sikisip uzun etiketleri kirpar. Icerik kadar
+   buyumesine izin verilir; `max-width` asimi app.css'teki panel kuralinda
+   sinirlanir ve `.p-select-option-label` uc noktaya duser. */
+.app-select-panel .p-select-list-container {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+.app-select-panel .p-select-list {
+  gap: 2px;
+  padding: 0;
+}
+.app-select-panel .p-select-option {
+  max-width: min(24rem, calc(100vw - 32px));
+}
+.app-select-panel .p-select-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-3) var(--space-5) !important;
+  border-radius: var(--radius-md) !important;
+  color: var(--text-primary) !important;
+  font-size: var(--font-lg) !important;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.app-select-panel .p-select-option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-select-panel .p-select-option:hover,
+.app-select-panel .p-select-option.p-focus:not(.p-select-option-selected) {
+  background: var(--bg-muted) !important;
+}
+.app-select-panel .p-select-option.p-select-option-selected {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+  font-weight: var(--weight-semibold);
+}
+.app-select-panel .p-select-option.p-select-option-selected.p-focus {
+  background: var(--accent-soft-strong) !important;
+}
+.app-select-panel .p-select-option[data-p-disabled='true'] {
+  color: var(--text-muted) !important;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.app-select-panel .p-select-option-check-icon {
+  flex: 0 0 auto;
+  color: var(--accent-text) !important;
+  font-size: var(--font-md);
+}
+.app-select-panel .p-select-option-blank-icon {
+  flex: 0 0 auto;
+  visibility: hidden;
+}
+.app-select-panel .p-select-header {
+  padding: var(--space-2) !important;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+}
+.app-select-panel .p-select-empty-message {
+  min-height: 44px;
+  color: var(--text-muted) !important;
+  font-size: var(--font-md) !important;
+}
+/* Panel icindeki kaydirilabilir liste odaklanabilir olmali (klavye + axe). */
+.app-select-panel .p-select-list-container:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* --- DatePicker tetikleyicisi (tek yuzey) ---
+   Dis `.p-datepicker` kok elemani tek cerceve/zemin saglar; `.app-datepicker`
+   sinifi yalnizca isaretleyicidir, kural her PrimeVue DatePicker'i kapsar.
+   PrimeVue'nun ic input'u `.p-inputtext` sinifini da tasidigi icin global
+   `.p-inputtext { background/border/radius }` kurali dis cercevenin icinde
+   ayri bir beyaz kutu ciziyordu. Ic input burada tamamen seffaflastirilir;
+   odak halkasi yalnizca dis cercevede gorunur. Panel (`.p-datepicker-panel`)
+   bu kuralin disindadir. */
+.p-datepicker:not(.p-datepicker-panel) {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--dokunma-hedef) !important;
+  padding: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  box-shadow: none !important;
+}
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-input,
+.p-datepicker:not(.p-datepicker-panel) input.p-datepicker-input.p-inputtext {
+  flex: 1 1 auto;
+  width: 1%;
+  min-width: 0;
+  min-height: calc(var(--dokunma-hedef) - 2px) !important;
+  margin: 0 !important;
+  padding: 0 var(--space-5) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-size: var(--font-lg) !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-input::placeholder {
+  color: var(--text-muted) !important;
+}
+/* Global `.p-inputtext:enabled:focus` ve tema kurallari ic input'a gölge/
+   cerceve geri eklemesin; odak geri bildirimi dis `:focus-within` halkasinda. */
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-input:enabled:focus,
+.p-datepicker:not(.p-datepicker-panel) input.p-datepicker-input.p-inputtext:enabled:focus {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.p-datepicker:not(.p-datepicker-panel):has(.p-datepicker-clear-icon) .p-datepicker-input {
+  padding-inline-end: calc(var(--dokunma-hedef) + var(--space-5)) !important;
+}
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-dropdown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--dokunma-hedef) !important;
+  min-width: var(--dokunma-hedef) !important;
+  min-height: calc(var(--dokunma-hedef) - 2px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-left: 1px solid var(--border) !important;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0 !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-dropdown:hover:not(:disabled) {
+  color: var(--text-primary) !important;
+  background: var(--bg-muted) !important;
+}
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-dropdown:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+/* Ikon input icinde gosterildiginde (`iconDisplay="input"`) ayri kutu yok. */
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-input-icon-container {
+  inset-inline-end: var(--space-5);
+  color: var(--text-muted) !important;
+}
+.p-datepicker:not(.p-datepicker-panel) .p-datepicker-clear-icon {
+  color: var(--text-muted) !important;
+}
+.p-datepicker:not(.p-datepicker-panel):hover:not(.p-disabled):not(.p-invalid):not(
+    :has(.p-datepicker-input:disabled)
+  ) {
+  border-color: var(--accent-border) !important;
+}
+.p-datepicker:not(.p-datepicker-panel):focus-within {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft-strong) !important;
+}
+.p-datepicker:not(.p-datepicker-panel).p-invalid,
+.p-datepicker:not(.p-datepicker-panel)[data-p-invalid='true'],
+.p-datepicker:not(.p-datepicker-panel):has(.p-datepicker-input.p-invalid) {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px var(--danger-soft) !important;
+}
+.p-datepicker:not(.p-datepicker-panel).p-disabled,
+.p-datepicker:not(.p-datepicker-panel)[data-p-disabled='true'],
+.p-datepicker:not(.p-datepicker-panel):has(.p-datepicker-input:disabled) {
+  background: var(--bg-muted) !important;
+  border-color: var(--border) !important;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.p-datepicker:not(.p-datepicker-panel):has(.p-datepicker-input:disabled) .p-datepicker-input {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  cursor: not-allowed !important;
+}
+.p-datepicker:not(.p-datepicker-panel):has(.p-datepicker-input:disabled) .p-datepicker-dropdown {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  cursor: not-allowed !important;
+}
+
+/* --- DatePicker paneli --- */
+.app-datepicker-panel.p-datepicker-panel,
+.p-datepicker.app-datepicker-panel {
+  padding: var(--space-4) !important;
+  overflow: hidden;
+}
+.app-datepicker-panel .p-datepicker-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-3) !important;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+}
+.app-datepicker-panel .p-datepicker-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline: auto;
+  color: var(--text-primary) !important;
+  font-weight: var(--weight-semibold);
+}
+.app-datepicker-panel .p-datepicker-select-month,
+.app-datepicker-panel .p-datepicker-select-year {
+  padding: var(--space-1) var(--space-3) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--radius-sm) !important;
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  font-size: var(--font-lg) !important;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+.app-datepicker-panel .p-datepicker-select-month:hover,
+.app-datepicker-panel .p-datepicker-select-year:hover,
+.app-datepicker-panel .p-datepicker-select-month:focus-visible,
+.app-datepicker-panel .p-datepicker-select-year:focus-visible {
+  background: var(--bg-muted) !important;
+  border-color: var(--border) !important;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.app-datepicker-panel .p-datepicker-prev-button,
+.app-datepicker-panel .p-datepicker-next-button {
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  border-radius: var(--radius-md) !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+}
+.app-datepicker-panel .p-datepicker-prev-button:hover,
+.app-datepicker-panel .p-datepicker-next-button:hover {
+  background: var(--bg-muted) !important;
+  color: var(--text-primary) !important;
+}
+.app-datepicker-panel .p-datepicker-prev-button:focus-visible,
+.app-datepicker-panel .p-datepicker-next-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.app-datepicker-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.app-datepicker-panel table th {
+  padding: var(--space-2) 0 !important;
+  color: var(--text-muted) !important;
+  font-size: var(--font-xs) !important;
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+.app-datepicker-panel table td {
+  padding: 2px !important;
+}
+.app-datepicker-panel table td > span,
+.app-datepicker-panel .p-datepicker-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-inline: auto;
+  border-radius: var(--radius-md) !important;
+  color: var(--text-primary) !important;
+  font-size: var(--font-lg) !important;
+  cursor: pointer;
+}
+.app-datepicker-panel table td > span:hover,
+.app-datepicker-panel .p-datepicker-day:hover {
+  background: var(--bg-muted) !important;
+}
+.app-datepicker-panel table td > span:focus-visible,
+.app-datepicker-panel .p-datepicker-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.app-datepicker-panel table td.p-datepicker-today > span,
+.app-datepicker-panel .p-datepicker-today > span {
+  background: var(--accent-soft-strong) !important;
+  color: var(--accent-text) !important;
+  font-weight: var(--weight-bold);
+}
+.app-datepicker-panel table td > span.p-highlight,
+.app-datepicker-panel .p-datepicker-day-selected,
+.app-datepicker-panel .p-datepicker-day.p-datepicker-day-selected {
+  background: var(--accent) !important;
+  color: var(--accent-contrast) !important;
+  font-weight: var(--weight-semibold);
+}
+.app-datepicker-panel .p-datepicker-day-other-month,
+.app-datepicker-panel table td > span.p-datepicker-day-other-month {
+  color: var(--text-muted) !important;
+  opacity: 0.6;
+}
+.app-datepicker-panel table td > span[data-p-disabled='true'],
+.app-datepicker-panel .p-datepicker-day[data-p-disabled='true'] {
+  color: var(--text-muted) !important;
+  opacity: 0.4;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.app-datepicker-panel .p-datepicker-buttonbar {
+  padding: var(--space-3) 0 0 !important;
+  border-top: 1px solid var(--border) !important;
+  background: transparent !important;
+}
+.app-datepicker-panel .p-datepicker-time-picker {
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0 !important;
+  border-top: 1px solid var(--border) !important;
+  background: transparent !important;
+}
+.app-datepicker-panel .p-datepicker-time-picker span,
+.app-datepicker-panel .p-datepicker-time-picker button {
+  color: var(--text-primary) !important;
+}
+.app-datepicker-panel .p-datepicker-time-picker button:hover {
+  background: var(--bg-muted) !important;
+}
+.app-datepicker-panel .p-datepicker-time-picker .p-inputtext {
+  background: var(--bg-card) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+}
+@media (max-width: 480px) {
+  .app-datepicker-panel.p-datepicker-panel {
+    padding: var(--space-3) !important;
+  }
+  .app-datepicker-panel table td > span,
+  .app-datepicker-panel .p-datepicker-day {
+    width: 34px;
+    height: 34px;
+  }
+}

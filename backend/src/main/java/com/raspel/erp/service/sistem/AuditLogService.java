@@ -125,28 +125,40 @@ public class AuditLogService {
     @Transactional(readOnly = true)
     public Map<String, Object> zincirDogrula(Long sirketId) {
         List<AuditLog> liste = auditLogRepository.findBySirketIdAndKayitHashIsNotNullOrderByZincirSiraAscIdAsc(sirketId);
-        String beklenenOnceki = null;
-        long beklenenSira = 1;
+        AuditLog ilk = liste == null || liste.isEmpty() ? null : liste.get(0);
+        // Saklama süresi dolan kayıtlar zincirin başından silinebilir. Bu durumda
+        // doğrulama ilk KALAN kaydın sırası/hash bağlantısı üzerinden devam eder;
+        // aradaki bir kaydın silinmesi hâlâ kopukluk olarak yakalanır.
+        long beklenenSira = ilk != null && ilk.getZincirSira() != null ? ilk.getZincirSira() : 1L;
+        String beklenenOnceki = ilk != null ? ilk.getOncekiHash() : null;
+        long baslangicSira = beklenenSira;
         long kontrolEdilen = 0;
         AuditLog ilkHata = null;
         String neden = null;
-        for (AuditLog a : liste) {
-            kontrolEdilen++;
-            if (a.getZincirSira() == null || a.getZincirSira() != beklenenSira) {
-                ilkHata = a; neden = "Zincir sıra kopukluğu (beklenen " + beklenenSira + ", bulunan " + a.getZincirSira() + ")"; break;
+        if (ilk != null && beklenenSira == 1L && ilk.getOncekiHash() != null) {
+            ilkHata = ilk;
+            neden = "Zincir başlangıç kaydının önceki hash'i boş olmalı";
+        }
+        if (ilkHata == null) {
+            for (AuditLog a : liste) {
+                kontrolEdilen++;
+                if (a.getZincirSira() == null || a.getZincirSira() != beklenenSira) {
+                    ilkHata = a; neden = "Zincir sıra kopukluğu (beklenen " + beklenenSira + ", bulunan " + a.getZincirSira() + ")"; break;
+                }
+                if (!java.util.Objects.equals(beklenenOnceki, a.getOncekiHash())) {
+                    ilkHata = a; neden = "Önceki hash uyuşmuyor"; break;
+                }
+                String hesaplanan = hashHesapla(a, a.getOncekiHash());
+                if (hesaplanan == null || !hesaplanan.equals(a.getKayitHash())) {
+                    ilkHata = a; neden = "Kayıt hash'i uyuşmuyor"; break;
+                }
+                beklenenOnceki = a.getKayitHash();
+                beklenenSira++;
             }
-            if (!java.util.Objects.equals(beklenenOnceki, a.getOncekiHash())) {
-                ilkHata = a; neden = "Önceki hash uyuşmuyor"; break;
-            }
-            String hesaplanan = hashHesapla(a, a.getOncekiHash());
-            if (hesaplanan == null || !hesaplanan.equals(a.getKayitHash())) {
-                ilkHata = a; neden = "Kayıt hash'i uyuşmuyor"; break;
-            }
-            beklenenOnceki = a.getKayitHash();
-            beklenenSira++;
         }
         Map<String, Object> m = new java.util.LinkedHashMap<>();
         m.put("sirketId", sirketId);
+        m.put("baslangicSira", baslangicSira);
         m.put("kontrolEdilen", kontrolEdilen);
         m.put("gecerli", ilkHata == null);
         m.put("bozukKayitId", ilkHata != null ? ilkHata.getId() : null);

@@ -24,6 +24,15 @@ public interface SohbetDosyaRepository extends JpaRepository<SohbetDosya, Long> 
 
     void deleteByOdaId(Long odaId);
 
+    List<SohbetDosya> findByMesajId(Long mesajId);
+
+    List<SohbetDosya> findByOdaId(Long odaId);
+
+    List<SohbetDosya> findTop500ByMesajIdIsNullAndOlusturmaTarihiBeforeAndIdGreaterThanOrderByIdAsc(
+            Instant tarih, Long id);
+
+    long countByMesajIdIsNullAndOlusturmaTarihiBefore(Instant tarih);
+
     @Query("""
             SELECT d FROM SohbetDosya d
             WHERE d.sirketId = :sirketId

@@ -106,18 +106,18 @@
               <div class="grid grid-cols-2 gap-4">
                 <div class="flex flex-col gap-1">
                   <label class="text-xs font-semibold metin-ikincil">{{ t('teklifler.teklifTarihi') }} <span class="text-danger">*</span></label>
-                  <InputText
+                  <AppDatePicker
                     v-model="form.tarih"
-                    type="date"
-                    class="p-inputtext-sm"
+                    size="small"
+                    class="w-full"
                   />
                 </div>
                 <div class="flex flex-col gap-1">
                   <label class="text-xs font-semibold metin-ikincil">{{ t('teklifler.gecerlilikTarihi') }}</label>
-                  <InputText
+                  <AppDatePicker
                     v-model="form.gecerlilikTarihi"
-                    type="date"
-                    class="p-inputtext-sm"
+                    size="small"
+                    class="w-full"
                   />
                 </div>
               </div>
@@ -584,6 +584,7 @@ import CariUrunFiyatPaneli from '../components/CariUrunFiyatPaneli.vue'
 import TeklifListesi from '../components/TeklifListesi.vue'
 import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import IkincilListeHatasi from '../components/IkincilListeHatasi.vue'
 import { useUrunFiyatlari } from '../composables/useUrunFiyatlari.js'
 

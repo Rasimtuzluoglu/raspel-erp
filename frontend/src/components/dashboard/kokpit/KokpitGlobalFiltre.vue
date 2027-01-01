@@ -32,22 +32,16 @@
 
         <label class="kokpit-para">
           <span class="sr-only">{{ t('dashboard.kokpitParaBirimi') }}</span>
-          <select
+          <AppSelect
             class="kokpit-para-secim"
+            compact
             name="paraBirimi"
-            :value="paraBirimi"
+            :model-value="paraBirimi"
+            :options="PARA_BIRIMLERI"
             :aria-label="t('dashboard.kokpitParaBirimi')"
             data-test="para-birimi"
-            @change="emit('update:paraBirimi', $event.target.value)"
-          >
-            <option
-              v-for="birim in PARA_BIRIMLERI"
-              :key="birim"
-              :value="birim"
-            >
-              {{ birim }}
-            </option>
-          </select>
+            @change="emit('update:paraBirimi', $event)"
+          />
         </label>
 
         <Button
@@ -71,31 +65,6 @@
           />
           {{ t('dashboard.kokpitCanli') }}
         </Button>
-
-        <Tooltip>
-          <TooltipTrigger as-child>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              class="kokpit-ikon-buton focus-visible:ring-0"
-              :aria-label="`${t('dashboard.yogunluk')}: ${yogunluk === 'ferah' ? t('dashboard.yogunlukFerah') : t('dashboard.yogunlukKompakt')}`"
-              :title="yogunluk === 'ferah' ? t('dashboard.yogunlukKompakt') : t('dashboard.yogunlukFerah')"
-              :aria-pressed="yogunluk === 'ferah'"
-              data-test="kokpit-yogunluk"
-              @click="emit('update:yogunluk', yogunluk === 'ferah' ? 'kompakt' : 'ferah')"
-            >
-              <i
-                class="pi"
-                :class="yogunluk === 'ferah' ? 'pi-align-justify' : 'pi-arrows-alt'"
-                aria-hidden="true"
-              />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent class="z-[var(--z-tooltip)]">
-            {{ yogunluk === 'ferah' ? t('dashboard.yogunlukKompakt') : t('dashboard.yogunlukFerah') }}
-          </TooltipContent>
-        </Tooltip>
 
         <span
           v-if="sonGuncelleme"
@@ -207,21 +176,6 @@
                 />
                 {{ t('dashboard.kokpitPdf') }}
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                class="kokpit-menu-oge h-auto w-full justify-start focus-visible:ring-0"
-                :aria-label="t('dashboard.kokpitOzellestir')"
-                data-test="kokpit-ozellestir"
-                @click="menuIslem('ozellestir')"
-              >
-                <i
-                  class="pi pi-sliders-h"
-                  aria-hidden="true"
-                />
-                {{ t('dashboard.kokpitOzellestir') }}
-              </Button>
             </div>
           </details>
         </div>
@@ -238,6 +192,7 @@ import { Separator } from '@/components/ui/separator'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { formatDateTime } from '../../../utils/format.js'
+import AppSelect from '../../form/AppSelect.vue'
 
 const props = defineProps({
   donem: { type: String, default: 'BU_AY' },
@@ -246,7 +201,6 @@ const props = defineProps({
   canli: { type: Boolean, default: true },
   /** Canli mod acikken STOMP baglantisi kuruldu mu (uc durumlu gosterge). */
   bagli: { type: Boolean, default: true },
-  yogunluk: { type: String, default: 'kompakt' },
   sonGuncelleme: { type: [Date, String], default: null },
   yukleniyor: { type: Boolean, default: false },
   /** Manuel yenileme basarisiz olduysa "Son güncelleme" bayat isaretlenir. */
@@ -256,7 +210,6 @@ const props = defineProps({
 const emit = defineEmits([
   'update:donem',
   'update:paraBirimi',
-  'update:yogunluk',
   'canli-degistir',
   'yenile',
   'excel',
@@ -368,6 +321,7 @@ const PARA_BIRIMLERI = ['TRY', 'USD', 'EUR']
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--space-2);
   margin-left: auto;
   min-width: 0;

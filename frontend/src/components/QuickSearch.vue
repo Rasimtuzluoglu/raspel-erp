@@ -46,76 +46,6 @@
         class="qs-hint"
       >
         <p>{{ $t('quickSearch.baslayin') }}</p>
-        <div
-          v-if="sonSayfalar.length"
-          class="qs-son-sayfalar"
-          data-test="qs-son-sayfalar"
-        >
-          <div class="qs-son-baslik">
-            {{ $t('quickSearch.sonSayfalar') }}
-          </div>
-          <button
-            v-for="path in sonSayfalar"
-            :key="`son-sayfa-${path}`"
-            type="button"
-            class="qs-son-item qs-son-sayfa"
-            :title="path"
-            data-test="qs-son-sayfa"
-            @click="sonSayfaAc(path)"
-          >
-            <i
-              class="pi pi-clock"
-              aria-hidden="true"
-            />
-            <span class="qs-son-sayfa-etiket">{{ sayfaEtiketi(path) }}</span>
-          </button>
-        </div>
-        <div
-          v-if="sonAramalar && sonAramalar.length"
-          class="qs-son-aramalar"
-        >
-          <div class="qs-son-baslik">
-            {{ $t('quickSearch.sonAramalar') }}
-          </div>
-          <div
-            v-for="(a, i) in sonAramalar"
-            :key="`son-arama-${i}-${a}`"
-            class="qs-son-item qs-son-arama"
-          >
-            <button
-              type="button"
-              class="qs-son-arama-sec"
-              @click="query = a"
-            >
-              <i
-                class="pi pi-history"
-                aria-hidden="true"
-              />
-              <span class="qs-son-arama-metin">{{ a }}</span>
-            </button>
-            <button
-              type="button"
-              class="qs-son-sil"
-              :aria-label="$t('quickSearch.sonAramaSil', { q: a })"
-              :title="$t('common.delete')"
-              @click.stop="sonAramaSil(i)"
-            >
-              <i
-                class="pi pi-times"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </div>
-        <div class="qs-hint-items">
-          <span><kbd>c</kbd> {{ $t('nav.cari') }}</span>
-          <span><kbd>s</kbd> {{ $t('nav.stok') }}</span>
-          <span><kbd>f</kbd> {{ $t('nav.faturalar') }}</span>
-          <span><kbd>p</kbd> {{ $t('nav.personel') }}</span>
-          <span><kbd>r</kbd> {{ $t('nav.proje') }}</span>
-          <span><kbd>d</kbd> {{ $t('nav.depo') }}</span>
-          <span><kbd>u</kbd> {{ $t('nav.sube') }}</span>
-        </div>
         <div class="qs-komutlar">
           <div class="qs-komut-baslik">
             {{ $t('quickSearch.hizliKomutlar') }}
@@ -130,6 +60,81 @@
               <i :class="k.icon" />{{ k.etiket }}
             </button>
           </div>
+        </div>
+        <div
+          v-if="sonSayfalar.length || (sonAramalar && sonAramalar.length)"
+          class="qs-son-kullanim"
+        >
+          <div
+            v-if="sonSayfalar.length"
+            class="qs-son-sayfalar"
+            data-test="qs-son-sayfalar"
+          >
+            <div class="qs-son-baslik">
+              {{ $t('quickSearch.sonSayfalar') }}
+            </div>
+            <button
+              v-for="path in sonSayfalar"
+              :key="`son-sayfa-${path}`"
+              type="button"
+              class="qs-son-item qs-son-sayfa"
+              :title="path"
+              data-test="qs-son-sayfa"
+              @click="sonSayfaAc(path)"
+            >
+              <i
+                class="pi pi-clock"
+                aria-hidden="true"
+              />
+              <span class="qs-son-sayfa-etiket">{{ sayfaEtiketi(path) }}</span>
+            </button>
+          </div>
+          <div
+            v-if="sonAramalar && sonAramalar.length"
+            class="qs-son-aramalar"
+          >
+            <div class="qs-son-baslik">
+              {{ $t('quickSearch.sonAramalar') }}
+            </div>
+            <div
+              v-for="(a, i) in sonAramalar"
+              :key="`son-arama-${i}-${a}`"
+              class="qs-son-item qs-son-arama"
+            >
+              <button
+                type="button"
+                class="qs-son-arama-sec"
+                @click="query = a"
+              >
+                <i
+                  class="pi pi-history"
+                  aria-hidden="true"
+                />
+                <span class="qs-son-arama-metin">{{ a }}</span>
+              </button>
+              <button
+                type="button"
+                class="qs-son-sil"
+                :aria-label="$t('quickSearch.sonAramaSil', { q: a })"
+                :title="$t('common.delete')"
+                @click.stop="sonAramaSil(i)"
+              >
+                <i
+                  class="pi pi-times"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="qs-hint-items">
+          <span><kbd>c</kbd> {{ $t('nav.cari') }}</span>
+          <span><kbd>s</kbd> {{ $t('nav.stok') }}</span>
+          <span><kbd>f</kbd> {{ $t('nav.faturalar') }}</span>
+          <span><kbd>p</kbd> {{ $t('nav.personel') }}</span>
+          <span><kbd>r</kbd> {{ $t('nav.proje') }}</span>
+          <span><kbd>d</kbd> {{ $t('nav.depo') }}</span>
+          <span><kbd>u</kbd> {{ $t('nav.sube') }}</span>
         </div>
       </div>
       <div
@@ -974,6 +979,11 @@ onUnmounted(() => {
 .qs-modal {
   width: 580px;
   max-width: 90vw;
+  /* Kisa viewport'larda panel tasmaz; icerik alani kendi icinde kayar. */
+  max-height: calc(100vh - 24vh);
+  max-height: calc(100dvh - 24vh);
+  display: flex;
+  flex-direction: column;
   background: var(--bg-card, var(--slate-800));
   border: 1px solid color-mix(in srgb, var(--slate-400) 15%, transparent);
   border-radius: var(--radius-panel);
@@ -981,6 +991,7 @@ onUnmounted(() => {
   overflow: hidden;
 }
 .qs-input-wrapper {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1069,49 +1080,97 @@ onUnmounted(() => {
   }
 }
 .qs-hint {
-  padding: 24px 20px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-7);
   text-align: center;
   color: var(--text-muted);
   font-size: var(--font-md);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
-.qs-hint p {
-  margin: 0 0 12px;
+.qs-hint > p {
+  flex: 0 0 auto;
+  margin: 0 0 var(--space-5);
+}
+/* Son kullanim alani: komutlarin altinda, yan yana iki kolon; liste
+   yuksekligi sabit kalir ve kendi icinde kayar, komutlari asagi itmez. */
+.qs-son-kullanim {
+  flex: 1 1 auto;
+  min-height: 112px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: var(--space-5);
+  align-content: start;
+  align-items: start;
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
+  text-align: left;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .qs-son-aramalar {
   text-align: left;
-  margin-bottom: 14px;
-}
-.qs-son-sayfalar {
-  text-align: left;
-  margin-bottom: 14px;
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
+.qs-son-sayfalar {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qs-son-sayfalar,
+.qs-son-aramalar {
+  min-width: 0;
+  max-height: 168px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.qs-son-sayfalar > *,
+.qs-son-aramalar > * {
+  flex: 0 0 auto;
+}
 .qs-son-sayfa {
   width: 100%;
+  min-width: 0;
   border: 0;
   background: transparent;
   font: inherit;
   text-align: left;
 }
 .qs-son-sayfa-etiket {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .qs-son-baslik {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-card, var(--slate-800));
   font-size: var(--font-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);
-  margin-bottom: 6px;
+  padding-block: var(--space-2);
+  margin-bottom: 2px;
 }
 .qs-son-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   min-height: var(--dokunma-hedef);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
@@ -1185,10 +1244,14 @@ onUnmounted(() => {
   color: var(--danger-text);
 }
 .qs-hint-items {
+  flex: 0 0 auto;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
 }
 .qs-hint-items span {
   font-size: var(--font-xs);
@@ -1204,9 +1267,8 @@ onUnmounted(() => {
   border: 1px solid color-mix(in srgb, var(--slate-400) 15%, transparent);
 }
 .qs-komutlar {
-  margin-top: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--slate-400) 10%, transparent);
-  padding-top: 12px;
+  flex: 0 0 auto;
+  text-align: left;
 }
 .qs-komut-baslik {
   font-size: var(--font-xs);
@@ -1214,12 +1276,12 @@ onUnmounted(() => {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   color: var(--text-muted);
-  margin-bottom: 8px;
+  margin-bottom: var(--space-3);
 }
 .qs-komut-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-2);
 }
 .qs-komut {
   display: flex;
@@ -1245,6 +1307,7 @@ onUnmounted(() => {
 .qs-loading,
 .qs-empty,
 .qs-error {
+  flex: 0 0 auto;
   padding: 24px;
   text-align: center;
   color: var(--text-muted);
@@ -1257,8 +1320,11 @@ onUnmounted(() => {
   color: var(--text-secondary);
 }
 .qs-results {
+  flex: 0 1 auto;
+  min-height: 0;
   max-height: 360px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 8px;
 }
 .qs-grup {
@@ -1338,6 +1404,37 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+@media (max-height: 640px) {
+  /* Kisa viewport'ta ust bosluk daralir; komutlar alttan kirpilmaz. */
+  .qs-overlay {
+    padding-top: var(--space-8);
+  }
+  .qs-modal {
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+  }
+}
+@media (max-height: 480px) {
+  /* Cok kisa viewport: dikey dolgular kisilir, dokunma hedefi (44px) korunur. */
+  .qs-hint {
+    padding: var(--space-3) var(--space-6);
+  }
+  .qs-hint > p {
+    margin-bottom: var(--space-3);
+  }
+  .qs-komut-grid {
+    gap: var(--space-1);
+  }
+}
+@media (max-width: 640px) {
+  /* Dar ekranda son kullanim listeleri tek kolon alt alta akmaz, kayar. */
+  .qs-son-kullanim {
+    grid-template-columns: 1fr;
+  }
+  .qs-hint {
+    padding: var(--space-5) var(--space-6);
+  }
 }
 @media (max-width: 480px) {
   .qs-input-wrapper {

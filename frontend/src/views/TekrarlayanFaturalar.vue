@@ -3,6 +3,7 @@
     <PageHeader
       :title="t('tekrarlayanFaturalar.title')"
       :subtitle="t('tekrarlayanFaturalar.subtitle')"
+      icon="pi pi-sync"
     >
       <template #actions>
         <Button

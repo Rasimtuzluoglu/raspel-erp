@@ -94,7 +94,7 @@ export { calismaAPI } from './modules/calisma.js'
 export { sahaAPI } from './modules/saha.js'
 export { telemetriAPI } from './modules/sistem.js'
 
-export { uploadAPI, backupAPI, excelAPI, importAPI, pdfAPI, belgeAPI } from './modules/dosya.js'
+export { uploadAPI, backupAPI, dosyaYedekAPI, excelAPI, importAPI, pdfAPI, belgeAPI } from './modules/dosya.js'
 export { arsivAPI } from './modules/arsiv.js'
 export { imzaAPI } from './modules/imza.js'
 

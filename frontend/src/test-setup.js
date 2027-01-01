@@ -1,7 +1,15 @@
 import { vi } from 'vitest'
 import { config } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
 import PageHeader from './components/PageHeader.vue'
 import TarihAraligiUyarisi from './components/TarihAraligiUyarisi.vue'
+
+// PrimeVue bilesenleri (Select, DatePicker, ...) `$primevue.config` bekler.
+// Uygulamada main.js kurar; testlerde de global olarak acilir boylece ortak
+// form bilesenleri (AppSelect/AppDatePicker) mount edilebilir. Sarmalayici
+// plugin kullanilir: test kendi `PrimeVue` plugin'ini (orn. ozel locale ile)
+// eklediginde "Plugin has already been applied" uyarisi olmadan yeniden kurulur.
+config.global.plugins = [{ install: (app) => PrimeVue.install(app, {}) }]
 
 // localStorage mock'u i18n import'undan ONCE kurulur: i18n.js kayitli dili
 // okur ve Node 26'nin deneysel localStorage'i uyari basmasin.

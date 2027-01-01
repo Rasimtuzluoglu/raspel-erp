@@ -129,13 +129,12 @@
               class="hizli-etiket"
               for="hizli-tarih"
             >{{ t('dashboard.kokpitHizliTarih') }}</label>
-            <input
+            <AppDatePicker
               id="hizli-tarih"
               v-model="tarih"
-              type="date"
-              class="hizli-girdi"
+              class="w-full"
               data-test="hizli-tarih"
-            >
+            />
           </div>
         </div>
 
@@ -144,20 +143,14 @@
             class="hizli-etiket"
             for="hizli-odeme-sekli"
           >{{ t('dashboard.kokpitHizliOdemeSekli') }}</label>
-          <select
+          <AppSelect
             id="hizli-odeme-sekli"
             v-model="odemeSekli"
             class="hizli-girdi"
+            :options="odemeSekilleri"
+            :aria-label="t('dashboard.kokpitHizliOdemeSekli')"
             data-test="hizli-odeme-sekli"
-          >
-            <option
-              v-for="secenek in odemeSekilleri"
-              :key="secenek.value"
-              :value="secenek.value"
-            >
-              {{ secenek.label }}
-            </option>
-          </select>
+          />
         </div>
 
         <div class="hizli-alan">
@@ -218,6 +211,8 @@ import { hareketAPI } from '../../../api/index.js'
 import { useCariOnerileri, cariHesapCoz } from '../../../composables/useCariOnerileri.js'
 import { useToastBildirim } from '../../../composables/useToastBildirim.js'
 import { getLocalDateString } from '../../../utils/format.js'
+import AppSelect from '../../form/AppSelect.vue'
+import AppDatePicker from '../../form/AppDatePicker.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -449,6 +444,31 @@ watch(
   border-color: var(--accent-border);
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+@layer app {
+  .hizli-girdi.app-select.p-select {
+    min-height: 34px !important;
+    border-radius: var(--radius-sm) !important;
+    background: var(--bg-secondary) !important;
+    font-size: var(--font-xs) !important;
+  }
+  .hizli-girdi.app-select .p-select-label {
+    min-height: 32px;
+    padding: 0 9px !important;
+    font-size: var(--font-xs) !important;
+  }
+  .hizli-girdi.app-select .p-select-dropdown {
+    width: 28px !important;
+    min-width: 28px !important;
+  }
+  @media (max-width: 520px) {
+    .hizli-girdi.app-select.p-select {
+      min-height: 40px !important;
+    }
+    .hizli-girdi.app-select .p-select-label {
+      min-height: 38px;
+    }
+  }
 }
 .hizli-oneriler {
   position: absolute;

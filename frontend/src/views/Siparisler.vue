@@ -1,6 +1,9 @@
 <template>
   <div class="siparisler-sayfasi">
-    <PageHeader :title="t('siparisler.title')">
+    <PageHeader
+      :title="t('siparisler.title')"
+      icon="pi pi-receipt"
+    >
       <template #actions>
         <Button
           :label="t('siparisler.newTeklif')"

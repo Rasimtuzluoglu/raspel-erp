@@ -92,7 +92,8 @@ const kisaEtiketVar = computed(() => props.options.some((secenek) => !!secenek?.
 
 const kokSiniflar = computed(() => ({
   'app-segment--tam': props.tamGenislik,
-  'app-segment--kisa-var': kisaEtiketVar.value
+  'app-segment--kisa-var': kisaEtiketVar.value,
+  'app-segment--md': props.boyut === 'md'
 }))
 
 /** PrimeVue `change` olayini ({ originalEvent, value }) oldugu gibi iletir. */
@@ -125,6 +126,11 @@ const degisti = (olay) => emit('change', olay)
   flex: 1 1 0;
 }
 
+/* md olcek genel sm'den bir kademe yuksektir (dokunma hedefi ayri). */
+.app-segment--md :deep(.p-togglebutton) {
+  min-height: var(--cip-yukseklik-md);
+}
+
 /* Etiket: uzun ad (tam ad) her zaman DOM'da. Tek satir; sigmazsa uc nokta.
    `max-width` verilmez: flex kabinda yuzde cozumu dongusel olup metni
    gereksiz kirpiyordu. Daralma zaten flex-shrink + min-width:0 ile olur. */
@@ -138,6 +144,12 @@ const degisti = (olay) => emit('change', olay)
 
 .segment-etiket--kisa {
   display: none;
+}
+
+/* Ikon etiketin onunde kalir; metin tasarsa uc noktaya duser. */
+.segment-etiket--uzun .pi {
+  margin-right: var(--space-1);
+  font-size: var(--font-md);
 }
 
 .app-segment :deep(.p-togglebutton),
@@ -154,11 +166,12 @@ const degisti = (olay) => emit('change', olay)
    Kapsayici genisletildiginde (orn. Sohbet basligi) segmentler bosluk
    birakmadan oransal paylasir. */
 @media (max-width: 640px) {
-  .app-segment :deep(.p-togglebutton) {
-    min-height: var(--cip-yukseklik-dokunma);
+  .app-segment :deep(.p-togglebutton),
+  .app-segment--md :deep(.p-togglebutton) {
+    min-height: var(--cip-yukseklik-dokunma) !important;
     flex: 1 1 auto;
     min-width: 0;
-    padding-inline: var(--space-3);
+    padding-inline: var(--space-3) !important;
   }
 }
 

@@ -53,19 +53,17 @@
         </div>
         <div class="sm-alan">
           <label for="deg-baslangic">{{ t('sistem.sistem__degisiklikler.sistem__degisiklikler__baslangic') }}</label>
-          <InputText
+          <AppDatePicker
             id="deg-baslangic"
             v-model="filtre.baslangic"
-            type="date"
             :aria-label="t('sistem.sistem__degisiklikler.sistem__degisiklikler__baslangic')"
           />
         </div>
         <div class="sm-alan">
           <label for="deg-bitis">{{ t('sistem.sistem__degisiklikler.sistem__degisiklikler__bitis') }}</label>
-          <InputText
+          <AppDatePicker
             id="deg-bitis"
             v-model="filtre.bitis"
-            type="date"
             :aria-label="t('sistem.sistem__degisiklikler.sistem__degisiklikler__bitis')"
           />
         </div>
@@ -260,6 +258,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import JsonDiff from './JsonDiff.vue'
 import { sistemAuditAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'

@@ -1,6 +1,9 @@
 <template>
   <div class="kullanicilar-container">
-    <PageHeader :title="t('kullanicilar.title')" />
+    <PageHeader
+      :title="t('kullanicilar.title')"
+      icon="pi pi-users"
+    />
 
     <Toolbar class="toolbar">
       <template #start>
@@ -273,23 +276,14 @@
           class="form-grup varsayilan-sube-grup"
         >
           <label for="kullanici-varsayilan-sube">{{ t('kullanicilar.varsayilanSube') }}</label>
-          <select
+          <AppSelect
             id="kullanici-varsayilan-sube"
             v-model="form.varsayilanSubeId"
             class="sube-atama-select"
+            :options="varsayilanSubeSecenekleri"
+            :aria-label="t('kullanicilar.varsayilanSube')"
             :disabled="kaydediliyor"
-          >
-            <option :value="null">
-              {{ t('kullanicilar.varsayilanSubeYok') }}
-            </option>
-            <option
-              v-for="s in seciliSubeSecenekleri"
-              :key="s.id"
-              :value="s.id"
-            >
-              {{ s.ad }}
-            </option>
-          </select>
+          />
         </div>
         <small class="form-hint">{{ t('kullanicilar.subeAtamasiBosAciklama') }}</small>
       </div>
@@ -417,6 +411,7 @@ import { useAuthStore } from '../stores/authStore.js'
 import apiClient, { kullaniciAPI, sirketAPI, subeAPI } from '../api/index.js'
 import EmptyState from '../components/EmptyState.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppSelect from '../components/form/AppSelect.vue'
 
 const { t } = useI18n()
 const toastBildirim = useToastBildirim()
@@ -430,6 +425,10 @@ const adminMi = computed(() => authStore?.kullanici?.role === 'ADMIN')
 const seciliSubeSecenekleri = computed(() =>
   subeSecenekleri.value.filter((s) => form.value.subeIds.includes(s.id))
 )
+const varsayilanSubeSecenekleri = computed(() => [
+  { label: t('kullanicilar.varsayilanSubeYok'), value: null },
+  ...seciliSubeSecenekleri.value.map((s) => ({ label: s.ad, value: s.id }))
+])
 const loading = ref(false)
 const saving = ref(false)
 const kaydediliyor = computed(() => saving.value)

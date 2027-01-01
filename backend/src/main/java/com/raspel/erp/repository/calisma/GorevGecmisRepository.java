@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface GorevGecmisRepository extends JpaRepository<GorevGecmis, Long> {
     List<GorevGecmis> findBySirketIdAndGorevIdOrderByOlusturmaTarihiDescIdDesc(Long sirketId, Long gorevId);
+
+    void deleteBySirketIdAndGorevId(Long sirketId, Long gorevId);
 }

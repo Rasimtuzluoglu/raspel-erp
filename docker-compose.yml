@@ -6,7 +6,7 @@ x-guvenlik: &guvenlik
 
 services:
   traefik:
-    image: traefik:v3.0
+    image: traefik:v3.6
     container_name: raspel-traefik
     security_opt:
       - no-new-privileges:true
@@ -65,7 +65,7 @@ services:
         max-file: "3"
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16.12-alpine
     container_name: raspel-postgres
     security_opt:
       - no-new-privileges:true
@@ -134,7 +134,7 @@ services:
         max-file: "3"
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.4-alpine
     container_name: raspel-redis
     security_opt:
       - no-new-privileges:true
@@ -182,7 +182,7 @@ services:
         max-file: "3"
 
   rabbitmq:
-    image: rabbitmq:3-management-alpine
+    image: rabbitmq:4.1.4-management-alpine
     container_name: raspel-rabbitmq
     security_opt:
       - no-new-privileges:true
@@ -350,6 +350,20 @@ services:
       APP_BACKUP_YEARLY_CRON: ${APP_BACKUP_YEARLY_CRON:-0 40 3 1 1 ?}
       APP_BACKUP_CLOUD_AUTO_CRON: ${APP_BACKUP_CLOUD_AUTO_CRON:-0 50 3 * * ?}
       APP_BACKUP_CLOUD_ENABLED: ${APP_BACKUP_CLOUD_ENABLED:-true}
+      # Platform yoneticisi (tum sirketlerin yedek/ayar islemleri). Virgulle ayrilir.
+      APP_PLATFORM_ADMIN_USERS: ${APP_PLATFORM_ADMIN_USERS:-admin}
+      # Denetim/hata/saklama sureleri ve gunluk temizlik saatleri.
+      APP_HATA_LOG_RETENTION_DAYS: ${APP_HATA_LOG_RETENTION_DAYS:-30}
+      APP_AUDIT_RETENTION_DAYS: ${APP_AUDIT_RETENTION_DAYS:-730}
+      APP_SAKLAMA_SOHBET_AY: ${APP_SAKLAMA_SOHBET_AY:-24}
+      APP_SAKLAMA_GOREV_AY: ${APP_SAKLAMA_GOREV_AY:-36}
+      APP_SAKLAMA_CRON: ${APP_SAKLAMA_CRON:-0 45 4 * * *}
+      # rclone tabanli bulut dosya yedegi (rclone.conf volume icinde tutulur).
+      RCLONE_CONFIG: /app/rclone/rclone.conf
+      DOSYA_YEDEK_SURUM_GUN: ${DOSYA_YEDEK_SURUM_GUN:-30}
+      DOSYA_YEDEK_MAKS_SILME: ${DOSYA_YEDEK_MAKS_SILME:-100}
+      DOSYA_YEDEK_ZAMAN_ASIMI_DAKIKA: ${DOSYA_YEDEK_ZAMAN_ASIMI_DAKIKA:-360}
+      DOSYA_YEDEK_KONTROL_CRON: ${DOSYA_YEDEK_KONTROL_CRON:-0 */5 * * * *}
       # Prod varsayilani guvenli (secure cookie + HTTPS zorunlu). Yerel HTTP gelistirme
       # icin .env uzerinden APP_COOKIE_SECURE=false / APP_SECURITY_HTTPS_ONLY=false yapin.
       APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
@@ -371,6 +385,7 @@ services:
       start_period: 90s
     volumes:
       - backup_data:/app/backups
+      - rclone_config:/app/rclone
     depends_on:
       postgres:
         condition: service_healthy
@@ -461,8 +476,9 @@ services:
   # Host seviyesi metrikler (CPU/RAM/disk/ag) icin node_exporter.
   # Docker Desktop (Windows) uyumu icin rslave/pid host yerine ayri yol eslemeleri kullanilir.
   node-exporter:
-    image: prom/node-exporter:v1.8.2
+    image: prom/node-exporter:v1.9.1
     container_name: raspel-node-exporter
+    profiles: ["monitoring"]
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -494,8 +510,9 @@ services:
   # buyume). HikariCP havuz doygunligu alarmi yalnizca uygulama tarafindan
   # gorulur; DB tarafi bu exporter ile izlenir.
   postgres-exporter:
-    image: prometheuscommunity/postgres-exporter:v0.15.0
+    image: prometheuscommunity/postgres-exporter:v0.17.1
     container_name: raspel-postgres-exporter
+    profiles: ["monitoring"]
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -533,8 +550,9 @@ services:
         max-file: "3"
 
   prometheus:
-    image: prom/prometheus:v2.53.0
+    image: prom/prometheus:v3.5.0
     container_name: raspel-prometheus
+    profiles: ["monitoring"]
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -586,8 +604,9 @@ services:
         max-file: "3"
 
   grafana:
-    image: grafana/grafana:11.0.0
+    image: grafana/grafana:12.0.0
     container_name: raspel-grafana
+    profiles: ["monitoring"]
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -615,6 +634,12 @@ services:
       - prometheus
     networks:
       - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     mem_limit: ${GRAFANA_MEM_LIMIT:-384m}
     memswap_limit: ${GRAFANA_MEM_LIMIT:-384m}
     deploy:
@@ -627,8 +652,9 @@ services:
         max-file: "3"
 
   alertmanager:
-    image: prom/alertmanager:v0.27.0
+    image: prom/alertmanager:v0.28.1
     container_name: raspel-alertmanager
+    profiles: ["monitoring"]
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -657,6 +683,12 @@ services:
     restart: unless-stopped
     networks:
       - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9093/-/healthy >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     mem_limit: ${ALERTMANAGER_MEM_LIMIT:-128m}
     memswap_limit: ${ALERTMANAGER_MEM_LIMIT:-128m}
     deploy:
@@ -710,6 +742,7 @@ volumes:
   prometheus_data:
   grafana_data:
   backup_data:
+  rclone_config:
   rabbitmq_data:
   letsencrypt_data:
   seaweedfs_data:

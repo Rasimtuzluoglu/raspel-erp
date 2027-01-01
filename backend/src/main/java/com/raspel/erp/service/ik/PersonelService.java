@@ -36,6 +36,7 @@ public class PersonelService {
     private final com.raspel.erp.repository.ik.PersonelPuantajRepository personelPuantajRepository;
     private final TenantChecker tenantChecker;
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
+    private final SoforHesapService soforHesapService;
 
     public Page<PersonelDTO> tumunuGetir(Long sirketId, Pageable pageable) {
         return personelRepository.findBySirketIdOrderByAdAsc(sirketId, pageable)
@@ -191,6 +192,7 @@ public class PersonelService {
                 .aktif(dto.getAktif() != null ? dto.getAktif() : dto.getCikisTarihi() == null)
                 .sirketId(sirketId)
                 .build();
+        soforHesapService.soforHesabiGarantiEt(p);
         cacheYardimci.commitSonrasiTemizle("dashboard");
         return entityToDTO(personelRepository.save(p));
     }
@@ -216,6 +218,7 @@ public class PersonelService {
         if (dto.getAktif() != null) p.setAktif(dto.getAktif());
         if (dto.getCikisTarihi() != null) p.setCikisTarihi(dto.getCikisTarihi());
         tarihDogrula(p.getIseGirisTarihi(), p.getCikisTarihi());
+        soforHesapService.soforHesabiGarantiEt(p);
         cacheYardimci.commitSonrasiTemizle("dashboard");
         return entityToDTO(personelRepository.save(p));
     }

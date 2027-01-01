@@ -651,6 +651,30 @@ public class DashboardService {
         return grafiklerGetir(sirketId, null, "BU_AY");
     }
 
+    /**
+     * Kokpit ozeti icin hafif grafik alt kumesi: yalnizca KPI sparkline'lari,
+     * nakit akisi, kasa/banka ve siparis durum dagilimi hesaplanir. Kategori
+     * karliIigi, en cok satanlar, hedef, butce gibi tam grafik sorgulari
+     * (frontend ayrica /dashboard/grafikler ile istedigi icin) burada
+     * calistirilmaz; kokpit acilisindaki gereksiz DB isi azalir.
+     */
+    @Transactional(readOnly = true)
+    @Cacheable(value = "dashboard", key = "'kokpitGrafik:' + #sirketId",
+            condition = "!@subeKapsam.kisitliMi()")
+    public DashboardGrafikDTO kokpitGrafikOzeti(Long sirketId) {
+        if (SubeKapsamYardimcisi.kisitli()) return grafiklerKapsamli(sirketId, null);
+        KasaBanka kasaBanka = kasaBankaHesapla(sirketId);
+        return DashboardGrafikDTO.builder()
+                .aylikGelirGider(aylikGelirGiderHesapla(sirketId))
+                .gunlukNakitAkisi(gunlukNakitAkisiHesapla(sirketId, 30))
+                .kasaBanka(DashboardGrafikDTO.KasaBankaDTO.builder()
+                        .kasa(nz(kasaBanka.kasa()))
+                        .banka(nz(kasaBanka.banka()))
+                        .build())
+                .siparisDurumlari(siparisDurumlariHesapla(sirketId))
+                .build();
+    }
+
     @Transactional(readOnly = true)
     public DashboardGrafikDTO grafiklerGetir(Long sirketId, String rol) {
         return grafiklerGetir(sirketId, rol, "BU_AY");

@@ -204,7 +204,6 @@ describe('Kritik ekranlar gorsel denetimi', () => {
         win.localStorage.setItem('raspel_onboarding_tamam', '1')
         win.localStorage.setItem('raspel_erp_onboarding_atlandi', '1')
         win.localStorage.setItem('raspel_gosterilen_ipuclari', '[]')
-        win.localStorage.setItem('raspel_dashboard_yogunluk', 'kompakt')
       }
     })
   }

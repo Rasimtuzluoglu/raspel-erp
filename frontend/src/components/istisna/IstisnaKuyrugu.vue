@@ -128,20 +128,18 @@
         </div>
         <div class="ist-alan">
           <label for="istisna-filtre-baslangic">{{ t('istisna.filtre.baslangic') }}</label>
-          <InputText
+          <AppDatePicker
             id="istisna-filtre-baslangic"
             v-model="filtre.baslangic"
-            type="date"
             class="w-full"
             :aria-label="t('istisna.filtre.baslangic')"
           />
         </div>
         <div class="ist-alan">
           <label for="istisna-filtre-bitis">{{ t('istisna.filtre.bitis') }}</label>
-          <InputText
+          <AppDatePicker
             id="istisna-filtre-bitis"
             v-model="filtre.bitis"
-            type="date"
             class="w-full"
             :aria-label="t('istisna.filtre.bitis')"
           />
@@ -414,6 +412,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { istisnaAPI, istisnaKuraliAPI } from '../../api/index.js'
 import { formatTarihSaat } from '../../utils/format.js'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import {
   DURUMLAR,
   KAPSAM_SEKMELERI,

@@ -308,6 +308,7 @@
           aria-live="polite"
           aria-relevant="additions"
           :aria-label="seciliOdaId ? t('sohbet.odaMesajlari') : t('sohbet.genelSohbet')"
+          @scroll.passive="mesajKutusuKaydirildi"
         >
           <div
             v-if="yukleniyor || odaYukleniyor"
@@ -507,6 +508,20 @@
               </span>
             </div>
           </div>
+          <button
+            v-if="enAltaGoster"
+            type="button"
+            class="en-alta-btn"
+            data-test="sohbet-en-alta"
+            :aria-label="t('sohbet.enAltaIn')"
+            @click="enAltaIn"
+          >
+            <i
+              class="pi pi-arrow-down"
+              aria-hidden="true"
+            />
+            <span>{{ t('sohbet.enAltaIn') }}</span>
+          </button>
         </div>
 
         <div
@@ -628,7 +643,13 @@
     <template v-else>
       <div
         ref="mesajKutusu"
-        class="mesaj-kutusu"
+        class="mesaj-kutusu ai-mesaj-kutusu"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        :aria-busy="aiYukleniyor ? 'true' : 'false'"
+        :aria-label="t('sohbet.aiAsistan')"
+        @scroll.passive="mesajKutusuKaydirildi"
       >
         <EmptyState
           v-if="(!aiMesajlar || !aiMesajlar.length)"
@@ -638,10 +659,11 @@
           :sub-message="t('sohbet.aiAciklama')"
         />
         <div
-          v-for="(m, i) in aiMesajlar"
-          :key="i"
+          v-for="m in aiMesajlar"
+          :key="m.id"
           class="mesaj"
           :class="{ kendi: m.rol === 'user', 'ai-cevap': m.rol === 'ai' }"
+          :data-ai-mesaj-id="m.id"
         >
           <div class="mesaj-ust">
             <strong>
@@ -727,6 +749,20 @@
         >
           <i class="pi pi-spin pi-spinner" /> {{ t('sohbet.aiAnaliz') }}
         </div>
+        <button
+          v-if="enAltaGoster"
+          type="button"
+          class="en-alta-btn"
+          data-test="sohbet-en-alta"
+          :aria-label="t('sohbet.enAltaIn')"
+          @click="enAltaIn"
+        >
+          <i
+            class="pi pi-arrow-down"
+            aria-hidden="true"
+          />
+          <span>{{ t('sohbet.enAltaIn') }}</span>
+        </button>
       </div>
 
       <div class="mesaj-giris">
@@ -735,7 +771,7 @@
           :placeholder="t('sohbet.aiPlaceholder')"
           class="mesaj-input"
           maxlength="4000"
-          :disabled="aiYukleniyor"
+          :readonly="aiYukleniyor"
           @keyup.enter="gonder"
         />
         <Button
@@ -998,12 +1034,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { useAuthStore } from '../stores/authStore.js'
 import { sohbetAPI, sohbetOdaAPI, sohbetEkAPI, aiConfigAPI, kullaniciAPI, calismaAPI } from '../api/index.js'
 import { useToastBildirim } from '../composables/useToastBildirim.js'
+import { useHareketAzaltma } from '../composables/useHareketAzaltma.js'
 import { useConfirm } from 'primevue/useconfirm'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../components/AppDialog.vue'
@@ -1044,6 +1081,7 @@ const grafikBileseni = (tip) => ({ bar: Bar, doughnut: Doughnut, line: Line }[ti
 
 const authStore = useAuthStore()
 const toastBildirim = useToastBildirim()
+const { azaltHareket } = useHareketAzaltma()
 const confirm = useConfirm()
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -1062,10 +1100,10 @@ const aiDurumEtiketi = computed(() =>
 const modSecenekleri = computed(() =>
   aiErisimVar.value
     ? [
-        { label: t('sohbet.aiAsistan'), kisa: t('sohbet.aiKisa'), value: 'ai' },
-        { label: t('sohbet.ekipSohbeti'), kisa: t('sohbet.ekipKisa'), value: 'ekip' }
+        { label: t('sohbet.aiAsistan'), kisa: t('sohbet.aiKisa'), value: 'ai', icon: 'pi pi-sparkles' },
+        { label: t('sohbet.ekipSohbeti'), kisa: t('sohbet.ekipKisa'), value: 'ekip', icon: 'pi pi-comments' }
       ]
-    : [{ label: t('sohbet.ekipSohbeti'), kisa: t('sohbet.ekipKisa'), value: 'ekip' }]
+    : [{ label: t('sohbet.ekipSohbeti'), kisa: t('sohbet.ekipKisa'), value: 'ekip', icon: 'pi pi-comments' }]
 )
 
 const hizliSorular = computed(() => [
@@ -1300,7 +1338,9 @@ const mesajiVurgula = (id) => {
   nextTick(() => {
     const guvenli = String(id).replace(/["\\]/g, '')
     const el = mesajKutusu.value?.querySelector(`[data-mesaj-id="${guvenli}"]`)
-    if (el?.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (el?.scrollIntoView) {
+      el.scrollIntoView({ behavior: azaltHareket.value ? 'auto' : 'smooth', block: 'center' })
+    }
   })
   if (vurguZamanlayici) clearTimeout(vurguZamanlayici)
   vurguZamanlayici = setTimeout(() => {
@@ -1650,20 +1690,177 @@ const rozetBirimi = (m) => {
   return ' ₺'
 }
 
+/** Dibe yapisik sayilmak icin kalan mesafe esigi (px). */
+const DIPTE_ESIK = 56
+
+/** Kullanici mesaj kutusunun dibine yakin mi? */
+const dipteMiHesapla = (el) =>
+  !el || el.scrollHeight - el.scrollTop - el.clientHeight <= DIPTE_ESIK
+
+const dibeYapisik = ref(true)
+
+/** AI cevabinda uzun-cevap politikasi devrede mi (bas sabit, takip durdu)? */
+const aiUzunCevap = ref(false)
+
+/**
+ * Kullanici takibi acikca istedi mi ("En alta in" veya elle dibe kaydirma).
+ * Akis yeniden baslayana kadar cevabin basi sabitlenmez; boylece uzun cevap
+ * sirasinda dibe inildiginde sonraki token'larda takip gercekten surer.
+ */
+const aiTakipZorlandi = ref(false)
+
+/**
+ * Kullanici mesaj kutusunu elle kaydirdiginda "dipte" durumunu gunceller.
+ * Programatik kaydirmalar da scroll olayi uretir; sonuc ayni hesaba cikar.
+ *
+ * Uzun AI cevabinda bas sabitlenmisti (aiUzunCevap) ve kullanici yeniden dibe
+ * geldiyse kilit kalkar; aksi halde sonraki token'da cevap tekrar basa
+ * zipkalanir ve "En alta in" ise yaramaz. Programatik bas-sabitleme dibe
+ * gitmedigi icin bu kosul yalnizca gercek kullanici donusunde tetiklenir.
+ */
+const mesajKutusuKaydirildi = () => {
+  const el = mesajKutusu.value
+  if (!el) return
+  dibeYapisik.value = dipteMiHesapla(el)
+  if (!dibeYapisik.value || aktifMod.value !== 'ai' || !aiUzunCevap.value) return
+  aiUzunCevap.value = false
+  aiTakipZorlandi.value = true
+}
+
+/** Kullanici dipte degilken (ozellikle uzun AI cevabi akarken) gorunur. */
+const enAltaGoster = computed(
+  () => !dibeYapisik.value && (aktifMesajlar.value.length > 0 || aiMesajlar.value.length > 0)
+)
+
+let kaydirIstegi = null
+
+/** Gercek kaydirma: kare basina tek kez, rAF icinde uygulanir. */
+const kaydirUygula = () => {
+  kaydirIstegi = null
+  const el = mesajKutusu.value
+  if (!el) return
+  el.scrollTop = el.scrollHeight
+  dibeYapisik.value = true
+}
+
+const kaydirPlanla = () => {
+  if (kaydirIstegi !== null) return
+  kaydirIstegi = typeof requestAnimationFrame === 'function'
+    ? requestAnimationFrame(kaydirUygula)
+    : setTimeout(kaydirUygula, 0)
+}
+
 /**
  * Mesaj kutusunu kaydırır.
  *
- * Faz 8: Önce HER yeni mesajda dibe atılıyordu; kullanıcı geçmişi okurken
- * ekran zıplıyordu. Artık yalnızca kullanıcı zaten dipteyse (veya kendi
- * mesajını gönderdiyse) otomatik kaydırılır.
+ * Karar DOM guncellenmeden ONCE, mevcut `dibeYapisik || zorla` uzerinden
+ * verilir; nextTick sonrasi rAF tek karede kaydirir. Boylece yeni mesajda
+ * scrollHeight buyudugu icin "dipte degil" sanilip kaydirmanin atlanmasi
+ * engellenir.
  */
 const kaydir = (zorla = false) => {
-  nextTick(() => {
-    const el = mesajKutusu.value
-    if (!el) return
-    const dipteMi = el.scrollHeight - el.scrollTop - el.clientHeight < 80
-    if (zorla || dipteMi) el.scrollTop = el.scrollHeight
-  })
+  if (!zorla && !dibeYapisik.value) return
+  if (zorla) dibeYapisik.value = true
+  nextTick(kaydirPlanla)
+}
+
+/** "En alta in" dugmesi: acik tercihle en alta kaydirir. */
+const enAltaIn = () => {
+  // Acik tercih: uzun-cevap kilidi kalkar, sonraki token'larda takip surer.
+  aiUzunCevap.value = false
+  aiTakipZorlandi.value = true
+  kaydir(true)
+}
+
+/** Son AI cevabinin DOM elemani (uzunluk olcumu ve bas sabitleme icin). */
+const sonAiMesajiBul = () => {
+  const el = mesajKutusu.value
+  if (!el || aktifMod.value !== 'ai') return null
+  const son = aiMesajlar.value[aiMesajlar.value.length - 1]
+  if (!son || son.rol !== 'ai') return null
+  const guvenli = String(son.id).replace(/["\\]/g, '')
+  return el.querySelector(`[data-ai-mesaj-id="${guvenli}"]`)
+}
+
+/**
+ * Icerik yuksekligi degistikten sonra (token, tablo, grafik, mesaj ekleme)
+ * kaydirma kararini verir:
+ *  - Kullanici dipteyse ve yeni AI cevabi viewport'a sigiyorsa altta kalir.
+ *  - Cevap viewport'tan uzunsa cevabin BASI gorunur sabitlenir; otomatik
+ *    takip durdurulur ve "En alta in" dugmesi cikar.
+ *  - Kullanici takibi acikca istediyse (aiTakipZorlandi) bas sabitlenmez.
+ *  - Kullanici dipte degilse mevcut konumu korur (hicbir sey yapilmaz).
+ */
+const icerikBuyudu = () => {
+  const el = mesajKutusu.value
+  if (!el || !dibeYapisik.value) return
+  if (aktifMod.value === 'ai') {
+    if (aiUzunCevap.value) return
+    const aiEl = aiTakipZorlandi.value ? null : sonAiMesajiBul()
+    if (aiEl) {
+      const gorunen = el.clientHeight || 0
+      const cevapYuksekligi = aiEl.offsetHeight || 0
+      if (gorunen > 0 && cevapYuksekligi > gorunen) {
+        const icPay = parseFloat(window.getComputedStyle?.(el)?.paddingTop || '0') || 0
+        const cevapUst = aiEl.getBoundingClientRect().top - el.getBoundingClientRect().top
+        el.scrollTop = Math.max(0, el.scrollTop + cevapUst - icPay)
+        aiUzunCevap.value = true
+        dibeYapisik.value = dipteMiHesapla(el)
+        return
+      }
+    }
+  }
+  kaydirUygula()
+}
+
+let icerikIstegi = null
+
+/** Ayni karede birden fazla buyume bildirimini tek kontrole indirger. */
+const icerikBuyumePlanla = () => {
+  if (icerikIstegi !== null) return
+  const calistir = () => {
+    icerikIstegi = null
+    icerikBuyudu()
+  }
+  icerikIstegi = typeof requestAnimationFrame === 'function'
+    ? requestAnimationFrame(calistir)
+    : setTimeout(calistir, 0)
+}
+
+let mesajGozlemci = null
+
+/**
+ * Mesaj kutusu ve mesaj balonlarini izler. AI tablo/grafik gibi sonradan
+ * yukseklik degistiren iceriklerde de takip karari tazelenir.
+ */
+const mesajGozlemcisiniYenile = () => {
+  const el = mesajKutusu.value
+  if (mesajGozlemci) {
+    mesajGozlemci.disconnect()
+    mesajGozlemci = null
+  }
+  if (!el || typeof ResizeObserver === 'undefined') return
+  mesajGozlemci = new ResizeObserver(() => icerikBuyumePlanla())
+  mesajGozlemci.observe(el)
+  for (const cocuk of el.children) mesajGozlemci.observe(cocuk)
+}
+
+const mesajGozlemcisiniBitir = () => {
+  if (mesajGozlemci) {
+    mesajGozlemci.disconnect()
+    mesajGozlemci = null
+  }
+  if (icerikIstegi !== null) {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(icerikIstegi)
+    else clearTimeout(icerikIstegi)
+    icerikIstegi = null
+  }
+}
+
+const oruntuIptal = (istek) => {
+  if (istek === null) return
+  if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(istek)
+  else clearTimeout(istek)
 }
 
 /** Rozet tazelemesini layout'a bildirir (sidebar 30 sn'lik yoklamayi beklemez). */
@@ -1680,23 +1877,58 @@ const hizliSoruSor = (soru) => {
 // Faz 4.2: AI yapılandırılmışsa token token (SSE) akıtır; başarısız olursa
 // yapısal (kural tabanlı, grafik/tablo üreten) uca düşer. Kural tabanlı uçta
 // LLM olmadığı için akış yalnızca AI yapılandırıldığında anlamlıdır.
+let aiYerelSayac = 0
+
+/** AI mesaji: yerel kararli id + reaktif nesne (token mutasyonlari DOM'a akar). */
+const aiYeniMesaj = (alanlar) => {
+  aiYerelSayac += 1
+  return reactive({
+    id: `ai-${aiYerelSayac}`,
+    zaman: new Date(),
+    ...alanlar
+  })
+}
+
+// Token'lar rAF basina gruplanir: uzun cevaplarda token basina render/scroll
+// firtinasi olmaz, DOM metni yine akiskan guncellenir.
 const aiSseAkis = (metin, aiMesaj) =>
   new Promise((resolve) => {
     let alindi = false
     let bitti = false
+    let tampon = ''
+    let zamanlayici = null
     const base = import.meta.env.VITE_API_BASE_URL || '/api'
     const es = new EventSource(`${base}/sohbet/ai-sorgu-stream?soru=${encodeURIComponent(metin)}`)
+    const uygula = () => {
+      zamanlayici = null
+      if (!tampon) return
+      aiMesaj.metin += tampon
+      tampon = ''
+      icerikBuyumePlanla()
+    }
+    const planla = () => {
+      if (zamanlayici !== null) return
+      zamanlayici = typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(uygula)
+        : setTimeout(uygula, 16)
+    }
     const kapat = (ok) => {
       if (bitti) return
       bitti = true
+      if (zamanlayici !== null) oruntuIptal(zamanlayici)
+      zamanlayici = null
+      if (tampon) {
+        aiMesaj.metin += tampon
+        tampon = ''
+      }
       es.close()
       resolve(ok)
     }
     es.addEventListener('token', (e) => {
       try {
-        aiMesaj.metin += JSON.parse(e.data)
+        tampon += JSON.parse(e.data)
         alindi = true
-        kaydir()
+        planla()
       } catch {
         /* tek token atlanır */
       }
@@ -1708,22 +1940,27 @@ const aiSseAkis = (metin, aiMesaj) =>
 const aiStreamGonder = async (metin) => {
   // Faz 8: paralel akislar cevaplari karistiriyordu.
   if (aiYukleniyor.value) return
-  aiMesajlar.value.push({ rol: 'user', metin, zaman: new Date() })
+  aiUzunCevap.value = false
+  aiTakipZorlandi.value = false
+  aiMesajlar.value.push(aiYeniMesaj({ rol: 'user', metin }))
   yeniMesaj.value = ''
-  const aiMesaj = { rol: 'ai', metin: '', zaman: new Date() }
+  const aiMesaj = aiYeniMesaj({ rol: 'ai', metin: '' })
   aiMesajlar.value.push(aiMesaj)
-  kaydir()
+  // Acik kullanici gonderimi: gecmis yukarida okunuyor olsa da yeni soru ve
+  // cevabi gorunur alana gelir (mesajlar en altta baslar).
+  kaydir(true)
   aiYukleniyor.value = true
 
   if (aiYapilandirildi.value && typeof EventSource !== 'undefined') {
     const basarili = await aiSseAkis(metin, aiMesaj)
     if (basarili) {
       aiYukleniyor.value = false
-      kaydir()
+      nextTick(icerikBuyumePlanla)
       return
     }
     // SSE başarısız: yapısal uca düşmek için metni sıfırla.
     aiMesaj.metin = ''
+    aiUzunCevap.value = false
   }
 
   try {
@@ -1740,7 +1977,7 @@ const aiStreamGonder = async (metin) => {
     if (!aiMesaj.metin) aiMesaj.metin = t('sohbet.hataAi')
   } finally {
     aiYukleniyor.value = false
-    kaydir()
+    nextTick(icerikBuyumePlanla)
   }
 }
 
@@ -1748,23 +1985,23 @@ const faturaOku = async (event) => {
   const dosya = event.target.files?.[0]
   if (!dosya) return
   ocrYukleniyor.value = true
+  // Onceki uzun cevabin bas-sabitlemesi yeni mesaji gizlemesin.
+  aiUzunCevap.value = false
+  aiTakipZorlandi.value = false
   try {
     const base64 = await dosyaBase64(dosya)
     const res = await sohbetAPI.aiOcr(base64, dosya.type || 'image/jpeg')
     const sonuc = res.data?.sonuc || ''
-    aiMesajlar.value.push({
-      rol: 'ai',
-      metin: '📄 ' + t('sohbet.okunanFatura') + '\n' + sonuc,
-      zaman: new Date()
-    })
+    aiMesajlar.value.push(
+      aiYeniMesaj({
+        rol: 'ai',
+        metin: '📄 ' + t('sohbet.okunanFatura') + '\n' + sonuc
+      })
+    )
     kaydir()
   } catch (err) {
     const mesaj = err?.response?.data?.message || t('sohbet.faturaOkunamadi')
-    aiMesajlar.value.push({
-      rol: 'ai',
-      metin: mesaj,
-      zaman: new Date()
-    })
+    aiMesajlar.value.push(aiYeniMesaj({ rol: 'ai', metin: mesaj }))
     kaydir()
   } finally {
     ocrYukleniyor.value = false
@@ -1932,7 +2169,7 @@ const odaMesajlariYukle = async (odaId) => {
     // Dönen liste eskiden yeniye sıralıdır; en eski (ilk) mesajın id'si cursordur.
     mesajCursor.value = liste.length ? liste[0].id : null
     dahaVar.value = liste.length === MESAJ_SAYFA
-    kaydir()
+    kaydir(true)
   } catch {
     odaMesajlar.value = []
   }
@@ -2591,6 +2828,29 @@ watch(seciliOdaId, () => {
   odaAboneligiYenile()
 })
 
+/**
+ * AI <-> Ekip gecisinde mesaj kutusu v-if/v-else ile yeniden mount olur;
+ * eski mesajdan acilmamasi icin yeni kutu son mesaja konumlanir.
+ */
+watch(aktifMod, () => {
+  dibeYapisik.value = true
+  aiUzunCevap.value = false
+  aiTakipZorlandi.value = false
+  kaydir(true)
+  nextTick(mesajGozlemcisiniYenile)
+})
+
+// Yeni mesaj eklendiginde gozlemci hedefleri ve uzun-cevap kontrolu tazelenir.
+watch(
+  [() => aktifMesajlar.value.length, () => aiMesajlar.value.length],
+  () => {
+    nextTick(() => {
+      mesajGozlemcisiniYenile()
+      icerikBuyumePlanla()
+    })
+  }
+)
+
 watch(
   () => route?.query?.oda,
   (yeni) => {
@@ -2689,6 +2949,7 @@ const kabukOlcumunuBitir = () => {
 
 onMounted(async () => {
   kabukOlcumunuBaslat()
+  nextTick(mesajGozlemcisiniYenile)
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', gorunurlukDegisti)
   }
@@ -2710,6 +2971,9 @@ onMounted(async () => {
 
 onUnmounted(() => {
   kabukOlcumunuBitir()
+  mesajGozlemcisiniBitir()
+  oruntuIptal(kaydirIstegi)
+  kaydirIstegi = null
   if (typeof document !== 'undefined') {
     document.removeEventListener('visibilitychange', gorunurlukDegisti)
   }
@@ -3112,6 +3376,58 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+/* AI sohbeti: kisa gecmiste mesajlar alta yaslanir, son mesaj composer'a yakin
+   kalir (goz ocak noktasindan yeniden baslamak zorunda kalmaz). `margin-top:
+   auto` serbest alan negatife donunce 0'a duser; icerik tasarsa kaydirma
+   normal calisir (justify-content: flex-end'in aksine ust icerik kesilmez). */
+.ai-mesaj-kutusu > .mesaj:first-of-type {
+  margin-top: auto;
+}
+/* "En alta in": kullanici yukaridayken mesaj alaninin altinda sabit kalir.
+   Kutu akisina katilir (sticky); boylece composer'i itmez. */
+.en-alta-btn {
+  position: sticky;
+  bottom: var(--space-2);
+  align-self: center;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--cip-yukseklik-sm);
+  padding: var(--space-1) var(--space-5);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-kart);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.en-alta-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.en-alta-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+@media (max-width: 640px) {
+  .en-alta-btn {
+    min-height: var(--cip-yukseklik-dokunma);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .en-alta-btn {
+    transition: none;
+  }
 }
 .mesaj-iskelet {
   display: flex;

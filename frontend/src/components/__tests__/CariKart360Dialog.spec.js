@@ -152,7 +152,8 @@ describe('CariKart360Dialog — Faz3', () => {
     expect(sifirDeger.attributes('title')).toBe(i18n.global.t('cariHesaplar.bakiyeNotr'))
   })
 
-  it('pozitif bakiyede Odeme Yap butonu odeme olayi yayar', async () => {
+  it('tedarikci pozitif bakiyede Odeme Yap butonu odeme olayi yayar', async () => {
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(2500, 'Tedarikci'))
     const w = await kur()
     const btn = w.find('[data-test="cari-360-odeme"]')
     expect(btn.exists()).toBe(true)
@@ -160,6 +161,50 @@ describe('CariKart360Dialog — Faz3', () => {
     expect(w.find('[data-test="cari-360-tahsilat"]').exists()).toBe(false)
     await btn.trigger('click')
     expect(w.emitted('odeme')).toBeTruthy()
+  })
+
+  it('musteri/her ikisi/bos tur pozitif bakiyede Odeme Yap yerine Tahsilat Al gosterir', async () => {
+    // Varsayilan kart cevabi: Musteri + pozitif bakiye -> Tahsilat Al.
+    const w = await kur()
+    expect(w.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
+    expect(w.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+
+    // 'Her Ikisi' turunde de odeme aksiyonu acilmaz; tahsilat gorunur.
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(2500, 'Her Ikisi'))
+    const herIkisi = await kur()
+    expect(herIkisi.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
+    expect(herIkisi.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+
+    // Kart turu bos gelirse liste satirindaki Musteri turu kullanilir -> tahsilat.
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(2500, null))
+    const listedenMusteri = await kur({ cari: { tur: 'Musteri' } })
+    expect(listedenMusteri.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
+    expect(listedenMusteri.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+
+    // Liste satiri turu de bos gelirse yine tahsilat (butonsuz kalmaz).
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(2500, null))
+    const turuBos = await kur({ cari: { tur: '' } })
+    expect(turuBos.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
+    expect(turuBos.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+  })
+
+  it('tedarikci sifir bakiyede Odeme Yap, negatif bakiyede Tahsilat Al gosterir', async () => {
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(0, 'Tedarikci'))
+    const sifir = await kur()
+    expect(sifir.find('[data-test="cari-360-odeme"]').exists()).toBe(true)
+    expect(sifir.find('[data-test="cari-360-tahsilat"]').exists()).toBe(false)
+
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(-500, 'Tedarikci'))
+    const negatif = await kur()
+    expect(negatif.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+    expect(negatif.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
+  })
+
+  it('musteri negatif bakiyede Tahsilat Al butonu gosterilir', async () => {
+    cariHesapAPI.kart.mockResolvedValueOnce(kartCevabi(-500, 'Musteri'))
+    const w = await kur()
+    expect(w.find('[data-test="cari-360-tahsilat"]').exists()).toBe(true)
+    expect(w.find('[data-test="cari-360-odeme"]').exists()).toBe(false)
   })
 
   it('negatif bakiyede Tahsilat Al butonu tahsilat olayi yayar', async () => {
@@ -233,5 +278,23 @@ describe('CariKart360Dialog — Faz3', () => {
     await flushPromises()
 
     expect(cariHesapAPI.kartNotlar).toHaveBeenCalledWith(1, { page: 0, size: 10 })
+  })
+
+  it('sekmeler arasi yukseklik sabit: panel alani sabit yukseklikte ve kendi icinde kayar', async () => {
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/CariKart360Dialog.vue'), 'utf8')
+    // PrimeVue TabView panel kabi sabit yukseklik alir (icerik kisa olsa bile
+    // alan buyumez/kuculmez) ve yalnizca aktif panel icerigi kayar.
+    const panelKurali = kaynak.match(/\.kart-sekmeler :deep\(\.p-tabview-panels\)\s*\{([^}]*)\}/)
+    expect(panelKurali).toBeTruthy()
+    expect(panelKurali[1]).toMatch(/height:\s*clamp\(/)
+    expect(panelKurali[1]).toMatch(/overflow-y:\s*auto/)
+    expect(panelKurali[1]).not.toMatch(/^\s*max-height:/m)
+    // Mobilde daha kompakt sabit yukseklik.
+    expect(kaynak).toMatch(
+      /@media \(max-width: 700px\)\s*\{[\s\S]*?\.kart-sekmeler :deep\(\.p-tabview-panels\)\s*\{[^}]*height:\s*clamp\(/
+    )
+    // TabView bileseni bu sinifi tasir; scoped :deep dogru sinifla hedeflenir.
+    const w = await kurGercekSekmeler()
+    expect(w.find('.p-tabview').classes()).toContain('kart-sekmeler')
   })
 })

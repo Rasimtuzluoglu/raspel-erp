@@ -16,12 +16,11 @@
         <div class="saha-satir-2">
           <div class="saha-alan">
             <label for="saha-gorev-bitis">{{ t('sahaPortali.bitisTarihi') }}</label>
-            <input
+            <AppDatePicker
               id="saha-gorev-bitis"
               v-model="gorevForm.bitisTarihi"
-              type="date"
-              class="p-inputtext w-full"
-            >
+              class="w-full"
+            />
           </div>
           <div class="saha-alan">
             <label for="saha-gorev-oncelik">{{ t('sahaPortali.oncelik') }}</label>
@@ -123,6 +122,7 @@ import { ajandaAPI, notAPI } from '../api/index.js'
 import { unwrapList } from '../api/utils/unwrap.js'
 import { formatTarih } from '../utils/format.js'
 import EmptyState from './EmptyState.vue'
+import AppDatePicker from './form/AppDatePicker.vue'
 
 const { t } = useI18n()
 const toast = useToast()

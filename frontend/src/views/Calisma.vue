@@ -658,21 +658,19 @@
         >
           <div class="cl-filtre-alan">
             <label for="cl-gantt-baslangic">{{ t('calisma.ganttBaslangic') }}</label>
-            <input
+            <AppDatePicker
               id="cl-gantt-baslangic"
               v-model="ganttBaslangic"
-              type="date"
-              class="cl-girdi"
-            >
+              class="w-full"
+            />
           </div>
           <div class="cl-filtre-alan">
             <label for="cl-gantt-bitis">{{ t('calisma.ganttBitis') }}</label>
-            <input
+            <AppDatePicker
               id="cl-gantt-bitis"
               v-model="ganttBitis"
-              type="date"
-              class="cl-girdi"
-            >
+              class="w-full"
+            />
           </div>
           <div class="cl-filtre-butonlar">
             <Button
@@ -844,21 +842,19 @@
         >
           <div class="cl-filtre-alan">
             <label for="cl-perf-baslangic">{{ t('calisma.perfBaslangic') }}</label>
-            <input
+            <AppDatePicker
               id="cl-perf-baslangic"
               v-model="perfBaslangic"
-              type="date"
-              class="cl-girdi"
-            >
+              class="w-full"
+            />
           </div>
           <div class="cl-filtre-alan">
             <label for="cl-perf-bitis">{{ t('calisma.perfBitis') }}</label>
-            <input
+            <AppDatePicker
               id="cl-perf-bitis"
               v-model="perfBitis"
-              type="date"
-              class="cl-girdi"
-            >
+              class="w-full"
+            />
           </div>
           <div class="cl-filtre-alan">
             <span class="cl-filtre-etiket">{{ t('calisma.perfDepartman') }}</span>
@@ -1493,6 +1489,7 @@ import KpiKart from '../components/KpiKart.vue'
 import EmptyState from '../components/EmptyState.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'

@@ -63,19 +63,17 @@
         </div>
         <div class="sm-alan">
           <label for="hata-baslangic">{{ t('sistem.sistem__hataMerkezi.sistem__hataMerkezi__baslangic') }}</label>
-          <InputText
+          <AppDatePicker
             id="hata-baslangic"
             v-model="filtre.baslangic"
-            type="date"
             :aria-label="t('sistem.sistem__hataMerkezi.sistem__hataMerkezi__baslangic')"
           />
         </div>
         <div class="sm-alan">
           <label for="hata-bitis">{{ t('sistem.sistem__hataMerkezi.sistem__hataMerkezi__bitis') }}</label>
-          <InputText
+          <AppDatePicker
             id="hata-bitis"
             v-model="filtre.bitis"
-            type="date"
             :aria-label="t('sistem.sistem__hataMerkezi.sistem__hataMerkezi__bitis')"
           />
         </div>
@@ -390,6 +388,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import { sistemAuditAPI, sistemHataAPI } from '../../api/index.js'
 import { useToastBildirim } from '../../composables/useToastBildirim.js'
 import { formatTarihSaat } from '../../utils/format.js'

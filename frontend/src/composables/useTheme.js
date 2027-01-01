@@ -60,6 +60,23 @@ export const SIRKET_PALETLERI = TEMA_PALETLERI.map(({ accent, accentHover }) => 
   accentHover
 }))
 
+/** Varsayilan palet (petrol) indeksi; kod bos/eslesmeyen durumlar icin. */
+const VARSAYILAN_PALET_INDEKSI = Math.max(
+  0,
+  SIRKET_PALETLERI.findIndex((p) => p.accent === VARSAYILAN_RENK)
+)
+
+/**
+ * Sirket id'sinden palet indeksi turetir. Saf yardimci: AppKabuk ve giris
+ * ekrani ayni kurali paylasir. Sayisal olamayan veya bos id 0'a duser.
+ */
+export function sirketPaletIndeksi(sirketId) {
+  if (sirketId == null) return 0
+  const sayi = Number(sirketId)
+  if (!Number.isFinite(sayi)) return 0
+  return Math.abs(Math.trunc(sayi)) % SIRKET_PALETLERI.length
+}
+
 const mode = ref(depoOku(MODE_KEY) || 'light')
 
 // Eski varsayılan renk kayıtlıysa (kullanıcı seçimi yoksa) yeni varsayılana taşı.
@@ -318,6 +335,38 @@ function applySirketPaleti(hex, hover) {
   return accentTokenlariniUygula(hex, { hover, kalici: false })
 }
 
+/** Kullanici acikca renk sectiyse sirket/varsayilan paletler onu ezmemeli. */
+function kullaniciRengiExplicit() {
+  return depoOku(EXPLICIT_KEY) === '1'
+}
+
+function paletIndeksiIcerideUygula(indeks) {
+  if (indeks == null) return false
+  const sayi = Number(indeks)
+  if (!Number.isInteger(sayi) || sayi < 0 || sayi >= SIRKET_PALETLERI.length) return false
+  const palet = SIRKET_PALETLERI[sayi]
+  return applySirketPaleti(palet.accent, palet.accentHover)
+}
+
+/** Sirket id'sine gore paleti uygular (kalici degil). Explicit kullanici rengi varsa dokunmaz. */
+function sirketPaletiUygula(sirketId) {
+  if (sirketId == null) return false
+  if (kullaniciRengiExplicit()) return false
+  return paletIndeksiIcerideUygula(sirketPaletIndeksi(sirketId))
+}
+
+/** Sunucudan gelen palet indeksini uygular. Explicit kullanici rengi varsa dokunmaz. */
+function paletIndeksiUygula(indeks) {
+  if (kullaniciRengiExplicit()) return false
+  return paletIndeksiIcerideUygula(indeks)
+}
+
+/** Varsayilan (petrol) palete doner. Explicit kullanici rengi varsa dokunmaz. */
+function varsayilanPaletUygula() {
+  if (kullaniciRengiExplicit()) return false
+  return paletIndeksiIcerideUygula(VARSAYILAN_PALET_INDEKSI)
+}
+
 function initTheme() {
   try {
     if (window.matchMedia) {
@@ -361,5 +410,18 @@ const isDark = computed(() => {
 })
 
 export function useTheme() {
-  return { mode, isDark, accentColor, etkinAksan, applyMode, applyColor, applySirketPaleti, initTheme, disposeTheme }
+  return {
+    mode,
+    isDark,
+    accentColor,
+    etkinAksan,
+    applyMode,
+    applyColor,
+    applySirketPaleti,
+    sirketPaletiUygula,
+    paletIndeksiUygula,
+    varsayilanPaletUygula,
+    initTheme,
+    disposeTheme
+  }
 }

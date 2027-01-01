@@ -154,21 +154,14 @@
 
             <label class="ck-durum-alan">
               <span class="sr-only">{{ t('calisma.durumDegistir') }}</span>
-              <select
+              <AppSelect
                 class="ck-durum"
-                :value="g.durum || kolon"
+                :model-value="g.durum || kolon"
+                :options="durumSecenekleri"
                 :aria-label="t('calisma.durumDegistir')"
-                @change="durumDegistir($event, g)"
+                @change="(deger) => durumDegistir(deger, g)"
                 @click.stop
-              >
-                <option
-                  v-for="d in DURUMLAR"
-                  :key="d"
-                  :value="d"
-                >
-                  {{ durumEtiketi(t, d) }}
-                </option>
-              </select>
+              />
             </label>
           </article>
         </div>
@@ -178,9 +171,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDate } from '../../utils/format.js'
+import AppSelect from '../form/AppSelect.vue'
 import {
   DURUMLAR,
   KANBAN_KOLONLARI,
@@ -232,11 +226,14 @@ const birak = (event, hedefDurum) => {
   emit('durum-degistir', gorev.id, hedefDurum)
 }
 
-const durumDegistir = (event, gorev) => {
-  const yeni = event?.target?.value
+const durumDegistir = (yeni, gorev) => {
   if (!yeni || yeni === gorev.durum) return
   emit('durum-degistir', gorev.id, yeni)
 }
+
+const durumSecenekleri = computed(() =>
+  DURUMLAR.map((durum) => ({ label: durumEtiketi(t, durum), value: durum }))
+)
 </script>
 
 <style scoped>
@@ -508,6 +505,22 @@ const durumDegistir = (event, gorev) => {
   font-size: var(--font-sm);
   font-family: inherit;
   cursor: pointer;
+}
+@layer app {
+  .ck-durum.p-select {
+    width: 100%;
+    min-height: var(--dokunma-hedef) !important;
+    border-radius: var(--radius-sm) !important;
+    background: var(--bg-secondary) !important;
+  }
+  .ck-durum .p-select-label {
+    padding: 0 var(--space-4) !important;
+    font-size: var(--font-sm) !important;
+  }
+  .ck-durum .p-select-dropdown {
+    width: 32px !important;
+    min-width: 32px !important;
+  }
 }
 
 @media (max-width: 900px) {

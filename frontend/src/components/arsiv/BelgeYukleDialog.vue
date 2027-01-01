@@ -170,30 +170,27 @@
         </div>
         <div class="form-alan">
           <label for="yukle-son-kullanma">{{ t('arsiv.yukle_sonKullanma') }}</label>
-          <input
+          <AppDatePicker
             id="yukle-son-kullanma"
             v-model="form.sonKullanmaTarihi"
-            type="date"
-            class="tarih-girdi"
-          >
+            class="w-full"
+          />
         </div>
         <div class="form-alan">
           <label for="yukle-sozlesme-baslangic">{{ t('arsiv.yukle_sozlesmeBaslangic') }}</label>
-          <input
+          <AppDatePicker
             id="yukle-sozlesme-baslangic"
             v-model="form.sozlesmeBaslangic"
-            type="date"
-            class="tarih-girdi"
-          >
+            class="w-full"
+          />
         </div>
         <div class="form-alan">
           <label for="yukle-sozlesme-bitis">{{ t('arsiv.yukle_sozlesmeBitis') }}</label>
-          <input
+          <AppDatePicker
             id="yukle-sozlesme-bitis"
             v-model="form.sozlesmeBitis"
-            type="date"
-            class="tarih-girdi"
-          >
+            class="w-full"
+          />
         </div>
         <div class="form-alan">
           <label for="yukle-hatirlatma">{{ t('arsiv.yukle_hatirlatmaGunleri') }}</label>
@@ -303,6 +300,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from '../AppDialog.vue'
+import AppDatePicker from '../form/AppDatePicker.vue'
 import {
   TUR_SECENEKLERI,
   GIZLILIK_SECENEKLERI,

@@ -178,7 +178,7 @@ describe('Ana Sayfa iyilestirme — CLS, yukleme ve sayac', () => {
 })
 
 describe('Ana Sayfa iyilestirme — hiyerarsi, ritim ve token temizligi', () => {
-  it('ust seviye bolum boslugu 16px tokenindan gelir ve ferah modda buyur', () => {
+  it('ust seviye bolum boslugu token uzerinden gelir', () => {
     expect(dashboard).toContain('--dashboard-bosluk: var(--space-6);')
     expect(dashboard).not.toContain('--dashboard-bosluk: 16px;')
   })
@@ -309,6 +309,42 @@ describe('Ana Sayfa — yeni grafikler sozlesmesi', () => {
     expect(stil).not.toMatch(/rgba?\(/)
     expect(stil).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.karlilik-dolgu[\s\S]*?animation:\s*none/)
     expect(stil).toMatch(/@media \(pointer: coarse\)\s*\{[\s\S]*?\.karlilik-satir\s*\{[^}]*min-height:\s*44px/)
+  })
+
+  it('grafik bileseni tembel yuklenir; bolge gorunene kadar iskelet gosterilir', () => {
+    // KokpitGrafikler statik import edilmez: Dashboard paketine girmez.
+    expect(dashboardKaynak).not.toMatch(/^import KokpitGrafikler from/m)
+    expect(dashboardKaynak).toContain(
+      "const KokpitGrafikler = defineAsyncComponent(() => import('../components/dashboard/kokpit/KokpitGrafikler.vue'))"
+    )
+    // Bilesen yalniz bolge gorunur olunca mount edilir; oncesinde iskelet.
+    expect(dashboardKaynak).toContain('v-if="grafikGorunur"')
+    expect(dashboardKaynak).toContain('data-test="kokpit-grafikler-iskelet"')
+    expect(dashboardKaynak).toMatch(/\.kokpit-grafik-iskelet-kart--4\s*\{\s*grid-column:\s*span 4;/)
+    expect(dashboardKaynak).toMatch(/\.kokpit-grafik-iskelet-kart--8\s*\{\s*grid-column:\s*span 8;/)
+    // Grafik istegi herhangi bir yoldan baslarsa bolge gorunur kabul edilir.
+    const yukleBlok = dashboardKaynak.slice(
+      dashboardKaynak.indexOf('const grafikleriYukle'),
+      dashboardKaynak.indexOf('const ilkYukleme')
+    )
+    expect(yukleBlok).toContain('grafikGorunur.value = true')
+    // Iskelet durumu ekran okuyucuya bildirilir, gorsel bloklar aria-hidden.
+    expect(dashboardKaynak).toMatch(/kokpit-grafikler-iskelet[\s\S]*?role="status"[\s\S]*?aria-live="polite"/)
+    expect(dashboardKaynak).toContain("t('dashboard.kokpitYukleniyor')")
+  })
+
+  it('grafik iskeleti token-only, reduced-motion uyumlu ve iskelet->grafik gecisi yumusak', () => {
+    const stil = dashboardKaynak.slice(dashboardKaynak.indexOf('<style'))
+    const iskeletStil = stil.slice(
+      stil.indexOf('.kokpit-grafik-iskelet {'),
+      stil.indexOf('@keyframes kokpit-iskelet-nabiz')
+    )
+    expect(iskeletStil).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+    expect(iskeletStil).not.toMatch(/rgba?\(/)
+    expect(iskeletStil).toContain('var(--bg-muted)')
+    expect(iskeletStil).toContain('var(--radius-panel)')
+    expect(stil).toMatch(/\.kokpit-grafikler-bolge\s*>\s*\.kokpit-grafikler\s*\{[^}]*animation:\s*kokpit-giris/)
+    expect(stil).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\.kokpit-grafik-iskelet-baslik[\s\S]*?animation:\s*none/)
   })
 
   it('grafik renk sozlugu tek kaynak: gelir/ciro accent, gider/maliyet danger, kar success, banka notr; gradyan yok', () => {

@@ -1,6 +1,9 @@
 <template>
   <div class="kritik-stok-container">
-    <PageHeader :title="t('kritikStok.title')">
+    <PageHeader
+      :title="t('kritikStok.title')"
+      icon="pi pi-exclamation-triangle"
+    >
       <template #actions>
         <div class="header-actions">
           <AppSegment

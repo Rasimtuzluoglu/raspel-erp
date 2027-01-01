@@ -1,6 +1,9 @@
 <template>
   <div class="crm-container">
-    <PageHeader :title="t('crm.title')">
+    <PageHeader
+      :title="t('crm.title')"
+      icon="pi pi-bullseye"
+    >
       <template #actions>
         <AppSegment
           v-model="gorunumTipi"

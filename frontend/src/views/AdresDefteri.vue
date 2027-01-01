@@ -1,6 +1,9 @@
 <template>
   <div class="adres-defteri-container">
-    <PageHeader :title="t('adresDefteri.title')" />
+    <PageHeader
+      :title="t('adresDefteri.title')"
+      icon="pi pi-address-book"
+    />
 
     <Toolbar class="toolbar">
       <template #start>

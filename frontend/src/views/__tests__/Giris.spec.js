@@ -29,6 +29,7 @@ vi.mock('../../api/index.js', () => ({
   kullaniciAPI: {
     giris: (...args) => girisMock(...args),
     girisSirket: (...args) => girisSirketMock(...args),
+    girisSirketProfili: vi.fn().mockResolvedValue({ data: {} }),
     giris2fa: (...args) => giris2faMock(...args),
     sifreSifirlamaTalebi: (...args) => sifirlaMock(...args),
     cikis: vi.fn().mockResolvedValue({ data: {} }),

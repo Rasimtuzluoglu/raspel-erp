@@ -231,7 +231,7 @@ import PageHeader from '../components/PageHeader.vue'
 import SohbetBaglamButonu from '../components/sohbet/SohbetBaglamButonu.vue'
 import Menu from 'primevue/menu'
 import { formatCurrency } from '../utils/format.js'
-import { cariAksiyonYonu, formatCariBakiye } from '../utils/cariBakiye.js'
+import { cariAksiyonYonu, cariOdemeYapilabilir, formatCariBakiye } from '../utils/cariBakiye.js'
 import { telefonNormalle, whatsappUrl } from '../utils/whatsapp.js'
 import { CARI_TUR_ANAHTARLARI, cariAlacakYonlu, cariTurKodu } from '../utils/cariDefter.js'
 import { escapeHtml } from '../utils/escapeHtml.js'
@@ -697,7 +697,8 @@ const formKaydedildi = async () => {
 const aksiyonYonu = (c) => cariAksiyonYonu(c)
 
 const cariEylemleri = (c) => {
-  // Iki finans aksiyonu da menude erisilebilir kalir; onerilen aksiyon uste gelir.
+  // Tahsilat her caride erisilebilir; Odeme Yap yalnizca tedarikci carilerde.
+  // Onerilen aksiyon uste gelir.
   const tahsilatEylemi = {
     etiket: t('cariHesaplar.tahsilatAl'),
     aciklama: t('cariHesaplar.tahsilatAlAciklama'),
@@ -711,9 +712,13 @@ const cariEylemleri = (c) => {
     ikon: 'pi pi-wallet',
     islem: () => odemeAc(c)
   }
+  // aksiyonYonu === 'odeme' zaten yalnizca tedarikci caride doner; menude
+  // onerilen aksiyon uste gelir, alternatif altta kalir.
   const finansEylemleri = aksiyonYonu(c) === 'odeme'
     ? [odemeEylemi, tahsilatEylemi]
-    : [tahsilatEylemi, odemeEylemi]
+    : cariOdemeYapilabilir(c)
+      ? [tahsilatEylemi, odemeEylemi]
+      : [tahsilatEylemi]
   // Odeme hatirlatmasi yalnizca borclu (bakiye < 0) carilerde anlamlidir.
   const hatirlatmaEylemleri = Number(c?.bakiye || 0) < 0
     ? [

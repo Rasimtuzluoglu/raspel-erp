@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
 import ToggleButton from 'primevue/togglebutton'
@@ -115,5 +117,30 @@ describe('AppSegment.vue', () => {
     const butonlar = w.findAll('button')
     expect(butonlar[0].attributes('aria-pressed')).toBe('false')
     expect(butonlar[1].attributes('aria-pressed')).toBe('true')
+  })
+})
+
+describe('AppSegment ray gorunumu (app.css)', () => {
+  const css = readFileSync(join(process.cwd(), 'src/assets/app.css'), 'utf8')
+
+  it('dis ray: kenarlik, 2px ic dolgu, 2px bosluk, pill radius ve bg-muted', () => {
+    const ray = css.match(/\.p-selectbutton\s*\{[^}]*\}/)?.[0] || ''
+    expect(ray).toMatch(/gap:\s*2px/)
+    expect(ray).toMatch(/padding:\s*2px/)
+    expect(ray).toMatch(/border:\s*1px solid var\(--border\)/)
+    expect(ray).toMatch(/border-radius:\s*var\(--radius-pill\)/)
+    expect(ray).toMatch(/background:\s*var\(--bg-muted\)/)
+  })
+
+  it('secili hap accent-soft/accent-border/accent-text kullanir; eski olu kurallar temizlendi', () => {
+    const hap = css.match(
+      /\.p-togglebutton\.p-togglebutton-checked,\s*\.p-togglebutton\[data-p-checked='true'\]\s*\{[^}]*\}/
+    )?.[0] || ''
+    expect(hap).toMatch(/background:\s*var\(--accent-soft\)/)
+    expect(hap).toMatch(/border-color:\s*var\(--accent-border\)/)
+    expect(hap).toMatch(/color:\s*var\(--accent-text\)/)
+    expect(css).not.toMatch(/\.p-selectbutton \.p-button/)
+    expect(css).not.toMatch(/\.p-selectbutton \.p-togglebutton\.p-togglebutton-checked/)
+    expect(css).not.toMatch(/\.p-togglebutton\.p-highlight/)
   })
 })

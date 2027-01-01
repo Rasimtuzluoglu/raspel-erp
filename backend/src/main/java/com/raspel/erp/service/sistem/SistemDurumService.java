@@ -45,8 +45,8 @@ public class SistemDurumService {
     @Value("${app.hata-log.retention-days:30}")
     private long hataLogRetentionGun;
 
-    /** Denetim kayıtlarının saklama süresi (gün). Varsayılan 10 yıl. */
-    @Value("${app.audit.retention-days:3650}")
+    /** Denetim kayıtlarının saklama süresi (gün). Varsayılan 2 yıl (730 gün). */
+    @Value("${app.audit.retention-days:730}")
     private long auditRetentionGun;
 
     /**

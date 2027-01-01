@@ -143,20 +143,18 @@
             class="filtre-secim"
             @change="belgeleriYukle"
           />
-          <input
+          <AppDatePicker
             v-model="filtre.baslangic"
-            type="date"
-            class="tarih-girdi"
+            class="filtre-secim"
             :aria-label="t('arsiv.filtre_baslangic')"
             @change="belgeleriYukle"
-          >
-          <input
+          />
+          <AppDatePicker
             v-model="filtre.bitis"
-            type="date"
-            class="tarih-girdi"
+            class="filtre-secim"
             :aria-label="t('arsiv.filtre_bitis')"
             @change="belgeleriYukle"
-          >
+          />
         </div>
         <div class="filtre-satir filtre-satir--alt">
           <label class="onay-kutu">
@@ -817,6 +815,7 @@ import { useConfirm } from 'primevue/useconfirm'
 import PageHeader from '../components/PageHeader.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
 import AppDialog from '../components/AppDialog.vue'
+import AppDatePicker from '../components/form/AppDatePicker.vue'
 import BelgeKlasorAgaci from '../components/arsiv/BelgeKlasorAgaci.vue'
 import BelgeYukleDialog from '../components/arsiv/BelgeYukleDialog.vue'
 import BelgeDetayDialog from '../components/arsiv/BelgeDetayDialog.vue'

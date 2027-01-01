@@ -23,24 +23,22 @@
         for="sadakat-bas"
       >
         <span>{{ t('sadakat.tarihBas') }}</span>
-        <input
+        <AppDatePicker
           id="sadakat-bas"
           v-model="bas"
-          type="date"
-          class="sadakat-tarih"
-        >
+          class="w-full"
+        />
       </label>
       <label
         class="sadakat-filtre-alan"
         for="sadakat-bit"
       >
         <span>{{ t('sadakat.tarihBit') }}</span>
-        <input
+        <AppDatePicker
           id="sadakat-bit"
           v-model="bit"
-          type="date"
-          class="sadakat-tarih"
-        >
+          class="w-full"
+        />
       </label>
       <Button
         :label="t('sadakat.filtrele')"
@@ -184,6 +182,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppDialog from './AppDialog.vue'
+import AppDatePicker from './form/AppDatePicker.vue'
 import { sadakatAPI } from '../api/index.js'
 
 const props = defineProps({

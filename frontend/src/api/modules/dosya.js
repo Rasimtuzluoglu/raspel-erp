@@ -55,6 +55,25 @@ export const backupAPI = {
   }
 }
 
+/**
+ * Bulut dosya yedegi (rclone) uclari. Yalnizca ADMIN + platform yoneticisi
+ * erisebilir; 403 dondugunde arayuz aciklayici uyari gosterir.
+ */
+export const dosyaYedekAPI = {
+  durum() {
+    return apiClient.get('/backups/dosya-yedek')
+  },
+  kaydet(data) {
+    return apiClient.post('/backups/dosya-yedek', data)
+  },
+  testEt(data) {
+    return apiClient.post('/backups/dosya-yedek/test', data)
+  },
+  calistir() {
+    return apiClient.post('/backups/dosya-yedek/run')
+  }
+}
+
 export const excelAPI = {
   dashboard(params) {
     return apiClient.get('/exports/dashboard', { params, responseType: 'blob' })

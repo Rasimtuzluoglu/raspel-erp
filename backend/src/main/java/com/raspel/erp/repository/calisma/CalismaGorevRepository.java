@@ -38,4 +38,14 @@ public interface CalismaGorevRepository extends JpaRepository<CalismaGorev, Long
     boolean existsBySirketIdAndTekrarKokIdAndTekrarSira(Long sirketId, Long tekrarKokId, Integer tekrarSira);
     List<CalismaGorev> findBySirketIdAndDurumNotInAndSonTeslimTarihiLessThanEqual(
             Long sirketId, java.util.Collection<String> durumlar, LocalDate tarih);
+
+    /** Saklama suresi dolan kapanmis gorevler (retention job). */
+    List<CalismaGorev> findTop200ByDurumInAndGuncellemeTarihiBeforeAndIdGreaterThanOrderByIdAsc(
+            java.util.Collection<String> durumlar,
+            java.time.LocalDateTime tarih,
+            Long id);
+
+    long countByDurumInAndGuncellemeTarihiBefore(
+            java.util.Collection<String> durumlar,
+            java.time.LocalDateTime tarih);
 }

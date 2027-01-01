@@ -17,14 +17,21 @@ const liste = oku('views/Faturalar.vue')
 const detay = oku('views/FaturaDetay.vue')
 
 describe('FaturaFormEkrani — Faz B', () => {
-  it('3 panelli yerlesim ve panel basliklari vardir', () => {
+  it('tam genislikte bilgi karti + 2 kolonlu calisma alani vardir', () => {
     expect(ekran).toContain('fatura-form-grid')
-    expect(ekran).toContain('form-panel-sol')
+    expect(ekran).toContain('fatura-bilgi-karti')
     expect(ekran).toContain('form-panel-orta')
     expect(ekran).toContain('form-panel-sag')
+    expect(ekran).not.toContain('form-panel-sol')
     expect(ekran).toContain('bolumFaturaBilgileri')
     expect(ekran).toContain('faturaKalemleri')
     expect(ekran).toContain('toplamlar')
+  })
+
+  it('kalem panelinde ikinci toplam kutusu kapatilir (toplamlar yalniz sag ozet)', () => {
+    expect(ekran).toContain(':ozet-goster="false"')
+    expect(kalemler).toContain('ozetGoster')
+    expect(kalemler).toContain('v-if="ozetGoster"')
   })
 
   it('cari, tur, tarih ve para birimi alanlari vardir', () => {
@@ -57,13 +64,26 @@ describe('FaturaFormEkrani — Faz B', () => {
     expect(ekran).toContain('kesilebilir')
   })
 
-  it('mobil sticky bar ve kirli form korumasi vardir', () => {
+  it('mobil sticky bar, kirli form korumasi ve responsive tek kolon vardir', () => {
     expect(ekran).toContain('fatura-form-mobil-bar')
     expect(ekran).toContain('onBeforeRouteLeave')
     expect(ekran).toContain('kirliMesaj')
     expect(ekran).toContain('@media (max-width: 767px)')
-    expect(ekran).toContain('@media (max-width: 1799px)')
-    expect(ekran).toContain("'orta orta'")
+    expect(ekran).toContain('@media (max-width: 1024px)')
+    expect(ekran).toContain('@media (max-width: 1279px)')
+    expect(ekran).toContain('grid-template-columns: minmax(0, 1fr) 340px')
+  })
+
+  it('ust ozet seridi tur, cari, durum ve fatura no bilgisini i18n anahtarlariyla sunar', () => {
+    expect(ekran).toContain('data-test="fatura-ozet-seridi"')
+    expect(ekran).toContain('data-test="fatura-ozet-cari"')
+    expect(ekran).toContain('data-test="fatura-ozet-durum"')
+    expect(ekran).toContain("t('faturalar.colCari')")
+    expect(ekran).toContain("t('faturalar.colFaturaNo')")
+    expect(ekran).toContain("t('faturalar.alis')")
+    expect(ekran).toContain("t('faturalar.satis')")
+    expect(ekran).toContain('durumEtiket(durumDegeri)')
+    expect(ekran).toContain('mevcutFatura.faturaNumarasi')
   })
 
   it('mobil bar birincil aksiyonu tasir ve etiket duruma gore dogrudur', () => {

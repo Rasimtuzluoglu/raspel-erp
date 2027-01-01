@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import i18n from '../../i18n.js'
 import KokpitGlobalFiltre from '../dashboard/kokpit/KokpitGlobalFiltre.vue'
 import FinansOzetBandi from '../dashboard/kokpit/FinansOzetBandi.vue'
+import AppSelect from '../form/AppSelect.vue'
 import KritikDurumSeridi from '../dashboard/kokpit/KritikDurumSeridi.vue'
 import KpiKart from '../KpiKart.vue'
 
@@ -46,13 +48,16 @@ describe('kokpit üst bandı', () => {
     await wrapper.find('[data-test="donem-GECEN_AY"]').trigger('click')
     expect(wrapper.emitted('update:donem')[0]).toEqual(['GECEN_AY'])
 
-    await wrapper.find('[data-test="para-birimi"]').setValue('USD')
+    const paraSecim = wrapper.findComponent(AppSelect)
+    expect(paraSecim.props('modelValue')).toBe('TRY')
+    paraSecim.vm.$emit('change', 'USD')
+    await nextTick()
     expect(wrapper.emitted('update:paraBirimi')[0]).toEqual(['USD'])
 
     await wrapper.find('[data-test="canli-durum"]').trigger('click')
     expect(wrapper.emitted('canli-degistir')).toHaveLength(1)
 
-    await wrapper.find('[data-test="kokpit-ozellestir"]').trigger('click')
+    await wrapper.find('[data-test="kokpit-duzenle"]').trigger('click')
     expect(wrapper.emitted('ozellestir')).toHaveLength(1)
   })
 
