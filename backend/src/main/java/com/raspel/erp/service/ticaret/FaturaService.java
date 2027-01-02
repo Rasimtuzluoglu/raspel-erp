@@ -125,7 +125,7 @@ public class FaturaService {
     private final SadakatService sadakatService;
     private final com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
     private final com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
-    private final com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
+    private final com.raspel.erp.repository.ik.PersonelRepository personelRepository;
     private final com.raspel.erp.repository.finans.PosTerminaliRepository posTerminaliRepository;
     private final com.raspel.erp.service.finans.DovizKurYardimcisi dovizKurYardimcisi;
     private final com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
@@ -2610,10 +2610,14 @@ public class FaturaService {
                 .filter(Objects::nonNull)
                 .collect(Collectors.toSet());
         if (driverIdler.isEmpty()) return Map.of();
-        return kullaniciRepository.findAllById(driverIdler).stream()
+        return personelRepository.findAllById(driverIdler).stream()
                 .collect(Collectors.toMap(
-                        com.raspel.erp.entity.sistem.Kullanici::getId,
-                        k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername(),
+                        com.raspel.erp.entity.ik.Personel::getId,
+                        p -> {
+                            String ad = p.getAd() == null ? "" : p.getAd().trim();
+                            String soyad = p.getSoyad() == null ? "" : p.getSoyad().trim();
+                            return (ad + " " + soyad).trim();
+                        },
                         (a, b) -> a));
     }
 

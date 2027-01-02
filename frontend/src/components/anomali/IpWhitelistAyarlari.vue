@@ -503,11 +503,16 @@ onMounted(yukle)
   justify-content: flex-end;
 }
 .ip-tablo-sarmal {
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
+/* Masaustunde iki sutunlu kart genisligine sigar; sabit min-width yatay
+   kaydirma cubugu uretiyordu. Yalniz dar ekranda ve dolu listede kaydirma
+   gerekir (asagidaki medya kurali). */
 .ip-tablo {
   width: 100%;
-  min-width: 480px;
+  min-width: 0;
   border-collapse: collapse;
   font-size: var(--font-md);
 }
@@ -523,6 +528,7 @@ onMounted(yukle)
   padding: var(--space-3) var(--space-4);
   color: var(--text-secondary);
   border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
 }
 .ip-tablo code {
   color: var(--text-primary);
@@ -550,13 +556,19 @@ onMounted(yukle)
 }
 .ip-bos {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-8) 0;
+  padding: var(--space-6) var(--space-4);
   color: var(--text-muted);
-  font-size: var(--font-lg);
+  font-size: var(--font-md);
+  text-align: center;
+}
+.ip-bos i {
+  font-size: var(--font-xl);
+  opacity: 0.65;
 }
 @media (max-width: 620px) {
   .ip-form {
@@ -564,6 +576,10 @@ onMounted(yukle)
   }
   .ip-form-aksiyon {
     grid-column: 1;
+  }
+  /* Kaydirma yalniz gercek satir varsa gerekir; bos durumda cubuk cikmaz. */
+  .ip-tablo-sarmal:has(tbody tr) .ip-tablo {
+    min-width: 480px;
   }
 }
 </style>

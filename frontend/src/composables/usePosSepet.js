@@ -28,6 +28,52 @@ import { sepetSatiriBul as posSatiriBul, kullanilanFiyatTipleri, sonrakiFiyatTip
 
 const GERI_AL_PENCERE_MS = 8000
 
+// Sepet satirlarinin kalici/benzersiz kimligi. Satir anahtari olarak fiyat
+// tipi kullanmak, fiyat tipi degisince satiri yeniden yaratiyordu (odak ve
+// durum kaybi); ayni urunun iki manuel satiri ise duplicate key uretiyordu.
+let satirUidSayaci = 0
+
+const yeniSatirUid = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    try {
+      return crypto.randomUUID()
+    } catch {
+      /* guvenli baglam yoksa sayac yedegine dus */
+    }
+  }
+  satirUidSayaci += 1
+  return `pos-satir-${Date.now().toString(36)}-${satirUidSayaci}`
+}
+
+const uidDoluMu = (uid) => uid !== null && uid !== undefined && uid !== ''
+
+const benzersizSatirUid = (kullanilan) => {
+  let uid = yeniSatirUid()
+  while (kullanilan.has(uid)) uid = yeniSatirUid()
+  kullanilan.add(uid)
+  return uid
+}
+
+/**
+ * Dis kaynaktan gelen (kayitli sepet / park / eski oturum) satirlara
+ * eksik veya cakisan `uid` alanini tamamlar. Mevcut benzersiz uid'ler korunur.
+ * @param {Array} liste
+ * @returns {Array} ayni liste (yerinde tamamlanmis)
+ */
+export const uidTamamla = (liste) => {
+  if (!Array.isArray(liste)) return []
+  const kullanilan = new Set()
+  for (const satir of liste) {
+    if (!satir || typeof satir !== 'object') continue
+    if (uidDoluMu(satir.uid) && !kullanilan.has(satir.uid)) {
+      kullanilan.add(satir.uid)
+    } else {
+      satir.uid = benzersizSatirUid(kullanilan)
+    }
+  }
+  return liste
+}
+
 /**
  * Kullanici girdisinden birim fiyat sayisi uretir.
  *
@@ -155,6 +201,8 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
   //   - `birim`: satir birimi (AGIRLIK icin sabit 'kg')
   //   - `fiyatTipi`: satir fiyat tipi etiketi
   const sepeteEkle = async (u, adet = 1, secenekler = null) => {
+    // Eski/elle yazilmis satirlarda uid eksikse tamamla (her yol tutarli kalsin).
+    uidTamamla(sepet.value)
     const terazi = Boolean(secenekler?.terazi)
     const birim = secenekler?.birim || u.birim || 'adet'
     // Sepete giren her satir depodaki MIKTARI biriktirir. Backend
@@ -231,7 +279,11 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
 
     // IYIMSER EKLEME: satir aninda sepete girer (gecikme/cift tiklama sorunu
     // yok); fiyat listesi ve cari gecmisi arka planda zenginlestirilir.
+    const mevcutUidler = new Set(
+      sepet.value.map((s) => s.uid).filter(uidDoluMu)
+    )
     const yeniItem = {
+      uid: benzersizSatirUid(mevcutUidler),
       id: u.id,
       ad: u.ad,
       stokKodu: u.stokKodu,
@@ -503,9 +555,14 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
       bildir.uyari(t('hizliSatis.cogaltFiyatTipiYok', { ad: kaynak.ad }))
       return false
     }
-    // Kopya preset fiyat tipiyle acilir; manuel isaret tasinmaz.
+    // Kopya preset fiyat tipiyle acilir; manuel isaret tasinmaz. Kopya kendi
+    // benzersiz uid'ini alir (kaynakla ayni anahtar duplicate key olurdu).
+    const mevcutUidler = new Set(
+      sepet.value.map((s) => s.uid).filter(uidDoluMu)
+    )
     sepet.value.splice(idx + 1, 0, {
       ...kaynak,
+      uid: benzersizSatirUid(mevcutUidler),
       fiyatTipi: alternatif.ad,
       fiyat: alternatif.fiyat,
       fiyatManuel: false
@@ -545,6 +602,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
     const kayit = geriAlSatir.value
     if (!kayit) return
     const { kalem, idx, mod } = kayit
+    uidTamamla([kalem])
     geriAlSatir.value = null
     clearTimeout(geriAlSatirZamanlayici)
     if (mod === 'cogalt') {
@@ -599,7 +657,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
 
   const sepetGeriAl = () => {
     if (!geriAlSepet.value) return
-    sepet.value = geriAlSepet.value.map((i) => ({ ...i }))
+    sepet.value = uidTamamla(geriAlSepet.value.map((i) => ({ ...i })))
     geriAlSepet.value = null
     clearTimeout(geriAlZamanlayici)
   }
@@ -676,6 +734,7 @@ export function usePosSepet({ t, bildir, seciliMusteri, urunFiyatlariniYukleTek,
     urunFiyatTipleri,
     satirAktifYap,
     stokAsimiUyar,
+    uidTamamla,
     // islemler
     sepeteEkle,
     fiyatTipiDegisti,

@@ -57,19 +57,21 @@ describe('Faz6.1 - basarili eklemeden sonra arama durumu sifirlanir', () => {
     const s = scriptKodu(posKod)
     const blok = blokBul(s, 'const komutTemizle =')
     expect(blok).toContain("katalogArama.value = ''")
-    expect(blok).toContain('urunOnerileri.value = []')
     expect(blok).toContain('komutOnerileriAcik.value = false')
+    expect(blok).not.toContain('urunOnerileri')
   })
 
   it('barkodTarandi basarili her yolda komutTemizle cagirir', () => {
     const blok = blokBul(scriptKodu(posKod), 'const barkodTarandi =')
-    // Katalogda bulundu, sunucuda bulundu, ad aramasinda ilk sonuc.
+    // Katalogda bulundu, izgarada bulundu, sunucuda bulundu, ad aramasinda ilk sonuc.
     expect(blok.match(/komutTemizle\(\)/g)?.length || 0).toBeGreaterThanOrEqual(3)
   })
 
-  it('oneri listesinden secimde de arama temizlenir', () => {
+  it('musteri onerisinden secimde liste kapanir ve musteri secilir', () => {
     const blok = blokBul(scriptKodu(posKod), 'const komutSec =')
-    expect(blok).toContain('komutTemizle()')
+    expect(blok).toContain('musteriSec({ value: o })')
+    expect(blok).toContain('komutOnerileriAcik.value = false')
+    expect(blok).not.toContain('urunOnerileri')
   })
 })
 
@@ -112,10 +114,13 @@ describe('Faz6.3 - ad aramasi yeni urun formunu acmaz', () => {
     expect(blok).toContain('if (adAramasi)')
   })
 
-  it('ad aramasinda ilk sonuc sepete eklenir', () => {
+  it('ad aramasinda ilk sonuc izgaradan (veya sunucudan) sepete eklenir', () => {
     const blok = blokBul(scriptKodu(posKod), 'const barkodTarandi =')
-    expect(blok).toContain('liste[0] || urunOnerileri.value[0]')
-    expect(blok).toContain('else sepeteEkle(ilk, adet)')
+    expect(blok).toContain('gorunenUrunler.value[0]')
+    expect(blok).toContain('const ilk = liste[0]')
+    expect(blok).toContain('sepeteEkle(ilkIzgara, adet)')
+    expect(blok).toContain('sepeteEkle(ilk, adet)')
+    expect(blok).not.toContain('urunOnerileri')
   })
 
   it('yeni urun formu yalniz barkod benzeri aramada acilir', () => {

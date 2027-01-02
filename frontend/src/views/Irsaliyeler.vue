@@ -1196,7 +1196,7 @@ import {
   stokAPI,
   siparisAPI,
   depoAPI,
-  siparisTakipAPI,
+  teslimatAPI,
   pdfAPI,
   excelAPI,
   sohbetEkAPI
@@ -1721,16 +1721,15 @@ const referanslariYukle = async () => {
     stokAPI.getAll({ size: 500 }),
     siparisAPI.getAll({ size: 500 }),
     depoAPI.getAll(),
-    siparisTakipAPI.soforler()
+    teslimatAPI.suruculer()
   ])
   const al = (r) => (r.status === 'fulfilled' ? unwrapList(r.value) : [])
   cariler.value = al(c)
   stoklar.value = al(s)
   siparisler.value = al(sp)
   depolar.value = al(d)
-  soforler.value = al(sf).map((x) =>
-    typeof x === 'string' ? { id: x, ad: x } : { ...x, ad: x.ad || x.soforAd || x.adSoyad || `#${x.id}` }
-  )
+  // Sevk sofuru personel kaydindan gelir (rol=SOFOR, aktif); id=personelId.
+  soforler.value = al(sf)
 }
 
 // ---- Sekme / filtre ----

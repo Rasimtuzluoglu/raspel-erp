@@ -42,28 +42,33 @@ class TeslimatServiceTest {
     @Mock private com.raspel.erp.repository.finans.CariHesapRepository cariHesapRepository;
     @InjectMocks private TeslimatService teslimatService;
 
+    private com.raspel.erp.entity.ik.Personel personel(Long id, String ad, String soyad, String rol) {
+        return com.raspel.erp.entity.ik.Personel.builder()
+                .id(id).ad(ad).soyad(soyad).rol(rol).aktif(true).sirketId(1L).build();
+    }
+
     @Test
-    void suruculer_driverOlmayanKullaniciIcinTumSuruculeriDoner() {
-        Kullanici s1 = Kullanici.builder().id(1L).displayName("Ali").role("DRIVER").build();
-        Kullanici s2 = Kullanici.builder().id(2L).displayName("Veli").role("DRIVER").build();
-        when(kullaniciRepository.findBySirketIdAndRole(1L, "DRIVER")).thenReturn(List.of(s1, s2));
-        when(personelRepository.findBySirketIdAndRolAndAktifTrue(1L, "SOFOR")).thenReturn(List.of());
-        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(Kullanici.builder().id(99L).role("USER").build()));
+    void suruculer_driverOlmayanKullaniciIcinTumSoforPersonelleriniDoner() {
+        com.raspel.erp.entity.ik.Personel s1 = personel(1L, "Ali", "Veli", "SOFOR");
+        com.raspel.erp.entity.ik.Personel s2 = personel(2L, "Ayşe", "Kaya", "SOFOR");
+        when(personelRepository.findBySirketIdAndRolAndAktifTrue(1L, "SOFOR")).thenReturn(List.of(s1, s2));
         when(teslimatRepository.countBySirketIdAndDriverIdAndDurumIn(eq(1L), eq(1L), anyList())).thenReturn(2L);
         when(teslimatRepository.countBySirketIdAndDriverIdAndDurumIn(eq(1L), eq(2L), anyList())).thenReturn(0L);
 
         List<SurucuDTO> sonuc = teslimatService.suruculer(1L, 99L);
 
         assertEquals(2, sonuc.size());
+        assertEquals("Ali Veli", sonuc.get(0).getAd());
+        assertEquals("SOFOR", sonuc.get(0).getRol());
         assertEquals(2L, sonuc.get(0).getBekleyenTeslimatSayisi());
     }
 
     @Test
     void suruculer_driverKendiDisindakiSurucuyuGoremez() {
-        Kullanici s1 = Kullanici.builder().id(1L).displayName("Ali").role("DRIVER").build();
-        when(kullaniciRepository.findBySirketIdAndRole(1L, "DRIVER")).thenReturn(List.of(s1));
-        when(personelRepository.findBySirketIdAndRolAndAktifTrue(1L, "SOFOR")).thenReturn(List.of());
-        when(kullaniciRepository.findById(1L)).thenReturn(Optional.of(Kullanici.builder().id(1L).role("DRIVER").build()));
+        com.raspel.erp.entity.ik.Personel s1 = personel(1L, "Ali", "Veli", "SOFOR");
+        com.raspel.erp.entity.ik.Personel s2 = personel(2L, "Ayşe", "Kaya", "SOFOR");
+        when(personelRepository.findByKullaniciId(1L)).thenReturn(Optional.of(s1));
+        when(personelRepository.findBySirketIdAndRolAndAktifTrue(1L, "SOFOR")).thenReturn(List.of(s1, s2));
         when(teslimatRepository.countBySirketIdAndDriverIdAndDurumIn(1L, 1L, List.of("BEKLEMEDE", "YOLDA"))).thenReturn(1L);
 
         List<SurucuDTO> sonuc = teslimatService.suruculer(1L, 1L);
@@ -73,10 +78,10 @@ class TeslimatServiceTest {
     }
 
     @Test
-    void olustur_surucuOlmayanKullaniciHataVerir() {
+    void olustur_surucuOlmayanPersonelHataVerir() {
         Fatura f = Fatura.builder().id(10L).sirketId(1L).faturaNumarasi("F-1").build();
         when(faturaRepository.findById(10L)).thenReturn(Optional.of(f));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).role("USER").build()));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "DEPOCU")));
 
         TeslimatDTO dto = TeslimatDTO.builder().faturaId(10L).driverId(5L).teslimatAdresi("Adres").build();
         assertThrows(BusinessException.class, () -> teslimatService.olustur(dto, 1L));
@@ -85,9 +90,8 @@ class TeslimatServiceTest {
     @Test
     void olustur_basariliKayitOlusturur() {
         Fatura f = Fatura.builder().id(10L).sirketId(1L).faturaNumarasi("F-1").build();
-        Kullanici surucu = Kullanici.builder().id(5L).displayName("Ali").role("DRIVER").build();
         when(faturaRepository.findById(10L)).thenReturn(Optional.of(f));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(surucu));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
         when(teslimatRepository.saveAndFlush(any(Teslimat.class))).thenAnswer(inv -> {
             Teslimat t = inv.getArgument(0);
             t.setId(1L);
@@ -100,16 +104,16 @@ class TeslimatServiceTest {
         assertEquals(1L, sonuc.getId());
         assertEquals("F-1", sonuc.getFaturaNumarasi());
         assertEquals("BEKLEMEDE", sonuc.getDurum());
+        assertEquals("Ali Veli", sonuc.getDriverAd());
     }
 
     @Test
-    void olustur_soforPersonelineBagliKullaniciyiKabulEder() {
+    void olustur_kullaniciHesabiOlmayanSoforPersoneliniKabulEder() {
         Fatura f = Fatura.builder().id(10L).sirketId(1L).faturaNumarasi("F-1").build();
-        Kullanici surucu = Kullanici.builder().id(7L).sirketId(1L).displayName("Personelli Sofor").role("USER").build();
+        com.raspel.erp.entity.ik.Personel surucu = personel(7L, "Personelli", "Sofor", "SOFOR");
+        surucu.setKullaniciId(null);
         when(faturaRepository.findById(10L)).thenReturn(Optional.of(f));
-        when(kullaniciRepository.findById(7L)).thenReturn(Optional.of(surucu));
-        when(personelRepository.findBySirketIdAndRolAndAktifTrue(1L, "SOFOR"))
-                .thenReturn(List.of(com.raspel.erp.entity.ik.Personel.builder().id(3L).kullaniciId(7L).build()));
+        when(personelRepository.findById(7L)).thenReturn(Optional.of(surucu));
         when(teslimatRepository.saveAndFlush(any(Teslimat.class))).thenAnswer(inv -> {
             Teslimat t = inv.getArgument(0);
             t.setId(1L);
@@ -120,14 +124,14 @@ class TeslimatServiceTest {
         TeslimatDTO sonuc = teslimatService.olustur(dto, 1L);
 
         assertEquals(1L, sonuc.getId());
+        assertEquals(7L, sonuc.getDriverId());
     }
 
     @Test
     void olustur_ayniFaturayaIkinciTeslimatReddedilir() {
         Fatura f = Fatura.builder().id(10L).sirketId(1L).faturaNumarasi("F-1").build();
-        Kullanici surucu = Kullanici.builder().id(5L).displayName("Ali").role("DRIVER").build();
         when(faturaRepository.findById(10L)).thenReturn(Optional.of(f));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(surucu));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
         when(teslimatRepository.findBySirketIdAndFaturaId(1L, 10L))
                 .thenReturn(List.of(Teslimat.builder().id(9L).build()));
 
@@ -138,9 +142,8 @@ class TeslimatServiceTest {
     @Test
     void olustur_fisTeslimEdenAdiniSenkronlar() {
         Fatura f = Fatura.builder().id(10L).sirketId(1L).faturaNumarasi("F-1").build();
-        Kullanici surucu = Kullanici.builder().id(5L).displayName("Ali Veli").role("DRIVER").build();
         when(faturaRepository.findById(10L)).thenReturn(Optional.of(f));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(surucu));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
         when(teslimatRepository.saveAndFlush(any(Teslimat.class))).thenAnswer(inv -> {
             Teslimat t = inv.getArgument(0);
             t.setId(1L);
@@ -175,7 +178,6 @@ class TeslimatServiceTest {
     void durumGuncelle_durumLoguYazar() {
         Teslimat t = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("BEKLEMEDE").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(t));
-        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(Kullanici.builder().id(99L).role("USER").build()));
         when(teslimatRepository.save(any(Teslimat.class))).thenReturn(t);
 
         teslimatService.durumGuncelle(1L, "YOLDA", 1L, 99L);
@@ -202,7 +204,6 @@ class TeslimatServiceTest {
     void durumGuncelle_iptalSebebiZorunluVeNotaYazilir() {
         Teslimat t = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("YOLDA").notlar("Onceki not").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(t));
-        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(Kullanici.builder().id(99L).role("USER").build()));
         when(teslimatRepository.save(any(Teslimat.class))).thenReturn(t);
 
         BusinessException hata = assertThrows(BusinessException.class,
@@ -220,7 +221,7 @@ class TeslimatServiceTest {
     void fotoYukle_urlAyarlar() throws Exception {
         Teslimat t = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("BEKLEMEDE").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(t));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).role("DRIVER").build()));
+        when(personelRepository.findByKullaniciId(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
         when(dosyaDepolama.kaydetResimDogrulamali(anyString(), any())).thenReturn("foto.jpg");
         when(teslimatRepository.save(any(Teslimat.class))).thenReturn(t);
 
@@ -246,14 +247,14 @@ class TeslimatServiceTest {
             t.setId(1L);
             return t;
         });
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).displayName("Ali").build()));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
 
         TeslimatDTO sonuc = teslimatService.siparisTeslimatiUpsert(10L, 5L, 1L, "A Ltd", "Adres");
 
         assertEquals(10L, sonuc.getSiparisId());
         assertEquals(5L, sonuc.getDriverId());
         assertEquals("BEKLEMEDE", sonuc.getDurum());
-        assertEquals("Ali", sonuc.getDriverAd());
+        assertEquals("Ali Veli", sonuc.getDriverAd());
     }
 
     @Test
@@ -261,7 +262,7 @@ class TeslimatServiceTest {
         Teslimat mevcut = Teslimat.builder().id(1L).sirketId(1L).siparisId(10L).driverId(3L).durum("BEKLEMEDE").build();
         when(teslimatRepository.findBySirketIdAndSiparisId(1L, 10L)).thenReturn(List.of(mevcut));
         when(teslimatRepository.save(any(Teslimat.class))).thenReturn(mevcut);
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).displayName("Veli").build()));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Veli", "Kaya", "SOFOR")));
 
         TeslimatDTO sonuc = teslimatService.siparisTeslimatiUpsert(10L, 5L, 1L, "A Ltd", "Adres");
 
@@ -273,7 +274,7 @@ class TeslimatServiceTest {
     void teslimEt_imzaZorunlu() {
         Teslimat t = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("YOLDA").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(t));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).role("DRIVER").build()));
+        when(personelRepository.findByKullaniciId(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
 
         var istek = new TeslimatService.TeslimIstegi("Ahmet Yılmaz", null, null);
         assertThrows(BusinessException.class, () -> teslimatService.teslimEt(1L, istek, null, 1L, 5L));
@@ -283,7 +284,7 @@ class TeslimatServiceTest {
     void teslimEt_teslimAlanZorunlu() {
         Teslimat t = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("YOLDA").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(t));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).role("DRIVER").build()));
+        when(personelRepository.findByKullaniciId(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
         MockMultipartFile imza = new MockMultipartFile("file", "i.png", "image/png", new byte[]{1, 2, 3});
 
         var istek = new TeslimatService.TeslimIstegi("  ", null, null);
@@ -294,7 +295,8 @@ class TeslimatServiceTest {
     void teslimEt_basariliKayitVeFaturaSenkronu() throws Exception {
         Teslimat t = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).faturaId(10L).durum("YOLDA").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(t));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).role("DRIVER").displayName("Ali").build()));
+        when(personelRepository.findByKullaniciId(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
+        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).displayName("Ali").build()));
         when(dosyaDepolama.kaydetResimDogrulamali(eq("teslimat-imzalari"), any())).thenReturn("imza.png");
         when(teslimatRepository.save(any(Teslimat.class))).thenAnswer(inv -> inv.getArgument(0));
         Fatura f = Fatura.builder().id(10L).sirketId(1L).build();
@@ -326,7 +328,9 @@ class TeslimatServiceTest {
         });
         Teslimat kayitli = Teslimat.builder().id(1L).sirketId(1L).siparisId(10L).driverId(5L).durum("BEKLEMEDE").build();
         when(teslimatRepository.findById(1L)).thenReturn(Optional.of(kayitli));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).role("DRIVER").displayName("Ali").build()));
+        when(personelRepository.findByKullaniciId(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
+        when(personelRepository.findById(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
+        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(Kullanici.builder().id(5L).displayName("Ali").build()));
         when(dosyaDepolama.kaydetResimDogrulamali(eq("teslimat-imzalari"), any())).thenReturn("imza.png");
         when(siparisRepository.save(any(com.raspel.erp.entity.ticaret.Siparis.class))).thenAnswer(inv -> inv.getArgument(0));
         MockMultipartFile imza = new MockMultipartFile("file", "i.png", "image/png", new byte[]{1, 2, 3});
@@ -385,8 +389,8 @@ class TeslimatServiceTest {
     @Test
     void irsaliyedenOlustur_yeniTeslimatYoldaOlusur() {
         when(teslimatRepository.findByIrsaliyeId(1L)).thenReturn(Optional.empty());
-        when(kullaniciRepository.findById(9L))
-                .thenReturn(Optional.of(Kullanici.builder().id(9L).displayName("Ali").role("DRIVER").build()));
+        when(personelRepository.findById(9L))
+                .thenReturn(Optional.of(personel(9L, "Ali", "Veli", "SOFOR")));
         when(cariHesapRepository.findById(2L)).thenReturn(Optional.of(
                 com.raspel.erp.entity.finans.CariHesap.builder().id(2L).ad("Müşteri").adres("Adres").build()));
         when(teslimatRepository.saveAndFlush(any(Teslimat.class))).thenAnswer(inv -> {
@@ -399,7 +403,7 @@ class TeslimatServiceTest {
 
         assertEquals(55L, sonuc.getId());
         assertEquals("YOLDA", sonuc.getDurum());
-        assertEquals("Ali", sonuc.getDriverAd());
+        assertEquals("Ali Veli", sonuc.getDriverAd());
     }
 
     @Test
@@ -407,8 +411,8 @@ class TeslimatServiceTest {
         Teslimat mevcut = Teslimat.builder().id(55L).sirketId(1L).irsaliyeId(1L)
                 .driverId(9L).durum("YOLDA").build();
         when(teslimatRepository.findByIrsaliyeId(1L)).thenReturn(Optional.of(mevcut));
-        when(kullaniciRepository.findById(9L))
-                .thenReturn(Optional.of(Kullanici.builder().id(9L).displayName("Ali").build()));
+        when(personelRepository.findById(9L))
+                .thenReturn(Optional.of(personel(9L, "Ali", "Veli", "SOFOR")));
 
         var sonuc = teslimatService.irsaliyedenOlustur(irsaliye());
 
@@ -423,8 +427,8 @@ class TeslimatServiceTest {
                 .driverId(3L).durum("IPTAL").build();
         when(teslimatRepository.findByIrsaliyeId(1L)).thenReturn(Optional.of(mevcut));
         when(teslimatRepository.save(any(Teslimat.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(kullaniciRepository.findById(9L))
-                .thenReturn(Optional.of(Kullanici.builder().id(9L).displayName("Ali").build()));
+        when(personelRepository.findById(9L))
+                .thenReturn(Optional.of(personel(9L, "Ali", "Veli", "SOFOR")));
 
         var sonuc = teslimatService.irsaliyedenOlustur(irsaliye());
 
@@ -469,10 +473,6 @@ class TeslimatServiceTest {
                 .id(3L).telefon("0500 111 22 33").build();
         when(faturaRepository.findById(10L)).thenReturn(Optional.of(
                 Fatura.builder().id(10L).cariHesap(cari).build()));
-        when(kullaniciRepository.findById(9L)).thenReturn(Optional.of(
-                Kullanici.builder().id(9L).role("DRIVER").build()));
-        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(
-                Kullanici.builder().id(99L).role("USER").build()));
 
         TeslimatDTO dto = teslimatService.getir(5L, 1L, 99L);
 
@@ -487,10 +487,6 @@ class TeslimatServiceTest {
         when(teslimatRepository.findById(6L)).thenReturn(Optional.of(t));
         when(faturaRepository.findById(11L)).thenReturn(Optional.of(
                 Fatura.builder().id(11L).build()));
-        when(kullaniciRepository.findById(9L)).thenReturn(Optional.of(
-                Kullanici.builder().id(9L).role("DRIVER").build()));
-        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(
-                Kullanici.builder().id(99L).role("USER").build()));
 
         TeslimatDTO dto = teslimatService.getir(6L, 1L, 99L);
 
@@ -502,16 +498,14 @@ class TeslimatServiceTest {
         Teslimat kendi = Teslimat.builder().id(1L).sirketId(1L).driverId(5L).durum("BEKLEMEDE").build();
         Teslimat digeri = Teslimat.builder().id(2L).sirketId(1L).driverId(6L).durum("BEKLEMEDE").build();
         when(teslimatRepository.findBySirketId(1L)).thenReturn(List.of(kendi, digeri));
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(
-                Kullanici.builder().id(5L).role("DRIVER").build()));
-        when(kullaniciRepository.findAllById(any())).thenReturn(List.of(
-                Kullanici.builder().id(5L).displayName("Ali").role("DRIVER").build()));
+        when(personelRepository.findByKullaniciId(5L)).thenReturn(Optional.of(personel(5L, "Ali", "Veli", "SOFOR")));
+        when(personelRepository.findAllById(any())).thenReturn(List.of(personel(5L, "Ali", "Veli", "SOFOR")));
 
         List<TeslimatDTO> sonuc = teslimatService.board(1L, null, null, 5L);
 
         assertEquals(1, sonuc.size());
         assertEquals(1L, sonuc.get(0).getId());
-        assertEquals("Ali", sonuc.get(0).getDriverAd());
+        assertEquals("Ali Veli", sonuc.get(0).getDriverAd());
     }
 
     @Test
@@ -521,10 +515,7 @@ class TeslimatServiceTest {
         Teslimat beta = Teslimat.builder().id(2L).sirketId(1L).driverId(5L)
                 .musteriAdi("Beta A.Ş.").faturaNumarasi("F-2").durum("BEKLEMEDE").build();
         when(teslimatRepository.findBySirketId(1L)).thenReturn(List.of(acme, beta));
-        when(kullaniciRepository.findById(99L)).thenReturn(Optional.of(
-                Kullanici.builder().id(99L).role("USER").build()));
-        when(kullaniciRepository.findAllById(any())).thenReturn(List.of(
-                Kullanici.builder().id(5L).displayName("Ali").role("DRIVER").build()));
+        when(personelRepository.findAllById(any())).thenReturn(List.of(personel(5L, "Ali", "Veli", "SOFOR")));
 
         List<TeslimatDTO> sonuc = teslimatService.board(1L, null, "acme", 99L);
 

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
@@ -302,6 +302,30 @@ describe('PosSepetPaneli — adet ve fiyat girdileri', () => {
     expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-giris-input\s*\{\s*min-height:\s*44px/)
   })
 
+  it('fiyat tipi secimi "Perakende" etiketini kirpmayacak genislikte tanimlidir', () => {
+    // 92px'te etiket alani "Perakende" icin yetmiyordu ("Perak..." diye
+    // kirpiliyordu). 112px + 8px dolgu + 24px ok genisligi tam etiketi gosterir.
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/PosSepetPaneli.vue'), 'utf8')
+    expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-tip-select\s*\{[^}]*flex:\s*0 0 112px/)
+    expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-tip-select\s*\{[^}]*min-width:\s*112px/)
+    expect(kaynak).toMatch(/\.sepet-kontroller \.fiyat-tip-select\.p-select\s*\{[^}]*min-width:\s*112px/)
+    expect(kaynak).toMatch(
+      /\.sepet-kontroller \.fiyat-tip-select :deep\(\.p-select-label\)\s*\{[^}]*padding:\s*0 var\(--space-3\)/
+    )
+    expect(kaynak).toMatch(
+      /\.sepet-kontroller \.fiyat-tip-select :deep\(\.p-select-dropdown\)\s*\{[^}]*width:\s*24px/
+    )
+  })
+
+  it('fiyat tipi secimi tam degeri title ve erisilebilir ad olarak sunar', () => {
+    const w = kur({ sepet: [urun({ fiyatTipi: 'Perakende' })] })
+    const select = w.find('.fiyat-tip-select')
+    expect(select.attributes('title')).toBe('Perakende')
+    expect(w.find('.p-select-label').attributes('aria-label')).toBe(
+      i18n.global.t('hizliSatis.fiyatTipi')
+    )
+  })
+
   it('esc taslagi temizler ve commit yaymaz', async () => {
     const w = kur({ sepet: [urun()] })
     const girdi = w.find('.fiyat-giris-input')
@@ -464,5 +488,41 @@ describe('PosSepetPaneli — satir eylem menusu', () => {
     expect(sifirla).toBeTruthy()
     await sifirla.trigger('click')
     expect(w.emitted('adedi-sifirla')).toEqual([[0]])
+  })
+})
+
+describe('PosSepetPaneli — kalici satir anahtari (uid)', () => {
+  it('aynı ürünün iki manuel satırı uid ile benzersiz anahtarlanır (duplicate key yok)', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const w = kur({
+      sepet: [
+        urun({ uid: 'uid-1', fiyatTipi: 'Manuel Fiyat', fiyatManuel: true }),
+        urun({ uid: 'uid-2', fiyatTipi: 'Manuel Fiyat', fiyatManuel: true })
+      ]
+    })
+    expect(w.findAll('.sepet-item')).toHaveLength(2)
+    const uyarilar = warn.mock.calls.flat().join(' ')
+    warn.mockRestore()
+    expect(uyarilar).not.toMatch(/Duplicate keys/i)
+  })
+
+  it('fiyat tipi degisince satir DOM elemani yeniden olusturulmaz (odak korunur)', async () => {
+    const satir = urun({ uid: 'uid-1', fiyatTipi: 'Perakende' })
+    const w = kur({ sepet: [satir] })
+    const ilkEleman = w.find('.sepet-item').element
+    await w.setProps({
+      sepet: [{ ...satir, fiyatTipi: 'Manuel Fiyat', fiyatManuel: true, fiyat: 12 }]
+    })
+    const sonrakiEleman = w.find('.sepet-item').element
+    expect(sonrakiEleman).toBe(ilkEleman)
+    expect(w.find('.sepet-manuel-rozet').exists()).toBe(true)
+  })
+
+  it('uid yoksa bile satir anahtari karsilastirma icinde fiyat tipine bagimli degildir', async () => {
+    const satir = urun({ fiyatTipi: 'Perakende' })
+    const w = kur({ sepet: [satir] })
+    const ilkEleman = w.find('.sepet-item').element
+    await w.setProps({ sepet: [{ ...satir, fiyatTipi: 'Toptan' }] })
+    expect(w.find('.sepet-item').element).toBe(ilkEleman)
   })
 })

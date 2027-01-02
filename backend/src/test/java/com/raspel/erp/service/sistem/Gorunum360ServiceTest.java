@@ -30,6 +30,7 @@ class Gorunum360ServiceTest {
     @Mock private CariHesapRepository cariHesapRepository;
     @Mock private TeslimatRepository teslimatRepository;
     @Mock private MaliyetService maliyetService;
+    @Mock private com.raspel.erp.repository.ik.PersonelRepository personelRepository;
     @InjectMocks private Gorunum360Service service;
 
     @Test

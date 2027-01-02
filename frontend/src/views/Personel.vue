@@ -431,7 +431,7 @@
               option-value="id"
               show-clear
               filter
-              :placeholder="personelForm.rol === 'SOFOR' ? t('personel.kullaniciSec') : t('personel.kullaniciOpsiyonel')"
+              :placeholder="t('personel.kullaniciOpsiyonel')"
               class="w-full"
             />
           </div>
@@ -463,6 +463,72 @@
               show-button-bar
               class="w-full"
             />
+          </div>
+        </div>
+        <div
+          class="sgk-bolum"
+          role="group"
+          :aria-label="t('personel.bolumResmi')"
+        >
+          <h4 class="sgk-bolum-baslik">
+            <i
+              class="pi pi-id-card"
+              aria-hidden="true"
+            />
+            {{ t('personel.bolumResmi') }}
+          </h4>
+          <div class="field-row">
+            <div class="field">
+              <label for="personel-sigorta-no">{{ t('personel.sigortaNo') }}</label><InputText
+                id="personel-sigorta-no"
+                v-model="personelForm.sigortaNo"
+                class="w-full"
+                maxlength="30"
+              />
+            </div>
+            <div class="field">
+              <label for="personel-meslek-kodu">{{ t('personel.meslekKodu') }}</label><InputText
+                id="personel-meslek-kodu"
+                v-model="personelForm.meslekKodu"
+                class="w-full"
+                maxlength="20"
+                :placeholder="t('personel.meslekKoduIpucu')"
+              />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="personel-calisma-turu">{{ t('personel.calismaTuru') }}</label>
+              <AppSelect
+                id="personel-calisma-turu"
+                v-model="personelForm.calismaTuru"
+                :options="calismaTuruSecenekleri"
+                :placeholder="t('personel.calismaTuru')"
+                :aria-label="t('personel.calismaTuru')"
+                show-clear
+                class="w-full"
+              />
+            </div>
+            <div class="field">
+              <label for="personel-uyruk">{{ t('personel.uyruk') }}</label><InputText
+                id="personel-uyruk"
+                v-model="personelForm.uyruk"
+                class="w-full"
+                maxlength="30"
+                :placeholder="t('personel.uyrukIpucu')"
+              />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="personel-cikis-kodu">{{ t('personel.cikisKodu') }}</label><InputText
+                id="personel-cikis-kodu"
+                v-model="personelForm.cikisKodu"
+                class="w-full"
+                maxlength="10"
+                :placeholder="t('personel.cikisKoduIpucu')"
+              />
+            </div>
           </div>
         </div>
         <div class="field-row">
@@ -721,6 +787,7 @@ import KpiKart from '../components/KpiKart.vue'
 import SatirEylemleri from '../components/SatirEylemleri.vue'
 import PersonelDetayDrawer from '../components/PersonelDetayDrawer.vue'
 import SkeletonLoader from '../components/SkeletonLoader.vue'
+import AppSelect from '../components/form/AppSelect.vue'
 import { useI18n } from 'vue-i18n'
 import { getLocalDateString } from '../utils/format.js'
 const toastBildirim = useToastBildirim()
@@ -889,6 +956,14 @@ const durumEtiket = (durum) => ({
 
 const izinTuruSecenekleri = computed(() => izinTurleri.map((k) => ({ label: izinTuruEtiket(k), value: k })))
 
+const calismaTuruSecenekleri = computed(() => [
+  { value: 'TAM_ZAMANLI', label: t('personel.calismaTuruTAM_ZAMANLI') },
+  { value: 'KISMI_ZAMANLI', label: t('personel.calismaTuruKISMI_ZAMANLI') },
+  { value: 'BELIRLI_SUREDLI', label: t('personel.calismaTuruBELIRLI_SUREDLI') },
+  { value: 'BELIRSIZ_SUREDLI', label: t('personel.calismaTuruBELIRSIZ_SUREDLI') },
+  { value: 'DENEME_SUREDLI', label: t('personel.calismaTuruDENEME_SUREDLI') }
+])
+
 function defaultForm() {
   return {
     ad: '',
@@ -901,6 +976,11 @@ function defaultForm() {
     pozisyon: '',
     rol: '',
     kullaniciId: null,
+    sigortaNo: '',
+    meslekKodu: '',
+    calismaTuru: null,
+    cikisKodu: '',
+    uyruk: '',
     maas: null,
     telefon: '',
     email: '',
@@ -1024,6 +1104,11 @@ const personelDialogAc = (data) => {
   personelForm.value = data
     ? {
         ...data,
+        sigortaNo: data.sigortaNo || '',
+        meslekKodu: data.meslekKodu || '',
+        calismaTuru: data.calismaTuru || null,
+        cikisKodu: data.cikisKodu || '',
+        uyruk: data.uyruk || '',
         dogumTarihi: data.dogumTarihi ? new Date(data.dogumTarihi) : null,
         iseGirisTarihi: data.iseGirisTarihi ? new Date(data.iseGirisTarihi) : new Date(),
         cikisTarihi: data.cikisTarihi ? new Date(data.cikisTarihi) : null
@@ -1421,6 +1506,24 @@ const izinKaydet = async () => {
   font-size: var(--font-md);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
+}
+.sgk-bolum {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-muted);
+}
+.sgk-bolum-baslik {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-md);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
 }
 .w-full {
   width: 100%;

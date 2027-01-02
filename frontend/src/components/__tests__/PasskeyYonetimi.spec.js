@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import i18n from '../../i18n.js'
 import PasskeyYonetimi from '../PasskeyYonetimi.vue'
@@ -112,6 +114,30 @@ describe('PasskeyYonetimi', () => {
 
     expect(apiMock.kayitSecenekleri).not.toHaveBeenCalled()
     expect(w.text()).toContain(i18n.global.t('passkey.parolaZorunlu'))
+    w.unmount()
+  })
+
+  it('boş durum kompakt ikonlu bloktur; tablo başlık ve kenarlıkları sadedir', async () => {
+    const kaynak = readFileSync(join(process.cwd(), 'src/components/PasskeyYonetimi.vue'), 'utf8')
+    expect(kaynak).toContain('class="passkey-tablo"')
+    expect(kaynak).not.toContain('striped-rows')
+    expect(kaynak).toMatch(
+      /\.passkey-tablo(?:\.p-datatable)? :deep\(\.p-datatable-thead > tr > th\)[\s\S]*?background:\s*transparent/
+    )
+    expect(kaynak).toMatch(
+      /\.passkey-tablo(?:\.p-datatable)? :deep\(\.p-datatable-thead > tr > th\)[\s\S]*?color:\s*var\(--text-muted\)/
+    )
+    expect(kaynak).toMatch(
+      /\.passkey-tablo(?:\.p-datatable)? :deep\(\.p-datatable-tbody > tr > td\)[\s\S]*?border-bottom:\s*1px solid var\(--border\)/
+    )
+
+    const w = mountEt()
+    await flushPromises()
+    const bos = w.find('[data-test="passkey-bos"]')
+    expect(bos.exists()).toBe(true)
+    expect(bos.text()).toContain(i18n.global.t('passkey.yok'))
+    expect(bos.find('i').exists()).toBe(true)
+    expect(w.find('.empty-state').exists()).toBe(false)
     w.unmount()
   })
 })

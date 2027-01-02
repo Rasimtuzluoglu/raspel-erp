@@ -45,6 +45,7 @@ public class Gorunum360Service {
     private final CariHesapRepository cariHesapRepository;
     private final TeslimatRepository teslimatRepository;
     private final MaliyetService maliyetService;
+    private final com.raspel.erp.repository.ik.PersonelRepository personelRepository;
 
     // ---------------- Stok Kâr 360 ----------------
 
@@ -148,14 +149,25 @@ public class Gorunum360Service {
                     .toList();
         }
 
+        Set<Long> driverIdleri = hepsi.stream().map(Teslimat::getDriverId)
+                .filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toSet());
+        Map<Long, String> driverAdlari = new HashMap<>();
+        if (!driverIdleri.isEmpty()) {
+            for (com.raspel.erp.entity.ik.Personel p : personelRepository.findAllById(driverIdleri)) {
+                String ad = ((p.getAd() != null ? p.getAd().trim() : "")
+                        + " " + (p.getSoyad() != null ? p.getSoyad().trim() : "")).trim();
+                if (!ad.isEmpty()) driverAdlari.put(p.getId(), ad);
+            }
+        }
         Map<Long, Gorunum360DTO.Calisan> map = new LinkedHashMap<>();
         long toplam = 0, tamamlanan = 0;
         for (Teslimat t : hepsi) {
             if (t.getDriverId() == null) continue;
             Gorunum360DTO.Calisan c = map.computeIfAbsent(t.getDriverId(), id -> Gorunum360DTO.Calisan.builder()
                     .id(id)
-                    .ad(t.getTeslimEdenAd() != null ? t.getTeslimEdenAd() : ("Şoför #" + id))
-                    .rol("DRIVER")
+                    .ad(driverAdlari.getOrDefault(id,
+                            t.getTeslimEdenAd() != null ? t.getTeslimEdenAd() : ("Şoför #" + id)))
+                    .rol("SOFOR")
                     .toplamTeslimat(0).tamamlananTeslimat(0).bekleyenTeslimat(0)
                     .teslimTutari(BigDecimal.ZERO)
                     .build());

@@ -488,6 +488,16 @@
     "introText": "Manage your profile, security, appearance, notifications, printing and brand preferences; reach integrations and management pages from one place.",
     "genelBakis": "Overview",
     "ozetAciklama": "Your account, security and preferences in one place.",
+    "eposta": "Email",
+    "sirket": "Company",
+    "hesapOlusturma": "Account created",
+    "bildirimSayisi": "{acik} / {toplam} types on",
+    "bildirimTurleri": "Enabled notification types",
+    "bildirimleriDuzenle": "Edit notifications",
+    "faturaSablonu": "Invoice template",
+    "fisOzeti": "{genislik} mm · {fiyat}",
+    "faturaSablonuTasarla": "Design invoice template",
+    "yazdirmaAyarlari": "Print settings",
     "profilKarti": "Profile",
     "guvenlikKarti": "Security",
     "gorunumKarti": "Appearance",
@@ -745,7 +755,11 @@
       "onayAyarlari": "Module-based approval thresholds and auto-approval rules.",
       "kategoriler": "Product and stock categories, hierarchy and ordering.",
       "yasal": "Terms of use, privacy policy and KVKK texts."
-    }
+    },
+    "sablonOzellikLogo": "Company logo, title and tax details",
+    "sablonOzellikTablosu": "VAT breakdown, line-item table and totals",
+    "sablonOzellikOdeme": "Due date, payment and bank/IBAN details",
+    "sablonOzellikCikti": "A4, thermal and PDF output support"
   },
   "ibanDogrula": {
     "baslik": "IBAN Validator",
@@ -1018,7 +1032,9 @@
     "otomasyon": "Automation",
     "eBelge": "e-Ledger / e-SMM",
     "voip": "Call Center (VoIP)",
-    "virman": "Transfers"
+    "virman": "Transfers",
+    "sahaTakip": "Live Field Tracking",
+    "resmiIk": "Official HR"
   },
   "notFound": {
     "bulunamadi": "The page you are looking for was not found.",

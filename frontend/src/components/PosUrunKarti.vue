@@ -1,7 +1,7 @@
 ﻿<template>
   <div
     class="product-kart-sarmal"
-    role="presentation"
+    role="group"
   >
     <div
       :id="domId"
@@ -11,9 +11,8 @@
         sepette: sepetteAdet > 0,
         'izgara-odakli': odakli
       }"
-      role="option"
+      role="button"
       :tabindex="tabindex === undefined ? 0 : tabindex"
-      :aria-selected="odakli"
       :aria-disabled="stokYokMu(urun)"
       :title="kodMetni"
       @click="emit('sec')"
@@ -65,10 +64,12 @@
         class="sepette-rozet"
       >{{ sepetteAdet }}</span>
     </div>
-    <!-- Favori dugmesi role=option kartin icinde degil, sarmalayicinin kardes
-         cocugu olarak durur (axe nested-interactive / aria-required-children).
-         Sarmalayici position: relative oldugu icin kartin sag ust kosesine
-         absolute konumlanir ve kartla birlikte kayar. -->
+    <!-- Favori dugmesi role=button kartin icinde degil, sarmalayicinin kardes
+         cocugu olarak durur (kart da bir butondur; ic ice etkilesimli ogeler axe
+         nested-interactive ihlali uretir). Sarmalayici role=group oldugu icin
+         buton + buton kardesligi gecerlidir. Sarmalayici position: relative
+         oldugu icin yildiz kartin sag ust kosesine absolute konumlanir ve
+         kartla birlikte kayar. -->
     <button
       type="button"
       class="favori-yildiz"
@@ -100,7 +101,8 @@ const props = defineProps({
   cariFiyat: { type: Number, default: null },
   sepetteAdet: { type: Number, default: 0 },
   // Izgara klavyeyle gezilebilirken (HizliSatis `urunIzgaraOdak`) aktif kart
-  // vurgulanir ve `aria-selected` ile duyurulur. Roving tabindex: odakli kart 0,
+  // `izgara-odakli` sinifiyla gorsel olarak vurgulanir (kart role=button
+  // oldugu icin aria-selected kullanilmaz). Roving tabindex: odakli kart 0,
   // digerleri -1 (Tab tek seferde ızgaraya girer, ok tuslari icerde gezer).
   odakli: { type: Boolean, default: false },
   tabindex: { type: Number, default: undefined },

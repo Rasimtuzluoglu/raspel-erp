@@ -3,7 +3,6 @@ package com.raspel.erp.service.ticaret;
 import com.raspel.erp.dto.ticaret.SurucuDTO;
 import com.raspel.erp.dto.ticaret.TeslimatDTO;
 import com.raspel.erp.dto.ticaret.TeslimatDurumLogDTO;
-import com.raspel.erp.entity.sistem.Kullanici;
 import com.raspel.erp.entity.ticaret.Fatura;
 import com.raspel.erp.entity.ticaret.Siparis;
 import com.raspel.erp.entity.ticaret.Teslimat;
@@ -71,48 +70,29 @@ public class TeslimatService {
 
     @Transactional(readOnly = true)
     public List<SurucuDTO> suruculer(Long sirketId, Long kullaniciId) {
-        boolean driverMi = driverMi(kullaniciId);
-
-        // Şoför listesi: rol=SOFOR personelin bağlı kullanıcı hesabı + geriye uyum için
-        // personele bağlı olmayan DRIVER rolü kullanıcılar.
-        java.util.LinkedHashMap<Long, Kullanici> birlesik = new java.util.LinkedHashMap<>();
-        java.util.Set<Long> bagliKullaniciIdleri = new java.util.HashSet<>();
-        for (com.raspel.erp.entity.ik.Personel p
-                : personelRepository.findBySirketIdAndRolAndAktifTrue(sirketId, "SOFOR")) {
-            if (p.getKullaniciId() == null) continue;
-            bagliKullaniciIdleri.add(p.getKullaniciId());
-            kullaniciRepository.findById(p.getKullaniciId()).ifPresent(k -> birlesik.put(k.getId(), k));
-        }
-        for (Kullanici k : kullaniciRepository.findBySirketIdAndRole(sirketId, "DRIVER")) {
-            if (!bagliKullaniciIdleri.contains(k.getId())) {
-                birlesik.put(k.getId(), k);
-            }
-        }
-
-        return birlesik.values().stream()
-                .filter(s -> !driverMi || s.getId().equals(kullaniciId))
-                .map(s -> SurucuDTO.builder()
-                        .id(s.getId())
-                        .ad(s.getDisplayName() != null ? s.getDisplayName() : s.getUsername())
-                        .rol(s.getRole())
+        if (sirketId == null) return List.of();
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        return personelRepository.findBySirketIdAndRolAndAktifTrue(sirketId, "SOFOR").stream()
+                .filter(p -> kendiPersonelId == null || kendiPersonelId.equals(p.getId()))
+                .map(p -> SurucuDTO.builder()
+                        .id(p.getId())
+                        .ad(surucuAdi(p))
+                        .rol(p.getRol())
                         .bekleyenTeslimatSayisi(teslimatRepository
-                                .countBySirketIdAndDriverIdAndDurumIn(sirketId, s.getId(), BEKLEYEN_DURUMLAR))
+                                .countBySirketIdAndDriverIdAndDurumIn(sirketId, p.getId(), BEKLEYEN_DURUMLAR))
                         .build())
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<TeslimatDTO> teslimatlar(Long sirketId, Long driverId, Long kullaniciId) {
-        Long hedefDriverId = driverId;
-        if (driverMi(kullaniciId)) {
-            // Şoför yalnızca kendi teslimatlarını görebilir.
-            hedefDriverId = kullaniciId;
-        }
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        Long hedefDriverId = kendiPersonelId != null ? kendiPersonelId : driverId;
         if (hedefDriverId == null) {
             throw new BusinessException("Şoför belirtilmedi");
         }
-        String driverAd = kullaniciRepository.findById(hedefDriverId)
-                .map(k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername())
+        String driverAd = personelRepository.findById(hedefDriverId)
+                .map(this::surucuAdi)
                 .orElse(null);
         return teslimatRepository.findBySirketIdAndDriverIdOrderByOlusturmaTarihiDesc(sirketId, hedefDriverId)
                 .stream()
@@ -127,7 +107,8 @@ public class TeslimatService {
     @Transactional(readOnly = true)
     public List<TeslimatDTO> board(Long sirketId, Long driverId, String q, Long kullaniciId) {
         if (sirketId == null) return List.of();
-        Long hedefDriverId = driverMi(kullaniciId) ? kullaniciId : driverId;
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        Long hedefDriverId = kendiPersonelId != null ? kendiPersonelId : driverId;
         String arama = q == null ? "" : q.trim().toLowerCase();
         List<Teslimat> liste = teslimatRepository.findBySirketId(sirketId).stream()
                 .filter(t -> hedefDriverId == null || hedefDriverId.equals(t.getDriverId()))
@@ -145,11 +126,7 @@ public class TeslimatService {
                 .map(Teslimat::getDriverId)
                 .filter(java.util.Objects::nonNull)
                 .collect(java.util.stream.Collectors.toSet());
-        java.util.Map<Long, String> driverAdlari = kullaniciRepository.findAllById(driverIdleri).stream()
-                .collect(java.util.stream.Collectors.toMap(
-                        Kullanici::getId,
-                        k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername(),
-                        (a, b) -> a));
+        java.util.Map<Long, String> driverAdlari = surucuAdlari(driverIdleri);
         return liste.stream()
                 .map(t -> toDTO(t, driverAdlari.get(t.getDriverId())))
                 .collect(Collectors.toList());
@@ -194,11 +171,7 @@ public class TeslimatService {
         if (sirketId == null || !sirketId.equals(fatura.getSirketId())) {
             throw new BusinessException("Bu faturaya erişim yetkiniz yok");
         }
-        Kullanici surucu = kullaniciRepository.findById(dto.getDriverId())
-                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", dto.getDriverId()));
-        if (!gecerliSurucu(surucu)) {
-            throw new BusinessException("Seçilen kullanıcı şoför değil (DRIVER rolü veya aktif şoför personeli olmalı)");
-        }
+        com.raspel.erp.entity.ik.Personel surucu = surucuDogrula(dto.getDriverId(), sirketId);
         if (!teslimatRepository.findBySirketIdAndFaturaId(sirketId, fatura.getId()).isEmpty()) {
             throw new BusinessException("Bu fiş için zaten teslimat kaydı var");
         }
@@ -231,21 +204,21 @@ public class TeslimatService {
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw new BusinessException("Bu fiş için zaten teslimat kaydı var");
         }
+        String surucuAd = surucuAdi(surucu);
         if (fatura.getTeslimEden() == null || fatura.getTeslimEden().isBlank()) {
-            fatura.setTeslimEden(surucu.getDisplayName() != null ? surucu.getDisplayName() : surucu.getUsername());
+            fatura.setTeslimEden(surucuAd);
             faturaRepository.save(fatura);
         }
 
         if (sirketId != null) {
             Long bildirimSirketId = sirketId;
-            String surucuAd = surucu.getDisplayName();
             String adres = (musteriAdi != null ? musteriAdi + " - " : "")
                     + (t.getTeslimatAdresi() != null ? t.getTeslimatAdresi() : "");
             com.raspel.erp.support.AfterCommitExecutor.calistir(() -> bildirimService.bildirimGonder(bildirimSirketId, "TESLIMAT",
                     "Yeni teslimat atandı: " + surucuAd, adres));
         }
 
-        return toDTO(t, surucu.getDisplayName() != null ? surucu.getDisplayName() : surucu.getUsername());
+        return toDTO(t, surucuAd);
     }
 
     /** İrsaliye sevkinde otomatik teslimat oluşturur (idempotent). */
@@ -272,11 +245,7 @@ public class TeslimatService {
         if (i.getSoforId() == null) {
             throw new BusinessException("Sevk için şoför seçilmelidir");
         }
-        Kullanici surucu = kullaniciRepository.findById(i.getSoforId())
-                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", i.getSoforId()));
-        if (!gecerliSurucu(surucu)) {
-            throw new BusinessException("Seçilen kullanıcı şoför değil (DRIVER rolü veya aktif şoför personeli olmalı)");
-        }
+        surucuDogrula(i.getSoforId(), i.getSirketId());
         String adres = i.getTeslimatAdresi();
         if (adres == null || adres.isBlank()) {
             adres = i.getCariHesapId() != null
@@ -347,9 +316,7 @@ public class TeslimatService {
 
     private TeslimatDTO teslimatDTOBasit(Teslimat t) {
         String driverAd = t.getDriverId() != null
-                ? kullaniciRepository.findById(t.getDriverId())
-                    .map(k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername())
-                    .orElse(null)
+                ? personelRepository.findById(t.getDriverId()).map(this::surucuAdi).orElse(null)
                 : null;
         return toDTO(t, driverAd);
     }
@@ -377,9 +344,9 @@ public class TeslimatService {
                     .build();
             t = teslimatRepository.save(t);
         }
-        String driverAd = kullaniciRepository.findById(driverId)
-                .map(k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername())
-                .orElse(null);
+        String driverAd = driverId != null
+                ? personelRepository.findById(driverId).map(this::surucuAdi).orElse(null)
+                : null;
         return toDTO(t, driverAd);
     }
 
@@ -428,7 +395,8 @@ public class TeslimatService {
         if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
-        if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        if (kendiPersonelId != null && !kendiPersonelId.equals(t.getDriverId())) {
             throw new BusinessException("Yalnızca kendi teslimatlarınıza fotoğraf yükleyebilirsiniz");
         }
         if (file == null || file.isEmpty()) {
@@ -468,7 +436,8 @@ public class TeslimatService {
         if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
-        if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        if (kendiPersonelId != null && !kendiPersonelId.equals(t.getDriverId())) {
             throw new BusinessException("Yalnızca kendi teslimatlarınızı güncelleyebilirsiniz");
         }
         String oncekiDurum = t.getDurum();
@@ -499,7 +468,8 @@ public class TeslimatService {
         if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
-        if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        if (kendiPersonelId != null && !kendiPersonelId.equals(t.getDriverId())) {
             throw new BusinessException("Yalnızca kendi teslimatlarınızın geçmişini görebilirsiniz");
         }
         return durumLogRepository.findByTeslimatIdOrderByOlusturmaTarihiDesc(id).stream()
@@ -531,9 +501,9 @@ public class TeslimatService {
     @Transactional(readOnly = true)
     public TeslimatDTO getir(Long id, Long sirketId, Long kullaniciId) {
         Teslimat t = teslimatDogrula(id, sirketId, kullaniciId);
-        String driverAd = t.getDriverId() != null ? kullaniciRepository.findById(t.getDriverId())
-                .map(k -> k.getDisplayName() != null ? k.getDisplayName() : k.getUsername())
-                .orElse(null) : null;
+        String driverAd = t.getDriverId() != null
+                ? personelRepository.findById(t.getDriverId()).map(this::surucuAdi).orElse(null)
+                : null;
         return toDTO(t, driverAd);
     }
 
@@ -589,7 +559,7 @@ public class TeslimatService {
         if (sirketId == null || !sirketId.equals(s.getSirketId())) {
             throw new BusinessException("Bu siparişe erişim yetkiniz yok");
         }
-        Long driverId = s.getDriverId() != null ? s.getDriverId() : kullaniciId;
+        Long driverId = s.getDriverId() != null ? s.getDriverId() : kullaniciIcinPersonelId(kullaniciId);
         TeslimatDTO teslimat = siparisTeslimatiUpsert(siparisId, driverId, s.getSirketId(), null, null);
         TeslimatDTO sonuc = teslimEt(teslimat.getId(), istek, imza, sirketId, kullaniciId);
         s.setDurum("TESLIM_EDILDI");
@@ -626,7 +596,8 @@ public class TeslimatService {
         if (sirketId == null || !sirketId.equals(t.getSirketId())) {
             throw new BusinessException("Bu teslimata erişim yetkiniz yok");
         }
-        if (driverMi(kullaniciId) && !kullaniciId.equals(t.getDriverId())) {
+        Long kendiPersonelId = kullaniciIcinPersonelId(kullaniciId);
+        if (kendiPersonelId != null && !kendiPersonelId.equals(t.getDriverId())) {
             throw new BusinessException("Yalnızca kendi teslimatlarınıza erişebilirsiniz");
         }
         return t;
@@ -639,23 +610,60 @@ public class TeslimatService {
         return false;
     }
 
-    private boolean driverMi(Long kullaniciId) {
-        if (kullaniciId == null) return false;
-        return kullaniciRepository.findById(kullaniciId)
-                .map(this::gecerliSurucu)
-                .orElse(false);
+    /**
+     * Kullanici hesabina bagli aktif SOFOR personelinin id'si. Sadece giris yapan
+     * sofor kullanicisinin kendi kayitlarini gormesi icin kullanilir; sofor listesi
+     * ve atamalar kullanici hesabindan bagimsizdir.
+     */
+    @Transactional(readOnly = true)
+    public Long kullaniciIcinPersonelId(Long kullaniciId) {
+        if (kullaniciId == null) return null;
+        return personelRepository.findByKullaniciId(kullaniciId)
+                .filter(p -> Boolean.TRUE.equals(p.getAktif())
+                        && "SOFOR".equalsIgnoreCase(p.getRol() == null ? "" : p.getRol()))
+                .map(com.raspel.erp.entity.ik.Personel::getId)
+                .orElse(null);
     }
 
     /**
-     * Sofor olarak atanabilir kullanici: DRIVER rolu VEYA aktif SOFOR personeline
-     * bagli kullanici. suruculer() listesi ile ayni kural (tutarlilik).
+     * Sofor atamalari icin gecerli personel: ayni sirkette, aktif ve rol=SOFOR.
      */
-    public boolean gecerliSurucu(Kullanici k) {
-        if (k == null) return false;
-        if ("DRIVER".equalsIgnoreCase(k.getRole())) return true;
-        if (k.getId() == null || k.getSirketId() == null) return false;
-        return personelRepository.findBySirketIdAndRolAndAktifTrue(k.getSirketId(), "SOFOR").stream()
-                .anyMatch(p -> k.getId().equals(p.getKullaniciId()));
+    @Transactional(readOnly = true)
+    public com.raspel.erp.entity.ik.Personel surucuDogrula(Long personelId, Long sirketId) {
+        if (personelId == null) {
+            throw new BusinessException("Şoför seçilmedi");
+        }
+        com.raspel.erp.entity.ik.Personel p = personelRepository.findById(personelId)
+                .orElseThrow(() -> new BusinessException("Seçilen şoför bulunamadı"));
+        if (!Boolean.TRUE.equals(p.getAktif())
+                || !"SOFOR".equalsIgnoreCase(p.getRol() == null ? "" : p.getRol())
+                || (sirketId != null && !sirketId.equals(p.getSirketId()))) {
+            throw new BusinessException("Seçilen personel aktif bir şoför değil");
+        }
+        return p;
+    }
+
+    public boolean gecerliSurucu(com.raspel.erp.entity.ik.Personel p) {
+        return p != null && Boolean.TRUE.equals(p.getAktif())
+                && "SOFOR".equalsIgnoreCase(p.getRol() == null ? "" : p.getRol());
+    }
+
+    public String surucuAdi(com.raspel.erp.entity.ik.Personel p) {
+        if (p == null) return null;
+        String ad = p.getAd() == null ? "" : p.getAd().trim();
+        String soyad = p.getSoyad() == null ? "" : p.getSoyad().trim();
+        String tam = (ad + " " + soyad).trim();
+        return tam.isEmpty() ? null : tam;
+    }
+
+    private java.util.Map<Long, String> surucuAdlari(java.util.Set<Long> personelIdleri) {
+        if (personelIdleri == null || personelIdleri.isEmpty()) return java.util.Map.of();
+        java.util.Map<Long, String> sonuc = new java.util.HashMap<>();
+        for (com.raspel.erp.entity.ik.Personel p : personelRepository.findAllById(personelIdleri)) {
+            String ad = surucuAdi(p);
+            if (ad != null) sonuc.put(p.getId(), ad);
+        }
+        return sonuc;
     }
 
     /** Teslim edilecek faturanın carisinden iletişim numarası (yoksa null). */

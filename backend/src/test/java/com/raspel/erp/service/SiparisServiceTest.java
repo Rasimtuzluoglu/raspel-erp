@@ -202,9 +202,9 @@ class SiparisServiceTest {
         Siparis s = createSiparis(1L);
         when(siparisRepository.findById(1L)).thenReturn(Optional.of(s));
         when(siparisRepository.save(any(Siparis.class))).thenReturn(s);
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(
-                com.raspel.erp.entity.sistem.Kullanici.builder().id(5L).role("DRIVER").displayName("Ali").build()));
-        when(teslimatService.gecerliSurucu(any())).thenReturn(true);
+        when(teslimatService.surucuDogrula(5L, 1L)).thenReturn(
+                com.raspel.erp.entity.ik.Personel.builder().id(5L).ad("Ali").soyad("Veli").rol("SOFOR").build());
+        when(teslimatService.surucuAdi(any())).thenReturn("Ali Veli");
         doThrow(new IllegalStateException("beklenmeyen hata"))
                 .when(teslimatService).siparisTeslimatiUpsert(eq(1L), eq(5L), any(), any(), any());
 
@@ -216,16 +216,16 @@ class SiparisServiceTest {
         Siparis s = createSiparis(1L);
         when(siparisRepository.findById(1L)).thenReturn(Optional.of(s));
         when(siparisRepository.save(any(Siparis.class))).thenReturn(s);
-        when(kullaniciRepository.findById(5L)).thenReturn(Optional.of(
-                com.raspel.erp.entity.sistem.Kullanici.builder().id(5L).role("DRIVER").displayName("Ali").build()));
-        when(teslimatService.gecerliSurucu(any())).thenReturn(true);
+        when(teslimatService.surucuDogrula(5L, 1L)).thenReturn(
+                com.raspel.erp.entity.ik.Personel.builder().id(5L).ad("Ali").soyad("Veli").rol("SOFOR").build());
+        when(teslimatService.surucuAdi(any())).thenReturn("Ali Veli");
         doThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate key"))
                 .when(teslimatService).siparisTeslimatiUpsert(eq(1L), eq(5L), any(), any(), any());
 
         SiparisDTO sonuc = siparisService.soforAta(1L, 5L, 1L);
 
         assertEquals(5L, sonuc.getDriverId());
-        assertEquals("Ali", sonuc.getDriverAd());
+        assertEquals("Ali Veli", sonuc.getDriverAd());
     }
 
     @Test

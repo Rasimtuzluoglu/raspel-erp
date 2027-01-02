@@ -3,7 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import i18n from '../../i18n.js'
-import { irsaliyeAPI, excelAPI } from '../../api/index.js'
+import { irsaliyeAPI, excelAPI, teslimatAPI } from '../../api/index.js'
 import Irsaliyeler from '../Irsaliyeler.vue'
 
 const satirlar = [
@@ -121,7 +121,13 @@ vi.mock('../../api/index.js', () => ({
   },
   siparisAPI: { getAll: vi.fn(() => Promise.resolve({ data: { content: [{ id: 7, siparisNo: 'SIP-7' }] } })) },
   depoAPI: { getAll: vi.fn(() => Promise.resolve({ data: [{ id: 1, ad: 'Merkez Depo' }] })) },
-  siparisTakipAPI: { soforler: vi.fn(() => Promise.resolve({ data: [{ id: 5, ad: 'Ali Veli' }] })) },
+  teslimatAPI: {
+    suruculer: vi.fn(() =>
+      Promise.resolve({
+        data: [{ id: 5, ad: 'Ali Veli', rol: 'SOFOR', bekleyenTeslimatSayisi: 2 }]
+      })
+    )
+  },
   pdfAPI: { irsaliye: vi.fn(() => Promise.resolve({ data: new Blob() })) },
   excelAPI: { irsaliyeler: vi.fn(() => Promise.resolve({ data: new Blob() })) }
 }))
@@ -580,6 +586,16 @@ describe('Irsaliyeler.vue', () => {
     expect(menu({ durum: 'HAZIRLANDI' })).toContain('Düzenle')
     // Eski imza (tek argüman) tüm aksiyonları döndürmeye devam eder.
     expect(w.vm.satirEylemleri({ durum: 'HAZIRLANDI' }).map((i) => i.etiket)).toContain('Sevk Et')
+  })
+
+  it('şoför listesini aktif SOFOR personellerinden (teslimatAPI.suruculer) yükler', async () => {
+    const w = kur()
+    await flushPromises()
+
+    expect(teslimatAPI.suruculer).toHaveBeenCalledTimes(1)
+    expect(w.vm.soforler).toEqual([
+      { id: 5, ad: 'Ali Veli', rol: 'SOFOR', bekleyenTeslimatSayisi: 2 }
+    ])
   })
 
   it('filtreye göre boş mesaj ve Yeni İrsaliye CTA’sı gösterir', async () => {

@@ -27,9 +27,9 @@
 
       <template v-else>
         <DataTable
+          class="passkey-tablo"
           :value="liste"
           :loading="yukleniyor"
-          striped-rows
           size="small"
           data-test="passkey-liste"
         >
@@ -67,7 +67,16 @@
             </template>
           </Column>
           <template #empty>
-            <span class="passkey-bos">{{ t('passkey.yok') }}</span>
+            <div
+              class="tablo-bos"
+              data-test="passkey-bos"
+            >
+              <i
+                class="pi pi-key"
+                aria-hidden="true"
+              />
+              <span>{{ t('passkey.yok') }}</span>
+            </div>
           </template>
         </DataTable>
       </template>
@@ -250,9 +259,57 @@ onMounted(yukle)
   color: var(--text-secondary);
 }
 
-.passkey-bos {
-  font-size: var(--font-sm);
+/* Kart icindeki tablo IP listesiyle ayni sade dili paylasir: seffaf baslik
+   zemini, hairline alt cizgiler, muted baslik metni. app.css `@layer(app)`
+   icinde `!important` kullandigi icin ayni katmanda ezilir. */
+@layer app {
+.passkey-tablo.p-datatable :deep(.p-datatable-thead > tr > th),
+.passkey-tablo.p-datatable :deep(.p-datatable-header-cell) {
+  background: transparent !important;
+  padding: var(--space-3) var(--space-4) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  color: var(--text-muted) !important;
+  font-size: var(--font-sm) !important;
+  font-weight: var(--weight-semibold) !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  text-align: left;
+}
+.passkey-tablo.p-datatable :deep(.p-datatable-tbody > tr > td) {
+  padding: var(--space-3) var(--space-4) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--border) !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  font-size: var(--font-md) !important;
+}
+.passkey-tablo.p-datatable :deep(.p-datatable-tbody > tr:nth-child(even)) {
+  background: transparent !important;
+}
+.passkey-tablo.p-datatable :deep(.p-datatable-tbody > tr:last-child > td) {
+  border-bottom: none !important;
+}
+.passkey-tablo.p-datatable :deep(.p-datatable-tbody > tr > td:has(> .tablo-bos)),
+.passkey-tablo.p-datatable :deep(.p-datatable-empty-message > td) {
+  padding: 0 !important;
+  border-bottom: none !important;
+}
+}
+.tablo-bos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
   color: var(--text-muted);
+  font-size: var(--font-md);
+  text-align: center;
+}
+.tablo-bos i {
+  font-size: var(--font-xl);
+  opacity: 0.65;
 }
 
 .passkey-footer {
@@ -266,3 +323,4 @@ onMounted(yukle)
   color: var(--danger-text);
 }
 </style>
+

@@ -138,13 +138,21 @@
               v-model="globalBarkod"
               type="text"
               class="komut-kutu-girdi"
+              role="combobox"
+              aria-autocomplete="list"
+              :aria-expanded="komutOnerileriGorunur ? 'true' : 'false'"
+              :aria-controls="komutOnerileriGorunur ? komutListeId : undefined"
+              :aria-activedescendant="komutAktifOneri ? komutOneriDomId(komutAktifIndeks) : undefined"
               :placeholder="t('hizliSatis.komutPlaceholder')"
+              :aria-label="t('hizliSatis.barkod')"
               autocomplete="off"
               autofocus
               @input="komutAraGecikmeli"
-              @keyup.enter="globalBarkodEkle"
-              @keydown.esc="komutOnerileriAcik = false"
-              @focus="komutOnerileriAcik = true"
+              @keydown.enter.prevent="komutEnter"
+              @keydown.down.prevent="komutGezin(1)"
+              @keydown.up.prevent="komutGezin(-1)"
+              @keydown.esc="komutKapat"
+              @focus="komutOdak"
               @blur="komutBlur"
             >
             <button
@@ -152,7 +160,7 @@
               type="button"
               class="komut-kutu-temizle"
               :aria-label="t('common.close')"
-              @mousedown.prevent="globalBarkod = ''"
+              @mousedown.prevent="komutKutuyuTemizle"
             >
               <i class="pi pi-times" />
             </button>
@@ -167,11 +175,19 @@
             </button>
             <ul
               v-if="komutOnerileriAcik && komutOnerileri.length"
+              :id="komutListeId"
               class="komut-oneriler"
+              role="listbox"
+              :aria-label="t('hizliSatis.musteri')"
             >
               <li
-                v-for="o in komutOnerileri"
+                v-for="(o, i) in komutOnerileri"
+                :id="komutOneriDomId(i)"
                 :key="o.id"
+                role="option"
+                :aria-selected="i === komutAktifIndeks ? 'true' : 'false'"
+                :class="{ 'komut-oneri-aktif': i === komutAktifIndeks }"
+                @mousemove="komutOneriHover(i)"
                 @mousedown.prevent="komutSec(o)"
               >
                 <span class="komut-oneri-ad">{{ o.ad }}</span>
@@ -206,9 +222,10 @@
               <!-- Secenekler urun kartlarindaki degerlerden turetilir; ayrica
                    kategori/stok grubu tanimi yapmak gerekmez. -->
               <div class="filtre-alan">
-                <label>{{ t('hizliSatis.kategori') }}</label>
+                <label for="pos-filtre-kategori">{{ t('hizliSatis.kategori') }}</label>
                 <Dropdown
                   v-model="filtreKategori"
+                  input-id="pos-filtre-kategori"
                   :options="kategoriler"
                   :placeholder="t('hizliSatis.tumu')"
                   class="w-full"
@@ -216,9 +233,10 @@
                 />
               </div>
               <div class="filtre-alan">
-                <label>{{ t('hizliSatis.marka') }}</label>
+                <label for="pos-filtre-marka">{{ t('hizliSatis.marka') }}</label>
                 <Dropdown
                   v-model="filtreMarka"
+                  input-id="pos-filtre-marka"
                   :options="markalar"
                   :placeholder="t('hizliSatis.tumu')"
                   class="w-full"
@@ -226,9 +244,10 @@
                 />
               </div>
               <div class="filtre-alan">
-                <label>{{ t('hizliSatis.stokGrubu') }}</label>
+                <label for="pos-filtre-stok-grubu">{{ t('hizliSatis.stokGrubu') }}</label>
                 <Dropdown
                   v-model="filtreStokGrubu"
+                  input-id="pos-filtre-stok-grubu"
                   :options="stokGruplari"
                   :placeholder="t('hizliSatis.tumu')"
                   class="w-full"
@@ -375,6 +394,7 @@
                 :options="siralamaSecenekleri"
                 option-label="label"
                 option-value="value"
+                :aria-label="t('hizliSatis.sirala')"
                 class="siralama-dropdown"
               />
             </div>
@@ -417,10 +437,14 @@
             </button>
           </div>
 
+          <!-- Izgara bir secim listesi (listbox/option) DEGILDIR: kartlar tiklaninca
+               sepete ekleyen butonlardir, favori yildizi da kartin kardesi ayri bir
+               butondur. listbox/option semantigi axe aria-required-children ihlali
+               uretiyordu (ozellikle favori butonu alt agacta izin verilmeyen oge). -->
           <div
             class="product-grid"
             :class="{ 'izgara-odak': urunIzgaraOdak }"
-            :role="gorunenUrunler.length > 0 ? 'listbox' : undefined"
+            role="group"
             :aria-label="t('hizliSatis.urunler')"
             :aria-busy="katalogYukleniyor"
           >
@@ -727,7 +751,8 @@
                 :aria-label="p.baslik || t('hizliSatis.parkBaslik')"
                 @click="sepetParkDevam(p.id)"
               >
-                <i class="pi pi-undo" /> {{ p.baslik || t('hizliSatis.parkBaslik') }}
+                <i class="pi pi-undo" />
+                <span class="park-chip-metin">{{ p.baslik || t('hizliSatis.parkBaslik') }}</span>
               </button>
             </div>
             <div class="fis-modu-satir">
@@ -1398,15 +1423,17 @@
       size="xs"
     >
       <div class="form-grup">
-        <label>{{ t('stoklar.barkod') }}</label>
+        <label for="hizli-urun-barkod">{{ t('stoklar.barkod') }}</label>
         <InputText
+          id="hizli-urun-barkod"
           v-model="hizliUrun.barkod"
           class="w-full"
         />
       </div>
       <div class="form-grup">
-        <label>{{ t('hizliSatis.urunAdi') }}</label>
+        <label for="hizli-urun-ad">{{ t('hizliSatis.urunAdi') }}</label>
         <InputText
+          id="hizli-urun-ad"
           v-model="hizliUrun.ad"
           class="w-full"
           autofocus
@@ -1414,9 +1441,10 @@
       </div>
       <div class="kurulum-iki-kolon">
         <div class="form-grup">
-          <label>{{ t('stoklar.satisFiyati') }}</label>
+          <label for="hizli-urun-fiyat">{{ t('stoklar.satisFiyati') }}</label>
           <InputNumber
             v-model="hizliUrun.fiyat"
+            input-id="hizli-urun-fiyat"
             mode="currency"
             currency="TRY"
             locale="tr-TR"
@@ -1424,9 +1452,10 @@
           />
         </div>
         <div class="form-grup">
-          <label>{{ t('hizliSatis.miktar') }}</label>
+          <label for="hizli-urun-miktar">{{ t('hizliSatis.miktar') }}</label>
           <InputNumber
             v-model="hizliUrun.miktar"
+            input-id="hizli-urun-miktar"
             :min="0"
             class="w-full"
           />
@@ -1505,6 +1534,7 @@ import { useKisayollar } from '../composables/useKisayollar.js'
 import { usePosTercih } from '../composables/usePosTercih.js'
 import { usePosKisayollar } from '../composables/usePosKisayollar.js'
 import { komutCoz, KOMUT_TIP } from '../composables/usePosKomut.js'
+import { usePosKomutOnerileri } from '../composables/usePosKomutOnerileri.js'
 import { usePosSepetParklari } from '../composables/usePosSepetParklari.js'
 import { usePosFavoriler } from '../composables/usePosFavoriler.js'
 import {
@@ -1722,7 +1752,7 @@ const parkDeposu = indexedDbVarMi()
 const {
   parklar: sepetParklari,
   parkEt: sepetiParkEtKaydet,
-  devamEt: sepetParkDevamAl,
+  parkDegistir: sepetParkDegistir,
   doluMu: parklarDolu,
   yukle: sepetParklariYukle
 } = usePosSepetParklari({ maks: 5, depo: parkDeposu })
@@ -1826,14 +1856,38 @@ const sepetiParkEt = () => {
   toastBildirim.basarili(t('hizliSatis.parkEdildi'))
 }
 
-/** Parklanan sepeti geri yukler. */
+/**
+ * Parklanan sepeti geri yukler.
+ *
+ * Aktif sepet doluysa uyarisiz EZILMEZ: once mevcut sepet (basligi ve
+ * musterisiyle) park edilir, sonra hedef parktaki sepet geri yuklenir.
+ * Park listesi limiti doluyken de calisir cunku hedef kayit `parkDegistir`
+ * icinde once listeden cikarilip bir slot acilir; park etme basarisiz olursa
+ * hedef geri konur ve aktif sepet oldugu gibi kalir.
+ */
 const sepetParkDevam = (id) => {
-  const kayit = sepetParkDevamAl(id)
-  if (!kayit) return
-  sepet.value = kayit.sepet
-  seciliMusteri.value = kayit.musteri || null
-  musteriModu.value = kayit.musteri ? 'musteri' : 'perakende'
-  toastBildirim.basarili(t('hizliSatis.parkGeriAlindi'))
+  const aktifDolu = sepet.value.length > 0
+  const sonuc = sepetParkDegistir({
+    id,
+    baslik: aktifDolu ? sepetParkBasligi() : '',
+    sepet: sepet.value,
+    musteri: aktifDolu ? seciliMusteri.value : null
+  })
+  if (sonuc.durum === 'yok') return
+  if (sonuc.durum === 'hata') {
+    toastBildirim.uyari(t('hizliSatis.parkLimitiDoldu'))
+    return
+  }
+  const kayit = sonuc.kayit
+  sepet.value = uidTamamla(kayit.sepet || [])
+  const yeniMusteri = kayit.musteri || null
+  seciliMusteri.value = yeniMusteri
+  musteriModu.value = yeniMusteri ? 'musteri' : 'perakende'
+  if (sonuc.durum === 'degistirildi') {
+    toastBildirim.basarili(t('hizliSatis.parkDegistirildi'))
+  } else {
+    toastBildirim.basarili(t('hizliSatis.parkGeriAlindi'))
+  }
 }
 
 /** FAZ G: urun karti modu (vitrin <-> yogun). Tercih olarak kalicidir. */
@@ -1935,6 +1989,11 @@ const hizliUrunDialog = ref(false)
 const hizliUrun = ref({ barkod: '', ad: '', fiyat: 0, miktar: 1 })
 const hizliUrunKaydediliyor = ref(false)
 
+// POS musteri secici sunucu aramali. Once 50 kayitlik onbellek istemci
+// tarafindan filtreleniyordu; kasa basinda 50'den fazla cari olan isletmede
+// musterinin bulunmamasi kullaniciyi "yeni cari" yoluna zorluyordu.
+const { oneriler: musteriOnerileri, ara: musteriAra, hemenAra: musteriOnerileriYukle } = useCariOnerileri()
+
 const globalBarkodEkle = () => {
   const ham = globalBarkod.value.trim()
   if (!ham) return
@@ -1958,9 +2017,9 @@ const globalBarkodEkle = () => {
 }
 
 // --- Tek komut kutusu (barkod + urun arama + @musteri + N* miktar) ---
-// Eski iki ayri kutu (barkod + AutoComplete) tek kutuda birlesti. Ikon, icerige
-// gore degisir; yazarken canli oneri listesi acilir; Enter `komutCoz` uygular.
-const komutOnerileriAcik = ref(false)
+// Urun aramasinda yalnizca alttaki katalog izgarasi filtrelenir
+// (`katalogAramaGuncelle`); ust oneri listesi YALNIZ `@musteri` modunda
+// gosterilir. Enter `komutCoz` uygular.
 const komutIkonu = computed(() => {
   const t = globalBarkod.value.trim()
   if (t.startsWith('@')) return 'pi-user'
@@ -1969,16 +2028,42 @@ const komutIkonu = computed(() => {
 })
 const komutOnerileri = computed(() => {
   const t = globalBarkod.value.trim()
-  return t.startsWith('@') ? musteriOnerileri.value : urunOnerileri.value
+  return t.startsWith('@') ? musteriOnerileri.value : []
 })
+// Oneri listesi klavyeyle gezilebilir: ArrowDown/ArrowUp aktif oneriyi
+// degistirir, Enter aktif oneriyi secer, Escape kapatir. Liste bosken veya
+// aktif oneri yokken Enter eski davranisi (komutCoz) korur.
+const {
+  acik: komutOnerileriAcik,
+  aktifIndeks: komutAktifIndeks,
+  gorunur: komutOnerileriGorunur,
+  aktifOneri: komutAktifOneri,
+  listeId: komutListeId,
+  oneriDomId: komutOneriDomId,
+  kapat: komutKapat,
+  gezin: komutGezin,
+  enter: komutEnter,
+  hover: komutOneriHover
+} = usePosKomutOnerileri({
+  oneriler: komutOnerileri,
+  sec: (o) => komutSec(o),
+  calistir: () => globalBarkodEkle()
+})
+const komutOdak = () => {
+  if (globalBarkod.value.trim().startsWith('@')) {
+    komutOnerileriAcik.value = true
+    komutAktifIndeks.value = 0
+  }
+}
 const komutAraGecikmeli = () => {
   const q = globalBarkod.value.trim()
-  komutOnerileriAcik.value = true
   if (q.startsWith('@')) {
+    komutOnerileriAcik.value = true
+    komutAktifIndeks.value = 0
     musteriAra(q.slice(1))
-    urunOnerileri.value = []
   } else {
-    urunOneriAra({ query: q })
+    // Tek filtreleme kaynagi: alttaki urun izgarasi sunucudan filtrelenir.
+    komutOnerileriAcik.value = false
     katalogAramaGuncelle(q)
   }
 }
@@ -1992,25 +2077,28 @@ const komutBlur = () => {
  *
  * NEDEN: Barkod okutuldugunda/kalem eklendiginde arama sonuclari ve
  * `katalogArama` DOLU kaliyordu. Izgara bir sonraki urune kadar eski aramayla
- * filtrelenmis, oneri listesi de kapanmis kutuya ragmen acik saniyordu.
- * Basarili eklemeden sonra arama durumu sifirlanir; urun izgarasi tam listeye
- * doner ve kasier bir sonraki okutmaya temiz ekrandan devam eder.
+ * filtrelenmis saniyordu. Basarili eklemeden sonra arama durumu sifirlanir;
+ * urun izgarasi tam listeye doner ve kasier bir sonraki okutmaya temiz
+ * ekrandan devam eder.
  */
 const komutTemizle = () => {
   katalogArama.value = ''
-  urunOnerileri.value = []
   komutOnerileriAcik.value = false
+  komutAktifIndeks.value = 0
 }
+/** Kutudaki X: hem metni hem izgara filtresini temizler. */
+const komutKutuyuTemizle = () => {
+  globalBarkod.value = ''
+  komutTemizle()
+}
+// Oneri listesi yalniz musteri onerilerinden olusur.
 const komutSec = (o) => {
   komutOnerileriAcik.value = false
-  if (globalBarkod.value.trim().startsWith('@')) {
-    musteriSec({ value: o })
-  } else if (stokYokMu(o)) {
-    toastBildirim.uyari(t('hizliSatis.stokYokUyari', { ad: o.ad }))
-  } else {
-    sepeteEkle(o)
-    komutTemizle()
-  }
+  komutAktifIndeks.value = 0
+  // Oneri secimi (klavye Enter veya fare) musteri moduna gecirmeli; aksi
+  // halde seciliMusteri dolar ama panel perakende kalir ve chip gorunmez.
+  musteriModu.value = 'musteri'
+  musteriSec({ value: o })
   globalBarkod.value = ''
 }
 
@@ -2054,6 +2142,21 @@ const barkodTarandi = async (barkod, adet = 1) => {
     return
   }
 
+  // Ad aramasinda ilk uygun sonuc alttaki filtrelenmis izgaranin ilk kartidir.
+  // Izgara aramasi henuz guncellenmediyse (debounce) sunucu aramasina dusulur.
+  if (adAramasi) {
+    const aramaGuncel =
+      !katalogYukleniyor.value &&
+      katalogArama.value.trim().toLowerCase() === barkod.toLowerCase()
+    const ilkIzgara = aramaGuncel ? gorunenUrunler.value[0] : null
+    if (ilkIzgara) {
+      if (stokYokMu(ilkIzgara)) toastBildirim.uyari(t('hizliSatis.stokYokUyari', { ad: ilkIzgara.ad }))
+      else sepeteEkle(ilkIzgara, adet)
+      komutTemizle()
+      return
+    }
+  }
+
   // Yerel katalogda yok: kod-benzeri girdide once sunucu barkod cozumleme
   // (ek barkod + terazi). 404/hata olursa asagidaki eski akis aynen calisir.
   if (kodBenzeri) {
@@ -2081,11 +2184,11 @@ const barkodTarandi = async (barkod, adet = 1) => {
       komutTemizle()
       return
     }
-    // Ad aramasinda kullanici zaten oneri listesinden secim yapmis gibi
-    // davranilir: ILK sonuc sepete eklenir. Boylece "vida" yazip Enter'a
-    // basan kasiyer urunu alir; bos "yeni urun" formuyla karsilasmaz.
+    // Ad aramasinda kullanici zaten izgaradan secim yapmis gibi davranilir:
+    // ILK sonuc sepete eklenir. Boylece "vida" yazip Enter'a basan kasiyer
+    // urunu alir; bos "yeni urun" formuyla karsilasmaz.
     if (adAramasi) {
-      const ilk = liste[0] || urunOnerileri.value[0]
+      const ilk = liste[0]
       if (ilk) {
         if (stokYokMu(ilk)) toastBildirim.uyari(t('hizliSatis.stokYokUyari', { ad: ilk.ad }))
         else sepeteEkle(ilk, adet)
@@ -2343,7 +2446,13 @@ const kayitliSepetVar = ref(false)
 
 const sepetKaydet = () => {
   if (!sepet.value.length) return
-  localStorage.setItem(SEPET_KEY, JSON.stringify(sepet.value))
+  try {
+    localStorage.setItem(SEPET_KEY, JSON.stringify(sepet.value))
+  } catch {
+    // Depolama kapali/dolu: sessizce yutulursa kasiyer kaydedildigini sanir.
+    toastBildirim.hata(t('hizliSatis.kaydedilemedi'))
+    return
+  }
   kayitliSepetVar.value = true
   toast.add({ severity: 'success', summary: t('hizliSatis.sepetKaydedildi'), detail: t('hizliSatis.sepetKaydedildiDetay'), life: 3000 })
 }
@@ -2351,7 +2460,15 @@ const sepetKaydet = () => {
 const sepetYukle = () => {
   try {
     const kayit = JSON.parse(localStorage.getItem(SEPET_KEY) || '[]')
-    sepet.value = kayit
+    // Bozuk/eski surum kaydi (dizi degilse) sepete yazilirsa `sepet.reduce`
+    // coker ve ekran kullanilamaz hale gelir; gecersiz kaydi reddet.
+    if (!Array.isArray(kayit) || kayit.some((i) => !i || typeof i !== 'object')) {
+      localStorage.removeItem(SEPET_KEY)
+      kayitliSepetVar.value = false
+      toastBildirim.uyari(t('hizliSatis.sepetYuklenemedi'))
+      return
+    }
+    sepet.value = uidTamamla(kayit)
     kayitliSepetVar.value = false
     localStorage.removeItem(SEPET_KEY)
     toast.add({ severity: 'info', summary: t('hizliSatis.sepetYuklendi'), detail: t('hizliSatis.sepetYuklendiDetay'), life: 3000 })
@@ -2467,6 +2584,7 @@ const {
   satiriVurgula,
   sepetteAdet,
   satirAktifYap,
+  uidTamamla,
   sepeteEkle,
   fiyatTipiDegisti,
   fiyatDegistir,
@@ -2918,14 +3036,12 @@ watch(gorunenUrunler, (list) => {
 })
 
 // ---------------------------------------------------------------------------
-// Sunucu taraflı ürün araması (typeahead)
+// Sunucu taraflı ürün araması
 // ---------------------------------------------------------------------------
-// Önceki davranış: ara kutusu YÜKLENMİŞ 50 ürünü client-side filtreliyordu.
-// Katalog 50'yi aşınca ürünler hiç bulunamıyordu. Artık sunucu sorgulanıyor.
-const urunOnerileri = ref([])
-let urunOneriZamanlayici = null
-let urunOneriSeq = 0
-
+// Komut kutusu urun aramasinda yalnizca alttaki katalog izgarasini
+// (`katalogAramaGuncelle` -> `usePosKatalog`) filtreler; ayri bir urun oneri
+// istegi (`satisOnerileri`) YOKTUR. Katalog 50'yi asinca urunler yalniz
+// sunucu tarafi aramayla bulunur.
 // AutoComplete'in gercek model olayi `@update:model-value`'dur; `@input`
 // yayilmaz (PrimeVue 4 emits listesinde yok). Onceki `@input="katalogArama =
 // $event.value ?? $event"` bir DOM fallthrough dinleyicisiydi ve arama ref'ine
@@ -2936,32 +3052,6 @@ let urunOneriSeq = 0
 // null geldiginde arama temizlenir.
 const katalogAramaGuncelle = (v) => {
   katalogArama.value = typeof v === 'string' ? v : ''
-}
-
-const urunOneriAra = (event) => {
-  const q = (event?.query || '').trim()
-  clearTimeout(urunOneriZamanlayici)
-  if (q.length < 2) {
-    urunOnerileri.value = []
-    return
-  }
-  // REDTEAM/Faz2.3: Gecikme ASIMDIR ULUSTU BINIYORDU.
-  // PrimeVue `search()` zaten `this.searchTimeout = setTimeout(..., this.delay)`
-  // ile kendi debounce'unu uygular ve `@complete` OLURKEN cagrilir. Yani
-  // :delay="250" varken akis suydu:
-  //     tus -> 250ms (PrimeVue :delay) -> @complete -> 250ms (buradaki) -> HTTP
-  // = ~500ms + RTT. Asagida :delay="0" yapildigi icin TEK gecikme kaldi.
-  urunOneriZamanlayici = setTimeout(async () => {
-    const seq = ++urunOneriSeq
-    try {
-      const r = await stokAPI.satisOnerileri(q, 20)
-      // Yavaş yanıtlar yarış koşulunu bozmasın.
-      if (seq !== urunOneriSeq) return
-      urunOnerileri.value = Array.isArray(r.data) ? r.data : (r.data?.content || [])
-    } catch {
-      if (seq === urunOneriSeq) urunOnerileri.value = []
-    }
-  }, 250)
 }
 
 // Odak, tek komut kutusuna gider (F3 / kısayol). Eski `urunAraAutoRef`
@@ -3195,11 +3285,6 @@ watch([seciliSofor, seciliMusteri], () => {
   const adres = seciliMusteri.value?.adres
   if (adres) teslimatAdresi.value = adres
 })
-
-// POS musteri secici sunucu aramali. Once 50 kayitlik onbellek istemci
-// tarafindan filtreleniyordu; kasa basinda 50'den fazla cari olan isletmede
-// musterinin bulunmamasi kullaniciyi "yeni cari" yoluna zorluyordu.
-const { oneriler: musteriOnerileri, ara: musteriAra, hemenAra: musteriOnerileriYukle } = useCariOnerileri()
 
 /** Secili musterinin guncel bakiyesini ve sadakat puanini sunucudan tazeler. */
 const musteriTazele = async (cariId) => {

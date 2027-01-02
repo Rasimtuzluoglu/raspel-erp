@@ -182,12 +182,26 @@ describe('PosUrunKarti — stok yok kart okunabilirligi (kontrast regresyonu)', 
 })
 
 describe('PosUrunKarti — klavye odagi', () => {
-  it('odakli kart aria-selected ile duyurulur (roving tabindex)', () => {
+  it('kart role=button ile duyurulur; aria-selected kullanmaz, odakli sinifiyla vurgulanir', () => {
     const odaksiz = kur({ odakli: false, tabindex: -1 })
-    expect(odaksiz.find('.product-card').attributes('aria-selected')).toBe('false')
+    const odaksizKart = odaksiz.find('.product-card')
+    expect(odaksizKart.attributes('role')).toBe('button')
+    expect(odaksizKart.attributes('aria-selected')).toBeUndefined()
+    expect(odaksizKart.classes()).not.toContain('izgara-odakli')
 
     const odakli = kur({ odakli: true, tabindex: 0 })
-    expect(odakli.find('.product-card').attributes('aria-selected')).toBe('true')
+    const odakliKart = odakli.find('.product-card')
+    expect(odakliKart.attributes('role')).toBe('button')
+    expect(odakliKart.attributes('aria-selected')).toBeUndefined()
+    expect(odakliKart.classes()).toContain('izgara-odakli')
+  })
+
+  it('gizli grid semantigi yok: kart role=option veya aria-selected tasimaz', () => {
+    const w = kur({ odakli: true, tabindex: 0 })
+    const kart = w.find('.product-card')
+    expect(kart.attributes('role')).not.toBe('option')
+    expect(kart.attributes('aria-selected')).toBeUndefined()
+    expect(w.find('[role="listbox"]').exists()).toBe(false)
   })
 
   it('odakli kart tabindex 0 alir (ok tuslari icinde gezinir)', () => {
@@ -239,12 +253,22 @@ describe('PosUrunKarti — favori yildizi konumu', () => {
     expect(rozet[0]).not.toMatch(/right:\s*8px/)
   })
 
-  it('yildiz kartin kardesi olarak render edilir, role=option icine gomulmez', () => {
+  it('yildiz kartin kardesi ayri bir butondur; kart butonunun icine gomulmez', () => {
     const w = kur()
     const sarmal = w.find('.product-kart-sarmal')
     expect(sarmal.exists()).toBe(true)
-    expect(sarmal.find('.product-card').exists()).toBe(true)
-    expect(sarmal.find('[data-test="favori-yildiz"]').exists()).toBe(true)
+    // Kart role=button, favori yildizi da ayri bir button; ic ice etkilesimli
+    // ogeler olmamasi icin yildiz kartin kardesi olarak durur. Sarmalayici
+    // group icinde buton + buton kardesligi gecerlidir.
+    expect(sarmal.attributes('role')).toBe('group')
+    const kart = sarmal.find('.product-card')
+    expect(kart.exists()).toBe(true)
+    expect(kart.attributes('role')).toBe('button')
+    expect(kart.attributes('aria-selected')).toBeUndefined()
+    const yildiz = sarmal.find('[data-test="favori-yildiz"]')
+    expect(yildiz.exists()).toBe(true)
+    expect(yildiz.element.tagName).toBe('BUTTON')
+    expect(yildiz.attributes('type')).toBe('button')
     expect(w.find('.product-card [data-test="favori-yildiz"]').exists()).toBe(false)
   })
 

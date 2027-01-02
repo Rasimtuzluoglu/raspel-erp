@@ -112,9 +112,15 @@ const { t } = useI18n()
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-3) 0;
   border-bottom: 1px solid var(--border);
   font-size: var(--font-lg);
+}
+.satis-ozet-satir strong {
+  margin-left: auto;
+  text-align: right;
 }
 .satis-ozet-satir .puan {
   color: var(--accent-text);

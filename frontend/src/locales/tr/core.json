@@ -488,6 +488,16 @@
     "introText": "Profiliniz, güvenlik, görünüm, bildirimler, yazdırma ve marka tercihlerinizi yönetin; entegrasyon ve yönetim sayfalarına tek yerden ulaşın.",
     "genelBakis": "Genel Bakış",
     "ozetAciklama": "Hesabınız, güvenlik ve tercihleriniz tek yerde.",
+    "eposta": "E-posta",
+    "sirket": "Şirket",
+    "hesapOlusturma": "Hesap oluşturma",
+    "bildirimSayisi": "{acik} / {toplam} tür açık",
+    "bildirimTurleri": "Etkin bildirim türleri",
+    "bildirimleriDuzenle": "Bildirimleri düzenle",
+    "faturaSablonu": "Fatura şablonu",
+    "fisOzeti": "{genislik} mm · {fiyat}",
+    "faturaSablonuTasarla": "Fatura şablonunu tasarla",
+    "yazdirmaAyarlari": "Yazdırma ayarları",
     "profilKarti": "Profil",
     "guvenlikKarti": "Güvenlik",
     "gorunumKarti": "Görünüm",
@@ -745,7 +755,11 @@
       "onayAyarlari": "Modül bazlı onay eşiği ve otomatik onay kuralları.",
       "kategoriler": "Ürün ve stok kategorileri, hiyerarşi ve sıralama.",
       "yasal": "Kullanım şartları, gizlilik politikası ve KVKK metinleri."
-    }
+    },
+    "sablonOzellikLogo": "Firma logosu, ünvan ve vergi bilgileri",
+    "sablonOzellikTablosu": "KDV dökümü, kalem tablosu ve toplamlar",
+    "sablonOzellikOdeme": "Vade, ödeme ve banka/IBAN bilgileri",
+    "sablonOzellikCikti": "A4, termal ve PDF çıktı desteği"
   },
   "ibanDogrula": {
     "baslik": "IBAN Doğrulayıcı",
@@ -1018,7 +1032,9 @@
     "otomasyon": "Otomasyon",
     "eBelge": "e-Defter / e-SMM",
     "voip": "Çağrı Merkezi (VoIP)",
-    "virman": "Virman"
+    "virman": "Virman",
+    "sahaTakip": "Canlı Saha Takibi",
+    "resmiIk": "Resmî İK"
   },
   "notFound": {
     "bulunamadi": "Aradığınız sayfa bulunamadı.",

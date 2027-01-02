@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="grafikKok"
     class="buyuk-grafik"
     :data-test="dataTest"
     :style="grafikStili"
@@ -138,10 +139,10 @@
           </g>
 
           <rect
-            v-for="(_, index) in etiketler"
+            v-for="(alan, index) in vurusAlanlari"
             :key="`hit-${index}`"
-            :x="(index * 100) / Math.max(1, etiketler.length)"
-            :width="100 / Math.max(1, etiketler.length)"
+            :x="alan.x"
+            :width="alan.width"
             y="0"
             height="100"
             fill="transparent"
@@ -152,13 +153,16 @@
         <template v-if="sonEtiket && sonDegerVar">
           <span
             class="buyuk-grafik-son-nokta"
-            :style="{ top: `${yOrani(sonDeger)}%`, background: sonRenk }"
+            :style="{ left: `${sonX}%`, top: `${yOrani(sonDeger)}%`, background: sonRenk }"
             aria-hidden="true"
           />
           <span
             class="buyuk-grafik-son-etiket"
-            :class="{ 'buyuk-grafik-son-etiket--risk': sonEtiketRiskli }"
-            :style="{ top: `${sonEtiketY}%` }"
+            :class="[
+              `buyuk-grafik-son-etiket--${sonEtiketYon}`,
+              { 'buyuk-grafik-son-etiket--risk': sonEtiketRiskli }
+            ]"
+            :style="{ top: `${sonEtiketY}%`, left: `calc(${sonX}% - 8px)` }"
             aria-hidden="true"
           >{{ formatDeger(sonDeger) }}</span>
         </template>
@@ -170,7 +174,7 @@
           :style="{ left: ipucuKonum }"
           aria-hidden="true"
         >
-          <strong>{{ etiketler[aktifIndex] }}</strong>
+          <strong>{{ ipucuEtiketi(aktifIndex) }}</strong>
           <span
             v-for="seri in seriler"
             :key="`ipucu-${seri.ad}`"
@@ -178,6 +182,10 @@
             <i :style="{ background: seri.renk }" />
             {{ seri.ad }}: {{ formatDeger(seri.degerler[aktifIndex]) }}
           </span>
+          <span
+            v-if="ipucuAciklamasi(aktifIndex)"
+            class="buyuk-grafik-ipucu-aciklama"
+          >{{ ipucuAciklamasi(aktifIndex) }}</span>
         </div>
       </div>
     </div>
@@ -203,7 +211,7 @@ let sayac = 0
 </script>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { formatPara, formatCompactPara } from '../../../utils/format.js'
 
 const props = defineProps({
@@ -218,8 +226,12 @@ const props = defineProps({
   paraBirimi: { type: String, default: 'TRY' },
   hedefBand: { type: Object, default: null },
   sifirCizgisi: { type: Boolean, default: false },
-  /** X ekseni etiket adımı; 0 = otomatik (<=12 noktada tümü). */
+  /** X ekseni etiket adımı; 0 = otomatik (nokta sayısına göre okunabilir seyreltme). */
   etiketAdimi: { type: Number, default: 0 },
+  /** Tooltip başlığı için tam etiketler (ör. "1 Kasım 2026"); boşsa etiketler kullanılır. */
+  tamEtiketler: { type: Array, default: () => [] },
+  /** Tooltip'te seri satırlarının altında gösterilecek indeks başına ek açıklama. */
+  aciklamalar: { type: Array, default: () => [] },
   /** Son noktada değer etiketi + nokta göster. */
   sonEtiket: { type: Boolean, default: false },
   sonEtiketRiskli: { type: Boolean, default: false },
@@ -251,6 +263,35 @@ const klavyeSon = () => {
 const grafikTaban = `buyuk-grafik-${++sayac}`
 const gradyanId = (index) => `${grafikTaban}-${index}`
 
+// Otomatik X etiket sikligi icin kapsayici genisligi olculur. ResizeObserver
+// yoksa (SSR/test) genislik 0 kalir ve asagidaki yedek adim kullanilir.
+const grafikKok = ref(null)
+const kapGenislik = ref(0)
+let gozlemci = null
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !grafikKok.value) return
+  gozlemci = new ResizeObserver((girdiler) => {
+    const genislik = girdiler?.[0]?.contentRect?.width || 0
+    if (genislik > 0) kapGenislik.value = genislik
+  })
+  gozlemci.observe(grafikKok.value)
+})
+onBeforeUnmount(() => {
+  gozlemci?.disconnect?.()
+  gozlemci = null
+})
+
+/** Otomatik modda okunabilir etiket adimi: ~48px'lik etiket araligi hedeflenir. */
+const otomatikEtiketAdimi = computed(() => {
+  const adet = props.etiketler.length
+  if (adet <= 12) return 1
+  if (!(kapGenislik.value > 0)) return Math.max(3, Math.ceil(adet / 10))
+  const yGenislik = props.yEtiketGenisligi > 0 ? props.yEtiketGenisligi : 52
+  const plotGenislik = Math.max(120, kapGenislik.value - yGenislik - 12)
+  const maxEtiket = Math.max(4, Math.floor(plotGenislik / 48))
+  return Math.max(2, Math.ceil((adet - 1) / Math.max(1, maxEtiket - 1)))
+})
+
 const grafikStili = computed(() => {
   const stil = { '--grafik-yukseklik': `${props.yukseklik}px` }
   if (props.yEtiketGenisligi > 0) stil['--y-etiket-genislik'] = `${props.yEtiketGenisligi}px`
@@ -268,8 +309,66 @@ const tumDegerler = computed(() => {
   return degerler.length > 0 ? degerler : [0, 1]
 })
 
-const altSinir = computed(() => Math.min(...tumDegerler.value))
-const ustSinir = computed(() => Math.max(...tumDegerler.value))
+// --- Y ekseni: yuvarlak ("nice") tik degerleri --------------------------------
+// Ham veri araligindan 1/2/2.5/5/10 katlarinda adim secilir; alt/ust sinir bu
+// adimin kati olur. Negatif degerli grafiklerde de (kâr/marj, nakit projeksiyon)
+// sifir bir tik olarak kalir. Tik sayisi istenen yTikSayisi'na sabitlenir.
+const NICE_ADIMLAR = [1, 2, 2.5, 5, 10]
+const yuvarla = (deger) => {
+  if (!Number.isFinite(deger)) return 0
+  const sayi = Number(deger.toPrecision(12))
+  return Object.is(sayi, -0) ? 0 : sayi
+}
+const niceAdim = (ham) => {
+  if (!Number.isFinite(ham) || ham <= 0) return 1
+  const us = Math.pow(10, Math.floor(Math.log10(ham)))
+  const kesir = ham / us
+  const secilen = NICE_ADIMLAR.find((a) => a >= kesir - 1e-9) || 10
+  return secilen * us
+}
+const sonrakiNiceAdim = (adim) => {
+  const us = Math.pow(10, Math.floor(Math.log10(adim) + 1e-9))
+  const kesir = adim / us
+  const sonraki = NICE_ADIMLAR.find((a) => a > kesir + 1e-9)
+  return sonraki ? sonraki * us : 10 * us
+}
+
+const yEkseni = computed(() => {
+  const adet = Math.max(2, Math.min(10, Math.round(Number(props.yTikSayisi) || 5)))
+  let hamMin = Math.min(...tumDegerler.value)
+  let hamMax = Math.max(...tumDegerler.value)
+  if (!Number.isFinite(hamMin) || !Number.isFinite(hamMax)) {
+    hamMin = 0
+    hamMax = 1
+  }
+  if (hamMin === hamMax) {
+    // Tek degerli seride eksen sifirdan baslar (negatifse sifira kadar uzanir).
+    if (hamMax === 0) {
+      hamMin = 0
+      hamMax = 1
+    } else if (hamMax > 0) {
+      hamMin = 0
+    } else {
+      hamMax = 0
+    }
+  }
+  let adim = niceAdim((hamMax - hamMin) / (adet - 1))
+  let alt = yuvarla(Math.floor(hamMin / adim + 1e-9) * adim)
+  let ust = yuvarla(alt + adim * (adet - 1))
+  let tur = 0
+  // Adim ust siniri kapsamiyorsa bir sonraki yuvarlak adima cik (tik sayisi sabit).
+  while (ust < hamMax - adim * 1e-6 && tur < 20) {
+    adim = sonrakiNiceAdim(adim)
+    alt = yuvarla(Math.floor(hamMin / adim + 1e-9) * adim)
+    ust = yuvarla(alt + adim * (adet - 1))
+    tur += 1
+  }
+  const tikler = Array.from({ length: adet }, (_, i) => yuvarla(ust - adim * i))
+  return { alt, ust, tikler }
+})
+
+const altSinir = computed(() => yEkseni.value.alt)
+const ustSinir = computed(() => yEkseni.value.ust)
 const aralik = computed(() => (ustSinir.value === altSinir.value ? 1 : ustSinir.value - altSinir.value))
 
 const yOrani = (deger) => {
@@ -278,16 +377,21 @@ const yOrani = (deger) => {
   return Math.max(0, Math.min(100, 100 - ((sayi - altSinir.value) / aralik.value) * 100))
 }
 
-const yTikleri = computed(() => {
-  const adet = Math.max(2, Math.min(10, Math.round(Number(props.yTikSayisi) || 5)))
-  return Array.from({ length: adet }, (_, i) => ustSinir.value - (aralik.value * i) / (adet - 1))
-})
+const yTikleri = computed(() => yEkseni.value.tikler)
 
 const sifirGorunur = computed(() => altSinir.value < 0 && ustSinir.value > 0)
 
+// --- X koordinatlari ----------------------------------------------------------
+// Cizgi grafiklerinde ilk/son nokta SVG kenarinda kesilmesin diye yatay ic
+// bosluk birakilir; x etiketleri, vurus alanlari ve son nokta ayni bolgeyi kullanir.
+const yatayBosluk = computed(() => (props.tip === 'line' ? 4 : 0))
+const cizimGenisligi = computed(() => 100 - yatayBosluk.value * 2)
+
 const noktaX = (index, adet) => {
+  const bosluk = yatayBosluk.value
+  const genislik = cizimGenisligi.value
   if (adet <= 1) return 50
-  return (index / (adet - 1)) * 100
+  return bosluk + (index / (adet - 1)) * genislik
 }
 
 const cizgiNoktalari = (degerler) => {
@@ -300,31 +404,62 @@ const cizgiNoktalari = (degerler) => {
 const alanNoktalari = (degerler) => {
   const adet = degerler.length
   if (adet < 2) return ''
-  // Dolgu daima grafik tabanına iner; negatif serilerde sıfır çizgisine
-  // doldurmak tüm alanı kaplayan bir blok üretiyordu.
+  // Dolgu daima grafik tabanina iner; negatif serilerde sifir cizgisine
+  // doldurmak tum alani kaplayan bir blok uretiyordu.
   const taban = 100
-  return `0,${taban.toFixed(2)} ${cizgiNoktalari(degerler)} 100,${taban.toFixed(2)}`
+  const ilkX = noktaX(0, adet)
+  const sonX = noktaX(adet - 1, adet)
+  return `${ilkX.toFixed(2)},${taban.toFixed(2)} ${cizgiNoktalari(degerler)} ${sonX.toFixed(2)},${taban.toFixed(2)}`
 }
 
 const barGenislik = computed(() => {
   const adet = Math.max(1, props.etiketler.length)
   const seriSayisi = Math.max(1, serilerDuz.value.length)
-  return (100 / adet) * 0.72 / seriSayisi
+  return (cizimGenisligi.value / adet) * 0.72 / seriSayisi
 })
 
 const barX = (index, seriIndex) => {
   const adet = Math.max(1, props.etiketler.length)
-  const grup = 100 / adet
-  return index * grup + grup * 0.14 + seriIndex * barGenislik.value
+  const grup = cizimGenisligi.value / adet
+  return yatayBosluk.value + index * grup + grup * 0.14 + seriIndex * barGenislik.value
 }
 
-const xKonumu = (index) => {
+/** Nokta (line) veya grup (bar) merkezinin %0-100 yatay konumu. */
+const xOrani = (index) => {
   const adet = Math.max(1, props.etiketler.length)
   if (props.tip === 'bar') {
-    return `${((index + 0.5) / adet) * 100}%`
+    const grup = cizimGenisligi.value / adet
+    return (yatayBosluk.value + (index + 0.5) * grup) / 100
   }
-  return adet <= 1 ? '50%' : `${(index / (adet - 1)) * 100}%`
+  if (adet <= 1) return 0.5
+  return noktaX(index, adet) / 100
 }
+
+const xKonumu = (index) => `${xOrani(index) * 100}%`
+
+/**
+ * Vurus (hover) alanlari: bar'da her grup kendi dilimini kapsar; cizgide
+ * sinirlar komsu noktalarin orta noktasidir (boylece imlec noktaya yaklastikca
+ * dogru indeks secilir; ilk/son alan kenara kadar uzanir).
+ */
+const vurusAlanlari = computed(() => {
+  const adet = props.etiketler.length
+  if (adet <= 0) return []
+  if (props.tip === 'bar') {
+    const grup = cizimGenisligi.value / adet
+    return props.etiketler.map((_, index) => ({
+      x: yatayBosluk.value + index * grup,
+      width: grup
+    }))
+  }
+  const noktalar = props.etiketler.map((_, index) => noktaX(index, adet))
+  if (noktalar.length === 1) return [{ x: 0, width: 100 }]
+  return noktalar.map((x, index) => {
+    const sol = index === 0 ? 0 : (noktalar[index - 1] + x) / 2
+    const sag = index === noktalar.length - 1 ? 100 : (x + noktalar[index + 1]) / 2
+    return { x: sol, width: sag - sol }
+  })
+})
 
 const etiketGoster = (index) => {
   const adet = props.etiketler.length
@@ -336,19 +471,30 @@ const etiketGoster = (index) => {
   }
   if (adet <= 12) return true
   if (index === adet - 1) return true
-  const adim = Math.ceil(adet / 6)
-  // Son etikete çok yakın kalan ara tikleri gizle (ör. 32 noktada 30 ve 31 çakışıyordu).
-  return index % adim === 0 && (adet - 1 - index) >= Math.max(1, Math.floor(adim / 2))
+  // Otomatik mod: kapsayici genisligine gore ~48px aralik hedeflenir; dar
+  // grafiklerde (ör. 31 noktali nakit seridi) etiketler cakismaz.
+  const adim = Math.max(2, otomatikEtiketAdimi.value)
+  // Son etikete bir adimdan yakin kalan ara tikleri gizle: son etiket sag kenara
+  // hizalandigi icin 2 adim mesafe (ör. 31/12 ile 02/01) etiketleri ust uste biniyordu.
+  return index % adim === 0 && (adet - 1 - index) >= adim
 }
 
 const ipucuKonum = computed(() => {
   if (aktifIndex.value === null) return '0%'
-  const adet = Math.max(1, props.etiketler.length)
-  const oran = props.tip === 'bar'
-    ? (aktifIndex.value + 0.5) / adet
-    : (adet <= 1 ? 0.5 : aktifIndex.value / (adet - 1))
-  return `${Math.max(6, Math.min(94, oran * 100))}%`
+  return `${Math.max(6, Math.min(94, xOrani(aktifIndex.value) * 100))}%`
 })
+
+const ipucuEtiketi = (index) => {
+  if (index === null || index === undefined) return ''
+  const tam = Array.isArray(props.tamEtiketler) ? props.tamEtiketler[index] : ''
+  return tam || props.etiketler[index] || ''
+}
+
+const ipucuAciklamasi = (index) => {
+  if (index === null || index === undefined) return ''
+  const aciklama = Array.isArray(props.aciklamalar) ? props.aciklamalar[index] : ''
+  return typeof aciklama === 'string' ? aciklama : ''
+}
 
 const formatDeger = (deger) => {
   const sayi = Number(deger)
@@ -358,7 +504,7 @@ const formatDeger = (deger) => {
 const yEtiketi = (deger) => {
   const sayi = Number(deger)
   if (!Number.isFinite(sayi)) return ''
-  return formatCompactPara(sayi, props.paraBirimi, { sembol: false })
+  return formatCompactPara(sayi, props.paraBirimi)
 }
 
 const ilkSeri = computed(() => serilerDuz.value[0] || null)
@@ -375,6 +521,20 @@ const sonDegerVar = computed(() =>
 )
 const sonRenk = computed(() => ilkSeri.value?.renk || 'var(--accent)')
 
+/** Son nokta/nokta etiketi son seri noktasinin x konumuna hizalanir. */
+const sonX = computed(() => {
+  const adet = Math.max(1, props.etiketler.length)
+  if (props.tip === 'bar') {
+    const seriSayisi = Math.max(1, serilerDuz.value.length)
+    const sonSeriIndex = Math.max(0, seriSayisi - 1)
+    const adetDeger = ilkSeri.value?.degerler?.length || adet
+    const barIndex = Math.min(adet - 1, Math.max(0, adetDeger - 1))
+    return barX(barIndex, sonSeriIndex) + barGenislik.value / 2
+  }
+  if (adet <= 1) return 50
+  return noktaX(adet - 1, adet)
+})
+
 /** Son nokta etiketi ust/alt kenarda kirpilmaz; %8-92 bandinda tutulur. */
 const sonEtiketY = computed(() => (
   Number.isFinite(yOrani(sonDeger.value))
@@ -382,13 +542,32 @@ const sonEtiketY = computed(() => (
     : 50
 ))
 
+/**
+ * Etiket son noktanin soluna kaydirilir; cizginin geldigi yonun tersine
+ * yerlestirilir: dusen seride altta (`--alt`), yukselen/esit/tek noktada
+ * ustte (`--ust`). Ilk serinin son iki degeri yon icin yeterlidir.
+ */
+const sonYonHam = computed(() => {
+  const degerler = ilkSeri.value?.degerler
+  if (!Array.isArray(degerler) || degerler.length < 2) return 'ust'
+  const son = Number(degerler[degerler.length - 1])
+  const onceki = Number(degerler[degerler.length - 2])
+  if (!Number.isFinite(son) || !Number.isFinite(onceki)) return 'ust'
+  return son < onceki ? 'alt' : 'ust'
+})
+
+/** Kenar tasmasina karsi: tepeye/dibe cok yakin noktada yonu ters cevir. */
+const sonEtiketYon = computed(() => {
+  const yon = sonYonHam.value
+  if (yon === 'ust' && sonEtiketY.value <= 20) return 'alt'
+  if (yon === 'alt' && sonEtiketY.value >= 80) return 'ust'
+  return yon
+})
+
 /** Ipucu kutusu grafik kenarina yakin noktalarda disari tasmasin. */
 const ipucuYon = computed(() => {
   if (aktifIndex.value === null) return 'orta'
-  const adet = Math.max(1, props.etiketler.length)
-  const oran = props.tip === 'bar'
-    ? (aktifIndex.value + 0.5) / adet
-    : (adet <= 1 ? 0.5 : aktifIndex.value / (adet - 1))
+  const oran = xOrani(aktifIndex.value)
   if (oran > 0.72) return 'sag'
   if (oran < 0.28) return 'sol'
   return 'orta'
@@ -437,7 +616,7 @@ const ipucuYon = computed(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: var(--y-etiket-genislik, 44px);
+  width: var(--y-etiket-genislik, 52px);
   flex-shrink: 0;
   padding: 0;
   text-align: right;
@@ -445,7 +624,7 @@ const ipucuYon = computed(() => {
   line-height: 1;
   color: var(--chart-axis, var(--text-muted));
   font-variant-numeric: tabular-nums;
-  /* Sabit genislikte "417,5 B" gibi kisa etiketler iki satira bolunmesin. */
+  /* Sabit genislikte "417,5 B ₺" gibi kisa etiketler iki satira bolunmesin. */
   white-space: nowrap;
 }
 .buyuk-grafik-y-etiket {
@@ -516,18 +695,16 @@ const ipucuYon = computed(() => {
 }
 .buyuk-grafik-son-nokta {
   position: absolute;
-  right: 0;
   z-index: 1;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--bg-card);
-  transform: translate(50%, -50%);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .buyuk-grafik-son-etiket {
   position: absolute;
-  right: 8px;
   z-index: 2;
   padding: 2px var(--space-2);
   border: 1px solid var(--line, var(--border));
@@ -540,11 +717,20 @@ const ipucuYon = computed(() => {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
-  transform: translateY(-50%);
 }
+/* Yon siniflari: etiket noktanin solunda; cizgi etiketin arkasinda kalir. */
+.buyuk-grafik-son-etiket--ust {
+  transform: translate(-100%, calc(-100% - 6px));
+}
+.buyuk-grafik-son-etiket--alt {
+  transform: translate(-100%, 6px);
+}
+/* Riskli etiket opak: taban kart zemini + soft ton. Yari saydam zeminde
+   alttaki kirmizi cizgi etiketin icinden goruluyordu. */
 .buyuk-grafik-son-etiket--risk {
   border-color: var(--danger-border);
-  background: var(--danger-soft);
+  background-color: var(--bg-card);
+  background-image: linear-gradient(var(--danger-soft), var(--danger-soft));
   color: var(--danger-on-soft);
 }
 .buyuk-grafik-ipucu {
@@ -591,10 +777,14 @@ const ipucuYon = computed(() => {
   height: 6px;
   border-radius: 50%;
 }
+.buyuk-grafik-ipucu .buyuk-grafik-ipucu-aciklama {
+  display: block;
+  color: var(--text-muted);
+}
 .buyuk-grafik-x {
   position: relative;
   height: 18px;
-  margin-left: calc(var(--y-etiket-genislik, 44px) + 8px);
+  margin-left: calc(var(--y-etiket-genislik, 52px) + 8px);
   margin-right: 4px;
   flex-shrink: 0;
 }
@@ -618,11 +808,11 @@ const ipucuYon = computed(() => {
 }
 @media (max-width: 640px) {
   .buyuk-grafik-y {
-    width: var(--y-etiket-genislik, 34px);
+    width: var(--y-etiket-genislik, 44px);
     font-size: var(--font-xs);
   }
   .buyuk-grafik-x {
-    margin-left: calc(var(--y-etiket-genislik, 34px) + 8px);
+    margin-left: calc(var(--y-etiket-genislik, 44px) + 8px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

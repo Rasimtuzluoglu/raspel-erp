@@ -18,6 +18,7 @@
           icon="pi pi-save"
           class="p-button-rounded p-button-text p-button-sm"
           :title="t('hizliSatis.sepetiKaydet')"
+          :aria-label="t('hizliSatis.sepetiKaydet')"
           @click="$emit('kaydet')"
         />
         <Button
@@ -25,6 +26,7 @@
           icon="pi pi-folder-open"
           class="p-button-rounded p-button-text p-button-sm"
           :title="t('hizliSatis.kayitliSepetiYukle')"
+          :aria-label="t('hizliSatis.kayitliSepetiYukle')"
           @click="$emit('yukle')"
         />
         <Button
@@ -90,7 +92,7 @@
       </div>
       <div
         v-for="(item, idx) in sepet"
-        :key="`${item.id}-${item.fiyatTipi}`"
+        :key="item.uid || 'satir-' + idx + '-' + item.id"
         class="sepet-item"
         :class="{ 'aktif-satir': aktifSatir === idx, 'yeni-satir': vurguluId === item.id, 'surukleniyor': suruklenenIdx === idx }"
         @click="$emit('satir-sec', idx)"
@@ -230,7 +232,8 @@
             option-label="ad"
             option-value="ad"
             :disabled="item.terazi?.fiyatKilitli"
-            :title="item.terazi?.fiyatKilitli ? t('hizliSatis.teraziKilidi') : undefined"
+            :title="item.terazi?.fiyatKilitli ? t('hizliSatis.teraziKilidi') : item.fiyatTipi"
+            :aria-label="t('hizliSatis.fiyatTipi')"
             @change="$emit('fiyat-tipi-degisti', item)"
           />
           <span
@@ -612,27 +615,38 @@ onMounted(() => nextTick(() => {}))
   color: var(--text-secondary);
 }
 
-/* Fiyat tipi secimi satirda en son sikisan oge; 59px'e inince "Perakende"
-   etiketi kirpiliyordu. Asgari 92px verilir, yer kalmazsa barkod rozeti
-   (zaten ellipsis'li) kisalir. */
+/* Fiyat tipi secimi satirda en son sikisan oge; 92px genislikte etiket
+   alani "Perakende" (12px semibold) icin yetmiyor ve "Perak..." diye
+   kirpiliyordu. 112px + dengeli dolgu/ok genisligi tam etiketi gosterir:
+   112 - 2 (kenarlik) - 16 (etiket dolgusu 2x8) - 24 (ok) = ~70px metin alani.
+   Daha uzun adlar (orn. "Manuel Fiyat") tasmaz; etiket ellipsis ile kisalir
+   ve tam ad `title` ipucunda kalir. Yer kalmazsa barkod rozeti (zaten
+   ellipsis'li) kisalir, kontroller flex-wrap ile alt satira sarar. */
 .sepet-kontroller .fiyat-tip-select {
-  flex: 0 0 92px;
-  min-width: 92px;
+  flex: 0 0 112px;
+  min-width: 112px;
+  width: 112px;
 }
-/* AppSelect 44px hedefi korur; dar 92px kolonda etiket icin alan acilir. */
+/* AppSelect 44px hedefi korur; 112px kolonda etiket icin alan acilir.
+   PrimeVue etiket/ok elemanlari AppSelect alt bileseninde oldugu icin
+   :deep() ile hedeflenir; aksi halde scoped kural eslesmez. */
 @layer app {
   .sepet-kontroller .fiyat-tip-select.p-select {
-    flex: 0 0 92px;
-    min-width: 92px;
+    flex: 0 0 112px;
+    min-width: 112px;
+    width: 112px;
     background: var(--bg-secondary) !important;
   }
-  .sepet-kontroller .fiyat-tip-select .p-select-label {
-    padding: 0 var(--space-2) !important;
+  .sepet-kontroller .fiyat-tip-select :deep(.p-select-label) {
+    padding: 0 var(--space-3) !important;
     font-size: var(--font-sm) !important;
     font-weight: var(--weight-semibold);
     font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  .sepet-kontroller .fiyat-tip-select .p-select-dropdown {
+  .sepet-kontroller .fiyat-tip-select :deep(.p-select-dropdown) {
     width: 24px !important;
     min-width: 24px !important;
   }

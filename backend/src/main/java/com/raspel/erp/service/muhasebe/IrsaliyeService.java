@@ -10,7 +10,7 @@ import com.raspel.erp.dto.muhasebe.TopluFaturaSonucDTO;
 import com.raspel.erp.entity.muhasebe.Irsaliye;
 import com.raspel.erp.entity.muhasebe.IrsaliyeDurumLog;
 import com.raspel.erp.entity.muhasebe.IrsaliyeKalem;
-import com.raspel.erp.entity.sistem.Kullanici;
+import com.raspel.erp.entity.ik.Personel;
 import com.raspel.erp.entity.ticaret.Fatura;
 import com.raspel.erp.entity.ticaret.Teslimat;
 import com.raspel.erp.entity.ticaret.Siparis;
@@ -45,7 +45,7 @@ import com.raspel.erp.repository.finans.CariHesapRepository;
 import com.raspel.erp.repository.muhasebe.IrsaliyeKalemRepository;
 import com.raspel.erp.repository.muhasebe.IrsaliyeRepository;
 import com.raspel.erp.repository.muhasebe.IrsaliyeDurumLogRepository;
-import com.raspel.erp.repository.sistem.KullaniciRepository;
+import com.raspel.erp.repository.ik.PersonelRepository;
 import com.raspel.erp.repository.ticaret.SiparisRepository;
 import com.raspel.erp.repository.ticaret.TeslimatRepository;
 import com.raspel.erp.repository.envanter.StokHareketRepository;
@@ -63,7 +63,7 @@ public class IrsaliyeService {
     private final CariHesapRepository cariHesapRepository;
     private final StokRepository stokRepository;
     private final StokHareketRepository stokHareketRepository;
-    private final KullaniciRepository kullaniciRepository;
+    private final PersonelRepository personelRepository;
     private final SiparisRepository siparisRepository;
     private final TeslimatRepository teslimatRepository;
     private final TenantChecker tenantChecker;
@@ -946,9 +946,10 @@ public class IrsaliyeService {
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         Map<Long, String> soforAdlari = new HashMap<>();
         if (!soforIdler.isEmpty()) {
-            for (Kullanici k : kullaniciRepository.findAllById(soforIdler)) {
-                soforAdlari.put(k.getId(),
-                        k.getDisplayName() != null ? k.getDisplayName() : k.getUsername());
+            for (Personel p : personelRepository.findAllById(soforIdler)) {
+                String ad = ((p.getAd() != null ? p.getAd().trim() : "")
+                        + " " + (p.getSoyad() != null ? p.getSoyad().trim() : "")).trim();
+                soforAdlari.put(p.getId(), ad.isEmpty() ? null : ad);
             }
         }
 

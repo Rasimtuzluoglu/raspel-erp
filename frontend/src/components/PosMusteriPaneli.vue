@@ -86,6 +86,7 @@
               type="button"
               class="secili-musteri-sil"
               :title="t('hizliSatis.musteriyiKaldir')"
+              :aria-label="t('hizliSatis.musteriyiKaldir')"
               @click="$emit('musteri-temizle')"
             >
               <i class="pi pi-times" />
@@ -135,6 +136,7 @@
               type="button"
               class="degisim-kapat"
               :title="t('common.close')"
+              :aria-label="t('common.close')"
               @click="$emit('degisim-kapat')"
             >
               <i class="pi pi-times" />
@@ -178,7 +180,7 @@
         <div class="teslim-eden-alan">
           <label for="hizli-teslim-sofor">{{ t('hizliSatis.sofor') }}</label>
           <Dropdown
-            id="hizli-teslim-sofor"
+            input-id="hizli-teslim-sofor"
             :model-value="seciliSofor"
             :options="soforler"
             option-label="ad"
@@ -193,13 +195,6 @@
               <div class="personel-opsiyon">
                 <i class="pi pi-user" />
                 <span>{{ s.option.ad }}</span>
-                <span
-                  v-if="s.option.rol && s.option.rol !== 'DRIVER'"
-                  class="sofor-rol-uyari"
-                  :title="t('hizliSatis.soforRolUyari')"
-                >
-                  <i class="pi pi-exclamation-triangle" />
-                </span>
                 <span
                   v-if="s.option.bekleyenTeslimatSayisi"
                   class="sofor-bekleyen"
@@ -258,6 +253,7 @@
           <InputText
             :model-value="teslimNotu"
             :placeholder="t('hizliSatis.teslimNotuPlaceholder')"
+            :aria-label="t('hizliSatis.teslimNotu')"
             class="w-full"
             @update:model-value="$emit('update:teslimNotu', $event)"
           />
@@ -433,14 +429,15 @@ const musteriPuanDegeri = computed(() =>
     min-height: 44px;
   }
   .customer-field :deep(.p-autocomplete-input),
+  .customer-field :deep(.p-button),
   .teslim-eden-alan :deep(.p-inputtext),
   .teslim-eden-alan :deep(.p-select) {
     min-height: 44px;
   }
   .secili-musteri-sil,
   .degisim-kapat {
-    min-width: 36px;
-    min-height: 36px;
+    min-width: var(--dokunma-hedef);
+    min-height: var(--dokunma-hedef);
   }
 }
 </style>

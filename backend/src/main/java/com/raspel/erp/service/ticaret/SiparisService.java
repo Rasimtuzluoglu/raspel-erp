@@ -9,11 +9,9 @@ import com.raspel.erp.entity.ticaret.Siparis;
 import com.raspel.erp.entity.ticaret.SiparisKalem;
 import com.raspel.erp.entity.envanter.Stok;
 import com.raspel.erp.repository.finans.CariHesapRepository;
-import com.raspel.erp.repository.sistem.KullaniciRepository;
 import com.raspel.erp.repository.ticaret.SiparisKalemRepository;
 import com.raspel.erp.repository.ticaret.SiparisRepository;
 import com.raspel.erp.repository.envanter.StokRepository;
-import com.raspel.erp.entity.sistem.Kullanici;
 import com.raspel.erp.entity.finans.CariHesap;
 import com.raspel.erp.exception.ResourceNotFoundException;
 import com.raspel.erp.exception.BusinessException;
@@ -58,7 +56,6 @@ public class SiparisService {
     private final TenantChecker tenantChecker;
     private final GorevRepository gorevRepository;
     private final PersonelRepository personelRepository;
-    private final KullaniciRepository kullaniciRepository;
     private final com.raspel.erp.service.ticaret.TeslimatService teslimatService;
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
     private final com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
@@ -83,8 +80,14 @@ public class SiparisService {
      */
     @Transactional(readOnly = true)
     public Page<SiparisDTO> tumunuGetir(Long sirketId, Pageable pageable, Long soforKullaniciId) {
-        Page<Siparis> sayfa = (soforKullaniciId != null)
-                ? siparisRepository.findBySirketIdAndDriverIdOrderByTarihDesc(sirketId, soforKullaniciId, pageable)
+        Long soforPersonelId = soforKullaniciId != null
+                ? teslimatService.kullaniciIcinPersonelId(soforKullaniciId)
+                : null;
+        if (soforKullaniciId != null && soforPersonelId == null) {
+            return Page.empty(pageable);
+        }
+        Page<Siparis> sayfa = (soforPersonelId != null)
+                ? siparisRepository.findBySirketIdAndDriverIdOrderByTarihDesc(sirketId, soforPersonelId, pageable)
                 : siparisRepository.findBySirketIdOrderByTarihDesc(sirketId, pageable);
         List<Siparis> siparisler = sayfa.getContent();
 
@@ -116,8 +119,11 @@ public class SiparisService {
         Siparis s = siparisRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş", id));
         tenantChecker.check(s.getSirketId(), "Sipariş");
-        if (soforKullaniciId != null && !soforKullaniciId.equals(s.getDriverId())) {
-            throw new ResourceNotFoundException("Sipariş", id);
+        if (soforKullaniciId != null) {
+            Long soforPersonelId = teslimatService.kullaniciIcinPersonelId(soforKullaniciId);
+            if (soforPersonelId == null || !soforPersonelId.equals(s.getDriverId())) {
+                throw new ResourceNotFoundException("Sipariş", id);
+            }
         }
         return entityToDTO(s);
     }
@@ -502,12 +508,8 @@ public class SiparisService {
 
         String driverAd = null;
         if (driverId != null) {
-            Kullanici surucu = kullaniciRepository.findById(driverId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı", driverId));
-            if (!teslimatService.gecerliSurucu(surucu)) {
-                throw new BusinessException("Seçilen kullanıcı şoför değil (DRIVER rolü veya aktif şoför personeli olmalı)");
-            }
-            driverAd = surucu.getDisplayName() != null ? surucu.getDisplayName() : surucu.getUsername();
+            com.raspel.erp.entity.ik.Personel surucu = teslimatService.surucuDogrula(driverId, sirketId);
+            driverAd = teslimatService.surucuAdi(surucu);
         }
         s.setDriverId(driverId);
         s.setDriverAd(driverAd);

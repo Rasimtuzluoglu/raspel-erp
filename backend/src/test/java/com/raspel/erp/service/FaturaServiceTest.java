@@ -90,7 +90,7 @@ class FaturaServiceTest {
     @Mock private com.raspel.erp.repository.ticaret.IadeRepository iadeRepository;
     @Mock private com.raspel.erp.repository.ticaret.FaturaOdemeRepository faturaOdemeRepository;
     @Mock private com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
-    @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
+    @Mock private com.raspel.erp.repository.ik.PersonelRepository personelRepository;
     @Mock private com.raspel.erp.service.muhasebe.IrsaliyeStokDurumu irsaliyeStokDurumu;
     @Mock private jakarta.persistence.EntityManager entityManager;
     @Mock private com.raspel.erp.service.muhasebe.OtomatikMuhasebeService otomatikMuhasebeService;
@@ -205,9 +205,9 @@ class FaturaServiceTest {
         when(teslimatRepository.findByFaturaIdIn(anyCollection()))
                 .thenReturn(List.of(com.raspel.erp.entity.ticaret.Teslimat.builder()
                         .id(9L).faturaId(1L).driverId(5L).durum("YOLDA").build()));
-        when(kullaniciRepository.findAllById(anyCollection()))
-                .thenReturn(List.of(com.raspel.erp.entity.sistem.Kullanici.builder()
-                        .id(5L).displayName("Ali Şoför").build()));
+        when(personelRepository.findAllById(anyCollection()))
+                .thenReturn(List.of(com.raspel.erp.entity.ik.Personel.builder()
+                        .id(5L).ad("Ali").soyad("Şoför").build()));
 
         var result = faturaService.tumFaturalariGetir(1L, Pageable.unpaged());
 

@@ -50,6 +50,24 @@ public class Personel {
     @Column(name = "kullanici_id")
     private Long kullaniciId;
 
+    @Column(name = "sigorta_no", length = 30)
+    private String sigortaNo;
+
+    /** SGK meslek kodu (e-Bildirge / işe giriş bildirgesi). */
+    @Column(name = "meslek_kodu", length = 20)
+    private String meslekKodu;
+
+    /** TAM_ZAMANLI | KISMI_ZAMANLI | BELIRLI_SUREDLI | BELIRSIZ_SUREDLI | DENEME_SUREDLI. */
+    @Column(name = "calisma_turu", length = 30)
+    private String calismaTuru;
+
+    /** SGK işten ayrılış/çıkış kodu. */
+    @Column(name = "cikis_kodu", length = 10)
+    private String cikisKodu;
+
+    @Column(length = 30)
+    private String uyruk;
+
     @Column(precision = 19, scale = 2)
     private BigDecimal maas;
 

@@ -139,13 +139,21 @@ app.use(PrimeVue, {
     //   - SatirEylemleri menusu 1200 > modal 1100 -> Dialog maskinin
     //     USTUNDE, modal disinda gorunuyordu
     //
-    // Siralama (kucukten buyuge): sticky < sidebar < overlay < menu < modal
-    // < tooltip. Boylece bir menü bir Dialog'un ICINDE acildiginda maskinin
-    // altinda kalir (dogru davranis).
+    // Siralama (kucukten buyuge): sticky < sidebar < modal < overlay < menu
+    // < tooltip.
+    //
+    // MODAL < OVERLAY olmali: Select/AutoComplete/Dropdown/DatePicker panelleri
+    // `<body>`'ye teleport edilir ve `overlay` tabanini kullanir. Modal ise
+    // `modal` tabanini kullanir. overlay < modal olsaydi (eski siralama:
+    // overlay 1200 < modal 1300) Dialog veya ozel `.hizli-katman` modal'i
+    // icindeki acilir paneller modalin ARKASINDA kalirdi (or.
+    // KokpitTahsilatDialog "Odeme Sekli", POS odeme overlay'indeki kasa/banka/
+    // POS secimleri, TahsilatGirDialog). Ayni gerekce ile menu > modal.
+    // app.css `--z-*` jetonlariyla birebir ayni tutulmalidir.
     zIndex: {
       overlay: 1200,
       menu: 1250,
-      modal: 1300,
+      modal: 1100,
       tooltip: 1400
     }
   })

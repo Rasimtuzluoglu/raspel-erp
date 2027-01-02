@@ -141,7 +141,7 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(wrapper.vm.bolumSecim).toBe('genelBakis')
     expect(router.currentRoute.value.query.bolum).toBeUndefined()
     expect(wrapper.find('.ozet').exists()).toBe(true)
-    expect(wrapper.findAll('.ozet-kart')).toHaveLength(4)
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(6)
     expect(wrapper.find('.ayarlar-nav-merkez').classes()).toContain('aktif')
     expect(wrapper.find('.bolum-ust').isVisible()).toBe(false)
   })
@@ -233,7 +233,11 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.marka'))
     expect(etiketler).not.toContain(i18n.global.t('hesapAyarlari.yazdirma'))
     expect(wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(false)
-    expect(wrapper.findAll('.ozet-kart')).toHaveLength(3)
+    expect(wrapper.find('[data-test="ozet-yazdirma-duzenle"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="ozet-fatura-tasarim"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="ozet-bildirim-duzenle"]').exists()).toBe(true)
+    // DRIVER: Profil + Guvenlik + Gorunum + Bildirimler
+    expect(wrapper.findAll('.ozet-kart')).toHaveLength(4)
     expect(wrapper.findComponent(AppSelect).props('options').map((o) => o.value))
       .not.toContain('yazdirma')
   })
@@ -309,20 +313,24 @@ describe('Genel Bakış ve URL senkronu', () => {
     expect(wrapper.find('.marka-onizleme').exists()).toBe(false)
   })
 
-  it('Genel Bakis kartlari rol kuralina uyar (entegrasyon admin, marka backend rolleri)', async () => {
+  it('Genel Bakis kartlari rol kuralina uyar (entegrasyon admin, marka/yazdirma backend rolleri)', async () => {
     const kullanici = await gorunumKur('USER')
     expect(kullanici.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(false)
     expect(kullanici.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
-    expect(kullanici.wrapper.findAll('.ozet-kart')).toHaveLength(4)
+    expect(kullanici.wrapper.find('[data-test="ozet-yazdirma-duzenle"]').exists()).toBe(true)
+    expect(kullanici.wrapper.findAll('.ozet-kart')).toHaveLength(6)
 
     const admin = await gorunumKur('ADMIN')
     expect(admin.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(true)
     expect(admin.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
-    expect(admin.wrapper.findAll('.ozet-kart')).toHaveLength(5)
+    expect(admin.wrapper.find('[data-test="ozet-yazdirma-duzenle"]').exists()).toBe(true)
+    expect(admin.wrapper.findAll('.ozet-kart')).toHaveLength(7)
 
     const muhasebe = await gorunumKur('MUHASEBE')
     expect(muhasebe.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(false)
     expect(muhasebe.wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
+    expect(muhasebe.wrapper.find('[data-test="ozet-yazdirma-duzenle"]').exists()).toBe(true)
+    expect(muhasebe.wrapper.findAll('.ozet-kart')).toHaveLength(6)
   })
 
   it('mobil secici bolum degisimini URL e yazar ve genel bakisa donebilir', async () => {
@@ -1047,11 +1055,21 @@ describe('P0 — masaustu yerlesimi ve kirli veri korumasi', () => {
     const kaynak = kaynakOku('src/views/HesapAyarlari.vue')
     expect(kaynak).toMatch(/\.sekme-icerik\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/)
     expect(kaynak).toMatch(
-      /\.sekme-icerik--ikili\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*420px\),\s*1fr\)\)/
+      /\.sekme-icerik--ikili\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/
     )
+    // 3 sutuna kacan auto-fit kurali tamamen kalkti.
+    expect(kaynak).not.toMatch(/auto-fit,\s*minmax\(min\(100%,\s*420px\)/)
     expect(kaynak).not.toMatch(/@media \(min-width: 1280px\)\s*\{\s*\.sekme-icerik/)
+    // 900px ve altinda ikili duzen tek sutuna iner.
+    expect(kaynak).toMatch(
+      /@media \(max-width: 900px\)\s*\{[\s\S]*?\.sekme-icerik--ikili\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/
+    )
+    // Ayni satirdaki kartlar esit yukseklige esner, footer alta yaslanir.
     const kartKurali = kaynak.match(/\.ayar-kart\s*\{[^}]*\}/)?.[0] || ''
-    expect(kartKurali).not.toMatch(/height:\s*100%/)
+    expect(kartKurali).toMatch(/height:\s*100%/)
+    expect(kartKurali).not.toMatch(/align-self:\s*start/)
+    expect(kaynak).toMatch(/\.ayar-kart :deep\(\.p-card-content\)\s*\{[^}]*flex:\s*1/)
+    expect(kaynak).toMatch(/\.ayar-kart :deep\(\.p-card-footer\)\s*\{[^}]*margin-top:\s*auto/)
     expect(kaynak).toMatch(/\.field\s*\{[^}]*max-width:\s*480px/)
 
     const { wrapper, router } = await gorunumKur('ADMIN')
@@ -1072,6 +1090,79 @@ describe('P0 — masaustu yerlesimi ve kirli veri korumasi', () => {
       expect(kok.exists()).toBe(true)
       expect(kok.classes().includes('sekme-icerik--ikili')).toBe(ikili)
     }
+  })
+
+  it('bolum basligi odak halkasi yalniz baslik icerigini sarar; ust cubuk sag aksiyonu dikeyde ortalanir', () => {
+    const kaynak = kaynakOku('src/views/HesapAyarlari.vue')
+    const baslikKurali = kaynak.match(/\.bolum-baslik\s*\{[^}]*\}/)?.[0] || ''
+    expect(baslikKurali).toMatch(/display:\s*inline-flex/)
+    expect(baslikKurali).toMatch(/width:\s*fit-content/)
+    expect(baslikKurali).toMatch(/max-width:\s*100%/)
+    expect(kaynak).toMatch(/\.bolum-baslik:focus\s*\{[^}]*outline:\s*none/)
+    expect(kaynak).toMatch(/\.bolum-baslik:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--accent\)/)
+    expect(kaynak).toMatch(/\.bolum-ust\s*\{[^}]*align-items:\s*center/)
+    expect(kaynak).toMatch(/\.bolum-ust-sag\s*\{[^}]*justify-content:\s*flex-end/)
+  })
+
+  it('tek kartli bolumler okunabilir genislikte kalir; profil formu iki sutundur', () => {
+    const kaynak = kaynakOku('src/views/HesapAyarlari.vue')
+    expect(kaynak).toMatch(/--ayarlar-tek-maks:\s*1080px;/)
+    expect(kaynak).toMatch(/\.sekme-icerik\s*\{[^}]*max-width:\s*var\(--ayarlar-tek-maks\)/)
+    expect(kaynak).toMatch(/\.sekme-icerik--ikili\s*\{[^}]*max-width:\s*none/)
+    expect(kaynak).toMatch(
+      /\.profil-form-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/
+    )
+    expect(kaynak).toMatch(/class="form-grid profil-form-grid"/)
+  })
+
+  it('guvenlik: 2FA durum rozeti ve tablolar icin sade stil kurallari vardir', () => {
+    const kaynak = kaynakOku('src/views/HesapAyarlari.vue')
+    expect(kaynak).toContain('data-test="iki-fa-durum"')
+    expect(kaynak).toContain('data-test="oturum-bos"')
+    expect(kaynak).toContain('class="oturum-tablo"')
+    expect(kaynak).not.toContain('striped-rows')
+    expect(kaynak).not.toContain('<EmptyState')
+    expect(kaynak).toMatch(/\.oturum-tablo(?:\.p-datatable)? :deep\(\.p-datatable-thead > tr > th\)[\s\S]*?background:\s*transparent/)
+    expect(kaynak).toMatch(/\.oturum-tablo(?:\.p-datatable)? :deep\(\.p-datatable-thead > tr > th\)[\s\S]*?color:\s*var\(--text-muted\)/)
+    expect(kaynak).toMatch(/\.oturum-tablo(?:\.p-datatable)? :deep\(\.p-datatable-tbody > tr > td\)[\s\S]*?border-bottom:\s*1px solid var\(--border\)/)
+    expect(kaynak).toMatch(
+      /\.sekme-icerik--ikili \.ayarlar-grid > \.ayar-kart:last-child:nth-child\(odd\)\s*\{[^}]*grid-column:\s*1 \/ -1/
+    )
+  })
+
+  it('guvenlik: 2FA basligi durum rozeti tasir ve oturum tablosu kompakt bos durum gosterir', async () => {
+    const { wrapper } = await gorunumKur('ADMIN', '/hesap-ayarlari?bolum=guvenlik', {
+      stubs: {
+        DataTable: {
+          props: ['value'],
+          template: '<div class="p-datatable"><slot v-if="!value || !value.length" name="empty" /><slot /></div>'
+        },
+        Column: { template: '<div />' }
+      }
+    })
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-test="passkey-kart"]').exists()).toBe(true)
+      expect(wrapper.find('[data-test="oturum-bos"]').exists()).toBe(true)
+    })
+
+    const rozet = wrapper.find('[data-test="iki-fa-durum"]')
+    expect(rozet.exists()).toBe(true)
+    expect(rozet.text()).toBe(i18n.global.t('hesapAyarlari.durumKapali'))
+    expect(rozet.attributes('data-severity')).toBe('warn')
+
+    wrapper.vm.twoFactorDurum = 'ACIK'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="iki-fa-durum"]').text()).toBe(
+      i18n.global.t('hesapAyarlari.durumAcik')
+    )
+    expect(wrapper.find('[data-test="iki-fa-durum"]').attributes('data-severity')).toBe('success')
+
+    const oturumBos = wrapper.find('[data-test="oturum-bos"]')
+    expect(oturumBos.text()).toContain(i18n.global.t('hesapAyarlari.aktifOturumYok'))
+    expect(oturumBos.find('i').exists()).toBe(true)
+    expect(wrapper.find('.empty-state').exists()).toBe(false)
   })
 
   it('profil kartinda genis alanlar tam satir; sifre degistirme ince serit karttir', async () => {
@@ -1392,6 +1483,9 @@ describe('P1 — kaydetme modeli, Genel Bakis dengesi ve cila', () => {
       'ozet-guvenlik-ayarlari',
       'ozet-passkey',
       'ozet-gorunum-duzenle',
+      'ozet-bildirim-duzenle',
+      'ozet-fatura-tasarim',
+      'ozet-yazdirma-duzenle',
       'ozet-ai-yonet',
       'ozet-marka-duzenle'
     ]) {
@@ -1427,7 +1521,7 @@ describe('P1 — kaydetme modeli, Genel Bakis dengesi ve cila', () => {
     )
   })
 
-  it('Genel Bakis: Profil tam genislik serit, kalan 4 kart her genislikte 2x2, AI durumu on yuklenir', async () => {
+  it('Genel Bakis: Profil tam genislik serit, kalan kartlar her genislikte 2 sutun, AI durumu on yuklenir', async () => {
     const aiSpy = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
       data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'AKTIF' }
     })
@@ -1436,7 +1530,7 @@ describe('P1 — kaydetme modeli, Genel Bakis dengesi ve cila', () => {
     await wrapper.vm.$nextTick()
 
     const kartlar = wrapper.findAll('.ozet-kart')
-    expect(kartlar).toHaveLength(5)
+    expect(kartlar).toHaveLength(7)
     expect(kartlar[0].classes()).toContain('ozet-kart--profil')
     const aiDurum = wrapper.find('[data-test="ozet-ai-durum"]')
     expect(aiDurum.exists()).toBe(true)
@@ -1466,6 +1560,152 @@ describe('P1 — kaydetme modeli, Genel Bakis dengesi ve cila', () => {
     expect(blok).toMatch(/\.ayarlar-nav\s*\{\s*display:\s*none;/)
     expect(blok).toMatch(/\.bolum-secici\s*\{[^}]*display:\s*flex/)
     expect(blok).toMatch(/\.yonetim-mobil\s*\{[^}]*display:\s*flex/)
+  })
+})
+
+describe('Genel Bakis zenginlestirilmis kartlar', () => {
+  const dosyaOku = (yol) => readFileSync(join(process.cwd(), yol), 'utf8')
+
+  it('sayfa genis ekranda mevcut alani kullanir ve ortalanir', () => {
+    const kaynak = dosyaOku('src/views/HesapAyarlari.vue')
+    expect(kaynak).toMatch(/--ayarlar-maks:\s*1600px;/)
+    expect(kaynak).toMatch(/\.hesap-ayarlari\s*\{[^}]*max-width:\s*var\(--ayarlar-maks\);/)
+    expect(kaynak).toMatch(/\.hesap-ayarlari\s*\{[^}]*margin-inline:\s*auto;/)
+  })
+
+  it('Profil kartinda e-posta, sirket ve hesap olusturma tarihi meta alani bulunur', async () => {
+    const { wrapper, auth } = await gorunumKur('USER')
+    expect(wrapper.find('.ozet-meta').exists()).toBe(true)
+    expect(wrapper.find('[data-test="ozet-profil-duzenle"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="ozet-profil-eposta"]').text()).toBe('—')
+    expect(wrapper.find('[data-test="ozet-profil-sirket"]').text()).toBe('RasPel')
+    expect(wrapper.find('[data-test="ozet-profil-tarih"]').text()).toBe('—')
+
+    auth.kullanici = {
+      ...auth.kullanici,
+      email: 'ada@raspel.com',
+      olusturmaTarihi: '2024-01-15T10:00:00'
+    }
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="ozet-profil-eposta"]').text()).toBe('ada@raspel.com')
+    expect(wrapper.find('[data-test="ozet-profil-tarih"]').text()).not.toBe('—')
+  })
+
+  it('Bildirimler karti tercih sayacini ve masaustu bildirim durumunu gosterir; buton bolumu acar', async () => {
+    const tercihSpy = vi.spyOn(kullaniciAPI, 'bildirimTercihleriGetir').mockResolvedValue({
+      data: ['STOK', 'FATURA']
+    })
+    const { wrapper, router } = await gorunumKur('USER')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(tercihSpy).toHaveBeenCalled()
+    expect(wrapper.vm.bildirimAcikSayisi).toBe(2)
+    expect(wrapper.find('[data-test="ozet-bildirim-sayac"]').text()).toBe(
+      i18n.global.t('hesapAyarlari.bildirimSayisi', { acik: 2, toplam: 10 })
+    )
+    const masaustu = wrapper.find('[data-test="ozet-masaustu-durum"]')
+    expect(masaustu.text()).toBe(
+      wrapper.vm.masaustuIzinli
+        ? i18n.global.t('hesapAyarlari.durumAcik')
+        : i18n.global.t('hesapAyarlari.durumKapali')
+    )
+
+    await wrapper.find('[data-test="ozet-bildirim-duzenle"]').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(router.currentRoute.value.query.bolum).toBe('bildirimler')
+    tercihSpy.mockRestore()
+  })
+
+  it('DRIVER icin Bildirimler karti vardir; Yazdirma karti tamamen gizlidir', async () => {
+    const { wrapper } = await gorunumKur('DRIVER')
+    expect(wrapper.find('[data-test="ozet-bildirim-duzenle"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="ozet-yazdirma-duzenle"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="ozet-fatura-tasarim"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="ozet-fis-ozet"]').exists()).toBe(false)
+  })
+
+  it('Yazdirma karti fis ozetini localStorage degerlerinden gosterir; butonlar bolumu/modalı acar', async () => {
+    localStorage.setItem('raspel_fis_genislik', '58')
+    localStorage.setItem('raspel_fis_fiyatli', 'false')
+    const { wrapper, router } = await gorunumKur('USER')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[data-test="ozet-fis-ozet"]').text()).toBe(
+      i18n.global.t('hesapAyarlari.fisOzeti', {
+        genislik: '58',
+        fiyat: i18n.global.t('hesapAyarlari.fiyatsiz')
+      })
+    )
+
+    // Fatura tasarim butonu mevcut modalı acar.
+    await wrapper.find('[data-test="ozet-fatura-tasarim"]').trigger('click')
+    expect(wrapper.vm.faturaTasarimModalAcik).toBe(true)
+    wrapper.vm.faturaTasarimModalAcik = false
+    await wrapper.vm.$nextTick()
+
+    await wrapper.find('[data-test="ozet-yazdirma-duzenle"]').trigger('click')
+    await flushPromises()
+    await wrapper.vm.$nextTick()
+    expect(router.currentRoute.value.query.bolum).toBe('yazdirma')
+
+    localStorage.removeItem('raspel_fis_genislik')
+    localStorage.removeItem('raspel_fis_fiyatli')
+  })
+
+  it('Entegrasyonlar karti AI bagliyken saglayici ve model bilgisini gosterir', async () => {
+    const aiAktif = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'AKTIF' }
+    })
+    const admin = await gorunumKur('ADMIN')
+    await flushPromises()
+    await admin.wrapper.vm.$nextTick()
+    expect(admin.wrapper.find('[data-test="ozet-ai-saglayici"]').text()).toBe('OpenAI (ChatGPT)')
+    expect(admin.wrapper.find('[data-test="ozet-ai-model"]').text()).toBe(
+      i18n.global.t('hesapAyarlari.modelGpt4o')
+    )
+    expect(admin.wrapper.find('[data-test="ozet-ai-yonet"]').exists()).toBe(true)
+    aiAktif.mockRestore()
+
+    const aiYok = vi.spyOn(aiConfigAPI, 'getConfig').mockResolvedValue({
+      data: { provider: 'OPENAI', model: 'gpt-4o', durum: 'YAPILANDIRILMADI' }
+    })
+    const admin2 = await gorunumKur('ADMIN')
+    await flushPromises()
+    await admin2.wrapper.vm.$nextTick()
+    expect(admin2.wrapper.find('[data-test="ozet-ai-durum"]').exists()).toBe(true)
+    expect(admin2.wrapper.find('[data-test="ozet-ai-saglayici"]').exists()).toBe(false)
+    expect(admin2.wrapper.find('[data-test="ozet-ai-model"]').exists()).toBe(false)
+    aiYok.mockRestore()
+  })
+
+  it('Marka karti sirket adini ve mevcut logo kontrollerini korur', async () => {
+    const { wrapper } = await gorunumKur('USER')
+    expect(wrapper.find('[data-test="ozet-marka-sirket"]').text()).toBe('RasPel')
+    expect(wrapper.find('[data-test="ozet-marka-duzenle"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="ozet-logo-durum"]').exists() || wrapper.find('.ozet-durum .skeleton-item').exists()).toBe(true)
+  })
+
+  it('Yeni Genel Bakis anahtarlari tr ve en core modullerinde tanimli', () => {
+    const tr = JSON.parse(dosyaOku('src/locales/tr/core.json')).hesapAyarlari
+    const en = JSON.parse(dosyaOku('src/locales/en/core.json')).hesapAyarlari
+    for (const anahtar of [
+      'eposta',
+      'sirket',
+      'hesapOlusturma',
+      'bildirimSayisi',
+      'bildirimTurleri',
+      'bildirimleriDuzenle',
+      'faturaSablonu',
+      'fisOzeti',
+      'faturaSablonuTasarla',
+      'yazdirmaAyarlari'
+    ]) {
+      expect(tr[anahtar], `tr.${anahtar}`).toBeTruthy()
+      expect(en[anahtar], `en.${anahtar}`).toBeTruthy()
+    }
   })
 })
 

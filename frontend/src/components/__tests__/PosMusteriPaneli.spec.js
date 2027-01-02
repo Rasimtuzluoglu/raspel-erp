@@ -32,6 +32,7 @@ const stubs = {
       '<div class="selectbutton"><button v-for="o in options" :key="String(o[optionValue])" class="sb-opt" @click="$emit(\'update:modelValue\', o[optionValue])">{{ o[optionLabel] }}</button></div>'
   },
   AutoComplete: {
+    name: 'AutoComplete',
     props: ['modelValue', 'suggestions', 'optionLabel', 'placeholder'],
     emits: ['update:modelValue', 'complete', 'option-select'],
     template: '<div class="autocomplete"><input class="ac-input" /></div>'
@@ -42,10 +43,12 @@ const stubs = {
     template: '<input class="inputtext" :id="id" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />'
   },
   Dropdown: {
-    props: ['modelValue', 'options', 'optionLabel', 'loading', 'id'],
+    // PrimeVue 4 Select (Dropdown) DOM input id'sini `inputId` prop'undan alir;
+    // `id` fallthrough olarak kok elemana gider, label[for] ile eslesmez.
+    props: ['modelValue', 'options', 'optionLabel', 'loading', 'inputId'],
     emits: ['update:modelValue'],
     template:
-      '<select class="dropdown" :id="id"><option v-for="o in options" :key="o[optionLabel]" :value="o[optionLabel]">{{ o[optionLabel] }}</option></select>'
+      '<select class="dropdown" :id="inputId"><option v-for="o in options" :key="o[optionLabel]" :value="o[optionLabel]">{{ o[optionLabel] }}</option></select>'
   }
 }
 
@@ -97,6 +100,25 @@ describe('PosMusteriPaneli — müşteri modu', () => {
     expect(musteri).toBeTruthy()
     await musteri.trigger('click')
     expect(w.emitted('update:musteriModu')).toEqual([['musteri']])
+  })
+
+  it('musteri AutoComplete klavye secimini (option-select) musteri-sec olarak aktarir', () => {
+    const w = kur(musteriModlu())
+    const auto = w.findComponent({ name: 'AutoComplete' })
+    expect(auto.exists()).toBe(true)
+    const secim = {
+      value: { id: 11, ad: 'Ayse Ltd' },
+      originalEvent: { type: 'keydown', key: 'Enter' }
+    }
+    auto.vm.$emit('option-select', secim)
+    expect(w.emitted('musteri-sec')).toEqual([[secim]])
+  })
+
+  it('musteri AutoComplete arama olayini musteri-ara olarak aktarir', () => {
+    const w = kur(musteriModlu())
+    const auto = w.findComponent({ name: 'AutoComplete' })
+    auto.vm.$emit('complete', { query: 'ay' })
+    expect(w.emitted('musteri-ara')).toEqual([[{ query: 'ay' }]])
   })
 })
 
@@ -205,6 +227,18 @@ describe('PosMusteriPaneli — teslimat paneli', () => {
   it('sofor yuklenirken sofor secimi gorunur', () => {
     const w = kur({ teslimatAcik: true, soforlerYukleniyor: true, soforler: [] })
     expect(w.find('#hizli-teslim-sofor').exists()).toBe(true)
+  })
+
+  it('sofor label[for] ile Dropdown input id eslesir (PrimeVue input-id)', () => {
+    const w = kur({
+      teslimatAcik: true,
+      soforler: [{ ad: 'Ali V.' }, { ad: 'Veli K.' }]
+    })
+    const etiket = w.find('label[for="hizli-teslim-sofor"]')
+    expect(etiket.exists()).toBe(true)
+    const alan = w.find('#hizli-teslim-sofor')
+    expect(alan.exists()).toBe(true)
+    expect(alan.element.tagName).toBe('SELECT')
   })
 
   it('teslim durumu secimi update:teslimDurumu yayar', async () => {

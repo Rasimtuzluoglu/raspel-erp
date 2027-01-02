@@ -245,12 +245,46 @@ describe('REDTEAM Faz2.5 - Katman z-index merdiveni', () => {
     for (const gerekli of ['sticky', 'sidebar', 'overlay', 'menu', 'modal', 'tooltip']) {
       expect(jetonlar[gerekli], `--z-${gerekli} tanımlı olmalı`).toBeTypeOf('number')
     }
-    // Sıralama: sticky < sidebar < overlay < menu < modal < tooltip
+    // Sıralama: sticky < sidebar < modal < overlay < menu < tooltip
     expect(jetonlar.sticky, 'sticky < sidebar').toBeLessThan(jetonlar.sidebar)
-    expect(jetonlar.sidebar, 'sidebar < overlay').toBeLessThan(jetonlar.overlay)
+    expect(jetonlar.sidebar, 'sidebar < modal').toBeLessThan(jetonlar.modal)
+    expect(jetonlar.modal, 'modal < overlay (modal içi Select paneli görünür olmalı)').toBeLessThan(
+      jetonlar.overlay
+    )
     expect(jetonlar.overlay, 'overlay < menu').toBeLessThan(jetonlar.menu)
-    expect(jetonlar.menu, 'menu < modal').toBeLessThan(jetonlar.modal)
-    expect(jetonlar.modal, 'modal < tooltip').toBeLessThan(jetonlar.tooltip)
+    expect(jetonlar.menu, 'menu < tooltip').toBeLessThan(jetonlar.tooltip)
+  })
+
+  it('modal katmani overlay katmanindan kucuk olmali (app.css ve main.js)', () => {
+    // Regresyon: overlay < modal oldugunda PrimeVue Select/Dropdown/DatePicker
+    // panelleri (overlay tabani) Dialog veya ozel .hizli-katman modal'inin
+    // (modal tabani) ARKASINDA kalir. Or. KokpitTahsilatDialog "Ödeme Şekli",
+    // POS odeme overlay'indeki kasa/banka/POS secimleri, TahsilatGirDialog.
+    const appCss = yorumsuz(readFileSync(join(KOK, 'assets', 'app.css'), 'utf8'))
+    const mainJs = yorumsuz(readFileSync(join(KOK, 'main.js'), 'utf8'))
+
+    const jeton = {}
+    const desen = /--z-([a-z]+):\s*(\d+);/g
+    let m
+    while ((m = desen.exec(appCss)) !== null) jeton[m[1]] = Number(m[2])
+    expect(jeton.modal, 'app.css --z-modal tanımlı olmalı').toBeTypeOf('number')
+    expect(jeton.overlay, 'app.css --z-overlay tanımlı olmalı').toBeTypeOf('number')
+    expect(
+      jeton.modal,
+      `app.css --z-modal (${jeton.modal}) < --z-overlay (${jeton.overlay}) olmalı`
+    ).toBeLessThan(jeton.overlay)
+
+    const overlayEslesme = mainJs.match(/overlay:\s*(\d+)/)
+    const modalEslesme = mainJs.match(/modal:\s*(\d+)/)
+    expect(overlayEslesme, 'main.js overlay zIndex tanımlı olmalı').not.toBeNull()
+    expect(modalEslesme, 'main.js modal zIndex tanımlı olmalı').not.toBeNull()
+    const primeOverlay = Number(overlayEslesme[1])
+    const primeModal = Number(modalEslesme[1])
+    expect(
+      primeModal,
+      `main.js modal (${primeModal}) < overlay (${primeOverlay}) olmalı`
+    ).toBeLessThan(primeOverlay)
+    expect(primeModal, 'main.js modal < app.css --z-overlay').toBeLessThan(jeton.overlay)
   })
 
   it('PrimeVue zIndex tabanlari app.css jetonlariyla ayni olmali', () => {

@@ -104,3 +104,99 @@ describe('usePosSepetParklari', () => {
     expect(p2.parklar.value).toHaveLength(0)
   })
 })
+
+describe('usePosSepetParklari — dolu aktif sepetle park degistirme', () => {
+  it('aktif sepet bosken parkDegistir dogrudan geri alir (mevcut davranis)', () => {
+    const p = usePosSepetParklari()
+    const kayit = p.parkEt({ baslik: 'Ali', sepet: [satir(10)], musteri: { id: 9, ad: 'Ali' } })
+    const sonuc = p.parkDegistir({ id: kayit.id, sepet: [] })
+    expect(sonuc.durum).toBe('geriAlindi')
+    expect(sonuc.kayit.sepet[0].id).toBe(10)
+    expect(p.parklar.value).toHaveLength(0)
+  })
+
+  it('dolu aktif sepette once aktif sepet park edilir, hedef sepet geri alinir', () => {
+    const p = usePosSepetParklari({ maks: 5 })
+    const hedef = p.parkEt({
+      baslik: 'Ali',
+      sepet: [satir(10, 2)],
+      musteri: { id: 9, ad: 'Ali' }
+    })
+    const aktifSepet = [satir(1, 3), satir(2, 1)]
+
+    const sonuc = p.parkDegistir({
+      id: hedef.id,
+      baslik: 'Mehmet',
+      sepet: aktifSepet,
+      musteri: { id: 5, ad: 'Mehmet' }
+    })
+
+    // Hedef sepet aktiflesmek uzere donduruldu.
+    expect(sonuc.durum).toBe('degistirildi')
+    expect(sonuc.kayit.id).toBe(hedef.id)
+    expect(sonuc.kayit.sepet[0].id).toBe(10)
+    expect(sonuc.kayit.sepet[0].miktar).toBe(2)
+    expect(sonuc.kayit.musteri).toEqual({ id: 9, ad: 'Ali' })
+
+    // Mevcut (dolu) sepet kaybolmadi; park listesinde YENI kayit olarak duruyor.
+    expect(p.parklar.value).toHaveLength(1)
+    const yeniPark = p.parklar.value[0]
+    expect(yeniPark.id).not.toBe(hedef.id)
+    expect(yeniPark.baslik).toBe('Mehmet')
+    expect(yeniPark.sepet.map((s) => s.id)).toEqual([1, 2])
+    expect(yeniPark.sepet[0].miktar).toBe(3)
+    expect(yeniPark.musteri).toEqual({ id: 5, ad: 'Mehmet' })
+
+    // Aktif sepet sonradan degisse de parktaki kopya bozulmaz.
+    aktifSepet[0].miktar = 99
+    expect(yeniPark.sepet[0].miktar).toBe(3)
+  })
+
+  it('park limiti doluyken de degistirme calisir (once hedef cikar, slot acilir)', () => {
+    const p = usePosSepetParklari({ maks: 2 })
+    const a = p.parkEt({ baslik: 'A', sepet: [satir(1)] })
+    const b = p.parkEt({ baslik: 'B', sepet: [satir(2)] })
+    expect(p.doluMu.value).toBe(true)
+
+    const sonuc = p.parkDegistir({
+      id: b.id,
+      baslik: 'Aktif Sepet',
+      sepet: [satir(99, 4)],
+      musteri: null
+    })
+
+    expect(sonuc.durum).toBe('degistirildi')
+    expect(sonuc.kayit.sepet[0].id).toBe(2)
+    expect(p.parklar.value).toHaveLength(2)
+    expect(p.parklar.value.map((x) => x.baslik).sort()).toEqual(['A', 'Aktif Sepet'])
+    const yeniPark = p.parklar.value.find((x) => x.id !== a.id)
+    expect(yeniPark.sepet[0].id).toBe(99)
+    expect(yeniPark.sepet[0].miktar).toBe(4)
+    expect(p.doluMu.value).toBe(true)
+  })
+
+  it('olmayan hedefte hicbir sey degismez', () => {
+    const p = usePosSepetParklari()
+    const a = p.parkEt({ baslik: 'A', sepet: [satir(1)] })
+    const sonuc = p.parkDegistir({ id: 'yok', baslik: 'X', sepet: [satir(2)] })
+    expect(sonuc.durum).toBe('yok')
+    expect(p.parklar.value).toHaveLength(1)
+    expect(p.parklar.value[0].id).toBe(a.id)
+  })
+
+  it('degistirme depoya yansir: eski hedef silinir, yeni park kaydedilir', async () => {
+    const depo = bellekDeposu()
+    const p = usePosSepetParklari({ depo, maks: 5 })
+    const hedef = p.parkEt({ baslik: 'Hedef', sepet: [satir(10)] })
+    await p.kaydetmeleriBekle()
+    const sonuc = p.parkDegistir({ id: hedef.id, baslik: 'Yeni', sepet: [satir(20)] })
+    expect(sonuc.durum).toBe('degistirildi')
+    await p.kaydetmeleriBekle()
+
+    const p2 = usePosSepetParklari({ depo, maks: 5 })
+    await p2.yukle()
+    expect(p2.parklar.value).toHaveLength(1)
+    expect(p2.parklar.value[0].baslik).toBe('Yeni')
+    expect(p2.parklar.value[0].sepet[0].id).toBe(20)
+  })
+})

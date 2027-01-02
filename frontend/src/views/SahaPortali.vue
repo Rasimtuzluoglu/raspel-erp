@@ -1005,10 +1005,12 @@ import {
   kasaAPI,
   bankaAPI,
   siparisAPI,
-  belgeAPI
+  belgeAPI,
+  sahaAPI
 } from '../api/index.js'
 import { useSahaOzet } from '../composables/useSahaOzet.js'
 import { useSahaKuyruk } from '../composables/useSahaKuyruk.js'
+import { useSahaKonum } from '../composables/useSahaKonum.js'
 import { sirala, siraIdleri, tasi } from '../utils/sahaSiralama.js'
 import SahaOzetKartlari from '../components/saha/SahaOzetKartlari.vue'
 import SahaKuyrukCubugu from '../components/saha/SahaKuyrukCubugu.vue'
@@ -1361,6 +1363,45 @@ const yenile = async () => {
 const aktifTeslimatlar = computed(() => teslimatlar.value.filter((x) => x && x.durum !== 'IPTAL'))
 const siraliTeslimatlar = computed(() => sirala(aktifTeslimatlar.value, siralamaIdleri.value))
 
+// ---- Canlı konum paylaşımı (yalnızca uygulama açıkken; arka plan GPS yok) ----
+const yoldaTeslimat = computed(() => (teslimatlar.value || []).find((x) => x?.durum === 'YOLDA') || null)
+const sayfaGorunurMu = () => typeof document === 'undefined' || document.visibilityState === 'visible'
+
+const KONUM_UYARI_ANAHTARLARI = {
+  izinReddedildi: 'sahaPortali.konumIzniReddedildi',
+  desteklenmiyor: 'sahaPortali.konumDesteklenmiyor'
+}
+
+const konumTakip = useSahaKonum({
+  gonderici: (govde) => {
+    if (typeof sahaAPI?.konumGonder !== 'function') return Promise.resolve()
+    return sahaAPI.konumGonder(govde)
+  },
+  uyariGoster: (tur) => {
+    toast.add({
+      severity: 'warn',
+      summary: t('sahaPortali.konumUyarisiBaslik'),
+      detail: t(KONUM_UYARI_ANAHTARLARI[tur] || 'sahaPortali.konumDesteklenmiyor'),
+      life: 5000
+    })
+  },
+  aktifTeslimatId: () => yoldaTeslimat.value?.id ?? null
+})
+
+const gorunurlukDegisti = () => {
+  if (!sayfaGorunurMu()) {
+    konumTakip.izlemeyiDurdur()
+    return
+  }
+  if (yoldaTeslimat.value) konumTakip.izlemeyiBaslat()
+}
+
+watch(yoldaTeslimat, (teslimat) => {
+  if (!sayfaGorunurMu()) return
+  if (teslimat) konumTakip.izlemeyiBaslat()
+  else konumTakip.izlemeyiDurdur()
+})
+
 const siralamaKaydet = (liste) => {
   siralamaIdleri.value = siraIdleri(liste)
   try {
@@ -1517,6 +1558,9 @@ const imzaGonder = async (govde) => {
       }
     }
     teslimat.durum = 'TESLIM_EDILDI'
+    // Teslim tamamlandı: o anki konumu TESLIMAT kaydıyla bir kez bildir, izlemeyi durdur.
+    konumTakip.izlemeyiDurdur()
+    void konumTakip.tekSeferlikGonder('TESLIMAT', { teslimatId: teslimat.id })
     imzaSheetAcik.value = false
     toast.add({
       severity: 'success',
@@ -1579,10 +1623,21 @@ const durumDialogAc = (teslimat) => {
 
 const durumKaydet = async () => {
   if (!seciliTeslimat.value?.id) return
+  const teslimatId = seciliTeslimat.value.id
+  const yeniDurum = seciliYeniDurum.value
   durumKaydediliyor.value = true
   try {
-    await teslimatAPI.durumGuncelle(seciliTeslimat.value.id, seciliYeniDurum.value)
-    seciliTeslimat.value.durum = seciliYeniDurum.value
+    await teslimatAPI.durumGuncelle(teslimatId, yeniDurum)
+    seciliTeslimat.value.durum = yeniDurum
+    if (yeniDurum === 'YOLDA') {
+      if (sayfaGorunurMu()) {
+        // YOLDA'ya geçişte konumu hemen bir kez bildir ve periyodik izlemeyi başlat.
+        void konumTakip.tekSeferlikGonder('PERIYODIK', { teslimatId })
+        konumTakip.izlemeyiBaslat()
+      }
+    } else if (yeniDurum === 'IPTAL' || yeniDurum === 'TESLIM_EDILDI') {
+      konumTakip.izlemeyiDurdur()
+    }
     durumSecModal.value = false
     toast.add({
       severity: 'success',
@@ -1761,6 +1816,17 @@ const gpsKonumAl = () => {
       const lat = pos.coords.latitude.toFixed(5)
       const lng = pos.coords.longitude.toFixed(5)
       ziyaretKonum.value = t('sahaPortali.konum', { enlem: lat, boylam: lng })
+      // Ziyaret konumu sayısal olarak da merkeze bildirilir (metin notu değişmez).
+      void konumTakip.konumGonder(
+        {
+          enlem: pos.coords.latitude,
+          boylam: pos.coords.longitude,
+          dogruluk: pos.coords.accuracy,
+          hiz: pos.coords.speed,
+          yon: pos.coords.heading
+        },
+        'ZIYARET'
+      )
       const konumNotu = t('sahaPortali.konumEtiketi', { enlem: lat, boylam: lng })
       if (ziyaretForm.value.notlar) {
         ziyaretForm.value.notlar += `\n[📍 ${konumNotu}]`
@@ -2081,6 +2147,8 @@ onMounted(async () => {
   window.addEventListener('online', baglantiGuncelle)
   window.addEventListener('offline', baglantiGuncelle)
   window.addEventListener('online', kuyrukSenkronize)
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', gorunurlukDegisti)
+  if (yoldaTeslimat.value && sayfaGorunurMu()) konumTakip.izlemeyiBaslat()
   kuyrukZamanlayici = setInterval(() => {
     if (navigator.onLine && kuyrukKayitlari.value.length) kuyrukSenkronize()
   }, 60_000)
@@ -2090,6 +2158,8 @@ onUnmounted(() => {
   window.removeEventListener('online', baglantiGuncelle)
   window.removeEventListener('offline', baglantiGuncelle)
   window.removeEventListener('online', kuyrukSenkronize)
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', gorunurlukDegisti)
+  konumTakip.temizle()
   if (kuyrukZamanlayici) clearInterval(kuyrukZamanlayici)
   if (cariZamanlayici) clearTimeout(cariZamanlayici)
   if (stokZamanlayici) clearTimeout(stokZamanlayici)

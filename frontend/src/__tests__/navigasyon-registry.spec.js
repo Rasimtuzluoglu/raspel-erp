@@ -22,8 +22,8 @@ const tr = json('locales/tr.json')
 const en = json('locales/en.json')
 const deger = (nesne, yol) => yol.split('.').reduce((k, parca) => k?.[parca], nesne)
 
-const SIDEBAR_SAYISI = 89
-const GORUNUR_SAYISI = 88
+const SIDEBAR_SAYISI = 91
+const GORUNUR_SAYISI = 90
 // IA tekillestirme: 12 yonetim sayfasi sidebar'dan Ayarlar > Yonetim'e tasindi.
 // Advanced: 39 - 10 (tasinan advanced sayfalar) + 1 (POS Kampanyalari) + 1 (Stok Zekasi) + 1 (Finans Zekasi) + 1 (Calisma) = 33.
 const ADVANCED_SAYISI = 33
@@ -31,12 +31,13 @@ const ADVANCED_SAYISI = 33
 const ADMIN_SAYISI = 2
 // Permission: 53 + 2 (Abonelikler, Pazarlama) + 1 (Dijital Imzalar) + 2 (Teknik Servis, Tedarik Merkezi)
 // + 3 (Kalite, Bakim, PLM) + 4 (Ozluk, Ise Alim, Performans, Filo) + 2 (Ozel Alanlar, Otomasyon)
-// + 2 (e-Belge, VoIP) + 1 (Virman) + 1 (Avanslar) = 71.
+// + 2 (e-Belge, VoIP) + 1 (Virman) + 1 (Avanslar) + 1 (Canli Saha Takibi)
+// + 1 (Resmi IK) = 73.
 // Demirbaslar permission degil roller (ADMIN/MUHASEBE) ile kisitlidir.
-const PERMISSION_SAYISI = 71
+const PERMISSION_SAYISI = 73
 
 describe('Navigasyon registry', () => {
-  it('89 kayit / 88 gorunur menu ve bayrak sayilarini korur', () => {
+  it('90 kayit / 89 gorunur menu ve bayrak sayilarini korur', () => {
     expect(NAV_OGELERI).toHaveLength(SIDEBAR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.path !== '/')).toHaveLength(GORUNUR_SAYISI)
     expect(NAV_OGELERI.filter((o) => o.advanced)).toHaveLength(ADVANCED_SAYISI)
@@ -180,6 +181,7 @@ describe('Navigasyon registry', () => {
       '/izinler',
       '/projeler',
       '/maas-bordro',
+      '/resmi-ik',
       '/vardiyalar',
       '/filo'
     ])
@@ -301,8 +303,8 @@ describe('Navigasyon registry', () => {
       'rapor',
       'araclar'
     ])
-    expect(gruplar.map((g) => g.items.length)).toEqual([19, 19, 3, 1, 12, 10, 4, 9, 3])
-    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(80)
+    expect(gruplar.map((g) => g.items.length)).toEqual([19, 20, 3, 1, 12, 11, 4, 9, 3])
+    expect(gruplar.reduce((toplam, g) => toplam + g.items.length, 0)).toBe(82)
   })
 
   it('e-Belge ve VoIP: grup, izin, benzersiz ikon, sira ve router paritesi', () => {
@@ -537,7 +539,7 @@ describe('Navigasyon registry', () => {
     }
   })
 
-  it('sidebarOgeleri order ile sirali ve 89 kayit', () => {
+  it('sidebarOgeleri order ile sirali ve 90 kayit', () => {
     const ogeler = sidebarOgeleri()
     expect(ogeler).toHaveLength(SIDEBAR_SAYISI)
     for (let i = 1; i < ogeler.length; i += 1) {
@@ -551,7 +553,7 @@ describe('Navigasyon registry', () => {
     expect(rotaBasligi('/kullanim-sartlari')).toBe('nav.yasal')
     expect(rotaBasligi('/gizlilik-politikasi')).toBe('nav.yasal')
     expect(rotaBasligi('/bilinmeyen')).toBeNull()
-    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(101)
+    expect(Object.keys(ROTA_BASLIK_ANAHTARLARI)).toHaveLength(103)
     expect(rotaBasligi('/calisma')).toBe('nav.calisma')
   })
 

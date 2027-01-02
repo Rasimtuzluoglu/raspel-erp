@@ -115,6 +115,14 @@
             :para-birimi="kokpitStore.paraBirimi"
             @oge-sec="kritikOgeSec"
           />
+
+          <!-- Kartta kalan yüksekliği dolduran finans özeti alt şeridi:
+               kasa/banka dağılımı, tahsilat oranı, cari net bakiye. -->
+          <FinansNabizEk
+            :nakit="gosterilenKokpit?.nakit"
+            :alacak-verecek="gosterilenKokpit?.alacakVerecek"
+            :para-birimi="kokpitStore.paraBirimi"
+          />
         </div>
       </div>
 
@@ -388,6 +396,7 @@ import KokpitGlobalFiltre from '../components/dashboard/kokpit/KokpitGlobalFiltr
 import KokpitHizliIslemler from '../components/dashboard/kokpit/KokpitHizliIslemler.vue'
 import FinansOzetBandi from '../components/dashboard/kokpit/FinansOzetBandi.vue'
 import KritikDurumSeridi from '../components/dashboard/kokpit/KritikDurumSeridi.vue'
+import FinansNabizEk from '../components/dashboard/kokpit/FinansNabizEk.vue'
 import NakitBolumu from '../components/dashboard/kokpit/NakitBolumu.vue'
 import AlacakVerecekBolumu from '../components/dashboard/kokpit/AlacakVerecekBolumu.vue'
 import KarMarjBolumu from '../components/dashboard/kokpit/KarMarjBolumu.vue'

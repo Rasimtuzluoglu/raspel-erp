@@ -206,15 +206,17 @@
         class="trend-grafik"
       >
         <BuyukGrafik
-          tip="line"
+          tip="bar"
           :etiketler="trendEtiketleri"
+          :tam-etiketler="trendTamEtiketleri"
+          :aciklamalar="trendAciklamalari"
           :seriler="trendSerileri"
           :yukseklik="grafikYukseklik"
           :y-tik-sayisi="4"
+          :y-etiket-genisligi="56"
           :para-birimi="paraBirimi"
           :etiket-adimi="mobil ? 10 : 0"
-          sifir-cizgisi
-          :aria-label="t('dashboard.kokpitGunlukSatisTrendiAria')"
+          :aria-label="trendAriaOzeti"
           data-test="gunluk-satis-trendi-grafik"
         />
         <div class="grafik-toplam">
@@ -225,6 +227,14 @@
           <span>
             {{ t('dashboard.kokpitTrendGunlukOrtalama') }}:
             <strong class="gizli-veri">{{ formatPara(trendOrtalama, paraBirimi) }}</strong>
+          </span>
+          <span>
+            {{ t('dashboard.kokpitTrendSatisGun') }}:
+            <strong class="gizli-veri">{{ trendSatisGunSayisi }}/{{ trendGunSayisi }}</strong>
+          </span>
+          <span v-if="trendEnYuksekGun">
+            {{ t('dashboard.kokpitTrendEnYuksekGun') }}:
+            <strong class="gizli-veri">{{ trendEnYuksekGun.etiket }} · {{ formatPara(trendEnYuksekGun.tutar, paraBirimi) }}</strong>
           </span>
         </div>
       </div>
@@ -948,16 +958,56 @@ const trendVar = computed(() => (
   trendGunleri.value.length > 0 && trendGunleri.value.some((gun) => gun.tutar > 0)
 ))
 const trendEtiketleri = computed(() => trendGunleri.value.map((gun) => formatGunAy(gun.tarih) || gun.tarih))
+/** Tooltip icin uzun tarih ("1 Kasim 2026"); YYYY-MM-DD yerel olarak ayristirilir. */
+const trendTamTarih = (tarih) => {
+  const metin = String(tarih || '')
+  const parca = /^(\d{4})-(\d{2})-(\d{2})/.exec(metin)
+  const zaman = parca
+    ? new Date(Number(parca[1]), Number(parca[2]) - 1, Number(parca[3]))
+    : new Date(metin)
+  if (Number.isNaN(zaman.getTime())) return metin
+  const yerelKod = locale.value === 'en' ? 'en-GB' : 'tr-TR'
+  return zaman.toLocaleDateString(yerelKod, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+const trendTamEtiketleri = computed(() => trendGunleri.value.map((gun) => trendTamTarih(gun.tarih)))
+const trendAciklamalari = computed(() => trendGunleri.value.map((gun) => (
+  t('dashboard.kokpitTrendFaturaAdet', { n: gun.adet })
+)))
 const trendSerileri = computed(() => [{
   ad: t('dashboard.kokpitSatisTrendiSeri'),
   degerler: trendGunleri.value.map((gun) => gun.tutar),
-  renk: 'var(--accent)',
-  dolgu: true
+  renk: 'var(--accent)'
 }])
 const trendToplam = computed(() => trendGunleri.value.reduce((acc, gun) => acc + gun.tutar, 0))
 const trendOrtalama = computed(() => (
   trendGunleri.value.length > 0 ? trendToplam.value / trendGunleri.value.length : 0
 ))
+const trendGunSayisi = computed(() => trendGunleri.value.length)
+const trendSatisGunSayisi = computed(() => trendGunleri.value.filter((gun) => gun.tutar > 0).length)
+const trendEnYuksekGun = computed(() => {
+  let enYuksek = null
+  for (const gun of trendGunleri.value) {
+    if (gun.tutar > 0 && (!enYuksek || gun.tutar > enYuksek.tutar)) {
+      enYuksek = {
+        etiket: formatGunAy(gun.tarih) || gun.tarih,
+        tutar: gun.tutar
+      }
+    }
+  }
+  return enYuksek
+})
+const trendAriaOzeti = computed(() => {
+  const parcalar = [
+    t('dashboard.kokpitGunlukSatisTrendiAria'),
+    `${t('dashboard.kokpitTrendToplam')}: ${formatPara(trendToplam.value, props.paraBirimi)}`,
+    `${t('dashboard.kokpitTrendGunlukOrtalama')}: ${formatPara(trendOrtalama.value, props.paraBirimi)}`,
+    `${t('dashboard.kokpitTrendSatisGun')}: ${trendSatisGunSayisi.value}/${trendGunSayisi.value}`
+  ]
+  if (trendEnYuksekGun.value) {
+    parcalar.push(`${t('dashboard.kokpitTrendEnYuksekGun')}: ${trendEnYuksekGun.value.etiket} · ${formatPara(trendEnYuksekGun.value.tutar, props.paraBirimi)}`)
+  }
+  return parcalar.join(', ')
+})
 
 // --- Kategori kârlılığı (en fazla 6 kategori; ciro azalan) --------------------
 const karlilikKalemleri = computed(() => {
@@ -1467,7 +1517,12 @@ const grafikYukseklik = computed(() => (mobil.value ? 172 : 176))
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
   font-size: var(--kokpit-metin-veri, var(--font-xs));
+  line-height: 1.4;
   color: var(--text-muted);
+}
+.grafik-toplam > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .grafik-toplam strong {
   font-weight: 600;

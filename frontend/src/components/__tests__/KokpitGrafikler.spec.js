@@ -262,21 +262,40 @@ describe('KokpitGrafikler', () => {
     const grafik = wrapper.find('[data-test="gunluk-satis-trendi-grafik"]')
     expect(grafik.exists()).toBe(true)
     const bilesen = wrapper.findAllComponents(BuyukGrafik).find((b) => b.attributes('data-test') === 'gunluk-satis-trendi-grafik')
-    expect(bilesen.props('tip')).toBe('line')
+    // Trend günlük BAR grafiği olarak çizilir; tek seri accent renktedir.
+    expect(bilesen.props('tip')).toBe('bar')
     expect(bilesen.props('seriler')).toHaveLength(1)
     expect(bilesen.props('seriler')[0].degerler).toEqual([1000, 0, 3000])
     expect(bilesen.props('seriler')[0].renk).toBe('var(--accent)')
-    expect(bilesen.props('seriler')[0].dolgu).toBe(true)
+    expect(bilesen.props('seriler')[0].dolgu).toBeFalsy()
     // Tarih etiketleri kronolojik ve gün/ay biçiminde.
     expect(bilesen.props('etiketler')).toEqual([
       formatGunAy('2026-11-01'),
       formatGunAy('2026-11-02'),
       formatGunAy('2026-11-03')
     ])
+    // Tooltip için tam tarihler ve fatura adedi açıklamaları aktarılır.
+    expect(bilesen.props('tamEtiketler')).toHaveLength(3)
+    expect(bilesen.props('tamEtiketler')[0]).toContain('2026')
+    expect(bilesen.props('aciklamalar')).toEqual([1, 0, 3].map((n) => (
+      i18n.global.t('dashboard.kokpitTrendFaturaAdet', { n })
+    )))
+    expect(bilesen.props('yEtiketGenisligi')).toBe(56)
     // Toplam 4.000, günlük ortalama 1.333,33 (3 gün üzerinden).
     expect(kart.text()).toContain(formatPara(4000, 'TRY'))
     expect(kart.text()).toContain(formatPara(4000 / 3, 'TRY'))
     expect(kart.text()).toContain(i18n.global.t('dashboard.kokpitTrendGunlukOrtalama'))
+    // Genişletilmiş özet: satış olan gün sayısı ve en yüksek gün (tutarıyla).
+    expect(kart.text()).toContain(i18n.global.t('dashboard.kokpitTrendSatisGun'))
+    expect(kart.text()).toContain('2/3')
+    expect(kart.text()).toContain(i18n.global.t('dashboard.kokpitTrendEnYuksekGun'))
+    expect(kart.text()).toContain(formatGunAy('2026-11-03'))
+    expect(kart.text()).toContain(formatPara(3000, 'TRY'))
+    // Erişilebilir ad özeti toplam/ortalama bilgisini de taşır.
+    const aria = grafik.attributes('aria-label')
+    expect(aria).toContain(i18n.global.t('dashboard.kokpitGunlukSatisTrendiAria'))
+    expect(aria).toContain(formatPara(4000, 'TRY'))
+    expect(aria).toContain('2/3')
     // Mobilde seyrek etiket adımı (30 nokta) uygulanır; masaüstünde otomatik.
     expect(bilesen.props('etiketAdimi')).toBe(0)
   })

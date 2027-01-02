@@ -129,6 +129,16 @@ export function fonksiyonTuslari(e, c) {
 export function girdidenIzgaraya(e, c) {
   if (e.key !== 'ArrowDown') return false
   if (!girdideMi(e)) return false
+  // Acik bir combobox (or. musteri AutoComplete veya komut kutusu onerileri)
+  // ArrowDown'i kendi listesinde gezinmek icin kullanir; izgaraya gecilmez.
+  const hedef = e.target
+  if (
+    typeof hedef?.getAttribute === 'function' &&
+    hedef.getAttribute('role') === 'combobox' &&
+    hedef.getAttribute('aria-expanded') === 'true'
+  ) {
+    return false
+  }
   if (!c.gorunenUrunler.value.length) return false
   e.preventDefault()
   c.urunIzgarayaGir()

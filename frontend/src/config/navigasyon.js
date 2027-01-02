@@ -75,6 +75,7 @@ const MENU_TANIMLARI = [
   { path: '/siparisler', labelKey: 'nav.siparis', icon: 'pi pi-receipt', group: 'ticaret', permission: 'SIPARIS_READ', advanced: true },
   { path: '/siparis-takip', labelKey: 'nav.siparisTakip', icon: 'pi pi-sitemap', group: 'ticaret', permission: 'SIPARIS_READ' },
   { path: '/teslimatlar', labelKey: 'nav.teslimatlar', icon: 'pi pi-truck', group: 'ticaret', permission: 'SIPARIS_READ' },
+  { path: '/saha-takip', labelKey: 'nav.sahaTakip', icon: 'pi pi-map', group: 'ticaret', permission: 'SIPARIS_READ' },
   { path: '/irsaliyeler', labelKey: 'nav.irsaliye', icon: 'pi pi-file-export', group: 'ticaret', permission: 'IRSALIYE_READ', advanced: true },
   { path: '/fiyat-listesi', labelKey: 'nav.fiyatListesi', icon: 'pi pi-tag', group: 'ticaret', permission: 'STOK_READ', advanced: true },
   { path: '/iskonto-kurallari', labelKey: 'nav.iskontoKurallari', icon: 'pi pi-percentage', group: 'ticaret', permission: 'STOK_READ', advanced: true },
@@ -124,6 +125,14 @@ const MENU_TANIMLARI = [
     permission: 'IK_READ',
     roller: ['ADMIN', 'MUHASEBE'],
     advanced: true
+  },
+  {
+    path: '/resmi-ik',
+    labelKey: 'nav.resmiIk',
+    icon: 'pi pi-file-plus',
+    group: 'yonetim',
+    permission: 'IK_READ',
+    roller: ['ADMIN', 'MUHASEBE']
   },
   { path: '/vardiyalar', labelKey: 'nav.vardiya', icon: 'pi pi-stopwatch', group: 'yonetim', permission: 'IK_READ', advanced: true },
   { path: '/filo', labelKey: 'nav.filo', icon: 'pi pi-car', group: 'yonetim', permission: 'FILO_READ' },

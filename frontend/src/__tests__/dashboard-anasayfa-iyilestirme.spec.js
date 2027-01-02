@@ -293,8 +293,8 @@ describe('Ana Sayfa — yeni grafikler sozlesmesi', () => {
     ]) {
       expect(grafikler, secici).toContain(secici)
     }
-    // Trend: BuyukGrafik line + mobilde seyrek etiket adimi.
-    expect(grafikler).toMatch(/tip="line"[\s\S]*?:etiket-adimi="mobil \? 10 : 0"/)
+    // Trend: BuyukGrafik bar + mobilde seyrek etiket adimi.
+    expect(grafikler).toMatch(/tip="bar"[\s\S]*?:etiket-adimi="mobil \? 10 : 0"/)
     // Odeme donutu: DonutHalka para bicimi ve adet alt metni.
     expect(grafikler).toMatch(/data-test="odeme-yontemi-donut"/)
     expect(grafikler).toContain("altMetin: `${kalem.adet} ${t('dashboard.kokpitAdet')}`")

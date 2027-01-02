@@ -144,4 +144,9 @@ const { t } = useI18n()
   color: var(--danger);
   background: var(--danger-soft);
 }
+@media (pointer: coarse) {
+  .favori-cikar {
+    min-width: var(--dokunma-hedef);
+  }
+}
 </style>

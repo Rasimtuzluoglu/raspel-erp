@@ -349,7 +349,7 @@
   width: 100%;
   min-width: 0;
 }
-.personel-opsiyon > span:not(.sofor-bekleyen):not(.sofor-rol-uyari) {
+.personel-opsiyon > span:not(.sofor-bekleyen) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -357,11 +357,6 @@
 .personel-opsiyon i {
   font-size: var(--font-xs);
   color: var(--text-muted);
-}
-.personel-opsiyon .sofor-rol-uyari {
-  margin-left: auto;
-  color: var(--warning-text);
-  font-size: var(--font-xs);
 }
 .personel-opsiyon .sofor-bekleyen {
   margin-left: auto;
@@ -376,9 +371,6 @@
   color: var(--warning-text);
   font-size: var(--font-xs);
   font-weight: 700;
-}
-.personel-opsiyon .sofor-rol-uyari + .sofor-bekleyen {
-  margin-left: 0;
 }
 
 /* ------------------------------------------------------------------ SEPET */
@@ -737,6 +729,7 @@
 .pos-container .sepet-son-alis {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
   padding: 5px 8px;
@@ -764,17 +757,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 10px;
+  row-gap: 4px;
   padding: 6px 0;
   font-size: var(--font-md);
 }
 .pos-container .ozet-indirim {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 .pos-container .indirim-input {
   width: 120px;
+  max-width: 100%;
 }
 .pos-container .ozet-genel {
   margin-top: 4px;

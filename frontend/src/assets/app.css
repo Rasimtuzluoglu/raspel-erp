@@ -262,15 +262,22 @@
   --violet-border-35: rgba(124, 58, 237, 0.35);
 
   /* Katman sirasi (REDTEAM/Faz2.5: artik GERCEKTEN kullaniliyor)
-     Siralama: sticky < sidebar < overlay < menu < modal < tooltip
+     Siralama: sticky < sidebar < modal < overlay < menu < tooltip
+     MODAL < OVERLAY olmalidir: PrimeVue Select/AutoComplete/Dropdown/DatePicker
+     panelleri `<body>`'ye teleport edilir ve PrimeVue `overlay` tabanini
+     kullanir. Modal (ve ozel `.hizli-katman` gibi modaller) `--z-modal`
+     kullandigi icin overlay tabani modaldan KUCUK olursa panel modalin
+     ARKASINDA kalir (or. KokpitTahsilatDialog "Odeme Sekli", AppDialog icindeki
+     kasa/banka/POS secimleri). Ayni mantikla menu (SatirEylemleri, tema
+     menusu) > modal.
      Bu degerler main.js icindeki PrimeVue `zIndex` ayarlariyla HIZALI:
-       overlay: 1200, menu: 1250, modal: 1300, tooltip: 1400
+       overlay: 1200, menu: 1250, modal: 1100, tooltip: 1400
      Degistirirken main.js ile birlikte guncelleyin. */
   --z-sticky: 900;
   --z-sidebar: 1000;
+  --z-modal: 1100;
   --z-overlay: 1200;
   --z-menu: 1250;
-  --z-modal: 1300;
   --z-tooltip: 1400;
   --z-toast: 99999;
   --z-undo: 100000;

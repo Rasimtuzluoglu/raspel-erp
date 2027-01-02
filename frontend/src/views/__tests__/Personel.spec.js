@@ -183,6 +183,20 @@ describe('Personel.vue', () => {
     expect(w.text()).toContain('talep: 6 gün')
   })
 
+  it('SOFOR personeli kullanıcı hesabı seçmeden kaydedilir (kullaniciId null gider)', async () => {
+    const w = kur()
+    await flushPromises()
+    w.vm.personelDialogAc()
+    w.vm.personelForm.ad = 'Ali'
+    w.vm.personelForm.soyad = 'Veli'
+    w.vm.personelForm.rol = 'SOFOR'
+    expect(w.vm.personelForm.kullaniciId).toBeNull()
+    await w.vm.personelKaydet()
+    expect(personelAPI.create).toHaveBeenCalledWith(
+      expect.objectContaining({ rol: 'SOFOR', kullaniciId: null })
+    )
+  })
+
   it('izin hakkı düzenlemesini hakGuncelle ile kaydeder ve bakiyeyi tazeler', async () => {
     const w = kur()
     await flushPromises()

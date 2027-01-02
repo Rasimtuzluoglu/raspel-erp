@@ -170,6 +170,9 @@ const toplam = computed(() =>
   white-space: nowrap;
 }
 .gunluk-satis-goruntule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
   flex-shrink: 0;
@@ -184,6 +187,9 @@ const toplam = computed(() =>
   border-color: var(--accent-border);
 }
 .gunluk-satis-iade {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
   flex-shrink: 0;
@@ -202,5 +208,12 @@ const toplam = computed(() =>
 }
 .gunluk-arama-kutu {
   width: 100%;
+}
+@media (pointer: coarse) {
+  .gunluk-satis-goruntule,
+  .gunluk-satis-iade {
+    width: var(--dokunma-hedef);
+    height: var(--dokunma-hedef);
+  }
 }
 </style>

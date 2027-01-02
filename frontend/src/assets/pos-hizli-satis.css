@@ -272,12 +272,17 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  flex-wrap: wrap;
   gap: var(--space-3);
+  row-gap: 2px;
   font-size: var(--font-md);
   font-weight: 600;
   color: var(--text-secondary);
 }
 .sticky-tutar strong {
+  /* Cok buyuk tutarlarda dar panelde etiketle yan yana sigmazsa alt satira
+     gecer; saga yasli kalir (once sola kayiyordu). Para asla kirpilmaz. */
+  margin-left: auto;
   font-size: var(--kpi-value-lg);
   font-weight: 800;
   line-height: 1.1;
@@ -352,6 +357,8 @@
   align-items: center;
   gap: 5px;
   min-height: 32px;
+  max-width: 100%;
+  min-width: 0;
   padding: 4px 10px;
   border: 1px solid var(--accent-border, var(--border));
   border-radius: var(--radius-md);
@@ -360,6 +367,16 @@
   font-size: var(--font-xs);
   font-weight: 600;
   cursor: pointer;
+}
+.park-chip i {
+  flex: 0 0 auto;
+}
+/* Uzun musteri/sepet basliklari cipi tasirmasin; tam baslik title'da. */
+.park-chip-metin {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* FAZ G: urun karti modu butonu */
@@ -495,7 +512,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+  row-gap: 6px;
 }
 .fis-modu-etiket {
   font-size: var(--font-xs);
@@ -642,7 +661,9 @@
   border-radius: var(--radius-md);
   cursor: pointer;
 }
-.komut-oneriler li:hover {
+.komut-oneriler li:hover,
+.komut-oneriler li[aria-selected='true'],
+.komut-oneriler li.komut-oneri-aktif {
   background: var(--accent-soft, color-mix(in srgb, var(--teal-500) 12%, transparent));
 }
 .komut-oneri-ad {
@@ -1635,6 +1656,23 @@
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Native scrollbar gorunmez (Firefox + Chromium 121+). Kaydirma yetenegi
+     korunur: fare tekerlegi / dokunma / klavye ile icerik kaydirilabilir.
+     Kural tum genisliklerde ayni elemana uygulanir; asagidaki 1280px cekmece
+     kurali yalnizca `overflow-y`'yi yeniden acar, bu degeri bozmaz. */
+  scrollbar-width: none;
+}
+/* WebKit/Blink: 12px'lik cubuk yer kaplayip icerigi bir anda 8px daraltiyor ve
+   bos sepette gereksiz dikey cubuk cikiyordu. */
+.siparis-kart :deep(.p-card-content)::-webkit-scrollbar {
+  display: none;
+}
+/* Bos sepet: bes bolum arasindaki 18px'lik ritim (4 x 18 = 72px) icerigi
+   kapsayicidan tasiriyordu (1440x900 olcum: dogal icerik 722px, kapsayici
+   707px, 15px tasma -> dikey scrollbar). Yalniz bos durumda araligi kisalt:
+   `sepet-bos` dolu sepette render edilmez, 18px ritim orada aynen kalir. */
+.siparis-kart :deep(.p-card-content):has(.sepet-bos) {
+  gap: 12px;
 }
 .sticky-tamamla {
   position: sticky;

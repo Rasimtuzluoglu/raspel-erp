@@ -48,7 +48,7 @@ class IrsaliyeServiceTest {
     @Mock private com.raspel.erp.service.ticaret.TeslimatService teslimatService;
     @Mock private com.raspel.erp.repository.ticaret.FaturaRepository faturaRepository;
     @Mock private com.raspel.erp.service.ticaret.FaturaService faturaService;
-    @Mock private com.raspel.erp.repository.sistem.KullaniciRepository kullaniciRepository;
+    @Mock private com.raspel.erp.repository.ik.PersonelRepository personelRepository;
     @Mock private com.raspel.erp.repository.ticaret.SiparisRepository siparisRepository;
     @Mock private com.raspel.erp.repository.ticaret.TeslimatRepository teslimatRepository;
     @Mock private org.springframework.transaction.PlatformTransactionManager transactionManager;

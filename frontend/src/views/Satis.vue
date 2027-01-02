@@ -907,11 +907,6 @@
                   <div class="opsiyon-personel">
                     <i class="pi pi-user" />
                     <span>{{ s.option.ad }}</span>
-                    <i
-                      v-if="s.option.rol && s.option.rol !== 'DRIVER'"
-                      class="pi pi-exclamation-triangle opsiyon-uyari"
-                      :title="t('hizliSatis.soforRolUyari')"
-                    />
                     <span
                       v-if="s.option.bekleyenTeslimatSayisi"
                       class="opsiyon-yuk"
@@ -2559,10 +2554,6 @@ h1 {
   color: var(--text-muted);
   font-size: var(--font-xs);
 }
-.opsiyon-personel .opsiyon-uyari {
-  margin-left: auto;
-  color: var(--warning-text);
-}
 .opsiyon-personel .opsiyon-yuk {
   margin-left: auto;
   min-width: 18px;
@@ -2576,9 +2567,6 @@ h1 {
   color: var(--warning-text);
   font-size: var(--font-xs);
   font-weight: 700;
-}
-.opsiyon-personel .opsiyon-uyari + .opsiyon-yuk {
-  margin-left: 0;
 }
 .opsiyon-secili-kart {
   display: flex;

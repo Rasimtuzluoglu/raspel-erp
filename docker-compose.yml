@@ -358,6 +358,8 @@ services:
       APP_SAKLAMA_SOHBET_AY: ${APP_SAKLAMA_SOHBET_AY:-24}
       APP_SAKLAMA_GOREV_AY: ${APP_SAKLAMA_GOREV_AY:-36}
       APP_SAKLAMA_CRON: ${APP_SAKLAMA_CRON:-0 45 4 * * *}
+      # Saha konum kaydi saklama suresi (gun)
+      APP_SAHA_KONUM_SAKLAMA_GUN: ${APP_SAHA_KONUM_SAKLAMA_GUN:-30}
       # rclone tabanli bulut dosya yedegi (rclone.conf volume icinde tutulur).
       RCLONE_CONFIG: /app/rclone/rclone.conf
       DOSYA_YEDEK_SURUM_GUN: ${DOSYA_YEDEK_SURUM_GUN:-30}

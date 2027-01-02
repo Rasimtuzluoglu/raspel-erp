@@ -21,6 +21,11 @@ public class PersonelDTO {
     private String pozisyon;
     private String rol;
     private Long kullaniciId;
+    private String sigortaNo;
+    private String meslekKodu;
+    private String calismaTuru;
+    private String cikisKodu;
+    private String uyruk;
     private BigDecimal maas;
     private String telefon;
     private String email;

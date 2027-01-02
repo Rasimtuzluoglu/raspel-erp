@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createRouter, createMemoryHistory } from 'vue-router'
@@ -167,5 +169,21 @@ describe('IpWhitelistAyarlari', () => {
   it('RAPOR_READ yetkisi olmayan kullanıcıda anomali bağlantısı gizlenir', async () => {
     const wrapper = await kur('USER')
     expect(wrapper.find('[data-test="ip-anomali-kurallari"]').exists()).toBe(false)
+  })
+
+  it('tablo masaüstünde sabit min-width üretmez; yatay kaydırma yalnız dar ekranda dolu listede kalır', () => {
+    const kaynak = readFileSync(
+      join(process.cwd(), 'src/components/anomali/IpWhitelistAyarlari.vue'),
+      'utf8'
+    )
+    const tabloKurali = kaynak.match(/\.ip-tablo\s*\{[^}]*\}/)?.[0] || ''
+    expect(tabloKurali).toMatch(/min-width:\s*0/)
+    expect(tabloKurali).not.toMatch(/min-width:\s*480px/)
+    expect(kaynak).toMatch(/\.ip-tablo-sarmal\s*\{[^}]*overflow-x:\s*auto/)
+    expect(kaynak).toMatch(
+      /@media \(max-width: 620px\)[\s\S]*?\.ip-tablo-sarmal:has\(tbody tr\) \.ip-tablo\s*\{[^}]*min-width:\s*480px/
+    )
+    // Bos durum kompakt ve ortalidir.
+    expect(kaynak).toMatch(/\.ip-bos\s*\{[^}]*font-size:\s*var\(--font-md\)/)
   })
 })

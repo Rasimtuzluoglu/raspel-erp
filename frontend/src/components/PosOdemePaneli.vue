@@ -74,8 +74,9 @@
         v-if="odemeAktif && !odenenGirisGizle && !veresiyeAktif"
         class="odenen-satir"
       >
-        <label>{{ t('hizliSatis.odenenTutar') }}</label>
+        <label :for="alanId('odenen')">{{ t('hizliSatis.odenenTutar') }}</label>
         <InputNumber
+          :input-id="alanId('odenen')"
           :model-value="odenenTutar"
           :min="0"
           :max="genelToplam"
@@ -91,8 +92,9 @@
         v-if="odemeAktif && odemeYontemi === 'NAKIT' && !nakitGirisGizle"
         class="odenen-satir"
       >
-        <label>{{ t('hizliSatis.alinanNakit') }}</label>
+        <label :for="alanId('alinan-nakit')">{{ t('hizliSatis.alinanNakit') }}</label>
         <InputNumber
+          :input-id="alanId('alinan-nakit')"
           :model-value="alinanNakit"
           :min="0"
           mode="currency"
@@ -144,8 +146,9 @@
           {{ t('hizliSatis.taksitZorunlu') }}
         </small>
         <div class="odenen-satir">
-          <label>{{ t('hizliSatis.taksitKurum') }}</label>
+          <label :for="alanId('taksit-kurum')">{{ t('hizliSatis.taksitKurum') }}</label>
           <InputText
+            :id="alanId('taksit-kurum')"
             :model-value="taksitKurum"
             :placeholder="t('hizliSatis.taksitKurumPlaceholder')"
             class="w-full"
@@ -153,8 +156,9 @@
           />
         </div>
         <div class="odenen-satir">
-          <label>{{ t('hizliSatis.taksitTutar') }}</label>
+          <label :for="alanId('taksit-tutar')">{{ t('hizliSatis.taksitTutar') }}</label>
           <InputNumber
+            :input-id="alanId('taksit-tutar')"
             :model-value="taksitTutar"
             :min="0"
             :max="genelToplam"
@@ -166,8 +170,9 @@
           />
         </div>
         <div class="odenen-satir">
-          <label>{{ t('hizliSatis.taksitSayisi') }}</label>
+          <label :for="alanId('taksit-sayisi')">{{ t('hizliSatis.taksitSayisi') }}</label>
           <InputNumber
+            :input-id="alanId('taksit-sayisi')"
             :model-value="taksitSayisi"
             :min="1"
             :max="60"
@@ -182,8 +187,9 @@
         v-if="!veresiyeAktif"
         class="odenen-satir"
       >
-        <label>{{ t('hizliSatis.kasa') }}</label>
+        <label :for="alanId('kasa')">{{ t('hizliSatis.kasa') }}</label>
         <Dropdown
+          :input-id="alanId('kasa')"
           :model-value="seciliKasa"
           :options="kasalar"
           option-label="ad"
@@ -198,8 +204,9 @@
         v-if="odemeAktif && (odemeYontemi === 'KART' || odemeYontemi === 'HAVALE')"
         class="odenen-satir"
       >
-        <label>{{ odemeYontemi === 'KART' ? t('hizliSatis.kartBankaAktar') : t('hizliSatis.havaleBanka') }}</label>
+        <label :for="alanId('banka')">{{ odemeYontemi === 'KART' ? t('hizliSatis.kartBankaAktar') : t('hizliSatis.havaleBanka') }}</label>
         <Dropdown
+          :input-id="alanId('banka')"
           :model-value="seciliBanka"
           :options="bankalar"
           option-label="ad"
@@ -215,8 +222,9 @@
         v-if="odemeAktif && odemeYontemi === 'KART'"
         class="odenen-satir pos-secim"
       >
-        <label>{{ t('hizliSatis.posTerminali') }}</label>
+        <label :for="alanId('pos')">{{ t('hizliSatis.posTerminali') }}</label>
         <Dropdown
+          :input-id="alanId('pos')"
           :model-value="seciliPos"
           :options="posTerminalleri"
           option-label="ad"
@@ -301,6 +309,14 @@ defineEmits([
 ])
 
 const { t } = useI18n()
+const odemeOrnekNo = (odemeAlanSayaci += 1)
+const alanId = (ad) => `pos-odeme-${odemeOrnekNo}-${ad}`
+</script>
+
+<script>
+// Her panel ornegine benzersiz alan id'leri: label[for] ile alan eslesmesi
+// ayni sayfada birden fazla panel render edilse de bozulmaz.
+let odemeAlanSayaci = 0
 </script>
 
 <style scoped>

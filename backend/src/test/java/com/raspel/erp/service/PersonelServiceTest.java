@@ -31,7 +31,7 @@ class PersonelServiceTest {
     @Mock private com.raspel.erp.repository.ik.PersonelPuantajRepository personelPuantajRepository;
     @Mock private TenantChecker tenantChecker;
     @Mock private com.raspel.erp.config.CacheYardimci cacheYardimci;
-    @Mock private com.raspel.erp.service.ik.SoforHesapService soforHesapService;
+    @Mock private com.raspel.erp.service.ik.ResmiIkService resmiIkService;
     @InjectMocks private PersonelService personelService;
 
     private Personel createPersonel(Long id) {
@@ -93,7 +93,7 @@ class PersonelServiceTest {
     }
 
     @Test
-    void olustur_soforIcinSoforHesabiBaglar() {
+    void olustur_soforKullaniciHesabiOlmadanKaydedilir() {
         PersonelDTO dto = PersonelDTO.builder().ad("Bilal").soyad("Durmaz").rol("SOFOR")
                 .aktif(true).sirketId(1L).build();
         when(personelRepository.save(any(Personel.class))).thenAnswer(inv -> {
@@ -101,37 +101,24 @@ class PersonelServiceTest {
             p.setId(12L);
             return p;
         });
-        when(soforHesapService.soforHesabiGarantiEt(any(Personel.class))).thenAnswer(inv -> {
-            Personel p = inv.getArgument(0);
-            p.setKullaniciId(55L);
-            return 55L;
-        });
 
         var result = personelService.olustur(dto);
 
-        assertEquals(55L, result.getKullaniciId());
-        verify(soforHesapService).soforHesabiGarantiEt(any(Personel.class));
+        assertEquals("SOFOR", result.getRol());
+        assertNull(result.getKullaniciId());
     }
 
     @Test
-    void guncelle_rolSoforYapilincaHesapBaglar() {
+    void guncelle_kullaniciHesabiSecimiTemizlenebilir() {
         Personel existing = createPersonel(12L);
-        existing.setRol("DIGER");
+        existing.setRol("SOFOR");
+        existing.setKullaniciId(55L);
         when(personelRepository.findById(12L)).thenReturn(Optional.of(existing));
         when(personelRepository.save(any(Personel.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(soforHesapService.soforHesabiGarantiEt(any(Personel.class))).thenAnswer(inv -> {
-            Personel p = inv.getArgument(0);
-            if ("SOFOR".equals(p.getRol()) && p.getKullaniciId() == null) {
-                p.setKullaniciId(77L);
-            }
-            return p.getKullaniciId();
-        });
 
-        var result = personelService.guncelle(12L, PersonelDTO.builder().rol("SOFOR").build());
+        var result = personelService.guncelle(12L, PersonelDTO.builder().rol("SOFOR").kullaniciId(null).build());
 
-        assertEquals("SOFOR", result.getRol());
-        assertEquals(77L, result.getKullaniciId());
-        verify(soforHesapService).soforHesabiGarantiEt(any(Personel.class));
+        assertNull(result.getKullaniciId());
     }
 
     @Test

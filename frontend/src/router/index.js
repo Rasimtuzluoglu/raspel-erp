@@ -341,6 +341,12 @@ const routes = [
     meta: { requiresAuth: true, permission: 'SIPARIS_READ' }
   },
   {
+    path: '/saha-takip',
+    name: 'SahaTakip',
+    component: () => import('../views/SahaTakip.vue'),
+    meta: { requiresAuth: true, permission: 'SIPARIS_READ' }
+  },
+  {
     path: '/projeler',
     name: 'Projeler',
     component: () => import('../views/Projeler.vue'),
@@ -582,6 +588,12 @@ const routes = [
     path: '/maas-bordro',
     name: 'MaasBordro',
     component: () => import('../views/MaasBordro.vue'),
+    meta: { requiresAuth: true, permission: 'IK_READ', roller: ['ADMIN', 'MUHASEBE'] }
+  },
+  {
+    path: '/resmi-ik',
+    name: 'ResmiIk',
+    component: () => import('../views/ResmiIk.vue'),
     meta: { requiresAuth: true, permission: 'IK_READ', roller: ['ADMIN', 'MUHASEBE'] }
   },
   {

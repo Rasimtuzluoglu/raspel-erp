@@ -35,11 +35,6 @@
           >
             <i class="pi pi-user" />
             <span class="sofor-opsiyon-ad">{{ s.value.ad }}</span>
-            <i
-              v-if="s.value.rol && s.value.rol !== 'DRIVER'"
-              class="pi pi-exclamation-triangle sofor-rol-uyari"
-              :title="t('hizliSatis.soforRolUyari')"
-            />
             <span
               v-if="s.value.bekleyenTeslimatSayisi"
               class="sofor-bekleyen"
@@ -54,11 +49,6 @@
           <div class="sofor-opsiyon">
             <i class="pi pi-user" />
             <span class="sofor-opsiyon-ad">{{ s.option.ad }}</span>
-            <i
-              v-if="s.option.rol && s.option.rol !== 'DRIVER'"
-              class="pi pi-exclamation-triangle sofor-rol-uyari"
-              :title="t('hizliSatis.soforRolUyari')"
-            />
             <span
               v-if="s.option.bekleyenTeslimatSayisi"
               class="sofor-bekleyen"
@@ -296,10 +286,6 @@ defineExpose({ open })
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sofor-opsiyon .sofor-rol-uyari {
-  margin-left: auto;
-  color: var(--warning-text);
-}
 .sofor-opsiyon .sofor-bekleyen {
   margin-left: auto;
   min-width: 18px;
@@ -313,8 +299,5 @@ defineExpose({ open })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-.sofor-opsiyon .sofor-rol-uyari + .sofor-bekleyen {
-  margin-left: 0;
 }
 </style>

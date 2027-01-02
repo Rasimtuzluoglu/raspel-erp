@@ -29,7 +29,7 @@ import { join, relative } from 'node:path'
  *     Bunlar bilesenlerin props/emits/erisilebilirlik sozlesmesidir ve
  *     mount testiyle dogrulanir; kaynak metnine bakan bir denetim ayni
  *     kurali daha zayif bir yolla tekrar ediyordu:
- *       - kart roving tabindex / aria-selected / sag tik adet penceresi
+ *       - kart roving tabindex / odakli sinif / sag tik adet penceresi
  *         -> src/components/__tests__/PosUrunKarti.spec.js
  *       - satir eylem menusu (duzenle/cogalt/adedi sifirla) baglantisi
  *         -> src/components/__tests__/PosSepetPaneli.spec.js
@@ -141,8 +141,8 @@ const posStilKod = yorumsuz(readFileSync(join(KOK, 'assets', 'pos-hizli-satis.cs
 
 // ===========================================================================
 // (A) Once davranis testiyle kapsali kurallar — SILINDI, yerine:
-//   PosUrunKarti.spec.js : roving tabindex, aria-selected, role=option,
-//                          sag tik -> `adet-ist`, odakli kart isareti,
+//   PosUrunKarti.spec.js : roving tabindex, role=button, odakli kart isareti,
+//                          sag tik -> `adet-ist`, stok rozeti renk esikleri
 //                          stok rozeti renk esikleri
 //   PosSepetPaneli.spec.js: satir eylem menusu -> duzenle/cogalt/adedi sifirla
 // ===========================================================================
@@ -188,11 +188,20 @@ describe('Faz4.1 - urun izgarasi klavyeye acilmali', () => {
     expect(posKisayolKod).toContain("e.key !== 'ArrowDown'")
   })
 
-  it('kartlar roving tabindex + liste semantigi ile duyuruluyor', () => {
+  it('kartlar roving tabindex + group/button semantigi ile duyuruluyor', () => {
     const sablon = yorumsuz(sablonBlogu(posKod))
-    // Izgara bir "secim listesi" oldugu icin listbox/option semantigi sart.
-    expect(sablon).toContain(':role="gorunenUrunler.length > 0 ? \'listbox\' : undefined"')
-    expect(kartKod).toContain('role="option"')
+    // Izgara bir "secim listesi" (listbox/option) degil; kartlar tiklaninca
+    // sepete ekleyen butonlardir. listbox/option semantigi axe
+    // aria-required-children ihlali uretiyordu (favori butonu alt agacta).
+    expect(sablon).toContain('class="product-grid"')
+    expect(sablon).toContain('role="group"')
+    expect(sablon).toContain(':aria-label="t(\'hizliSatis.urunler\')"')
+    expect(sablon).toContain(':aria-busy="katalogYukleniyor"')
+    expect(sablon).not.toContain("gorunenUrunler.length > 0 ? 'listbox'")
+    const kartSade = yorumsuz(kartKod)
+    expect(kartSade).toContain('role="button"')
+    expect(kartSade).not.toContain('role="option"')
+    expect(kartSade).not.toContain('aria-selected')
     // Roving tabindex: odakli kart 0, digerleri -1
     expect(sablon).toContain(':tabindex="urunIzgaraOdak ?')
     expect(sablon).toContain(':odakli="urunIzgaraOdak && i === urunIzgaraIndeks"')

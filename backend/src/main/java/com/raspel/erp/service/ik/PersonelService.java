@@ -36,7 +36,7 @@ public class PersonelService {
     private final com.raspel.erp.repository.ik.PersonelPuantajRepository personelPuantajRepository;
     private final TenantChecker tenantChecker;
     private final com.raspel.erp.config.CacheYardimci cacheYardimci;
-    private final SoforHesapService soforHesapService;
+    private final ResmiIkService resmiIkService;
 
     public Page<PersonelDTO> tumunuGetir(Long sirketId, Pageable pageable) {
         return personelRepository.findBySirketIdOrderByAdAsc(sirketId, pageable)
@@ -187,14 +187,20 @@ public class PersonelService {
                 .iseGirisTarihi(dto.getIseGirisTarihi()).cikisTarihi(dto.getCikisTarihi())
                 .departman(dto.getDepartman()).pozisyon(dto.getPozisyon())
                 .rol(dto.getRol()).kullaniciId(dto.getKullaniciId())
+                .sigortaNo(trimOpsiyonel(dto.getSigortaNo(), 30))
+                .meslekKodu(trimOpsiyonel(dto.getMeslekKodu(), 20))
+                .calismaTuru(trimOpsiyonel(dto.getCalismaTuru(), 30))
+                .cikisKodu(trimOpsiyonel(dto.getCikisKodu(), 10))
+                .uyruk(trimOpsiyonel(dto.getUyruk(), 30))
                 .maas(maasDogrula(dto.getMaas())).telefon(telefonDogrula(dto.getTelefon()))
                 .email(emailDogrula(dto.getEmail())).adres(dto.getAdres())
                 .aktif(dto.getAktif() != null ? dto.getAktif() : dto.getCikisTarihi() == null)
                 .sirketId(sirketId)
                 .build();
-        soforHesapService.soforHesabiGarantiEt(p);
+        Personel kaydedilen = personelRepository.save(p);
+        resmiIkService.otomatikTaslakPersonel(kaydedilen);
         cacheYardimci.commitSonrasiTemizle("dashboard");
-        return entityToDTO(personelRepository.save(p));
+        return entityToDTO(kaydedilen);
     }
 
     @CacheEvict(value = "lookup", allEntries = true)
@@ -210,17 +216,28 @@ public class PersonelService {
         if (dto.getDepartman() != null) p.setDepartman(dto.getDepartman());
         if (dto.getPozisyon() != null) p.setPozisyon(dto.getPozisyon());
         if (dto.getRol() != null) p.setRol(dto.getRol());
-        if (dto.getKullaniciId() != null) p.setKullaniciId(dto.getKullaniciId());
+        if (dto.getKullaniciId() != null) {
+            p.setKullaniciId(dto.getKullaniciId());
+        } else if (dto.getRol() != null) {
+            // Tam form gonderildiginde kullanici hesabi secimi temizlenebilir.
+            p.setKullaniciId(null);
+        }
         if (dto.getMaas() != null) p.setMaas(maasDogrula(dto.getMaas()));
         if (dto.getTelefon() != null) p.setTelefon(telefonDogrula(dto.getTelefon()));
         if (dto.getEmail() != null) p.setEmail(emailDogrula(dto.getEmail()));
         if (dto.getAdres() != null) p.setAdres(dto.getAdres());
         if (dto.getAktif() != null) p.setAktif(dto.getAktif());
         if (dto.getCikisTarihi() != null) p.setCikisTarihi(dto.getCikisTarihi());
+        if (dto.getSigortaNo() != null) p.setSigortaNo(trimOpsiyonel(dto.getSigortaNo(), 30));
+        if (dto.getMeslekKodu() != null) p.setMeslekKodu(trimOpsiyonel(dto.getMeslekKodu(), 20));
+        if (dto.getCalismaTuru() != null) p.setCalismaTuru(trimOpsiyonel(dto.getCalismaTuru(), 30));
+        if (dto.getCikisKodu() != null) p.setCikisKodu(trimOpsiyonel(dto.getCikisKodu(), 10));
+        if (dto.getUyruk() != null) p.setUyruk(trimOpsiyonel(dto.getUyruk(), 30));
         tarihDogrula(p.getIseGirisTarihi(), p.getCikisTarihi());
-        soforHesapService.soforHesabiGarantiEt(p);
+        Personel kaydedilen = personelRepository.save(p);
+        resmiIkService.otomatikTaslakPersonel(kaydedilen);
         cacheYardimci.commitSonrasiTemizle("dashboard");
-        return entityToDTO(personelRepository.save(p));
+        return entityToDTO(kaydedilen);
     }
 
     @CacheEvict(value = "lookup", allEntries = true)
@@ -250,6 +267,13 @@ public class PersonelService {
     /** Telefon: rakam, boşluk ve + - ( ) karakterlerinden oluşan 7-20 karakter. */
     private static final Pattern TELEFON_DESENI = Pattern.compile("^[0-9+()\\s-]{7,20}$");
     private static final Pattern EMAIL_DESENI = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+
+    private String trimOpsiyonel(String deger, int max) {
+        if (deger == null) return null;
+        String t = deger.trim();
+        if (t.isEmpty()) return null;
+        return t.length() > max ? t.substring(0, max) : t;
+    }
 
     private String adDogrula(String deger, String alan) {
         String temiz = deger == null ? null : deger.trim();
@@ -343,6 +367,8 @@ public class PersonelService {
                 .iseGirisTarihi(p.getIseGirisTarihi()).cikisTarihi(p.getCikisTarihi())
                 .departman(p.getDepartman()).pozisyon(p.getPozisyon())
                 .rol(p.getRol()).kullaniciId(p.getKullaniciId())
+                .sigortaNo(p.getSigortaNo()).meslekKodu(p.getMeslekKodu())
+                .calismaTuru(p.getCalismaTuru()).cikisKodu(p.getCikisKodu()).uyruk(p.getUyruk())
                 .maas(maasGorebilir() ? p.getMaas() : null).telefon(p.getTelefon())
                 .email(p.getEmail()).adres(p.getAdres())
                 .aktif(p.getAktif()).sirketId(p.getSirketId())

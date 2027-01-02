@@ -6,6 +6,7 @@ import i18n from '../../i18n.js'
 import Dashboard from '../Dashboard.vue'
 import AppSelect from '../../components/form/AppSelect.vue'
 import { dashboardAPI, excelAPI, dovizAPI, ajandaAPI } from '../../api/index.js'
+import { formatPara } from '../../utils/format.js'
 import { __sonOlay, __bagli, __aktif } from '../../composables/useDashboardCanli.js'
 
 const { routerPush } = vi.hoisted(() => ({ routerPush: vi.fn() }))
@@ -1158,6 +1159,58 @@ describe('Dashboard kokpiti', () => {
 
     const metin = wrapper.find('[data-test="dashboard-gun-ozeti"]').text()
     expect(metin).toContain(i18n.global.t('dashboard.karsilamaOzetTemiz'))
+  })
+
+  it('finans nabiz eki kritik durum seridinin altinda dagilim, tahsilat ve net bakiyeyi gosterir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const nabiz = wrapper.find('.kokpit-nabiz')
+    const ek = nabiz.find('[data-test="finans-nabiz-ek"]')
+    expect(ek.exists()).toBe(true)
+    // Kritik durum seridinden sonra, ayni kart icinde.
+    const html = nabiz.html()
+    const ozet = html.indexOf('data-test="finans-ozet-bandi"')
+    const kritik = html.indexOf('data-test="kritik-durum-seridi"')
+    const ekin = html.indexOf('data-test="finans-nabiz-ek"')
+    expect(ozet).toBeGreaterThan(-1)
+    expect(kritik).toBeGreaterThan(ozet)
+    expect(ekin).toBeGreaterThan(kritik)
+
+    const metin = ek.text()
+    expect(metin).toContain(formatPara(20000, 'TRY'))
+    expect(metin).toContain(formatPara(100000, 'TRY'))
+    expect(ek.find('[data-test="finans-ek-tahsilat-deger"]').text()).toBe('70%')
+    expect(ek.find('[data-test="finans-ek-net-deger"]').text()).toBe(formatPara(40000, 'TRY'))
+    expect(ek.find('[data-test="finans-ek-net-deger"]').classes()).toContain('finans-ek-deger--pozitif')
+  })
+
+  it('finans nabiz eki veri yokken gorunmez ve karti bosaltmaz', async () => {
+    const veri = kokpitVerisi()
+    veri.nakit = null
+    veri.alacakVerecek = null
+    dashboardAPI.kokpit.mockResolvedValue({ data: veri })
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    expect(wrapper.find('[data-test="finans-nabiz-ek"]').exists()).toBe(false)
+    expect(wrapper.find('[data-test="finans-ozet-bandi"]').exists()).toBe(true)
+    expect(wrapper.find('[data-test="kritik-durum-seridi"]').exists()).toBe(true)
+  })
+
+  it('finans nabiz eki secili para birimini kullanir', async () => {
+    const wrapper = mountDashboard()
+    await flushPromises()
+
+    const paraSec = wrapper
+      .findAllComponents(AppSelect)
+      .find((c) => c.element.getAttribute('data-test') === 'para-birimi')
+    paraSec.vm.$emit('change', 'USD')
+    await nextTick()
+
+    const ek = wrapper.find('[data-test="finans-nabiz-ek"]')
+    expect(ek.exists()).toBe(true)
+    expect(ek.text()).toContain('$')
   })
 
   it('yaklasanlar karti hero sag rayinda hizli islemlerin altindadir', async () => {

@@ -228,6 +228,28 @@ describe('usePosKisayollar — metin alanindan ↓ ile izgaraya', () => {
     const c = baglam({ gorunenUrunler: ref([]) })
     expect(girdidenIzgaraya(tus('ArrowDown', { target: GIRDI }), c)).toBe(false)
   })
+
+  it('acik combobox icinde ↓ izgaraya sokmaz (AutoComplete/komut onerisi gezer)', () => {
+    const c = baglam()
+    const acikCombobox = {
+      tagName: 'INPUT',
+      getAttribute: (ad) =>
+        ({ role: 'combobox', 'aria-expanded': 'true' })[ad] ?? null
+    }
+    expect(girdidenIzgaraya(tus('ArrowDown', { target: acikCombobox }), c)).toBe(false)
+    expect(c.urunIzgarayaGir).not.toHaveBeenCalled()
+  })
+
+  it('kapali combobox icinde ↓ eski davranisi korur (izgaraya girer)', () => {
+    const c = baglam()
+    const kapaliCombobox = {
+      tagName: 'INPUT',
+      getAttribute: (ad) =>
+        ({ role: 'combobox', 'aria-expanded': 'false' })[ad] ?? null
+    }
+    expect(girdidenIzgaraya(tus('ArrowDown', { target: kapaliCombobox }), c)).toBe(true)
+    expect(c.urunIzgarayaGir).toHaveBeenCalled()
+  })
 })
 
 // ===========================================================================

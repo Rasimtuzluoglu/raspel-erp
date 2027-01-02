@@ -16,10 +16,10 @@ import java.util.Optional;
 @Repository
 public interface PersonelRepository extends JpaRepository<Personel, Long>, JpaSpecificationExecutor<Personel> {
     Page<Personel> findBySirketIdOrderByAdAsc(Long sirketId, Pageable pageable);
+    List<Personel> findBySirketIdOrderByAdAscIdAsc(Long sirketId);
     List<Personel> findBySirketIdAndRolOrderByAdAsc(Long sirketId, String rol);
     List<Personel> findBySirketIdAndRolAndAktifTrue(Long sirketId, String rol);
     List<Personel> findBySirketIdAndAktifTrue(Long sirketId);
-    List<Personel> findByRolIgnoreCaseAndKullaniciIdIsNull(String rol);
     Optional<Personel> findByKullaniciId(Long kullaniciId);
     long countByAktifTrueAndSirketId(Long sirketId);
     long countBySirketId(Long sirketId);

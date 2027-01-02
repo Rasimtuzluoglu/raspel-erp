@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { ref, nextTick } from 'vue'
-import { usePosSepet } from '../usePosSepet.js'
+import { usePosSepet, uidTamamla } from '../usePosSepet.js'
 
 /**
  * POS SEPET CEKIRDEGI — davranis testleri.
@@ -656,6 +656,75 @@ describe('usePosSepet — manuel birim fiyati', () => {
     expect(s.sepet.value[1].fiyatManuel).toBe(false)
     expect(s.sepet.value[1].fiyatTipi).toBe('hizliSatis.fiyatPerakende')
     expect(s.sepet.value[1].fiyat).toBe(100)
+  })
+})
+
+describe('usePosSepet — kalici satir kimligi (uid)', () => {
+  it('sepete eklenen her satir benzersiz uid alir; ayni satira ekleme uid degistirmez', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun({ id: 1 }))
+    await s.sepeteEkle(urun({ id: 2, ad: 'Somun' }))
+    const [a, b] = s.sepet.value
+    expect(typeof a.uid).toBe('string')
+    expect(a.uid.length).toBeGreaterThan(0)
+    expect(b.uid).toBeTruthy()
+    expect(a.uid).not.toBe(b.uid)
+
+    await s.sepeteEkle(urun({ id: 1 }))
+    expect(s.sepet.value).toHaveLength(2)
+    expect(s.sepet.value[0].uid).toBe(a.uid)
+  })
+
+  it('cogaltilan satir yeni uid alir, kaynakla cakismaz', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    const kaynakUid = s.sepet.value[0].uid
+    expect(s.satiriCogalt(0)).toBe(true)
+    expect(s.sepet.value).toHaveLength(2)
+    expect(s.sepet.value[1].uid).toBeTruthy()
+    expect(s.sepet.value[1].uid).not.toBe(kaynakUid)
+    expect(new Set(s.sepet.value.map((i) => i.uid)).size).toBe(2)
+  })
+
+  it('terazi satiri da uid alir', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun({ id: 3 }), 1, {
+      terazi: true,
+      tip: 'FIYAT',
+      birimFiyat: 12.5,
+      birim: 'adet',
+      fiyatTipi: 'Terazi'
+    })
+    expect(s.sepet.value).toHaveLength(1)
+    expect(s.sepet.value[0].uid).toBeTruthy()
+  })
+
+  it('geri alma uid alanini korur', async () => {
+    const s = kur()
+    await s.sepeteEkle(urun())
+    const uid = s.sepet.value[0].uid
+    s.sepetiGeriAlinabilirTemizle()
+    s.geriAlYap()
+    expect(s.sepet.value[0].uid).toBe(uid)
+
+    s.sepetSil(0)
+    s.geriAlYap()
+    expect(s.sepet.value[0].uid).toBe(uid)
+  })
+
+  it('uidTamamla eksik ve cakisan uid leri tamamlar, mevcut benzersizleri korur', () => {
+    const liste = [
+      { id: 1, uid: 'sabit-1' },
+      { id: 2 },
+      { id: 3, uid: 'sabit-1' },
+      { id: 4, uid: '' }
+    ]
+    const sonuc = uidTamamla(liste)
+    expect(sonuc).toBe(liste)
+    expect(liste[0].uid).toBe('sabit-1')
+    const uidler = liste.map((i) => i.uid)
+    expect(uidler.every((u) => typeof u === 'string' && u.length > 0)).toBe(true)
+    expect(new Set(uidler).size).toBe(4)
   })
 })
 
